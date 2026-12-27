@@ -52,6 +52,7 @@ def dwarf_layout(path,name,*,authorized):
             "structure":name,"matches":[],"scope":"ELF DWARF declarations, not inferred from access patterns; incomplete fields remain unknown."}
     with path.open("rb") as f:
         elf=ELFFile(f)
+        report["abi"]={"machine":elf["e_machine"],"class":elf.elfclass,"little_endian":elf.little_endian}
         if not elf.has_dwarf_info(strict=True):
             return {**report,"status":"no_debug_info"}
         info=elf.get_dwarf_info(follow_links=False)

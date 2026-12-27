@@ -71,7 +71,7 @@ def main(argv=None):
     ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx","rabin2"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
-    mod.add_argument("--kind",choices=("godot","rules-demo","unity"),default="godot")
+    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal"),default="godot")
     md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
     md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
     ep=sub.add_parser("engine-profile",help="Inventory engine/backend filename clues")
@@ -119,6 +119,10 @@ def main(argv=None):
     for name,help_text in (("dwarf-layout","Read named structure from ELF debug information"),("angr-cfg","Recover named ELF function's static control flow")):
         ev=sub.add_parser(name,help=help_text)
         ev.add_argument("input",type=Path);ev.add_argument("name");ev.add_argument("--authorized",action="store_true")
+    lr=sub.add_parser("layout-compare",help="Compare observed DWARF member layout of two authorized ELF files")
+    lr.add_argument("target",type=Path);lr.add_argument("candidate",type=Path);lr.add_argument("target_name");lr.add_argument("candidate_name");lr.add_argument("--mapping",type=Path);lr.add_argument("--authorized",action="store_true")
+    sr=sub.add_parser("mod-sdk-review",help="Validate SDK descriptors and rehearse disposable installation/removal")
+    sr.add_argument("scaffold",type=Path);sr.add_argument("--rehearse",action="store_true");sr.add_argument("--authorized",action="store_true")
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -128,6 +132,17 @@ def main(argv=None):
     mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
     mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("layout-compare","mod-sdk-review"):
+        try:
+            if args.command=="layout-compare":
+                from .layout_review import compare
+                r=compare(args.target,args.candidate,args.target_name,args.candidate_name,mapping_path=args.mapping,authorized=args.authorized)
+            else:
+                from .sdk_review import review
+                r=review(args.scaffold,authorized=args.authorized,rehearse=args.rehearse)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0 if r["status"] in ("observed_layout_match","descriptor_checked","rehearsal_passed") else 1
+        except (ValueError,OSError,TypeError,KeyError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("mod-scout","mod-review","mod-intake","mod-source-fetch"):
         from .mod_scout import discover,review,intake,fetch_source
         try:
@@ -215,12 +230,12 @@ def main(argv=None):
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
         from .toolkit import plan,inspect
-        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold
+        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold
         try:
             if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
             elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
             elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
-            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
+            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

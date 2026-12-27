@@ -148,3 +148,6 @@ See [ModScout](docs/MOD_SCOUT.md) for eight platform search plans, opt-in metada
 
 ### v1.5 — Candidate validation and review
 After importing an authorized C or C++ proposal into a private session, see [Validation](docs/VALIDATION.md) for a network-disabled, opt-in compile/link check with a trusted local Docker image, importing independent test observations, and handing a failed candidate back to GPT/Claude/Gemini in a new revision session. No unknown executable is run. ModScout resolves recent Nexus ID-only records with up to five individual metadata requests.
+
+### v1.6 — SDK and structure-layout review
+See [SDK and layout review](docs/SDK_LAYOUT_REVIEW.md) for evidence-based DWARF layout comparison, original Unreal source-plugin scaffold and disposable installation/uninstallation review for Unity, Unreal and Godot scaffolds. No game/editor runtime is implied.
