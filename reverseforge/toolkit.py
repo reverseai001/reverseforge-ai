@@ -4,6 +4,8 @@ import json
 import re
 import shutil
 import zipfile
+import tempfile
+from .evidence import read_bounded, digest_bytes
 from .identify import identify
 from .analysis import run_tool
 
@@ -14,17 +16,17 @@ CATALOG = {
     "javap": ("JDK javap", "adapter", "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javap.html"),
     "wasm-objdump": ("WABT", "adapter", "https://webassembly.github.io/wabt/doc/wasm-objdump.1.html"),
     "ilspycmd": ("ILSpy CLI", "adapter", "https://github.com/icsharpcode/ILSpy"),
-    "jadx": ("JADX", "recommended", "https://github.com/skylot/jadx"),
+    "jadx": ("JADX", "adapter", "https://github.com/skylot/jadx"),
     "radare2": ("radare2", "recommended", "https://github.com/radareorg/radare2"),
     "angr": ("angr", "recommended", "https://github.com/angr/angr"),
     "godot": ("Godot editor plugin", "scaffold", "https://docs.godotengine.org/en/stable/tutorials/plugins/editor/making_plugins.html"),
-    "unity": ("Unity supported packages / game SDK", "recommended", "https://docs.unity3d.com/"),
+    "unity": ("Unity source package / game SDK", "scaffold", "https://docs.unity3d.com/"),
     "unreal": ("Unreal Engine game SDK / plugins", "recommended", "https://dev.epicgames.com/documentation/"),
     "fabric": ("Fabric mod development", "recommended", "https://docs.fabricmc.net/"),
 }
 ROUTES = {"ELF": ["ghidra","readelf","objdump","radare2","angr"],
           "PE": ["ghidra","objdump","radare2"], "Mach-O": ["ghidra","radare2"],
-          "JAR": ["javap","jadx"], "APK": ["jadx"], "WebAssembly": ["wasm-objdump"]}
+          "JAR": ["javap","jadx"], "APK": ["jadx"], "DEX": ["jadx"], "WebAssembly": ["wasm-objdump"]}
 ENGINE = {"godot": ["godot"], "unity": ["unity"], "unreal": ["unreal"], "fabric": ["fabric"]}
 
 def plan(target=None, *, engine=None, authorized=False):
@@ -66,13 +68,33 @@ def inspect(target, output, tool, *, authorized, class_name=None):
             if entries.count(class_name.replace(".","/")+".class")!=1:
                 raise ValueError("Class absent or ambiguous in JAR")
         args=["javap","-c","-p","-classpath",str(target),class_name]
+    elif tool=="jadx" and fmt in ("JAR","APK","DEX"):
+        if not class_name or not re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*",class_name):
+            raise ValueError("Specify a fully qualified class")
+        args=None
     elif tool=="wasm-objdump" and fmt=="WebAssembly":
         args=["wasm-objdump","-x","-d",str(target)]
     elif tool=="ilspycmd" and fmt=="PE" and before.get("managed") is True:
         args=["ilspycmd",str(target)]
     else:
         raise ValueError("Tool and file format are incompatible or adapter unsupported")
-    result=run_tool(args,timeout=45)
+    if tool=="jadx":
+        with tempfile.TemporaryDirectory(prefix="rf-jadx-") as temp:
+            src=Path(temp)/"class.java"
+            result=run_tool(["jadx","--no-res","--threads-count","1","--single-class",class_name,
+                             "--single-class-output",str(src),str(target)],timeout=45)
+            if result["status"]=="ok":
+                if src.is_symlink() or not src.is_file():
+                    result.update(status="error",error="JADX did not produce a source file")
+                else:
+                    try:
+                        raw=read_bounded(src,256*1024)
+                        if not raw.strip():raise ValueError("Empty source")
+                        result.update(source=raw.decode("utf-8",errors="replace"),source_sha256=digest_bytes(raw))
+                    except ValueError:
+                        result.update(status="error",error="JADX source empty or exceeds capture cap")
+    else:
+        result=run_tool(args,timeout=45)
     if identify(target)["sha256"]!=before["sha256"]:
         raise ValueError("Target changed during analysis")
     report={"schema_version":1,"input":before,"adapter":tool,"result":result,

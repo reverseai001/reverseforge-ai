@@ -1,12 +1,16 @@
 name: ReverseForge checks
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || (github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/engine-profiles-v07')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,3 +22,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: bash scripts/verify-java.sh
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: |
+          bash scripts/install-static-adapters.sh "$RUNNER_TEMP/rf-adapters"
+          echo "$RUNNER_TEMP/rf-adapters/jadx/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/rf-adapters/dotnet-tools" >> "$GITHUB_PATH"
+      - run: bash scripts/verify-adapters.sh
