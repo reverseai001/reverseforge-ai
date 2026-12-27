@@ -80,3 +80,5 @@ python -m reverseforge.cli validate-proposal runs/packet/packet.json runs/propos
 ```
 
 Reexecute o Ghidra para gerar evidências v0.3 antes de usar esses comandos. Consulte [o fluxo colaborativo](docs/AGENT_WORKFLOW.md). As IAs ainda não são chamadas automaticamente; preparação e validação são locais. Uma proposta aprovada na estrutura não comprova correção ou equivalência.
+
+**Validação v0.3:** [execução real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52127002055): 17 testes aprovados, 19 funções exportadas e selecionadas no pacote, proposta de exemplo validada na estrutura e 108 comparações aprovadas. A proposta foi criada com código C original do repositório, não gerada por um modelo.
