@@ -35,3 +35,5 @@ jobs:
           wasm-objdump --version
       - run: bash scripts/verify-wasm.sh
       - run: bash scripts/verify-textures.sh
+
+      - run: bash scripts/verify-large-workflow.sh

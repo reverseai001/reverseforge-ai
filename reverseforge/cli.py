@@ -85,7 +85,46 @@ def main(argv=None):
     tc.add_argument("source",type=Path);tc.add_argument("--format",choices=("png","tga","dds"),required=True);tc.add_argument("--compression",choices=("none","DXT1","DXT5"),default="none");tc.add_argument("--normal-y-flip",action="store_true");tc.add_argument("--out",type=Path,required=True);tc.add_argument("--authorized",action="store_true")
     tm=sub.add_parser("texture-mipmaps",help="Generate separate PNG mip levels")
     tm.add_argument("source",type=Path);tm.add_argument("--semantic",choices=("color","data","normal"),required=True);tm.add_argument("--out",type=Path,required=True);tm.add_argument("--authorized",action="store_true")
+    iv=sub.add_parser("file-inventory",help="Stream local file hashes without reading entire files")
+    iv.add_argument("root",type=Path);iv.add_argument("--out",type=Path);iv.add_argument("--max-entries",type=int,default=10000);iv.add_argument("--authorized",action="store_true")
+    pp=sub.add_parser("mod-package-parts",help="Stream independent ZIP parts for large mod releases")
+    pp.add_argument("manifest",type=Path);pp.add_argument("--payload",type=Path,required=True);pp.add_argument("--out",type=Path,required=True);pp.add_argument("--part-mib",type=int,default=1024);pp.add_argument("--authorized",action="store_true")
+    pv=sub.add_parser("mod-verify-parts",help="Stream-verify independent release ZIPs")
+    pv.add_argument("out",type=Path)
+    bi=sub.add_parser("texture-batch-init",help="Inventory authorized color textures for resumable 2x processing")
+    bi.add_argument("source",type=Path);bi.add_argument("--out",type=Path,required=True);bi.add_argument("--backend",choices=("lanczos","realesrgan"),required=True);bi.add_argument("--script",type=Path);bi.add_argument("--weights",type=Path);bi.add_argument("--authorized",action="store_true")
+    br=sub.add_parser("texture-batch-run",help="Process a limited number of pending color textures")
+    br.add_argument("source",type=Path);br.add_argument("out",type=Path);br.add_argument("--limit",type=int,default=20);br.add_argument("--script",type=Path);br.add_argument("--weights",type=Path);br.add_argument("--authorized",action="store_true")
+    bs=sub.add_parser("texture-batch-status",help="Verify resumable texture results")
+    bs.add_argument("out",type=Path)
+    mp=sub.add_parser("mod-plan",help="Plan prerequisites and acceptance tests for a mod category")
+    mp.add_argument("kind",choices=("texture","qol","offline-cheat","bugfix","dlss","ray-reconstruction","blackwell"));mp.add_argument("--authorized",action="store_true")
+    pd=sub.add_parser("practice-demo",help="Original offline practice and QoL fixture")
+    pd.add_argument("--damage",type=int,required=True);pd.add_argument("--practice",action="store_true");pd.add_argument("--qol",action="store_true");pd.add_argument("--online",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("file-inventory","mod-package-parts","mod-verify-parts","texture-batch-init","texture-batch-run","texture-batch-status","mod-plan","practice-demo"):
+        from .largefiles import inventory,package_parts,verify_parts
+        from .texture_batch import init,run,status
+        from .mod_profiles import plan,practice_demo
+        import subprocess
+        import zipfile
+        try:
+            if args.command=="file-inventory":
+                r=inventory(args.root,authorized=args.authorized,max_entries=args.max_entries)
+                if args.out:
+                    if args.root.resolve() in args.out.resolve().parents:raise ValueError("Store inventory outside input root")
+                    with args.out.open("x",encoding="utf-8") as f:json.dump(r,f,indent=2,ensure_ascii=False)
+                    r={"files":len(r["files"]),"total_bytes":r["total_bytes"],"partial":r["partial"],"inventory":str(args.out)}
+            elif args.command=="mod-package-parts":r=package_parts(args.manifest,args.payload,args.out,authorized=args.authorized,part_mib=args.part_mib)
+            elif args.command=="mod-verify-parts":r=verify_parts(args.out)
+            elif args.command=="texture-batch-init":r=init(args.source,args.out,backend=args.backend,authorized=args.authorized,script=args.script,weights=args.weights)
+            elif args.command=="texture-batch-run":r=run(args.source,args.out,authorized=args.authorized,limit=args.limit,script=args.script,weights=args.weights)
+            elif args.command=="texture-batch-status":r=status(args.out)
+            elif args.command=="mod-plan":r=plan(args.kind,authorized=args.authorized)
+            else:r=practice_demo(damage=args.damage,practice=args.practice,qol=args.qol,offline=not args.online)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError,subprocess.TimeoutExpired,zipfile.BadZipFile) as e:parser.exit(2,f"Error: {e}\n")
     if args.command.startswith("texture-"):
         from .textureforge import inspect,generate,convert,mipmaps
         try:
