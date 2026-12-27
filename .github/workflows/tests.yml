@@ -26,3 +26,9 @@ jobs:
           echo "$RUNNER_TEMP/rf-adapters/jadx/bin" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/rf-adapters/dotnet-tools" >> "$GITHUB_PATH"
       - run: bash scripts/verify-adapters.sh
+      - run: bash scripts/verify-mod-release.sh
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends wabt
+          wasm-objdump --version
+      - run: bash scripts/verify-wasm.sh

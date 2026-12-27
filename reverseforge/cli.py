@@ -61,7 +61,7 @@ def main(argv=None):
     tp=sub.add_parser("tool-plan",help="Choose static tools and supported mod workflow")
     tp.add_argument("target",type=Path,nargs="?");tp.add_argument("--engine",choices=("godot","unity","unreal","fabric"));tp.add_argument("--authorized",action="store_true")
     ti=sub.add_parser("tool-inspect",help="Run an opt-in static adapter")
-    ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
+    ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx","rabin2"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
     mod.add_argument("--kind",choices=("godot","rules-demo","unity"),default="godot")
@@ -71,7 +71,22 @@ def main(argv=None):
     ep.add_argument("root",type=Path);ep.add_argument("--authorized",action="store_true");ep.add_argument("--max-entries",type=int,default=4000)
     dp=sub.add_parser("dependencies",help="List statically declared native dependencies")
     dp.add_argument("target",type=Path);dp.add_argument("--out",type=Path,required=True);dp.add_argument("--authorized",action="store_true")
+    ri=sub.add_parser("mod-release-init",help="Create a release metadata template")
+    ri.add_argument("manifest",type=Path);ri.add_argument("--slug",required=True);ri.add_argument("--channel",choices=("common","nexus"),required=True)
+    rp=sub.add_parser("mod-package",help="Package explicitly authorized mod files")
+    rp.add_argument("manifest",type=Path);rp.add_argument("--payload",type=Path,required=True);rp.add_argument("--out",type=Path,required=True);rp.add_argument("--authorized",action="store_true")
+    rv=sub.add_parser("mod-release-verify",help="Verify mod archive receipt without extraction")
+    rv.add_argument("out",type=Path)
     args=parser.parse_args(argv)
+    if args.command in ("mod-release-init","mod-package","mod-release-verify"):
+        from .releases import template, package, verify
+        try:
+            if args.command=="mod-release-init":r=template(args.manifest,args.slug,args.channel)
+            elif args.command=="mod-package":r=package(args.manifest,args.payload,args.out,authorized=args.authorized)
+            else:r=verify(args.out)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("engine-profile","dependencies"):
         from .engine_profile import profile
         from .dependencies import dependencies

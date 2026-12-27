@@ -109,3 +109,9 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 [Guia v0.7](docs/ENGINE_PROFILES.md): perfis por indícios de arquivos (Unity Mono/IL2CPP, Godot, Unreal, Fabric), dependências estáticas ELF/PE, adaptador JADX de classe única, pacote fonte Unity original e smoke de ferramentas Java/.NET. Nenhuma identificação por nome é confirmação de engine ou licença de modding.
 
 **Validação v0.7:** 60 testes e [smoke real de JADX e ILSpy](https://github.com/reverseai001/reverseforge-ai/actions/runs/52137342948) com arquivos Java/C# originais, incluindo compilação C# do helper Unity. Unity runtime e APK/DEX reais não testados. Workflow manual.
+
+## Versão 0.8: distribuição de mods
+
+[Guia de lançamentos comuns e Nexus Mods](docs/MOD_RELEASES.md): manifesto de requisitos, compatibilidade, dependências, permissões, créditos e divulgação de IA; ZIP com arquivos explicitamente autorizados; recibo de SHA-256, instruções, changelog e rascunho da página Nexus. Nenhum upload ou instalação automática. Adaptador rabin2 experimental e smoke WABT em fixture original.
+
+**Validação v0.8:** 72 testes, pacote original e recibo verificados, [WABT real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52138440424). rabin2 simulado; sem publicação ou instalação de mod real. Workflow manual.
