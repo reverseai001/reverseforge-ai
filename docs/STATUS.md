@@ -103,3 +103,9 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Local tests: 107 discovered, 104 passed and 3 optional Z3 tests skipped. Cloud: all 107 tests passed including actual Z3 counterexample, wraparound equivalence and malformed AST rejection. Official x2 weights SHA-256 verified. Real CPU inference with PyTorch 2.8.0+cpu and Spandrel 0.4.1: original 32x32 RGBA -> 64x64, transparency preserved, RGB differs from Lanczos and batch restart does not reprocess. No game assets or model weights committed.
 - Evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52143876679 (tested commit eab64afdf20c2f5a74358d346af888980d183975); one-time PR trigger removed afterward.
 - Next: structure layout evidence, symbolic lifters (including angr evaluation on original fixture), and isolated proposal compilation only after review.
+
+## 1.3.0 — binary evidence candidate
+- Optional pyelftools DWARF structure metadata (named ELF structures, constant field offsets and sizes, explicit ambiguity/missing debug data); no recovered guesses claimed as facts.
+- Optional angr CFGFast named AMD64 ELF symbol graph, bounded file/symbol/graph limits, no indirect jump resolution or external libraries. Original pure function symbolic emulation smoke, not a general execution adapter.
+- Cloud validation pending. Separate environment for angr because Claripy has its own Z3 version constraints. No real third-party binary or stripped structure reconstruction tested.
+- Next: compare observed field accesses and layout hypotheses, then isolate proposal compilation and semantic checks.

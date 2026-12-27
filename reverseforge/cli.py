@@ -109,7 +109,17 @@ def main(argv=None):
     bd.add_argument("--out",type=Path,required=True)
     sy=sub.add_parser("symbolic-compare",help="Compare explicit bounded bit-vector models using optional Z3")
     sy.add_argument("spec",type=Path);sy.add_argument("--timeout-ms",type=int,default=2000);sy.add_argument("--authorized",action="store_true")
+    for name,help_text in (("dwarf-layout","Read named structure from ELF debug information"),("angr-cfg","Recover named ELF function's static control flow")):
+        ev=sub.add_parser(name,help=help_text)
+        ev.add_argument("input",type=Path);ev.add_argument("name");ev.add_argument("--authorized",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("dwarf-layout","angr-cfg"):
+        from .binary_evidence import dwarf_layout,angr_cfg
+        try:
+            r=(dwarf_layout if args.command=="dwarf-layout" else angr_cfg)(args.input,args.name,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0 if r["status"] in ("found","observed") else 1
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command=="symbolic-compare":
         from .symbolic import compare
         try:

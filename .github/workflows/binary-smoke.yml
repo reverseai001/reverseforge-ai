@@ -1,0 +1,26 @@
+name: Binary evidence smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/binary-evidence-v13')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[textures,symbolic]'
+      - run: python -m unittest discover -s tests -v
+      - run: |
+          python -m venv "$RUNNER_TEMP/binary-venv"
+          "$RUNNER_TEMP/binary-venv/bin/pip" install -e '.[binary]'
+          timeout 120 "$RUNNER_TEMP/binary-venv/bin/python" scripts/verify-angr.py
