@@ -26,3 +26,5 @@ Saídas `bug-review.json` e `feedback.json` podem ser anexadas ao ledger da tare
 ## Limites
 
 Real-ESRGAN real, análise dinâmica, recuperação de estruturas completa, angr/Z3, renderização e SDKs comerciais ainda não foram validados. A v1.1 não faz reparo automático ou testes sobre executáveis de terceiros. Smoke testa somente fixtures originais.
+
+[Validação na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52142862906): 103 testes; Ghidra 12.2 real verificou chamada main → transform e referências de dados; demo C original reproduziu uma falha e corrigiu-a, com cinco casos aprovados sem regressão. Nenhum alvo real de terceiro testado.
