@@ -53,3 +53,19 @@ A versão atual implementa a identificação e o relatório. Os testes comparam 
 Este repositório é público: publique apenas código original destinado à divulgação. Mantenha binários, resultados de engenharia reversa e dados privados fora do Git; não faça upload de arquivos sem autorização. Análise estática também deve ocorrer em ambiente isolado quando os arquivos forem desconhecidos. Os diretórios inputs/ e runs/ são ignorados pelo Git. Nunca suba segredos. Não execute alvos desconhecidos; o único código executado pelos testes é o exemplo criado neste projeto.
 
 A automação de testes do GitHub é manual para limitar consumo de recursos. Consulte docs/STATUS.md para próximos passos.
+
+## Versão 0.2: validação reproduzível
+
+No Codespaces, após reconstruir o contêiner com JDK 25, execute:
+
+```bash
+bash scripts/install-ghidra.sh
+bash scripts/verify-ghidra.sh
+python -m reverseforge.cli verify-demo --out runs/verification --random-cases 100
+```
+
+Ghidra 12.2 foi fixado à versão oficial e ao SHA-256 publicado em https://github.com/NationalSecurityAgency/ghidra/releases/tag/Ghidra_12.2_build. O JDK 25 é requisito dessa versão conforme https://github.com/NationalSecurityAgency/ghidra/tree/master/GhidraDocs. O instalador baixa o arquivo oficial, valida seu hash antes de extrair e não altera a instalação Java do sistema. A instalação anterior é reutilizada sem nova verificação, se presente. O download precisa de conexão de rede e espaço em disco.
+
+O comando de verificação compara apenas dois exemplos C originais já presentes no repositório, com oito casos fixos e entradas pseudoaleatórias reprodutíveis. Relata falhas de compilação e diferenças de resultado; não executa arquivos desconhecidos. O workflow **Ghidra integration smoke test** é manual, para evitar consumo de recursos não solicitado.
+
+**Status:** testes Python e comparação dos exemplos executados localmente; o download, o contêiner e a execução real do Ghidra ainda precisam ser validados no Codespaces/Actions.
