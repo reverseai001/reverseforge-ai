@@ -101,3 +101,5 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 ## Versão 0.6: ferramentas e modding
 
 [Guia de ferramentas e mods](docs/MODDING_AND_TOOLS.md): seleção por formato e engine declarada, adaptadores javap/ILSpy/WABT, registro de artefatos por hash no ledger, gerador de addon de editor Godot e demonstração de mod data-only num jogo de pontuação original. JADX, radare2, angr e SDKs Unity/Unreal/Fabric são recomendados, não integrados. Nenhum jogo externo é executado.
+
+**Validação v0.6:** 49 testes e [javap real no GitHub Actions](https://github.com/reverseai001/reverseforge-ai/actions/runs/52135441992), usando Java original. Godot não executado e ILSpy/WABT não validados com alvos reais. Workflow manual.

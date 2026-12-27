@@ -63,3 +63,5 @@ reverseforge mod-demo --rules runs/score-mod/rules.json --coins 3 --enemies 2 --
 Resultado esperado: 230 sem mod e 330 com o mod. A aplicação valida schema, alvo e limites dos valores. Esse exemplo prova apenas o fluxo data-only no fixture original, não compatibilidade com jogos comerciais.
 
 Para um alvo específico, documente versões do jogo/engine/SDK, método de extensão permitido, escopo, ambiente de teste e instruções de desinstalação. Desenvolva em branch, use ativos originais e registre testes e revisões pelo ledger.
+
+Validação na nuvem: 49 testes e [javap real](https://github.com/reverseai001/reverseforge-ai/actions/runs/52135441992) com JDK 17 e fixture original.
