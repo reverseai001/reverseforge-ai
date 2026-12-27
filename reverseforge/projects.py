@@ -7,7 +7,7 @@ import os
 import re
 import tempfile
 import uuid
-from .evidence import load_object
+from .evidence import load_object, digest_bytes, read_bounded
 
 AGENTS = ("gpt", "claude", "gemini")
 MAX_ROUNDS = 3
@@ -94,13 +94,21 @@ def _apply(tasks, event):
         if type(priority) is not int or not 1 <= priority <= 5 or not isinstance(deps, list) or len(deps) != len(set(deps)) or any(d not in tasks for d in deps):
             raise ValueError("Invalid priority or dependencies; dependencies must already exist")
         tasks[task_id] = {"id": task_id, "title": note, "priority": priority, "depends": deps,
-                          "status": "todo", "owner": None, "round": 0, "last_note": note, "reviewer": None}
+                          "status": "todo", "owner": None, "round": 0, "last_note": note, "reviewer": None, "artifacts": []}
         return
     if task_id not in tasks:
         raise ValueError("Unknown task in this project")
     task = tasks[task_id]
     status = task["status"]
-    if action == "claim":
+    if action == "attach":
+        if status not in ("working", "changes_requested") or actor != task["owner"]:
+            raise ValueError("Only task owner can attach evidence while working")
+        artifact=event["artifact"]
+        _artifact_path(artifact["path"])
+        if not re.fullmatch(r"[0-9a-f]{64}",artifact["sha256"]) or type(artifact["size"]) is not int or not 0<=artifact["size"]<=40*1024*1024:
+            raise ValueError("Invalid artifact receipt")
+        task["artifacts"].append(artifact)
+    elif action == "claim":
         if actor not in AGENTS or status != "todo" or any(tasks[d]["status"] != "done" for d in task["depends"]):
             raise ValueError("Task unavailable or dependencies incomplete")
         task.update(status="working", owner=actor)
@@ -164,7 +172,26 @@ def _read(root):
 def status(root):
     return summarize(_read(_root(root)))
 
-def change(root, project_id, expected_revision, task, action, actor, note, *, priority=3, depends=()):
+def _artifact_path(relative):
+    if not isinstance(relative,str) or not re.fullmatch(r"runs/[A-Za-z0-9_./-]{1,240}",relative):
+        raise ValueError("Artifact must be a relative path under runs/")
+    if any(x in ("",".","..") for x in relative.split("/")):
+        raise ValueError("Invalid artifact path")
+    return relative
+
+def _receipt(root, relative):
+    relative=_artifact_path(relative)
+    p=root
+    for component in relative.split("/"):
+        p=p/component
+        if p.is_symlink():
+            raise ValueError("Artifact symlinks not allowed")
+    if not p.is_file():
+        raise ValueError("Artifact must be a regular file")
+    raw=read_bounded(p)
+    return {"path":relative,"sha256":digest_bytes(raw),"size":len(raw)}
+
+def change(root, project_id, expected_revision, task, action, actor, note, *, priority=3, depends=(), artifact=None):
     root = _root(root)
     with _lock(root):
         doc = _read(root)
@@ -176,6 +203,8 @@ def change(root, project_id, expected_revision, task, action, actor, note, *, pr
                  "action": action, "actor": actor, "note": _text(note)}
         if action == "add":
             event.update(priority=priority, depends=list(depends))
+        if action == "attach":
+            event["artifact"]=_receipt(root,artifact)
         doc["events"].append(event)
         result = summarize(doc)
         _write(root, doc)
@@ -184,3 +213,17 @@ def change(root, project_id, expected_revision, task, action, actor, note, *, pr
 def history(root):
     doc = _read(_root(root))
     return {"project_id": doc["project_id"], "events": doc["events"]}
+
+def verify_artifacts(root):
+    root=_root(root)
+    result=status(root)
+    rows=[]
+    for task in result["tasks"]:
+        for receipt in task["artifacts"]:
+            try:
+                actual=_receipt(root,receipt["path"])
+                state="match" if actual==receipt else "changed"
+            except (ValueError,OSError):
+                state="missing_or_unreadable"
+            rows.append({"task":task["id"],"path":receipt["path"],"sha256":receipt["sha256"],"status":state})
+    return {"project_id":result["project_id"],"artifacts":rows,"limitations":"Checks local bytes, not provenance or correctness; ignored data must be transferred separately."}

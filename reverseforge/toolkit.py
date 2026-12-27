@@ -1,0 +1,83 @@
+"""Static tool selection and explicit opt-in adapters. No target execution."""
+from pathlib import Path
+import json
+import re
+import shutil
+import zipfile
+from .identify import identify
+from .analysis import run_tool
+
+CATALOG = {
+    "ghidra": ("Ghidra", "integrated", "https://github.com/NationalSecurityAgency/ghidra"),
+    "readelf": ("GNU readelf", "integrated", "https://sourceware.org/binutils/"),
+    "objdump": ("GNU objdump", "integrated", "https://sourceware.org/binutils/"),
+    "javap": ("JDK javap", "adapter", "https://docs.oracle.com/en/java/javase/17/docs/specs/man/javap.html"),
+    "wasm-objdump": ("WABT", "adapter", "https://webassembly.github.io/wabt/doc/wasm-objdump.1.html"),
+    "ilspycmd": ("ILSpy CLI", "adapter", "https://github.com/icsharpcode/ILSpy"),
+    "jadx": ("JADX", "recommended", "https://github.com/skylot/jadx"),
+    "radare2": ("radare2", "recommended", "https://github.com/radareorg/radare2"),
+    "angr": ("angr", "recommended", "https://github.com/angr/angr"),
+    "godot": ("Godot editor plugin", "scaffold", "https://docs.godotengine.org/en/stable/tutorials/plugins/editor/making_plugins.html"),
+    "unity": ("Unity supported packages / game SDK", "recommended", "https://docs.unity3d.com/"),
+    "unreal": ("Unreal Engine game SDK / plugins", "recommended", "https://dev.epicgames.com/documentation/"),
+    "fabric": ("Fabric mod development", "recommended", "https://docs.fabricmc.net/"),
+}
+ROUTES = {"ELF": ["ghidra","readelf","objdump","radare2","angr"],
+          "PE": ["ghidra","objdump","radare2"], "Mach-O": ["ghidra","radare2"],
+          "JAR": ["javap","jadx"], "APK": ["jadx"], "WebAssembly": ["wasm-objdump"]}
+ENGINE = {"godot": ["godot"], "unity": ["unity"], "unreal": ["unreal"], "fabric": ["fabric"]}
+
+def plan(target=None, *, engine=None, authorized=False):
+    if not authorized:
+        raise ValueError("Explicit permission required")
+    if engine is not None and engine not in ENGINE:
+        raise ValueError("Unknown declared engine")
+    evidence = identify(Path(target)) if target is not None else None
+    if not evidence and not engine:
+        raise ValueError("Supply a file or declare an engine")
+    ids = list(ENGINE.get(engine, []))
+    if evidence:
+        if evidence["format"] == "PE" and evidence.get("managed"):
+            ids += ["ilspycmd","ghidra","objdump"]
+        else:
+            ids += ROUTES.get(evidence["format"], [])
+    return {"schema_version":1,"input":evidence,"declared_engine":engine,
+            "engine_confirmed":False,"tools":[{"id":k,"name":CATALOG[k][0],"support":CATALOG[k][1],
+              "docs":CATALOG[k][2],"on_path":bool(shutil.which(k)) if k not in ("unity","unreal","fabric","angr","ghidra") else None}
+              for k in dict.fromkeys(ids)],
+            "limitations":"File headers and user-declared engine only; no engine inference. Prefer officially supported mod APIs. Availability is not compatibility."}
+
+def inspect(target, output, tool, *, authorized, class_name=None):
+    if not authorized:
+        raise ValueError("Explicit permission required for external static analysis")
+    target=Path(target).resolve()
+    output=Path(output).resolve()
+    if output.exists() or output in target.parents:
+        raise ValueError("Use a fresh output directory")
+    before=identify(target)
+    fmt=before["format"]
+    if tool=="javap" and fmt=="JAR":
+        if not class_name or not re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*",class_name):
+            raise ValueError("Specify a fully qualified class from the JAR")
+        if ":" in str(target):
+            raise ValueError("JAR path cannot contain a classpath separator")
+        with zipfile.ZipFile(target) as z:
+            entries=z.namelist()
+            if entries.count(class_name.replace(".","/")+".class")!=1:
+                raise ValueError("Class absent or ambiguous in JAR")
+        args=["javap","-c","-p","-classpath",str(target),class_name]
+    elif tool=="wasm-objdump" and fmt=="WebAssembly":
+        args=["wasm-objdump","-x","-d",str(target)]
+    elif tool=="ilspycmd" and fmt=="PE" and before.get("managed") is True:
+        args=["ilspycmd",str(target)]
+    else:
+        raise ValueError("Tool and file format are incompatible or adapter unsupported")
+    result=run_tool(args,timeout=45)
+    if identify(target)["sha256"]!=before["sha256"]:
+        raise ValueError("Target changed during analysis")
+    report={"schema_version":1,"input":before,"adapter":tool,"result":result,
+            "limitations":"External static parser, not a sandbox. Run on authorized inputs in an isolated environment. Tool output is untrusted; no target execution or equivalence claim."}
+    output.mkdir(parents=True,exist_ok=False)
+    with (output/"tool-report.json").open("x",encoding="utf-8") as f:
+        json.dump(report,f,indent=2,ensure_ascii=False)
+    return report
