@@ -101,7 +101,24 @@ def main(argv=None):
     mp.add_argument("kind",choices=("texture","qol","offline-cheat","bugfix","dlss","ray-reconstruction","blackwell"));mp.add_argument("--authorized",action="store_true")
     pd=sub.add_parser("practice-demo",help="Original offline practice and QoL fixture")
     pd.add_argument("--damage",type=int,required=True);pd.add_argument("--practice",action="store_true");pd.add_argument("--qol",action="store_true");pd.add_argument("--online",action="store_true")
+    cg=sub.add_parser("callgraph",help="Build verified static call/reference graph")
+    cg.add_argument("run",type=Path);cg.add_argument("--out",type=Path,required=True);cg.add_argument("--authorized",action="store_true")
+    bug=sub.add_parser("bug-review",help="Compare baseline and revised regression observations")
+    bug.add_argument("before",type=Path);bug.add_argument("after",type=Path);bug.add_argument("--out",type=Path,required=True);bug.add_argument("--authorized",action="store_true")
+    bd=sub.add_parser("bug-demo",help="Compile and test original intentionally buggy/fixed fixtures")
+    bd.add_argument("--out",type=Path,required=True)
     args=parser.parse_args(argv)
+    if args.command in ("callgraph","bug-review","bug-demo"):
+        from .callgraph import graph
+        from .bugforge import review,demo
+        import subprocess
+        try:
+            if args.command=="callgraph":r=graph(args.run,args.out,authorized=args.authorized)
+            elif args.command=="bug-review":r=review(args.before,args.after,args.out,authorized=args.authorized)
+            else:r=demo(args.out)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("file-inventory","mod-package-parts","mod-verify-parts","texture-batch-init","texture-batch-run","texture-batch-status","mod-plan","practice-demo"):
         from .largefiles import inventory,package_parts,verify_parts
         from .texture_batch import init,run,status

@@ -15,6 +15,23 @@ healthy={r["name"] for r in rows if r["status"]=="ok" and r.get("pseudo_c","").s
 assert {"main","transform"} <= healthy, f"Expected named functions were not successfully exported: {sorted(healthy)}"
 print("Ghidra smoke test passed: main and transform exported")
 PY
+python -m reverseforge.cli callgraph "$work/decompiled" --out "$work/graph" --authorized > "$work/graph-summary.json"
+python - "$work/graph/callgraph.json" <<'PYGRAPH'
+import json,sys,pathlib
+g=json.loads(pathlib.Path(sys.argv[1]).read_text())
+nodes={n["id"]:n["name"] for n in g["nodes"]}
+assert g["missing_xref_functions"]==0
+assert any(e["kind"]=="call" and nodes.get(e["source"])=="main" and nodes.get(e["target"])=="transform" for e in g["edges"])
+assert g["counts"].get("data",0)>0
+print("Real Ghidra graph verified: main calls transform; data references recorded; counts:",g["counts"])
+PYGRAPH
+python -m reverseforge.cli bug-demo --out "$work/bug-demo" > "$work/bug-summary.json"
+python - "$work/bug-demo/review/bug-review.json" <<'PYBUG'
+import json,sys,pathlib
+r=json.loads(pathlib.Path(sys.argv[1]).read_text())
+assert r["status"]=="candidate_fix" and r["fixed"]==1 and r["passed_after"]==5 and r["regressions"]==0
+print("Real original bug fixture: one failing case fixed, five passing after, zero regressions")
+PYBUG
 echo "Evidence directory: $work"
 python -m reverseforge.cli prepare "$work/decompiled" --authorized --out "$work/packet" --max-functions 100
 python - "$work/packet/packet.json" "$work/proposal.json" <<'PY'
