@@ -19,3 +19,5 @@ reverseforge texture-batch-status runs/x2
 ```
 
 No weights or user textures belong in this public repository. Original 32x32 RGBA fixture tests dimensions, transparency, difference from Lanczos and resume. It does not establish upscaling quality, throughput or game integration. Batch receipt binds the runner and model hashes. Source textures remain untouched. Neither model nor credentials are fetched during an ordinary batch.
+
+Verified cloud run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52143876679 — 107 tests passed, genuine CPU x2plus inference, official weights hash matched, 32x32 to 64x64, alpha retained, result differs from Lanczos, resume verified. CUDA and visual quality on real game textures remain untested.
