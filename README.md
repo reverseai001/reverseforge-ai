@@ -115,3 +115,9 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 [Guia de lançamentos comuns e Nexus Mods](docs/MOD_RELEASES.md): manifesto de requisitos, compatibilidade, dependências, permissões, créditos e divulgação de IA; ZIP com arquivos explicitamente autorizados; recibo de SHA-256, instruções, changelog e rascunho da página Nexus. Nenhum upload ou instalação automática. Adaptador rabin2 experimental e smoke WABT em fixture original.
 
 **Validação v0.8:** 72 testes, pacote original e recibo verificados, [WABT real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52138440424). rabin2 simulado; sem publicação ou instalação de mod real. Workflow manual.
+
+## Versão 0.9: TextureForge
+
+[Guia TextureForge](docs/TEXTUREFORGE.md): seis mapas procedurais originais, inspeção por hash, conversão PNG/TGA/DDS com DXT1/DXT5, mipmaps PNG e pacote Nexus/comum. Extra Pillow para CPU no Codespaces; não usa APIs de imagem. Não testa renderização no jogo.
+
+**Validação v0.9:** 83 testes e [fluxo real TextureForge em nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52139966523): seis mapas originais, DDS DXT1, oito níveis de normal e ZIP Nexus rascunho verificado. Codespaces ainda não reconstruído; workflow manual.
