@@ -69,3 +69,14 @@ Ghidra 12.2 foi fixado à versão oficial e ao SHA-256 publicado em https://gith
 O comando de verificação compara apenas dois exemplos C originais já presentes no repositório, com oito casos fixos e entradas pseudoaleatórias reprodutíveis. Relata falhas de compilação e diferenças de resultado; não executa arquivos desconhecidos. O workflow **Ghidra integration smoke test** é manual, para evitar consumo de recursos não solicitado.
 
 **Validação v0.2:** 10 testes Python passaram localmente e no GitHub Actions; a comparação local aprovou 108 casos. O [smoke test real do Ghidra](https://github.com/reverseai001/reverseforge-ai/actions/runs/52121121293) confirmou instalação com SHA-256 e exportação de 19/19 funções do exemplo. O contêiner Codespaces ainda não foi construído e validado. Isso não comprova fidelidade de código reconstruído de programas arbitrários.
+
+## Versão 0.3: colaboração por evidências
+
+A exportação do Ghidra agora inclui o SHA-256 do binário e do arquivo de funções. O comando `prepare` cria um pacote de contexto limitado, um guia de tarefa e um modelo JSON de proposta. `validate-proposal` valida a estrutura e os IDs de evidência sem executar o código proposto.
+
+```bash
+python -m reverseforge.cli prepare runs/ghidra-demo --authorized --out runs/packet
+python -m reverseforge.cli validate-proposal runs/packet/packet.json runs/proposal.json
+```
+
+Reexecute o Ghidra para gerar evidências v0.3 antes de usar esses comandos. Consulte [o fluxo colaborativo](docs/AGENT_WORKFLOW.md). As IAs ainda não são chamadas automaticamente; preparação e validação são locais. Uma proposta aprovada na estrutura não comprova correção ou equivalência.

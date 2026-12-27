@@ -16,3 +16,20 @@ assert {"main","transform"} <= healthy, f"Expected named functions were not succ
 print("Ghidra smoke test passed: main and transform exported")
 PY
 echo "Evidence directory: $work"
+python -m reverseforge.cli prepare "$work/decompiled" --authorized --out "$work/packet" --max-functions 100
+python - "$work/packet/packet.json" "$work/proposal.json" <<'PY'
+import hashlib,json,pathlib,sys
+packet=json.loads(pathlib.Path(sys.argv[1]).read_text())
+target=pathlib.Path(sys.argv[1]).parents[1]/"demo"
+assert packet["input"]["sha256"]==hashlib.sha256(target.read_bytes()).hexdigest()
+refs=[r["evidence_id"] for r in packet["selected_functions"] if r["name"] in ("main","transform")]
+assert len(refs)==2
+# Original, checked-in fixture creates the proposal; no model inference claimed.
+proposal={"schema_version":1,"packet_id":packet["packet_id"],"agent":"original-fixture",
+ "files":[{"path":"reconstruction.c","content":pathlib.Path("examples/reconstruction.c").read_text()}],
+ "claims":[{"id":"fixture-functions","classification":"observed","statement":"Ghidra exported main and transform.","evidence_ids":refs}]}
+pathlib.Path(sys.argv[2]).write_text(json.dumps(proposal,indent=2))
+PY
+python -m reverseforge.cli validate-proposal "$work/packet/packet.json" "$work/proposal.json"
+python -m reverseforge.cli verify-demo --out "$work/verification" --random-cases 100
+echo "Evidence packet, fixture proposal and comparison verified"
