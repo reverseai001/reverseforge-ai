@@ -17,6 +17,7 @@ CATALOG = {
     "wasm-objdump": ("WABT", "adapter", "https://webassembly.github.io/wabt/doc/wasm-objdump.1.html"),
     "ilspycmd": ("ILSpy CLI", "adapter", "https://github.com/icsharpcode/ILSpy"),
     "jadx": ("JADX", "adapter", "https://github.com/skylot/jadx"),
+    "rabin2": ("radare2 rabin2", "adapter", "https://book.rada.re/tools/rabin2/intro.html"),
     "radare2": ("radare2", "recommended", "https://github.com/radareorg/radare2"),
     "angr": ("angr", "recommended", "https://github.com/angr/angr"),
     "godot": ("Godot editor plugin", "scaffold", "https://docs.godotengine.org/en/stable/tutorials/plugins/editor/making_plugins.html"),
@@ -24,8 +25,8 @@ CATALOG = {
     "unreal": ("Unreal Engine game SDK / plugins", "recommended", "https://dev.epicgames.com/documentation/"),
     "fabric": ("Fabric mod development", "recommended", "https://docs.fabricmc.net/"),
 }
-ROUTES = {"ELF": ["ghidra","readelf","objdump","radare2","angr"],
-          "PE": ["ghidra","objdump","radare2"], "Mach-O": ["ghidra","radare2"],
+ROUTES = {"ELF": ["ghidra","readelf","objdump","rabin2","radare2","angr"],
+          "PE": ["ghidra","objdump","rabin2","radare2"], "Mach-O": ["ghidra","rabin2","radare2"],
           "JAR": ["javap","jadx"], "APK": ["jadx"], "DEX": ["jadx"], "WebAssembly": ["wasm-objdump"]}
 ENGINE = {"godot": ["godot"], "unity": ["unity"], "unreal": ["unreal"], "fabric": ["fabric"]}
 
@@ -72,6 +73,8 @@ def inspect(target, output, tool, *, authorized, class_name=None):
         if not class_name or not re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*",class_name):
             raise ValueError("Specify a fully qualified class")
         args=None
+    elif tool=="rabin2" and fmt in ("ELF","PE","Mach-O"):
+        args=["rabin2","-ISisj",str(target)]
     elif tool=="wasm-objdump" and fmt=="WebAssembly":
         args=["wasm-objdump","-x","-d",str(target)]
     elif tool=="ilspycmd" and fmt=="PE" and before.get("managed") is True:

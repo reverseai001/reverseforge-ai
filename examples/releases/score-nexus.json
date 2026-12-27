@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "example-score-mod",
+  "title": "Original score rules demo",
+  "version": "0.1.0",
+  "channel": "nexus",
+  "game": "ReverseForge original score demo (not a Nexus listing)",
+  "game_versions": ["0.8.0"],
+  "platforms": ["Python 3.10+"],
+  "summary": "Original data-only scoring fixture. Demonstration only.",
+  "distribution_rights": "Original example generated in this repository; demonstration, not approved for upload.",
+  "dependencies": [{"name":"ReverseForge AI","version":"0.8.0","url":"https://github.com/reverseai001/reverseforge-ai","required":true,"notes":"Run the original demo CLI"}],
+  "installation": {"method":"manual","steps":["Select rules.json via mod-demo --rules."],"uninstall":["Omit --rules to restore default scoring."],"load_order":"Single rules file only","conflicts":"Other mods are not supported by this fixture."},
+  "changelog":["Initial scoring example."],
+  "tests":[{"name":"Original score demo","status":"passed","evidence":"3 coins, 2 enemies, finished; observed 330 points in test fixture."},{"name":"Nexus game compatibility","status":"not_tested","evidence":""}],
+  "ai":{"tags":["AI-Generated Content","AI Media"],"tools":["ChatGPT"],"outputs":["Rules JSON, original demo code, documentation draft"],"history":"ReverseForge repository development history."},
+  "nexus":{"ai_permission":"ask-me","fork_permission":"ask-me","credits":[]},
+  "human_review":false,
+  "files":[{"source":"rules.json","destination":"rules.json","rights":"original","provenance":"Generated original demo rules"}]
+}
