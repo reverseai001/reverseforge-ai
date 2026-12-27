@@ -28,7 +28,7 @@ Com uma instalação confiável do Ghidra e o Java exigido pela versão, use:
 python -m reverseforge.cli decompile inputs/demo --authorized --ghidra-home /opt/ghidra --out runs/ghidra-demo --max-functions 50
 ```
 
-O script Java exporta pseudo-C e metadados por função em JSONL. Este adaptador foi escrito conforme a API pública do Ghidra, mas ainda **não foi executado com uma instalação real**. Testamos apenas a validação de dependência ausente. Referência: https://ghidra.re/ghidra_docs/api/ghidra/app/decompiler/DecompInterface.html.
+O script Java exporta pseudo-C e metadados por função em JSONL. O adaptador foi validado com o Ghidra 12.2 real em uma execução do GitHub Actions: 19 funções exportadas, 19 bem-sucedidas, incluindo `main` e `transform` do exemplo original. Referência: https://ghidra.re/ghidra_docs/api/ghidra/app/decompiler/DecompInterface.html.
 
 ## Fluxo de colaboração
 
@@ -68,4 +68,4 @@ Ghidra 12.2 foi fixado à versão oficial e ao SHA-256 publicado em https://gith
 
 O comando de verificação compara apenas dois exemplos C originais já presentes no repositório, com oito casos fixos e entradas pseudoaleatórias reprodutíveis. Relata falhas de compilação e diferenças de resultado; não executa arquivos desconhecidos. O workflow **Ghidra integration smoke test** é manual, para evitar consumo de recursos não solicitado.
 
-**Status:** testes Python e comparação dos exemplos executados localmente; o download, o contêiner e a execução real do Ghidra ainda precisam ser validados no Codespaces/Actions.
+**Validação v0.2:** 10 testes Python passaram localmente e no GitHub Actions; a comparação local aprovou 108 casos. O [smoke test real do Ghidra](https://github.com/reverseai001/reverseforge-ai/actions/runs/52121121293) confirmou instalação com SHA-256 e exportação de 19/19 funções do exemplo. O contêiner Codespaces ainda não foi construído e validado. Isso não comprova fidelidade de código reconstruído de programas arbitrários.

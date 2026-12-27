@@ -22,11 +22,13 @@
 ## Next task
 Install and test Ghidra adapter against the original C fixture, documenting its version, install command and output schema. Review before adding more tools.
 
-## 0.2.0 — candidate
+## 0.2.0 — cloud smoke validated
 - Ghidra 12.2 official release URL and SHA-256 pinned; JDK 25 in Codespaces configuration.
 - User-space install script and fixture-only Ghidra smoke test.
-- Manual GitHub Actions smoke workflow; not triggered.
+- Ghidra GitHub Actions smoke run completed successfully; the one-time PR trigger was removed afterward, restoring manual-only runs.
 - Ghidra reporting distinguishes healthy functions, failed exports, empty output and cap reached.
 - Fixture-only reproducible behavioral comparison CLI.
 - Unit tests include mocked Ghidra export. Mock tests do not prove real Ghidra integration.
-- Next: run the smoke workflow or Codespaces script and inspect actual export, then add tool-specific analysis adapters.
+- Cloud evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52121121293 (tested commit 35b3b30f1ec366bb8015efacd9547aa846eeb14b). 10 unit tests passed, upstream ZIP SHA-256 matched, 19 functions exported and 19 successful, including main and transform.
+- Codespaces container build not yet tested.
+- Next: build evidence packets for reconstruction agents and add tool-specific analysis adapters.
