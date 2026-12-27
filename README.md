@@ -121,3 +121,7 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 [Guia TextureForge](docs/TEXTUREFORGE.md): seis mapas procedurais originais, inspeção por hash, conversão PNG/TGA/DDS com DXT1/DXT5, mipmaps PNG e pacote Nexus/comum. Extra Pillow para CPU no Codespaces; não usa APIs de imagem. Não testa renderização no jogo.
 
 **Validação v0.9:** 83 testes e [fluxo real TextureForge em nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52139966523): seis mapas originais, DDS DXT1, oito níveis de normal e ZIP Nexus rascunho verificado. Codespaces ainda não reconstruído; workflow manual.
+
+## Versão 1.0: projetos grandes e modding avançado
+
+[Guia de arquivos grandes e mods](docs/LARGE_PROJECTS.md): inventário streaming, lote de upscale 2x com retomada (Lanczos e adaptador Real-ESRGAN externo experimental), ZIPs independentes até 1536 MiB, perfis QoL/prática offline/bugfix/DLSS/Ray Reconstruction/Blackwell e fixture original de prática. Não há integração Nvidia real nem inferência Real-ESRGAN validada.

@@ -45,7 +45,7 @@ def template(path, slug, channel):
     with Path(path).open("x",encoding="utf-8") as f:json.dump(doc,f,indent=2)
     return doc
 
-def validate(d):
+def validate(d,*,max_files=MAX_FILES):
     if d.get("schema_version")!=1 or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",d.get("id","")) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?",d.get("version","")):
         raise ValueError("Invalid ID/version/schema")
     if d.get("channel") not in ("common","nexus"):raise ValueError("Invalid channel")
@@ -86,7 +86,7 @@ def validate(d):
             _text(c["name"]);_text(c["permission_ref"])
             if not re.fullmatch(r"https://[^\s]+",c["url"]):raise ValueError("Credit source link required")
     files=d["files"]
-    if not isinstance(files,list) or not 1<=len(files)<=MAX_FILES:raise ValueError("Explicit file allowlist required")
+    if not isinstance(files,list) or not 1<=len(files)<=max_files:raise ValueError("Explicit file allowlist required")
     destinations=set()
     for f in files:
         _path(f["source"]);dest=_path(f["destination"]).casefold()

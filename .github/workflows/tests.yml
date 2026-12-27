@@ -1,10 +1,14 @@
 name: ReverseForge checks
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name == 'workflow_dispatch' || (github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/large-projects-v10')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,3 +39,5 @@ jobs:
           wasm-objdump --version
       - run: bash scripts/verify-wasm.sh
       - run: bash scripts/verify-textures.sh
+
+      - run: bash scripts/verify-large-workflow.sh
