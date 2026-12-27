@@ -112,7 +112,25 @@ def main(argv=None):
     for name,help_text in (("dwarf-layout","Read named structure from ELF debug information"),("angr-cfg","Recover named ELF function's static control flow")):
         ev=sub.add_parser(name,help=help_text)
         ev.add_argument("input",type=Path);ev.add_argument("name");ev.add_argument("--authorized",action="store_true")
+    ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
+    ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
+    ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
+    ms.add_argument("--gamebanana-id",type=int);ms.add_argument("--nexus-domain");ms.add_argument("--allow-network",action="store_true");ms.add_argument("--limit",type=int,default=10)
+    mr=sub.add_parser("mod-review",help="Review candidate version and reuse permission evidence");mr.add_argument("record",type=Path);mr.add_argument("--authorized",action="store_true")
+    mi=sub.add_parser("mod-intake",help="Hash and inventory an authorized local ZIP without extraction");mi.add_argument("archive",type=Path);mi.add_argument("--source",required=True);mi.add_argument("--authorized",action="store_true")
+    mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
+    mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("mod-scout","mod-review","mod-intake","mod-source-fetch"):
+        from .mod_scout import discover,review,intake,fetch_source
+        try:
+            if args.command=="mod-scout":r=discover(args.game,args.feature,version=args.version,edition=args.edition,providers=args.provider,gamebanana_id=args.gamebanana_id,nexus_domain=args.nexus_domain,allow_network=args.allow_network,limit=args.limit)
+            elif args.command=="mod-review":r=review(args.record,authorized=args.authorized)
+            elif args.command=="mod-intake":r=intake(args.archive,args.source,authorized=args.authorized)
+            else:r=fetch_source(args.record,args.commit,args.file,args.out,authorized=args.authorized,allow_network=args.allow_network)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 1 if args.command=="mod-scout" and any(x["status"]!="ok" for x in r["provider_status"]) else 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("dwarf-layout","angr-cfg"):
         from .binary_evidence import dwarf_layout,angr_cfg
         try:
