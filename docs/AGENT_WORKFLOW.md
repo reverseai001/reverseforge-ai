@@ -20,3 +20,31 @@ python -m reverseforge.cli validate-proposal runs/packet/packet.json runs/propos
 6. A schema-valid proposal is only ready for human review. The system does not compile/execute arbitrary generated source or compare its semantics. Use the dedicated original fixture comparison or build a separate isolated, approved validation environment.
 
 Never commit evidence files, generated proprietary source, keys or private data to this public repository. The agent roles can be served by the user's existing subscriptions using their own interfaces; automated provider orchestration, tool routing and repair are a future step.
+
+## v0.4: multi-agent session
+
+Create the session with the original evidence packet (one common packet ID):
+
+```bash
+python -m reverseforge.cli session-init runs/packet/packet.json --out runs/session
+python -m reverseforge.cli session-import runs/session gpt runs/gpt-proposal.json
+python -m reverseforge.cli session-import runs/session claude runs/claude-proposal.json
+python -m reverseforge.cli session-import runs/session gemini runs/gemini-proposal.json
+python -m reverseforge.cli session-compare runs/session
+```
+
+Manual submissions can come from the user's existing chat subscriptions; the program itself does not connect to those accounts. Each proposal slot is immutable within a session; another attempt uses a fresh session. Differences are textual, not a ranking of correctness.
+
+Optional API adapters make one request per selected provider and require a model ID, the corresponding environment variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) and explicit `--authorized --allow-network`. Costs and data-handling rules depend on the service and are separate from chat subscriptions. Do not submit sensitive or unauthorized data. Do not commit keys. No tools, redirects, automatic retries, or default model names are used.
+
+```bash
+python -m reverseforge.cli session-generate runs/session gpt --model YOUR_MODEL_ID --max-output-tokens 4096 --authorized --allow-network
+```
+
+The optional syntax checker uses a trusted preinstalled Docker image containing GCC/G++ with network disabled, read-only candidate mount, no capabilities and resource limits. It performs syntax checking only, without linking or executing generated code. Docker does not provide the isolation guarantees of a dedicated VM; do not use unknown binaries or untrusted code in sensitive environments.
+
+```bash
+python -m reverseforge.cli session-syntax runs/session gpt --image gcc:14 --authorized
+```
+
+A missing Docker daemon/image is a blocker, not a reason to run on the host. Diagnostics are for a reviewer to propose a new revision in a fresh session. A general automatic repair loop and VM execution remain planned.

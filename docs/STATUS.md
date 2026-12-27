@@ -40,3 +40,16 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - 17 tests passed locally and on GitHub Actions, including tampered input and invalid references.
 - [Cloud smoke](https://github.com/reverseai001/reverseforge-ai/actions/runs/52127002055) executed on commit 0c1614da562ade874ef5a2e9516fa00223276f69: 19/19 functions exported, 19 selected in packet, target/export hashes checked, original fixture proposal ready for human review with 2 evidence references and 108/108 behavioral comparisons passed. One-time branch trigger removed afterward.
 - Automated LLM API orchestration and general isolated compilation/repair remain pending.
+
+## 0.4.0 — cloud smoke validated
+- Multi-agent session and three immutable candidate slots with origin receipts and evidence-bound proposal checks.
+- Textual comparison for matching paths; no correctness ranking.
+- Optional single-call GPT/Claude/Gemini HTTP adapters (mocked tests, no real network calls), explicit authorization and per-request output limit.
+- Opt-in Docker syntax checker, no host fallback, no candidate execution.
+- Extended Ghidra smoke session to import and compare three original fixture proposals, not real AI outputs.
+- 27 local tests passed; general compilation, semantic comparison and automated repair pending.
+
+- Cloud smoke: https://github.com/reverseai001/reverseforge-ai/actions/runs/52129183526 (tested commit 90e43a8d9dbe0fc26c55b32fefe2be47f12a8d13). All steps succeeded: 27 tests, Ghidra 19/19 functions exported and selected, 108/108 original fixture comparisons, three manual proposals compared, and real Docker GCC syntax check passed (exit 0, no diagnostics).
+- Docker check uses official gcc:14 tag (not digest-pinned); syntax only, no linking, execution, or semantics. Codespaces build and actual provider API calls remain untested.
+- One-time public PR trigger removed after the run; workflow is manual only. GitHub runner warned about deprecated Node.js runtime in existing action versions; update actions separately.
+- Next: bounded revision history and diagnostic feedback with human approval; isolated semantic harness for original fixtures.
