@@ -54,9 +54,9 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - One-time public PR trigger removed after the run; workflow is manual only. GitHub runner warned about deprecated Node.js runtime in existing action versions; update actions separately.
 - Next: bounded revision history and diagnostic feedback with human approval; isolated semantic harness for original fixtures.
 
-## 0.5.0 — candidate
+## 0.5.0 — cloud checks validated
 - Independent project directories and identity-bound revision ledger, local locking, priority/dependencies, exclusive claim, submission, independent review and human approval.
 - Up to three submission rounds per task; feedback preserved in history. Offline CLI and reusable manual cross-platform prompt.
 - No remote project creation, automated AI calls, automatic repair or actual identity authentication. Private Git coordination requires PR review and synchronization.
-- 39 unit tests passed locally (12 new tests, including CLI roundtrip and concurrent local claim).
+- 39 unit tests passed locally and on GitHub Actions (12 new tests, including CLI roundtrip and concurrent local claim). Cloud run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52132870358 (tested commit be3dcbffcf04ed58b42c8203c6bf6c8c45c07b23). One-time trigger removed. Ghidra smoke not rerun; v0.4 integration unchanged.
 - Next: bind authorized session/diagnostic receipts to project tasks and add fixture-only isolated semantic verification.

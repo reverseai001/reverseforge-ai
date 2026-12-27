@@ -95,3 +95,5 @@ As respostas dos provedores são testadas com mocks; chamadas reais exigem suas 
 
 Crie uma pasta/repositório privado por alvo autorizado, com identidade própria, ledger de tarefas, prioridades, dependências, reservas, revisão independente, rodadas limitadas e confirmação humana.
 `project-init`, `project-status`, `project-history` e `project-task` funcionam offline. Leia [o guia multiprojetos e prompt reutilizável](docs/PROJECTS.md). O registro local não é serviço de coordenação remota: sincronize e incorpore reservas por PR antes de trabalhar. Não há envio automático nem chamada de IA.
+
+**Validação v0.5:** 39 testes locais e [na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52132870358), incluindo isolamento, reserva concorrente local, dependências e revisão. Não foram conectadas plataformas externas nem testada colaboração entre clones reais.
