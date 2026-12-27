@@ -18,7 +18,19 @@ def main(argv=None):
     g.add_argument("--max-functions",type=int,default=100)
     g.add_argument("--timeout",type=int,default=300)
     g.add_argument("--authorized",action="store_true")
+    v=sub.add_parser("verify-demo",help="Compare original checked-in C fixtures")
+    v.add_argument("--out",type=Path,required=True)
+    v.add_argument("--seed",type=int,default=2026)
+    v.add_argument("--random-cases",type=int,default=100)
     args=parser.parse_args(argv)
+    if args.command=="verify-demo":
+        from .verify import compare_demo
+        try:
+            result=compare_demo(args.out,seed=args.seed,random_cases=args.random_cases)
+        except (ValueError,OSError) as e:
+            parser.exit(2,f"Error: {e}\n")
+        print(json.dumps({k:result[k] for k in ("status","total_cases","passed","failed")},indent=2))
+        return 0 if result["status"]=="passed" else 1
     if args.command=="decompile":
         from .ghidra import decompile
         try:

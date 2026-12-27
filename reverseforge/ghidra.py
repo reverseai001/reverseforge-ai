@@ -46,7 +46,10 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
             else:
                 dest.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
                 result["functions_exported"]=len(rows)
-        if not dest.is_file() or result.get("status")!="ok":
+                result["functions_ok"]=sum(r.get("status")=="ok" and bool(r.get("pseudo_c","").strip()) for r in rows)
+                result["functions_failed"]=len(rows)-result["functions_ok"]
+                result["limit_reached"]=len(rows)>=max_functions
+        if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
         result["limitations"]="Pseudo-C is evidence, not recovered original source. Export can be partial."
         (output/"ghidra-run.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
