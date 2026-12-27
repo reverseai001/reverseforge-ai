@@ -83,3 +83,24 @@ class StackTests(unittest.TestCase):
         dest=self.root/"release";package(manifest,payload,dest,authorized=True)
         r=release_files(dest,authorized=True)
         self.assertEqual(r["files"],[file("rules.json",b"{}")])
+
+class NexusAvailabilityTest(unittest.TestCase):
+    def test_skips_unpublished_without_detail_query(self):
+        from unittest.mock import patch
+        from reverseforge.mod_scout import discover
+        rows=[{"mod_id":10,"available":False,"status":"not_published"},{"mod_id":11,"name":"HUD public","available":True,"status":"published"}]
+        with patch.dict("os.environ",{"NEXUS_API_KEY":"fake"}),patch("reverseforge.mod_scout._get",return_value=rows) as get:
+            r=discover("Original","hud",providers=["nexus"],nexus_domain="original",allow_network=True)
+            self.assertEqual(get.call_count,1)
+            self.assertEqual(r["provider_status"][0]["skipped_unavailable"],1)
+            self.assertEqual(r["results"][0]["title"],"HUD public")
+    def test_detail_unpublished_keeps_scanning(self):
+        from unittest.mock import patch
+        from reverseforge.mod_scout import discover
+        recent=[{"mod_id":10},{"mod_id":11,"name":"HUD public","available":True,"status":"published"}]
+        detail={"mod_id":10,"domain_name":"original","available":False,"status":"not_published"}
+        with patch.dict("os.environ",{"NEXUS_API_KEY":"fake"}),patch("reverseforge.mod_scout._get",side_effect=[recent,detail]):
+            r=discover("Original","hud",providers=["nexus"],nexus_domain="original",allow_network=True)
+            self.assertEqual(r["provider_status"][0]["status"],"ok")
+            self.assertEqual(r["provider_status"][0]["skipped_unavailable"],1)
+            self.assertEqual(r["results"][0]["id"],"11")

@@ -68,3 +68,6 @@ Verified GitHub Actions run: https://github.com/reverseai001/reverseforge-ai/act
 
 ### Nexus v1.5
 A live authenticated Codespaces check returned ten recent update records, but their first entries had no name. The adapter now resolves ID-only records through the individual mod metadata endpoint, with at most five detail requests per invocation, no automatic retries, and partial status if a detail request fails. Search remains limited to a recent sample, not the complete catalog. Store NEXUS_API_KEY only in a private environment secret; do not include the value in command arguments or logs.
+
+### Nexus v1.7 live diagnosis
+Authenticated Codespaces retest on Skyrim Special Edition: original hydration returned partial because recent records included explicitly unavailable/not_published items. Direct detail for an unavailable entry had the correct ID/domain but no name; known public mod 12604 returned published, available and name present. The adapter now skips explicitly unavailable/non-published recent entries before hydration, and skips details that become unavailable. New offline regression tests cover both cases. Corrected end-to-end discovery not yet rerun live. Codespace stopped after diagnosis to preserve usage.
