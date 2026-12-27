@@ -88,3 +88,5 @@ Reexecute o Ghidra para gerar evidências v0.3 antes de usar esses comandos. Con
 Sessões de trabalho reúnem até três propostas independentes (GPT, Claude e Gemini) vinculadas ao mesmo pacote. O comparador registra as diferenças textuais; não escolhe um vencedor sem testes. Há adaptadores opcionais de APIs oficiais, com autorização explícita, e um verificador de sintaxe C/C++ isolado por Docker. Consulte [o fluxo colaborativo](docs/AGENT_WORKFLOW.md) para comandos e limites.
 
 As respostas dos provedores são testadas com mocks; chamadas reais exigem suas próprias chaves, autorização e eventual cobrança. O fluxo manual não consome APIs. Nenhum programa arbitrário é executado.
+
+**Validação v0.4:** [teste real no GitHub Actions](https://github.com/reverseai001/reverseforge-ai/actions/runs/52129183526) aprovado: 27 testes, 19/19 funções do Ghidra, 108 comparações do exemplo original, três propostas manuais comparadas e sintaxe C verificada via Docker GCC sem diagnósticos. O teste não chamou GPT, Claude ou Gemini e não prova equivalência de propostas arbitrárias. O workflow permanece manual.
