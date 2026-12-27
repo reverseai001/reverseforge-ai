@@ -77,7 +77,25 @@ def main(argv=None):
     rp.add_argument("manifest",type=Path);rp.add_argument("--payload",type=Path,required=True);rp.add_argument("--out",type=Path,required=True);rp.add_argument("--authorized",action="store_true")
     rv=sub.add_parser("mod-release-verify",help="Verify mod archive receipt without extraction")
     rv.add_argument("out",type=Path)
+    tx=sub.add_parser("texture-inspect",help="Inspect an authorized texture")
+    tx.add_argument("source",type=Path);tx.add_argument("--authorized",action="store_true")
+    tg=sub.add_parser("texture-generate",help="Generate original procedural PBR-like material")
+    tg.add_argument("--style",choices=("stone","wood","metal"),required=True);tg.add_argument("--size",type=int,default=256);tg.add_argument("--seed",type=int,default=2026);tg.add_argument("--out",type=Path,required=True);tg.add_argument("--authorized",action="store_true")
+    tc=sub.add_parser("texture-convert",help="Convert authorized texture to PNG/TGA/DDS")
+    tc.add_argument("source",type=Path);tc.add_argument("--format",choices=("png","tga","dds"),required=True);tc.add_argument("--compression",choices=("none","DXT1","DXT5"),default="none");tc.add_argument("--normal-y-flip",action="store_true");tc.add_argument("--out",type=Path,required=True);tc.add_argument("--authorized",action="store_true")
+    tm=sub.add_parser("texture-mipmaps",help="Generate separate PNG mip levels")
+    tm.add_argument("source",type=Path);tm.add_argument("--semantic",choices=("color","data","normal"),required=True);tm.add_argument("--out",type=Path,required=True);tm.add_argument("--authorized",action="store_true")
     args=parser.parse_args(argv)
+    if args.command.startswith("texture-"):
+        from .textureforge import inspect,generate,convert,mipmaps
+        try:
+            if args.command=="texture-inspect":r=inspect(args.source,authorized=args.authorized)
+            elif args.command=="texture-generate":r=generate(args.out,style=args.style,size=args.size,seed=args.seed,authorized=args.authorized)
+            elif args.command=="texture-convert":r=convert(args.source,args.out,format=args.format,compression=args.compression,normal_y_flip=args.normal_y_flip,authorized=args.authorized)
+            else:r=mipmaps(args.source,args.out,semantic=args.semantic,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError,SyntaxError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("mod-release-init","mod-package","mod-release-verify"):
         from .releases import template, package, verify
         try:

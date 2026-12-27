@@ -79,3 +79,9 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Reproducible ZIP, size limits, path collision/traversal/symlink rejection, receipt and integrity verifier; no malware test or compatibility guarantee. Original data-only scoring mod package demo (330 expected).
 - Added opt-in rabin2 static header/section/import/symbol command (mock test only); WABT real smoke passed for original WAT fixture (wat2wasm and wasm-objdump).
 - 72 local and cloud tests passed; CLI mod packaging and ZIP receipt verification passed; WABT disassembled score fixture without execution. Cloud: https://github.com/reverseai001/reverseforge-ai/actions/runs/52138440424 (tested commit a7d23101bc98e496c5aee29fee7d47b171fc994f). WABT installed from signed Ubuntu package repository, not version-pinned. One-time trigger removed. Next: actual SDK-specific install/uninstall validation, call graph/evidence mapping, semantic review and diagnostic feedback.
+
+## 0.9.0 — candidate
+- TextureForge original procedural stone/wood/metal material generator, six PNG maps with periodic sampling and hash manifest. AO approximate, not physically baked.
+- Bounded texture inspection/conversion PNG/TGA/DDS incl. DXT1/DXT5 with alpha checks, optional normal Y flip; separate opaque PNG mipmaps linearized sRGB or renormalized XYZ. No mip chain embedded in DDS.
+- Optional Pillow 13.0.0 extra on Python 3.11+, Codespaces post-create installation; actual Codespaces rebuild not tested. No external image models, Blender or texture tools integrated.
+- 83 local tests passed; original material, DXT1 roundtrip, normal mip chain and draft Nexus ZIP checked locally. Next: real cloud smoke, game-specific packaging/SDK validation, analysis call graph and feedback loop.
