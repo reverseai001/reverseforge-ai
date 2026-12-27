@@ -49,3 +49,5 @@ reverseforge mod-release-verify runs/score-release
 ```
 
 O exemplo usa apenas o jogo de pontuação original, resultado 330. Não é um jogo publicado no Nexus; o pacote é rascunho demonstrativo.
+
+[Validação da v0.8 na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52138440424): 72 testes, demonstração original de empacotamento e verificação ZIP, WABT real. Nenhum upload Nexus.
