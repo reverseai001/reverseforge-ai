@@ -8,3 +8,4 @@
 - Work on a feature branch, explain changes, run tests, and create a reviewable pull request rather than overwriting unrelated work. No automated CI runs by default.
 - Task handoff: update docs/STATUS.md with verified result, unresolved blockers and the next concrete action.
 - Do not present equivalent behavior on test fixtures as proof of equivalence on arbitrary programs.
+- For v0.5 project work, use the separate authorized project root and project ledger; read docs/PROJECTS.md. Do not commit private project material to this public engine. When working across clones, merge a reviewed task claim before doing the work and validate the ledger after rebasing. Actor labels are not authentication.
