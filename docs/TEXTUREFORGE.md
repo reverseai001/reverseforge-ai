@@ -48,3 +48,5 @@ Mipmaps: PNGs separados, dimensões potência de dois até 2048, opacos, reduç�
 ## Limites e próximos passos
 
 Não há reempacotamento de assets proprietários, criação de mods universais ou detecção automática de layout do jogo; não há GPU/IA externa. Priorizar adaptadores de formatos e SDKs específicos quando houver alvo autorizado.
+
+[Validação real no GitHub Actions](https://github.com/reverseai001/reverseforge-ai/actions/runs/52139966523): 83 testes, Pillow 13.0.0, geração procedural, DDS DXT1, oito níveis de normal, seis arquivos no pacote e verificação de recibo. Nenhum upload, geração por IA externa ou renderização dentro de jogo.

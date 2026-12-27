@@ -119,3 +119,5 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 ## Versão 0.9: TextureForge
 
 [Guia TextureForge](docs/TEXTUREFORGE.md): seis mapas procedurais originais, inspeção por hash, conversão PNG/TGA/DDS com DXT1/DXT5, mipmaps PNG e pacote Nexus/comum. Extra Pillow para CPU no Codespaces; não usa APIs de imagem. Não testa renderização no jogo.
+
+**Validação v0.9:** 83 testes e [fluxo real TextureForge em nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52139966523): seis mapas originais, DDS DXT1, oito níveis de normal e ZIP Nexus rascunho verificado. Codespaces ainda não reconstruído; workflow manual.
