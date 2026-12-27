@@ -32,7 +32,35 @@ def main(argv=None):
     q=sub.add_parser("validate-proposal",help="Check proposal structure and evidence references")
     q.add_argument("packet",type=Path)
     q.add_argument("proposal",type=Path)
+    batch=sub.add_parser("session-init",help="Create a private three-agent work session")
+    batch.add_argument("packet",type=Path)
+    batch.add_argument("--out",type=Path,required=True)
+    add=sub.add_parser("session-import",help="Import a manually produced proposal")
+    add.add_argument("session",type=Path);add.add_argument("provider",choices=("gpt","claude","gemini"));add.add_argument("proposal",type=Path)
+    run=sub.add_parser("session-generate",help="Opt-in API request; may incur charges")
+    run.add_argument("session",type=Path);run.add_argument("provider",choices=("gpt","claude","gemini"))
+    run.add_argument("--model",required=True);run.add_argument("--max-output-tokens",type=int,default=4096)
+    run.add_argument("--authorized",action="store_true");run.add_argument("--allow-network",action="store_true")
+    diff=sub.add_parser("session-compare",help="Compare collected candidates without executing them")
+    diff.add_argument("session",type=Path)
+    check=sub.add_parser("session-syntax",help="Opt-in isolated C/C++ syntax check; no execution")
+    check.add_argument("session",type=Path);check.add_argument("provider",choices=("gpt","claude","gemini"))
+    check.add_argument("--image",required=True);check.add_argument("--authorized",action="store_true")
     args=parser.parse_args(argv)
+    if args.command.startswith("session-"):
+        from .session import init_session,import_proposal,run_provider,compare
+        try:
+            if args.command=="session-init":r=init_session(args.packet,args.out)
+            elif args.command=="session-import":r=import_proposal(args.session,args.provider,args.proposal)
+            elif args.command=="session-generate":r=run_provider(args.session,args.provider,args.model,args.max_output_tokens,
+                allow_network=args.allow_network,authorized=args.authorized)
+            elif args.command=="session-compare":r=compare(args.session)
+            else:
+                from .buildcheck import syntax_check
+                r=syntax_check(args.session,args.provider,args.image,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 1 if r.get("status") in ("invalid","syntax_failed") else 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("prepare","validate-proposal"):
         try:
             if args.command=="prepare":

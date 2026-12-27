@@ -35,19 +35,19 @@ O script Java exporta pseudo-C e metadados por função em JSONL. O adaptador fo
 - Codex/GPT: leia AGENTS.md, faça alterações e teste em uma branch.
 - Claude Code: leia CLAUDE.md, desenvolva adaptadores de análise.
 - Gemini CLI: leia GEMINI.md, revise propostas e testes.
-- Cada IA usa a integração autorizada pelo dono do repositório, sem compartilhar senhas. Não há orquestração automática entre modelos nesta versão.
+- Cada IA usa a integração autorizada pelo dono do repositório, sem compartilhar senhas. A v0.4 inclui sessões e chamadas opcionais individuais por API; colaboração manual não exige chaves.
 
 ## Arquitetura prevista
 
 ```
 Arquivo autorizado -> Identificação -> Evidência estática
-                  -> Adaptador adequado (planejado)
-                  -> Reconstrução assistida (planejada)
-                  -> Compilação / comparação / reparo (planejado)
+                  -> Ghidra / outros adaptadores (planejados)
+                  -> Pacote de evidências / propostas independentes
+                  -> Comparação textual / sintaxe / reparo (planejado)
                   -> Exportação e modding (planejado)
 ```
 
-A versão atual implementa a identificação e o relatório. Os testes comparam o comportamento somente de dois programas de exemplo originais, não de uma descompilação por IA. O adaptador Ghidra é experimental; integração REA, angr, Z3 e loaders de mods é parte da próxima fase, sem promessas de recuperação universal.
+A versão atual implementa identificação, relatório, evidências, sessões de propostas e verificação de sintaxe opcional. Os testes comparam o comportamento somente de dois programas de exemplo originais, não de uma descompilação por IA. O adaptador Ghidra é experimental; integração REA, angr, Z3 e loaders de mods é parte da próxima fase, sem promessas de recuperação universal.
 
 ## Segurança e privacidade
 Este repositório é público: publique apenas código original destinado à divulgação. Mantenha binários, resultados de engenharia reversa e dados privados fora do Git; não faça upload de arquivos sem autorização. Análise estática também deve ocorrer em ambiente isolado quando os arquivos forem desconhecidos. Os diretórios inputs/ e runs/ são ignorados pelo Git. Nunca suba segredos. Não execute alvos desconhecidos; o único código executado pelos testes é o exemplo criado neste projeto.
@@ -82,3 +82,9 @@ python -m reverseforge.cli validate-proposal runs/packet/packet.json runs/propos
 Reexecute o Ghidra para gerar evidências v0.3 antes de usar esses comandos. Consulte [o fluxo colaborativo](docs/AGENT_WORKFLOW.md). As IAs ainda não são chamadas automaticamente; preparação e validação são locais. Uma proposta aprovada na estrutura não comprova correção ou equivalência.
 
 **Validação v0.3:** [execução real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52127002055): 17 testes aprovados, 19 funções exportadas e selecionadas no pacote, proposta de exemplo validada na estrutura e 108 comparações aprovadas. A proposta foi criada com código C original do repositório, não gerada por um modelo.
+
+## Versão 0.4: orquestração inicial
+
+Sessões de trabalho reúnem até três propostas independentes (GPT, Claude e Gemini) vinculadas ao mesmo pacote. O comparador registra as diferenças textuais; não escolhe um vencedor sem testes. Há adaptadores opcionais de APIs oficiais, com autorização explícita, e um verificador de sintaxe C/C++ isolado por Docker. Consulte [o fluxo colaborativo](docs/AGENT_WORKFLOW.md) para comandos e limites.
+
+As respostas dos provedores são testadas com mocks; chamadas reais exigem suas próprias chaves, autorização e eventual cobrança. O fluxo manual não consome APIs. Nenhum programa arbitrário é executado.

@@ -33,3 +33,25 @@ PY
 python -m reverseforge.cli validate-proposal "$work/packet/packet.json" "$work/proposal.json"
 python -m reverseforge.cli verify-demo --out "$work/verification" --random-cases 100
 echo "Evidence packet, fixture proposal and comparison verified"
+python -m reverseforge.cli session-init "$work/packet/packet.json" --out "$work/session"
+python -m reverseforge.cli session-import "$work/session" gpt "$work/proposal.json"
+python -m reverseforge.cli session-import "$work/session" claude "$work/proposal.json"
+python - "$work/proposal.json" "$work/variant.json" <<'PY'
+import json,pathlib,sys
+p=json.loads(pathlib.Path(sys.argv[1]).read_text())
+p["files"][0]["content"] += "\n/* Original fixture alternative formatting. */\n"
+pathlib.Path(sys.argv[2]).write_text(json.dumps(p))
+PY
+python -m reverseforge.cli session-import "$work/session" gemini "$work/variant.json"
+python -m reverseforge.cli session-compare "$work/session" > "$work/session-comparison.json"
+python - "$work/session-comparison.json" <<'PY'
+import sys,json,pathlib
+r=json.loads(pathlib.Path(sys.argv[1]).read_text())
+assert len(r["agents"])==3 and all(a["status"]=="ready_for_human_review" for a in r["agents"])
+assert all(a["receipt"]["origin"]=="manual" for a in r["agents"])
+assert r["source_comparisons"][0]["status"]=="different_text"
+print("Three manual fixture candidates imported and compared; no provider API calls")
+PY
+if [[ -n "${RF_SYNTAX_IMAGE:-}" ]]; then
+  python -m reverseforge.cli session-syntax "$work/session" gpt --authorized --image "$RF_SYNTAX_IMAGE"
+fi
