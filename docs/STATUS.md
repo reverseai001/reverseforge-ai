@@ -111,8 +111,8 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Cloud evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52145136139 (tested commit f06ca68553533a22b988515d536bea2f9e7fb957); one-time PR trigger removed.
 - Next: compare observed field accesses and layout hypotheses, then isolate proposal compilation and semantic checks.
 
-## 1.4.0 — ModScout discovery candidate
-- Reprioritized requested existing-mod discovery before proposal compilation. Eight platform search plans, optional public GitHub/GameBanana/Modrinth metadata and Nexus recent-only API with user's personal/test key. Offline mock coverage; cloud live testing pending. Explicit selected GitHub text-source acquisition at reviewed pinned commit with file hash receipts; mock-tested. No automatic archive/binary downloads or copying.
+## 1.4.0 — ModScout cloud metadata validated
+- Reprioritized requested existing-mod discovery before proposal compilation. Eight platform search plans, optional public GitHub/GameBanana/Modrinth metadata and Nexus recent-only API with user's personal/test key. Offline mock coverage; genuine cloud search returned 3 results each from GitHub, Modrinth and GameBanana (3 result cap), no download. Nexus key adapter tested with mocks only; other four platforms are manual query links. Explicit selected GitHub text-source acquisition at reviewed pinned commit with file hash receipts; mock-tested. No automatic archive/binary downloads or copying.
 - Exact game version must be verified with official evidence; mod release version distinct. Manual permission/compatibility review, safe local ZIP directory inventory and hash, project-specific private handoff. No claim of current game build or runtime compatibility.
-- Local 119 tests discovered: 116 passed, 3 optional Z3 skipped.
+- Cloud all 119 tests passed; local 119 discovered, 116 passed, 3 optional Z3 skipped. Live public metadata evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52146680463 (tested commit a455f66995eecb75a8a19af72015d0b75491b173); one-time trigger removed. No third-party mod source fetch/live Nexus credential test or game runtime test.
 - Next: add isolated approved proposal compilation and semantic feedback (deferred from v1.4), source-evidence comparison, authorized engine SDK builds.

@@ -63,3 +63,5 @@ The command requests at most eight selected UTF-8 source/config/license files, m
 ## Multi-AI handoff
 
 First assigned agent researches candidates and official version; second validates license, source, version and requirements; third reviews the minimum change plan and test matrix. No implementation task starts until the research outcome is recorded (including no suitable candidate or inability to search). Human approves reuse or original implementation and distribution. Open-source/license metadata is a hint, not authorization. The user's mod release should list dependencies, attribution and credits.
+
+Verified GitHub Actions run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52146680463 — all 119 tests passed, and real GitHub, Modrinth and GameBanana metadata requests returned 3 results each (test limit). Nexus and pinned source acquisition are mock-tested; the other four sources remain manual search plans. No actual third-party source or mod archive was downloaded.
