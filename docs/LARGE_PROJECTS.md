@@ -56,3 +56,5 @@ DLSS Super Resolution, Ray Reconstruction e otimizações Blackwell: exigem rend
 ## Validação
 
 `scripts/verify-large-workflow.sh` produz 192 MiB de dados sintéticos esparsos, cria três ZIPs verificados, processa três imagens originais em duas etapas (Lanczos 2x) e registra recibos. Nenhum jogo, acesso ao hardware NVIDIA, inferência de IA ou upload é feito.
+
+[Validação na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52141480130): 93 testes, 192 MiB sintéticos em 3 ZIPs independentes verificados e retomada do lote Lanczos 2x. Não testado com pacote real multigigabyte, inferência de IA ou hardware NVIDIA.
