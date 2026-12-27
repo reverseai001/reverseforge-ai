@@ -22,7 +22,32 @@ def main(argv=None):
     v.add_argument("--out",type=Path,required=True)
     v.add_argument("--seed",type=int,default=2026)
     v.add_argument("--random-cases",type=int,default=100)
+    e=sub.add_parser("prepare",help="Generate bounded agent evidence from a Ghidra run")
+    e.add_argument("run",type=Path)
+    e.add_argument("--out",type=Path,required=True)
+    e.add_argument("--authorized",action="store_true")
+    e.add_argument("--max-functions",type=int,default=30)
+    e.add_argument("--max-chars",type=int,default=120000)
+    e.add_argument("--role",choices=("reconstruct","review","test"),default="reconstruct")
+    q=sub.add_parser("validate-proposal",help="Check proposal structure and evidence references")
+    q.add_argument("packet",type=Path)
+    q.add_argument("proposal",type=Path)
     args=parser.parse_args(argv)
+    if args.command in ("prepare","validate-proposal"):
+        try:
+            if args.command=="prepare":
+                from .evidence import prepare
+                result=prepare(args.run,args.out,authorized=args.authorized,max_functions=args.max_functions,
+                               max_chars=args.max_chars,role=args.role)
+                print(json.dumps({"packet_id":result["packet_id"],"selected_functions":len(result["selected_functions"]),
+                                  "partial":result["partial"]},indent=2))
+                return 0
+            from .proposals import validate
+            result=validate(args.packet,args.proposal)
+            print(json.dumps(result,indent=2))
+            return 0 if result["status"]=="ready_for_human_review" else 1
+        except (ValueError,OSError) as e:
+            parser.exit(2,f"Error: {e}\n")
     if args.command=="verify-demo":
         from .verify import compare_demo
         try:

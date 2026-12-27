@@ -32,3 +32,11 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Cloud evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52121121293 (tested commit 35b3b30f1ec366bb8015efacd9547aa846eeb14b). 10 unit tests passed, upstream ZIP SHA-256 matched, 19 functions exported and 19 successful, including main and transform.
 - Codespaces container build not yet tested.
 - Next: build evidence packets for reconstruction agents and add tool-specific analysis adapters.
+
+## 0.3.0 — cloud smoke validated
+- Input/export hashes recorded by Ghidra adapter.
+- Bounded model-independent reconstruction packet, integrity ID, task guide, and JSON proposal template.
+- Proposal validation checks references, safe relative source paths and claim classes; it does not execute or compile arbitrary proposed code.
+- 17 tests passed locally and on GitHub Actions, including tampered input and invalid references.
+- [Cloud smoke](https://github.com/reverseai001/reverseforge-ai/actions/runs/52127002055) executed on commit 0c1614da562ade874ef5a2e9516fa00223276f69: 19/19 functions exported, 19 selected in packet, target/export hashes checked, original fixture proposal ready for human review with 2 evidence references and 108/108 behavioral comparisons passed. One-time branch trigger removed afterward.
+- Automated LLM API orchestration and general isolated compilation/repair remain pending.
