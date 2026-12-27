@@ -243,8 +243,8 @@ class RoadmapTests(Base):
         self.assertIn("graphics-sdk",[t["id"] for t in status(p)["blocked"]])
     def test_invalid(self):
         T=lambda d,i=0:d["tasks"][i]
-        for change in (lambda d:T(d).update(depends=["nothing"]),lambda d:T(d).update(depends=[T(d)["id"]]),lambda d:T(d).update(owner=None),lambda d:T(d).update(owner="gemini"),lambda d:T(d).update(priority=9),
-                       lambda d:T(d).update(extra=1),lambda d:d["tasks"].append(T(d)),lambda d:T(d,5).update(status="done")):
+        for change in (lambda d:T(d).update(depends=["nothing"]),lambda d:T(d).update(depends=[T(d)["id"]]),lambda d:T(d).update(status="review",owner=None),lambda d:T(d).update(owner="gemini"),lambda d:T(d).update(priority=9),
+                       lambda d:T(d).update(extra=1),lambda d:d["tasks"].append(T(d)),lambda d:T(d,5).update(status="done",depends=["cli-split"])):
             with self.assertRaises(ValueError):load(self.variant(change))
     def test_prompts(self):
         text=prompt(self.FILE,"claude");self.assertIn("roadmap --agent claude",text);self.assertLess(len(text),2500)
