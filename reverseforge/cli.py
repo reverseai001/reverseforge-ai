@@ -107,7 +107,16 @@ def main(argv=None):
     bug.add_argument("before",type=Path);bug.add_argument("after",type=Path);bug.add_argument("--out",type=Path,required=True);bug.add_argument("--authorized",action="store_true")
     bd=sub.add_parser("bug-demo",help="Compile and test original intentionally buggy/fixed fixtures")
     bd.add_argument("--out",type=Path,required=True)
+    sy=sub.add_parser("symbolic-compare",help="Compare explicit bounded bit-vector models using optional Z3")
+    sy.add_argument("spec",type=Path);sy.add_argument("--timeout-ms",type=int,default=2000);sy.add_argument("--authorized",action="store_true")
     args=parser.parse_args(argv)
+    if args.command=="symbolic-compare":
+        from .symbolic import compare
+        try:
+            r=compare(args.spec,authorized=args.authorized,timeout_ms=args.timeout_ms)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0 if r["status"]=="equivalent_in_model" else 1
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("callgraph","bug-review","bug-demo"):
         from .callgraph import graph
         from .bugforge import review,demo

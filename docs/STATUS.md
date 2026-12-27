@@ -96,3 +96,9 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Ghidra export includes bounded static call and data references per function; graph JSON/DOT, incoming/outgoing counts, missing/truncated and out-of-export states. Evidence packets include bounded reference context. Real Ghidra 12.2 smoke passed on original C fixture: main → transform direct call and data references observed.
 - BugForge compares identical expected test cases before/after, categorizes fixes/regressions, emits evidence-linked feedback, and original C demo reproduces a negative-score bug and verifies fix.
 - 103 local and cloud tests passed; real Ghidra graph and original regression fixture verified, one failure fixed, five passing after, zero regressions. Previous 108-case comparison and Docker syntax smoke passed. Cloud run https://github.com/reverseai001/reverseforge-ai/actions/runs/52142862906 (tested commit d029f54e76f212a4820d397263cfc8e1d71951bd). One-time trigger removed. No arbitrary proposal execution, automatic repair, actual LLM calls, Real-ESRGAN inference or dynamic analysis. Next: validated isolated semantic harness and actual Real-ESRGAN integration.
+
+## 1.2.0 — symbolic comparison and real x2 model runner
+- Optional Z3 bit-vector AST comparison with counterexamples, bounded solver time and model-only equivalence. No arbitrary binary symbolic execution.
+- Original x2plus runner for the existing resumable adapter; pinned official weights hash, restricted PyTorch loading, FP32 tiled RGB inference and separately resampled alpha. GPU auto-selection, but GPU and game compatibility are unverified.
+- Local tests: 107 discovered, 104 passed and 3 optional Z3 tests skipped. Cloud smoke pending. No game assets or model weights committed.
+- Next: validate the manual advanced smoke on original fixtures; expand structure recovery, symbolic lifters and isolated proposal compilation only after review.

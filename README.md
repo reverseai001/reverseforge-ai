@@ -133,3 +133,7 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 [Guia de referências cruzadas e regressões](docs/BUGFORGE_AND_GRAPHS.md): exportação de XREFs estáticos do Ghidra, grafo JSON/DOT com hash verificado, evidências para agentes e comparação de relatórios de regressão com feedback. Fixture C original demonstra bug antes e após correção. Sem execução arbitrária nem reparo automático.
 
 **Validação v1.1:** 103 testes e [Ghidra real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52142862906), chamada main → transform e referências a dados confirmadas, bug original corrigido (5/5 casos após, 0 regressões). Workflow manual.
+
+### v1.2: symbolic models and real neural texture runner
+
+See [advanced analysis and x2 model](docs/ADVANCED_ANALYSIS.md) for the bounded Z3 comparator, explicit model semantics, pinned Real-ESRGAN x2plus inference and usage. Run the advanced smoke manually on original fixtures; no automatic paid services or user binary execution.
