@@ -145,24 +145,31 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 d=_get(p,base+"latest_updated.json",{},headers)
                 if not isinstance(d,list):raise ValueError("Unexpected Nexus response")
                 words=set(re.findall(r"\w+",feature.casefold()))
-                scanned=0;details=0;seen=set()
+                scanned=0;details=0;skipped_unavailable=0;seen=set()
                 coverage="recently updated list filtered locally; NOT full Nexus search (up to 5 detail requests)"
                 for x in d[:15]:
                     if not isinstance(x,dict):continue
                     ident=x.get("mod_id")
                     if type(ident) is not int or ident<=0 or ident in seen:continue
                     seen.add(ident)
+                    # Recent-update metadata can include not_published records with no title.
+                    # Never hydrate records explicitly marked unavailable/non-public.
+                    if x.get("available") is False or (isinstance(x.get("status"),str) and x["status"].casefold()!="published"):
+                        skipped_unavailable+=1;continue
                     if not _clean(x.get("name")):
                         if details>=5:break
                         details+=1
                         try:
                             item=_get(p,base+str(ident)+".json",{},headers)
-                            if not isinstance(item,dict) or item.get("mod_id")!=ident or item.get("domain_name",nexus_domain)!=nexus_domain or not _clean(item.get("name")):
+                            if not isinstance(item,dict) or item.get("mod_id")!=ident or item.get("domain_name",nexus_domain)!=nexus_domain:
                                 raise ValueError("Unexpected Nexus detail response")
+                            if item.get("available") is False or (isinstance(item.get("status"),str) and item["status"].casefold()!="published"):
+                                skipped_unavailable+=1;continue
+                            if not _clean(item.get("name")):raise ValueError("Unexpected Nexus detail response")
                             x={**x,**item}
                         except (ValueError,TypeError,KeyError):
                             report["results"].extend(rows)
-                            report["provider_status"].append({"provider":p,"status":"partial","count":len(rows),"scanned":scanned,"detail_requests":details,"coverage":coverage,"reason":"Detail request failed or invalid; stopped without retries"})
+                            report["provider_status"].append({"provider":p,"status":"partial","count":len(rows),"scanned":scanned,"detail_requests":details,"skipped_unavailable":skipped_unavailable,"coverage":coverage,"reason":"Detail request failed or invalid; stopped without retries"})
                             break
                     scanned+=1
                     hay=(str(x.get("name",""))+" "+str(x.get("summary",""))).casefold()
@@ -173,7 +180,7 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 if report["provider_status"] and report["provider_status"][-1]["provider"]==p:
                     continue
                 report["results"].extend(rows)
-                report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"scanned":scanned,"detail_requests":details,"coverage":coverage})
+                report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"scanned":scanned,"detail_requests":details,"skipped_unavailable":skipped_unavailable,"coverage":coverage})
                 continue
             report["results"].extend(rows)
             report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"coverage":coverage})

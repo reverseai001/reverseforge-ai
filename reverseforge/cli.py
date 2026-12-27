@@ -123,6 +123,12 @@ def main(argv=None):
     lr.add_argument("target",type=Path);lr.add_argument("candidate",type=Path);lr.add_argument("target_name");lr.add_argument("candidate_name");lr.add_argument("--mapping",type=Path);lr.add_argument("--authorized",action="store_true")
     sr=sub.add_parser("mod-sdk-review",help="Validate SDK descriptors and rehearse disposable installation/removal")
     sr.add_argument("scaffold",type=Path);sr.add_argument("--rehearse",action="store_true");sr.add_argument("--authorized",action="store_true")
+    sp=sub.add_parser("mod-stack-plan",help="Resolve reviewed exact-version mod catalog and detect conflicts")
+    sp.add_argument("spec",type=Path);sp.add_argument("--authorized",action="store_true")
+    sr=sub.add_parser("mod-stack-rehearse",help="Rehearse stack install and reversal in disposable copy")
+    sr.add_argument("spec",type=Path);sr.add_argument("fixture",type=Path);sr.add_argument("--authorized",action="store_true")
+    sf=sub.add_parser("mod-stack-release-files",help="Import verified release receipt file inventory")
+    sf.add_argument("release",type=Path);sf.add_argument("--authorized",action="store_true")
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -132,6 +138,15 @@ def main(argv=None):
     mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
     mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("mod-stack-plan","mod-stack-rehearse","mod-stack-release-files"):
+        from .mod_stack import plan,rehearse,release_files
+        try:
+            if args.command=="mod-stack-plan":r=plan(args.spec,authorized=args.authorized)
+            elif args.command=="mod-stack-rehearse":r=rehearse(args.spec,args.fixture,authorized=args.authorized)
+            else:r=release_files(args.release,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 1 if r.get("status") in ("blocked","search_limit","rehearsal_failed") else 0
+        except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("layout-compare","mod-sdk-review"):
         try:
             if args.command=="layout-compare":

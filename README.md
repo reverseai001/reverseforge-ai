@@ -151,3 +151,6 @@ After importing an authorized C or C++ proposal into a private session, see [Val
 
 ### v1.6 — SDK and structure-layout review
 See [SDK and layout review](docs/SDK_LAYOUT_REVIEW.md) for evidence-based DWARF layout comparison, original Unreal source-plugin scaffold and disposable installation/uninstallation review for Unity, Unreal and Godot scaffolds. No game/editor runtime is implied.
+
+### v1.7 — Mod stack planning
+See [Mod stack planning](docs/MOD_STACK.md) for bounded exact-version dependency and file conflict resolution, explicit overrides, verified release inventory import and disposable installation/restoration evidence. No real game modification or automatic download.
