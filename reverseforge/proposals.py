@@ -9,7 +9,7 @@ def validate(packet_path:Path,proposal_path:Path)->dict:
     packet=load_packet(packet_path)
     proposal=load_object(proposal_path,2*1024*1024)
     issues=[]
-    known={r["evidence_id"] for r in packet["selected_functions"]}
+    known={r["evidence_id"] for r in [*packet["selected_functions"],*packet.get("layouts",[])]}
     if proposal.get("schema_version")!=1:issues.append("Unsupported proposal schema")
     if proposal.get("packet_id")!=packet["packet_id"]:issues.append("Wrong evidence packet ID")
     agent=proposal.get("agent")

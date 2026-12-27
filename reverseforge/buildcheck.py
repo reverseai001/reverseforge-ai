@@ -25,9 +25,9 @@ def docker_command(image:str,folder:Path,source:str,name:str)->list[str]:
             "--mount",f"type=bind,source={folder},target=/work,readonly","--workdir","/work",
             image,compiler,std,"-fsyntax-only","-Wall","/work/"+source]
 
-def syntax_check(root:Path,provider:str,image:str,*,authorized:bool)->dict:
+def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_header:str|None=None)->dict:
     if not authorized:raise ValueError("Explicit authorization required")
-    root=Path(root);session_packet(root)
+    root=Path(root);packet=session_packet(root)
     if provider not in PROVIDERS:raise ValueError("Unknown provider")
     p=root/"proposals"/(provider+".json")
     if p.is_symlink():raise ValueError("Unsafe proposal")
@@ -37,6 +37,15 @@ def syntax_check(root:Path,provider:str,image:str,*,authorized:bool)->dict:
     data=load_object(p,2*1024*1024)
     sources=[f["path"] for f in data["files"] if Path(f["path"]).suffix in (".c",".cpp")]
     if not sources:raise ValueError("No C/C++ translation units")
+    contract=None
+    if layout_header is not None:
+        from .layout_evidence import assertions
+        if layout_header not in {f["path"] for f in data["files"]}:raise ValueError("Layout header is not part of the proposal")
+        language="c" if all(s.endswith(".c") for s in sources) else "cpp"
+        contract=assertions(packet,layout_header,language)
+        check="rf_layout_check."+language
+        if check in {f["path"] for f in data["files"]}:raise ValueError("Reserved check file name")
+        data={**data,"files":[*data["files"],{"path":check,"content":contract["source"]}]};sources=[*sources,check]
     matches=[]
     with tempfile.TemporaryDirectory(prefix="reverseforge-syntax-") as td:
         folder=Path(td);folder.chmod(0o755)
@@ -55,4 +64,4 @@ def syntax_check(root:Path,provider:str,image:str,*,authorized:bool)->dict:
                 except (OSError,subprocess.TimeoutExpired):pass
                 matches.append({"source":source,"error":"timeout"})
     return {"status":"syntax_passed" if all(x.get("exit")==0 for x in matches) else "syntax_failed",
-            "checks":matches,"limitations":"Syntax checks only. No linking, execution, or equivalence. Use a trusted preinstalled image."}
+            "checks":matches,**({"layout_contract":{k:v for k,v in contract.items() if k!="source"}} if contract else {}),"limitations":"Syntax checks only. No linking, execution, or equivalence. Use a trusted preinstalled image."}

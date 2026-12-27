@@ -9,19 +9,16 @@ import re
 import struct
 import zipfile
 from pathlib import Path
-from .evidence import load_object, digest_object, digest_bytes
+from .evidence import digest_bytes
 from .largefiles import stream_hash
-from .mod_stack import _parse, _text, _token
-from .releases import _path, _source
+from .mod_stack import _token
 
-MAX_JARS=64
 MAX_METADATA=256*1024
 MAX_ENTRIES=20000
 MAX_JAR=512*1024*1024
 _PRE=re.compile(r"(?:[-0-9A-Za-z]+(?:\.[-0-9A-Za-z]+)*)?")
 _NUM=re.compile(r"0|[1-9][0-9]*")
 _OPS=(">=","<=",">","<","=","~","^")
-_ENVIRONMENT=("minecraft","fabricloader","java")
 
 class Version:
     """Fabric version: semantic when it parses, otherwise compared as plain text."""
@@ -130,108 +127,42 @@ def _metadata(raw):
             "depends":_relations(doc,"depends"),"breaks":_relations(doc,"breaks"),
             "advisory":sorted(k for k in ("recommends","suggests","conflicts") if doc.get(k))}
 
-def read_jar(path):
+def check_container(path,suffixes=(".jar",)):
+    """Bound an ordinary ZIP container before zipfile allocates member objects."""
     path=Path(path)
-    if path.is_symlink() or not path.is_file() or path.suffix.casefold()!=".jar":raise ValueError("Expected regular local JAR")
+    if path.is_symlink() or not path.is_file() or path.suffix.casefold() not in suffixes:raise ValueError("Expected regular local JAR")
     size=path.stat().st_size
     if not 0<size<=MAX_JAR:raise ValueError("JAR exceeds size cap")
-    # Bound the ordinary ZIP central directory before zipfile allocates member objects.
     with path.open("rb") as f:
         f.seek(max(0,size-65557));tail=f.read(65557)
+    check_directory(tail,size)
+    return size
+
+def check_directory(tail,size):
     pos=tail.rfind(b"PK\x05\x06")
     if pos<0 or len(tail)-pos<22:raise ValueError("Missing ZIP end record")
     _,disk,cd_disk,entries,total,cd_bytes,cd_offset,comment=struct.unpack_from("<4s4H2LH",tail,pos)
     if disk or cd_disk or entries!=total or total>MAX_ENTRIES or cd_bytes>8*1024*1024 or cd_offset+cd_bytes>size or len(tail)-pos!=22+comment:
         raise ValueError("Unsupported ZIP64/multi-disk or central directory cap")
-    before=stream_hash(path)
+
+def member(z,name,limit=MAX_METADATA):
+    rows=[e for e in z.infolist() if e.filename==name]
+    if len(rows)!=1:raise ValueError("Expected exactly one "+name)
+    if rows[0].flag_bits&1 or rows[0].file_size>limit:raise ValueError("Encrypted or oversized metadata")
+    with z.open(rows[0]) as f:raw=f.read(limit+1)
+    if len(raw)>limit:raise ValueError("Oversized metadata")
+    return raw
+
+def read_jar(path):
+    path=Path(path);size=check_container(path);before=stream_hash(path)
     if before["size"]!=size:raise ValueError("JAR changed while reading")
     with zipfile.ZipFile(path) as z:
-        entries=z.infolist()
-        if len(entries)>MAX_ENTRIES:raise ValueError("JAR entry cap")
-        rows=[e for e in entries if e.filename=="fabric.mod.json"]
-        if len(rows)!=1:raise ValueError("Expected exactly one fabric.mod.json")
-        if rows[0].flag_bits&1 or rows[0].file_size>MAX_METADATA:raise ValueError("Encrypted or oversized metadata")
-        with z.open(rows[0]) as f:raw=f.read(MAX_METADATA+1)
-    if len(raw)>MAX_METADATA:raise ValueError("Oversized metadata")
+        if len(z.infolist())>MAX_ENTRIES:raise ValueError("JAR entry cap")
+        raw=member(z,"fabric.mod.json")
     if stream_hash(path)!=before:raise ValueError("JAR changed while reading")
     return {**_metadata(raw),"file":before,"metadata_sha256":digest_bytes(raw)}
 
 def catalog(intake_path,jar_root,*,authorized):
-    if not authorized:raise ValueError("Explicit authorization required")
-    spec=load_object(Path(intake_path),1024*1024)
-    if spec.get("schema_version")!=1:raise ValueError("Unsupported intake schema")
-    target=spec.get("target")
-    if not isinstance(target,dict) or target.get("side") not in ("client","server"):raise ValueError("Target needs side: client or server")
-    loaders=target.get("loaders")
-    if not isinstance(loaders,dict) or not 1<=len(loaders)<=16:raise ValueError("Expected installed loader versions")
-    loaders={_token(k):_token(v) for k,v in loaders.items()}
-    if "fabricloader" not in loaders:raise ValueError("Target needs the installed fabricloader version")
-    side=target["side"]
-    clean={"game":_text(target.get("game")),"edition":_text(target.get("edition")),"version":_token(target.get("version")),"loaders":loaders}
-    known={"minecraft":clean["version"],**{k:loaders[k] for k in ("fabricloader","java") if k in loaders}}
-    names=spec.get("jars");root=Path(jar_root)
-    if not isinstance(names,list) or not 1<=len(names)<=MAX_JARS or root.is_symlink() or not root.is_dir():raise ValueError("Expected 1-64 JAR names and a real JAR directory")
-    names=[_path(n) for n in names]
-    if len({n.casefold() for n in names})!=len(names):raise ValueError("Duplicate JAR name")
-    mods=[];excluded=[]
-    for name in names:
-        try:m=read_jar(_source(root,name))
-        except (ValueError,zipfile.BadZipFile,RuntimeError,NotImplementedError,EOFError,OSError) as e:
-            excluded.append({"jar":name,"reasons":["unreadable_metadata: "+str(e)[:200]]});continue
-        if m["id"] in _ENVIRONMENT:raise ValueError("JAR claims an environment ID")
-        if any((x["id"],x["version"])==(m["id"],m["version"]) for _,x in mods):raise ValueError("Duplicate mod ID and version")
-        mods.append((name,m))
-    versions={};aliases={}
-    for _,m in mods:
-        versions.setdefault(m["id"],[]).append(m["version"])
-        for alias in m["provides"]:aliases.setdefault(alias,set()).add(m["id"])
-    rows=[];evidence=[]
-    for name,m in mods:
-        why=[];requires=[];conflicts=[]
-        if m["environment"] not in ("*",side):why.append("wrong_side:"+m["environment"])
-        for dep,ranges in m["depends"].items():
-            if dep in _ENVIRONMENT:
-                if dep not in known:why.append("undeclared_environment:"+dep)
-                elif not matches(known[dep],ranges):why.append("environment_mismatch:"+dep)
-                continue
-            if dep==m["id"]:why.append("self_dependency");continue
-            ok=[v for v in versions.get(dep,[]) if matches(v,ranges)]
-            if ok:requires.append({"id":dep,"versions":ok})
-            elif dep in versions:why.append("no_matching_version:"+dep)
-            elif dep in aliases:why.append("provided_alias_not_supported:"+dep)
-            else:why.append("missing_dependency:"+dep)
-        for other,ranges in m["breaks"].items():
-            if other in _ENVIRONMENT:
-                if other not in known:why.append("undeclared_environment:"+other)
-                elif matches(known[other],ranges):why.append("breaks_environment:"+other)
-                continue
-            if other==m["id"]:
-                if matches(m["version"],ranges):why.append("breaks_self")
-                continue
-            bad=[v for v in versions.get(other,[]) if matches(v,ranges)]
-            if bad:conflicts.append({"id":other,"versions":bad})
-            if other in aliases:why.append("provided_alias_not_supported:"+other)
-        evidence.append({"jar":name,"id":m["id"],"version":m["version"],**m["file"],"metadata_sha256":m["metadata_sha256"],
-                         "bundled_jars_not_inspected":m["bundled_jars"],"provides_not_resolved":m["provides"],"advisory_not_enforced":m["advisory"]})
-        if why:excluded.append({"jar":name,"id":m["id"],"version":m["version"],"reasons":sorted(set(why))});continue
-        rows.append({"id":m["id"],"version":m["version"],"game":clean["game"],"edition":clean["edition"],"game_versions":[clean["version"]],
-                     "loaders":{"fabricloader":[loaders["fabricloader"]]},"requires":requires,"conflicts":conflicts,
-                     "files":[{"path":_path("mods/"+name.rsplit("/",1)[-1]),**m["file"]}]})
-    wanted=spec.get("requested")
-    if not isinstance(wanted,list) or not 1<=len(wanted)<=32:raise ValueError("Request at least one mod")
-    requested=[];unmet=[]
-    for r in wanted:
-        if not isinstance(r,dict):raise ValueError("Invalid request")
-        mid=_id(r.get("id"));ranges=_ranges(r.get("ranges","*"))
-        if any(x["id"]==mid for x in requested+unmet):raise ValueError("Duplicate request")
-        ok=[x["version"] for x in rows if x["id"]==mid and matches(x["version"],ranges)]
-        (requested if ok else unmet).append({"id":mid,"versions":ok})
-    status="blocked" if unmet else "catalog_partial" if excluded or any(e["bundled_jars_not_inspected"] or e["provides_not_resolved"] for e in evidence) else "catalog_ready"
-    stack=None
-    if not unmet:
-        stack={"schema_version":1,"target":clean,"requested":requested,"catalog":rows,"overrides":spec.get("overrides",{})}
-        _parse(stack)
-    report={"schema_version":1,"status":status,"intake_id":digest_object(spec),"side":side,"stack_spec":stack,"evidence":evidence,"excluded":excluded,
-            "unmet_requests":[x["id"] for x in unmet],
-            "scope":"Author-declared metadata from local JARs, evaluated for this one target; not verified compatibility. Ranges are expanded only to supplied JAR versions. Bundled JARs and provided aliases are reported, not resolved. No mod, loader or game was run and no permission to redistribute is implied."}
-    report["report_id"]=digest_object(report);return report
+    """v1.8 entry point, now served by the shared loader catalog."""
+    from .mod_loaders import catalog as build
+    return build(intake_path,jar_root,loader="fabric",authorized=authorized)

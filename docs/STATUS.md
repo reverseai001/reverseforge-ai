@@ -154,3 +154,29 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - GPT integration review: independently replicated Claude's 168 local tests (165 pass, 3 optional skips). Hardened JAR reading with pre-hash size and central-directory cap, actual Fabric ID validation and self-break handling; adjusted synthetic ID fixtures and added 2 regressions (170 discovered, 167 pass, 3 optional skips). Added manual cloud smoke using an original Java API-only harness against official Fabric Loader 0.19.4; no mod/game execution. Source and contribution credited to Claude; no user assets committed.
 - Cloud verification: 170/170 Python tests passed; Java 17 original oracle compared 30 exact/range pairs with public VersionPredicate API of official Fabric Loader 0.19.4, zero differences. Original disposable stack rehearsal succeeded. No full Fabric runtime/game/mod test or universal range-equivalence claim; older loader versions can differ. Downloaded official Maven JAR observed SHA-256 e8918f8384f550da82023abc8e805ddf57bdda32472a44fced4b1b050bfdb84b, pinned for future workflow (not independently vendor-verified). Evidence https://github.com/reverseai001/reverseforge-ai/actions/runs/52169893045 (tested commit 50dd5c7a8588240832b9f5d2c445a314eb07f81f); one-time trigger removed, manual CI only.
 - Next: address Claude's layout-evidence packet integration gap and make two-agent review the default, then expand loader adapters and safely resolve bundled JARs/aliases.
+
+## 1.9.0 — layout evidence, loader catalog and two-agent flow (local checks only, awaiting review)
+- Packets accept `dwarf-layout` reports of the same binary as citable `L` evidence. `layout-assertions` and `session-syntax --layout-header` turn them into compile-time checks of a proposed header.
+- `session-compare` adds token, renaming and per-function comparison for C/C++. It describes form, not behavior.
+- Static tool reports and Ghidra runs record the version the tool itself reports.
+- `mod-loader-catalog` reads Fabric, Quilt, Forge, NeoForge and Thunderstore metadata into the unchanged v1.7 stack schema. Fabric and Quilt aliases and nested JARs now resolve. `mod-fabric-catalog` still works.
+- Sessions default to `gpt` and `claude`; `--agent` selects others and older sessions still open. Added a validated shared roadmap and `agent-prompt`.
+- Observed locally: 200 tests discovered on Python 3.13, 197 passed, 3 optional Z3 skips. Python 3.11 and 3.12 passed 182 and also skipped 15 texture tests, because Pillow is absent there. 30 tests are new. The layout test compiles the matching original header and rejects a reordered one with GCC.
+- Observed locally: 23,696 version and range pairs matched the installed maven-artifact 3.9.11, zero differences. The v1.7 stack demo still passes.
+- Two existing tests changed on purpose: `test_v04.py` now asks for three agents, and the v1.8 alias test expects the alias to resolve. `scripts/verify-ghidra.sh` asks for three agents.
+- Report change for reviewers: Fabric evidence replaces `provides_not_resolved` with `provides`, `bundled` and `notes`.
+- Not tested: real DWARF extraction (pyelftools absent here), Docker, Ghidra, Python 3.10, real mods, any loader, any game, and the new workflow. `scripts/verify-layout-evidence.py` is written but was not run to completion.
+- Quilt, Forge, NeoForge and Thunderstore rules come from their documentation, not from comparing with the loaders.
+- Not started: SKSE and UE4SS readers, behavior comparison, ModScout and texture changes, and graphics SDK work, which needs an authorized SDK and GPU. See docs/ROADMAP.md.
+- Next: run the manual v19 smoke workflow, compare Quilt and NeoForge results with official loader APIs, then add DWARF classes and Forge/NeoForge jarjar bundles.
+
+## 2.0.0 — SKSE, UE4SS and Forge/NeoForge bundles (local checks only, built on the unreviewed 1.9.0 patch)
+- `skse-inspect` reads declared version data from an SKSE64 DLL and applies the published compatibility checks. `ue4ss-review` reports which mods a UE4SS Mods folder would start, and why others would not.
+- `mod-loader-catalog` reads Forge and NeoForge `jarjar` metadata: bundled mods resolve like Fabric's nested JARs, and artifacts with no version that fits every range are reported.
+- Observed locally: 212 tests discovered on Python 3.13, 209 passed, 3 optional Z3 skips. Python 3.11 and 3.12 passed 194 and skipped 18, because Z3 and Pillow are absent there. 12 tests are new.
+- One new test builds an original DLL with clang and lld-link and reads it. The others use a small PE writer in the test. A truncated-file test found a crash in the new reader, fixed in this version.
+- Rules come from reading the public SKSE64, UE4SS and NeoForged JarJar sources. Results were not compared with those programs.
+- Not tested: a published plugin or mod, SKSE, UE4SS, any loader or game, and everything still open in 1.9.0.
+- Next: DWARF classes, loader comparisons in the cloud and behavior comparison in an isolated VM. See docs/ROADMAP.md.
+
+- GPT integration review: both patches applied cleanly to v1.8.0. Local Python 3.12: 213 tests, 209 passed, 4 skipped (optional Z3 and unavailable clang/lld-link). Hardened SKSE pre-hash file limit and PE bounds, nested JAR byte/entry limits and layout evidence identity checks. No real game or third-party mod executed. Cloud verification pending.

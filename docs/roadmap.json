@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "project": "ReverseForge AI",
+  "roles": {
+    "claude": "Implementation, technical research and local tests. Delivers a patch and pull-request.md.",
+    "gpt": "Coordination, review, extra tests, GitHub integration and cloud validation."
+  },
+  "tasks": [
+    {"id": "layout-evidence", "title": "Structure layouts in evidence packets and compile-time layout checks", "area": "reverse", "priority": 1, "depends": [], "status": "review", "owner": "claude", "target": "1.9", "note": "Real DWARF extraction and the Docker run still need the cloud."},
+    {"id": "source-form-comparison", "title": "Compare proposals by tokens, renaming and function", "area": "reverse", "priority": 1, "depends": [], "status": "review", "owner": "claude", "target": "1.9", "note": "Form only, not behavior."},
+    {"id": "tool-versions", "title": "Record analysis tool versions in reports", "area": "reverse", "priority": 2, "depends": [], "status": "review", "owner": "claude", "target": "1.9", "note": ""},
+    {"id": "loader-catalog", "title": "Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata", "area": "mods", "priority": 1, "depends": [], "status": "review", "owner": "claude", "target": "1.9", "note": "No real mod or loader was run."},
+    {"id": "two-agent-flow", "title": "Two-agent sessions by default, shared roadmap and short start prompts", "area": "collaboration", "priority": 1, "depends": [], "status": "review", "owner": "claude", "target": "1.9", "note": ""},
+    {"id": "dwarf-classes", "title": "DWARF classes, base classes, unions and nested members", "area": "reverse", "priority": 1, "depends": ["layout-evidence"], "status": "todo", "owner": null, "target": "2.1", "note": "dwarf-layout reads DW_TAG_structure_type only."},
+    {"id": "layout-ghidra-types", "title": "Export Ghidra data types as layout evidence for binaries without DWARF", "area": "reverse", "priority": 2, "depends": ["layout-evidence"], "status": "todo", "owner": null, "target": "2.1", "note": "Must be marked inferred, unlike DWARF."},
+    {"id": "behavior-comparison", "title": "Compare two proposals on the same bounded inputs in an isolated VM", "area": "reverse", "priority": 1, "depends": ["source-form-comparison"], "status": "todo", "owner": null, "target": "2.1", "note": "Needs an approved isolated environment."},
+    {"id": "jarjar-metadata", "title": "Read Forge and NeoForge jarjar bundles", "area": "mods", "priority": 2, "depends": ["loader-catalog"], "status": "review", "owner": "claude", "target": "2.0", "note": "No real mod was read."},
+    {"id": "loader-oracles", "title": "Compare Quilt and NeoForge results with the official loader APIs in the cloud", "area": "mods", "priority": 1, "depends": ["loader-catalog"], "status": "todo", "owner": "gpt", "target": "2.1", "note": "Same method as scripts/verify-fabric-ranges.py."},
+    {"id": "skse-metadata", "title": "Static SKSE plugin version data from PE exports", "area": "mods", "priority": 2, "depends": [], "status": "review", "owner": "claude", "target": "2.0", "note": "No published plugin was read."},
+    {"id": "ue4ss-layout", "title": "UE4SS mod folder and enablement checks", "area": "mods", "priority": 3, "depends": [], "status": "review", "owner": "claude", "target": "2.0", "note": "Extra Mods folders are not read."},
+    {"id": "graphics-sdk", "title": "DLSS, Ray Reconstruction and Blackwell integration", "area": "mods", "priority": 3, "depends": [], "status": "blocked", "owner": null, "target": "later", "note": "Needs an authorized SDK, project and supported GPU to validate."},
+    {"id": "cli-split", "title": "Split cli.py into one registration per module", "area": "collaboration", "priority": 3, "depends": [], "status": "todo", "owner": null, "target": "2.1", "note": "Reduces merge conflicts between agents."}
+  ]
+}

@@ -37,7 +37,7 @@ def load_object(p:Path,limit:int=MAX_INPUT)->dict:
         raise ValueError(f"Expected JSON object: {p.name}")
     return value
 
-def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_chars:int=120000,role:str="reconstruct")->dict:
+def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_chars:int=120000,role:str="reconstruct",layouts=())->dict:
     if not authorized:
         raise ValueError("Explicit permission to analyze is required")
     if not 1<=max_functions<=100 or not 1000<=max_chars<=250000 or role not in ROLES:
@@ -86,6 +86,9 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
             "failed_functions":bad,"selected_functions":items,
             "partial":cut or bool(bad) or bool(meta.get("limit_reached")) or meta.get("status")!="ok" or any(x["truncated"] or x.get("xref_partial") for x in items),
             "limits":"Pseudo-C is untrusted, incomplete evidence. Names/types are not necessarily original. No equivalence established."}
+    if layouts:
+        from .layout_evidence import collect
+        packet["layouts"]=collect(layouts,source["sha256"])
     packet["packet_id"]=digest_object(packet)
     output.mkdir(parents=True,exist_ok=True)
     packet_path=output/"packet.json"; task_path=output/"TASK.md"; template=output/"proposal-template.json"
@@ -98,6 +101,7 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         "do not retrieve protected source or execute unknown programs. Do not invent missing functions. "
         "For reconstruction, return JSON matching proposal-template.json. Use evidence IDs from packet.json. "
         "Classify claims as observed, inferred, or unknown. Return proposed source as text, not executable artifacts. "
+        +("The layouts entries (L-numbered IDs) are DWARF facts about structures: match their sizes and offsets, and cite them. " if layouts else "")+
         "For unknown behavior state the uncertainty and suggest a test. A proposal is not a verified reconstruction.\n")
     with template.open("x",encoding="utf-8") as f:f.write(json.dumps({"schema_version":1,"packet_id":packet["packet_id"],
           "agent":"replace-with-agent-label","files":[],"claims":[]},indent=2)+"\n")
@@ -116,5 +120,9 @@ def load_packet(path:Path)->dict:
     for row in entries:
         if not isinstance(row,dict) or not isinstance(row.get("evidence_id"),str) or row["evidence_id"] in ids:
             raise ValueError("Invalid or duplicate evidence ID")
+        ids.add(row["evidence_id"])
+    from .layout_evidence import check_entries
+    for row in check_entries(packet.get("layouts",[])):
+        if row["evidence_id"] in ids:raise ValueError("Invalid or duplicate evidence ID")
         ids.add(row["evidence_id"])
     return packet

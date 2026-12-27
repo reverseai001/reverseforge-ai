@@ -1,0 +1,25 @@
+name: Layout evidence and loader metadata smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/claude-v19-v20')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[textures,symbolic,dwarf]'
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/verify-layout-evidence.py
+      # The hosted runner image ships Maven; its own library is the reference.
+      - run: python scripts/verify-maven-ranges.py "$(dirname "$(readlink -f "$(command -v mvn)")")/../lib"

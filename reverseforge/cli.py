@@ -28,12 +28,14 @@ def main(argv=None):
     e.add_argument("--authorized",action="store_true")
     e.add_argument("--max-functions",type=int,default=30)
     e.add_argument("--max-chars",type=int,default=120000)
+    e.add_argument("--layout",type=Path,action="append",default=[],help="dwarf-layout JSON report of the same binary; repeatable")
     e.add_argument("--role",choices=("reconstruct","review","test"),default="reconstruct")
     q=sub.add_parser("validate-proposal",help="Check proposal structure and evidence references")
     q.add_argument("packet",type=Path)
     q.add_argument("proposal",type=Path)
-    batch=sub.add_parser("session-init",help="Create a private three-agent work session")
+    batch=sub.add_parser("session-init",help="Create a private work session for the chosen agents")
     batch.add_argument("packet",type=Path)
+    batch.add_argument("--agent",action="append",choices=("gpt","claude","gemini"),help="Repeatable; default gpt and claude")
     batch.add_argument("--out",type=Path,required=True)
     add=sub.add_parser("session-import",help="Import a manually produced proposal")
     add.add_argument("session",type=Path);add.add_argument("provider",choices=("gpt","claude","gemini"));add.add_argument("proposal",type=Path)
@@ -45,6 +47,7 @@ def main(argv=None):
     diff.add_argument("session",type=Path)
     check=sub.add_parser("session-syntax",help="Opt-in isolated C/C++ syntax check; no execution")
     check.add_argument("session",type=Path);check.add_argument("provider",choices=("gpt","claude","gemini"))
+    check.add_argument("--layout-header",help="Proposed header to check against the packet layout evidence")
     check.add_argument("--image",required=True);check.add_argument("--authorized",action="store_true")
     for name in ("session-build","session-semantic-review","session-revision"):
         x=sub.add_parser(name);x.add_argument("session",type=Path);x.add_argument("provider",choices=("gpt","claude","gemini"))
@@ -131,6 +134,20 @@ def main(argv=None):
     sf.add_argument("release",type=Path);sf.add_argument("--authorized",action="store_true")
     fc=sub.add_parser("mod-fabric-catalog",help="Build a mod-stack catalog from Fabric metadata in authorized local JARs")
     fc.add_argument("intake",type=Path);fc.add_argument("jars",type=Path);fc.add_argument("--out",type=Path,help="Fresh file for the mod-stack-plan input");fc.add_argument("--authorized",action="store_true")
+    lc=sub.add_parser("mod-loader-catalog",help="Build a mod-stack catalog from declared loader metadata in authorized local files")
+    lc.add_argument("intake",type=Path);lc.add_argument("files",type=Path);lc.add_argument("--loader",required=True,choices=("fabric","quilt","forge","neoforge","thunderstore"))
+    lc.add_argument("--out",type=Path,help="Fresh file for the mod-stack-plan input");lc.add_argument("--authorized",action="store_true")
+    sk=sub.add_parser("skse-inspect",help="Read declared version data from an authorized SKSE64 plugin without loading it")
+    sk.add_argument("plugin",type=Path);sk.add_argument("--runtime",help="Game version, such as 1.6.1170");sk.add_argument("--store",choices=("steam","gog","epic"),default="steam")
+    sk.add_argument("--skse",help="Installed SKSE64 version, such as 2.2.6");sk.add_argument("--address-library",choices=("present","absent","unknown"),default="unknown");sk.add_argument("--authorized",action="store_true")
+    ue=sub.add_parser("ue4ss-review",help="Review which UE4SS mods an authorized Mods folder would start")
+    ue.add_argument("mods",type=Path);ue.add_argument("--authorized",action="store_true")
+    la=sub.add_parser("layout-assertions",help="Generate compile-time checks from packet layout evidence")
+    la.add_argument("packet",type=Path);la.add_argument("--header",required=True);la.add_argument("--language",choices=("c","cpp"),default="c");la.add_argument("--out",type=Path,required=True)
+    rm=sub.add_parser("roadmap",help="Show the shared engine roadmap")
+    rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
+    ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
+    ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -140,10 +157,39 @@ def main(argv=None):
     mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
     mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
-    if args.command=="mod-fabric-catalog":
-        from .fabric_metadata import catalog
+    if args.command in ("roadmap","agent-prompt"):
+        from .roadmap import status,markdown,prompt
         try:
-            r=catalog(args.intake,args.jars,authorized=args.authorized)
+            if args.command=="agent-prompt":print(prompt(args.file,args.agent,args.project),end="")
+            elif args.markdown:print(markdown(args.file),end="")
+            else:print(json.dumps(status(args.file,args.agent),indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command in ("skse-inspect","ue4ss-review"):
+        try:
+            if args.command=="skse-inspect":
+                from .skse_plugin import inspect
+                r=inspect(args.plugin,authorized=args.authorized,runtime=args.runtime,store=args.store,skse=args.skse,address_library=args.address_library)
+            else:
+                from .ue4ss import review
+                r=review(args.mods,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0 if r["status"] in ("inspected","declared_compatible","consistent") else 1
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command=="layout-assertions":
+        from .evidence import load_packet
+        from .layout_evidence import assertions
+        try:
+            r=assertions(load_packet(args.packet),args.header,args.language)
+            with args.out.open("x",encoding="utf-8") as f:f.write(r.pop("source"))
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command in ("mod-fabric-catalog","mod-loader-catalog"):
+        from .mod_loaders import catalog
+        try:
+            fabric=args.command=="mod-fabric-catalog"
+            r=catalog(args.intake,args.jars if fabric else args.files,loader="fabric" if fabric else args.loader,authorized=args.authorized)
             if args.out and r["stack_spec"] is not None:
                 with args.out.open("x",encoding="utf-8") as f:json.dump(r["stack_spec"],f,indent=2,ensure_ascii=False)
             print(json.dumps(r,indent=2,ensure_ascii=False))
@@ -278,9 +324,9 @@ def main(argv=None):
             return 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command.startswith("session-"):
-        from .session import init_session,import_proposal,run_provider,compare
+        from .session import DEFAULT_AGENTS,init_session,import_proposal,run_provider,compare
         try:
-            if args.command=="session-init":r=init_session(args.packet,args.out)
+            if args.command=="session-init":r=init_session(args.packet,args.out,args.agent or DEFAULT_AGENTS)
             elif args.command=="session-import":r=import_proposal(args.session,args.provider,args.proposal)
             elif args.command=="session-generate":r=run_provider(args.session,args.provider,args.model,args.max_output_tokens,
                 allow_network=args.allow_network,authorized=args.authorized)
@@ -296,7 +342,7 @@ def main(argv=None):
                 r=revision(args.session,args.provider,args.feedback,args.out,authorized=args.authorized)
             else:
                 from .buildcheck import syntax_check
-                r=syntax_check(args.session,args.provider,args.image,authorized=args.authorized)
+                r=syntax_check(args.session,args.provider,args.image,authorized=args.authorized,layout_header=args.layout_header)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if r.get("status") in ("invalid","syntax_failed","build_failed","runner_error","needs_revision") else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
@@ -305,7 +351,7 @@ def main(argv=None):
             if args.command=="prepare":
                 from .evidence import prepare
                 result=prepare(args.run,args.out,authorized=args.authorized,max_functions=args.max_functions,
-                               max_chars=args.max_chars,role=args.role)
+                               max_chars=args.max_chars,role=args.role,layouts=args.layout)
                 print(json.dumps({"packet_id":result["packet_id"],"selected_functions":len(result["selected_functions"]),
                                   "partial":result["partial"]},indent=2))
                 return 0

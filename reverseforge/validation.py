@@ -6,7 +6,7 @@ import tempfile
 import uuid
 from pathlib import Path
 from .evidence import digest_object, load_object
-from .session import session_packet, init_session, write_new
+from .session import session_packet, session_agents, init_session, write_new
 from .providers import PROVIDERS
 from .proposals import validate
 
@@ -125,7 +125,7 @@ def revision(root,provider,report_path,out,*,authorized):
     if not 1<=round_no<=3:raise ValueError("Revision limit is three per session chain")
     out=Path(out)
     if out.exists() or out.is_symlink():raise ValueError("Use a fresh revision directory")
-    init_session(root/"packet.json",out)
+    init_session(root/"packet.json",out,session_agents(root))
     meta={"schema_version":1,**binding,"round":round_no,"parent_report_id":r["report_id"],"scope":"Local history, not authentication. Independent human review required."}
     meta["revision_id"]=digest_object(meta)
     write_new(out/"revision.json",meta);write_new(out/"feedback.json",r)

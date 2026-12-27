@@ -1,0 +1,37 @@
+# Roadmap
+
+Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit the JSON, not this page.
+
+| Role | Work |
+| --- | --- |
+| claude | Implementation, technical research and local tests. Delivers a patch and pull-request.md. |
+| gpt | Coordination, review, extra tests, GitHub integration and cloud validation. |
+
+## reverse
+
+| Task | Status | Priority | Owner | Target | Depends on | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **behavior-comparison**: Compare two proposals on the same bounded inputs in an isolated VM | todo | 1 | - | 2.1 | source-form-comparison | Needs an approved isolated environment. |
+| **dwarf-classes**: DWARF classes, base classes, unions and nested members | todo | 1 | - | 2.1 | layout-evidence | dwarf-layout reads DW_TAG_structure_type only. |
+| **layout-ghidra-types**: Export Ghidra data types as layout evidence for binaries without DWARF | todo | 2 | - | 2.1 | layout-evidence | Must be marked inferred, unlike DWARF. |
+| **layout-evidence**: Structure layouts in evidence packets and compile-time layout checks | review | 1 | claude | 1.9 | - | Real DWARF extraction and the Docker run still need the cloud. |
+| **source-form-comparison**: Compare proposals by tokens, renaming and function | review | 1 | claude | 1.9 | - | Form only, not behavior. |
+| **tool-versions**: Record analysis tool versions in reports | review | 2 | claude | 1.9 | - | - |
+
+## mods
+
+| Task | Status | Priority | Owner | Target | Depends on | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | 1 | gpt | 2.1 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
+| **loader-catalog**: Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata | review | 1 | claude | 1.9 | - | No real mod or loader was run. |
+| **jarjar-metadata**: Read Forge and NeoForge jarjar bundles | review | 2 | claude | 2.0 | loader-catalog | No real mod was read. |
+| **skse-metadata**: Static SKSE plugin version data from PE exports | review | 2 | claude | 2.0 | - | No published plugin was read. |
+| **ue4ss-layout**: UE4SS mod folder and enablement checks | review | 3 | claude | 2.0 | - | Extra Mods folders are not read. |
+| **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 3 | - | later | - | Needs an authorized SDK, project and supported GPU to validate. |
+
+## collaboration
+
+| Task | Status | Priority | Owner | Target | Depends on | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **cli-split**: Split cli.py into one registration per module | todo | 3 | - | 2.1 | - | Reduces merge conflicts between agents. |
+| **two-agent-flow**: Two-agent sessions by default, shared roadmap and short start prompts | review | 1 | claude | 1.9 | - | - |
