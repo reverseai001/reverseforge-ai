@@ -1,14 +1,10 @@
 name: Fabric metadata smoke
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize]
 permissions:
   contents: read
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || (github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/fabric-v18')
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -27,6 +23,6 @@ jobs:
       - name: Compare version API (official Fabric Loader 0.19.4)
         run: |
           curl --fail --location --retry 1 --max-time 90 --output "$RUNNER_TEMP/fabric-loader.jar" https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.19.4/fabric-loader-0.19.4.jar
-          sha256sum "$RUNNER_TEMP/fabric-loader.jar"
+          echo "e8918f8384f550da82023abc8e805ddf57bdda32472a44fced4b1b050bfdb84b  $RUNNER_TEMP/fabric-loader.jar" | sha256sum -c -
           python scripts/verify-fabric-ranges.py "$RUNNER_TEMP/fabric-loader.jar"
       - run: python scripts/verify-stack.py

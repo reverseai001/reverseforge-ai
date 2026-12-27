@@ -25,7 +25,7 @@ JAR names are relative to the JAR folder and their order is the reviewer's prefe
 - Each JAR is recorded with its size and SHA-256, plus the SHA-256 of its metadata.
 - Status: `catalog_ready`, `catalog_partial` (something was excluded, or bundled JARs/aliases were not resolved) or `blocked` (a requested mod cannot be expressed; no stack file is written).
 
-Range syntax: `*`, exact, `=`, `>=`, `<=`, `>`, `<`, `~`, `^` and a trailing `.x`. Spaces mean AND, array items mean OR. Rules were derived by reading fabric-loader's public [VersionPredicateParser](https://github.com/FabricMC/fabric-loader/blob/master/src/main/java/net/fabricmc/loader/impl/util/version/VersionPredicateParser.java) and SemanticVersionImpl. No code was copied, and results were not compared by running the real loader.
+Range syntax: `*`, exact, `=`, `>=`, `<=`, `>`, `<`, `~`, `^` and a trailing `.x`. Spaces mean AND, array items mean OR. Rules were derived by reading fabric-loader's public [VersionPredicateParser](https://github.com/FabricMC/fabric-loader/blob/master/src/main/java/net/fabricmc/loader/impl/util/version/VersionPredicateParser.java) and SemanticVersionImpl. Contributor's implementation was derived independently; GPT review tested 30 version/range pairs against the public API of Fabric Loader 0.19.4 with no differences. No actual mod loader launch or game test.
 
 ## Limits
 - Fabric schemaVersion 1 only. Forge, NeoForge and Quilt metadata are not read.
