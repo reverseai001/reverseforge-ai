@@ -1,0 +1,186 @@
+"""Local, per-project collaboration ledger. No API requests or Git writes."""
+from contextlib import contextmanager
+from pathlib import Path
+import fcntl
+import json
+import os
+import re
+import tempfile
+import uuid
+from .evidence import load_object
+
+AGENTS = ("gpt", "claude", "gemini")
+MAX_ROUNDS = 3
+MAX_EVENTS = 2000
+STATE = "project.json"
+
+def _text(value, limit=1000):
+    if not isinstance(value, str) or not value.strip() or len(value) > limit or any(ord(c) < 32 for c in value):
+        raise ValueError("Expected nonempty single-line metadata within size limit")
+    return value.strip()
+
+def _slug(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", value):
+        raise ValueError("Use a lowercase slug (letters, digits, hyphen)")
+    return value
+
+def _root(root):
+    root = Path(root)
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("Expected a real project directory")
+    return root.resolve()
+
+def _write(root, doc):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, prefix=".rf-", delete=False) as f:
+        temp = Path(f.name)
+        try:
+            json.dump(doc, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        except BaseException:
+            temp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(temp, root / STATE)
+    finally:
+        temp.unlink(missing_ok=True)
+
+@contextmanager
+def _lock(root):
+    # Local Linux/Codespaces lock; never coordinates separate Git clones.
+    fd = os.open(root / ".rf.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+def init(root, slug, title, *, authorized):
+    if not authorized:
+        raise ValueError("Explicit permission for the project is required")
+    slug = _slug(slug)
+    title = _text(title, 150)
+    root = Path(root)
+    if not root.parent.is_dir():
+        raise ValueError("Parent directory must exist")
+    root.mkdir(mode=0o700)
+    doc = {"schema_version": 1, "project_id": uuid.uuid4().hex, "slug": slug, "title": title, "events": []}
+    for d in ("inputs", "runs", "private"):
+        (root / d).mkdir(mode=0o700)
+    (root / ".gitignore").write_text("inputs/\nruns/\nprivate/\n.rf.lock\n.rf-*\n.env\n.env.*\n*.pyc\n__pycache__/\n", encoding="utf-8")
+    (root / "AGENTS.md").write_text(
+        "# ReverseForge project\n\n"
+        "Use this project's project.json as the task ledger. Confirm its project_id and revision before every change.\n"
+        "Only approved software and original/public-safe code. Keep binaries, evidence, secrets and proprietary code in ignored directories.\n"
+        "Never publish project metadata publicly without explicit permission; a private repository is recommended.\n"
+        "For shared Git work, sync main, claim via PR, merge the claim before doing work, and use separate branches.\n"
+        "Never resolve competing claims by blindly choosing one side; reload main and reapply valid actions.\n"
+        "Independent reviewer records pass or changes; human approval closes the task. Do not claim tested results without evidence.\n",
+        encoding="utf-8")
+    _write(root, doc)
+    return summarize(doc)
+
+def _apply(tasks, event):
+    action = event["action"]
+    task_id = _slug(event["task"])
+    actor = event["actor"]
+    note = _text(event["note"])
+    if action == "add":
+        if actor != "human" or task_id in tasks:
+            raise ValueError("Only human can add a new unique task")
+        priority = event["priority"]
+        deps = event["depends"]
+        if type(priority) is not int or not 1 <= priority <= 5 or not isinstance(deps, list) or len(deps) != len(set(deps)) or any(d not in tasks for d in deps):
+            raise ValueError("Invalid priority or dependencies; dependencies must already exist")
+        tasks[task_id] = {"id": task_id, "title": note, "priority": priority, "depends": deps,
+                          "status": "todo", "owner": None, "round": 0, "last_note": note, "reviewer": None}
+        return
+    if task_id not in tasks:
+        raise ValueError("Unknown task in this project")
+    task = tasks[task_id]
+    status = task["status"]
+    if action == "claim":
+        if actor not in AGENTS or status != "todo" or any(tasks[d]["status"] != "done" for d in task["depends"]):
+            raise ValueError("Task unavailable or dependencies incomplete")
+        task.update(status="working", owner=actor)
+    elif action == "submit":
+        if status not in ("working", "changes_requested") or actor != task["owner"] or task["round"] >= MAX_ROUNDS:
+            raise ValueError("Only the owner may submit an active task within the revision cap")
+        task.update(status="review", round=task["round"]+1, reviewer=None)
+    elif action in ("review-pass", "review-changes"):
+        if status != "review" or actor not in AGENTS or actor == task["owner"]:
+            raise ValueError("Only a different agent may review a submitted task")
+        task.update(status="awaiting_approval" if action == "review-pass" else
+                    ("blocked" if task["round"] >= MAX_ROUNDS else "changes_requested"), reviewer=actor)
+    elif action == "approve":
+        if actor != "human" or status != "awaiting_approval":
+            raise ValueError("Human approval requires an independent passing review")
+        task["status"] = "done"
+    elif action == "release":
+        if actor != "human" or status != "working" or task["round"] != 0:
+            raise ValueError("Only human can release an unsubmitted claim")
+        task.update(status="todo", owner=None)
+    else:
+        raise ValueError("Unknown action")
+    task["last_note"] = note
+
+def _replay(doc):
+    if doc.get("schema_version") != 1 or not re.fullmatch(r"[0-9a-f]{32}", doc.get("project_id", "")):
+        raise ValueError("Invalid project schema")
+    _slug(doc["slug"])
+    _text(doc["title"], 150)
+    events = doc["events"]
+    if not isinstance(events, list) or len(events) > MAX_EVENTS:
+        raise ValueError("Invalid or oversized project history")
+    tasks = {}
+    for i, event in enumerate(events, 1):
+        if event.get("project_id") != doc["project_id"] or event.get("revision") != i:
+            raise ValueError("Project identity or revision mismatch")
+        _apply(tasks, event)
+    return tasks
+
+def summarize(doc):
+    tasks = _replay(doc)
+    ready = sorted((t for t in tasks.values() if t["status"] == "todo" and
+                    all(tasks[d]["status"] == "done" for d in t["depends"])), key=lambda t: (t["priority"], t["id"]))
+    return {"project_id": doc["project_id"], "slug": doc["slug"], "title": doc["title"],
+            "revision": len(doc["events"]), "tasks": list(tasks.values()),
+            "next_available": [t["id"] for t in ready],
+            "counts": {s: sum(t["status"] == s for t in tasks.values()) for s in
+                       ("todo", "working", "review", "changes_requested", "awaiting_approval", "blocked", "done")}}
+
+def _read(root):
+    p = root / STATE
+    if p.is_symlink():
+        raise ValueError("Unsafe ledger symlink")
+    doc = load_object(p, 8*1024*1024)
+    try:
+        _replay(doc)
+    except (KeyError, TypeError, AttributeError) as e:
+        raise ValueError("Malformed project ledger") from e
+    return doc
+
+def status(root):
+    return summarize(_read(_root(root)))
+
+def change(root, project_id, expected_revision, task, action, actor, note, *, priority=3, depends=()):
+    root = _root(root)
+    with _lock(root):
+        doc = _read(root)
+        if doc["project_id"] != project_id or len(doc["events"]) != expected_revision:
+            raise ValueError("Wrong project or stale revision; reload status before retrying")
+        if len(doc["events"]) >= MAX_EVENTS:
+            raise ValueError("Project history cap reached; archive with coordinator")
+        event = {"project_id": project_id, "revision": expected_revision+1, "task": task,
+                 "action": action, "actor": actor, "note": _text(note)}
+        if action == "add":
+            event.update(priority=priority, depends=list(depends))
+        doc["events"].append(event)
+        result = summarize(doc)
+        _write(root, doc)
+        return result
+
+def history(root):
+    doc = _read(_root(root))
+    return {"project_id": doc["project_id"], "events": doc["events"]}

@@ -90,3 +90,8 @@ Sessões de trabalho reúnem até três propostas independentes (GPT, Claude e G
 As respostas dos provedores são testadas com mocks; chamadas reais exigem suas próprias chaves, autorização e eventual cobrança. O fluxo manual não consome APIs. Nenhum programa arbitrário é executado.
 
 **Validação v0.4:** [teste real no GitHub Actions](https://github.com/reverseai001/reverseforge-ai/actions/runs/52129183526) aprovado: 27 testes, 19/19 funções do Ghidra, 108 comparações do exemplo original, três propostas manuais comparadas e sintaxe C verificada via Docker GCC sem diagnósticos. O teste não chamou GPT, Claude ou Gemini e não prova equivalência de propostas arbitrárias. O workflow permanece manual.
+
+## Versão 0.5: projetos independentes
+
+Crie uma pasta/repositório privado por alvo autorizado, com identidade própria, ledger de tarefas, prioridades, dependências, reservas, revisão independente, rodadas limitadas e confirmação humana.
+`project-init`, `project-status`, `project-history` e `project-task` funcionam offline. Leia [o guia multiprojetos e prompt reutilizável](docs/PROJECTS.md). O registro local não é serviço de coordenação remota: sincronize e incorpore reservas por PR antes de trabalhar. Não há envio automático nem chamada de IA.

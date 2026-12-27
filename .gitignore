@@ -16,3 +16,8 @@ inputs/
 .env
 .env.*
 !.env.example
+
+projects/
+private/
+.rf.lock
+.rf-*

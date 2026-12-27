@@ -46,7 +46,29 @@ def main(argv=None):
     check=sub.add_parser("session-syntax",help="Opt-in isolated C/C++ syntax check; no execution")
     check.add_argument("session",type=Path);check.add_argument("provider",choices=("gpt","claude","gemini"))
     check.add_argument("--image",required=True);check.add_argument("--authorized",action="store_true")
+    pi=sub.add_parser("project-init",help="Create an independent local project")
+    pi.add_argument("root",type=Path);pi.add_argument("--slug",required=True);pi.add_argument("--title",required=True)
+    pi.add_argument("--authorized",action="store_true")
+    for name in ("project-status","project-history"):
+        ps=sub.add_parser(name);ps.add_argument("root",type=Path)
+    pc=sub.add_parser("project-task",help="Record a task transition with a revision check")
+    pc.add_argument("root",type=Path);pc.add_argument("task");pc.add_argument("action",choices=("add","claim","submit","review-pass","review-changes","approve","release"))
+    pc.add_argument("--project-id",required=True);pc.add_argument("--revision",type=int,required=True)
+    pc.add_argument("--actor",choices=("human","gpt","claude","gemini"),required=True)
+    pc.add_argument("--note",required=True);pc.add_argument("--priority",type=int,default=3)
+    pc.add_argument("--depends",action="append",default=[])
     args=parser.parse_args(argv)
+    if args.command.startswith("project-"):
+        from .projects import init,status,history,change
+        try:
+            if args.command=="project-init":r=init(args.root,args.slug,args.title,authorized=args.authorized)
+            elif args.command=="project-status":r=status(args.root)
+            elif args.command=="project-history":r=history(args.root)
+            else:r=change(args.root,args.project_id,args.revision,args.task,args.action,args.actor,args.note,
+                          priority=args.priority,depends=args.depends)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command.startswith("session-"):
         from .session import init_session,import_proposal,run_provider,compare
         try:

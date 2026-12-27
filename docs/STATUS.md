@@ -53,3 +53,10 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Docker check uses official gcc:14 tag (not digest-pinned); syntax only, no linking, execution, or semantics. Codespaces build and actual provider API calls remain untested.
 - One-time public PR trigger removed after the run; workflow is manual only. GitHub runner warned about deprecated Node.js runtime in existing action versions; update actions separately.
 - Next: bounded revision history and diagnostic feedback with human approval; isolated semantic harness for original fixtures.
+
+## 0.5.0 — candidate
+- Independent project directories and identity-bound revision ledger, local locking, priority/dependencies, exclusive claim, submission, independent review and human approval.
+- Up to three submission rounds per task; feedback preserved in history. Offline CLI and reusable manual cross-platform prompt.
+- No remote project creation, automated AI calls, automatic repair or actual identity authentication. Private Git coordination requires PR review and synchronization.
+- 39 unit tests passed locally (12 new tests, including CLI roundtrip and concurrent local claim).
+- Next: bind authorized session/diagnostic receipts to project tasks and add fixture-only isolated semantic verification.
