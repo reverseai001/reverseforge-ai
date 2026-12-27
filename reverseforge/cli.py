@@ -1,0 +1,40 @@
+import argparse
+import json
+from pathlib import Path
+from .analysis import analyze
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(prog="reverseforge")
+    sub=parser.add_subparsers(dest="command",required=True)
+    p=sub.add_parser("analyze",help="Identify an authorized file and create evidence report")
+    p.add_argument("input",type=Path)
+    p.add_argument("--out",type=Path,default=Path("runs/latest"))
+    p.add_argument("--authorized",action="store_true",help="Confirm permission to analyze the file")
+    p.add_argument("--external-tools",action="store_true",help="Use local readelf/objdump when appropriate")
+    g=sub.add_parser("decompile",help="Optional, bounded Ghidra headless export")
+    g.add_argument("input",type=Path)
+    g.add_argument("--out",type=Path,required=True)
+    g.add_argument("--ghidra-home",type=Path,required=True)
+    g.add_argument("--max-functions",type=int,default=100)
+    g.add_argument("--timeout",type=int,default=300)
+    g.add_argument("--authorized",action="store_true")
+    args=parser.parse_args(argv)
+    if args.command=="decompile":
+        from .ghidra import decompile
+        try:
+            result=decompile(args.input,args.out,args.ghidra_home,authorized=args.authorized,
+                             max_functions=args.max_functions,timeout=args.timeout)
+        except (ValueError,OSError) as e:
+            parser.exit(2,f"Error: {e}\n")
+        print(json.dumps({k:v for k,v in result.items() if k not in ("stdout","stderr")},indent=2))
+        return 0 if result.get("status")=="ok" else 1
+    try:
+        report=analyze(args.input,args.out,authorized=args.authorized,external_tools=args.external_tools)
+    except (ValueError,OSError) as e:
+        parser.exit(2,f"Error: {e}\n")
+    print(json.dumps({"format":report["input"]["format"],"architecture":report["input"]["architecture"],
+                      "next_step":report["next_step"],"report":str(args.out/"report.json")},indent=2))
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())

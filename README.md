@@ -1,2 +1,55 @@
-# reverseforge-ai
-Reverse ai programs and games w mods
+# ReverseForge AI
+
+Reverse AI programs and games with mods.
+
+Fundação de uma plataforma de engenharia reversa e modding assistida por IA, focada em software próprio ou autorizado e validação baseada em evidências.
+
+## Começar agora (Linux / Codespaces)
+
+Abra o repositório em Codespaces e, quando solicitado, reconstrua o contêiner para usar a configuração incluída. A execução dos testes iniciais é automática após montar o ambiente. O Ghidra não é instalado automaticamente.
+
+Python 3.10+; GCC e binutils opcionais para o exemplo e ferramentas estáticas.
+Não é necessário contratar APIs ou instalar dependências Python adicionais.
+
+```bash
+python -m unittest discover -s tests -v
+mkdir -p inputs
+gcc -O2 examples/demo.c -o inputs/demo
+python -m reverseforge.cli analyze inputs/demo --authorized --external-tools --out runs/demo
+```
+
+O relatório JSON contém a identificação, hash SHA-256, resultados disponíveis das ferramentas e limites da análise. Os comandos não executam o arquivo analisado.
+
+## Adaptador Ghidra experimental
+
+Com uma instalação confiável do Ghidra e o Java exigido pela versão, use:
+
+```bash
+python -m reverseforge.cli decompile inputs/demo --authorized --ghidra-home /opt/ghidra --out runs/ghidra-demo --max-functions 50
+```
+
+O script Java exporta pseudo-C e metadados por função em JSONL. Este adaptador foi escrito conforme a API pública do Ghidra, mas ainda **não foi executado com uma instalação real**. Testamos apenas a validação de dependência ausente. Referência: https://ghidra.re/ghidra_docs/api/ghidra/app/decompiler/DecompInterface.html.
+
+## Fluxo de colaboração
+
+- Codex/GPT: leia AGENTS.md, faça alterações e teste em uma branch.
+- Claude Code: leia CLAUDE.md, desenvolva adaptadores de análise.
+- Gemini CLI: leia GEMINI.md, revise propostas e testes.
+- Cada IA usa a integração autorizada pelo dono do repositório, sem compartilhar senhas. Não há orquestração automática entre modelos nesta versão.
+
+## Arquitetura prevista
+
+```
+Arquivo autorizado -> Identificação -> Evidência estática
+                  -> Adaptador adequado (planejado)
+                  -> Reconstrução assistida (planejada)
+                  -> Compilação / comparação / reparo (planejado)
+                  -> Exportação e modding (planejado)
+```
+
+A versão atual implementa a identificação e o relatório. Os testes comparam o comportamento somente de dois programas de exemplo originais, não de uma descompilação por IA. O adaptador Ghidra é experimental; integração REA, angr, Z3 e loaders de mods é parte da próxima fase, sem promessas de recuperação universal.
+
+## Segurança e privacidade
+Este repositório é público: publique apenas código original destinado à divulgação. Mantenha binários, resultados de engenharia reversa e dados privados fora do Git; não faça upload de arquivos sem autorização. Análise estática também deve ocorrer em ambiente isolado quando os arquivos forem desconhecidos. Os diretórios inputs/ e runs/ são ignorados pelo Git. Nunca suba segredos. Não execute alvos desconhecidos; o único código executado pelos testes é o exemplo criado neste projeto.
+
+A automação de testes do GitHub é manual para limitar consumo de recursos. Consulte docs/STATUS.md para próximos passos.
