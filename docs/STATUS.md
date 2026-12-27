@@ -104,8 +104,9 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52143876679 (tested commit eab64afdf20c2f5a74358d346af888980d183975); one-time PR trigger removed afterward.
 - Next: structure layout evidence, symbolic lifters (including angr evaluation on original fixture), and isolated proposal compilation only after review.
 
-## 1.3.0 — binary evidence candidate
+## 1.3.0 — cloud binary evidence validated
 - Optional pyelftools DWARF structure metadata (named ELF structures, constant field offsets and sizes, explicit ambiguity/missing debug data); no recovered guesses claimed as facts.
 - Optional angr CFGFast named AMD64 ELF symbol graph, bounded file/symbol/graph limits, no indirect jump resolution or external libraries. Original pure function symbolic emulation smoke, not a general execution adapter.
-- Cloud validation pending. Separate environment for angr because Claripy has its own Z3 version constraints. No real third-party binary or stripped structure reconstruction tested.
+- All 109 cloud Python tests passed. Real pyelftools recovered 12-byte original ForgeStats, 3 fields at offsets 0, 4, 8; a stripped-debug copy correctly reported no debug information. Real angr 9.2.183 CFGFast observed 4 blocks and 4 edges; bounded VEX/Claripy emulation returned 2 paths, checked complete path coverage and 32-bit model equivalence for original cap_score. Separate environment for angr because Claripy has its own Z3 constraints. First two runs revealed bitstring/pycparser compatibility problems; fixed explicit dependency pins. No real third-party binary or stripped structure reconstruction tested.
+- Cloud evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52145136139 (tested commit f06ca68553533a22b988515d536bea2f9e7fb957); one-time PR trigger removed.
 - Next: compare observed field accesses and layout hypotheses, then isolate proposal compilation and semantic checks.

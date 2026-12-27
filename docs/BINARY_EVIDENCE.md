@@ -25,3 +25,5 @@ Named symbol with a known size is required. Reports addresses relative to the re
 
 The binary extra pins bitstring 4.3.1 because PyVEX 9.2.183 uses ConstBitStream (removed in bitstring 5.0). The first cloud smoke exposed that incompatibility.
 The second cloud smoke exposed a C lexer API change. Pin pycparser 2.22 and cffi 2.0.0 for the pinned angr release.
+
+Verified cloud smoke: https://github.com/reverseai001/reverseforge-ai/actions/runs/52145136139. 109 tests passed; original ForgeStats size 12, offsets 0/4/8, stripped-debug absence correctly reported; CFG 4 blocks/4 edges; two symbolic paths covering all 32-bit inputs under the fixture model.
