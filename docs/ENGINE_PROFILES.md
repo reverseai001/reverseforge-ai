@@ -31,3 +31,5 @@ reverseforge mod-scaffold --kind unity --slug score_rules --out runs/unity-packa
 Gera um pacote fonte UPM original (package.json, asmdef, classe de pontuação C# e manifest de hashes). Importar via Package Manager no projeto fonte autorizado e chamar a classe pelo próprio código. Não injeta DLLs em jogos compilados nem contorna proteção. A classe pode ser compilada com .NET; isso não testa editor/runtime Unity. Consulte [manifesto UPM](https://docs.unity3d.com/Manual/upm-manifestPkg.html). A análise de indícios do backend não garante que um jogo tenha SDK oficial.
 
 O guia v0.6 descreve a situação anterior. Para o progresso atual, consulte docs/STATUS.md.
+
+Validação: [60 testes e smoke real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52137342948). JADX decompilou JAR original e ILSpy decompilou DLL original. O helper Unity compilou com .NET 8, sem abrir o editor. APK/DEX reais, WABT e execução Unity não validados.

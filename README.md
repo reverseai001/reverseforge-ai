@@ -107,3 +107,5 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 ## Versão 0.7: perfis de engines e dependências
 
 [Guia v0.7](docs/ENGINE_PROFILES.md): perfis por indícios de arquivos (Unity Mono/IL2CPP, Godot, Unreal, Fabric), dependências estáticas ELF/PE, adaptador JADX de classe única, pacote fonte Unity original e smoke de ferramentas Java/.NET. Nenhuma identificação por nome é confirmação de engine ou licença de modding.
+
+**Validação v0.7:** 60 testes e [smoke real de JADX e ILSpy](https://github.com/reverseai001/reverseforge-ai/actions/runs/52137342948) com arquivos Java/C# originais, incluindo compilação C# do helper Unity. Unity runtime e APK/DEX reais não testados. Workflow manual.
