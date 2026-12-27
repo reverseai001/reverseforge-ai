@@ -141,3 +141,7 @@ See [advanced analysis and x2 model](docs/ADVANCED_ANALYSIS.md) for the bounded 
 ### v1.3: ELF structure and flow evidence
 
 See [binary evidence](docs/BINARY_EVIDENCE.md) for DWARF structure metadata, optional angr static CFG, and bounded symbolic emulation of an original pure-function fixture. No arbitrary binary execution.
+
+### v1.4: ModScout reuse-first research
+
+See [ModScout](docs/MOD_SCOUT.md) for eight platform search plans, opt-in metadata adapters, candidate compatibility/permissions review and local archive intake. Existing compatible mods can reduce duplicated work, but source reuse requires permission and runtime testing.

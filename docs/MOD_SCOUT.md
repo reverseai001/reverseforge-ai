@@ -1,0 +1,67 @@
+# ModScout — reuse-first discovery
+
+Before requesting a game's large assets or rebuilding a mod, research an existing solution. Determine the exact game/store/edition, target build (verify the latest stable version from official patch notes or store), enabled loader and desired features. A mod version is NOT a game version. ModScout does not claim to know the current game version automatically.
+
+## Search
+
+Offline first:
+
+    reverseforge mod-scout "Game Name" "desired functionality" --edition "PC Steam" --version "known build" > runs/mod-discovery.json
+
+The report has query links (with and without requested game version) for Nexus Mods, GameBanana, GitHub, Modrinth, CurseForge, Steam Workshop, ModDB and mod.io. Use the browser or the AI's authorized web search to examine official pages and author notes, including older mods with compatible loaders. Do not assume an empty search proves no mod exists.
+
+Optional small network calls, user-initiated, public metadata only:
+
+    reverseforge mod-scout "Game Name" "feature" --provider github --provider gamebanana --gamebanana-id 123 --allow-network --limit 10
+    reverseforge mod-scout Minecraft "accessibility" --version 1.21.1 --provider modrinth --allow-network
+    reverseforge mod-scout "Game Name" "feature" --provider nexus --nexus-domain game-slug --allow-network
+
+Replace example IDs with verified actual game IDs. GitHub is keyword metadata only; GameBanana is one game-scoped page using the web API, which may change or block access; Modrinth is currently Minecraft-only, filtered by the supplied version. Nexus requires a locally configured personal API key for permitted personal/test use, never commit it or send it to another host. It checks only the latest-updated list, locally filtered by feature, not a comprehensive search. For full Nexus research, use the search links and review the mod's Files, Posts, Changelog, Requirements and permissions. Respect Nexus [API AUP](https://help.nexusmods.com/article/114-api-acceptable-use-policy), registration and rate limits. No scraping or retries on access denial. CurseForge, Steam Workshop, ModDB and mod.io are manual web queries, not yet API integrations.
+
+## Compare and obtain
+
+Record candidates with evidence URLs and actual supported game builds. Prefer, in order: an existing suitable mod as separately installed dependency; an extension with a documented API; adaptation of licensed/authorized source with notices; original implementation when needed. Never infer rights from public availability or a repository's license metadata alone. Do not merge/copy protected game assets, source without permission, or distribute third-party files without verified permission. If a license is unknown/denied, do not copy; obtain permission or implement an original solution. No mod archive or binary is automatically downloaded. Selected authorized text files from a public GitHub repository may be fetched using the explicit source command below. Follow the official mod page/download process with the user's authorized account and any required manual confirmation; a file may need the user to provide it. Do not share tokens, bypass access gates, or upload mods into the public engine repo.
+
+Create a JSON review record local to the project:
+
+    {
+      "game": "Original Game",
+      "edition": "PC",
+      "target_game_version": "2.0",
+      "target_version_source": "https://example.test/official-patch",
+      "feature": "HUD",
+      "mod_title": "Original helper",
+      "mod_version": "3.1",
+      "mod_url": "https://github.com/original/helper",
+      "compatibility_source": "https://github.com/original/helper/releases",
+      "license_source": "https://github.com/original/helper/blob/main/LICENSE",
+      "license_id": "MIT",
+      "permission_note": "Example placeholder; verify actual file and license before approving",
+      "permission_status": "unknown",
+      "requested_action": "adapt",
+      "declared_game_versions": ["2.0"]
+    }
+
+    reverseforge mod-review runs/candidate.json --authorized
+
+The review reports exact declared version matches but never runtime compatibility. Review status must be supported by actual evidence; 'confirmed_by_reviewer' is a human assertion, not legal validation. Reuse decisions are candidates for approval, not authorization grants.
+
+For a user-authorized locally downloaded ZIP:
+
+    reverseforge mod-intake inputs/mod.zip --source https://github.com/original/helper --authorized > runs/mod-intake.json
+
+This records SHA-256 and bounded ZIP directory metadata, source/config files, possible executables/scripts and license candidates. No extraction, binary execution or malware verification, no actual source reading in this step. ZIP64, encrypted archives, symlinks and unsafe paths rejected; other formats and larger archives require an authorized isolated workflow. After intake, inspect only authorized source files in a safe environment; compare structures and interfaces, reuse only what the actual permission allows. Keep private input and discovered mod assets out of public Git. Attach discovery, review, and intake receipts to the individual project ledger. Actual runtime compatibility requires authorized game/loader tests.
+
+## Explicit pinned source acquisition
+
+After human-reviewed adaptation permission, use the canonical public GitHub repository URL in the review record, record the exact commit and explicit text file paths:
+
+    reverseforge mod-source-fetch runs/candidate.json --commit EXACT_40_HEX_SHA --file src/Example.cs --file LICENSE --out runs/reviewed-source --authorized --allow-network
+
+The command requests at most eight selected UTF-8 source/config/license files, maximum 256 KiB each, at the requested commit through GitHub's public Contents API. It verifies each returned Git blob hash, stores SHA-256 and the review ID in the receipt, and writes only into a fresh local inputs/ or runs/ directory. It refuses binaries, arbitrary download URLs, unknown permission and unsafe paths. No file is executed. This is an explicit acquisition workflow, not automatic legal approval or automatic code integration. Include the license/notice and verify them at the exact revision before reusing source. The mock test exercises retrieval, permission and pinned content verification; no third-party mod source is used in automated tests.
+
+## Multi-AI handoff
+
+First assigned agent researches candidates and official version; second validates license, source, version and requirements; third reviews the minimum change plan and test matrix. No implementation task starts until the research outcome is recorded (including no suitable candidate or inability to search). Human approves reuse or original implementation and distribution. Open-source/license metadata is a hint, not authorization. The user's mod release should list dependencies, attribution and credits.
+
+Verified GitHub Actions run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52146680463 — all 119 tests passed, and real GitHub, Modrinth and GameBanana metadata requests returned 3 results each (test limit). Nexus and pinned source acquisition are mock-tested; the other four sources remain manual search plans. No actual third-party source or mod archive was downloaded.
