@@ -154,3 +154,6 @@ See [SDK and layout review](docs/SDK_LAYOUT_REVIEW.md) for evidence-based DWARF 
 
 ### v1.7 — Mod stack planning
 See [Mod stack planning](docs/MOD_STACK.md) for bounded exact-version dependency and file conflict resolution, explicit overrides, verified release inventory import and disposable installation/restoration evidence. No real game modification or automatic download.
+
+### v1.8 — Fabric metadata adapter
+See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges declared in authorized local Fabric JARs into the exact-version catalog used by mod stack planning. Bundled JARs and aliases are reported, not resolved. No mod or loader is run.

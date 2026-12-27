@@ -129,6 +129,8 @@ def main(argv=None):
     sr.add_argument("spec",type=Path);sr.add_argument("fixture",type=Path);sr.add_argument("--authorized",action="store_true")
     sf=sub.add_parser("mod-stack-release-files",help="Import verified release receipt file inventory")
     sf.add_argument("release",type=Path);sf.add_argument("--authorized",action="store_true")
+    fc=sub.add_parser("mod-fabric-catalog",help="Build a mod-stack catalog from Fabric metadata in authorized local JARs")
+    fc.add_argument("intake",type=Path);fc.add_argument("jars",type=Path);fc.add_argument("--out",type=Path,help="Fresh file for the mod-stack-plan input");fc.add_argument("--authorized",action="store_true")
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -138,6 +140,15 @@ def main(argv=None):
     mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
     mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
+    if args.command=="mod-fabric-catalog":
+        from .fabric_metadata import catalog
+        try:
+            r=catalog(args.intake,args.jars,authorized=args.authorized)
+            if args.out and r["stack_spec"] is not None:
+                with args.out.open("x",encoding="utf-8") as f:json.dump(r["stack_spec"],f,indent=2,ensure_ascii=False)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 1 if r["status"]=="blocked" else 0
+        except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("mod-stack-plan","mod-stack-rehearse","mod-stack-release-files"):
         from .mod_stack import plan,rehearse,release_files
         try:
