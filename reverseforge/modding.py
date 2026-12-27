@@ -57,3 +57,24 @@ def score_demo(rules_path=None, *, coins, enemies, finished):
     score=coins*rules["coin_points"]+enemies*rules["enemy_points"]+(rules["finish_bonus"] if finished else 0)
     return {"target":"reverseforge-original-score-demo","score":score,"rules":rules,
             "mod_loaded":rules_path is not None,"limitations":"Original fixture only; no external game or executable loaded."}
+
+def unity_scaffold(output, slug, *, authorized):
+    """Original UPM source package for an authorized Unity project."""
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError("Use a lowercase package identifier")
+    output=Path(output);output.mkdir(parents=True,exist_ok=False)
+    package="com.reverseforge."+slug.replace("_","-")
+    name="ReverseForge."+slug
+    files={
+        "package.json":json.dumps({"name":package,"version":"0.1.0","displayName":slug,
+            "description":"Original configurable scoring helper for an authorized source project"},indent=2)+"\n",
+        "Runtime/ReverseForge.asmdef":json.dumps({"name":name,"rootNamespace":name,"autoReferenced":True},indent=2)+"\n",
+        "Runtime/ScoreRules.cs":f"namespace {name} {{\n    public static class ScoreRules {{\n        public static int Score(int coins, int pointsPerCoin) {{\n            return System.Math.Max(0, coins) * System.Math.Max(0, pointsPerCoin);\n        }}\n    }}\n}}\n",
+        "README.md":"# Original Unity source package\n\nImport locally through Unity Package Manager, in a project you own or may modify. The scoring helper is plain C# and must be called from your own gameplay code. Remove the package to uninstall. No injection, compiled game patching or runtime compatibility is implied.\n"
+    }
+    (output/"Runtime").mkdir()
+    for rel,content in files.items():(output/rel).write_text(content,encoding="utf-8")
+    manifest={"schema_version":1,"kind":"unity-source-package","slug":slug,"runtime_tested":False,
+              "files":[{"path":k,"sha256":digest_bytes(v.encode())} for k,v in sorted(files.items())]}
+    (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    return manifest

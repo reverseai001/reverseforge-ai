@@ -20,7 +20,7 @@ class ToolkitTests(unittest.TestCase):
         self.wasm.write_bytes(b"\0asm\1\0\0\0")
     def test_routes_distinguish_support(self):
         p=plan(self.jar,engine="fabric",authorized=True)
-        self.assertEqual([(t["id"],t["support"]) for t in p["tools"]],[("fabric","recommended"),("javap","adapter"),("jadx","recommended")])
+        self.assertEqual([(t["id"],t["support"]) for t in p["tools"]],[("fabric","recommended"),("javap","adapter"),("jadx","adapter")])
         self.assertFalse(p["engine_confirmed"])
     def test_auth_and_bad_engine(self):
         with self.assertRaises(ValueError):plan(self.jar)

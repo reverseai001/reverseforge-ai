@@ -66,3 +66,10 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Original Godot 4 editor addon scaffold with file hashes, runtime untested; original data-only score demo accepts bounded validated mod rules (230 baseline, 330 modified).
 - Project ledger can attach local run artifacts to active owned tasks and verify file hashes; receipts do not establish provenance or correctness.
 - 49 local and cloud tests passed; real JDK 17 compiled the original Java fixture and javap disassembled its bonus method including imul, with no target execution. Cloud run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52135441992 (tested commit 30d87d2a07a67d7af24ad8d927628ecfe11551b7). One-time trigger removed; Ghidra unchanged and not rerun. no private inputs or external game assets used. Next: integrate more adapters and concrete authorized SDK-specific mod builds.
+
+## 0.7.0 — cloud checks validated
+- Bounded engine marker inventory; distinguishes Mono and IL2CPP hypotheses, no target execution or metadata decoding.
+- Static ELF/PE dependency name reporting; tested on original ELF fixture locally.
+- Single-class JADX adapter for JAR/APK/DEX. Real cloud checks passed for JADX JAR and ILSpy managed assembly only; Android APK/DEX actual execution of parser and WABT remain unvalidated.
+- Original Unity source package scaffold and existing Godot/score-demo; Unity runtime not tested.
+- 60 local and cloud tests passed. JDK 17 compiled original JAR; JADX 1.5.3 returned source with bonus method; .NET 8 compiled original C# fixture and generated Unity package helper; ILSpy 9.1.0.7988 decompiled Bonus. No target execution. Cloud run https://github.com/reverseai001/reverseforge-ai/actions/runs/52137342948 (tested commit 6d00ebafc462b1cf12f425902cf6bcb8a0d458cc). One-time trigger removed. Next: validate remaining adapters and SDK-specific workflows on an authorized project, add evidence-oriented review feedback.

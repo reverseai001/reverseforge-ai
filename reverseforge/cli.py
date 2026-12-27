@@ -61,21 +61,33 @@ def main(argv=None):
     tp=sub.add_parser("tool-plan",help="Choose static tools and supported mod workflow")
     tp.add_argument("target",type=Path,nargs="?");tp.add_argument("--engine",choices=("godot","unity","unreal","fabric"));tp.add_argument("--authorized",action="store_true")
     ti=sub.add_parser("tool-inspect",help="Run an opt-in static adapter")
-    ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
+    ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
-    mod.add_argument("--kind",choices=("godot","rules-demo"),default="godot")
+    mod.add_argument("--kind",choices=("godot","rules-demo","unity"),default="godot")
     md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
     md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
+    ep=sub.add_parser("engine-profile",help="Inventory engine/backend filename clues")
+    ep.add_argument("root",type=Path);ep.add_argument("--authorized",action="store_true");ep.add_argument("--max-entries",type=int,default=4000)
+    dp=sub.add_parser("dependencies",help="List statically declared native dependencies")
+    dp.add_argument("target",type=Path);dp.add_argument("--out",type=Path,required=True);dp.add_argument("--authorized",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("engine-profile","dependencies"):
+        from .engine_profile import profile
+        from .dependencies import dependencies
+        try:
+            r=profile(args.root,authorized=args.authorized,max_entries=args.max_entries) if args.command=="engine-profile" else dependencies(args.target,args.out,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 1 if args.command=="dependencies" and r["tool"]["status"]!="ok" else 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
         from .toolkit import plan,inspect
-        from .modding import godot_scaffold,rules_scaffold,score_demo
+        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold
         try:
             if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
             elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
             elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
-            else:r=(godot_scaffold if args.kind=="godot" else rules_scaffold)(args.out,args.slug,authorized=args.authorized)
+            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

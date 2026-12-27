@@ -49,6 +49,8 @@ def identify(path: Path) -> dict:
             count = struct.unpack_from("<I",pe,dir_count_offset)[0]
             managed = bool(count>14 and struct.unpack_from("<I",pe,clr_offset)[0])
         out.update(format="PE",architecture=PE_MACHINE.get(machine,hex(machine)),bits=bits,managed=managed)
+    elif len(head)>=8 and head[:4]==b"dex\n" and head[4:7].isdigit() and head[7]==0:
+        out.update(format="DEX",managed=True)
     elif head.startswith(b"\0asm") and len(head)>=8:
         out.update(format="WebAssembly")
     elif head[:4] in (b"\xfe\xed\xfa\xce",b"\xce\xfa\xed\xfe",b"\xfe\xed\xfa\xcf",b"\xcf\xfa\xed\xfe",b"\xca\xfe\xba\xbe"):
