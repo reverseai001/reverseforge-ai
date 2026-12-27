@@ -46,6 +46,13 @@ def main(argv=None):
     check=sub.add_parser("session-syntax",help="Opt-in isolated C/C++ syntax check; no execution")
     check.add_argument("session",type=Path);check.add_argument("provider",choices=("gpt","claude","gemini"))
     check.add_argument("--image",required=True);check.add_argument("--authorized",action="store_true")
+    for name in ("session-build","session-semantic-review","session-revision"):
+        x=sub.add_parser(name);x.add_argument("session",type=Path);x.add_argument("provider",choices=("gpt","claude","gemini"))
+        x.add_argument("--out",type=Path,required=True);x.add_argument("--authorized",action="store_true")
+        if name=="session-build":x.add_argument("--image",required=True)
+        elif name=="session-semantic-review":
+            for arg in ("build_report","contract","observations"):x.add_argument(arg,type=Path)
+        else:x.add_argument("feedback",type=Path)
     pi=sub.add_parser("project-init",help="Create an independent local project")
     pi.add_argument("root",type=Path);pi.add_argument("--slug",required=True);pi.add_argument("--title",required=True)
     pi.add_argument("--authorized",action="store_true")
@@ -237,11 +244,20 @@ def main(argv=None):
             elif args.command=="session-generate":r=run_provider(args.session,args.provider,args.model,args.max_output_tokens,
                 allow_network=args.allow_network,authorized=args.authorized)
             elif args.command=="session-compare":r=compare(args.session)
+            elif args.command=="session-build":
+                from .validation import build
+                r=build(args.session,args.provider,args.image,args.out,authorized=args.authorized)
+            elif args.command=="session-semantic-review":
+                from .validation import semantic_review
+                r=semantic_review(args.session,args.provider,args.build_report,args.contract,args.observations,args.out,authorized=args.authorized)
+            elif args.command=="session-revision":
+                from .validation import revision
+                r=revision(args.session,args.provider,args.feedback,args.out,authorized=args.authorized)
             else:
                 from .buildcheck import syntax_check
                 r=syntax_check(args.session,args.provider,args.image,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
-            return 1 if r.get("status") in ("invalid","syntax_failed") else 0
+            return 1 if r.get("status") in ("invalid","syntax_failed","build_failed","runner_error","needs_revision") else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("prepare","validate-proposal"):
         try:

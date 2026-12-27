@@ -14,6 +14,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 import zipfile
 from .evidence import load_object, digest_object
+from . import __version__
 from .largefiles import stream_hash
 
 SOURCES={
@@ -66,7 +67,7 @@ class _NoRedirect(HTTPRedirectHandler):
 
 def _get(provider,path,params,headers=None):
     url="https://"+API[provider]+path+("?" + urlencode(params) if params else "")
-    req=Request(url,headers={"User-Agent":"ReverseForge-AI/1.4 (manual mod metadata research)",
+    req=Request(url,headers={"User-Agent":f"ReverseForge-AI/{__version__} (manual mod metadata research)",
                             "Accept":"application/json",**(headers or {})})
     try:
         with build_opener(_NoRedirect()).open(req,timeout=12) as response:
@@ -139,19 +140,41 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 if not nexus_domain:raise ValueError("Supply Nexus game domain")
                 key=os.environ.get("NEXUS_API_KEY")
                 if not key:raise ValueError("NEXUS_API_KEY missing; use manual search link")
-                d=_get(p,f"/v1/games/{nexus_domain}/mods/latest_updated.json",{},
-                       {"apikey":key,"Application-Name":"ReverseForge AI","Application-Version":"1.4.0"})
+                headers={"apikey":key,"Application-Name":"ReverseForge AI","Application-Version":__version__}
+                base=f"/v1/games/{nexus_domain}/mods/"
+                d=_get(p,base+"latest_updated.json",{},headers)
                 if not isinstance(d,list):raise ValueError("Unexpected Nexus response")
                 words=set(re.findall(r"\w+",feature.casefold()))
+                scanned=0;details=0;seen=set()
+                coverage="recently updated list filtered locally; NOT full Nexus search (up to 5 detail requests)"
                 for x in d[:15]:
+                    if not isinstance(x,dict):continue
                     ident=x.get("mod_id")
-                    if type(ident) is not int or ident<=0:continue
+                    if type(ident) is not int or ident<=0 or ident in seen:continue
+                    seen.add(ident)
+                    if not _clean(x.get("name")):
+                        if details>=5:break
+                        details+=1
+                        try:
+                            item=_get(p,base+str(ident)+".json",{},headers)
+                            if not isinstance(item,dict) or item.get("mod_id")!=ident or item.get("domain_name",nexus_domain)!=nexus_domain or not _clean(item.get("name")):
+                                raise ValueError("Unexpected Nexus detail response")
+                            x={**x,**item}
+                        except (ValueError,TypeError,KeyError):
+                            report["results"].extend(rows)
+                            report["provider_status"].append({"provider":p,"status":"partial","count":len(rows),"scanned":scanned,"detail_requests":details,"coverage":coverage,"reason":"Detail request failed or invalid; stopped without retries"})
+                            break
+                    scanned+=1
                     hay=(str(x.get("name",""))+" "+str(x.get("summary",""))).casefold()
                     if not words.intersection(re.findall(r"\w+",hay)):continue
                     rows.append(_candidate(p,ident,x.get("name"),f"https://www.nexusmods.com/{nexus_domain}/mods/{ident}",
                        updated=x.get("updated_time"),mod_version=x.get("version"),author=x.get("author"),game_scope=nexus_domain))
                     if len(rows)>=limit:break
-                coverage="recently updated list filtered locally; NOT full Nexus search"
+                if report["provider_status"] and report["provider_status"][-1]["provider"]==p:
+                    continue
+                report["results"].extend(rows)
+                report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"scanned":scanned,"detail_requests":details,"coverage":coverage})
+                continue
             report["results"].extend(rows)
             report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"coverage":coverage})
         except (ValueError,KeyError,TypeError,AttributeError) as e:
