@@ -137,3 +137,7 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 ### v1.2: symbolic models and real neural texture runner
 
 See [advanced analysis and x2 model](docs/ADVANCED_ANALYSIS.md) for the bounded Z3 comparator, explicit model semantics, pinned Real-ESRGAN x2plus inference and usage. Run the advanced smoke manually on original fixtures; no automatic paid services or user binary execution.
+
+### v1.3: ELF structure and flow evidence
+
+See [binary evidence](docs/BINARY_EVIDENCE.md) for DWARF structure metadata, optional angr static CFG, and bounded symbolic emulation of an original pure-function fixture. No arbitrary binary execution.
