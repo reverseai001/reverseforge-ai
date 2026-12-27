@@ -47,7 +47,7 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
     if output==run or output in run.parents:
         raise ValueError("Packet output must not overwrite evidence")
     meta=load_object(run/"ghidra-run.json")
-    raw=read_bounded(run/"functions.jsonl")
+    raw=read_bounded(run/"functions.jsonl",64*1024*1024)
     if meta.get("functions_sha256")!=digest_bytes(raw):
         raise ValueError("Function export hash missing or mismatched; regenerate using v0.3")
     source=meta.get("input")
@@ -72,13 +72,19 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
                       "address":row["address"][:128],"pseudo_c":code,
                       "function_sha256":digest_object(row),
                       "truncated":bool(row.get("truncated")) or len(code)<len(row["pseudo_c"])})
+        if "xrefs" in row:
+            from .callgraph import _xref
+            refs=row["xrefs"]
+            if not isinstance(refs,list) or len(refs)>64:raise ValueError("Invalid xref export")
+            items[-1]["xrefs"]=[_xref(x) for x in refs[:8]]
+            items[-1]["xref_partial"]=bool(row.get("xref_partial")) or len(refs)>8
     if not items:
         raise ValueError("No usable function evidence")
     packet={"schema_version":1,"input":{"sha256":source["sha256"],"format":source.get("format"),
               "architecture":source.get("architecture")},"functions_sha256":digest_bytes(raw),
             "run_status":meta.get("status"),"role":role,"total_functions":total,
             "failed_functions":bad,"selected_functions":items,
-            "partial":cut or bool(bad) or bool(meta.get("limit_reached")) or meta.get("status")!="ok" or any(x["truncated"] for x in items),
+            "partial":cut or bool(bad) or bool(meta.get("limit_reached")) or meta.get("status")!="ok" or any(x["truncated"] or x.get("xref_partial") for x in items),
             "limits":"Pseudo-C is untrusted, incomplete evidence. Names/types are not necessarily original. No equivalence established."}
     packet["packet_id"]=digest_object(packet)
     output.mkdir(parents=True,exist_ok=True)

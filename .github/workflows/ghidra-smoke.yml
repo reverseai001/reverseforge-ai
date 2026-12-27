@@ -1,10 +1,14 @@
 name: Ghidra integration smoke test
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
 permissions:
   contents: read
 jobs:
   smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/callgraph-bugforge-v11')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -16,6 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - run: python -m pip install -e '.[textures]'
+      - run: python -c 'import PIL; print(PIL.__version__)'
       - run: python -m unittest discover -s tests -v
       - run: bash scripts/install-ghidra.sh
       - run: docker pull gcc:14

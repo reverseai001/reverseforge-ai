@@ -127,3 +127,7 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 [Guia de arquivos grandes e mods](docs/LARGE_PROJECTS.md): inventário streaming, lote de upscale 2x com retomada (Lanczos e adaptador Real-ESRGAN externo experimental), ZIPs independentes até 1536 MiB, perfis QoL/prática offline/bugfix/DLSS/Ray Reconstruction/Blackwell e fixture original de prática. Não há integração Nvidia real nem inferência Real-ESRGAN validada.
 
 **Validação v1.0:** 93 testes e [fluxo real na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52141480130): 192 MiB sintéticos em três ZIPs, retomada do lote Lanczos 2x. Real-ESRGAN simulado, NVIDIA planejamento. Workflow manual.
+
+## Versão 1.1: grafo de funções e BugForge
+
+[Guia de referências cruzadas e regressões](docs/BUGFORGE_AND_GRAPHS.md): exportação de XREFs estáticos do Ghidra, grafo JSON/DOT com hash verificado, evidências para agentes e comparação de relatórios de regressão com feedback. Fixture C original demonstra bug antes e após correção. Sem execução arbitrária nem reparo automático.
