@@ -16,7 +16,7 @@ def godot_scaffold(output, slug, *, authorized):
     addon.mkdir(parents=True)
     files={
         f"addons/{slug}/plugin.cfg": '[plugin]\n\nname="'+slug+'"\ndescription="Original ReverseForge addon scaffold"\nauthor="Project author"\nversion="0.1.0"\nscript="plugin.gd"\n',
-        f"addons/{slug}/plugin.gd": '@tool\nextends EditorPlugin\n\nfunc _enter_tree() -> void:\n\tadd_tool_menu_item("'+slug+' check", _check)\n\nfunc _exit_tree() -> void:\n\tremove_tool_menu_item("'+slug+' check")\n\nfunc _check() -> void:\n\tprint("'+slug+' addon is active")\n',
+        f"addons/{slug}/plugin.gd": '@tool\nextends EditorPlugin\n\nfunc _enter_tree() -> void:\n\tadd_tool_menu_item("'+slug+' check", _check)\n\tprint("'+slug+' addon registered")\n\nfunc _exit_tree() -> void:\n\tremove_tool_menu_item("'+slug+' check")\n\nfunc _check() -> void:\n\tprint("'+slug+' addon is active")\n',
         "README.md": "# Original Godot 4 editor addon\n\nCopy the addon into an authorized Godot 4 source project and enable it in Project Settings > Plugins. The menu item prints an activation message. Disable the plugin to remove the item. This is a source-project editor extension, not a runtime mod for an arbitrary compiled game. Test on your own project first.\n"
     }
     for rel,content in files.items():
@@ -76,5 +76,26 @@ def unity_scaffold(output, slug, *, authorized):
     for rel,content in files.items():(output/rel).write_text(content,encoding="utf-8")
     manifest={"schema_version":1,"kind":"unity-source-package","slug":slug,"runtime_tested":False,
               "files":[{"path":k,"sha256":digest_bytes(v.encode())} for k,v in sorted(files.items())]}
+    (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    return manifest
+
+def unreal_scaffold(output,slug,*,authorized):
+    """Original Unreal source-project runtime plugin skeleton; no engine binaries."""
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError("Use a lowercase plugin identifier")
+    output=Path(output);output.mkdir(parents=True,exist_ok=False)
+    module="RF"+"".join(s.capitalize() for s in slug.split("_"))
+    files={
+        f"{slug}.uplugin":json.dumps({"FileVersion":3,"Version":1,"VersionName":"0.1.0","FriendlyName":slug,
+            "Description":"Original source-project extension","CanContainContent":False,
+            "Modules":[{"Name":module,"Type":"Runtime","LoadingPhase":"Default"}]},indent=2)+"\n",
+        f"Source/{module}/{module}.Build.cs":f"using UnrealBuildTool;\npublic class {module} : ModuleRules {{\n    public {module}(ReadOnlyTargetRules Target) : base(Target) {{\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PrivateDependencyModuleNames.Add(\"Core\");\n    }}\n}}\n",
+        f"Source/{module}/Private/{module}.cpp":f'#include "Modules/ModuleManager.h"\nIMPLEMENT_MODULE(FDefaultModuleImpl, {module})\n',
+        "README.md":"# Original Unreal source plugin\n\nPlace in Plugins/ within an authorized Unreal source project. Build with its matching engine/toolchain and enable the plugin. Remove the plugin from the source project to uninstall. This is an empty runtime module, not a compiled-game mod or validated gameplay feature.\n"
+    }
+    for rel,content in files.items():
+        p=output/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(content,encoding="utf-8")
+    manifest={"schema_version":1,"kind":"unreal-source-plugin","slug":slug,"runtime_tested":False,
+        "files":[{"path":k,"sha256":digest_bytes(v.encode())} for k,v in sorted(files.items())]}
     (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     return manifest
