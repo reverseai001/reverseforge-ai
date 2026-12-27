@@ -1,0 +1,24 @@
+name: Advanced fixture smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[textures,symbolic]'
+      - run: python -m unittest discover -s tests -v
+      - run: python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install spandrel==0.4.1 numpy==1.26.4
+      - run: |
+          curl --fail --location --retry 2 --output "$RUNNER_TEMP/x2plus.pth" https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth
+          echo "49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb  $RUNNER_TEMP/x2plus.pth" | sha256sum -c -
+          python scripts/verify-real-upscale.py "$RUNNER_TEMP/x2plus.pth"
