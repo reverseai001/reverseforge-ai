@@ -157,3 +157,9 @@ See [Mod stack planning](docs/MOD_STACK.md) for bounded exact-version dependency
 
 ### v1.8 — Fabric metadata adapter
 See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges declared in authorized local Fabric JARs into the exact-version catalog used by mod stack planning. Bundled JARs and aliases are reported, not resolved. No mod or loader is run.
+
+### v1.9 — Layout evidence, loader catalog and two-agent flow
+[Layout evidence](docs/LAYOUT_EVIDENCE.md) puts observed structure layouts in agent packets, checks proposed headers at compile time, compares proposals by tokens and function, and records tool versions. [Loader catalog](docs/LOADER_CATALOG.md) resolves Fabric aliases and bundled JARs and reads Quilt, Forge, NeoForge and Thunderstore metadata. The main flow is now ChatGPT and Claude, with a [shared roadmap](docs/ROADMAP.md). No mod, loader or game is run.
+
+### v2.0 — SKSE, UE4SS and Forge bundles
+[SKSE and UE4SS](docs/SKSE_UE4SS.md) reads the compatibility an SKSE64 plugin declares and reviews which UE4SS mods a folder would start. The [loader catalog](docs/LOADER_CATALOG.md) now reads JARs bundled by Forge and NeoForge. No DLL, mod or game is run.

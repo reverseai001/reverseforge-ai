@@ -68,8 +68,9 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("undeclared_environment:java",self.reasons(self.go(["m.jar"],[{"id":"mm"}],loaders={"fabricloader":"0.15.11"})))
     def test_alias_and_bundled_are_reported(self):
         jar(self.jars/"api.jar","api","1.0",provides=["old-api"],jars=[{"file":"META-INF/jars/x.jar"}]);jar(self.jars/"m.jar","mm","1.0",depends={"old-api":"*"})
-        r=self.go(["api.jar","m.jar"],[{"id":"api"}]);self.assertEqual(r["status"],"catalog_partial")
-        self.assertIn("provided_alias_not_supported:old-api",self.reasons(r));self.assertEqual(r["evidence"][0]["bundled_jars_not_inspected"],1)
+        r=self.go(["api.jar","m.jar"],[{"id":"mm"}]);self.assertEqual(r["status"],"catalog_partial")
+        # Since v1.9 the alias resolves to its provider; the declared bundle is absent here, so it stays reported.
+        self.assertEqual(r["excluded"],[]);self.assertEqual(r["stack_spec"]["catalog"][1]["requires"],[{"id":"api","versions":["1.0"]}]);self.assertEqual(r["evidence"][0]["bundled_jars_not_inspected"],1)
     def test_bad_metadata_does_not_hide(self):
         jar(self.jars/"ok.jar","ok","1.0");(self.jars/"bad.jar").write_bytes(b"not a zip");jar(self.jars/"tpl.jar","tpl","${version}")
         with zipfile.ZipFile(self.jars/"dup.jar","w") as z:z.writestr("fabric.mod.json",'{"schemaVersion":1,"id":"aa","id":"bb","version":"1"}')

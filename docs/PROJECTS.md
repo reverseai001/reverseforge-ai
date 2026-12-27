@@ -42,6 +42,8 @@ Não há despacho automático de sessões ChatGPT/Claude/Gemini. Você inicia ca
 
 ## Prompt reutilizável
 
+Desde a v1.9, `reverseforge agent-prompt claude --project ./jogo-a --file /caminho/reverseforge-ai/docs/roadmap.json` gera um prompt curto com o ID, a revisão e as tarefas abertas do projeto. O fluxo principal usa ChatGPT e Claude; `gemini` continua aceito nos registros. O prompt manual abaixo ainda vale.
+
 > Acesse o repositório privado deste projeto [LINK DO PROJETO] e o motor https://github.com/reverseai001/reverseforge-ai. Meu objetivo autorizado é [OBJETIVO]. Leia AGENTS.md e docs/PROJECTS.md do motor. Sincronize main e consulte o ledger do projeto, confirmando o ID e a revisão. Use seu próprio papel (gpt, claude ou gemini), reserve por PR uma tarefa disponível, aguarde a incorporação da reserva, implemente e teste em branch. Registre a referência do PR/commit, os resultados reais e limitações. Leia o histórico antes de trabalhar; não sobrescreva outro agente. Revise tarefas de outros agentes quando apropriado; não se aprove como humano. Não compartilhe dados privados no motor público. Se não houver tarefa disponível, informe o bloqueio e proponha a próxima tarefa ao coordenador.
 
 O fluxo de revisão trata tarefas e registra feedback; ainda não liga automaticamente diagnósticos do Docker ao ledger nem executa propostas arbitrárias. V0.4 continua disponível para sessões de evidência e sintaxe. Não confunda aprovação da tarefa com equivalência funcional.

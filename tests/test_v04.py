@@ -15,7 +15,7 @@ class V04Tests(unittest.TestCase):
         packet={"schema_version":1,"selected_functions":[{"evidence_id":"F0001","pseudo_c":"int f(){return 1;}"}]}
         packet["packet_id"]=digest_object(packet);self.packet=packet
         p=self.root/"packet.json";p.write_text(json.dumps(packet))
-        self.session=self.root/"session";init_session(p,self.session)
+        self.session=self.root/"session";init_session(p,self.session,("gpt","claude","gemini"))
     def tearDown(self):self.tmp.cleanup()
     def proposal(self,text="int f(void){return 1;}"):
         return {"schema_version":1,"packet_id":self.packet["packet_id"],"agent":"original-fixture",

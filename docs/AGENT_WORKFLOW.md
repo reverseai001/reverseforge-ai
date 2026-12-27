@@ -1,5 +1,7 @@
 # Agent collaboration (v0.3)
 
+> **Since v1.9:** the main flow is ChatGPT and Claude. `session-init` creates slots for `gpt` and `claude`; add `--agent` for each participant to choose others, including `gemini`. Sessions made earlier keep their three slots. The engine's shared plan is [ROADMAP.md](ROADMAP.md), and `reverseforge agent-prompt claude` prints a short start prompt. See [Layout evidence](LAYOUT_EVIDENCE.md) for the new packet and comparison data.
+
 The system currently uses an explicit, model-independent handoff. Codex, Claude Code and Gemini CLI can read the same authorized local evidence when configured by the user. No service credentials, paid API calls or agent processes are created by this version.
 
 1. In an isolated and authorized workspace, analyze a file using the Ghidra adapter. Regenerate v0.2 exports: v0.3 binds output to the target SHA-256 and exported function file SHA-256.
@@ -26,7 +28,7 @@ Never commit evidence files, generated proprietary source, keys or private data 
 Create the session with the original evidence packet (one common packet ID):
 
 ```bash
-python -m reverseforge.cli session-init runs/packet/packet.json --out runs/session
+python -m reverseforge.cli session-init runs/packet/packet.json --out runs/session --agent gpt --agent claude --agent gemini
 python -m reverseforge.cli session-import runs/session gpt runs/gpt-proposal.json
 python -m reverseforge.cli session-import runs/session claude runs/claude-proposal.json
 python -m reverseforge.cli session-import runs/session gemini runs/gemini-proposal.json

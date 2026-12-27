@@ -50,7 +50,7 @@ PY
 python -m reverseforge.cli validate-proposal "$work/packet/packet.json" "$work/proposal.json"
 python -m reverseforge.cli verify-demo --out "$work/verification" --random-cases 100
 echo "Evidence packet, fixture proposal and comparison verified"
-python -m reverseforge.cli session-init "$work/packet/packet.json" --out "$work/session"
+python -m reverseforge.cli session-init "$work/packet/packet.json" --out "$work/session" --agent gpt --agent claude --agent gemini
 python -m reverseforge.cli session-import "$work/session" gpt "$work/proposal.json"
 python -m reverseforge.cli session-import "$work/session" claude "$work/proposal.json"
 python - "$work/proposal.json" "$work/variant.json" <<'PY'

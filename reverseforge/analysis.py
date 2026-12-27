@@ -1,4 +1,5 @@
 """Bounded static-tool execution. Does not execute target binaries."""
+from functools import lru_cache
 from pathlib import Path
 import shutil
 import subprocess
@@ -7,6 +8,25 @@ import json
 from .identify import identify
 
 MAX_CAPTURE = 256*1024
+
+# Documented version switches only; a tool that is not listed gets no recorded version.
+VERSION_ARGS={"readelf":["--version"],"objdump":["--version"],"javap":["-version"],"wasm-objdump":["--version"],
+              "ilspycmd":["--version"],"jadx":["--version"],"rabin2":["-v"]}
+
+@lru_cache(maxsize=64)
+def _version(exe,name,stamp):
+    try:p=subprocess.run([exe,*VERSION_ARGS[name]],stdin=subprocess.DEVNULL,capture_output=True,timeout=20)
+    except (subprocess.TimeoutExpired,OSError):return None
+    # Java launchers print environment notices to stderr, so prefer stdout.
+    text=(p.stdout.strip() or p.stderr.strip())[:4096].decode(errors="replace")
+    return text.splitlines()[0].strip()[:200] if p.returncode==0 and text else None
+
+def tool_version(name):
+    """First line the installed tool reports about itself, or None. Never derived from a guess."""
+    exe=shutil.which(name)
+    if not exe or name not in VERSION_ARGS:return None
+    s=Path(exe).stat()
+    return _version(exe,name,(s.st_size,s.st_mtime_ns))
 
 def run_tool(args: list[str], timeout: int=30) -> dict:
     exe = shutil.which(args[0])
@@ -18,7 +38,7 @@ def run_tool(args: list[str], timeout: int=30) -> dict:
                               stderr=err,timeout=timeout,check=False)
             out.seek(0); err.seek(0)
             a=out.read(MAX_CAPTURE+1); b=err.read(MAX_CAPTURE+1)
-            return {"status":"ok" if p.returncode==0 else "error","tool":args[0],
+            return {"status":"ok" if p.returncode==0 else "error","tool":args[0],"tool_version":tool_version(args[0]),
                     "returncode":p.returncode,"stdout":a[:MAX_CAPTURE].decode(errors="replace"),
                     "stderr":b[:MAX_CAPTURE].decode(errors="replace"),
                     "truncated":len(a)>MAX_CAPTURE or len(b)>MAX_CAPTURE}

@@ -6,6 +6,15 @@ from .analysis import run_tool
 from .identify import identify
 from .evidence import digest_bytes
 
+def ghidra_version(home):
+    """application.version from the installation's own properties file, or None."""
+    try:text=(Path(home)/"Ghidra"/"application.properties").read_bytes()[:65536].decode("utf-8",errors="replace")
+    except OSError:return None
+    for line in text.splitlines():
+        key,_,value=line.partition("=")
+        if key.strip()=="application.version":return value.strip()[:64] or None
+    return None
+
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
               max_functions: int=100, timeout: int=300) -> dict:
     if not authorized:
@@ -56,6 +65,7 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
         if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
         result["input"]=identity
+        result["tool_version"]=ghidra_version(home)
         result["limitations"]="Pseudo-C is evidence, not recovered original source. Export can be partial."
         (output/"ghidra-run.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
     return result
