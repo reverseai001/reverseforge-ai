@@ -60,3 +60,9 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - No remote project creation, automated AI calls, automatic repair or actual identity authentication. Private Git coordination requires PR review and synchronization.
 - 39 unit tests passed locally and on GitHub Actions (12 new tests, including CLI roundtrip and concurrent local claim). Cloud run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52132870358 (tested commit be3dcbffcf04ed58b42c8203c6bf6c8c45c07b23). One-time trigger removed. Ghidra smoke not rerun; v0.4 integration unchanged.
 - Next: bind authorized session/diagnostic receipts to project tasks and add fixture-only isolated semantic verification.
+
+## 0.6.0 — candidate
+- Tool plan distinguishes integrated tools, optional adapters, scaffolds and recommendations. Added javap, wasm-objdump and ilspycmd adapters; only original JVM fixture has a planned real smoke check; other adapters unvalidated on real targets.
+- Original Godot 4 editor addon scaffold with file hashes, runtime untested; original data-only score demo accepts bounded validated mod rules (230 baseline, 330 modified).
+- Project ledger can attach local run artifacts to active owned tasks and verify file hashes; receipts do not establish provenance or correctness.
+- 49 local tests passed; no private inputs or external game assets used. Next: integrate more adapters and concrete authorized SDK-specific mod builds.

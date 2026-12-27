@@ -1,0 +1,59 @@
+"""Generate original, non-invasive mod-development scaffolds."""
+from pathlib import Path
+import json
+import re
+from .evidence import digest_bytes
+
+def godot_scaffold(output, slug, *, authorized):
+    """A Godot 4 editor addon skeleton; does not modify or run any game."""
+    if not authorized:
+        raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):
+        raise ValueError("Use a lowercase addon identifier")
+    output=Path(output)
+    output.mkdir(parents=True,exist_ok=False)
+    addon=output/"addons"/slug
+    addon.mkdir(parents=True)
+    files={
+        f"addons/{slug}/plugin.cfg": '[plugin]\n\nname="'+slug+'"\ndescription="Original ReverseForge addon scaffold"\nauthor="Project author"\nversion="0.1.0"\nscript="plugin.gd"\n',
+        f"addons/{slug}/plugin.gd": '@tool\nextends EditorPlugin\n\nfunc _enter_tree() -> void:\n\tadd_tool_menu_item("'+slug+' check", _check)\n\nfunc _exit_tree() -> void:\n\tremove_tool_menu_item("'+slug+' check")\n\nfunc _check() -> void:\n\tprint("'+slug+' addon is active")\n',
+        "README.md": "# Original Godot 4 editor addon\n\nCopy the addon into an authorized Godot 4 source project and enable it in Project Settings > Plugins. The menu item prints an activation message. Disable the plugin to remove the item. This is a source-project editor extension, not a runtime mod for an arbitrary compiled game. Test on your own project first.\n"
+    }
+    for rel,content in files.items():
+        (output/rel).write_text(content,encoding="utf-8")
+    manifest={"schema_version":1,"kind":"godot4-editor-addon","slug":slug,"runtime_tested":False,
+              "files":[{"path":k,"sha256":digest_bytes(v.encode())} for k,v in sorted(files.items())]}
+    (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    return manifest
+
+def rules_scaffold(output, slug, *, authorized):
+    """A data-only mod for the original ReverseForge scoring demo."""
+    if not authorized:
+        raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):
+        raise ValueError("Use a lowercase mod identifier")
+    output=Path(output);output.mkdir(parents=True,exist_ok=False)
+    data={"schema_version":1,"target":"reverseforge-original-score-demo","id":slug,
+          "coin_points":20,"enemy_points":75,"finish_bonus":120}
+    (output/"rules.json").write_text(json.dumps(data,indent=2)+"\n",encoding="utf-8")
+    return data
+
+def score_demo(rules_path=None, *, coins, enemies, finished):
+    """Original gameplay fixture with a deliberately small data-only mod API."""
+    from .evidence import load_object
+    if type(coins) is not int or type(enemies) is not int or not 0<=coins<=10000 or not 0<=enemies<=10000 or type(finished) is not bool:
+        raise ValueError("Invalid fixture events")
+    rules={"coin_points":10,"enemy_points":50,"finish_bonus":100}
+    if rules_path is not None:
+        custom=load_object(Path(rules_path),65536)
+        if set(custom)!={"schema_version","target","id",*rules} or custom["schema_version"]!=1 or custom["target"]!="reverseforge-original-score-demo":
+            raise ValueError("Mod schema or target mismatch")
+        if not isinstance(custom["id"],str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",custom["id"]):
+            raise ValueError("Invalid mod ID")
+        for k in rules:
+            if type(custom[k]) is not int or not 0<=custom[k]<=10000:
+                raise ValueError("Mod value out of range")
+            rules[k]=custom[k]
+    score=coins*rules["coin_points"]+enemies*rules["enemy_points"]+(rules["finish_bonus"] if finished else 0)
+    return {"target":"reverseforge-original-score-demo","score":score,"rules":rules,
+            "mod_loaded":rules_path is not None,"limitations":"Original fixture only; no external game or executable loaded."}

@@ -49,23 +49,45 @@ def main(argv=None):
     pi=sub.add_parser("project-init",help="Create an independent local project")
     pi.add_argument("root",type=Path);pi.add_argument("--slug",required=True);pi.add_argument("--title",required=True)
     pi.add_argument("--authorized",action="store_true")
-    for name in ("project-status","project-history"):
+    for name in ("project-status","project-history","project-verify-artifacts"):
         ps=sub.add_parser(name);ps.add_argument("root",type=Path)
     pc=sub.add_parser("project-task",help="Record a task transition with a revision check")
-    pc.add_argument("root",type=Path);pc.add_argument("task");pc.add_argument("action",choices=("add","claim","submit","review-pass","review-changes","approve","release"))
+    pc.add_argument("root",type=Path);pc.add_argument("task");pc.add_argument("action",choices=("add","claim","submit","review-pass","review-changes","approve","release","attach"))
     pc.add_argument("--project-id",required=True);pc.add_argument("--revision",type=int,required=True)
     pc.add_argument("--actor",choices=("human","gpt","claude","gemini"),required=True)
     pc.add_argument("--note",required=True);pc.add_argument("--priority",type=int,default=3)
     pc.add_argument("--depends",action="append",default=[])
+    pc.add_argument("--artifact",help="Relative file under the project runs/ directory")
+    tp=sub.add_parser("tool-plan",help="Choose static tools and supported mod workflow")
+    tp.add_argument("target",type=Path,nargs="?");tp.add_argument("--engine",choices=("godot","unity","unreal","fabric"));tp.add_argument("--authorized",action="store_true")
+    ti=sub.add_parser("tool-inspect",help="Run an opt-in static adapter")
+    ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
+    mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
+    mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
+    mod.add_argument("--kind",choices=("godot","rules-demo"),default="godot")
+    md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
+    md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
+        from .toolkit import plan,inspect
+        from .modding import godot_scaffold,rules_scaffold,score_demo
+        try:
+            if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
+            elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
+            elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
+            else:r=(godot_scaffold if args.kind=="godot" else rules_scaffold)(args.out,args.slug,authorized=args.authorized)
+            print(json.dumps(r,indent=2,ensure_ascii=False))
+            return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command.startswith("project-"):
-        from .projects import init,status,history,change
+        from .projects import init,status,history,change,verify_artifacts
         try:
             if args.command=="project-init":r=init(args.root,args.slug,args.title,authorized=args.authorized)
             elif args.command=="project-status":r=status(args.root)
             elif args.command=="project-history":r=history(args.root)
+            elif args.command=="project-verify-artifacts":r=verify_artifacts(args.root)
             else:r=change(args.root,args.project_id,args.revision,args.task,args.action,args.actor,args.note,
-                          priority=args.priority,depends=args.depends)
+                          priority=args.priority,depends=args.depends,artifact=args.artifact)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

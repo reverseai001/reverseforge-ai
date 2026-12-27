@@ -97,3 +97,7 @@ Crie uma pasta/repositório privado por alvo autorizado, com identidade própria
 `project-init`, `project-status`, `project-history` e `project-task` funcionam offline. Leia [o guia multiprojetos e prompt reutilizável](docs/PROJECTS.md). O registro local não é serviço de coordenação remota: sincronize e incorpore reservas por PR antes de trabalhar. Não há envio automático nem chamada de IA.
 
 **Validação v0.5:** 39 testes locais e [na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52132870358), incluindo isolamento, reserva concorrente local, dependências e revisão. Não foram conectadas plataformas externas nem testada colaboração entre clones reais.
+
+## Versão 0.6: ferramentas e modding
+
+[Guia de ferramentas e mods](docs/MODDING_AND_TOOLS.md): seleção por formato e engine declarada, adaptadores javap/ILSpy/WABT, registro de artefatos por hash no ledger, gerador de addon de editor Godot e demonstração de mod data-only num jogo de pontuação original. JADX, radare2, angr e SDKs Unity/Unreal/Fabric são recomendados, não integrados. Nenhum jogo externo é executado.
