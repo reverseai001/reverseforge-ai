@@ -146,7 +146,11 @@ def run(root,plan_path,*,authorized,max_parts=None):
         for f in todo:
             ok,c,k=store.put(root/f["path"],f["sha256"],f["size"],budget);copied+=c;kept+=k;(done if ok else left).append(f["id"])
         if not left:store.receipt(p["plan_id"][:32],{"schema_version":1,"kind":"transfer-receipt","plan_id":p["plan_id"],"project_id":project,"store_id":store.id,"files":[{k:f[k] for k in ("id","size","sha256")} for f in p["files"]]})
-        if done:store.manifest({"schema_version":1,"kind":"store-manifest","project_id":project,**{k:ledger(root)[k] for k in ("slug","title")},"store_id":store.id,"files":[{k:r[k] for k in ("id","path","size","sha256","kind","origin","sensitivity")} for r in items if r["id"] in done or store.id in r["stored"]]})
+        if done:
+            # Files that another computer stored stay in the list.
+            own=[{k:r[k] for k in ("id","path","size","sha256","kind","origin","sensitivity")} for r in items if r["id"] in done or store.id in r["stored"]];ids={r["id"] for r in items};old=store.current("manifest") if store.remote else None
+            own+=[f for f in (old or {}).get("files",[]) if isinstance(f,dict) and f.get("id") not in ids]
+            store.manifest({"schema_version":1,"kind":"store-manifest","project_id":project,**{k:ledger(root)[k] for k in ("slug","title")},"store_id":store.id,"files":own})
     with _lock(root):
         d=_load(root)
         for r in d["items"]:

@@ -46,7 +46,7 @@ class DriveStoreTests(Fake,store_contract.StoreContract,unittest.TestCase):
     UNIT=KIB
     def setUp(self):super().setUp();self.google();self.connect()
     def make(self,project=store_contract.StoreContract.PROJECT):return stores.open_store({"type":"drive","path":self.folder},project)
-    def damage(self,store,sha):f=next(f for f in self.g.files.values() if f["name"]==sha);f["data"]=b"x"+f["data"][1:]
+    def damage(self,store,sha):f=next(f for f in self.g.files.values() if f["name"]==sha);f["data"]=bytes([f["data"][0]^1])+f["data"][1:]
     def ready(self):s=self.make();s.begin();return s
     def test_answers_are_lost(self):
         # A cut connection before, in the middle of and after a part, and server errors.
@@ -107,7 +107,7 @@ class DriveStoreTests(Fake,store_contract.StoreContract,unittest.TestCase):
         self.g.keep=0
         with self.assertRaisesRegex(OSError,"no progress"):self.put(self.ready())
     def test_source_that_changed_between_attempts(self):
-        s=self.ready();self.put(s,2);self.source.write_bytes(b"y"+self.data[1:])
+        s=self.ready();self.put(s,2);self.source.write_bytes(bytes([self.data[0]^1])+self.data[1:])
         with self.assertRaisesRegex(ValueError,"recorded hash"):self.put(self.make())
         self.assertEqual((self.g.uploads,self.files("object")),({},[]));self.source.write_bytes(self.data[:-1])
         with self.assertRaises(ValueError):self.put(self.make())

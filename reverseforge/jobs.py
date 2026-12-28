@@ -75,9 +75,9 @@ def why_not(spec,caps,location,*,disk_free=None,reserve=0):
     if free<n["disk_bytes"]+reserve:out.append("not enough free disk space")
     return out
 
-def route(root,spec):
+def route(root,spec,q=None):
     """Which known workers can take a job. The user's own computer is needed only if no cloud worker fits."""
-    q=Queue(root);rows=[]
+    q=q or Queue(root);rows=[]
     for w in q.workers():rows.append({"worker":w["id"],"location":w["location"],"recent":_now()-w["seen"]<=SEEN,"reasons":why_not(spec,w["caps"],w["location"])})
     able=[r for r in rows if not r["reasons"]];able.sort(key=lambda r:(not r["recent"],r["location"]!="cloud"))
     return {"can_run":[{k:r[k] for k in ("worker","location","recent")} for r in able],"cannot_run":[r for r in rows if r["reasons"]],"best":able[0]["worker"] if able else None,
@@ -131,6 +131,7 @@ class Queue:
         for x in spec["inputs"]:
             p=_inside(self.root,x["path"])[1]
             if not p.is_file() or p.stat().st_size!=x["size"]:raise ValueError(f"{x['id']} is not here or was changed. If cache-clean removed it, bring it back first: transfer-fetch --id {x['id']} --out {x['path']}")
+    def gone(self):pass
     def prepare(self,spec,alive):pass  # the files are here, see _present
     def waiting(self,caps,location,**room):return [{"job_id":s["job_id"],"reasons":why} for s in (self.show(r["job_id"])["spec"] for r in self.list("queued")) if (why:=why_not(s,caps,location,**room))]
     def unless_used(self,path,action):

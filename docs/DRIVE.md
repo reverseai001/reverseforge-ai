@@ -50,6 +50,6 @@ Manifests and receipts are never replaced. A change adds a version, and each ver
 ## Limits
 - Programs that run under the same user account can read the same credential store. A job process is separate, but not a sandbox.
 - Files are not encrypted before upload. Google can technically read them.
-- The lock works on one computer. Two computers cannot damage a stored file, but the last one decides what the manifest lists. If both start the same project at once, Drive can end up with two folders, which are then refused.
+- The lock works on one computer. Two computers cannot damage a stored file, and the manifest keeps files that another one stored, except if both write it in the same moment. If both start the same project at once, Drive can end up with two folders, which are then refused.
 - `project-rebuild` brings a project to a second computer, without its task history. See [WORKERS.md](WORKERS.md).
 - macOS has no credential store here.

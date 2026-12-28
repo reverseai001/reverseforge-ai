@@ -3,6 +3,7 @@
 The same worker runs on the user's computer and in a cloud environment. It opens no port. The job process gets no
 credentials: only a short list of environment variables is passed on.
 """
+import _thread
 import json
 import os
 import re
@@ -282,7 +283,16 @@ def _run(q,claimed,location,log=print):
         if p is not None and p.poll() is None:_end_tree(p.pid);p.wait()
         if p is not None:p.stdin.close();p.stdout.close()
 
-def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None):
+def _follow():
+    """Stop this worker properly when the program that started it closes standard input. Works the same on Windows and Linux."""
+    def watch():
+        try:
+            while os.read(0,1):pass
+        except OSError:pass
+        _thread.interrupt_main()
+    threading.Thread(target=watch,daemon=True).start()
+
+def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False):
     """Run jobs until the queue has none that fit. There is no service: the worker ends by itself."""
     if not authorized:raise ValueError("Explicit authorization required")
     if location not in jobs.LOCATIONS:raise ValueError("Say where this worker runs: local or cloud")
@@ -290,16 +300,20 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
     q=queue or jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";q.seen(me,location,caps)
     def stop(*_):raise KeyboardInterrupt
     old=signal.signal(signal.SIGTERM,stop) if threading.current_thread() is threading.main_thread() else None
+    if follow_stdin:_follow()
     try:
         while max_jobs is None or len(done)<max_jobs:
             claimed=q.claim(me,location,caps,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
             if claimed is None:
                 if time.monotonic()-idle>=idle_seconds:break
-                time.sleep(min(q.poll,max(0.1,idle_seconds/10)));continue
+                wake=time.monotonic()+min(q.poll,max(0.1,idle_seconds/10))
+                while (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
+                continue
             done.append({"job_id":claimed["spec"]["job_id"],"state":_run(q,claimed,location,log)});idle=time.monotonic()
         else:ended="job_limit"
     except KeyboardInterrupt:ended="stopped"
     finally:
+        q.gone()
         if old is not None:signal.signal(signal.SIGTERM,old)
     waiting=q.waiting(caps,location,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
     return {"status":"failed" if any(d["state"]=="failed" for d in done) else "ok","ended":ended,"worker":me,"location":location,"jobs":done,"not_for_this_worker":waiting}

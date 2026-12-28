@@ -32,6 +32,31 @@ If `FOLDER` does not exist, it is rebuilt from the manifest in Drive. `project-r
 
 `job-show`, `job-cancel` and `job-retry` also accept `--shared`. Without it, all commands use the local queue as before.
 
+## Mode of a project
+One setting decides where jobs run, so the other commands do not have to be told each time.
+```bash
+$rf project-mode $P --mode hybrid --cache-bytes 20000000000   # without options: show it
+$rf job-start $P decompile --id A-0123456789abcdef --authorized
+$rf work-here $P --idle-seconds 3600 --authorized
+$rf project-overview $P --online
+```
+| Mode | `job-start` | `work-here` on this computer |
+| --- | --- | --- |
+| `local` (default) | queue of this computer; no network | runs all jobs |
+| `cloud` | stores the files in Drive and uses the shared queue | refuses; only cloud workers run jobs |
+| `hybrid` | shared queue; any worker that fits | runs jobs of both queues |
+
+In `hybrid`, private files stay on this computer unless `project-mode --share-private` allows cloud workers to read them. While Drive is not connected, `hybrid` uses the local queue and says so, and `cloud` refuses.
+
+## Results and disk space
+- With a store (`--store gdrive:` or a private folder), finished results are recorded and copied there before the next job starts. Then the oldest fetched files and results are removed until the cache limit is met. Only checked copies count, and `inputs/` is never touched.
+- `results-save` does the same by hand; `--fetch` first brings finished shared jobs here. `results-restore PROJECT JOB` brings removed files back and checks the whole result.
+- If Drive cannot be reached, results stay here and are saved next time. A changed result is not saved.
+- A result with more than 1000 files is not saved automatically.
+
+## Which workers are there
+A worker of the shared queue announces itself: a random number for the computer, `cloud` or `local`, system, known tools, memory and free disk space. No computer or user name. `job-list --shared` lists workers of the last week, and `job-route --shared` says who can take a job and whether your own computer is needed. This is information only; the queue decides who gets a job.
+
 ## Why Drive and not Firestore
 | | Queue in Drive | Firestore |
 | --- | --- | --- |
@@ -78,5 +103,4 @@ The Drive connection gives access to the files that the app made or that you sel
 - If two computers submit the same job in the same moment, it can run twice. One of the two entries counts.
 - Results go up file by file, so a job with thousands of images is slow to upload.
 - Old queue files stay in Drive. They are small.
-- `job-route` knows only workers of the local queue.
 - Both sides need the same engine version.
