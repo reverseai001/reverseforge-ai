@@ -112,3 +112,26 @@ jobs:
           "$python" scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$RF_TOOLS/tools/ghidra_12.2_PUBLIC"
       - if: runner.os == 'Linux'
         run: bash scripts/verify-container.sh
+  # Real Real-ESRGAN models with an original image, on the CPU. Hosted runners have no GPU.
+  upscale:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/setup-worker.py --into "$RUNNER_TEMP/rf" --no-ghidra --upscale cpu --authorized
+      - run: |
+          export REVERSEFORGE_MODELS="$RUNNER_TEMP/rf/models"
+          python="$RUNNER_TEMP/rf/venv/bin/python"; [ -x "$python" ] || python="$RUNNER_TEMP/rf/venv/Scripts/python.exe"
+          "$python" scripts/verify-upscale.py --device cpu --authorized

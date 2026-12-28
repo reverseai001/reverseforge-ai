@@ -189,3 +189,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 [Google Drive](docs/DRIVE.md) can be the private store of a project: one selected folder, the narrow scope `drive.file`, resumable uploads and downloads, checked hashes and a local cache with a size limit. Credentials stay in the store of the operating system. Tested against a local stand-in; the first use with a real account needs the owner. [Passo a passo em português](docs/CONFIGURACAO.md).
 
 [Workers on several computers](docs/WORKERS.md): one setup script for Windows, Linux and containers, and a job queue in the connected Google Drive that cloud and local workers share without opening a port. Tested against a local stand-in for Google; nothing was created on Google Cloud.
+
+### v2.9 — Textures with AI on the GPU or CPU
+[Enlarging textures](docs/TEXTURE_UPSCALE.md) 2 or 4 times with Real-ESRGAN for colors and exact rules for normal maps, masks and alpha: tiles that fit the free GPU memory, recovery after memory errors and jobs that continue after an interruption. Real models tested on a CPU; the test on the owner's graphics card is open.

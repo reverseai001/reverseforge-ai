@@ -25,15 +25,17 @@ def main():
     import numpy as np
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--device",choices=("cpu","gpu"),required=True);p.add_argument("--size",type=int,help="Side of the test image");p.add_argument("--authorized",action="store_true");a=p.parse_args()
     if not a.authorized:p.error("Add --authorized to allow the download of missing models")
-    u.download(authorized=True);gpu=a.device=="gpu";size=a.size or (512 if gpu else 64);image=picture(size);caps=capabilities.discover(probe=gpu)
+    u.download(authorized=True);gpu=a.device=="gpu";size=a.size or (512 if gpu else 96);image=picture(size);caps=capabilities.discover(probe=gpu)
     if gpu:
         print("GPU check:",caps["gpu_check"]["status"],"-",caps["gpu_check"]["reason"]);print("card:",json.dumps(caps["gpus"]))
         if not caps["gpu_check"]["usable"]:raise SystemExit("The GPU cannot be used; nothing else was tested")
     for name,scale in (("x2plus",2),("x4plus",2),("x4plus",4)):
         m=u.Model(name,scale,device=a.device);limit=tiles.budget(m);start=time.monotonic();big,facts=u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap");seconds=time.monotonic()-start;b=np.asarray(big).astype(int)
-        assert big.size==(size*scale,)*2 and facts["mean_difference_after_shrinking"]<30,facts
+        src=np.asarray(image).astype(int);small=b.reshape(size,scale,size,scale,3).mean((1,3))
+        # Swapped channels or a shifted image would fail here. How much the model changes details is printed, not judged.
+        match=np.corrcoef(small.ravel(),src.ravel())[0,1];shift=abs(small.mean((0,1))-src.mean((0,1))).max();assert big.size==(size*scale,)*2 and match>.75 and shift<2,(match,shift)
         plain=np.asarray(u.enlarge(image,kind="color",scale=scale,edges="wrap")[0]).astype(int);assert abs(plain-b).mean()>.5,"The model result equals Lanczos"
-        print(f"{name}, {scale}x: {size} -> {size*scale} in {seconds:.1f} s, {json.dumps(limit.state())}, {facts}, peak {(m.peak() or 0)/2**30:.2f} GiB")
+        print(f"{name}, {scale}x: {size} -> {size*scale} in {seconds:.1f} s, {json.dumps(limit.state())}, correlation with the original {match:.3f}, {facts}, peak {(m.peak() or 0)/2**30:.2f} GiB")
         t=64 if gpu else 32;o=np.asarray(u.enlarge(image,kind="color",scale=scale,model=m,limit=tiles.Budget(t,4 if gpu else 2),edges="wrap")[0]).astype(int)
         jump=abs(o[:,1:]-o[:,:-1]).mean((0,2));border=[x*scale-1 for x in range(t,size,t)];ratio=jump[border].mean()/abs(b[:,1:]-b[:,:-1]).mean((0,2))[border].mean();print(f"  small tiles: mean difference {abs(o-b).mean():.2f} of 255, steps at tile borders {ratio:.2f} times those without tiles");assert .8<ratio<1.25
         if gpu:

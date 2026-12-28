@@ -45,7 +45,6 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **texture-tiles**: Tiles and batches sized by free GPU memory, with recovery after out-of-memory errors | todo | 3 | - | 2.9 | job-queue | Step F. Logic testable on a CPU with a simulated limit. |
 | **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | 4 | - | 2.8 | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
 | **capture-import**: Read RenderDoc captures of original or authorized scenes | todo | 4 | - | later | frame-metrics | Plan G2. Import only. |
 | **engine-data**: Data adapters for single engines, one at a time | todo | 4 | - | later | game-profile | Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result. |
@@ -59,10 +58,11 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **asset-delivery**: Private staging and modular delivery of large texture packs | todo | 5 | - | later | texture-dds, engine-data, transfer-local | Plans M5, G5 and C3. Uses the existing multipart ZIP and the shared transfer code. Never publishes by itself. |
 | **frame-metrics**: Import and compare PresentMon captures | todo | 5 | - | 2.9 | - | Plan G2. Offline with synthetic files. A real capture needs Windows and a GPU. |
 | **graphics-advice**: Graphics profile and recommendations with their missing requirements | todo | 5 | - | later | game-profile, frame-metrics | Plans G2 and G3. Drafts only; nothing is injected into a game. |
-| **texture-classes**: Texture inventory with explicit classes and channel conventions | todo | 5 | - | 2.9 | - | Plan G1. Ambiguous files need a chosen profile or are skipped. |
 | **texture-dds**: DDS files with embedded mipmaps, BC5 and BC7 through an optional adapter | todo | 5 | - | 2.9 | texture-quality | Plan G1. Checked with an independent reader. BC7 only for targets that support it. |
 | **texture-jobs**: Resumable jobs with several stages and a cache keyed by every input | todo | 5 | - | 2.9 | texture-classes | Plan G1. Extends the current receipts, with limits for pixels, bytes and time. |
-| **texture-quality**: Linear-light mipmaps, alpha coverage, normal vectors and tiled inference | todo | 5 | - | 2.9 | texture-classes | Plan G1. Runs on a CPU with original fixtures and a Lanczos reference. |
+| **texture-quality**: Linear-light mipmaps, alpha coverage, normal vectors and tiled inference | in_progress | 5 | claude | 2.9 | texture-classes | Plan G1. Done: alpha coverage, vectors, tiles, Lanczos reference. Missing: the same rules for mipmaps (with texture-dds). |
+| **texture-tiles**: Tiles and batches sized by free GPU memory, with recovery after out-of-memory errors | review | 3 | claude | 2.9 | job-queue | Step F. Tested with a simulated memory limit and with the real models on a CPU. |
+| **texture-classes**: Texture inventory with explicit classes and channel conventions | review | 5 | claude | 2.9 | - | Plan G1. texture-classify and the class parameter of texture-upscale. A class is suggested only if name and pixels agree. |
 | **loader-catalog**: Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata | done | 1 | claude | 1.9 | - | Offline fixtures passed; official Quilt/NeoForge API comparisons and real runtime pending. |
 | **bepinex-review**: Review BepInEx 5 plugin folders and write a plugin starter | done | 2 | claude | 2.2 | - | Cloud original .NET plugins/starter tests passed; real loaders and published plugins not tested. |
 | **jarjar-metadata**: Read Forge and NeoForge jarjar bundles | done | 2 | claude | 2.0 | loader-catalog | Static original fixtures passed; loader/runtime comparison pending. |
@@ -72,7 +72,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **ue4ss-folders**: Extra UE4SS Mods folders and controlling list | done | 3 | claude | 2.2 | ue4ss-layout | Static original fixture checks passed; duplicates remain undecided; no runtime. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
-| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-quality | Needs the owner's RTX 5070 and a PyTorch build for it. Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays. |
+| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-tiles | Ready to run: scripts/verify-upscale.py --device gpu on the owner's RTX 5070 (docs/CONFIGURACAO.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays. |
 
 ## mobile
 
