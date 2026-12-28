@@ -28,8 +28,12 @@ def profile(root, *, authorized, max_entries=4000, max_depth=5):
                     else:partial=True
                 elif item.is_file(follow_symlinks=False):
                     files.append(Path(item.path).relative_to(root).as_posix())
-    partial=partial or bool(stack)
-    files.sort()
+    return {"schema_version":1,"entries_visited":visited,"partial":partial or bool(stack),"candidates":clues(files),
+            "limitations":"Only filenames observed; engine/backend are hypotheses, not authenticated. No version, content, metadata decoding or compatibility established."}
+
+def clues(files):
+    """Engine hypotheses from relative file names with forward slashes."""
+    files=sorted(files)
     def matches(predicate):
         return [p for p in files if predicate(p.casefold())][:30]
     godot=matches(lambda p:p=="project.godot")
@@ -54,5 +58,4 @@ def profile(root, *, authorized, max_entries=4000, max_depth=5):
     elif native or meta:add("unity","native-candidate",unity_player+native+meta,"marker")
     if unity_player and not (mono or native or meta):add("unity","unknown-backend",unity_player,"marker")
     if fabric:add("fabric","mod-project",fabric,"marker")
-    return {"schema_version":1,"entries_visited":visited,"partial":partial,"candidates":candidates,
-            "limitations":"Only filenames observed; engine/backend are hypotheses, not authenticated. No version, content, metadata decoding or compatibility established."}
+    return candidates

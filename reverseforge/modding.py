@@ -194,3 +194,5 @@ namespace {name}
 ''',
         "README.md":f"# Original BepInEx 5 plugin source\n\nFor an offline Unity (Mono) game that you may mod, with BepInEx 5 already installed. Build with `dotnet build -c Release -p:BepInExDir=GAME/BepInEx/core -p:ManagedDir=GAME/GAME_Data/Managed`. Games on an old Unity version need another `TargetFramework`, such as net35 or net46. Run `reverseforge bepinex-inspect {slug}.dll --authorized` on the result. To install, copy the DLL to `BepInEx/plugins`; delete it to uninstall. IL2CPP games and BepInEx 6 need a different project. Contains no BepInEx, Unity or game files. Not tested in a game.\n"
     })
+
+SCAFFOLDS={"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold}

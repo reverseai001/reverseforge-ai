@@ -320,12 +320,12 @@ def main(argv=None):
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
         from .toolkit import plan,inspect
-        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold,ue4ss_scaffold,skse_scaffold,bepinex_scaffold
+        from .modding import SCAFFOLDS,score_demo
         try:
             if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
             elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
             elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
-            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
+            else:r=SCAFFOLDS[args.kind](args.out,args.slug,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

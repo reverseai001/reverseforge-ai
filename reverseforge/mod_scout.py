@@ -240,7 +240,10 @@ def versions(url,*,game_version=None,loader=None,allow_network=False,limit=10):
 
 def review(record,*,authorized):
     if not authorized:raise ValueError("Explicit review authorization required")
-    d=load_object(Path(record),65536)
+    return assess(load_object(Path(record),65536))
+
+def assess(d):
+    """What the statements of a reviewer about one mod allow. Nothing is looked up."""
     for field in ("game","edition","target_game_version","target_version_source","feature","mod_title","mod_version","compatibility_source","license_source","license_id","permission_note"):
         _text(d.get(field),1000)
     _safe_url(d.get("mod_url"))
@@ -284,7 +287,12 @@ def zip_directory(path,entries=10000,limit=8*1024*1024):
 
 def intake(path,source,*,authorized):
     if not authorized:raise ValueError("Explicit permission to inspect local archive required")
-    source=_safe_url(source)
+    source=_safe_url(source);rows,total=members(path)
+    return {"schema_version":1,"source":source,"archive":stream_hash(path),"members":rows,"declared_uncompressed_bytes":total,
+       "scope":"ZIP central-directory metadata only; no extraction, code reading, asset download or execution, no malware or license verification. Keep local and review source/permissions before reuse."}
+
+def members(path):
+    """Names, declared sizes and kinds of the files in a ZIP, and their size together. Unsafe archives are refused."""
     path=Path(path)
     if is_link(path) or not path.is_file() or not 0<path.stat().st_size<=2*1024**3:
         raise ValueError("Expected non-link local ZIP archive up to 2 GiB")
@@ -309,8 +317,7 @@ def intake(path,source,*,authorized):
             suffix=PurePosixPath(name).suffix.casefold()
             kind="executable_or_script" if suffix in BIN else "source_or_config" if suffix in CODE else "license_candidate" if PurePosixPath(name).name.casefold().startswith(("license","copying","notice")) else "other_asset"
             rows.append({"name":name,"declared_bytes":item.file_size,"kind":kind})
-    return {"schema_version":1,"source":source,"archive":stream_hash(path),"members":rows,"declared_uncompressed_bytes":total,
-       "scope":"ZIP central-directory metadata only; no extraction, code reading, asset download or execution, no malware or license verification. Keep local and review source/permissions before reuse."}
+    return rows,total
 
 def fetch_source(record,commit,paths,out,*,authorized,allow_network):
     """Acquire a few specifically authorized text sources from a pinned public GitHub commit."""

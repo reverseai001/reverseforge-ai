@@ -18,7 +18,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -111,10 +111,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.teams.close();self.chats.close()
+        self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -272,6 +272,46 @@ class Service:
     def mod_versions(self,url,version=None,loader=None):
         from . import mod_scout
         return mod_scout.versions(url,game_version=version,loader=loader,allow_network=True)
+
+    # -- the workshop: a mod from the wish to the result, see workshop.py
+    def folder_survey(self,folder):
+        from . import survey
+        return survey.folder(folder,authorized=True)
+    def folder_import(self,project,folder,names):
+        with self.write:return workshop.bring(self.projects.root(project),folder,names,authorized=True)
+    def file_facts(self,project,file):
+        from . import survey
+        row,p=self._artifact(self.projects.root(project),file);r,inside=survey.facts(p,p.name)
+        return {"file":file,"name":p.name,**r,**survey.markers(inside or [p.name]),"names":inside[:300]}
+    def work_list(self,project):return self.workshop.list(self.projects.root(project))
+    def work_library(self):
+        """Works and finished packages of all projects that are open here, and the mods that the person marked as installed."""
+        works=[];made=[];problems=[]
+        for x in self.projects.rows():
+            try:
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];more={"project":x["id"],"project_title":title}
+                works+=[{**w,**more} for w in self.workshop.list(root)["works"]];made+=[{**p,**more} for p in packages.listing(root)["packages"]]
+            except (ValueError,OSError,KeyError,TypeError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
+        works.sort(key=lambda w:-w["updated"]);return {"works":works[:300],"packages":made[:300],"installed":self._searches().read()["owned"],"problems":problems}
+    def work_show(self,project,work):return self.workshop.show(self.projects.root(project),work)
+    def work_create(self,project,kind,fields):return self.workshop.create(self.projects.root(project),kind,fields,authorized=True)
+    def work_update(self,project,work,fields):return self.workshop.update(self.projects.root(project),work,fields)
+    def work_start(self,project,work,network):return self.workshop.start(self.projects.root(project),work,network=network)
+    def work_stop(self,project,work):return self.workshop.stop(self.projects.root(project),work)
+    def work_review(self,project,work,mod,record):return self.workshop.review(self.projects.root(project),work,mod,record)
+    def work_plan(self,project,work,choice,uses=None,template=None):return self.workshop.plan(self.projects.root(project),work,choice,uses or [],template,self.tools())
+    def work_approve(self,project,work,plan,steps):return self.workshop.approve(self.projects.root(project),work,plan,steps)
+    def work_run(self,project,work,step,approve=None):
+        with self.write:return self.workshop.run(self.projects.root(project),work,step,approve)
+    def work_close(self,project,work):return self.workshop.close_work(self.projects.root(project),work)
+    def mod_template(self,project,template,slug):
+        with self.write:return workshop.template(self.projects.root(project),template,slug,authorized=True)
+    def mod_compare(self,project,files,winners=None):
+        from . import modcheck
+        return modcheck.compare(self.projects.root(project),files,winners,authorized=True)
+    def mod_rehearse(self,project,files,winners=None):
+        from . import modcheck
+        return modcheck.rehearse(self.projects.root(project),files,winners,authorized=True)
 
     # -- agents: Claude Code and Codex with the sign-in of the person, see docs/AGENTS_STUDIO.md
     def _account(self,p,again):
@@ -576,8 +616,9 @@ PACKAGE=_match(packages.NAME.pattern,"package")
 def _chats(v):
     if not isinstance(v,list) or not 1<=len(v)<=1000:raise ValueError("Choose 1 to 1000 conversations")
     return [CHAT(x) for x in v]
-def _object(v):
-    if not isinstance(v,dict) or len(json.dumps(v))>200000:raise ValueError("Expected an object")
+def _work(v):return _object(v,700000)  # with the names of up to 1000 files
+def _object(v,most=200000):
+    if not isinstance(v,dict) or len(json.dumps(v))>most:raise ValueError("Expected an object")
     return v
 def _entries(v):
     if not isinstance(v,list) or not 1<=len(v)<=2000 or any(not isinstance(x,dict) or any(not isinstance(y,str) or len(y)>1000 for y in x.values()) for x in v):raise ValueError("Choose 1 to 2000 files")
@@ -597,6 +638,15 @@ def _members(v):
 def _kinds(v):
     if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
     return v
+WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana):[^\x00-\x20]{1,200}","mod")
+def _several(check,most):
+    def f(v):
+        if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
+        return [check(x) for x in v]
+    return f
+def _winners(v):
+    if not isinstance(v,dict) or len(v)>300 or any(len(k)>400 for k in v):raise ValueError("Choose a mod for each file")
+    return {k:ARTIFACT(x) for k,x in v.items()}
 def _state(v):return _one(*jobs.STATES)(v)
 _types=lambda v:_one(*worker.TYPES)(v)
 def _sources(v):
@@ -615,6 +665,12 @@ METHODS={
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
+    "folders.survey":Method("folder_survey",folder=_path),"files.import-folder":Method("folder_import",True,project=PROJECT,folder=_path,names=_several(_text(400,"name"),workshop.AT_ONCE)),"files.facts":Method("file_facts",project=PROJECT,file=ARTIFACT),
+    "workshop.list":Method("work_list",project=PROJECT),"workshop.library":Method("work_library"),"workshop.show":Method("work_show",project=PROJECT,work=WORK),"workshop.create":Method("work_create",True,project=PROJECT,kind=_one(*workshop.KINDS),fields=_work),"workshop.update":Method("work_update",True,project=PROJECT,work=WORK,fields=_work),
+    "workshop.start":Method("work_start",True,project=PROJECT,work=WORK,network=_flag),"workshop.stop":Method("work_stop",True,project=PROJECT,work=WORK),"workshop.review":Method("work_review",True,project=PROJECT,work=WORK,mod=MOD,record=_object),
+    "workshop.plan":Method("work_plan",True,project=PROJECT,work=WORK,choice=_one(*workshop.CHOICES),uses=_several(MOD,8),template=_one(*workshop.modding.SCAFFOLDS)),"workshop.approve":Method("work_approve",True,project=PROJECT,work=WORK,plan=_match("[0-9a-f]{16}","plan"),steps=_several(_match("s[0-9]{1,3}","step"),100)),
+    "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
+    "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
     "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
