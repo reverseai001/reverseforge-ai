@@ -777,7 +777,7 @@
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "The owner's RTX 5070 passed capabilities --probe-gpu on 2026-12-28 with PyTorch 2.9.1+cu128. Open: scripts/verify-upscale.py --device gpu with the real models (docs/TESTES_REAIS.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays."
+      "note": "The owner's RTX 5070 passed capabilities --probe-gpu and x2plus on 2026-12-28 with PyTorch 2.9.1+cu128. Open: the rest of scripts/verify-upscale.py --device gpu (docs/TESTES_REAIS.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays."
     },
     {
       "id": "asset-delivery",

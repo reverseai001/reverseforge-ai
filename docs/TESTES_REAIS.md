@@ -14,7 +14,7 @@ Para o dono do projeto, no computador com a RTX 5070. Exceto o cálculo básico 
 | 2. Studio, pelo instalador pronto | 130 MB | 100 MB |
 | 3 e 4. Pilotos do Claude Code e do Codex | alguns MB | nada |
 | 6. Google Drive | cerca de 200 MB | nada no computador; 40 MB no Drive |
-| 7. RTX 5070, com o PyTorch que já está instalado | cerca de 300 MB | cerca de 300 MB |
+| 7. RTX 5070, com o ambiente que já está pronto | nada | nada |
 
 - Os tamanhos do Claude Code, do Codex, do Python e do Git não estão na tabela. Instale só o que ainda não tem.
 - Não instale Rust, Node.js nem as ferramentas de C++ da Microsoft para este roteiro. Elas só servem para gerar o instalador, que já vem pronto. O Ghidra também não é necessário aqui.
@@ -95,29 +95,12 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 ## 7. RTX 5070
 **Já validado em 28/12/2026 no computador do dono:** `capabilities --probe-gpu`, com ReverseForge 2.8.0, Python 3.11.9, PyTorch 2.9.1+cu128 e driver 621.47. A placa fez os cálculos de teste e o resultado bateu com o do processador. Não baixe o PyTorch de novo.
 
-**Falta** o teste com os modelos de textura: tempo, memória, qualidade e `fp16`. Ele precisa de três pacotes pequenos, que vão para um ambiente separado. Esse ambiente usa o PyTorch que já existe e não muda o seu Python.
+**Também validado no mesmo dia:** o ambiente `venv-texturas` está pronto, e o modelo `x2plus` ampliou de 512 para 1024 pixels em 0,4 s. O teste parou depois disso por um limite mal calibrado no próprio script, que já foi corrigido. Não instale nada de novo.
 
-Na pasta do projeto, veja primeiro se há mudanças suas e pegue a versão atual:
+**Falta** repetir o teste até o fim. Na pasta do projeto:
 ```powershell
-git status --short
-git fetch origin
-git switch claude/v312-agent-accounts
-```
-Se o primeiro comando mostrar arquivos, pare e copie a lista no chat.
-
-Crie o ambiente. São cerca de 25 MB de download:
-```powershell
-$v = "$HOME\ReverseForge\venv-texturas"
-python -m venv --system-site-packages $v
-& "$v\Scripts\python.exe" -m pip install --no-cache-dir --no-deps torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu128
-& "$v\Scripts\python.exe" -m pip install --no-cache-dir numpy==2.3.5 spandrel==0.4.1
-& "$v\Scripts\python.exe" -c "import torch, torchvision, spandrel; print(torch.__version__, torchvision.__version__, torch.cuda.is_available())"
-```
-A última linha deve ser `2.9.1+cu128 0.24.1+cu128 True`. Se for outra, pare e copie no chat.
-
-O teste baixa dois modelos de 64 MB e o `texconv`, da página oficial de cada um, se ainda não existirem:
-```powershell
-& "$v\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
+git pull
+& "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
 ```
 Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação.
 
