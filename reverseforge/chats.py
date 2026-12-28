@@ -6,10 +6,11 @@
     PROJECT/runs/agents/C-…/                  the working folder of the agent, the only place where it writes
 
 Nothing here deletes a conversation or a file. Google Drive is not used."""
+import hashlib
 import json
 import os
 import re
-import shutil
+import tempfile
 import threading
 import time
 import uuid
@@ -28,7 +29,7 @@ PAGE=300
 IMAGE_KINDS={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".gif":"image/gif"}
 PICTURES={*IMAGE_KINDS,".tga",".dds",".bmp"}
 DEFAULTS={"mode":"assisted","commands":False,"model":None,"effort":None,"minutes":30,"steps":60,"engine":True,"jobs":[],"ask_jobs":True}
-STATES=("new","running","done","stopped","failed","limit","time","steps","interrupted")
+STATES=("new","running","done","stopped","failed","limit","time","steps","revoked","interrupted")
 
 def check(settings):
     """Whole settings from some of them. ValueError if one is wrong."""
@@ -57,7 +58,7 @@ class Usage:
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock,profile):self.profile=profile;self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
+    def __init__(self,first,lock,profile):self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
 
 class Chats:
     def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.lock=threading.RLock()
@@ -98,8 +99,20 @@ class Chats:
         return {k:d.get(k) if type(d.get(k)) is int else None for k in agents.PROVIDERS}
     def allow(self,root,provider,yes):
         if provider not in agents.PROVIDERS:raise ValueError("Unknown provider")
-        with projects._lock(root):d=self.consent(root);d[provider]=int(time.time()) if yes else None;stores._write(root,_inside(root,FOLDER+"/consent.json")[1],d)
-        return d
+        with self.lock:  # a message is either reserved already and stopped below, or comes later and finds the new answer
+            with projects._lock(root):d=self.consent(root);d[provider]=int(time.time()) if yes else None;stores._write(root,_inside(root,FOLDER+"/consent.json")[1],d)
+            runs=[] if yes else [r for (where,_),r in self.runs.items() if where==str(root) and r.provider==provider]
+        for r in runs:r.turn.cancel("revoked")
+        end=time.monotonic()+10
+        for r in runs:
+            with r.change:r.change.wait_for(lambda:r.over,max(0,end-time.monotonic()))
+        return {**d,"stopped":len(runs)}
+    def _allowed(self,root,provider):
+        for _ in range(50):  # on Windows, a file that is just being replaced can be busy for a moment
+            try:return self.consent(root)[provider] is not None
+            except OSError:time.sleep(0.02)
+            except ValueError:return False
+        return False
 
     # -- conversations
     def _state(self,root,d):
@@ -140,56 +153,69 @@ class Chats:
         return self._summary(root,d)
 
     # -- a message
-    def _attach(self,root,work,chat_mode,files):
-        """Pictures are shown to the agent, text is copied into its folder, of anything else it only learns the name and size."""
-        pictures=[];told=[];shown=[];register={r["id"]:r for r in artifacts._load(root)["items"]}
-        for i in files:
-            r=register.get(i);p=_inside(root,r["path"])[1] if r else None
-            if p is None or not p.is_file():raise ValueError("An attached file is not on this computer now")
-            name=p.name;kind="other";size=p.stat().st_size;end=p.suffix.lower()
-            if end in PICTURES:
-                if end in IMAGE_KINDS and size<=5*MIB-MIB:data=(IMAGE_KINDS[end],p.read_bytes())
-                else:
-                    import base64
-                    from .studio import picture
-                    data=("image/png",base64.b64decode(picture(p,1536)["png"]))
-                pictures.append(data);kind="image";told.append(f"- {name}: picture {len(pictures)} of this message")
-            elif size<=2*MIB and (text:=_text_of(p)) is not None:
-                kind="text"
-                if chat_mode:
-                    if len(text)>60000:raise ValueError("This text file is too long for the mode without tools. Choose another mode, then the agent reads the file itself")
-                    told.append(f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)}>\n{text}\n</file>")
-                else:
-                    to=work/"attachments"/f"{i[2:10]}-{name}";stores._make(root,to.parent)
-                    if not to.exists():shutil.copyfile(p,to)
-                    told.append(f"- {name}: attachments/{to.name}")
-            else:told.append(f"- {name}: {size} bytes, file ID {i}. Its content is not attached")
-            shown.append({"id":i,"name":name,"size":size,"as":kind})
+    def _attach(self,root,private,work,chat_mode,files,label):
+        """Pictures are shown to the agent, text is copied into its folder, of anything else it only learns the name and size.
+
+        The agent can write in its folder, so nothing that lies there is used again: each message gets a new folder with new copies,
+        made from bytes that have the recorded SHA-256. Call this only for the turn that holds the lock."""
+        pictures=[];told=[];shown=[];register={r["id"]:r for r in artifacts._load(root)["items"]};own=None
+        with tempfile.TemporaryDirectory(prefix="files-",dir=private) as t:
+            for n,i in enumerate(files):
+                r=register.get(i);p=_inside(root,r["path"])[1] if r else None
+                if p is None or not p.is_file():raise ValueError("An attached file is not on this computer now")
+                name=p.name;kind="other";size=p.stat().st_size;end=p.suffix.lower();text=None;q=Path(t)/f"{n}{end}"
+                if end in PICTURES or size<=2*MIB:
+                    size=_copy(p,q,r["sha256"])
+                    if end not in PICTURES:text=_text_of(q)
+                if end in PICTURES:
+                    if end in IMAGE_KINDS and size<=5*MIB-MIB:data=(IMAGE_KINDS[end],q.read_bytes())
+                    else:
+                        import base64
+                        from .studio import picture
+                        data=("image/png",base64.b64decode(picture(q,1536)["png"]))
+                    pictures.append(data);kind="image";told.append(f"- {name}: picture {len(pictures)} of this message")
+                elif text is not None:
+                    kind="text"
+                    if chat_mode:
+                        if len(text)>60000:raise ValueError("This text file is too long for the mode without tools. Choose another mode, then the agent reads the file itself")
+                        told.append(f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)}>\n{text}\n</file>")
+                    else:
+                        if own is None:stores._make(root,work/"attachments");own=work/"attachments"/label;own.mkdir(mode=0o700)  # must be new
+                        to=own/f"{i[2:10]}-{name}";_copy(q,to,r["sha256"]);told.append(f"- {name}: attachments/{label}/{to.name}")
+                else:told.append(f"- {name}: {size} bytes, file ID {i}. Its content is not attached")
+                shown.append({"id":i,"name":name,"size":size,"as":kind})
         if sum(len(d) for _,d in pictures)>20*MIB:raise ValueError("The pictures are too large together. Attach fewer")
         return pictures,told,shown
     def send(self,root,ident,text,files=()):
-        folder=self._folder(root,ident);d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];text=text.strip()
+        """First the turn is reserved, so that a message that is refused changes nothing. Then come the files, then the program."""
+        folder=self._folder(root,ident);text=text.strip();key=(str(root),ident)
         if not text or len(text)>MOST_TEXT:raise ValueError(f"A message has 1 to {MOST_TEXT} characters")
         if len(files)>20:raise ValueError("Attach at most 20 files")
-        if self.consent(root)[profile["provider"]] is None:return {"status":"needs_consent","provider":profile["provider"]}
-        work=_inside(root,f"runs/agents/{ident}")[1];stores._make(root,work);pictures,told,shown=self._attach(root,work,s["mode"]=="chat",files);key=(str(root),ident)
         with self.lock:
+            d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];provider=profile["provider"]
+            if self.consent(root)[provider] is None:return {"status":"needs_consent","provider":provider}
             if key in self.runs:raise ValueError("The agent is still answering")
             if len(self.runs)>=AT_ONCE:raise ValueError(f"{AT_ONCE} conversations are already running. Wait for one of them")
-            if any(self._load(root,ident)[k]!=d[k] for k in ("settings","profile")):raise ValueError("The settings changed just now. Send the message again")
             fd=projects.open_lock(folder/"turn.lock")
             if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("The agent is still answering in another window")
             try:
-                _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,profile["id"]);self._add(folder,run,"user",{"text":text,"files":shown})
-                d=self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}))
+                _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,profile);work=_inside(root,f"runs/agents/{ident}")[1];stores._make(root,work)
                 inside=projects.status(root);settings={**{k:s[k] for k in ("mode","commands","model","effort","minutes","steps")},"project":None,"jobs":[]}
                 if s["engine"]:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else [])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data))
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider))
             except BaseException:os.close(fd);raise
             self.runs[key]=run
+        try:
+            pictures,told,shown=self._attach(root,folder,work,s["mode"]=="chat",files,f"{run.first:05d}-{uuid.uuid4().hex[:8]}")
+            with run.change:self._add(folder,run,"user",{"text":text,"files":shown});self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.rev+=1;run.change.notify_all()
+        except BaseException:
+            with run.change:
+                with self.lock:self.runs.pop(key,None)
+                run.over=True;run.rev+=1;run.change.notify_all();os.close(fd)
+            raise
         whole="\n\n".join([*([_start(inside["title"],s)] if not d["session"] else []),text,*(["Attached files:\n"+"\n".join(told)] if told else [])])
         run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);run.thread.start();return {"status":"started","chat":ident}
     def _emit(self,root,ident,folder,run,profile,kind,data):
@@ -263,7 +289,8 @@ class Chats:
         with self.lock:runs=list(self.runs.values())
         for r in runs:r.turn.gentle=0.5;threading.Thread(target=r.turn.cancel,daemon=True).start()
         end=time.monotonic()+2.5
-        for r in runs:r.thread.join(max(0,end-time.monotonic()))
+        for r in runs:
+            if r.thread:r.thread.join(max(0,end-time.monotonic()))
 
 def _whole_lines(p):
     """After a crash in the middle of a line, the next one must not become a part of it."""
@@ -271,6 +298,14 @@ def _whole_lines(p):
         with p.open("r+b") as f:
             f.seek(-1,os.SEEK_END)
             if f.read(1)!=b"\n":f.write(b"\n")
+
+def _copy(p,to,sha256):
+    """A new file with exactly the recorded bytes, or an error. Returns the size."""
+    h=hashlib.sha256();size=0
+    with p.open("rb") as a,to.open("xb") as b:
+        while part:=a.read(MIB):h.update(part);b.write(part);size+=len(part)
+    if h.hexdigest()!=sha256:to.unlink();raise ValueError("An attached file changed after it was added to the project. Add it again")
+    return size
 
 def _text_of(p):
     b=p.read_bytes()

@@ -481,13 +481,15 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 ## Look of the Studio is fixed (awaiting review, on top of 3.0.5)
 - The owner approved the interface of PR #41 as permanent. The rule is in AGENTS.md, and `studio/tests/visual.test.js` checks it: exact values, the navigation, and pictures of 12 pages.
 - The interface of PR #41 itself was checked against the new baseline: the same, except for the new content on two pages. Three small changes made on purpose were all found.
+- After review: bright and dark parts that changed places inside of a block were not seen, because only the mean color was compared. Now the pixels count too. No picture of the baseline was changed for this.
 
 ## 3.1.0 — Claude Code and Codex as installed programs (awaiting review, on top of the visual tests)
 - `reverseforge/agents.py` starts the programs of the makers with the sign-in that they already have, see [AGENTS_STUDIO.md](AGENTS_STUDIO.md). No key or token is read, stored or passed on; a sign-in that is not a subscription is refused before a message is sent.
 - Three modes, questions before changes and commands, limits of time and steps, a clean stop, pictures, more accounts in separate folders, official usage numbers. The MCP server can be limited to one project.
 - Found with the real Claude Code and fixed: its mode `acceptEdits` also ran a command without a question. The Studio now gives every yes itself.
-- **Simulated:** both programs (27 tests). **Real:** Claude Code 2.1.358 on Linux against a stand-in for its service (`studio/tests/real-claude.py`). **Not tested:** any real sign-in, subscription, limit or Codex.
+- **Simulated:** both programs (33 tests). **Real:** Claude Code 2.1.358 on Linux against a stand-in for its service (`studio/tests/real-claude.py`). **Not tested:** any real sign-in, subscription, limit or Codex.
 - There is no window for it yet; that is the next change.
+- After review: long commands and changes were cut in a question while the yes allowed all of them. Now a question is whole or refused. Also fixed: a wrong answer used up the question; a file that Codex moves out of the folder counted as a change inside; options such as "replace all" were not shown; jobs from Codex were asked without their content. A decision could be missing in the list when the program ended at once. Six new tests fail with the old code. Still simulated for Codex.
 
 ## 3.1.1 — chat with Claude Code and Codex in the Studio (awaiting review, on top of 3.1.0)
 - New page **Chat com IA**, made of the existing parts: text as it is written, history per project, attachments, model and effort, stop and go on, cards that ask before a change or a command, and the files that the agent wrote. See [AGENTS_STUDIO.md](AGENTS_STUDIO.md).
@@ -495,6 +497,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - The look of the other 12 pages is unchanged; the visual tests found and stopped one accidental change. The chat page is a new picture in the baseline.
 - **Simulated:** both agents are stand-ins in all tests of the page and of the conversations. **Not tested:** real accounts and answers.
 - Open: accounts page, usage of the subscription, jobs that an agent may queue, longer autonomous work.
+- After review: taking back the permission now stops a running answer, also in another window; attached text is copied anew and checked by SHA-256 for each message, after the turn is reserved; a question shows every line. Found on the way: a message sent right after a change of the permissions could run with the older ones. All four are reproduced by tests that fail with the old code. No picture of the 12 existing pages changed.
 
 ## 3.1.2 — accounts, usage and jobs of agents (awaiting review, on top of 3.1.1)
 - New page **Contas de IA**: official sign-in and sign-out, more accounts in separate folders, and the five-hour and weekly windows as far as the program tells them, with source, time and reset. Nothing is estimated and no account changes by itself.

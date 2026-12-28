@@ -111,10 +111,62 @@ class ChatTests(Case):
             with self.assertRaisesRegex(ValueError,"answering"):self.call(m,profile="claude")
         self.call("chats.stop",project=self.p,chat=c);self.follow(c);self.assertEqual(self.call("agents.logout",profile=a)["state"],"signed_out");kept=self.call("agents.forget",profile=a)["kept_folder"];self.assertTrue(Path(kept).is_dir());c=self.chat();self.say(c,"LIMIT");self.assertEqual(self.follow(c)[2]["state"],"limit");self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["profile"],"claude")
     def test_never_runs_with_older_permissions(self):
-        c=self.chat(mode="autonomous");attach=self.s.chats._attach
-        def late(*a):self.call("chats.update",project=self.p,chat=c,settings={"mode":"assisted"});return attach(*a)
-        with patch.object(self.s.chats,"_attach",late),self.assertRaisesRegex(ValueError,"changed just now"):self.say(c,"WRITE")
-        self.assertEqual(self.call("chats.show",project=self.p,chat=c)["events"],[]);self.say(c,"oi");self.follow(c)
+        """From the moment when a turn is reserved, its settings cannot change."""
+        c=self.chat(mode="autonomous");attach=self.s.chats._attach;seen=[]
+        def late(*a):
+            with self.assertRaisesRegex(ValueError,"Wait for the answer"):self.call("chats.update",project=self.p,chat=c,settings={"mode":"assisted"})
+            seen.append(1);return attach(*a)
+        with patch.object(self.s.chats,"_attach",late):self.say(c,"oi")
+        self.follow(c);self.assertEqual(seen,[1])
+    def allow(self,p,yes):return self.call("chats.consent",project=self.p,provider=p,allow=yes)
+    def test_taking_back_the_permission_stops_the_answer(self):
+        for p in ("claude","codex"):
+            with self.subTest(p):
+                c=self.chat(p);self.say(c,"SLOW");self.until_text(c);t=time.monotonic();r=self.allow(p,False);self.assertEqual((r["stopped"],r[p]),(1,None));self.assertLess(time.monotonic()-t,8);self.assertEqual(self.s.chats.runs,{})
+                e,_,s=self.follow(c);self.assertEqual((s["state"],e[-1]["state"]),("revoked","revoked"));n=len(self.log(p));self.assertEqual(self.say(c,"mais")["status"],"needs_consent");self.assertEqual(len(self.log(p)),n)
+                c=self.chat(p);self.say(c,"WRITE")  # a question is open: nobody can say yes to it any more
+                end=time.monotonic()+20
+                while not (live:=self.call("chats.show",project=self.p,chat=c)["live"]) or not live["asks"]:self.assertLess(time.monotonic(),end);time.sleep(0.02)
+                self.allow(p,False)
+                with self.assertRaises(ValueError):self.call("chats.answer",project=self.p,chat=c,question=live["asks"][0],allow=True)
+                self.assertEqual(self.call("chats.files",project=self.p,chat=c)["files"],[]);self.assertEqual(self.follow(c)[2]["state"],"revoked")
+                other="codex" if p=="claude" else "claude";c=self.chat(other);self.say(c,"SLOW");self.assertEqual(self.allow(p,False)["stopped"],0);self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["state"],"running");self.call("chats.stop",project=self.p,chat=c);self.follow(c)
+    def test_taking_it_back_in_another_window(self):
+        for p in ("claude","codex"):c=self.chat(p);self.say(c,"SLOW");self.until_text(c);chats.Chats().allow(self.root,p,False);self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked")
+    def test_taking_it_back_while_a_message_starts(self):
+        # Before the program has the message: nothing is sent.
+        for p in ("claude","codex"):
+            c=self.chat(p);attach=self.s.chats._attach;threads=[]
+            def late(*a):
+                t=threading.Thread(target=self.allow,args=(p,False));threads.append(t);t.start();run=next(iter(self.s.chats.runs.values()))
+                self.assertTrue(run.turn.stop.wait(10));return attach(*a)
+            with patch.object(self.s.chats,"_attach",late):self.say(c,"never sent")
+            threads[0].join(15);self.assertEqual(self.follow(c)[2]["state"],"revoked");self.assertNotIn("never sent",json.dumps(self.log(p)))
+        # At any moment: when the call is back, nothing runs and nothing more is sent.
+        for n in range(8):
+            c=self.chat();go=threading.Barrier(2);out=[]
+            def send():
+                go.wait();time.sleep(n*0.03);out.append(self.say(c,"SLOW")["status"])
+            t=threading.Thread(target=send);t.start();go.wait();time.sleep(0.09);self.allow("claude",False);sent=len(self.log("claude"));t.join();self.assertIn(out[0],("started","needs_consent"));self.assertEqual(self.s.chats.runs,{});time.sleep(0.15);self.assertEqual(len(self.log("claude")),sent)
+    def test_attachments_are_new_and_checked_for_each_message(self):
+        src=self.base/"n.txt";src.write_text("o texto certo",encoding="utf-8");i=self.call("files.import",project=self.p,path=str(src))["id"];recorded=next(self.root.glob("inputs/n.txt"));c=self.chat();work=self.root/f"runs/agents/{c}/attachments"
+        self.say(c,"a",files=[i]);self.follow(c);first=next(work.rglob("*.txt"));first.write_text("changed by the agent");self.say(c,"b",files=[i]);self.follow(c)
+        told=self.log("claude")[-1]["text"].split("n.txt: ")[1].strip();now=self.root/f"runs/agents/{c}"/told;self.assertNotEqual(now,first);self.assertEqual(now.read_text(encoding="utf-8"),"o texto certo")
+        # A second message during an answer changes nothing.
+        self.say(c,"SLOW");state=lambda:(sorted(work.rglob("*")),self.kinds(self.call("chats.show",project=self.p,chat=c)["events"]).count("user"));before=state()  # the answer itself goes on writing
+        for s in (self.s.chats,chats.Chats()):
+            with self.assertRaisesRegex(ValueError,"still answering"):s.send(self.root,c,"x",[i])
+        self.assertEqual(state(),before);self.assertEqual(before[1],3);self.call("chats.stop",project=self.p,chat=c);self.follow(c)
+        # The recorded file is not what it was: refused, and the conversation is free again.
+        recorded.write_text("other bytes");n=self.call("chats.show",project=self.p,chat=c)["total"]
+        with self.assertRaisesRegex(ValueError,"changed after"):self.say(c,"x",files=[i])
+        r=self.call("chats.show",project=self.p,chat=c);self.assertEqual((r["total"],r["live"],r["chat"]["state"]),(n,None,"stopped"));self.assertEqual(list((self.root/f"private/agents/{c}").glob("files-*")),[])
+        recorded.write_text("o texto certo",encoding="utf-8")
+        if os.name!="nt":
+            work.rename(work.with_name("moved"));(self.base/"away").mkdir();work.symlink_to(self.base/"away")
+            with self.assertRaisesRegex(ValueError,"Symlinks"):self.say(c,"x",files=[i])
+            self.assertEqual(list((self.base/"away").iterdir()),[]);work.unlink()
+        self.say(c,"x",files=[i]);self.assertEqual(self.follow(c)[2]["state"],"done")
     def test_closing_the_window_ends_the_program(self):
         c=self.chat();self.say(c,"SLOW")
         self.until_text(c)
