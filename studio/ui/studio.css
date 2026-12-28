@@ -256,6 +256,10 @@ dialog .working{margin-top:16px}
 .thumbs .trash{top:10px;left:10px}.rows .trash{right:28px;top:50%;margin-top:-13px}td.cell-end{position:relative}td .trash{right:8px;top:50%;margin-top:-13px}
 .actions.mid{align-items:center}button.bin{padding:0 6px;color:var(--danger)}button.bin:hover{color:var(--danger);text-decoration:underline}
 .fits button{display:inline;padding:0;font-size:inherit;margin-right:10px;text-decoration:underline}
+.finder input{width:100%}.finder .sift{display:grid;gap:8px;margin-top:8px}.finder select{width:100%}
+.pick-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}.pick-row input{accent-color:var(--violet)}
+button.name-edit{padding:3px 5px;margin:0 4px;vertical-align:middle;color:var(--muted)}button.name-edit .icon{width:13px;height:13px;display:block}
+.card-head button[aria-pressed=true]{border-color:var(--violet);background:#231f3c}
 .file-row{display:grid;grid-template-columns:auto 38px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #1e2737;font-size:12px}
 .file-row:first-child{border-top:0}.file-row input{accent-color:var(--violet)}.file-row small{color:var(--muted)}
 .file-row .job-icon{overflow:hidden}.file-row img{width:100%;height:100%;object-fit:cover;display:block}

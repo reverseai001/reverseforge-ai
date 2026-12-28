@@ -5,18 +5,21 @@
     PROJECT/private/agents/consent.json       the providers that this project may be sent to
     PROJECT/runs/agents/C-…/                  the working folder of the agent, the only place where it writes
 
-Nothing here deletes a conversation or a file. Google Drive is not used."""
+Only remove deletes something, and only what the person saw in a list and approved: the history of a conversation and its copies of
+attached files. Files that the agent wrote stay. Google Drive is not used."""
 import contextlib
 import hashlib
 import json
 import os
 import re
+import shutil
 import tempfile
 import threading
 import time
+import unicodedata
 import uuid
 from pathlib import Path
-from . import agents,artifacts,notes,projects,stores
+from . import agents,artifacts,notes,policy,projects,stores
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -185,12 +188,12 @@ class Chats:
             state=self._load(root,d["id"])["state"];return state if state!="running" else "failed" if (str(root),d["id"]) in self.unsaved else "interrupted"
         finally:os.close(fd)
     def _summary(self,root,d):
-        run=self.runs.get((str(root),d["id"]));provider=next((p["provider"] for p in self.profiles.list() if p["id"]==d["profile"]),d["provider"])
-        return {**{k:d[k] for k in ("id","title","created","updated","profile","archived","settings")},"provider":provider,"state":self._state(root,d),"asks":len(run.asks) if run else 0,"started":d["session"] is not None}
+        run=self.runs.get((str(root),d["id"]));p=next((p for p in self.profiles.list() if p["id"]==d["profile"]),None);provider=p["provider"] if p else d["provider"]
+        return {**{k:d[k] for k in ("id","title","created","updated","profile","archived","settings")},"provider":provider,"account":p["name"] if p else None,"state":self._state(root,d),"asks":len(run.asks) if run else 0,"started":d["session"] is not None}
     def list(self,root):
         base=_inside(root,FOLDER)[1];out=[];bad=0
         for p in sorted(base.iterdir()) if base.is_dir() else []:
-            if not IDENT.fullmatch(p.name) or is_link(p):continue
+            if not IDENT.fullmatch(p.name) or is_link(p) or (p/GONE).exists():continue
             try:out.append(self._summary(root,self._load(root,p.name)))
             except (OSError,ValueError,KeyError,TypeError):bad+=1
         out.sort(key=lambda r:(-r["updated"],r["id"]));return {"chats":out,"damaged":bad,"consent":self.consent(root)}
@@ -229,6 +232,72 @@ class Chats:
             if archived is not None:d["archived"]=archived
             self._save(root,d)
         return self._summary(root,d)
+
+    # -- find, put away and delete
+    SEARCH_SECONDS=8
+    def search(self,root,text):
+        """Conversations with these words in the title or in what was said. Capitals and accents do not matter. Tools and their output are not searched."""
+        want=_plain(text.strip());out={};end=time.monotonic()+self.SEARCH_SECONDS;more=False
+        if not want:raise ValueError("Write what to look for")
+        inside=_plain(json.dumps(text.strip(),ensure_ascii=False)[1:-1])
+        for c in self.list(root)["chats"]:
+            if want in _plain(c["title"]):out[c["id"]]={"in":"title","text":None}
+            if time.monotonic()>end:more=True;continue
+            log=_inside(root,f"{FOLDER}/{c['id']}/events.jsonl")[1]
+            if is_link(log) or not log.is_file():continue
+            with log.open("rb") as f:
+                for n,line in enumerate(f):
+                    if n%200==0 and time.monotonic()>end:more=True;break
+                    if b'"user"' not in line[:20] and b'"message"' not in line[:23] or inside not in _plain(line.decode("utf-8","replace")):continue
+                    try:t=json.loads(line).get("text")
+                    except ValueError:continue
+                    if isinstance(t,str) and (at:=_plain(t).find(want))>=0:out[c["id"]]={"in":"title" if c["id"] in out else "text","text":("…" if at>40 else "")+" ".join(t[max(0,at-40):at+len(want)+80].split())};break
+        return {"found":out,"partial":more}
+    def archive(self,root,idents,archived):
+        for i in idents:self._folder(root,i)
+        for i in idents:self.update(root,i,archived=archived)
+        return {"changed":len(idents)}
+    def _parts(self,root,ident):
+        """(folder of the history, its bytes, folder of the attached copies, their number and bytes, number of files that the agent wrote)"""
+        a=_inside(root,f"{FOLDER}/{ident}")[1];work=_inside(root,f"runs/agents/{ident}")[1];b=work/"attachments";history=sum(p.lstat().st_size for p in a.rglob("*") if p.name!="turn.lock" and not p.is_dir())
+        copies=[p for p in b.rglob("*") if is_link(p) or not p.is_dir()] if b.is_dir() and not is_link(b) else [];own=sum(1 for p in work.rglob("*") if (is_link(p) or not p.is_dir()) and b not in p.parents and p!=b) if work.is_dir() else 0
+        return a,history,b,len(copies),sum(p.lstat().st_size for p in copies),own
+    def remove_plan(self,root,idents,held=()):
+        """What goes with these conversations, and which of them stay for now and why. held: conversations that a task of a team needs."""
+        rows=[];kept=[];idents=sorted(set(idents));named=[a for t in projects.status(root)["tasks"] for a in (x["path"] for x in t["artifacts"])]
+        for i in idents:
+            self._folder(root,i);d=self._load(root,i);s=self._summary(root,d);base={"id":i,"title":d["title"],"provider":s["provider"]}
+            why="running" if s["state"] in ("running","elsewhere") else "team" if i in held else "task" if any(n.startswith((f"{FOLDER}/{i}/",f"runs/agents/{i}/attachments/")) for n in named) else None
+            if why:kept.append({**base,"why":why});continue
+            _,history,_,copies,size,own=self._parts(root,i);rows.append({**base,"history":history,"attachments":copies,"bytes":history+size,"written":own,"folder":str(_inside(root,f"runs/agents/{i}")[1]) if own else None})
+        return {"remove":rows,"kept":kept,"bytes":sum(r["bytes"] for r in rows),"approve":policy.ticket("remove-chats",projects.status(root)["project_id"],[[r["id"],r["history"],r["attachments"],r["bytes"]] for r in rows]) if rows else None}
+    def remove(self,root,idents,approve,held=(),*,authorized):
+        if not authorized:raise ValueError("Explicit authorization required")
+        done=[];kept=[];left=[]
+        with self.lock,projects._lock(root):
+            plan=self.remove_plan(root,idents,held)
+            if plan["approve"] is None or plan["approve"]!=approve:raise ValueError("The list changed since it was shown. Look at the new one")
+            for r in plan["remove"]:
+                i=r["id"];folder=self._folder(root,i)
+                if (str(root),i) in self.runs or (fd:=self._reserve(folder)) is None:kept.append({"id":i,"title":r["title"],"why":"running"});continue
+                # Without thread.json nobody can start an answer any more. The lock is held until then, so no answer is running either.
+                try:os.replace(folder/"thread.json",folder/GONE)
+                except PermissionError:kept.append({"id":i,"title":r["title"],"why":"open"});continue
+                finally:os.close(fd)
+                self.unsaved.pop((str(root),i),None);done.append(i)
+            base=_inside(root,FOLDER)[1]
+            for p in base.iterdir():  # also what an earlier removal could not finish
+                if IDENT.fullmatch(p.name) and not is_link(p) and (p/GONE).is_file() and not self._clear(root,p):left.append(p.name)
+        return {"removed":done,"kept":kept+plan["kept"],"unfinished":left}
+    def _clear(self,root,folder):
+        a,_,b,*_=self._parts(root,folder.name)
+        try:
+            if b.is_dir() and not is_link(b):shutil.rmtree(b)
+            with contextlib.suppress(OSError):b.parent.rmdir()  # only if the agent wrote nothing
+            for p in a.iterdir():
+                if p.name!=GONE:shutil.rmtree(p) if p.is_dir() and not is_link(p) else p.unlink()
+            shutil.rmtree(a);return True
+        except OSError:return False
 
     # -- a message
     def _attach(self,root,private,work,chat_mode,files,label,handed=(),no_reader=False):
@@ -419,6 +488,9 @@ class Chats:
                 finally:os.close(fd)
             except (OSError,ValueError):pass
 
+GONE="removed.json"  # what thread.json is called once the person deleted the conversation
+def _plain(s):
+    s=s.casefold();return s if s.isascii() else "".join(c for c in unicodedata.normalize("NFD",s) if not unicodedata.combining(c))
 def _not_saved(why):return agents.Unavailable("storage",f"The conversation could not be saved: {why}"[:500])
 
 def _whole_lines(p):

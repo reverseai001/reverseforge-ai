@@ -96,6 +96,15 @@ class Teams:
         finally:os.close(fd)
 
     # -- look
+    def holding(self,root):
+        """Conversations of tasks that have not ended. They are needed for the next round."""
+        out=set();base=_inside(root,FOLDER)[1]
+        for p in base.iterdir() if base.is_dir() else []:
+            if not IDENT.fullmatch(p.name) or is_link(p):continue
+            try:d=self._load(root,p.name)
+            except (OSError,ValueError,KeyError,TypeError):continue
+            if d["state"] not in ("accepted","closed"):out|={x for x in d["chats"].values() if x}
+        return out
     def _provider(self,profile):return self.chats.profiles.get(profile)["provider"]
     def _view(self,root,d):
         d=self._now(root,d);state=d["state"]
