@@ -44,7 +44,7 @@ The owner approved this look as permanent; the rule is in [AGENTS.md](../AGENTS.
 - `style.json`: exact colors, type, sizes, spacing and corners of 60 parts, the frame, and the order of the navigation.
 - One picture of each page at 1440×900, compared in blocks: 3% may differ, or 8% on a system with another font. A block differs by its mean color, or by the mean of the differences of its pixels, so parts that changed places are seen too. The test checks this about itself first. Numbers and times are hidden.
 
-On 2026-12-28 the interface of PR #41 passed the same checks, except the pages Mods and Storage, which got new content in 3.0.3 and 3.0.5. On the same day the owner approved the pages Chat com IA and Contas de IA as part of the look, and later the new content of Builds & releases (3.7.0).
+On 2026-12-28 the interface of PR #41 passed the same checks, except the pages Mods and Storage, which got new content in 3.0.3 and 3.0.5. On the same day the owner approved the pages Chat com IA and Contas de IA as part of the look, and later the new content of Builds & releases (3.7.0) and of Mods & jogos (3.9.0).
 
 ## Development
 ```bash

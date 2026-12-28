@@ -1950,7 +1950,7 @@
       "status": "review",
       "owner": "claude",
       "target": "3.9",
-      "note": "3.9.0: Nexus, Thunderstore, Modrinth, GameBanana, GitHub. Says what each site filtered. Live check of all five passed. The new look of the page waits for the owner. Not tested in the installed window."
+      "note": "3.9.0: Nexus, Thunderstore, Modrinth, GameBanana, GitHub. Says what each site filtered. Live check of all five passed. The owner approved the look. Not tested in the installed window."
     },
     {
       "id": "mod-search-agents",

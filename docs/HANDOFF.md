@@ -30,7 +30,7 @@ Preencher só com o que rodou de verdade.
 | --- | --- |
 | Motor, Linux, Python 3.13 | 848 testes, OK, 9 ignorados (dependem do Windows ou de ferramentas ausentes) |
 | Janela em um navegador, com o motor real; agentes simulados | 41 testes, `UI_OK` |
-| Visual | 13 de 14 páginas dentro do limite; `mods` com 11,7%, à espera do dono |
+| Visual | 14 páginas, `VISUAL_OK`, depois que o dono aprovou a página de Mods & jogos |
 | Sites reais, sem chave | Nexus, Thunderstore, Modrinth, GameBanana e GitHub: tudo passou; Nexus 322 de 322 mods de HUD, sem repetir |
 | Linux e Windows no GitHub, com o instalador | [execução 52393926736](https://github.com/reverseai001/reverseforge-ai/actions/runs/52393926736), commit `8f70786`: 8 de 10 tarefas passaram. As duas `studio` falham só na imagem `mods`. O instalador foi gerado, instalado e aberto no Windows (`WINDOW_OK`) |
 | Studio instalado no computador do dono | **não testado** |
@@ -38,9 +38,8 @@ Preencher só com o que rodou de verdade.
 Depois desse commit só mudaram documentos. **Instalador 3.9.0:** `studio-installer-windows` na mesma execução, até 04/01/2027, SHA-256 `b06a2dff8f2b34a6baddd2a567c1bed7c79c308882603d24b18c0aab43037304`.
 
 ## Esperando o dono
-1. **Aprovar o visual novo de Mods & jogos.** A imagem de referência não foi trocada. Depois do sim: `node studio/tests/visual.test.js --accept mods`, e citar a imagem no PR.
-2. Integrar os PRs na `main`.
-3. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), com a etapa 5c para a pesquisa.
+1. Integrar os PRs na `main`.
+2. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), com a etapa 5c para a pesquisa.
 
 ## Próximo trabalho
 1. **4.0:** `mod-search-agents` e `mod-research-report`. Os agentes pesquisam mods pelo MCP antes de criar algo, e a recomendação A a E fica no projeto. Usa `modsearch.py`, que já existe, e não precisa de nenhuma conta nova. Pontos de partida: `mcp_server.py` (permissões em `Grants`), `notes.py`, `chats.py`.

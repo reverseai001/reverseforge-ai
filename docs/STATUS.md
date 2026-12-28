@@ -630,5 +630,5 @@ Started in `claude/v390-mod-search` by a session that ended at its limit; finish
 - The hosted job compares the look last, so an open approval no longer hides the installer.
 - **Tested:** see [HANDOFF.md](HANDOFF.md) for numbers and runs. **Real:** `scripts/verify-nexus-live.py --others` against all five sites, and the page with the real engine and real answers, on Linux.
 - **Not tested:** the page in the installed window on the owner's Windows.
-- **Waits for the owner:** the reference picture `mods` differs by 11.7% because the page is new. It was not replaced, so `visual.test.js` fails for this one page until the owner agrees.
+- **Look:** the page is new, so 11.7% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture `mods` was replaced.
 - New permanent pages: [VISION.md](VISION.md), [FUNCIONALIDADES.md](FUNCIONALIDADES.md), [HANDOFF.md](HANDOFF.md).
