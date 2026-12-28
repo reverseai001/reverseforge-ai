@@ -11,15 +11,15 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | todo | 1 | gpt | 2.1 | layout-ghidra-types | scripts/verify-types.py and the manual v21 workflow. |
 | **behavior-oracle**: Import expected results from an authorized run of the original in a separate VM | todo | 2 | - | 2.2 | behavior-comparison | The engine itself must not run the analyzed program. |
 | **pdb-types**: Read class layouts from PDB files | todo | 2 | - | 2.2 | dwarf-classes | Most Windows games ship without DWARF. |
 | **template-types**: Write template instances in draft headers | todo | 2 | - | 2.2 | dwarf-classes | Now raw bytes, and a template base is refused. |
-| **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | review | 1 | claude | 2.1 | source-form-comparison | Ran with real Docker on original fixtures and a locally built image. Use inside a disposable VM. |
-| **dwarf-classes**: DWARF classes, base classes, unions and nested members | review | 1 | claude | 2.1 | layout-evidence | 220 generated checks passed on original C++ with GCC and Clang, DWARF 2 to 5. Template bases, PDB and .dwo files not covered. |
-| **layout-ghidra-types**: Export Ghidra data types as layout evidence for binaries without DWARF | review | 2 | claude | 2.1 | layout-evidence | Always inferred. Export script run only against stand-ins; a real Ghidra run is pending. |
+| **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
+| **dwarf-classes**: DWARF classes, base classes, unions and nested members | done | 1 | claude | 2.1 | layout-evidence | Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered. |
+| **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | done | 1 | gpt | 2.1 | layout-ghidra-types | Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats. |
 | **layout-evidence**: Structure layouts in evidence packets and compile-time layout checks | done | 1 | claude | 1.9 | - | Real DWARF fixture checked in cloud: seven assertions; reordered header rejected. Docker pending. |
 | **source-form-comparison**: Compare proposals by tokens, renaming and function | done | 1 | claude | 1.9 | - | Synthetic tests passed; form only, not behavior. |
+| **layout-ghidra-types**: Export Ghidra data types as layout evidence for binaries without DWARF | done | 2 | claude | 2.1 | layout-evidence | Ghidra 12.2 real export on original ELF: inferred agreement with DWARF. Always inferred. |
 | **tool-versions**: Record analysis tool versions in reports | done | 2 | claude | 1.9 | - | Reviewed and tested; live Ghidra pending. |
 
 ## mods
@@ -27,9 +27,9 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | 1 | gpt | 2.1 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
-| **mod-starters**: UE4SS Lua and SKSE64 starters checked by the existing readers | review | 2 | claude | 2.1 | skse-metadata, ue4ss-layout | SKSE64 starter built with Clang and read back. Not loaded in a game. |
 | **loader-catalog**: Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata | done | 1 | claude | 1.9 | - | Offline fixtures passed; official Quilt/NeoForge API comparisons and real runtime pending. |
 | **jarjar-metadata**: Read Forge and NeoForge jarjar bundles | done | 2 | claude | 2.0 | loader-catalog | Static original fixtures passed; loader/runtime comparison pending. |
+| **mod-starters**: UE4SS Lua and SKSE64 starters checked by the existing readers | done | 2 | claude | 2.1 | skse-metadata, ue4ss-layout | Static scaffold checks passed; Claude reports a local SKSE linker test; cloud linker tests skipped. No runtime. |
 | **skse-metadata**: Static SKSE plugin version data from PE exports | done | 2 | claude | 2.0 | - | Synthetic PE fixtures passed; real linker test skipped on cloud runner; actual SKSE runtime pending. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 3 | - | later | - | Needs an authorized SDK, project and supported GPU to validate. |

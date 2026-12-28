@@ -69,10 +69,10 @@
       "depends": [
         "layout-evidence"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.1",
-      "note": "220 generated checks passed on original C++ with GCC and Clang, DWARF 2 to 5. Template bases, PDB and .dwo files not covered."
+      "note": "Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered."
     },
     {
       "id": "layout-ghidra-types",
@@ -82,10 +82,10 @@
       "depends": [
         "layout-evidence"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.1",
-      "note": "Always inferred. Export script run only against stand-ins; a real Ghidra run is pending."
+      "note": "Ghidra 12.2 real export on original ELF: inferred agreement with DWARF. Always inferred."
     },
     {
       "id": "behavior-comparison",
@@ -95,10 +95,10 @@
       "depends": [
         "source-form-comparison"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.1",
-      "note": "Ran with real Docker on original fixtures and a locally built image. Use inside a disposable VM."
+      "note": "Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals."
     },
     {
       "id": "jarjar-metadata",
@@ -157,10 +157,10 @@
         "skse-metadata",
         "ue4ss-layout"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.1",
-      "note": "SKSE64 starter built with Clang and read back. Not loaded in a game."
+      "note": "Static scaffold checks passed; Claude reports a local SKSE linker test; cloud linker tests skipped. No runtime."
     },
     {
       "id": "ghidra-types-live",
@@ -170,10 +170,10 @@
       "depends": [
         "layout-ghidra-types"
       ],
-      "status": "todo",
+      "status": "done",
       "owner": "gpt",
       "target": "2.1",
-      "note": "scripts/verify-types.py and the manual v21 workflow."
+      "note": "Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats."
     },
     {
       "id": "template-types",
