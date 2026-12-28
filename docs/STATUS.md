@@ -554,3 +554,22 @@ The owner ran `scripts/verify-upscale.py --device gpu --authorized` to its end: 
 - Notes of a project: agents propose, the person accepts, new conversations get the accepted ones as data. Also `note-list`, `note-add`, `note-decide` and the MCP tool `notes`.
 - Text files attached for Codex without commands are now part of the message, next to the copy in its folder: Codex then has no tool to read files (inferred from its documented tools, not seen with the real program).
 - **Tested:** `tests/test_v330.py` and one whole task in the Studio window, both with stand-ins.
+
+## Real tests of the owner with the installed Studio 3.1.2 (2026-12-28)
+Reported by the owner, not repeated by an agent.
+- **Works on a normal Windows 11:** the installer, all 14 pages, the engine, live values of CPU, GPU, VRAM, RAM, temperature and disk, a new local project, and the window "Preparar este computador".
+- **Problems found:** the window offered another 7 GB although a complete environment was there; "Testar agora" said that PyTorch is not in this engine; Texturas IA reported `torch` and `spandrel` as missing; imported textures cannot be removed; the choice of the device does not explain itself; Claude Code and Codex are shown as not installed; Google Drive needs the command line; several pages still name commands.
+- **Cause of the first three:** the installed Studio has its own Python 3.13, and 3.1.2 looked for packages only there and in `ReverseForge/venv`.
+
+## 3.4.0 — what a task needs, and environments that are already there (awaiting review, on top of 3.3.0)
+- "Preparar este computador" shows for each task what is needed, what is there, sizes and free space, and installs only the rest after approval of the exact list. Commands: `tools-needs`, `tools-install`, `tools-check`, `tools-environments`, `tools-use`. See docs/FERRAMENTAS.md (Portuguese).
+- **The engine keeps its own Python; jobs and the GPU test run in the environment that the person chose.** It is checked with a real calculation and never changed. `place()` in `main.rs` therefore stays as it is.
+- Found while preparing the owner's case, all fixed with tests:
+  - The owner's `venv-texturas` was made with `--system-site-packages`, and its PyTorch is in the Python that made it. The first version read only the folder of the environment and would not have offered it.
+  - A worker started by the Studio never tested the card, so a job for the GPU waited forever, with any environment. Now it tests, and the plan of a job does too.
+  - A running worker kept the old Python after another one was chosen. Now it finishes its job and goes on with the new one.
+- The button that changed 3.2% of the picture of Texturas IA is gone. No reference picture changed.
+- **Tested:** `tests/test_v340.py`, the window with a stand-in for the owner's computer, and here on Linux a whole job: engine without PyTorch, a chosen environment with PyTorch 2.9.1 on a CPU, real `x2plus`. Also an engine on Python 3.13 with a worker on 3.11.
+- **Not tested:** the owner's environment and card through the installed Studio. That is the next real test.
+- **#54:** its last hosted failure was the compiler of the demo comparison, stopped after 20 seconds on a cold Windows machine. It now gets 90, and the test shows the reason.
+- **Next:** removal of imported files and the choice of CPU or GPU, then assistants for Claude Code, Codex and Google Drive.
