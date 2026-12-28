@@ -1,7 +1,8 @@
 """Persistent knowledge index of one project: small searches first, then one bounded context pack.
 
-There is one SQLite file per analyzed binary, in the project's private folder. The index only finds evidence. Context packs are
-always built from the run files themselves, after their hashes are checked, so a damaged or edited index cannot change evidence.
+There is one SQLite file per analyzed binary, in the project's private folder. The index only gives hints. For every pack request the
+run files are checked and read again, functions are selected from them and the packet is built from them. A stored pack is used only when
+it is byte for byte that packet, because a digest inside a file cannot prove where the file came from.
 """
 import json
 import os
@@ -10,13 +11,14 @@ import shutil
 import sqlite3
 import tempfile
 from contextlib import closing
+from itertools import zip_longest
 from pathlib import Path
 from .callgraph import _xref
-from .evidence import ROLES,digest_bytes,digest_object,load_object,load_packet,prepare,read_bounded
+from .evidence import ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
 from .projects import _lock,_root,status as ledger
 
-SCHEMA=1
-PACK_FORMAT=1
+SCHEMA=2
+PACK_FORMAT=2
 FOLDER="private/knowledge"
 PACKS="runs/packs"
 RUNS={"ghidra-run.json":"ghidra","android-run.json":"android"}
@@ -75,14 +77,23 @@ def _run_path(root,run):
     if not q.is_dir():raise ValueError("Run folder is missing")
     return rel.as_posix()
 
+def _create(db,project_id,sha):
+    db.executescript("BEGIN;"+_DDL+f"PRAGMA user_version={SCHEMA};COMMIT;");db.executemany("INSERT INTO meta VALUES(?,?)",[("project_id",project_id),("binary_sha256",sha)])
+
+def _indexes(root):
+    """Index files of the project. A link could lead to another project's data, so none is accepted."""
+    folder=_folder(root)
+    if not folder.is_dir():return []
+    rows=sorted(folder.iterdir())
+    if any(p.is_symlink() or not p.is_file() for p in rows):raise ValueError("The knowledge folder contains a symlink or a file that is not regular; run knowledge-rebuild")
+    return [p for p in rows if p.suffix==".sqlite" and _SHA.fullmatch(p.stem)]
+
 def _connect(path,project_id,sha,write=False):
     try:
         db=sqlite3.connect(path if write else path.resolve().as_uri()+"?mode=ro",uri=not write,isolation_level=None,timeout=30)
         try:
             db.execute("PRAGMA trusted_schema=OFF")
-            if write and db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]==0:
-                db.executescript("BEGIN;"+_DDL+f"PRAGMA user_version={SCHEMA};COMMIT;")
-                db.executemany("INSERT INTO meta VALUES(?,?)",[("project_id",project_id),("binary_sha256",sha)])
+            if write and db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]==0:_create(db,project_id,sha)
             if db.execute("PRAGMA user_version").fetchone()[0]!=SCHEMA:raise ValueError("This knowledge index has another format version; run knowledge-rebuild")
             meta=dict(db.execute("SELECT key,value FROM meta"))
             if meta.get("project_id")!=project_id:raise ValueError("This knowledge index belongs to a different project")
@@ -93,8 +104,7 @@ def _connect(path,project_id,sha,write=False):
 
 def _open(root,binary=None,run=None):
     """Read-only connection, project ID, binary hash and one run row. The newest run is the default."""
-    root=_root(root);project=ledger(root)["project_id"];folder=_folder(root)
-    found=sorted(p for p in folder.glob("*.sqlite") if _SHA.fullmatch(p.stem) and not p.is_symlink()) if folder.is_dir() else []
+    root=_root(root);project=ledger(root)["project_id"];found=_indexes(root)
     if binary is not None:found=[p for p in found if isinstance(binary,str) and re.fullmatch(r"[0-9a-f]{4,64}",binary) and p.stem.startswith(binary)]
     if not found:raise ValueError("Nothing is indexed for this project or binary; use knowledge-import first")
     if len(found)>1:raise ValueError("Several binaries are indexed; choose one with --binary: "+", ".join(p.stem[:12] for p in found[:10]))
@@ -144,10 +154,10 @@ def _read_run(folder):
         from .android_evidence import check_facts
         facts=check_facts(meta.get("android"))
     kind=RUNS[names[0]];tool="Ghidra" if kind=="ghidra" else str(meta.get("tool"))[:64]
-    config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached"))}
+    config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"format":str(source.get("format"))[:100],"architecture":str(source.get("architecture"))[:200],"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached"))}
     return source["sha256"],config,rows,types,facts
 
-def _store(db,rel,run_id,config,rows,types,facts):
+def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
     known=db.execute("SELECT run FROM runs WHERE run_id=?",(run_id,)).fetchone()
     if known:
         db.execute("UPDATE runs SET path=? WHERE run=?",(rel,known[0]));return False
@@ -159,6 +169,7 @@ def _store(db,rel,run_id,config,rows,types,facts):
             at[address]=ident
     partial=config["status"]!="ok" or config["limit_reached"]
     def index(ident,name,text):
+        if not terms_too:return
         count={}
         for named,part in ((1,name),(0,text)):
             for w in words(part):
@@ -186,13 +197,29 @@ def _store(db,rel,run_id,config,rows,types,facts):
     db.executemany("INSERT INTO terms VALUES(?,?,?,?,?)",[(run,w.encode("utf-8","replace").decode(),i,named,n) for (w,i),(named,n) in sorted(terms.items())])
     return True
 
+def _run_id(sha,config):return digest_object({"schema":SCHEMA,"binary":sha,**config})
+
+def _fresh(sha,config,rows,types,facts,terms_too=True):
+    """The same index in memory, made from run data that was just checked. Its run number is 1."""
+    db=sqlite3.connect(":memory:",isolation_level=None);_create(db,"",sha);_store(db,"",_run_id(sha,config),config,rows,types,facts,terms_too);return db
+
+def _same(db,run,fresh):
+    """Whether a stored run holds exactly what its files give."""
+    for table,columns in (("runs","run_id,kind,functions_sha256,tool,tool_version,config,partial"),("entries","id,seq,kind,name,address,certainty,usable,partial,refs,stub,text,text_sha256"),("edges","source,kind,target,target_name"),("terms","term,id,named,n")):
+        sql=f"SELECT {columns} FROM {table} WHERE run=? ORDER BY {columns}"
+        if any(a!=b for a,b in zip_longest(db.execute(sql,(run,)),fresh.execute(sql,(1,)))):return False
+    return True
+
 def _import(root,folder,project,rel):
-    sha,config,rows,types,facts=_read_run(root/rel);run_id=digest_object({"schema":SCHEMA,"binary":sha,**config});path=folder/(sha+".sqlite")
+    sha,config,rows,types,facts=_read_run(root/rel);run_id=_run_id(sha,config);path=folder/(sha+".sqlite")
     if path.is_symlink():raise ValueError("Symlinks are not allowed in the knowledge folder")
     with closing(_connect(path,project,sha,write=True)) as db:
         db.execute("BEGIN IMMEDIATE")
         try:new=_store(db,rel,run_id,config,rows,types,facts);db.execute("COMMIT")
         except BaseException:db.execute("ROLLBACK");raise
+        if not new:
+            with closing(_fresh(sha,config,rows,types,facts)) as fresh:
+                if not _same(db,db.execute("SELECT run FROM runs WHERE run_id=?",(run_id,)).fetchone()[0],fresh):raise ValueError("Knowledge index does not match its run; run knowledge-rebuild")
     path.chmod(0o600)
     return {"status":"imported" if new else "unchanged","binary":sha,"run":run_id[:16],"path":rel,"functions":len(rows),"types":len(types),"facts":len(facts)}
 
@@ -202,7 +229,7 @@ def add(root,run,*,authorized):
     if not authorized:raise ValueError("Explicit authorization required")
     root=_root(root);rel=_run_path(root,run)
     with _lock(root):
-        project=ledger(root)["project_id"];folder=_folder(root);folder.mkdir(mode=0o700,parents=True,exist_ok=True);return _import(root,folder,project,rel)
+        project=ledger(root)["project_id"];folder=_folder(root);folder.mkdir(mode=0o700,parents=True,exist_ok=True);_indexes(root);return _import(root,folder,project,rel)
 
 def rebuild(root,*,authorized):
     """Build all indexes again from the runs in the project, then replace the old ones."""
@@ -212,6 +239,7 @@ def rebuild(root,*,authorized):
         project=ledger(root)["project_id"];folder=_folder(root);folder.parent.mkdir(mode=0o700,exist_ok=True);found=[];before={}
         # Keep the old order when it can be read, because the newest run is the default in searches.
         for p in folder.glob("*.sqlite") if folder.is_dir() else []:
+            if p.is_symlink():continue
             try:
                 with closing(_connect(p,project,p.stem)) as db:before.update(db.execute("SELECT path,run FROM runs"))
             except (ValueError,sqlite3.DatabaseError):pass
@@ -238,15 +266,15 @@ def rebuild(root,*,authorized):
 @_query
 def overview(root,verify=False):
     """Indexed binaries and runs. verify compares every run and entry with the files again."""
-    root=_root(root);project=ledger(root)["project_id"];folder=_folder(root);out=[];ok=True
-    for p in sorted(folder.glob("*.sqlite")) if folder.is_dir() else []:
+    root=_root(root);project=ledger(root)["project_id"];out=[];ok=True
+    for p in _indexes(root):
         with closing(_connect(p,project,p.stem)) as db:
             for run,ident,kind,rel,sha,tool,version,partial in db.execute("SELECT run,run_id,kind,path,functions_sha256,tool,tool_version,partial FROM runs ORDER BY run").fetchall():
                 row={"binary":p.stem,"run":ident[:16],"kind":kind,"path":rel,"tool":tool,"tool_version":version,"partial":bool(partial),"entries":dict(db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind ORDER BY kind",(run,)).fetchall())}
                 if verify:
                     try:
-                        binary,config,rows,_,_=_read_run(root/_run_path(root,root/rel));same=digest_object({"schema":SCHEMA,"binary":binary,**config})==ident
-                        stored=[x for x, in db.execute("SELECT text FROM entries WHERE run=? AND kind='function' ORDER BY seq",(run,))];same=same and stored==[r["pseudo_c"].encode("utf-8","replace").decode() for r in rows]
+                        found=_read_run(root/_run_path(root,root/rel))
+                        with closing(_fresh(*found)) as fresh:same=_run_id(*found[:2])==ident and _same(db,run,fresh)
                         row["evidence"]="match" if same else "changed"
                     except (ValueError,OSError,KeyError,TypeError):row["evidence"]="missing_or_changed"
                     ok&=row["evidence"]=="match"
@@ -289,7 +317,7 @@ def search(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
         for x in page:
             if x["in"]=="text":
                 line=next((l.strip() for l in _entry(db,r["run"],x["id"])["text"].splitlines() if any(w in l.casefold() for w in asked)),"");x["line"]=line[:120]
-    return {"status":"found" if rows else "no_match","binary":sha[:16],"run":r["run_id"][:16],"total":len(rows),"results":page,**({"next_offset":offset+limit} if offset+limit<len(rows) else {})}
+    return {"status":"found" if rows else "no_match","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"total":len(rows),"results":page,**({"next_offset":offset+limit} if offset+limit<len(rows) else {})}
 
 @_query
 def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
@@ -298,7 +326,7 @@ def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
     _,db,sha,r=_open(root,binary,run)
     with closing(db):
         e=_entry(db,r["run"],ident);text=e["text"][offset:offset+max_chars];end=offset+len(text)
-        out={"status":"found","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","kind","name","address","certainty")},"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
+        out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","kind","name","address","certainty")},"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
         if e["kind"]=="function":
             near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
             calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
@@ -338,9 +366,20 @@ def neighbors(root,ident,*,depth=2,direction="callees",limit=100,binary=None,run
                 if kind=="unresolved_call":unresolved+=1
                 else:outside.add(name)
         edges=[[a,b] for a,b in db.execute("SELECT DISTINCT source,target FROM edges WHERE run=? AND target IS NOT NULL ORDER BY source,target",(r["run"],)) if a in seen and b in seen]
-    return {"status":"found","binary":sha[:16],"run":r["run_id"][:16],"certainty":"inferred","functions":rows,"calls":edges[:2000],"outside_export":sorted(outside)[:50],"functions_with_unresolved_calls":unresolved,"cut":cut or len(edges)>2000 or len(outside)>50}
+    return {"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"certainty":"inferred","functions":rows,"calls":edges[:2000],"outside_export":sorted(outside)[:50],"functions_with_unresolved_calls":unresolved,"cut":cut or len(edges)>2000 or len(outside)>50}
 
 # ---- context packs
+
+def _check_cached(out,new,rel):
+    """Accept a stored pack only if every file equals the one just built. It is never repaired silently."""
+    wrong=f"Cached pack does not match its verified source; review and delete {rel}, then try again"
+    if out.is_symlink() or any(p.is_symlink() for p in (out.iterdir() if out.is_dir() else ())):raise ValueError("Symlinks are not allowed in a cached pack")
+    if not out.is_dir() or {p.name for p in out.iterdir()}!={p.name for p in new.iterdir()}:raise ValueError(wrong)
+    for p in new.iterdir():
+        want=p.read_bytes()
+        try:same=(out/p.name).is_file() and read_bounded(out/p.name,len(want))==want
+        except ValueError:same=False
+        if not same:raise ValueError(wrong)
 
 @_query
 def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="callees",max_bytes=32000,role="reconstruct",layouts=(),binary=None,run=None):
@@ -349,39 +388,44 @@ def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="callees",
     _direction(depth,direction);ids=list(dict.fromkeys(ids))
     if bool(ids)==(text is not None):raise ValueError("Choose functions by ID or by one search text")
     if len(ids)>20 or type(seeds) is not int or not 1<=seeds<=20 or type(max_bytes) is not int or not 4000<=max_bytes<=1000000 or role not in ROLES:raise ValueError("Invalid pack options")
-    root,db,sha,r=_open(root,binary,run)
-    with closing(db):
+    root,db,sha,r=_open(root,binary,run);db.close();source=root/_run_path(root,root/r["path"]);found=_read_run(source)
+    if found[0]!=sha or _run_id(*found[:2])!=r["run_id"]:raise ValueError("The run changed after it was indexed; import it again")
+    # Select from the checked run, not from the stored index: the choice and the names left out are part of the evidence.
+    with closing(_fresh(*found,terms_too=text is not None)) as db:
         if text is not None:
-            _,hits=_hits(db,r["run"],text,"function");ids=[h["id"] for h in hits if db.execute("SELECT usable FROM entries WHERE run=? AND id=?",(r["run"],h["id"])).fetchone()[0]][:seeds]
+            _,hits=_hits(db,1,text,"function");ids=[h["id"] for h in hits if db.execute("SELECT usable FROM entries WHERE run=1 AND id=?",(h["id"],)).fetchone()[0]][:seeds]
             if not ids:return {"status":"no_match","binary":sha[:16],"run":r["run_id"][:16],"text":text}
         for i in ids:
-            e=_entry(db,r["run"],i)
+            e=_entry(db,1,i)
             if e["kind"]!="function" or not e["usable"]:raise ValueError("Not a usable function: "+i)
         # One step further than asked, so the pack can name what lies just outside.
-        seen,cut=_walk(db,r["run"],ids,min(depth+1,9),direction,1000);order=[];outside=[]
+        seen,cut=_walk(db,1,ids,min(depth+1,9),direction,1000);order=[];outside=[]
         for i,d in seen.items():
-            name,usable,stub=db.execute("SELECT name,usable,stub FROM entries WHERE run=? AND id=?",(r["run"],i)).fetchone()
+            name,usable,stub=db.execute("SELECT name,usable,stub FROM entries WHERE run=1 AND id=?",(i,)).fetchone()
             reason=None if i in ids else "depth" if d>depth else "no_code" if not usable else "library_stub" if stub else None
             if reason:outside.append({"id":i,"name":name[:120],"reason":reason})
             else:order.append(i)
     digests=[digest_object(load_object(Path(p),4*1024*1024)) for p in layouts]
     request={"format":PACK_FORMAT,"run":r["run_id"],"functions":ids,"depth":depth,"direction":direction,"max_bytes":max_bytes,"role":role,"layouts":digests}
-    key=digest_object(request);rel=f"{PACKS}/{key[:32]}";out=root/rel;_folder(root)
+    key=digest_object(request);rel=f"{PACKS}/{key[:32]}";out=root/rel
     for p in (root/"runs",root/PACKS,out):
         if p.is_symlink():raise ValueError("Symlinks are not allowed in a run path")
-    cached=out.exists()
-    if not cached:
-        source=root/_run_path(root,root/r["path"]);(root/PACKS).mkdir(mode=0o700,exist_ok=True)
-        if load_object(source/next((n for n in RUNS if (source/n).is_file()),"ghidra-run.json")).get("functions_sha256")!=r["functions_sha256"]:raise ValueError("The run changed after it was indexed; import it again")
-        with tempfile.TemporaryDirectory(prefix=".rf-pack-",dir=root/PACKS) as t:
-            prepare(source,Path(t)/"pack",authorized=True,role=role,layouts=layouts,select=order,max_bytes=max_bytes,selection={"key":key,"request":request,"outside":outside,"search_was_cut":cut})
-            # A finished pack appears in one step. If another process made the same pack first, that one is used.
-            try:os.rename(Path(t)/"pack",out)
+    (root/PACKS).mkdir(mode=0o700,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".rf-pack-",dir=root/PACKS) as t:
+        new=Path(t)/"pack";packet=prepare(source,new,authorized=True,role=role,layouts=layouts,select=order,max_bytes=max_bytes,selection={"key":key,"request":request,"outside":outside,"search_was_cut":cut})
+        # prepare read the files again, so make sure that it saw the same run and layouts.
+        facts=packet.get("android",[])
+        if packet["input"]["sha256"]!=sha or packet["functions_sha256"]!=r["functions_sha256"] or facts!=found[4][:len(facts)] or [x["report_sha256"] for x in packet.get("layouts",[])]!=digests or _run_id(*_read_run(source)[:2])!=r["run_id"]:raise ValueError("The run or a layout changed while it was read; try again")
+        size=(new/"packet.json").stat().st_size
+        if size>max_bytes:raise ValueError("Size limit is too small for this evidence")
+        cached=out.exists()
+        if not cached:
+            # A finished pack appears in one step. If another process made the same pack first, that one is compared.
+            try:os.rename(new,out)
             except OSError:
-                if not (out/"packet.json").is_file():raise
-    try:packet=load_packet(out/"packet.json")
-    except (ValueError,OSError):raise ValueError(f"Cached pack is damaged; delete {rel} and try again") from None
-    if packet.get("functions_sha256")!=r["functions_sha256"] or not isinstance(packet.get("selection"),dict) or packet["selection"].get("key")!=key:raise ValueError(f"Cached pack does not match its request; delete {rel} and try again")
-    size=(out/"packet.json").stat().st_size;s=packet["selection"]
+                if not out.exists():raise
+                cached=True
+        if cached:_check_cached(out,new,rel)
+    s=packet["selection"]
     return {"status":"ready","cached":cached,"packet":f"{rel}/packet.json","packet_id":packet["packet_id"],"functions":[{"id":x["evidence_id"],"name":x["name"],**({"truncated":True} if x["truncated"] else {})} for x in packet["selected_functions"]],
             "omitted":s["omitted"],"omitted_total":s["omitted_total"],"bytes":size,"estimated_tokens":(size+2)//3,"scope":"The token count is a rough estimate of one token for each three bytes. Omitted functions are named in the pack; ask for them by ID."}

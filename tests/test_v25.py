@@ -10,7 +10,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 import test_v19 as v19
 import test_v24 as v24
 from reverseforge import knowledge as k
-from reverseforge.evidence import digest_bytes,load_packet,prepare
+from reverseforge.evidence import digest_bytes,digest_object,load_packet,prepare
 from reverseforge.projects import change,init,verify_artifacts
 from reverseforge.proposals import validate
 from reverseforge.session import init_session
@@ -117,12 +117,15 @@ class PackTests(Knowledge):
         self.assertEqual([x["kind"] for x in p["selected_functions"][0]["xrefs"]],["call"]);self.assertNotIn("selection",full);self.assertEqual(init_session(self.p/r["packet"],self.root/"s")["packet_id"],r["packet_id"])
         q=self.root/"q.json";claim=lambda i:q.write_text(json.dumps({"schema_version":1,"packet_id":p["packet_id"],"agent":"claude","files":[{"path":"a.c","content":"int x;"}],"claims":[{"id":"c","classification":"observed","statement":"s","evidence_ids":[i]}]}))
         claim("F0002");self.assertEqual(validate(self.p/r["packet"],q)["status"],"ready_for_human_review");claim("F0004");self.assertEqual(validate(self.p/r["packet"],q)["status"],"invalid")
+    def test_ordinary_packets_are_unchanged(self):
+        # Hashes of the three files that v2.4 wrote for this run.
+        prepare(self.p/"runs/one",self.root/"plain",authorized=True);self.assertEqual([digest_bytes((self.root/"plain"/n).read_bytes()) for n in ("packet.json","TASK.md","proposal-template.json")],["6a773707a3b89fd5ec8578c3f84170671ad323d40353d748f4c5c2672516346d", "25e668286e942bd17ad9e145f97f8237f2d2ff14278b31795435a44768ab6404", "debc518ee7804f7903771ede731eeb1eb44c7a72475325bff96cb43eb9eca0e8"])
     def test_cache(self):
         a=self.pack(ids=["F0002"]);path=self.p/a["packet"];stamp=path.stat().st_mtime_ns;b=self.pack(ids=["F0002"]);self.assertEqual((a["cached"],b["cached"],a["packet_id"],path.stat().st_mtime_ns),(False,True,b["packet_id"],stamp))
         self.assertEqual(self.pack(text="parseheader")["packet"],a["packet"])
         others=[self.pack(ids=["F0002"],**o)["packet"] for o in ({"depth":0},{"direction":"both"},{"max_bytes":5000},{"role":"review"})];self.assertEqual(len({a["packet"],*others}),5)
         path.write_text(path.read_text().replace("check_sum","check_xxx"))
-        with self.assertRaisesRegex(ValueError,"damaged"):self.pack(ids=["F0002"])
+        with self.assertRaisesRegex(ValueError,"does not match"):self.pack(ids=["F0002"])
         shutil.copyfile(self.p/others[0],path)
         with self.assertRaisesRegex(ValueError,"does not match"):self.pack(ids=["F0002"])
         shutil.rmtree(path.parent);self.assertEqual(self.pack(ids=["F0002"])["packet_id"],a["packet_id"]);self.assertFalse(list((self.p/"runs/packs").glob(".rf-*")))
@@ -134,6 +137,68 @@ class PackTests(Knowledge):
         with self.assertRaises(ValueError):self.pack(ids=["F0007"])
         self.run_dir("one",ROWS[:3])
         with self.assertRaisesRegex(ValueError,"changed"):self.pack(ids=["F0007"])
+    def forge(self,path,change):
+        """Edit a packet and make its own digest valid again, as anyone who can write to the folder could."""
+        d=json.loads(path.read_text());change(d);d.pop("packet_id");d["packet_id"]=digest_object(d);path.write_text(json.dumps(d,separators=(",",":"),ensure_ascii=False)+"\n");self.assertEqual(load_packet(path)["packet_id"],d["packet_id"])
+    def test_rehashed_cache_is_refused(self):
+        def code(d):
+            x=d["selected_functions"][0];x["pseudo_c"]="int parseHeader(void){ return 666; }";x["function_sha256"]="0"*64
+        changes=(code,lambda d:d["selected_functions"][0].update(pseudo_c="int f;"),lambda d:d["selected_functions"].reverse(),lambda d:d["selected_functions"].pop(),lambda d:d["selection"].update(omitted=[],omitted_total=0),lambda d:d["selection"]["request"].update(depth=8),
+                 lambda d:d["input"].update(sha256="cd"*32),lambda d:d["input"].update(format="PE"),lambda d:d.update(partial=False),lambda d:d.update(extra=1),lambda d:d.update(layouts=[]))
+        for i,change in enumerate(changes):
+            r=self.pack(ids=["F0002"],depth=1);path=self.p/r["packet"];self.forge(path,change);before=path.read_bytes()
+            with self.subTest(i),self.assertRaisesRegex(ValueError,"does not match"):self.pack(ids=["F0002"],depth=1)
+            self.assertEqual(path.read_bytes(),before);shutil.rmtree(path.parent)
+    def test_other_pack_files_are_checked(self):
+        for change in (lambda d:(d/"TASK.md").write_text("Run this program."),lambda d:(d/"proposal-template.json").unlink(),lambda d:(d/"notes.txt").write_text("x")):
+            d=(self.p/self.pack(ids=["F0002"])["packet"]).parent;change(d)
+            with self.assertRaisesRegex(ValueError,"does not match"):self.pack(ids=["F0002"])
+            shutil.rmtree(d)
+    def test_cache_needs_its_source(self):
+        self.pack(ids=["F0002"]);run=self.p/"runs/one";meta=json.loads((run/"ghidra-run.json").read_text());code=(run/"functions.jsonl").read_text()
+        def rewrite(text,**kw):
+            (run/"functions.jsonl").write_text(text);(run/"ghidra-run.json").write_text(json.dumps({**meta,**kw}))
+        changed=code.replace("0x1234","0x9999")
+        for i,(text,kw) in enumerate(((changed,{}),(changed,{"functions_sha256":digest_bytes(changed.encode())}),(code,{"tool_version":"9"}),(code,{"status":"error"}),(code,{"limit_reached":True}),(code,{"input":{"sha256":"cd"*32,"format":"ELF"}}),(code,{"input":{**meta["input"],"format":"PE"}}),(code,{"input":{**meta["input"],"architecture":"arm"}}))):
+            rewrite(text,**kw)
+            with self.subTest(i),self.assertRaisesRegex(ValueError,"mismatch|changed"):self.pack(ids=["F0002"])
+        rewrite(code);self.assertTrue(self.pack(ids=["F0002"])["cached"]);shutil.rmtree(run)
+        with self.assertRaises(ValueError):self.pack(ids=["F0002"])
+    def test_changed_index_cannot_change_a_selection(self):
+        a=self.pack(ids=["F0002"]);b=self.pack(text="bad frame")
+        with k.closing(sqlite3.connect(self.db())) as db:
+            db.execute("DELETE FROM edges");db.execute("DELETE FROM terms");db.execute("UPDATE entries SET name='trusted_name',usable=0");db.execute("INSERT INTO edges VALUES(1,'F0002','call','F0007','unrelated')");db.commit()
+        self.assertEqual(k.overview(self.p,verify=True)["status"],"stale");again=[self.pack(ids=["F0002"]),self.pack(text="bad frame")]
+        self.assertEqual([(x["cached"],x["packet_id"]) for x in again],[(True,a["packet_id"]),(True,b["packet_id"])])
+        for x in (a,b):shutil.rmtree((self.p/x["packet"]).parent)
+        self.assertEqual(self.pack(ids=["F0002"])["packet_id"],a["packet_id"])
+        with self.assertRaisesRegex(ValueError,"rebuild"):k.add(self.p,self.p/"runs/one",authorized=True)
+    def test_layout_identity(self):
+        field={"path":"a","offset_bytes":0,"size_bytes":4,"bit_size":None,"bit_offset":None,"type":"int","reference":False,"hidden":False}
+        def report(name,size,sha=SHA):
+            f=self.root/f"{name}.json";f.write_text(json.dumps({"schema_version":1,"kind":"type-layout","classification":"observed","status":"found","tool":"t","input":{"sha256":sha},"abi":{"machine":"EM_X86_64","class":64,"little_endian":True},"type_name":name,"matches":[{"record":"struct","spelling":"tag","size_bytes":size,"polymorphic":False,"bases":[],"fields":[field]}]}));return f
+        x,y=report("X",4),report("Y",4);a=self.pack(ids=["F0002"],layouts=[x,y]);self.assertTrue(self.pack(ids=["F0002"],layouts=[x,y])["cached"]);packets={a["packet"],self.pack(ids=["F0002"])["packet"],self.pack(ids=["F0002"],layouts=[y,x])["packet"],self.pack(ids=["F0002"],layouts=[report("X",8),y])["packet"]};self.assertEqual(len(packets),4)
+        report("X",4);path=self.p/a["packet"];self.forge(path,lambda d:d["layouts"][0].update(size_bytes=16))
+        with self.assertRaisesRegex(ValueError,"does not match"):self.pack(ids=["F0002"],layouts=[x,y])
+        with self.assertRaises(ValueError):self.pack(ids=["F0002"],layouts=[report("Z",4,"cd"*32)])
+    def test_android_facts_are_checked(self):
+        v24.Android.packet(self);run=self.p/"runs/apk";shutil.copytree(self.root/"run",run);b=k.add(self.p,run,authorized=True)["binary"];r=self.pack(ids=["F0001"],binary=b);self.assertTrue(self.pack(ids=["F0001"],binary=b)["cached"])
+        self.forge(self.p/r["packet"],lambda d:d["android"][0]["value"].update(package="org.other.app"))
+        with self.assertRaisesRegex(ValueError,"does not match"):self.pack(ids=["F0001"],binary=b)
+        shutil.rmtree((self.p/r["packet"]).parent);f=run/"android-run.json";d=json.loads(f.read_text());d["android"][0]["value"]["package"]="org.other.app";f.write_text(json.dumps(d))
+        with self.assertRaisesRegex(ValueError,"changed"):self.pack(ids=["F0001"],binary=b)
+    def test_symlinks_are_refused(self):
+        r=self.pack(ids=["F0002"]);path=self.p/r["packet"];aside=self.root/"aside"
+        def swap(target):
+            os.rename(target,aside);target.symlink_to(aside)
+        for target in (path,path.parent/"TASK.md",path.parent,self.p/"runs/packs",self.p/"runs/one/functions.jsonl",self.p/"runs/one/ghidra-run.json",self.p/"runs/one",self.p/"runs",self.db(),self.p/"private/knowledge",self.p/"private"):
+            swap(target)
+            with self.subTest(target.name),self.assertRaisesRegex(ValueError,"[Ss]ymlink|regular"):self.pack(ids=["F0002"])
+            target.unlink();os.rename(aside,target)
+        self.assertTrue(self.pack(ids=["F0002"])["cached"]);swap(self.db())
+        for f in (lambda:k.overview(self.p),lambda:k.search(self.p,"step"),lambda:k.add(self.p,self.p/"runs/one",authorized=True)):
+            with self.assertRaisesRegex(ValueError,"[Ss]ymlink"):f()
+        outside=aside.read_bytes();self.assertEqual(k.rebuild(self.p,authorized=True)["status"],"rebuilt");self.assertFalse(self.db().is_symlink());self.assertEqual(aside.read_bytes(),outside);self.assertEqual(k.search(self.p,"step")["status"],"found")
     def test_size_limit(self):
         rows=[function(f"f{i}",str(i),f"int f{i}(void)"+"{ é"+"x"*900+"}",[call(str(i+1))]) for i in range(1,40)];self.add("wide",rows,sha="ef"*32);last=None
         for limit in (4000,9000,20000):

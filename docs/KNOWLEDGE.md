@@ -31,13 +31,19 @@ The run must be inside the project's `runs/` folder. Ghidra runs and Android run
 
 A pack starts with the functions you name with `--id`, or with the best search matches. It adds their callees, nearest first, up to `--depth` (3 by default). Whole functions are left out when `packet.json` would exceed `--max-bytes`; only the first one may be shortened. `selection.omitted` names up to 30 functions left out and why: `size`, `depth`, `library_stub`, `no_code` or `function_cap`.
 
-A pack is a normal evidence packet with the usual evidence IDs, so sessions, proposals and reviews work on it. It is stored in `runs/packs/`, and the same request returns the stored pack.
+A pack is a normal evidence packet with the usual evidence IDs, so sessions, proposals and reviews work on it. It is stored in `runs/packs/`. The same request returns the same pack and packet ID, so an agent that already has it does not need to read it again.
 
 ## Trust
 
-- The index only finds evidence. Packs are built from the run files after their hashes are checked, so a changed index cannot change the evidence in a pack.
+- Answers from `knowledge-search`, `-show` and `-neighbors` carry `"basis":"index"`. They are hints from the stored index and are not checked against the run each time. Cite evidence from a pack.
+- Every `knowledge-pack` request checks and reads the run again, selects the functions from it and builds the packet from it. A changed index cannot change the code, the selection or the names of omitted functions.
+- A stored pack is used only when all its files are byte for byte what was just built. A valid `packet_id` is not enough, because anyone who edits a packet can compute a new one. A pack that differs is refused and left in place for review.
+- When the run, its settings or a layout report changed, the old pack is not returned.
+- Symlinks are refused in runs, packs and the knowledge folder.
+- These checks protect against mixed-up, stale and edited copies. They cannot help if someone replaces the run itself, with matching hashes, and imports it again.
 - An index copied from another project or binary is refused.
 - Importing the same run again changes nothing. A new export, tool version or setting is stored as another run, and the newest run is the default.
+- Importing a known run compares it with the stored entries and reports a difference.
 - An import happens completely or not at all. A rebuild replaces the old index only when it is finished.
 - Code that Ghidra exported is marked `observed`, types are `inferred`, and functions that failed are `unknown`. Calls are Ghidra's inference; missing or cut references are marked.
 
@@ -66,5 +72,6 @@ The default depth was changed from 2 to 3 after the first measurement, so the ta
 - Ghidra exports at most 500 functions for each run, and packs hold at most 100.
 - Android runs have no call references, so their packs contain only the chosen classes.
 - ILSpy, JADX and javap reports from `tool-inspect` cannot be imported yet.
+- The cache saves reading, not computing: a repeated request does the same work. In a test with 5,000 made-up functions it took 0.2 seconds by ID and 0.8 seconds by search.
 - Token counts are estimates of one token for each three bytes, not the count of any model.
 - The project lock works on one Linux or macOS computer. Do not put the index on a shared or synchronized drive.
