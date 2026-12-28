@@ -128,6 +128,12 @@ class TurnTests(Agents):
                     x=threading.Thread(target=t.run,args=("oi",));x.start();end=time.monotonic()+20
                     while not any(r.get("stuck")==step for r in self.log("codex")[n:]):self.assertLess(time.monotonic(),end);time.sleep(0.02)
                     began=time.monotonic();t.cancel(now=now);x.join(20);self.assertLess(time.monotonic()-began,most);self.assertEqual((got[-1][0],got[-1][1]["state"]),("end","stopped"));self.assertIsNotNone(t.p.poll())
+    def test_a_no_does_not_need_the_program(self):
+        got=[];t=agents.Turn(self.profiles.get("codex"),{"mode":"assisted"},self.cwd,self.root/"private",None,lambda k,d:got.append((k,d.get("id"),d.get("allow"))))
+        def gone(ok,why=None):raise agents.Unavailable("protocol","Codex ended")
+        for i in "abc":t.ask(i,"edit","x",{},gone)
+        with self.assertRaisesRegex(ValueError,"Codex ended"):t.answer("a",True)
+        t.cancel(now=True);self.assertEqual((t.questions,got[3:]),({},[("asked",x,False) for x in "abc"]))
     def test_no_yes_after_a_stop(self):
         t=agents.Turn(self.profiles.get("claude"),{"mode":"autonomous"},self.cwd,self.root/"private",None,lambda *_:None);got=[];act=lambda ok,why=None:got.append(ok);t.ask("a","outside","x",{},act);t.stop.set();t.answer("a",True);t.ask("b","edit","x",{},act);self.assertEqual(got,[False,False])
         for p in self.both():
