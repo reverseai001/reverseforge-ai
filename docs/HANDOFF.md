@@ -41,10 +41,12 @@ Só o que rodou de verdade. A 3.9.0 passou inteira na [execução 52395758342](h
 
 ## Próximo trabalho
 1. **4.2:** o Studio acha jogos instalados, vincula a pasta sem copiar, indexa, identifica a versão com fonte e confiança, e os agentes pedem os arquivos de que precisam. Compatibilidade em quatro estados.
-2. **4.3:** desenvolvimento direto, pesquisa delegada além de mods, cache de pesquisas, escolha de ferramentas, mais tipos de trabalho.
-3. **4.4:** instalação controlada com backup, correção e atualização guiadas; Integrações e APIs, Google Drive na janela, downloads e biblioteca.
-4. **4.5 e 4.6:** registro de ferramentas; modernização; Antigravity.
-5. **5.0:** o fluxo central inteiro.
+2. **4.3 (nova, pedida pelo dono):** diagnóstico central, página Diagnóstico, crash, pacote ZIP e ferramenta de recuperação (tarefas `diagnostics-*`).
+3. **4.4 (nova, pedida pelo dono):** desenvolvimento persistente, checkpoints, pausa, transferência, painel e cotas (tarefas `run-*` e `quota-alerts`).
+4. **4.5:** desenvolvimento direto, pesquisa delegada além de mods, cache de pesquisas, escolha de ferramentas, mais tipos de trabalho.
+5. **4.6:** instalação controlada com backup, correção e atualização guiadas; Integrações e APIs, Google Drive na janela, downloads e biblioteca.
+6. **4.7 e 4.8:** registro de ferramentas; modernização; Antigravity.
+7. **5.0:** o fluxo central inteiro.
 
 Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
 

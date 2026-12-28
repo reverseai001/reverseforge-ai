@@ -1753,7 +1753,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Asked by the owner. Finds existing programs, shows the official way and size before anything is installed, official sign-in only."
     },
     {
@@ -1766,7 +1766,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
     },
     {
@@ -1779,7 +1779,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.5",
+      "target": "4.7",
       "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."
     },
     {
@@ -1792,7 +1792,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.5",
+      "target": "4.7",
       "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."
     },
     {
@@ -1805,7 +1805,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.5",
+      "target": "4.7",
       "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
     },
     {
@@ -1896,7 +1896,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.6",
+      "target": "4.8",
       "note": "Asked by the owner. Only official documents, sign-in and limits. Chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps as far as officially supported. Look at Gemini CLI for business users."
     },
     {
@@ -1909,7 +1909,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Asked by the owner. Add, test, replace and remove keys of Nexus Mods, GitHub, Gemini API and others in the window. Official links, status, limits if the provider tells them. Secrets only in the store of the system. Sign-in of Claude Code and Codex stays. No paid call without a yes."
     },
     {
@@ -1923,7 +1923,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Asked by the owner. The first five sites are done, see mod-search-window. These need a key of the owner, saved on the page for integrations. ModDB has no public interface and stays a link."
     },
     {
@@ -2003,7 +2003,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
     },
     {
@@ -2016,7 +2016,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "The part of the former 4.2 that is not in 4.0: 7z and rar, very large folders, jobs that build or compile a mod, more templates, results of Ghidra and textures given to the team by themselves."
     },
     {
@@ -2056,7 +2056,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Official ways only; else the page opens. Shows the file and size first. Keeps hash and origin. Nothing is run or installed by itself."
     },
     {
@@ -2070,7 +2070,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Trials in a copy, as in mod-stack-rehearse. Originals stay."
     },
     {
@@ -2081,7 +2081,7 @@
       "depends": [],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "The job already starts in the window, but its result needs the command knowledge-import. After that, agents can read it."
     },
     {
@@ -2094,7 +2094,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.5",
+      "target": "4.7",
       "note": "VISION. Joins toolkit.py, capabilities.py and needs.py. Then one tool at a time as a job: JADX and ILSpy first, Rizin, AssetRipper, Blender and others later. No claim for all games."
     },
     {
@@ -2108,7 +2108,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.6",
+      "target": "4.8",
       "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Says what is possible, what is unknown and what is not, before any promise."
     },
     {
@@ -2200,7 +2200,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "Asked by the owner. Today the plan of the workshop picks among inspection, Ghidra and textures. Later from tool-registry."
     },
     {
@@ -2213,7 +2213,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "Asked by the owner. Today the search on the sites can be left out, but the flow still starts with analysis and advice. It should be a choice at the start."
     },
     {
@@ -2226,7 +2226,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "Asked by the owner. Tells apart use as a dependency, study, change and redistribution. If a part may not be taken over, an own implementation is considered and the work goes on."
     },
     {
@@ -2240,7 +2240,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Asked by the owner. Exact list first, backup with hashes, restore tested in a copy. Never without a yes, and not next to an anti-cheat program."
     },
     {
@@ -2254,7 +2254,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.6",
       "note": "Asked by the owner. Bugs, updates, speed, graphics, conflicts. Uses teams, decompilation index, mod-stack-rehearse and frame-compare instead of new tools."
     },
     {
@@ -2275,6 +2275,179 @@
       "owner": null,
       "target": "5.0",
       "note": "The flow of docs/VISION.md with the parts that exist by then. The person approves the plan and every step that downloads, runs, deletes or sends."
+    },
+    {
+      "id": "diagnostics-core",
+      "title": "One structured log of the engine and the window: time, level, component, correlation, rotation, redaction",
+      "area": "studio",
+      "priority": 1,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Local only, no telemetry. INFO, WARNING, ERROR, DEBUG, TRACE; size limits the person can set; detailed mode for a limited time. Today the stderr of the engine is thrown away by the window."
+    },
+    {
+      "id": "diagnostics-sources",
+      "title": "Every part writes to it: workers, tools, agents, MCP, Drive, cloud, GPU, memory, disk, builds",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Duration and result of operations, exit codes, stack traces. No contents of files, prompts or answers."
+    },
+    {
+      "id": "diagnostics-crash",
+      "title": "Unexpected ends are noticed, kept as a report and shown at the next start",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Window, engine and worker; the records of before stay."
+    },
+    {
+      "id": "diagnostics-page",
+      "title": "Page Diagnóstico: search and filter by project, component, task, time and level",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core",
+        "diagnostics-sources"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Also open the folder, copy, limits and the detailed mode. Extends the approved look."
+    },
+    {
+      "id": "diagnostics-export",
+      "title": "Export one error or a ZIP with SUMMARY.md, after a look at its contents",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Versions, settings, stack traces, steps before the error, performance. Secrets and private paths hidden, the person picks the parts."
+    },
+    {
+      "id": "diagnostics-rescue",
+      "title": "Export also when the engine cannot start, with a tool of its own",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-export",
+        "diagnostics-crash"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Must not import the engine nor need the window."
+    },
+    {
+      "id": "run-state",
+      "title": "Persistent development of a project: plan, steps, dependencies, states, decisions, files, tests, history",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "agent-teams",
+        "agent-shared-context"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Extends teams.py, notes and chats. Belongs to the project, not to a conversation, account or provider. Survives crash, restart and limits."
+    },
+    {
+      "id": "run-checkpoints",
+      "title": "Checkpoints by hand and automatic, with snapshots, differences and restore",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-state"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Hashes checked; a damaged or missing checkpoint is told, never used."
+    },
+    {
+      "id": "run-control",
+      "title": "Start, pause safely, go on, stop now, end, repeat a step",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-state",
+        "run-checkpoints"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Works the same for mods, reverse engineering, Android, graphics, builds and programs."
+    },
+    {
+      "id": "run-handover",
+      "title": "Hand a step or the whole development to another agent, chosen by the person",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-control"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Claude Code, Codex, later others. A new session gets only proven progress, decisions, tests and what is open. No credentials or sessions are copied, no rotation of accounts."
+    },
+    {
+      "id": "run-locks",
+      "title": "Two agents never change the same files without coordination",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-state"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Locks by file and a checked way to join the work. Today each agent has an own folder and one writes."
+    },
+    {
+      "id": "run-dashboard",
+      "title": "Dashboard of a development: plan, agent, account, model, files, tests, checkpoints, logs, approvals, tokens",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "run-control",
+        "diagnostics-page"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Progress only from steps that can be checked, never an invented percentage."
+    },
+    {
+      "id": "quota-alerts",
+      "title": "Limits by model and window with source and time, warnings that can be set, checkpoint before the limit",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "agent-quota-monitor",
+        "run-checkpoints"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. No call that costs quota just to look. At the limit the run stops and keeps its work. Quota, tokens and money stay apart."
     }
   ]
 }

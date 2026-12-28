@@ -79,6 +79,19 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Consumo por mensagem, conversa, agente, tarefa e projeto | Aguarda validação | 4.1.0; só o que cada programa informa |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
 | Cache de pesquisas e análises entre agentes | Parcial | Índice, inspeções e resultados são reutilizados; pesquisas de mods e pastas ainda não |
+| Log central, estruturado, com níveis e correlação | Ausente | Hoje há logs separados do worker, da instalação e da nuvem, e a saída de erro do motor é descartada pela janela; `diagnostics-core`, `diagnostics-sources` |
+| Página Diagnóstico com filtro e pesquisa | Ausente | `diagnostics-page` |
+| Detecção de encerramento inesperado e relatório | Ausente | Tarefas, conversas e equipes já se recuperam, mas nada é relatado; `diagnostics-crash` |
+| Pacote ZIP com SUMMARY.md, sem segredos, com prévia | Ausente | `diagnostics-export` |
+| Exportar com o motor parado | Ausente | `diagnostics-rescue` |
+| Desenvolvimento persistente, com etapas e dependências | Parcial | A equipe de IA guarda plano, passos, rodadas e registro no projeto; não tem subtarefas nem dependências; `run-state` |
+| Checkpoints, diferenças e restauração | Ausente | `run-checkpoints` |
+| Iniciar, pausar, continuar, parar, encerrar | Parcial | A equipe inicia, para, continua e encerra; pausa segura, repetir etapa e restaurar faltam; `run-control` |
+| Transferir para outro agente | Parcial | Um papel da equipe pode mudar de conta entre os passos; `run-handover` |
+| Dois agentes nunca mudam os mesmos arquivos sem coordenação | Parcial | Cada agente tem a própria pasta e só um escreve; `run-locks` |
+| Painel de desenvolvimento | Ausente | `run-dashboard` |
+| Cotas por conta, com janelas, renovação, fonte e hora | Parcial | Existem em Contas de IA com o que cada programa informa; faltam limites por modelo do Claude, avisos configuráveis e checkpoint antes do limite; `quota-alerts` |
+| Testes de recuperação | Parcial | Escrita interrompida, disco cheio e programa encerrado são testados em conversas, equipes e tarefas |
 
 ## Engenharia reversa e ferramentas
 | Função | Estado | Observação |

@@ -109,6 +109,41 @@ Tokens lidos do cache não são entradas novas, e tokens não equivalem à cota 
 ### 6. Quando algo está pronto
 Um comando, uma tela estática ou um teste simulado não bastam. Pronto é um fluxo completo pela janela, ligado ao motor, com testes automatizados e validação real no Windows.
 
+### 7. Diagnóstico e observabilidade
+Segundo complemento do dono em 28/12/2026 (itens 7 a 12). É infraestrutura de todo o ReverseForge: vale para mods, engenharia reversa, Android, gráficos, texturas, builds e desenvolvimento de programas. As estruturas que já existem são ampliadas, não refeitas.
+
+Uma seção gráfica de Diagnóstico acompanha a interface e os erros de JavaScript; o motor Python, exceções e stack traces; a comunicação entre os dois; as ferramentas de engenharia reversa; agentes e ferramentas MCP; processos e comandos; workers locais, remotos e híbridos; Google Drive e Google Cloud; GPU, CUDA, VRAM, RAM, CPU e disco; transferências, compilação, builds, testes e dependências; desempenho, latência, duração e falhas.
+
+- Logs estruturados, com data e hora, identificador de correlação, níveis INFO, WARNING, ERROR, DEBUG e TRACE, filtro, pesquisa, rotação e limite de espaço configurável.
+- Encerramentos inesperados são detectados, com relatório de crash e recuperação dos registros anteriores.
+- O usuário vê os logs na janela, abre a pasta, copia informações, filtra por projeto, componente, tarefa, período e gravidade, e liga por um tempo o diagnóstico detalhado.
+- Ele exporta um erro ou um pacote ZIP com `SUMMARY.md` legível por pessoas e IAs: versões, dependências, configurações relevantes, stack traces, etapas anteriores ao erro e desempenho. Um único pacote deve bastar para pedir ajuda ao ChatGPT, ao Claude ou a outro suporte.
+- A exportação funciona também quando o motor não inicia, por uma ferramenta de recuperação independente.
+- A coleta é local. Nenhuma telemetria externa automática. Credenciais, senhas, chaves, tokens de autenticação, cabeçalhos sensíveis e dados privados desnecessários são ocultados, e o usuário vê e escolhe o conteúdo antes de exportar.
+
+### 8. O desenvolvimento pertence ao projeto
+Não à conversa de um agente, à conta, à sessão ou ao provedor. A Equipe de IA evolui para uma execução persistente com: etapas, subtarefas e dependências; estados; checkpoints automáticos e manuais; arquivos criados, modificados e removidos; snapshots, diferenças e versões; resultados de análise e engenharia reversa; decisões e requisitos; testes, resultados e falhas; pendências e próximas ações; quem fez cada etapa; e memória compartilhada e compactada.
+
+O estado sobrevive a fechar o Studio, desligar o computador, falha do motor, perda de comunicação e limite de assinatura.
+
+### 9. Pausar, retomar e transferir
+Na janela: iniciar, pausar com segurança, continuar, parar imediatamente, encerrar, repetir etapa, restaurar checkpoint e transferir à mão uma etapa ou o desenvolvimento para outro agente autorizado (Claude Code, Codex e os próximos).
+
+O novo agente começa uma sessão própria e recebe só o necessário: contexto persistente, arquivos relevantes, progresso comprovado, decisões, testes e pendências. As sessões originais ficam. Credenciais, tokens de autenticação e dados privados de sessão não passam de uma conta a outra. Não há rotação automática de contas para contornar limites. Dois agentes nunca mudam os mesmos arquivos ao mesmo tempo sem coordenação, bloqueio e integração verificada.
+
+### 10. Painel de desenvolvimento
+Objetivo e plano; etapa em execução; agente, conta e modelo; histórico; etapas concluídas, pendentes, bloqueadas e com falha; tempo; arquivos e diferenças; checkpoints; testes; logs relacionados; aprovações pendentes; tokens e contexto; links para as conversas; e os controles do item 9.
+
+O progresso vem de etapas verificáveis. Nunca há percentual fictício: sem base para calcular, aparecem a etapa e as operações que realmente aconteceram.
+
+### 11. Cotas e limites
+Por conta e provedor, quando oficialmente disponível: percentual usado e restante, janelas, limites semanais e outros, limites por modelo, renovação, estado da conta, fonte e hora da última atualização. A consulta usa meios oficiais e não gasta cota nem gera cobrança só para olhar. Dado ausente ou antigo é dito como tal.
+
+Avisos são configuráveis e preparam um checkpoint antes do limite. Atingido o limite, aquela execução não inicia novas operações de IA, guarda o trabalho e oferece retomar após a renovação ou transferir à mão. Cota da assinatura, tokens e estimativa em dinheiro ficam separados.
+
+### 12. Testes de recuperação obrigatórios
+Unitários, de integração, regressão e recuperação para: falha inesperada do Studio; motor indisponível; interrupção durante a escrita de arquivos; encerramento de um agente; limite de assinatura; pausa e retomada; transferência entre Claude Code e Codex e entre sessões autorizadas; reinício do computador; checkpoint corrompido ou ausente; concorrência entre agentes; exportação e ocultação em logs; e recuperação de projetos pela metade. A validação final é no Windows, com os programas reais: teste simulado não comprova o funcionamento completo.
+
 ## Regras que não mudam
 - Só materiais autorizados. Conteúdo proprietário de jogos não é reconstruído sem autorização.
 - Originais preservados, backup, e testes em áreas isoladas.
