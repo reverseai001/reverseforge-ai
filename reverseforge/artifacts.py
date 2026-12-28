@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import uuid
 from datetime import date
 from pathlib import Path
 from .evidence import is_link,digest_object,load_object
@@ -173,3 +174,23 @@ def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
         if final.exists():raise ValueError("Use a new path below inputs/ or runs/")
         _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts])
     return {"status":"restored" if ok else "paused","id":ident,"path":rel,"size":r["size"],"sha256":r["sha256"],"parts_copied":copied,"parts_kept":kept}
+
+def bring(root,source,*,authorized,sensitivity="private",origin=None):
+    """Copy a file into inputs/ of the project and record it. The original stays where it is and is never changed."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);source=Path(source)
+    if is_link(source) or not source.is_file():raise ValueError("Expected a regular file, not a link")
+    h=stream_hash(source);known=next((r for r in _load(root)["items"] if r["sha256"]==h["sha256"]),None)
+    if known and (root/known["path"]).is_file():return {"status":"unchanged","id":known["id"],"path":known["path"],"size":known["size"]}
+    name=re.sub(r'[\x00-\x1f<>:"/\\|?*]',"_",source.name).strip(" .")[-120:] or "file"
+    if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?",name):name="_"+name
+    if shutil.disk_usage(root).free<h["size"]+256*MIB:raise ValueError("Not enough free disk space for the copy")
+    rel=known["path"] if known else f"inputs/{name}";_,p=_file(root,rel)
+    if p.exists():rel=f"inputs/{h['sha256'][:12]}-{name}";_,p=_file(root,rel)
+    _make(root,p.parent);tmp=p.with_name(f".{uuid.uuid4().hex}.part")
+    try:
+        shutil.copyfile(source,tmp)
+        if stream_hash(tmp)!=h:raise ValueError("The file changed while it was copied")
+        os.replace(tmp,p)
+    finally:tmp.unlink(missing_ok=True)
+    return add(root,rel,authorized=True,origin=origin or "Chosen by the user: "+"".join(c if c.isprintable() else "_" for c in source.name)[-200:],sensitivity=sensitivity)

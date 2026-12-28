@@ -21,14 +21,17 @@ def ghidra_home():
         if v and (Path(v)/"support"/("analyzeHeadless.bat" if os.name=="nt" else "analyzeHeadless")).is_file():return Path(v)
     return None
 
+def memory_status():
+    """MEMORYSTATUSEX of Windows, or None."""
+    import ctypes
+    class Status(ctypes.Structure):
+        _fields_=[("size",ctypes.c_ulong),("load",ctypes.c_ulong)]+[(n,ctypes.c_ulonglong) for n in ("total","free","page_total","page_free","virtual_total","virtual_free","extended")]
+    s=Status();s.size=ctypes.sizeof(s)
+    return s if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)) else None
+
 def memory():
     """Physical memory in bytes that a program can use here, or None. In a container the container limit counts."""
-    if os.name=="nt":
-        import ctypes
-        class Status(ctypes.Structure):
-            _fields_=[("size",ctypes.c_ulong),("load",ctypes.c_ulong)]+[(n,ctypes.c_ulonglong) for n in ("total","free","page_total","page_free","virtual_total","virtual_free","extended")]
-        s=Status();s.size=ctypes.sizeof(s)
-        return int(s.total) if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)) else None
+    if os.name=="nt":s=memory_status();return int(s.total) if s else None
     try:total=os.sysconf("SC_PAGE_SIZE")*os.sysconf("SC_PHYS_PAGES")
     except (ValueError,OSError,AttributeError):return None
     for p in ("/sys/fs/cgroup/memory.max","/sys/fs/cgroup/memory/memory.limit_in_bytes"):
