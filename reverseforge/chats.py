@@ -109,6 +109,20 @@ class Chats:
         return self._consent(root)[0]
     def allow(self,root,provider,yes):
         if provider not in agents.PROVIDERS:raise ValueError("Unknown provider")
+        stop=lambda:[r.turn.cancel("revoked",now=True) for r in self._runs(root,provider)]
+        try:d=self._write_consent(root,provider,yes)
+        except BaseException:
+            if not yes:stop()  # the person said no, so the answers here stop even if it could not be written down
+            raise
+        if yes:return {**d,"stopped":0,"pending":0}
+        stop()
+        # The lock of a conversation is free when its program has ended. Other windows see the new answer within a second.
+        left=found=self._answering(root,provider);end=time.monotonic()+self.PATIENCE
+        while left and time.monotonic()<end:time.sleep(0.05);left=[i for i in left if self._locked(root,i)]
+        return {**d,"stopped":len(found)-len(left),"pending":len(left)}
+    def _runs(self,root,provider):
+        with self.lock:return [r for (where,_),r in self.runs.items() if where==str(root) and r.provider==provider]
+    def _write_consent(self,root,provider,yes):
         # A message takes the lock of its conversation first and reads this second. Here it is the other way round, so that
         # each message finds the new answer or is found below, in every window.
         with projects._lock(root):
@@ -116,13 +130,7 @@ class Chats:
             if not yes:ids.pop(provider,None)
             else:ids.setdefault(provider,uuid.uuid4().hex)
             stores._write(root,_inside(root,FOLDER+"/consent.json")[1],{**d,"ids":ids})
-        if yes:return {**d,"stopped":0,"pending":0}
-        with self.lock:runs=[r for (where,_),r in self.runs.items() if where==str(root) and r.provider==provider]
-        for r in runs:r.turn.cancel("revoked",now=True)
-        # The lock of a conversation is free when its program has ended. Other windows see the new answer within a second.
-        left=found=self._answering(root,provider);end=time.monotonic()+self.PATIENCE
-        while left and time.monotonic()<end:time.sleep(0.05);left=[i for i in left if self._locked(root,i)]
-        return {**d,"stopped":len(found)-len(left),"pending":len(left)}
+        return d
     PATIENCE=10
     def _locked(self,root,ident):
         p=_inside(root,f"{FOLDER}/{ident}/turn.lock")[1]
@@ -141,11 +149,7 @@ class Chats:
         return out
     def _consent(self,root):
         """When each provider was allowed, and an ID for each time. An answer that began under another ID may not go on."""
-        for n in range(50):  # on Windows, a file that is just being replaced can be busy for a moment
-            try:p=_inside(root,FOLDER+"/consent.json")[1];d=load_object(p,MIB) if p.exists() else {};break
-            except OSError:
-                if n==49:raise
-                time.sleep(0.02)
+        p=_inside(root,FOLDER+"/consent.json")[1];d=load_object(p,MIB) if p.exists() else {}
         ids=d.get("ids") if isinstance(d.get("ids"),dict) else {}
         return {k:d.get(k) if type(d.get(k)) is int else None for k in agents.PROVIDERS},{k:v for k,v in ids.items() if k in agents.PROVIDERS and isinstance(v,str)}
     def _allowed(self,root,provider,ident):

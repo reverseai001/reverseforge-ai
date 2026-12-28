@@ -23,7 +23,7 @@ import shutil
 import tempfile
 import uuid
 from pathlib import Path
-from .evidence import is_link,digest_bytes,load_object
+from .evidence import is_link,digest_bytes,load_object,patient
 from .largefiles import MIB,stream_hash
 from .projects import _lock
 
@@ -47,7 +47,7 @@ def _write(base,path,obj):
     fd,name=tempfile.mkstemp(prefix=".rf-",dir=path.parent)
     try:
         with os.fdopen(fd,"w",encoding="utf-8",newline="\n") as f:json.dump(obj,f,indent=1,ensure_ascii=False);f.write("\n");f.flush();os.fsync(f.fileno())
-        os.replace(name,path)
+        patient(os.replace,name,path)
     except BaseException:
         Path(name).unlink(missing_ok=True);raise
 

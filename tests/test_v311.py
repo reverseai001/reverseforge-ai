@@ -131,6 +131,12 @@ class ChatTests(Case):
                 with self.assertRaises(ValueError):self.call("chats.answer",project=self.p,chat=c,question=live["asks"][0],allow=True)
                 self.assertEqual(self.call("chats.files",project=self.p,chat=c)["files"],[]);self.assertEqual(self.follow(c)[2]["state"],"revoked")
                 other="codex" if p=="claude" else "claude";c=self.chat(other);self.say(c,"SLOW");self.assertEqual(self.allow(p,False)["stopped"],0);self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["state"],"running");self.call("chats.stop",project=self.p,chat=c);self.follow(c)
+    def test_the_answers_stop_even_if_the_no_cannot_be_written(self):
+        for p in ("claude","codex"):
+            with self.subTest(p):
+                c=self.chat(p);self.say(c,"SLOW");self.until_text(c)
+                with patch.object(chats.stores,"_write",side_effect=OSError("disk full")),self.assertRaisesRegex(ValueError,"disk full"):self.allow(p,False)
+                self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked")
     def test_taking_it_back_in_another_window(self):
         for p in ("claude","codex"):c=self.chat(p);self.say(c,"SLOW");self.until_text(c);chats.Chats().allow(self.root,p,False);self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked")
     def test_taking_it_back_while_a_message_starts(self):
