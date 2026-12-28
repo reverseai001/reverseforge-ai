@@ -75,7 +75,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **ue4ss-folders**: Extra UE4SS Mods folders and controlling list | done | 3 | claude | 2.2 | ue4ss-layout | Static original fixture checks passed; duplicates remain undecided; no runtime. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
-| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-tiles | Ready to run: scripts/verify-upscale.py --device gpu on the owner's RTX 5070 (docs/CONFIGURACAO.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays. |
+| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-tiles | The owner's RTX 5070 passed capabilities --probe-gpu on 2026-12-28 with PyTorch 2.9.1+cu128. Open: scripts/verify-upscale.py --device gpu with the real models (docs/TESTES_REAIS.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays. |
 
 ## mobile
 

@@ -2,7 +2,7 @@
 
 Works on own or authorized textures, on Windows and Linux. Colors can use the Real-ESRGAN model on an NVIDIA card or on the CPU; everything else uses exact resampling.
 
-**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. **Nothing ran on the RTX 5070 yet**, so there is no statement about its speed.
+**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the RTX 5070 only the basic check of `capabilities --probe-gpu` ran (it passed). **The models did not run on it yet**, so there is no statement about their speed.
 
 ## Set up
 ```bash

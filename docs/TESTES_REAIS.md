@@ -1,6 +1,6 @@
 # Roteiro de testes reais no Windows
 
-Para o dono do projeto, no computador com a RTX 5070. Tudo aqui ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Faça uma etapa por vez, na ordem. Você pode parar depois de qualquer uma.
+Para o dono do projeto, no computador com a RTX 5070. Exceto o cálculo básico na RTX 5070 (etapa 7), tudo aqui ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Faça uma etapa por vez, na ordem. Você pode parar depois de qualquer uma.
 
 **Regras**
 - Nada pago: não ative faturamento, créditos extras nem chaves de API pagas.
@@ -14,11 +14,9 @@ Para o dono do projeto, no computador com a RTX 5070. Tudo aqui ainda está **se
 | 2. Studio, pelo instalador pronto | 130 MB | 100 MB |
 | 3 e 4. Pilotos do Claude Code e do Codex | alguns MB | nada |
 | 6. Google Drive | cerca de 200 MB | nada no computador; 40 MB no Drive |
-| 7. RTX 5070, sem PyTorch instalado | **16 GB** | cerca de 7 GB |
-| 7. RTX 5070, com PyTorch já instalado | cerca de 130 MB | cerca de 130 MB |
+| 7. RTX 5070, com o PyTorch que já está instalado | cerca de 300 MB | cerca de 300 MB |
 
 - Os tamanhos do Claude Code, do Codex, do Python e do Git não estão na tabela. Instale só o que ainda não tem.
-- **Só faça a instalação da etapa 7 com pelo menos 20 GB livres.** O instalador recusa abaixo de 16 GB; os outros 4 GB são folga para o Windows.
 - Não instale Rust, Node.js nem as ferramentas de C++ da Microsoft para este roteiro. Elas só servem para gerar o instalador, que já vem pronto. O Ghidra também não é necessário aqui.
 
 Veja o espaço antes e depois de cada etapa:
@@ -95,24 +93,34 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 **Passou se** aparecem `DRIVE_OK` e `SHARED_OK`, e o envio interrompido continua de onde parou. As pastas dos pilotos ficam no Drive até você decidir.
 
 ## 7. RTX 5070
-**Primeiro veja se o PyTorch já está instalado.** Isto só verifica, sem baixar nem alterar nada:
+**Já validado em 28/12/2026 no computador do dono:** `capabilities --probe-gpu`, com ReverseForge 2.8.0, Python 3.11.9, PyTorch 2.9.1+cu128 e driver 621.47. A placa fez os cálculos de teste e o resultado bateu com o do processador. Não baixe o PyTorch de novo.
+
+**Falta** o teste com os modelos de textura: tempo, memória, qualidade e `fp16`. Ele precisa de três pacotes pequenos, que vão para um ambiente separado. Esse ambiente usa o PyTorch que já existe e não muda o seu Python.
+
+Na pasta do projeto, veja primeiro se há mudanças suas e pegue a versão atual:
 ```powershell
-nvidia-smi
-$py = "$HOME\ReverseForge\venv\Scripts\python.exe"
-if (Test-Path $py) { & $py -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'sem GPU')" } else { "Não está na pasta padrão" }
+git status --short
+git fetch origin
+git switch claude/v312-agent-accounts
 ```
-- **Aparece `True` e o nome da RTX 5070:** pule a instalação e vá para o teste. Se ele disser que falta um módulo, copie a mensagem e pare.
-- **Está em outra pasta:** não baixe de novo. Copie no chat o caminho e a linha com a versão, e o comando é ajustado para ela.
-- **Não está instalado:** confira o espaço e instale. O primeiro comando só mostra o que seria baixado.
+Se o primeiro comando mostrar arquivos, pare e copie a lista no chat.
+
+Crie o ambiente. São cerca de 25 MB de download:
 ```powershell
-python scripts\setup-worker.py --no-ghidra --upscale gpu
-python scripts\setup-worker.py --no-ghidra --upscale gpu --authorized
+$v = "$HOME\ReverseForge\venv-texturas"
+python -m venv --system-site-packages $v
+& "$v\Scripts\python.exe" -m pip install --no-cache-dir --no-deps torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu128
+& "$v\Scripts\python.exe" -m pip install --no-cache-dir numpy==2.3.5 spandrel==0.4.1
+& "$v\Scripts\python.exe" -c "import torch, torchvision, spandrel; print(torch.__version__, torchvision.__version__, torch.cuda.is_available())"
 ```
-O teste. Ele baixa só os modelos que faltarem, 64 MB cada um:
+A última linha deve ser `2.9.1+cu128 0.24.1+cu128 True`. Se for outra, pare e copie no chat.
+
+O teste baixa dois modelos de 64 MB e o `texconv`, da página oficial de cada um, se ainda não existirem:
 ```powershell
-$env:REVERSEFORGE_MODELS = "$HOME\ReverseForge\models"
-& "$HOME\ReverseForge\venv\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
+& "$v\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
 ```
+Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação.
+
 Se o seu nome de usuário do Windows tiver acento, veja a seção 1b de [CONFIGURACAO.md](CONFIGURACAO.md).
 
 Depois, no Studio, amplie uma textura sua em **Texturas IA** e olhe o resultado no comparador, com zoom, nas bordas e na transparência. O original não é alterado.
@@ -138,5 +146,5 @@ Uma falha não estraga o resto: pare naquela etapa, copie a mensagem e siga para
 ## Se quiser desfazer
 Nada disso é automático; você decide.
 - **Studio:** Aplicativos instalados, no Windows. Seus projetos ficam.
-- **RTX:** a pasta `ReverseForge` do seu usuário tem o ambiente da placa (`venv`) e os modelos (`models`). Ela também tem a lista de projetos, as contas do Studio (`agents`) e o que mais você instalou, então não apague a pasta inteira.
+- **RTX:** a pasta `ReverseForge` do seu usuário tem o ambiente da placa (`venv`) e os modelos (`models`); o deste roteiro é `venv-texturas`. Ela também tem a lista de projetos, as contas do Studio (`agents`) e o que mais você instalou, então não apague a pasta inteira.
 - **Drive:** as pastas dos pilotos podem ir para a lixeira pelo site do Drive. `drive-disconnect --allow-network` desconecta sem apagar nada.
