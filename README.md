@@ -183,7 +183,9 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 [Desktop](docs/DESKTOP.md) covers the way from an authorized Windows or Linux program to an independent new one: which adapter fits, evidence, a written specification, held-out cases and an automatic comparison. [Artifacts](docs/ARTIFACTS.md) records large private files and copies them to a private folder, with resume and checks. Context packs now also find callers, strings in tables and functions that are only used through their address.
 
 ### v2.7 — Jobs and workers for cloud and local use
-[Jobs](docs/JOBS.md) let a worker on Linux or Windows, in the cloud or on your own computer, do known work on recorded files: leases, checkpoints, cancel, retry, limits and checked results. Private projects now work on Windows. [Hybrid plan](docs/HYBRID_PLAN.md) describes what comes next: a shared queue, GPU textures, ReverseForge Studio and MCP. None of these is implemented yet.
+[Jobs](docs/JOBS.md) let a worker on Linux or Windows, in the cloud or on your own computer, do known work on recorded files: leases, checkpoints, cancel, retry, limits and checked results. Private projects now work on Windows. [Hybrid plan](docs/HYBRID_PLAN.md) describes what comes next: GPU textures, ReverseForge Studio and MCP. None of these is implemented yet.
 
 ### v2.8 — Google Drive, credentials and cache
 [Google Drive](docs/DRIVE.md) can be the private store of a project: one selected folder, the narrow scope `drive.file`, resumable uploads and downloads, checked hashes and a local cache with a size limit. Credentials stay in the store of the operating system. Tested against a local stand-in; the first use with a real account needs the owner. [Passo a passo em português](docs/CONFIGURACAO.md).
+
+[Workers on several computers](docs/WORKERS.md): one setup script for Windows, Linux and containers, and a job queue in the connected Google Drive that cloud and local workers share without opening a port. Tested against a local stand-in for Google; nothing was created on Google Cloud.

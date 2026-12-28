@@ -25,6 +25,7 @@ def _inside(root,relative):
         try:p=_below(root,p)
         except ValueError:raise ValueError("The file must be inside this project") from None
     if not p.parts or ".." in p.parts or not re.fullmatch(r"[^\x00-\x1f\\]{1,500}",p.as_posix()):raise ValueError("Invalid file path")
+    if os.name=="nt" and ":" in p.as_posix():raise ValueError("Invalid file path")  # another drive, or a hidden stream
     q=root
     for part in p.parts:
         q=q/part
@@ -145,7 +146,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
         for f in todo:
             ok,c,k=store.put(root/f["path"],f["sha256"],f["size"],budget);copied+=c;kept+=k;(done if ok else left).append(f["id"])
         if not left:store.receipt(p["plan_id"][:32],{"schema_version":1,"kind":"transfer-receipt","plan_id":p["plan_id"],"project_id":project,"store_id":store.id,"files":[{k:f[k] for k in ("id","size","sha256")} for f in p["files"]]})
-        if done:store.manifest({"schema_version":1,"kind":"store-manifest","project_id":project,"store_id":store.id,"files":[{k:r[k] for k in ("id","path","size","sha256","kind","origin","sensitivity")} for r in items if r["id"] in done or store.id in r["stored"]]})
+        if done:store.manifest({"schema_version":1,"kind":"store-manifest","project_id":project,**{k:ledger(root)[k] for k in ("slug","title")},"store_id":store.id,"files":[{k:r[k] for k in ("id","path","size","sha256","kind","origin","sensitivity")} for r in items if r["id"] in done or store.id in r["stored"]]})
     with _lock(root):
         d=_load(root)
         for r in d["items"]:

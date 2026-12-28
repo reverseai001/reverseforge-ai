@@ -34,7 +34,7 @@ $rf job-show $P J-...                                                     # even
 `capabilities` lists NVIDIA cards. That does not prove that a program can use them. `--probe-gpu` starts the installed PyTorch and compares a matrix product and a convolution with the CPU. It also finds PyTorch builds without code for the card, which is the usual problem with RTX 50 cards: they need a build with CUDA 12.8 or newer.
 
 ## Limits
-- The queue is one file for workers on one computer. Do not put it on a network or cloud drive. A queue shared by cloud and local workers is planned.
+- The queue is one file for workers on one computer. Do not put it on a network or cloud drive. Cloud and local workers can share jobs with `--shared`, see [WORKERS.md](WORKERS.md).
 - The job process is a separate process, not a sandbox. It runs engine code on untrusted files, as the CLI does.
 - Memory use is not limited while a job runs.
 - The GPU check was tested with recorded answers only, not with a real card.

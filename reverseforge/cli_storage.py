@@ -5,7 +5,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean")
+COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","credential-pipe","project-rebuild")
 NAMES=("gemini","nexus","github")
 
 def register(sub):
@@ -17,6 +17,9 @@ def register(sub):
     for n,t in (("drive-status","Show the connected folder, project folders and free space"),("drive-disconnect","End the Google permission and forget the sign-in; files in Drive stay")):sub.add_parser(n,help=t).add_argument("--allow-network",action="store_true")
     p=sub.add_parser("cache-clean",help="Remove fetched copies and job results that the store also has, oldest first; shows them first");p.add_argument("root",type=Path);p.add_argument("store",help="Folder, or gdrive:");p.add_argument("--max-bytes",type=int,required=True,help="Local size that may stay");p.add_argument("--apply",action="store_true",help="Really remove them");p.add_argument("--authorized",action="store_true")
 
+    p=sub.add_parser("credential-pipe",help="Give a saved credential to another program on its standard input, without showing it");p.add_argument("name",choices=(*NAMES,"google-drive"));p.add_argument("--authorized",action="store_true");p.add_argument("program",nargs="+",help="Program and arguments, after --")
+    p=sub.add_parser("project-rebuild",help="Make a project folder on this computer from the connected Google Drive");p.add_argument("root",type=Path);p.add_argument("--project",help="Project ID; without it, the only stored project");p.add_argument("--authorized",action="store_true")
+
 def run(args,parser):
     from . import cache,credentials,drive
     try:
@@ -27,6 +30,12 @@ def run(args,parser):
             credentials.backend();v=sys.stdin.readline() if args.stdin else getpass.getpass(credentials.KNOWN[args.name][0]+": ");r={"status":"saved","saved_in":credentials.put(args.name,v.strip())}
         elif c=="credential-delete":r={"status":"deleted" if credentials.delete(args.name) else "was_not_set"}
         elif c=="credential-check":r={"status":credentials.check(args.name)}
+        elif c=="credential-pipe":
+            if not args.authorized:raise ValueError("Explicit authorization required")
+            code,text=credentials.pipe(args.name,args.program);print(text,end="");return 1 if code else 0
+        elif c=="project-rebuild":
+            from . import shared
+            r=shared.rebuild(args.root,args.project,authorized=args.authorized)
         elif c=="drive-connect":
             def show(url):
                 if args.no_browser or not webbrowser.open(url):print("Open this address in a browser on this computer:\n"+url,file=sys.stderr,flush=True)

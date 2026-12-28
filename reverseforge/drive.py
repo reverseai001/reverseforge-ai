@@ -14,6 +14,7 @@ import secrets
 import time
 import urllib.parse
 import uuid
+from email.utils import parsedate_to_datetime
 import webbrowser
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from socketserver import TCPServer
@@ -56,7 +57,7 @@ def _failure(a):
 
 class Session:
     """Authorized requests. The access token lives only in memory."""
-    def __init__(self,record):self.record=record;self.token=None;self.until=0
+    def __init__(self,record):self.record=record;self.token=None;self.until=0;self.clock=None
     def _access(self):
         if self.token is None or time.monotonic()>self.until:
             a=self._tries(lambda:_form(TOKEN,{"client_id":self.record["client_id"],"client_secret":self.record["client_secret"],"refresh_token":self.record["refresh_token"],"grant_type":"refresh_token"}))
@@ -82,7 +83,36 @@ class Session:
         def send():return net.request(method,url,headers={**(headers or {}),"Authorization":"Bearer "+self._access()},**kw)
         a=self._tries(send,again)
         if a.status==401:self.token=None;a=self._tries(send,again)
+        try:self.clock=(parsedate_to_datetime(a.headers.get("Date")).timestamp(),time.monotonic())
+        except (TypeError,ValueError):pass
         return a
+    def now(self):
+        """Google's time, from its last answer."""
+        if self.clock is None:self.call("GET","/drive/v3/about",{"fields":"kind"})
+        if self.clock is None:raise ValueError("Google Drive sent no time")
+        return self.clock[0]+time.monotonic()-self.clock[1]
+    def ids(self,n):
+        """New IDs. Google creates a file with each of them at most once."""
+        d=self.call("GET","/drive/v3/files/generateIds",{"count":n,"space":"drive","type":"files"}).json().get("ids")
+        if not isinstance(d,list) or len(set(map(str,d)))!=n or any(not isinstance(x,str) or not _FID.fullmatch(x) for x in d):raise ValueError("Google Drive sent unexpected IDs")
+        return d
+    def once(self,ident,name,parent,props):
+        """Create an empty file with this ID. False if the ID is already used. Safe to repeat after a lost answer."""
+        a=self.raw("POST",API+"/drive/v3/files",params={"fields":"id"},headers={"Content-Type":"application/json; charset=UTF-8"},body=json.dumps({"id":ident,"name":name,"parents":[parent],"mimeType":"application/octet-stream","appProperties":props}).encode())
+        if a.status==409:return False
+        if a.status!=200:raise _failure(a)
+        if a.json().get("id")!=ident:raise ValueError("Google Drive sent an unexpected answer")
+        return True
+    def maybe(self,ident):
+        """A file by ID, or None if there is none."""
+        if not isinstance(ident,str) or not _FID.fullmatch(ident):return None
+        a=self.raw("GET",API+"/drive/v3/files/"+ident,params={"fields":"id,name,mimeType,size,sha256Checksum,trashed,parents,appProperties"})
+        if a.status==404:return None
+        if a.status!=200:raise _failure(a)
+        return a.json()
+    def props(self,ident,props):
+        """Change private properties of a file that the engine made. Content stays."""
+        return self.call("PATCH","/drive/v3/files/"+ident,{"fields":"id"},{"appProperties":props})
     def call(self,method,path,params=None,body=None,*,again=True,**kw):
         headers={}
         if body is not None:body=json.dumps(body).encode();headers["Content-Type"]="application/json; charset=UTF-8"
@@ -265,6 +295,7 @@ class DriveStore:
                 for f in self._listed():self.objects.setdefault(f.get("name"),[]).append(f)
         return self
     def _listed(self):return self.s.list(f"'{self.places['objects']}' in parents and appProperties has {{ key='rfKind' and value='object' }}")
+    def _projects(self):return self.s.list(f"'{self.path}' in parents and mimeType='{FOLDER}' and appProperties has {{ key='rfKind' and value='store' }}")
     def _mine(self,parent,kind,more=""):
         rows=self.s.list(f"'{parent}' in parents and appProperties has {{ key='rfKind' and value='{kind}' }}"+more)
         if len(rows)>1:raise ValueError(f"Drive has more than one folder or file of the kind {kind} for this project. Keep one of them")

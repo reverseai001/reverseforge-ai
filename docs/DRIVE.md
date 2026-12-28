@@ -26,6 +26,7 @@ ReverseForge AI/              selected by the user
     manifest-0001.json        names, sizes, hashes and origin of the files; the highest number is current
     objects/SHA-256           contents
     receipts/                 one for each finished transfer
+    queue/                    shared jobs, if you use them
 ```
 Manifests and receipts are never replaced. A change adds a version, and each version names its own hash, so a damaged one is not used and the older one stays. Old versions are small and are not removed. Names are readable, but the app finds its folders by private properties. Two folders for the same project are refused.
 
@@ -50,5 +51,5 @@ Manifests and receipts are never replaced. A change adds a version, and each ver
 - Programs that run under the same user account can read the same credential store. A job process is separate, but not a sandbox.
 - Files are not encrypted before upload. Google can technically read them.
 - The lock works on one computer. Two computers cannot damage a stored file, but the last one decides what the manifest lists. If both start the same project at once, Drive can end up with two folders, which are then refused.
-- A project on a second computer cannot be rebuilt from the manifest yet.
+- `project-rebuild` brings a project to a second computer, without its task history. See [WORKERS.md](WORKERS.md).
 - macOS has no credential store here.

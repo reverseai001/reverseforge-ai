@@ -79,3 +79,30 @@ jobs:
       - run: python -m pip install -e ".[textures]"
       - run: bash scripts/install-ghidra.sh
       - run: python scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$HOME/.local/opt/ghidra_12.2_PUBLIC"
+  worker-setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, location: cloud}
+          - {os: windows-latest, location: local}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # A folder with a space and an accent, as in a Windows user name
+      - run: python scripts/setup-worker.py --into "$RUNNER_TEMP/João Worker" --authorized
+      - run: python scripts/setup-worker.py --into "$RUNNER_TEMP/João Worker" --authorized
+      - run: |
+          rf="$RUNNER_TEMP/João Worker"
+          export JAVA_HOME="$rf/tools/jdk-25.0.5.1" PATH="$rf/tools/jdk-25.0.5.1/bin:$PATH" PYTHONUTF8=1
+          python="$rf/venv/bin/python"; [ -x "$python" ] || python="$rf/venv/Scripts/python.exe"
+          "$python" scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$rf/tools/ghidra_12.2_PUBLIC"
+      - if: runner.os == 'Linux'
+        run: bash scripts/verify-container.sh

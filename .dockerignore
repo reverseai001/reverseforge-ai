@@ -1,0 +1,6 @@
+# Only what the worker needs. Everything else stays out, private folders included.
+*
+!reverseforge
+!scripts
+!pyproject.toml
+**/__pycache__
