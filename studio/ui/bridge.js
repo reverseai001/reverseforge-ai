@@ -4,6 +4,15 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The subscription of this account is at its limit/, "A assinatura desta conta está no limite. Espere a renovação, transfira para outro agente ou escolha continuar mesmo assim."],
+  [/^This checkpoint is damaged/, "Este checkpoint está danificado e não foi usado. Escolha outro."],
+  [/^(This checkpoint does not exist|There is no whole checkpoint)/, "Este checkpoint não existe mais."],
+  [/^Files of this checkpoint are missing or damaged/, "Faltam arquivos deste checkpoint, ou eles estão danificados. Nada foi mudado. Escolha outro."],
+  [/^Not enough free disk space for a checkpoint/, "Não há espaço livre no disco para um checkpoint."],
+  [/^Another task made its own version of/, "Outra tarefa fez a própria versão de um destes arquivos. Junte as versões ou diga que as duas ficam."],
+  [/^The other version is not text/, "A outra versão não é texto ou mudou. Junte à mão, ou mantenha as duas."],
+  [/^The warning has to come before the stop/, "O aviso precisa vir antes da parada."],
+  [/^This step has ended/, "Esta etapa já terminou. Para mudar, peça para repetir."],
   [/^This row is not in the log any more/, "Este registro já saiu do limite de espaço."],
   [/^This package is not here any more/, "Este pacote não está mais aqui. Prepare de novo."],
   [/^(This report is not here any more|Unknown (row|place|part))/, "Este registro não está mais aqui."],

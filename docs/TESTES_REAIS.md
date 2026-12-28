@@ -150,6 +150,18 @@ Esta etapa só pode ser confirmada no seu computador: os testes automáticos usa
 
 **Passou se** o ZIP foi criado nas três formas e não tem segredos nem dados pessoais.
 
+## 5h. Desenvolvimento persistente (versão 4.4.0 ou mais nova)
+Usa a sua assinatura do Claude Code e do Codex. Escolha um pedido pequeno, com duas ou três partes.
+1. Em **Equipe de IA**, crie uma tarefa com alguém em **Planejar**. Clique em **Começar** e aprove o plano. Clique em **Abrir painel**: as etapas devem aparecer.
+2. Continue e clique em **Pausar** durante uma resposta. Ela deve terminar antes da pausa.
+3. Continue e, durante outra resposta, finalize o `python.exe` do Studio no Gerenciador de Tarefas. Clique em **Reconectar**, volte ao painel e continue. Nada que estava aprovado pode ter sumido.
+4. Pause e use **Transferir** para o outro agente. Confira na conversa nova se ele entendeu onde o trabalho parou.
+5. Em **Checkpoints**, compare e restaure um mais antigo. Os arquivos devem voltar, e a conversa anterior deve continuar no Chat com IA.
+6. Reinicie o Windows durante uma resposta e continue depois.
+7. Em **Contas de IA**, **Avisos**, escolha um ponto de parada abaixo do uso atual. A equipe deve parar antes da próxima resposta. Depois volte ao valor normal.
+
+**Passou se** o trabalho continuou nos passos 3, 4 e 6 sem repetir etapas aprovadas, e nenhuma conta foi trocada sozinha.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell

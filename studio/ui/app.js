@@ -1,9 +1,9 @@
 "use strict";
 const App = {
-  version: "4.3.0", name: null, page: null, lab: null, team: null, detail: null,
+  version: "4.4.0", name: null, page: null, lab: null, team: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
-    this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === name; b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+    this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
     $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#menu").setAttribute("aria-expanded", "false");
     this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh();
   },

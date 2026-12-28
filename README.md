@@ -210,6 +210,8 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 **Diagnóstico (4.3):** a página *Diagnóstico* mostra o que cada parte fez e o que falhou, e gera um ZIP para pedir ajuda, que você confere antes. Tudo fica no computador. Se o motor não abrir, `reverseforge-studio --diagnostics PASTA` gera o pacote sozinho.
 
+**Desenvolvimento (4.4):** em *Equipe de IA*, *Abrir painel* mostra as etapas de um trabalho, os checkpoints, as mudanças nos arquivos, os testes e o uso. O trabalho fica no projeto: dá para pausar, voltar a um checkpoint e passar para outro agente, mesmo depois de uma falha.
+
 **Seus arquivos:** cada projeto fica só no seu computador até você escolher outra coisa, e nada é apagado sozinho. Veja [STORAGE.md](docs/STORAGE.md).
 
 [ModScout](docs/MOD_SCOUT.md) now also searches Thunderstore and lists which game versions the releases of a mod declare.

@@ -74,7 +74,7 @@ Pages.diagnostics = { title: "Diagnóstico", mount() {
     });
   };
   text.oninput = () => { clearTimeout(timer); timer = setTimeout(() => load(), 300); }; part.onchange = mine.onchange = () => load(); time.onchange = all; levels();
-  if (App.op) { op = App.op; App.op = null; } all();
+  if (App.find) { text.value = App.find; App.find = null; time.value = "720"; } if (App.op) { op = App.op; App.op = null; } all();
   return { el: h("div.diag", {}, heading("Diagnóstico", "O que cada parte do ReverseForge fez, quanto demorou e o que deu errado. Tudo fica neste computador.", button("Exportar pacote", "download", () => packageDialog(), "primary"), button("Abrir pasta", "folder-open", e => busy(e.currentTarget, () => rf.call("diagnostics.open")))), dead, h("div.cols", {}, card("Registros", older, h("div.pad", {}, h("div.tools", {}, h("div.search", {}, text), part, mine, time), chips, only), list), side)), refresh() {
     const was = mine.value; live(mine, (S.projects || []).map(p => [p.id, p.title]), v => [h("option", { value: "" }, "Todos os projetos"), v.map(([i, t]) => h("option", { value: i }, t))]); mine.value = was || "";
     if (rows && !more && !$("dialog") && Date.now() - at > 5000) all();

@@ -2363,10 +2363,10 @@
         "agent-teams",
         "agent-shared-context"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. Extends teams.py, notes and chats. Belongs to the project, not to a conversation, account or provider. Survives crash, restart and limits."
+      "note": "4.4.0. Steps with parts, dependencies and checks in the state of the team task. Belongs to the project. One agent works at a time."
     },
     {
       "id": "run-checkpoints",
@@ -2376,10 +2376,10 @@
       "depends": [
         "run-state"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. Hashes checked; a damaged or missing checkpoint is told, never used."
+      "note": "4.4.0. After each answer, before each risk, by hand. SHA-256 for everything; a damaged one is never used. Restore copies into a new conversation."
     },
     {
       "id": "run-control",
@@ -2390,10 +2390,10 @@
         "run-state",
         "run-checkpoints"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. Works the same for mods, reverse engineering, Android, graphics, builds and programs."
+      "note": "4.4.0. Also skip, leave for later, add a step, and recover a task whose state is damaged."
     },
     {
       "id": "run-handover",
@@ -2403,10 +2403,10 @@
       "depends": [
         "run-control"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. Claude Code, Codex, later others. A new session gets only proven progress, decisions, tests and what is open. No credentials or sessions are copied, no rotation of accounts."
+      "note": "4.4.0. One step or everything, only by hand. Tested with stand-ins; the real programs are step 5h of TESTES_REAIS."
     },
     {
       "id": "run-locks",
@@ -2416,10 +2416,10 @@
       "depends": [
         "run-state"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. Locks by file and a checked way to join the work. Today each agent has an own folder and one writes."
+      "note": "4.4.0. Own folders, a lock for each conversation, and two versions of a file are joined with a new review or kept by a decision."
     },
     {
       "id": "run-dashboard",
@@ -2430,10 +2430,10 @@
         "run-control",
         "diagnostics-page"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. Progress only from steps that can be checked, never an invented percentage."
+      "note": "4.4.0. Opened from Equipe de IA. Counts approved steps, never a percentage."
     },
     {
       "id": "quota-alerts",
@@ -2444,10 +2444,10 @@
         "agent-quota-monitor",
         "run-checkpoints"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.4",
-      "note": "Asked by the owner. No call that costs quota just to look. At the limit the run stops and keeps its work. Quota, tokens and money stay apart."
+      "note": "4.4.0. Uses only numbers that the programs tell anyway. A pause with a checkpoint between two answers; going on needs a yes."
     }
   ]
 }

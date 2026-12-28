@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 28/12/2026, na versão 4.3.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 28/12/2026, na versão 4.4.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -84,14 +84,14 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Detecção de encerramento inesperado e relatório | Aguarda validação | 4.3.0; motor, worker, instalação e nuvem. O fim inesperado da própria janela fica no log dela, mas não gera relatório |
 | Pacote ZIP com SUMMARY.md, sem segredos, com prévia | Aguarda validação | 4.3.0; a ocultação usa regras e pode falhar, por isso cada parte é mostrada antes |
 | Exportar com o motor parado | Aguarda validação | 4.3.0; botão no aviso de motor parado e `"ReverseForge Studio" --diagnostics PASTA`, sem Python nem janela |
-| Desenvolvimento persistente, com etapas e dependências | Parcial | A equipe de IA guarda plano, passos, rodadas e registro no projeto; não tem subtarefas nem dependências; `run-state` |
-| Checkpoints, diferenças e restauração | Ausente | `run-checkpoints` |
-| Iniciar, pausar, continuar, parar, encerrar | Parcial | A equipe inicia, para, continua e encerra; pausa segura, repetir etapa e restaurar faltam; `run-control` |
-| Transferir para outro agente | Parcial | Um papel da equipe pode mudar de conta entre os passos; `run-handover` |
-| Dois agentes nunca mudam os mesmos arquivos sem coordenação | Parcial | Cada agente tem a própria pasta e só um escreve; `run-locks` |
-| Painel de desenvolvimento | Ausente | `run-dashboard` |
-| Cotas por conta, com janelas, renovação, fonte e hora | Parcial | Existem em Contas de IA com o que cada programa informa; faltam limites por modelo do Claude, avisos configuráveis e checkpoint antes do limite; `quota-alerts` |
-| Testes de recuperação | Parcial | Escrita interrompida, disco cheio e programa encerrado são testados em conversas, equipes e tarefas |
+| Desenvolvimento persistente, com etapas, subtarefas e dependências | Aguarda validação | 4.4.0; o plano vira etapas, cada uma com revisão própria. Um agente trabalha por vez, mesmo quando duas etapas não dependem uma da outra |
+| Checkpoints, diferenças e restauração | Aguarda validação | 4.4.0; depois de cada resposta, antes de cada mudança arriscada e quando você quiser. Arquivo acima de 512 MB fica fora, e isso é dito |
+| Iniciar, pausar, continuar, parar, repetir, pular, restaurar, encerrar | Aguarda validação | 4.4.0 |
+| Transferir uma etapa ou o trabalho para outro agente | Aguarda validação | 4.4.0; testado entre Claude Code e Codex simulados, falta com as contas reais |
+| Dois agentes nunca mudam os mesmos arquivos sem coordenação | Aguarda validação | 4.4.0; pastas separadas, trava por conversa, aviso quando duas tarefas fazem o mesmo arquivo e junção com nova revisão |
+| Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
+| Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
+| Testes de recuperação | Aguarda validação | 4.4.0; motor morto de verdade, escrita interrompida, estado e checkpoint danificados, duas tarefas ao mesmo tempo. O desligamento do computador só foi simulado |
 
 ## Engenharia reversa e ferramentas
 | Função | Estado | Observação |

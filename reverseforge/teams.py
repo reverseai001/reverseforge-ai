@@ -160,7 +160,7 @@ class Teams:
             if not IDENT.fullmatch(p.name) or is_link(p):continue
             try:d=self._load(root,p.name)
             except (OSError,ValueError,KeyError,TypeError):continue
-            if d["state"] not in ("accepted","closed"):out|={x for x in d["chats"].values() if x}|{x["chat"] for x in d["past"]}
+            if d["state"] not in ("accepted","closed"):out|={x for x in d["chats"].values() if x}|{x["chat"] for x in d.get("past",[])}
         return out
     def _provider(self,profile):return self.chats.profiles.get(profile)["provider"]
     def _view(self,root,d):
@@ -168,7 +168,14 @@ class Teams:
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
         try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"])
         except ValueError:other=False  # an account was removed
-        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined")},"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined")},"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+    def _working(self,root,d,chat):
+        """Who works now, or next. The model is None if the account decides."""
+        if d["state"] in ("accepted","closed","ready","plan_ready"):return None
+        who=self._who(d);chat=chat or d["chats"].get(d["next"]);model=None
+        if chat:
+            with contextlib.suppress(OSError,ValueError,KeyError):model=self.chats._load(root,chat)["settings"]["model"]
+        return {"role":d["next"],"profile":who,"model":model}
     def list(self,root):
         base=_inside(root,FOLDER)[1];out=[];bad=0;broken=[]
         for p in sorted(base.iterdir()) if base.is_dir() else []:
@@ -399,7 +406,7 @@ class Teams:
             if k["files"]:
                 chat=self._new_chat(root,d,"build",d["members"]["build"]);checkpoints.put(root,ident,k,_inside(root,f"runs/agents/{chat}")[1]);d["chats"]["build"]=chat;d.update(builder=d["members"]["build"],handover=chat)
             d.update(state=t["state"] if t["state"] in ("plan_ready","ready","new") else "paused",reason="restored" if t["state"] not in ("plan_ready","ready","new") else None)
-            self._log(root,ident,"person","restored",checkpoint=checkpoint,files=len(k["files"]));self._save(root,d);return self._view(root,d)
+            self._log(root,ident,"person","restored",checkpoint=checkpoint,count=len(k["files"]));self._save(root,d);return self._view(root,d)
     def recover(self,root,ident):
         """The state of a task cannot be read: take it from the newest checkpoint that is whole. The damaged file is kept beside it, and the files of the agents are not touched."""
         p=self._path(root,ident);fd=projects.open_lock(self._path(root,ident,"team.lock"))
