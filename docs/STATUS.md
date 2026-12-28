@@ -640,7 +640,7 @@ Started in `claude/v390-mod-search` by a session that ended at its limit; finish
 - **Agents have no network.** They name searches, the engine asks the sites, and answers go back as data. A mod may be changed only with an open license or a permission that the person wrote down.
 - **Rehearsal:** several mods are installed one after the other into a copy that is thrown away. It compares files. It does not run a game, so it proves no compatibility.
 - **Tested:** `tests/test_v400.py` (17 tests) and tests of the window with the real engine, stand-ins for the agents and for the sites. **Not tested:** the installed window on Windows, and the flow with real agents.
-- **Look:** the page is new, about 28% of its blocks differ from the picture. **The owner has not approved it yet**, so the picture was not replaced.
+- **Look:** the page is new, so 28% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture `mods` was replaced.
 
 ## 4.1.0 — fewer tokens, and where they go (awaiting review, on top of 4.0.0)
 - **Asked by the owner** as a priority, with permanent requirements that are now in [VISION.md](VISION.md). Measurements and limits: [TOKENS.md](TOKENS.md).

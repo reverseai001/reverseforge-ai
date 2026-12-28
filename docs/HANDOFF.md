@@ -30,15 +30,14 @@ Só o que rodou de verdade. A 3.9.0 passou inteira na [execução 52395758342](h
 | --- | --- |
 | Motor, Linux, Python 3.13 | 876 testes, OK, 9 ignorados (dependem do Windows ou de ferramentas ausentes) |
 | Janela em um navegador, com o motor real; agentes e sites simulados na oficina | 46 testes, `UI_OK` |
-| Visual | 13 de 14 páginas; **Mods & jogos** difere 28% porque é nova e espera a aprovação do dono |
+| Visual | 14 páginas, `VISUAL_OK`, depois que o dono aprovou a central de Mods & jogos |
 | Tamanho do contexto, com o Claude Code e o Codex reais e um servidor local | ver [TOKENS.md](TOKENS.md); não mede qualidade |
 | Linux e Windows no GitHub, com o instalador | [execução 52401830537](https://github.com/reverseai001/reverseforge-ai/actions/runs/52401830537), commit `214a511`: resultado ainda não anotado |
 | Studio instalado no computador do dono; oficina e perfis com agentes reais | **não testado** |
 
 ## Esperando o dono
-1. Aprovar o visual novo de **Mods & jogos**. Até lá, `visual.test.js` acusa só essa página, e a imagem de referência não deve ser trocada.
-2. Integrar os PRs na `main`.
-3. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), etapas 5c, 5d e 5e.
+1. Integrar os PRs na `main`.
+2. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), etapas 5c, 5d e 5e.
 
 ## Próximo trabalho
 1. **4.2:** o Studio acha jogos instalados, vincula a pasta sem copiar, indexa, identifica a versão com fonte e confiança, e os agentes pedem os arquivos de que precisam. Compatibilidade em quatro estados.

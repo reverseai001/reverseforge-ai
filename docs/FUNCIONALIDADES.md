@@ -46,7 +46,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | CurseForge, mod.io e Steam Workshop na pesquisa | Ausente | Pedem chave: `mod-search-sources`, depois da página de integrações |
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
-| Central com oito seções | Aguarda validação | 4.0.0; o visual novo ainda precisa da aprovação do dono |
+| Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
 | Fluxo da oficina: arquivos, objetivo, análise, pesquisa, recomendação, plano aprovado, tarefa real, resultado | Aguarda validação | 4.0.0; as tarefas reais são inspeção, Ghidra, texturas, modelo de mod, consulta de versões e equipe de IA |
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
 | Empacotar | Aguarda validação | 3.7.0, em Builds & releases |
