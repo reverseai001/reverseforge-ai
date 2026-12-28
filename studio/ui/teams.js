@@ -74,6 +74,6 @@ Pages.teams = { title: "Equipe de IA", mount() {
   const all = h("div.lab.chat", {}, h("section.card", { "aria-label": "Tarefa" }, h("div.card-head", {}, title, state), body), h("div.stack", {}, card("Tarefas", null, tasks), card("Memória do projeto", null, known))), none = h("div");
   const page = { el: h("div", {}, heading("Equipe de IA", "Planejar, executar, revisar e validar, com limites e decisões suas.", button("Nova tarefa", "plus", create, "primary")), all, none), refresh() {
     const p = current(), sig = p ? p.id + p.state : S.projects ? "none" : ""; if (sig === was || !S.projects) return; was = sig; all.hidden = !p || p.state !== "ok"; none.hidden = !all.hidden; if (all.hidden) { turn++; clearTimeout(timer); none.replaceChildren(p ? problem(new Error(p.problem)) : noProject()); return; }
-    open = team = null; look(); notes(); rf.call("agents.list").then(r => { accounts = r.accounts; draw(); }, oops);
+    open = App.team || null; App.team = team = null; look(); notes(); rf.call("agents.list").then(r => { accounts = r.accounts; draw(); }, oops);
   } }; return page;
 } };

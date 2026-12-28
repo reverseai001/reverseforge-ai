@@ -5,10 +5,12 @@ const STATES = { queued: ["Na fila", "amber"], running: ["Executando", "teal"], 
 const MODES = { local: "Local", cloud: "Cloud", hybrid: "Hybrid" };
 const STORAGE = { "local-only": ["Só neste computador", "Nada deste projeto vai para o Google Drive, nem a fila. É o padrão."], manual: ["Envio manual", "Antes de cada envio, você vê a lista exata dos arquivos e decide."], "sync-keep-local": ["Copiar resultados, manter aqui", "Resultados prontos também são copiados sozinhos. Os arquivos daqui continuam aqui."] };
 // Starts a job. If files would leave this computer, their exact list is shown first.
+const askUpload = u => {
+  return modal("wide", close => [h("h2", {}, "Enviar estes arquivos para o Google Drive?"), h("p", {}, "Um worker na nuvem precisa deles. Eles vão para a pasta deste projeto no seu Drive e ficam lá até você remover."), h("div.send-list", { tabIndex: 0 }, u.files.map(f => h("div.pair", {}, h("span", {}, base(f.path), f.sensitivity === "private" && tag("Privado", "amber")), h("b", {}, f.stored ? "já está lá" : bytes(f.size))))), h("p", {}, u.bytes ? `Total a enviar: ${bytes(u.bytes)}.` : "Nenhum arquivo novo: só a descrição da tarefa é enviada.", " A descrição, o progresso e o resultado da tarefa também passam pelo Drive."), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button("Enviar e adicionar à fila", "upload", () => close(true), "primary"))]).answer;
+};
 async function startJob(el, params) {
-  const r = await busy(el, () => rf.change("jobs.start", params)); if (!r || r.status !== "needs_approval") return r; const u = r.upload;
-  const yes = await modal("wide", close => [h("h2", {}, "Enviar estes arquivos para o Google Drive?"), h("p", {}, "Um worker na nuvem precisa deles. Eles vão para a pasta deste projeto no seu Drive e ficam lá até você remover."), h("div.send-list", { tabIndex: 0 }, u.files.map(f => h("div.pair", {}, h("span", {}, base(f.path), f.sensitivity === "private" && tag("Privado", "amber")), h("b", {}, f.stored ? "já está lá" : bytes(f.size))))), h("p", {}, u.bytes ? `Total a enviar: ${bytes(u.bytes)}.` : "Nenhum arquivo novo: só a descrição da tarefa é enviada.", " A descrição, o progresso e o resultado da tarefa também passam pelo Drive."), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button("Enviar e adicionar à fila", "upload", () => close(true), "primary"))]).answer;
-  return yes ? busy(el, () => rf.change("jobs.start", { ...params, approve: r.approve })) : null;
+  const r = await busy(el, () => rf.change("jobs.start", params)); if (!r || r.status !== "needs_approval") return r;
+  return await askUpload(r.upload) ? busy(el, () => rf.change("jobs.start", { ...params, approve: r.approve })) : null;
 }
 async function storageDialog(p) {
   let pick = p.storage; const gib = 1073741824, size = h("input", { type: "text", id: "st-size", inputMode: "decimal", maxLength: 7, value: String(+(p.cache_limit / gib).toFixed(1)).replace(".", ",") }), note = h("p.note"), save = button("Salvar", "check", () => m.close(true), "primary");
