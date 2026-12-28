@@ -19,7 +19,7 @@ import time
 import uuid
 from pathlib import Path
 from queue import Empty,Queue as Inbox
-from . import __version__,agent_gate,projects,stores
+from . import __version__,agent_gate,projects,stores,winjob
 from .evidence import load_object
 from .largefiles import MIB
 
@@ -66,20 +66,28 @@ def clean_env(profile):
     if profile["folder"]:e["CLAUDE_CONFIG_DIR" if profile["provider"]=="claude" else "CODEX_HOME"]=profile["folder"]
     return e
 
-def _spawn(args,env,cwd,**kw):
-    more={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
-    return subprocess.Popen(args,env=env,cwd=cwd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,close_fds=True,**more,**kw)
+def _spawn(args,env,cwd,group=True,**kw):
+    """group: what the program starts belongs to it and ends with it. Not for a sign-in, which may open the browser of the person."""
+    kw={"env":env,"cwd":cwd,"stdin":subprocess.PIPE,"stdout":subprocess.PIPE,"close_fds":True,**kw}
+    if os.name!="nt":return subprocess.Popen(args,start_new_session=True,**kw)
+    kw["creationflags"]=subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW
+    if not group:return subprocess.Popen(args,**kw)
+    job=winjob.Job()
+    try:p=job.start(args,**kw)
+    except BaseException:job.close();raise
+    p.job=job;return p
 
 def _kill(p):
     """The signal alone, also to what the program started. It does not wait, so it can free somebody who waits for the program."""
-    if p.poll() is not None:return
     try:
-        if os.name=="nt":subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+        if job:=getattr(p,"job",None):job.kill()
+        elif p.poll() is not None:return
+        elif os.name=="nt":subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
         else:os.killpg(p.pid,signal.SIGKILL)
     except OSError:pass
 
 def _end(p,gentle=3):
-    """End the program and everything it started. It has ended when this returns."""
+    """End the program and everything it started, also if the program itself has ended already. All of it has ended when this returns."""
     if p.poll() is None and os.name!="nt" and gentle:
         try:os.killpg(p.pid,signal.SIGINT);p.wait(gentle)
         except (OSError,subprocess.TimeoutExpired):pass
@@ -89,6 +97,7 @@ def _end(p,gentle=3):
         except OSError:pass
     try:p.wait(10)
     except subprocess.TimeoutExpired:p.kill();p.wait()
+    if job:=getattr(p,"job",None):job.end()
     if os.name!="nt":
         for _ in range(100):  # the others got the signal too; they are gone when the group is
             try:os.killpg(p.pid,0)
@@ -326,7 +335,7 @@ class Login:
             threading.Thread(target=self._codex,daemon=True).start()
         else:
             if profile["folder"]:Path(profile["folder"]).mkdir(parents=True,exist_ok=True)
-            self.p=_spawn([*program("claude")["command"],"auth","login","--claudeai"] if _has_claudeai() else [*program("claude")["command"],"auth","login"],clean_env(profile),None,stderr=subprocess.DEVNULL);threading.Thread(target=self.p.stdout.read,daemon=True).start();threading.Thread(target=self._claude,daemon=True).start()
+            self.p=_spawn([*program("claude")["command"],"auth","login","--claudeai"] if _has_claudeai() else [*program("claude")["command"],"auth","login"],clean_env(profile),None,group=False,stderr=subprocess.DEVNULL);threading.Thread(target=self.p.stdout.read,daemon=True).start();threading.Thread(target=self._claude,daemon=True).start()
     def _codex(self,most=900):
         end=time.monotonic()+most;result=("failed","ended")
         try:
