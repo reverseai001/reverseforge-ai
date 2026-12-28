@@ -18,7 +18,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,flow,jobs,knowledge,needs,notes,policy,projects,stores,teams,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,policy,projects,stores,teams,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -160,9 +160,17 @@ class Service:
     # -- files
     def files(self,project):
         o=artifacts.overview(self.projects.root(project));rows=o["artifacts"]
-        return {"files":[{**r,"image":Path(r["path"]).suffix.lower() in IMAGES} for r in rows[-1000:][::-1]],"total":len(rows),"total_bytes":o["total_bytes"],"counts":o["counts"]}
+        root=self.projects.root(project)
+        return {"files":[{**r,"image":Path(r["path"]).suffix.lower() in IMAGES,"place":str(root/r["path"])} for r in rows[-1000:][::-1]],"total":len(rows),"total_bytes":o["total_bytes"],"counts":o["counts"]}
     def file_import(self,project,path):
         with self.write:return artifacts.bring(self.projects.root(project),path,authorized=True)
+    def file_remove_plan(self,project,files=None,results=None):return filecare.plan(self.projects.root(project),files or [],results or [])
+    def file_remove(self,project,approve,files=None,results=None):
+        with self.write:return filecare.remove(self.projects.root(project),files or [],results or [],approve=approve,authorized=True)
+    def place_open(self,project,file=None,job=None,output=None,reveal=False):
+        """Only the project, its recorded files and its results can be named, never a path."""
+        p=filecare.place(self.projects.root(project),file=file,job=job,output=output);filecare.show(p,reveal);return {"path":str(p)}
+    def result_export(self,project,job,output,folder):return filecare.export(self.projects.root(project),job,output,folder,authorized=True)
     def file_inspect(self,project,file):
         from .identify import identify
         root=self.projects.root(project);return identify(self._artifact(root,file)[1])
@@ -198,7 +206,7 @@ class Service:
             if project not in (None,x["id"]):continue
             try:
                 root=self.projects.root(x["id"]);title=projects.status(root)["title"];q=jobs.Queue(root);running=worker_running(root)
-                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running} for r in q.list(state)]
+                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running,"place":str(root/"runs/jobs"/r["job_id"]/"out") if r["state"]=="done" else None} for r in q.list(state)]
             except (ValueError,OSError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
         rank={"running":0,"cancelling":0,"queued":1};out.sort(key=lambda r:rank.get(r["state"],2));n={}
         for r in out:n[r["state"]]=n.get(r["state"],0)+1
@@ -207,13 +215,14 @@ class Service:
         root=self.projects.root(project);r=jobs.Queue(root).show(job);names={x["id"]:x["path"] for x in _load(root)["items"]};log=jobs.folder(root,job)/"log.txt";text=""
         if log.is_file() and not is_link(log):
             with log.open("rb") as f:f.seek(max(0,log.stat().st_size-20000));text=f.read().decode(errors="replace")
-        spec=r.pop("spec");outputs=self._outputs(root,job)
-        return {**r,"params":spec["params"],"limits":spec["limits"],"inputs":[{"id":x["id"],"path":names.get(x["id"],x["path"]),"size":x["size"]} for x in spec["inputs"][:200]],"input_count":len(spec["inputs"]),"outputs":[{**f,"image":Path(f["path"]).suffix.lower() in IMAGES} for f in outputs[:1000]],"output_count":len(outputs),"log":text}
+        spec=r.pop("spec");outputs=filecare.outputs(root,job);made=filecare.used(root,job)
+        return {**r,"params":spec["params"],"limits":spec["limits"],"inputs":[{"id":x["id"],"path":names.get(x["id"],x["path"]),"size":x["size"]} for x in spec["inputs"][:200]],"input_count":len(spec["inputs"]),"used":made,"place":str(root/"runs/jobs"/job/"out") if outputs else None,"outputs":[{**f,"image":Path(f["path"]).suffix.lower() in IMAGES,"picture":filecare.picture_facts(f["place"]) if f["here"] and f["path"].lower().endswith((".png",".dds")) else None} for f in outputs[:1000]],"output_count":len(outputs),"log":text}
     def job_plan(self,project,type,files,params=None):
         """What would be queued, and which known workers fit. Nothing is queued."""
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
-        if why and spec["needs"].get("vram_bytes") and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
-        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why}}
+        p=spec["params"];ai=p.get("backend")=="realesrgan"
+        if ai and p["device"]!="cpu" and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
+        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":needs.device(caps,p["device"],ai) if type=="texture-upscale" else None}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
         with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
@@ -524,6 +533,9 @@ def _message(v):
     if not isinstance(v,str) or not 0<len(v.strip())<=chats.MOST_TEXT or "\0" in v:raise ValueError(f"A message has 1 to {chats.MOST_TEXT} characters")
     return v
 def _some(v):return [] if v==[] else _ids(v)
+def _results(v):
+    if not isinstance(v,list) or len(v)>500:raise ValueError("Choose at most 500 results")
+    return [JOB(x) for x in v]
 def _settings(v):
     chats.check(v);return v
 PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
@@ -544,7 +556,7 @@ def _sources(v):
 METHODS={
     "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
-    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
+    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),

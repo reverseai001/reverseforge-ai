@@ -1,0 +1,236 @@
+"""Files of a project as a person handles them: where they are, opening, copying out, and removal.
+
+Only two kinds can be removed here: copies that were imported into inputs/, and whole results of finished jobs. The file
+that a copy came from is never known to this module, so it cannot be touched, and neither can a copy in Google Drive.
+A removal is first shown as an exact list with a code; only that list can be approved.
+"""
+import os
+import re
+import shutil
+import struct
+import subprocess
+import uuid
+from datetime import date
+from pathlib import Path
+from . import cache,dds,jobs,policy,projects
+from .artifacts import REGISTER,_inside,_load
+from .evidence import is_link,load_object
+from .largefiles import MIB,stream_hash
+from .projects import _lock,_root
+from .stores import _write
+from .worker import _measure,check_record
+
+# Origins that artifacts.bring writes: only then is the file in inputs/ a copy.
+COPIED=("Chosen by the user: ","written by ","made by a team of agents, ")
+OPENABLE={".png",".jpg",".jpeg",".webp",".bmp",".tga",".dds",".tif",".tiff",".gif",".json",".txt",".md",".csv",".log",".c",".h"}
+
+# ---- facts
+
+def picture_facts(path):
+    """Format and size of a PNG or DDS, from its header. None for everything else."""
+    try:
+        with Path(path).open("rb") as f:raw=f.read(148)
+        if raw[:8]==b"\x89PNG\r\n\x1a\n" and raw[12:16]==b"IHDR":
+            w,h=struct.unpack_from(">II",raw,16);return {"format":"PNG","width":w,"height":h}
+        if raw[:4]==b"DDS " and len(raw)>=128:
+            h,w=struct.unpack_from("<II",raw,12);four=raw[84:88];name=dds._LEGACY.get(four)
+            if four==b"DX10" and len(raw)==148:
+                code=struct.unpack_from("<I",raw,128)[0];name=next((k for k,v in dds.FORMATS.items() if code in v[:2]),None)
+            return {"format":"DDS "+name.upper() if name else "DDS","width":w,"height":h}
+    except (OSError,struct.error):pass
+    return None
+
+def outputs(root,job):
+    """Files of a finished result, as recorded, with where they are now."""
+    root=_root(root);jobs.folder(root,job);p=_inside(root,f"runs/jobs/{job}/job.json")[1]
+    if not p.is_file():return []
+    out=[]
+    for f in check_record(load_object(p,64*MIB),job):
+        at=_inside(root,f"runs/jobs/{job}/out/{f['path']}")[1];out.append({**f,"place":str(at),"here":at.is_file()})
+    return out
+
+def used(root,job):
+    """How a texture result was really made, from its receipts: method, device and program, not what was asked for."""
+    root=_root(root);p=_inside(root,f"runs/jobs/{job}/job.json")[1]
+    if not p.is_file():return None
+    d=load_object(p,64*MIB);files=check_record(d,job);out={"seconds":d["seconds"],"location":d["location"],"attempt":d["attempt"],"runs":[]}
+    for f in files:
+        if d["spec"]["type"]!="texture-upscale" or not re.fullmatch(r"A-[0-9a-f]{16}/receipt\.json",f["path"]):continue
+        at=_inside(root,f"runs/jobs/{job}/out/{f['path']}")[1]
+        if not at.is_file() or at.stat().st_size>MIB:continue
+        try:r=load_object(at,MIB);t=r["runtime"];device=t.get("device") or ("cpu" if r["backend"]=="lanczos" else None);row={"method":r["backend"],"device":None if device is None else "gpu" if device=="cuda" else "cpu","name":t.get("gpu"),"model":t.get("model"),"precision":t.get("precision")}
+        except (ValueError,KeyError,TypeError,AttributeError):continue
+        if row not in out["runs"]:out["runs"].append(row)
+    return out
+
+# ---- open
+
+def place(root,*,file=None,job=None,output=None):
+    """The full path of the project, of a recorded file, of the results of a job, or of one of them."""
+    root=_root(root)
+    if file is not None and job is not None or output is not None and job is None:raise ValueError("Name a file, or a job with one of its outputs")
+    if file is not None:
+        row=next((r for r in _load(root)["items"] if r["id"]==file),None)
+        if row is None:raise ValueError("Unknown file")
+        p=_inside(root,row["path"])[1]
+    elif output is not None:
+        p=next((Path(f["place"]) for f in outputs(root,job) if f["path"]==output),None)
+        if p is None:raise ValueError("Unknown output of this job")
+    elif job is not None:jobs.folder(root,job);p=_inside(root,f"runs/jobs/{job}/out")[1]
+    else:return root
+    if not p.exists():raise ValueError("This file is not on this computer now")
+    return p
+
+def show(path,reveal=False):
+    """Open a folder in the file manager, or a picture or text with its usual program. No shell, and nothing that could be a program."""
+    path=Path(path);folder=path if path.is_dir() else path.parent
+    if not path.is_dir() and not reveal and path.suffix.lower() not in OPENABLE:raise ValueError("Files of this type are not opened from here. Look at it in its folder")
+    if os.name=="nt":
+        if path.is_dir() or not reveal:
+            try:os.startfile(str(path));return
+            except OSError as e:
+                if getattr(e,"winerror",0)==1155:raise ValueError("No program on this computer opens this type of file") from None
+                raise
+        # explorer reads its own command line; a path on Windows cannot hold a quote.
+        subprocess.Popen(f'"{os.path.join(os.environ.get("SystemRoot",r"C:\Windows"),"explorer.exe")}" /select,"{path}"',stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);return
+    tool=shutil.which("xdg-open") or shutil.which("open")
+    if tool is None:raise ValueError("No program on this computer opens this type of file")
+    subprocess.Popen([tool,str(folder if reveal else path)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
+
+# ---- copy out
+
+def _name(root,job,output):
+    """A name that a person knows: the texture it was made from. All results are called image.png in their own folders."""
+    d=load_object(_inside(root,f"runs/jobs/{job}/job.json")[1],64*MIB)["spec"];tail=output.rsplit("/",1)[-1];m=re.fullmatch(r"(A-[0-9a-f]{16})/image(\.\w+)",output)
+    source=m and next((x["path"] for x in d["inputs"] if x["id"]==m[1]),None)
+    if source:return f"{Path(source).stem}_{d['params'].get('scale',1)}x{m[2]}" if d["params"].get("scale",1)!=1 else Path(source).stem+m[2]
+    return f"{job[2:8]}-{output.replace('/','-')}" if "/" in output else f"{job[2:8]}-{tail}"
+
+def export(root,job,output,folder,*,authorized):
+    """Copy one result file into a folder of the person. Nothing there is replaced; the result stays in the project."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);f=next((f for f in outputs(root,job) if f["path"]==output),None);folder=Path(folder)
+    if f is None:raise ValueError("Unknown output of this job")
+    if not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose a folder that exists")
+    if folder.resolve().is_relative_to(root.resolve()):raise ValueError("Choose a folder outside of the project")
+    source=Path(f["place"]);want={"size":f["size"],"sha256":f["sha256"]}
+    if not f["here"] or stream_hash(source)!=want:raise ValueError("This result file is not here or was changed")
+    if shutil.disk_usage(folder).free<f["size"]+64*MIB:raise ValueError("Not enough free disk space for the copy")
+    name=Path(_name(root,job,output));tmp=folder/f".{uuid.uuid4().hex}.part"
+    try:
+        shutil.copyfile(source,tmp)
+        if stream_hash(tmp)!=want:raise ValueError("The copy differs from the result")
+        for n in range(1,1000):
+            to=folder/(name if n==1 else f"{name.stem} ({n}){name.suffix}")
+            if os.path.lexists(to):
+                if to.is_file() and to.stat().st_size==f["size"] and stream_hash(to)==want:return {"status":"unchanged","path":str(to),"size":f["size"]}
+                continue
+            os.rename(tmp,to);return {"status":"copied","path":str(to),"size":f["size"]}
+        raise ValueError("Too many files with this name in the folder")
+    finally:tmp.unlink(missing_ok=True)
+
+# ---- remove
+
+def _ledger(root):return {a["path"] for t in projects.status(root)["tasks"] for a in t["artifacts"]}
+
+def _why_file(root,r,busy,pinned,named):
+    """Why an imported file stays, or None."""
+    p=_inside(root,r["path"])[1]
+    if not r["path"].startswith("inputs/"):return "not_imported"
+    if r["path"] in busy:return "in_use"
+    if r["id"] in pinned:return "pinned"
+    if r["keep_until"] and r["keep_until"]>=date.today().isoformat():return "date"
+    if r["path"] in named:return "task"
+    if not p.is_file():return "stored" if r["stored"] else None
+    if r["kind"]=="derived" or not r["origin"].startswith(COPIED):return "only_copy"
+    return "changed" if p.stat().st_size!=r["size"] else None
+
+def _why_result(root,job,items,busy,pinned,named):
+    base=f"runs/jobs/{job}/";folder=_inside(root,base[:-1])[1];rows=[r for r in items if r["path"].startswith(base)]
+    if not (folder/"job.json").is_file():return "missing"
+    if any(x.startswith(base) for x in busy):return "in_use"
+    if job in pinned or any(r["id"] in pinned for r in rows):return "pinned"
+    if any(r["keep_until"] and r["keep_until"]>=date.today().isoformat() for r in rows):return "date"
+    if any(x.startswith(base) for x in named):return "task"
+    try:
+        known={"job.json",*("out/"+f["path"] for f in check_record(load_object(folder/"job.json",64*MIB),job))};sizes={"out/"+f["path"]:f["size"] for f in outputs(root,job)}
+        there={p.relative_to(folder).as_posix():p.stat().st_size for p in _measure(folder)[0]}
+    except (ValueError,OSError,KeyError,TypeError):return "damaged"
+    # A file that a person put there or changed is not a result, and could be the only one.
+    return "changed" if set(there)-known or any(sizes.get(k,v)!=v for k,v in there.items()) else None
+
+def _look(root,files,results):
+    d=_load(root);rows={r["id"]:r for r in d["items"]};busy=cache._in_use(root);pinned=cache.pins(root);named=_ledger(root);out=[];kept=[]
+    for i in dict.fromkeys(files):
+        if i not in rows:raise ValueError("Unknown file")
+        r=rows[i];why=_why_file(root,r,busy,pinned,named);p=_inside(root,r["path"])[1]
+        if why:kept.append({"id":i,"path":r["path"],"reason":why})
+        else:out.append({"id":i,"path":r["path"],"size":r["size"] if p.is_file() else 0,"files":int(p.is_file()),"stored":bool(r["stored"])})
+    for j in dict.fromkeys(results):
+        jobs.folder(root,j);why=_why_result(root,j,d["items"],busy,pinned,named);base=f"runs/jobs/{j}"
+        if why:kept.append({"id":j,"path":base,"reason":why});continue
+        ps,total=_measure(_inside(root,base)[1]);out.append({"id":j,"path":base,"size":total,"files":len(ps),"stored":any(r["stored"] for r in d["items"] if r["path"].startswith(base+"/"))})
+    return d,out,kept,policy.ticket("remove",d["project_id"],[[x["id"],x["path"],x["size"],x["files"]] for x in out])
+
+def plan(root,files=(),results=()):
+    """What a removal would take away, and what stays and why. Nothing is removed."""
+    root=_root(root)
+    if not files and not results:raise ValueError("Choose files or results")
+    with _lock(root):_,out,kept,code=_look(root,files,results)
+    return {"remove":out,"kept":kept,"bytes":sum(x["size"] for x in out),"approve":code if out else None}
+
+def _elsewhere(root,gone):
+    """The register names a content once. If another result has the same content, the entry goes there instead of away."""
+    want={r["sha256"]:r for r in gone};found={};base=_inside(root,"runs/jobs")[1]
+    if not want or not base.is_dir():return found
+    for p in sorted(base.iterdir()):
+        if len(found)==len(want):break
+        if not re.fullmatch(r"J-[0-9a-f]{24}",p.name):continue
+        try:rows=outputs(root,p.name)
+        except (ValueError,OSError,KeyError,TypeError):continue
+        for f in rows:
+            if f["here"] and f["sha256"] in want and f["size"]==want[f["sha256"]]["size"]:found.setdefault(f["sha256"],(f"runs/jobs/{p.name}/out/{f['path']}",f"Result of {p.name}"))
+    return found
+
+def _sweep(root):
+    """Finish removals that were stopped after the result was moved aside."""
+    base=_inside(root,"runs/jobs")[1]
+    for p in base.glob(".removed-*") if base.is_dir() else ():
+        if re.fullmatch(r"\.removed-[0-9a-f]{32}",p.name) and not is_link(p):shutil.rmtree(p,ignore_errors=True)
+
+def remove(root,files=(),results=(),*,approve,authorized):
+    """Remove exactly the list of the plan. Each entry is checked again; what no longer fits stays."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);removed=[];q=jobs.Queue(root)
+    with _lock(root):
+        d,out,kept,code=_look(root,files,results)
+        if not out or approve!=code:raise ValueError("The list changed since it was shown. Look at the new one")
+        rows={r["id"]:r for r in d["items"]};gone=[];kept=list(kept);aside=[]
+        try:
+            for x in out:
+                p=_inside(root,x["path"])[1]
+                try:
+                    if x["id"][0]=="A":
+                        r=rows[x["id"]]
+                        if p.is_file():
+                            if stream_hash(p)!={"size":r["size"],"sha256":r["sha256"]}:kept.append({"id":x["id"],"path":x["path"],"reason":"changed"});continue
+                            if not q.unless_used(r["path"],p.unlink):kept.append({"id":x["id"],"path":x["path"],"reason":"in_use"});continue
+                        mine=[r]
+                    else:
+                        to=p.with_name(".removed-"+uuid.uuid4().hex)
+                        if not q.drop_result(x["id"],x["path"]+"/",lambda:os.rename(p,to)):kept.append({"id":x["id"],"path":x["path"],"reason":"in_use"});continue
+                        aside.append(to);mine=[r for r in d["items"] if r["path"].startswith(x["path"]+"/")]
+                except PermissionError:kept.append({"id":x["id"],"path":x["path"],"reason":"open"});continue
+                removed.append(x);gone+=mine
+        finally:
+            if gone:
+                # A copy in a store is still known by its entry, so that it can be fetched. Everything else is forgotten.
+                there=_elsewhere(root,[r for r in gone if not r["stored"]]);drop=set()
+                for r in gone:
+                    if r["stored"]:r["path"]=cache.cached(r) if r["path"].startswith("runs/jobs/") else r["path"]
+                    elif r["sha256"] in there:r["path"],r["origin"]=there[r["sha256"]];r["kind"]="derived"
+                    else:drop.add(r["id"])
+                d["items"]=[r for r in d["items"] if r["id"] not in drop];_write(root,root/REGISTER,d)
+        for p in aside:shutil.rmtree(p,ignore_errors=True)
+        _sweep(root);left=sum(p.exists() for p in aside)
+    return {"status":"incomplete" if kept or left else "ok","removed":removed,"kept":kept,"bytes":sum(x["size"] for x in removed),"left":left}

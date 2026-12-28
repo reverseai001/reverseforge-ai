@@ -114,6 +114,7 @@ class Upscale:
                            "format":("png",lambda v:isinstance(v,str)),"header":("auto",lambda v:isinstance(v,str)),"encoder":("etcpak",lambda v:isinstance(v,str)),"mipmaps":(1,_whole(0,1))})
         u.check(p["class"],p["scale"],p["backend"],p["edges"],p["format"],header=p["header"],encoder=p["encoder"])
         if p["scale"]!=1:u.match(p["model"],p["scale"])
+        if p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("The classic method calculates on the processor only. Use device=cpu or auto, or backend=realesrgan")
         if p["precision"]=="fp16" and p["device"]!="gpu":raise ValueError("fp16 needs device=gpu")
         return p
     @staticmethod
@@ -125,10 +126,12 @@ class Upscale:
         p=ctx.params;old=ctx.checkpoint or {};model=limit=None;keep=ctx.work/"parts"
         if p["backend"]=="realesrgan":
             model=u.Model(p["model"],p["scale"],device=p["device"],precision=p["precision"]);print("model:",json.dumps(model.about))
+            if old.get("device") not in (None,model.about.get("device")) and keep.exists():shutil.rmtree(keep)  # no texture from two devices
             # Limits that an earlier attempt had to lower stay lowered.
             limit=tiles.Budget(old["tile"],old["batch"],old["events"]) if old.get("tile") else tiles.budget(model,percent=p["memory_percent"],tile=p["tile"] or None);print("start:",json.dumps(limit.state()),flush=True)
+        print("device:",json.dumps({"asked":p["device"],"used":"gpu" if model and model.about.get("device")=="cuda" else "cpu","name":model.about.get("gpu") if model else None,"reason":getattr(model,"note",None) if model else "the classic method calculates on the processor only"}),flush=True)
         if model:keep.mkdir(exist_ok=True)
-        n=len(ctx.inputs);state=lambda i:{"done":i,**(limit.state() if limit else {})}
+        n=len(ctx.inputs);state=lambda i:{"done":i,**({**limit.state(),"device":model.about.get("device")} if limit else {})}
         for i,(path,row) in enumerate(ctx.inputs):
             if i<old.get("done",0):continue
             folder=ctx.out/row["id"];parts=keep/row["id"]

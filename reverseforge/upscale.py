@@ -67,6 +67,15 @@ def match(name,scale):
     if name not in MODELS or type(scale) is not int or scale not in (2,4) or MODELS[name]["scale"]<scale:raise ValueError("Use x4plus for scale 2 or 4, or x2plus for scale 2")
     return MODELS[name]["scale"]
 
+def _card(torch):
+    """Whether the GPU really calculates, and otherwise why not. A listed card can still lack support in this PyTorch."""
+    if not torch.cuda.is_available():return False,"PyTorch finds no usable NVIDIA GPU"
+    try:
+        with torch.inference_mode():
+            a=torch.arange(64.).reshape(1,1,8,8);k=torch.ones(1,1,3,3);ok=bool(torch.equal(torch.nn.functional.conv2d(a.cuda(),k.cuda()).cpu(),torch.nn.functional.conv2d(a,k)))
+        return (True,None) if ok else (False,"the GPU calculated a wrong result")
+    except RuntimeError as e:return False,"PyTorch stopped on the GPU: "+str(e).splitlines()[0][:200]
+
 class Model:
     """A pinned Real-ESRGAN model in PyTorch, as a backend for tiles.py.
 
@@ -78,8 +87,10 @@ class Model:
             import torch
             from spandrel import ImageModelDescriptor,ModelLoader
         except ImportError:raise ValueError("The model needs PyTorch and spandrel; see docs/TEXTURE_UPSCALE.md") from None
-        gpu=torch.cuda.is_available()
-        if device=="gpu" and not gpu:raise ValueError("PyTorch finds no usable NVIDIA GPU")
+        gpu,why=_card(torch)
+        # Never the processor instead of a GPU that somebody asked for.
+        if device=="gpu" and not gpu:raise ValueError("The GPU was asked for, but cannot be used: "+why)
+        self.note=None if gpu or device=="cpu" else why
         self.torch=torch;self.scale=scale;self.shrink=native//scale;self.device="cuda" if gpu and device!="cpu" else "cpu"
         if precision=="fp16" and self.device=="cpu":raise ValueError("fp16 needs a GPU")
         self.type=torch.float16 if precision=="fp16" else torch.float32
@@ -274,5 +285,5 @@ def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=
         out.save(folder/name,format="PNG")
         with Image.open(folder/name) as again:same= again.size==(image.width*scale,image.height*scale) and again.tobytes()==out.tobytes()
         if not same:raise ValueError("The written image differs from the result")
-    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":"realesrgan" if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":"realesrgan" if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
     (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r

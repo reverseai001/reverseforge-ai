@@ -288,3 +288,11 @@ def install(task,*,device=None,approve,authorized,log=print):
     for x in r["parts"]:log(f"{'ok     ' if x['ok'] else 'missing'} {PARTS[x['id']]['name']} {x['note']}")
     broken=[x["id"] for x in r["parts"] if x["required"] and not x["ok"] and (PARTS[x["id"]]["how"]!="own" or x["note"]!="missing")]
     return {"status":"ready" if r["ok"] else "failed" if broken else "rest_is_yours","left":p["steps"],"check":r}
+
+def device(caps,asked,ai):
+    """Where a texture job would calculate on this computer, and why the GPU is not possible. The window explains the reasons."""
+    g=caps["gpu_check"];card=caps["gpus"][0]["name"] if caps["gpus"] else None
+    why="method" if not ai else "no_card" if not caps["gpus"] else "no_torch" if "torch" not in caps["packages"] else "not_tested" if not g else None if g["usable"] else g["status"]
+    # Automatic takes the GPU only after it has calculated. A GPU that was asked for is never replaced.
+    use="cpu" if not ai or asked=="cpu" else "gpu" if why is None else None if asked=="gpu" else "cpu"
+    return {"asked":asked,"use":use,"name":(g["probe"].get("name") or card) if use=="gpu" else None,"gpu_problem":why,"detail":g["reason"] if g and not g["usable"] else None}
