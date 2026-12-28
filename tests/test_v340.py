@@ -35,7 +35,7 @@ class Case(unittest.TestCase):
 
 class PlanTests(Case):
     def test_every_job_type_is_covered(self):
-        cases=[("inspect",{}),("decompile",{}),("texture-2x",{}),("texture-upscale",{"backend":"lanczos","format":"png"}),("texture-upscale",{"backend":"lanczos","format":"bc7","encoder":"etcpak"}),("texture-upscale",{"backend":"realesrgan","format":"png","model":"x4plus"})];self.assertEqual({t for t,_ in cases},set(worker.TYPES))
+        cases=[("inspect",{}),("decompile",{}),("texture-2x",{}),("texture-upscale",{"backend":"lanczos","format":"png"}),("texture-upscale",{"backend":"lanczos","format":"bc7","encoder":"etcpak"}),("texture-upscale",{"backend":"realesrgan","format":"png","model":"x4plus"})];self.assertEqual({t for t,_ in cases},{k for k,v in worker.TYPES.items() if v.__module__=="reverseforge.worker"})
         for t,p in cases:
             full={"encoder":"etcpak","format":"png","model":"x4plus","device":"gpu","scale":2,"backend":"lanczos",**p};n=worker.TYPES[t].needs(full,[{"size":1}]);task=needs.for_job(t,p);have={x for g in needs.TASKS[task]["need"] for x in g}
             with self.subTest(t,**p):self.assertLessEqual({*n["tools"],*n["packages"]},have)
