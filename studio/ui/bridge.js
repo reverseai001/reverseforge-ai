@@ -1,0 +1,45 @@
+"use strict";
+// The only way from the window to the engine. The shell gives call(method, params) and pick(kind); tests give the same.
+class EngineError extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+const MESSAGES = [
+  [/not enough free disk space/i, "Não há espaço livre suficiente no disco."],
+  [/this project is not open/i, "Este projeto não está aberto no Studio."],
+  [/expected a real project directory|unsafe ledger|malformed project|No such file|FileNotFound/i, "Esta pasta não é um projeto do ReverseForge ou não existe mais."],
+  [/FileExists|File exists/i, "Já existe uma pasta com este nome nesse lugar."],
+  [/lowercase slug/i, "Use só letras minúsculas, números e hífen no nome da pasta."],
+  [/cloud mode needs a connected|Google Drive is not connected/i, "O modo Cloud precisa do Google Drive conectado. Conecte em Armazenamento ou escolha outro modo."],
+  [/in cloud mode, jobs run only/i, "No modo Cloud, as tarefas não rodam neste computador. Escolha Local ou Hybrid."],
+  [/the store to gdrive/i, "O modo Cloud usa o Google Drive como armazenamento do projeto."],
+  [/only failed or cancelled/i, "Só tarefas com falha ou canceladas podem ser repetidas."],
+  [/is not here or was changed/i, "Um arquivo desta tarefa não está mais neste computador ou foi alterado."],
+  [/fewer than 30 usable frames/i, "A captura tem menos de 30 quadros utilizáveis."],
+  [/worker (ended|did not start)/i, "O worker não conseguiu iniciar."],
+  [/cannot be shown|too large for a preview/i, "Esta imagem não pode ser mostrada."],
+  [/not an android|unsupported.*package|Expected.*ZIP|bad zip/i, "O arquivo não é um APK que o motor consiga ler."],
+  [/pillow is not installed/i, "Falta o pacote de imagens (Pillow) neste computador. Veja Configurações."],
+  [/PresentMon|columns/i, "O arquivo não é uma captura do PresentMon reconhecida."],
+  [/no analysis|knowledge index|import .* first|nothing.*indexed/i, "Este projeto ainda não tem um índice de funções."],
+];
+const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };
+function explain(e) {
+  const raw = String(e && e.message || e), hit = MESSAGES.find(([r]) => r.test(raw));
+  return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
+}
+const rf = (() => {
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart") });
+  let online = null; const listeners = [];
+  const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
+  async function call(method, params = {}) {
+    if (!shell) { set(false); throw new EngineError("offline", CODES.offline); }
+    let answer, timer;
+    try { answer = await Promise.race([shell.call(method, params), new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), 120000); })]); }
+    catch { set(false); throw new EngineError("offline", CODES.offline); }
+    finally { clearTimeout(timer); }
+    set(true);
+    if (answer.error) throw new EngineError(answer.error.code, answer.error.message);
+    return answer.result;
+  }
+  return { call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+})();

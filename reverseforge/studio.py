@@ -112,7 +112,14 @@ class Service:
             if self.watch is None:self.watch=Monitor();time.sleep(0.2)
             return self.watch.sample(Path.home())
     def tools(self,again=False,probe=False):
-        if again or probe or self.caps is None:self.caps=capabilities.discover(Path.home(),probe=probe)
+        """What a worker of this computer can do. It can use another Python than this service, see worker_python."""
+        if again or probe or self.caps is None:
+            python=worker_python()
+            if python==sys.executable:self.caps=capabilities.discover(Path.home(),probe=probe)
+            else:
+                p=subprocess.run([python,"-m","reverseforge.cli","capabilities",*(["--probe-gpu"] if probe else [])],cwd=Path(__file__).resolve().parents[1],env=_worker_env(),stdin=subprocess.DEVNULL,capture_output=True,timeout=180)
+                if p.returncode:raise ValueError("The Python of the worker does not start: "+p.stderr.decode(errors="replace")[-300:])
+                self.caps=json.loads(p.stdout)
         return self.caps
     def credential_status(self):return credentials.overview()
     def drive(self,online=False):
@@ -147,6 +154,12 @@ class Service:
     def file_inspect(self,project,file):
         from .identify import identify
         root=self.projects.root(project);return identify(self._artifact(root,file)[1])
+    def apk(self,project,file):
+        from .android_apk import intake
+        return intake(self._artifact(self.projects.root(project),file)[1],authorized=True)
+    def frames(self,project,file):
+        from .presentmon import report
+        r=report(self._artifact(self.projects.root(project),file)[1]);return {k:v for k,v in r.items() if k!="definitions"}
     def _artifact(self,root,ident):
         row=next((r for r in _load(root)["items"] if r["id"]==ident),None)
         if row is None:raise NotFound("Unknown file")
@@ -303,7 +316,7 @@ _types=lambda v:_one(*worker.TYPES)(v)
 METHODS={
     "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag),
-    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
+    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5)),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
@@ -324,7 +337,7 @@ def answer(service,line):
     except NotFound as e:code,text="not_found",e
     except credentials.NoStore as e:code,text="no_store",e
     except ValueError as e:code,text="invalid",e
-    except OSError as e:code,text="system",f"{type(e).__name__}: {e.strerror or e}"
+    except (OSError,subprocess.SubprocessError) as e:code,text="system",f"{type(e).__name__}: {getattr(e,'strerror',None) or e}"
     except Exception as e:  # a fault in the engine must not end the window
         print(f"studio: {type(e).__name__}: {e}",file=sys.stderr,flush=True);code,text="internal",type(e).__name__
     return {"id":ident,"error":{"code":code,"message":str(text)[:1000]}}

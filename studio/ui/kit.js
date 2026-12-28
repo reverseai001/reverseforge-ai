@@ -1,0 +1,80 @@
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Text from the engine only ever becomes a text node, never HTML.
+function h(tag, props, ...kids) {
+  const [name, ...classes] = tag.split("."), el = document.createElement(name || "div");
+  if (classes.length) el.className = classes.join(" ");
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "data") Object.assign(el.dataset, v);
+    else if (k === "class") el.classList.add(...v.split(" ").filter(Boolean));
+    else if (k in el && k !== "list" && !k.startsWith("aria")) el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat(9).filter(x => x != null && x !== false));
+  return el;
+}
+const SVG = "http://www.w3.org/2000/svg";
+function icon(id) {
+  const s = document.createElementNS(SVG, "svg"), u = document.createElementNS(SVG, "use");
+  s.setAttribute("class", "icon"); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#" + id); s.append(u); return s;
+}
+const num = (v, d = 1) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
+function bytes(v) {
+  if (v == null) return "—";
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (v >= 1024 && i < 4) { v /= 1024; i++; }
+  return num(v, i < 2 ? 0 : 1) + " " + u[i];
+}
+const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+function ago(s) { return s < 60 ? "agora há pouco" : s < 3600 ? `há ${Math.floor(s / 60)} min` : s < 86400 ? `há ${Math.floor(s / 3600)} h` : `há ${plural(Math.floor(s / 86400), "dia", "dias")}`; }
+const button = (text, ic, onclick, cls = "", more = {}) => h("button", { type: "button", class: cls, onclick, ...more }, ic && icon(ic), text);
+const tag = (text, cls = "", dot) => h("span.tag", { class: cls }, dot && h("span.dot", { class: dot === true ? "" : dot }), text);
+const pair = (k, v) => h("div.pair", {}, h("span", {}, k), h("b", {}, v ?? "—"));
+function bar(label, value, share, cls = "") {
+  const i = h("i"), p = h("div.progress", { class: cls, role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": 100 }, i), b = h("b");
+  const el = h("div.metric", {}, h("div", {}, h("span", {}, label), b), p);
+  el.set = (v, s) => { b.textContent = v; const n = s == null ? 0 : Math.max(0, Math.min(100, s * 100)); i.style.width = n + "%"; p.hidden = s == null; p.setAttribute("aria-valuenow", Math.round(n)); };
+  el.set(value, share); return el;
+}
+const card = (title, right, ...body) => h("section.card", {}, h("div.card-head", {}, h("h2", {}, title), right), ...body);
+const heading = (title, sub, ...actions) => h("div.heading", {}, h("div", {}, h("h1", {}, title), h("p", {}, sub)), h("div.actions", {}, actions));
+const empty = (ic, title, text, action) => h("div.empty", {}, icon(ic), h("b", {}, title), text, action && h("div", {}, action));
+const waiting = (n = 3) => h("div", { "aria-busy": "true", "aria-label": "Carregando" }, Array.from({ length: n }, () => h("div.skeleton")));
+function problem(e) { const x = explain(e); return h("div.problem", { role: "alert" }, icon("circle-alert"), h("div", {}, x.text, x.detail && h("small", {}, "Detalhe do motor: " + x.detail))); }
+let toastTimer;
+function toast(text, bad) { const t = $("#toast"); t.textContent = text; t.classList.toggle("bad", !!bad); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 3500); }
+const oops = e => { const x = explain(e); toast(x.text + (x.detail && !MESSAGES.some(([r]) => r.test(x.detail)) ? " " + x.detail : ""), true); };
+// Runs an action of a button once: the button waits for the answer of the engine.
+async function busy(el, work) { if (el) el.disabled = true; try { return await work(); } catch (e) { oops(e); return undefined; } finally { if (el) el.disabled = false; } }
+// Replaces the content only when its data changed, and keeps the keyboard focus on the same item.
+function live(el, data, build) {
+  const now = JSON.stringify(data); if (el._was === now) return; el._was = now;
+  const a = document.activeElement, key = a && el.contains(a) ? a.dataset.key : null;
+  el.replaceChildren(...[build(data)].flat(9).filter(Boolean));
+  if (key) { const again = $$("[data-key]", el).find(x => x.dataset.key === key); if (again) again.focus({ preventScroll: true }); }
+}
+function modal(cls, build) {
+  const d = h("dialog", { class: cls }); let done;
+  const answer = new Promise(r => { done = r; }), close = v => { done(v); d.close(); };
+  d.append(...[build(close)].flat()); d.addEventListener("close", () => { done(undefined); d.remove(); });
+  d.addEventListener("click", e => { if (e.target === d && cls === "drawer") d.close(); });
+  document.body.append(d); d.showModal(); return { answer, close, el: d };
+}
+const ask = (title, text, yes, danger) => modal("", close => [h("h2", {}, title), h("p", {}, text), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button(yes, null, () => close(true), danger ? "danger" : "primary"))]).answer;
+function drawer(title, sub) {
+  const head = h("div", {}, h("h2", {}, title), h("p", {}, sub)), body = h("div", {}, waiting()), m = modal("drawer", close => h("div.drawer-in", {}, h("header", {}, head, button("", "x", () => close(), "icon-only", { "aria-label": "Fechar" })), body));
+  m.el.setAttribute("aria-label", title); return { ...m, body, head };
+}
+function command(text) { return h("div.cmd", {}, h("code", {}, text), button("Copiar", "copy", async () => { try { await navigator.clipboard.writeText(text); toast("Comando copiado."); } catch { toast("Não foi possível copiar.", true); } }, "small")); }
+function spark(canvas, values, color) {
+  const r = devicePixelRatio || 1, w = canvas.clientWidth, H = canvas.clientHeight; if (!w) return;
+  canvas.width = w * r; canvas.height = H * r; const c = canvas.getContext("2d"); c.scale(r, r); c.strokeStyle = "#263143"; c.lineWidth = 1;
+  for (let y = 0.5; y < H; y += (H - 1) / 4) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+  const n = 60, pts = values.map((v, i) => v == null ? null : [w - (values.length - 1 - i) * w / (n - 1), H - 2 - v / 100 * (H - 4)]).filter(Boolean);
+  if (pts.length < 2) return;
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color + "3d"); g.addColorStop(1, color + "00");
+  c.beginPath(); c.moveTo(pts[0][0], H); pts.forEach(p => c.lineTo(...p)); c.lineTo(pts.at(-1)[0], H); c.fillStyle = g; c.fill();
+  c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = "round"; c.stroke();
+}
