@@ -14,12 +14,25 @@ TOOLS={"java":"java","docker":"docker","jadx":"jadx","apktool":"apktool","ilspyc
 PACKAGES={"pillow":"PIL","torch":"torch","spandrel":"spandrel","pyelftools":"elftools","angr":"angr","z3":"z3"}
 FAMILIES={5:"Maxwell",6:"Pascal",7:"Volta or Turing",8:"Ampere",9:"Hopper",10:"Blackwell (data center)",12:"Blackwell (GeForce RTX 50 and similar)"}
 
+def installation():
+    """The folder that scripts/setup-worker.py made, if this Python belongs to it."""
+    p=Path(sys.prefix);return p.parent if p.name=="venv" and (p.parent/"tools").is_dir() else None
+
+def _own(pattern,file):
+    p=installation();rows=sorted(x for x in (p/"tools").glob(pattern) if (x/file).is_file()) if p else [];return rows[-1] if rows else None
+
+def tool_environment():
+    """Variables for programs that need the JDK and Ghidra of the own installation. Empty if there is none."""
+    java=_own("jdk-*","bin/java.exe" if os.name=="nt" else "bin/java");home=ghidra_home();out={"GHIDRA_HOME":str(home)} if home else {}
+    if java:out.update(JAVA_HOME=str(java),PATH=str(java/"bin")+os.pathsep+os.environ.get("PATH",""))
+    return out
+
 def ghidra_home():
     """The Ghidra folder this computer is set up for, or None."""
     for name in ("GHIDRA_HOME","GHIDRA_INSTALL_DIR"):
         v=os.environ.get(name)
         if v and (Path(v)/"support"/("analyzeHeadless.bat" if os.name=="nt" else "analyzeHeadless")).is_file():return Path(v)
-    return None
+    return _own("ghidra_*","support/analyzeHeadless.bat" if os.name=="nt" else "support/analyzeHeadless")
 
 def memory():
     """Physical memory in bytes that a program can use here, or None. In a container the container limit counts."""
@@ -100,9 +113,9 @@ def probe_gpu(timeout=120):
             except ValueError:break
     return judge_probe({"failed":f"The probe ended with code {p.returncode}"})
 
-def discover(folder=".",*,probe=False):
+def discover(folder=".",*,probe=False,path=None):
     """Facts about this computer, without its name, user or paths."""
-    tools=sorted(k for k,v in TOOLS.items() if shutil.which(v))
+    tools=sorted(k for k,v in TOOLS.items() if shutil.which(v,path=path))
     if ghidra_home():tools.append("ghidra")
     packages=sorted(k for k,v in PACKAGES.items() if importlib.util.find_spec(v))
     from . import __version__

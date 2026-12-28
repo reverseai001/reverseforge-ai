@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reverseforge-ai"
-version = "2.8.3"
+version = "2.8.4"
 description = "Evidence-first binary analysis and authorized modding workspace"
 requires-python = ">=3.10"
 dependencies = []
@@ -22,4 +22,4 @@ reverseforge = "reverseforge.cli:main"
 include = ["reverseforge*"]
 
 [tool.setuptools.package-data]
-reverseforge = ["ghidra_scripts/*.java"]
+reverseforge = ["ghidra_scripts/*.java", "studio_web/*"]

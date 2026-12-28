@@ -1,9 +1,10 @@
 """Commands for jobs, workers and the capabilities of this computer."""
 import json
+import os
 import sys
 from pathlib import Path
 
-COMMANDS=("capabilities","job-submit","job-list","job-show","job-route","job-cancel","job-retry","job-fetch","worker-run","project-mode","project-overview","job-start","work-here","results-save","results-restore")
+COMMANDS=("capabilities","job-submit","job-list","job-show","job-route","job-cancel","job-retry","job-fetch","worker-run","project-mode","project-overview","job-start","work-here","results-save","results-restore","project-list","studio","hardware")
 
 SHARED="Use the queue in the connected Google Drive, which workers on several computers share"
 
@@ -28,6 +29,10 @@ def register(sub):
     p=sub.add_parser("work-here",help="Run the jobs that this computer may do in the mode of the project, and save the results");p.add_argument("root",type=Path);p.add_argument("--idle-seconds",type=int,default=0);p.add_argument("--max-jobs",type=int);p.add_argument("--keep-free",type=int,default=5*1024**3,metavar="BYTES");p.add_argument("--probe-gpu",action="store_true");p.add_argument("--follow-stdin",action="store_true",help="Stop when standard input is closed; for programs that start a worker");p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("results-save",help="Save finished results in the store of the project and bring the local cache below its limit");p.add_argument("root",type=Path);p.add_argument("--fetch",action="store_true",help="First bring results of shared jobs here");p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("results-restore",help="Bring back files of a result that the cache limit removed");p.add_argument("root",type=Path);p.add_argument("job");p.add_argument("--authorized",action="store_true")
+
+    sub.add_parser("hardware",help="Measure the load of processor, memory, disk and NVIDIA card now")
+    p=sub.add_parser("project-list",help="List the private projects in a folder");p.add_argument("folder",type=Path,nargs="?",help="Default: ReverseForge/projects in your home folder")
+    p=sub.add_parser("studio",help="Open the graphical interface in a window on this computer");p.add_argument("--workspace",type=Path,help="Folder with your projects");p.add_argument("--no-browser",action="store_true",help="Print the address instead of opening it")
 
 def _params(rows):
     out={}
@@ -57,6 +62,18 @@ def run(args,parser):
             elif c=="work-here":r=flow.here(args.root,authorized=args.authorized,idle_seconds=args.idle_seconds,max_jobs=args.max_jobs,keep_free=args.keep_free,probe=args.probe_gpu,follow_stdin=args.follow_stdin,log=lambda m:print(m,file=sys.stderr,flush=True));bad=r["status"]!="ok"
             elif c=="results-save":r=(flow.collect if args.fetch else flow.keep)(args.root,authorized=args.authorized,log=lambda m:print(m,file=sys.stderr,flush=True));bad=r["status"]=="incomplete"
             else:r=flow.restore(args.root,args.job,authorized=args.authorized)
+        elif c=="hardware":
+            from . import hardware
+            r=hardware.sample()
+        elif c=="project-list":
+            from . import studio
+            r={"projects":studio.project_list((args.folder or studio.workspace()).expanduser())}
+        elif c=="studio":
+            from . import studio
+            # Started from the desktop, there is no console to write to.
+            for n in ("stdout","stderr"):
+                if getattr(sys,n) is None:setattr(sys,n,open(os.devnull,"w",encoding="utf-8"))
+            studio.serve(args.workspace,**({"show":lambda url:print(url,flush=True)} if args.no_browser else {}));return 0
         elif c=="capabilities":r=capabilities.discover(probe=args.probe_gpu)
         elif c=="job-submit":
             if not args.authorized:raise ValueError("Explicit authorization required")
