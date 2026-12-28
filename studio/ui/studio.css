@@ -147,6 +147,19 @@ th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padd
 .note+button{margin-top:12px}
 .steps small{color:var(--muted);display:block;font-size:12px}
 
+/* mods */
+.mods{padding:0 20px 8px}
+.mod{border-top:1px solid var(--line2);padding:13px 0}
+.mod-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
+.mod b{overflow-wrap:anywhere}.mod .tag{margin-left:4px}
+.mod small,.releases small,.check-row small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.mod p{margin:6px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.releases{margin-top:10px;padding:4px 14px 8px;background:#0b1019;border:1px solid var(--line2);border-radius:9px}
+.releases p.teal{color:var(--teal)}.releases p.amber{color:var(--amber)}
+.controls .check-row{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:13px;margin:9px 0}
+.check-row input{margin-top:2px;accent-color:var(--violet)}
+.controls .check-row:first-of-type{margin-top:0}
+
 /* texture lab */
 .lab{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 .view{position:relative;height:clamp(280px,52vh,760px);background:#0a0e15;border-radius:12px;border:1px solid var(--line);overflow:hidden;margin:0 18px 12px;touch-action:none;cursor:grab}
@@ -167,7 +180,7 @@ th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padd
 .thumb .check{position:absolute;top:10px;right:10px;background:var(--violet);color:#161127;border-radius:50%;padding:2px;width:18px;height:18px}
 .controls{padding:0 20px 20px}
 .controls label,dialog label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
-.controls select,dialog select,dialog input[type=text]{width:100%}
+.controls select,.controls input[type=text],dialog select,dialog input[type=text]{width:100%}
 .controls>button{width:100%;margin-top:16px}
 .fits{margin-top:14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:var(--soft);background:#0d131d}
 

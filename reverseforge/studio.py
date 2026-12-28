@@ -214,6 +214,15 @@ class Service:
     def job_cancel(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).cancel(job)}
     def job_retry(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).retry(job)}
 
+    # -- mods: public pages about existing mods. Both ask the network, so the window sends a click of the person
+    def mod_search(self,game,feature,sources,version=None,community=None,gamebanana_id=None,pages=1):
+        from . import mod_scout
+        r=mod_scout.discover(game,feature,version=version,providers=sources,thunderstore_community=community,gamebanana_id=gamebanana_id,pages=pages,allow_network=True)
+        return {k:r[k] for k in ("results","provider_status","observed_at")}|{"searches":[{"provider":x["provider"],"url":x["url"]} for x in r["searches"]]}
+    def mod_versions(self,url,version=None,loader=None):
+        from . import mod_scout
+        return mod_scout.versions(url,game_version=version,loader=loader,allow_network=True)
+
     # -- workers
     def worker_list(self):
         out=[]
@@ -367,12 +376,17 @@ class Method:
 
 def _state(v):return _one(*jobs.STATES)(v)
 _types=lambda v:_one(*worker.TYPES)(v)
+def _sources(v):
+    known=("thunderstore","modrinth","github","gamebanana")
+    if not isinstance(v,list) or not v or any(x not in known for x in v) or len(set(v))!=len(v):raise ValueError("Choose sources: "+", ".join(known))
+    return v
 METHODS={
     "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag),
     "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5)),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
+    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
     "textures.models":Method("texture_models"),

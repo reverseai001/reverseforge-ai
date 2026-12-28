@@ -139,11 +139,40 @@ fn pick(app: AppHandle, kind: String) -> Vec<String> {
     chosen.unwrap_or_default().into_iter().filter_map(|p| p.into_path().ok()).filter_map(|p| p.to_str().map(String::from)).collect()
 }
 
+/// Sites whose pages the window may open in the browser of the person.
+const SITES: [&str; 6] = ["thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com"];
+
+fn allowed(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    SITES.contains(&host) && url.len() <= 1500 && url.bytes().all(|b| b.is_ascii_alphanumeric() || b"-._~:/?#[]@!$&()*+,;=%".contains(&b))
+}
+
+/// No shell is involved: the address is one argument of the program that opens it.
+#[tauri::command(async)]
+fn open_page(url: String) -> bool {
+    let program = if cfg!(windows) { "explorer.exe" } else { "xdg-open" };
+    allowed(&url) && Command::new(program).arg(&url).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_known_pages() {
+        for good in ["https://modrinth.com/mod/sodium", "https://www.google.com/search?q=site%3Amod.io+a"] {
+            assert!(super::allowed(good), "{good}");
+        }
+        for bad in ["http://modrinth.com/", "https://modrinth.com.evil.test/", "https://a@modrinth.com.evil.test/", "https://github.com@evil.test/", "https://github.com:81/", "https://github.com\\@evil.test", "https://github.com/a b", "https://github.com/\"&calc", "file:///etc/passwd", "calc.exe", ""] {
+            assert!(!super::allowed(bad), "{bad}");
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Engine::default())
-        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick])
+        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick, open_page])
         .build(tauri::generate_context!())
         .expect("the window could not start")
         .run(|app, event| {

@@ -637,10 +637,10 @@
       "area": "mods",
       "priority": 4,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.8",
-      "note": "Plan M2. The corrected Nexus search still needs a live retest with the owner's key."
+      "note": "Plan M2. Thunderstore, pages, rate limits and mod-versions. The corrected Nexus search still needs a live retest with the owner's key."
     },
     {
       "id": "loader-runtime",

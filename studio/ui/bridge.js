@@ -28,7 +28,7 @@ function explain(e) {
   return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart") });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }) });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -41,5 +41,5 @@ const rf = (() => {
     if (answer.error) throw new EngineError(answer.error.code, answer.error.message);
     return answer.result;
   }
-  return { call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  return { open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();

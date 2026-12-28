@@ -201,3 +201,5 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 [ReverseForge Studio](docs/STUDIO.md): a dark interface in Brazilian Portuguese for projects, the job queue, workers, live hardware, and textures with a comparison of original and result. A small Tauri window over the same engine, with an installer for Windows. In review.
 
 [Questions from agents](docs/MCP.md): an MCP server over the knowledge index of projects the owner allowed. Queueing known job types needs a separate permission.
+
+[ModScout](docs/MOD_SCOUT.md) now also searches Thunderstore and lists which game versions the releases of a mod declare.

@@ -451,3 +451,9 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Tested: a job queued through the server and finished by a real worker process; refused types, files, parameters, cloud mode and a full queue; the official Python client.
 - Not tested: a conversation of a real agent through it. Jobs through the shared queue in Google Drive are refused on purpose.
 - **Fixed after review:** the limit of 20 waiting jobs could be passed by several agents at once (21 of 20 in a test with 8 processes). Looking and inserting are now one transaction. Two processes could also post the same job twice to the shared queue in Drive; one lock per project folder stops that. Two computers can still do it; then every side picks the same file. `tests/test_races.py` has both, with real processes for the first.
+
+## 3.0.3 — research of existing mods (awaiting review, on top of 3.0.2)
+- `mod-scout` also searches Thunderstore, reads up to three pages per source and reports rate limits. New: `mod-versions`, the releases of one mod and what they declare about a game version, see [MOD_SCOUT.md](MOD_SCOUT.md).
+- Fixed: the GitHub search sorted by date and also matched READMEs, so it returned unrelated repositories. Now the best match comes first.
+- Real requests on 2026-12-28: Thunderstore, Modrinth and the GitHub search. **Mock only:** GitHub releases (this environment refused the request), rate limits. **Open:** Nexus with the owner's key.
+- The page **Mods & jogos** of the Studio has this search now. Checked with real answers of Thunderstore and GitHub.

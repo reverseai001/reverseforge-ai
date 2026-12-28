@@ -10,7 +10,7 @@ class ModScoutTests(unittest.TestCase):
     def test_offline_plan_network_gate(self):
         with patch("reverseforge.mod_scout._get") as get:
             r=discover("Original Game","hud",version="2.0")
-            self.assertEqual(len(r["searches"]),8)
+            self.assertEqual(len(r["searches"]),9)
             self.assertFalse(r["latest_version_verified"])
             self.assertEqual(r["results"],[])
             with self.assertRaises(ValueError):discover("Original Game","hud",providers=["github"])
