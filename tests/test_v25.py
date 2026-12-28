@@ -111,7 +111,7 @@ class QueryTests(Knowledge):
 class PackTests(Knowledge):
     def setUp(self):super().setUp();self.add()
     def test_pack_reuses_evidence(self):
-        r=self.pack(text="parse header",depth=1);p=self.packet(r);self.assertEqual([x["name"] for x in p["selected_functions"]],["parseHeader","check_sum"]);self.assertEqual([(x["name"],x["reason"]) for x in r["omitted"]],[("step","depth")]);self.assertTrue(p["partial"]);self.assertEqual(r["bytes"],(self.p/r["packet"]).stat().st_size)
+        r=self.pack(text="parse header",depth=1,direction="callees");p=self.packet(r);self.assertEqual([x["name"] for x in p["selected_functions"]],["parseHeader","check_sum"]);self.assertEqual([(x["name"],x["reason"]) for x in r["omitted"]],[("step","depth")]);self.assertTrue(p["partial"]);self.assertEqual(r["bytes"],(self.p/r["packet"]).stat().st_size)
         full=prepare(self.p/"runs/one",self.root/"full",authorized=True);same={x["evidence_id"]:x for x in full["selected_functions"]}
         for x in p["selected_functions"]:self.assertEqual({q:x[q] for q in ("name","address","pseudo_c","function_sha256")},{q:same[x["evidence_id"]][q] for q in ("name","address","pseudo_c","function_sha256")})
         self.assertEqual([x["kind"] for x in p["selected_functions"][0]["xrefs"]],["call"]);self.assertNotIn("selection",full);self.assertEqual(init_session(self.p/r["packet"],self.root/"s")["packet_id"],r["packet_id"])

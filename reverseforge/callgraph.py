@@ -19,6 +19,15 @@ def _xref(ref):
     else:_str(target,128)
     return {"kind":kind,"site":site,"target":target,"target_name":_str(ref.get("target_name",""),256,empty=True)}
 
+def constants(row):
+    """Strings and function addresses that a function reaches through data. Exports made before v2.6 have none."""
+    out=[]
+    for key,field,empty in (("strings","text",False),("code_refs","target",False)):
+        rows=row.get(key,[])
+        if not isinstance(rows,list) or len(rows)>32 or any(not isinstance(x,dict) or x.get("how") not in ("direct","table") for x in rows):raise ValueError("Invalid constant export")
+        out.append([{field:_str(x.get(field),200),"how":x["how"],**({"target_name":_str(x.get("target_name",""),256,empty=True)} if key=="code_refs" else {})} for x in rows])
+    return out
+
 def graph(run,output,*,authorized):
     if not authorized:raise ValueError("Explicit permission required")
     run=Path(run).resolve();output=Path(output).resolve()
@@ -27,7 +36,7 @@ def graph(run,output,*,authorized):
     raw=read_bounded(run/"functions.jsonl",64*1024*1024)
     if digest_bytes(raw)!=meta.get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
     rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
-    if not 1<=len(rows)<=500:raise ValueError("Invalid function count")
+    if not 1<=len(rows)<=5000:raise ValueError("Invalid function count")
     nodes={};missing=0;truncated=0
     for row in rows:
         if not isinstance(row,dict):raise ValueError("Malformed function")

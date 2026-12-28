@@ -13,12 +13,12 @@ import tempfile
 from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
-from .callgraph import _xref
+from .callgraph import _xref,constants
 from .evidence import ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
 from .projects import _lock,_root,status as ledger
 
-SCHEMA=2
-PACK_FORMAT=2
+SCHEMA=3
+PACK_FORMAT=3
 FOLDER="private/knowledge"
 PACKS="runs/packs"
 RUNS={"ghidra-run.json":"ghidra","android-run.json":"android"}
@@ -45,6 +45,11 @@ def words(text):
         if whole.startswith("0x"):
             # Ghidra can print 0xedb88320 as -0x12477ce0. Index the unsigned forms too.
             if text[m.start()-1:m.start()]=="-" and len(whole)<=18:yield from (hex((1<<bits)-int(whole,16)) for bits in (32,64) if 0<int(whole,16)<=1<<bits-1)
+            # Decompilers switch between 540 and 0x21c, so both find each other.
+            if len(whole)<=18 and len(whole)>2:yield str(int(whole,16))
+            continue
+        if w.isdecimal() and w.isascii() and len(w)<=19:
+            if len(w)>1:yield hex(int(w))
             continue
         parts=[p.casefold()[:64] for p in _PART.findall(w)]
         if len(parts)>1:yield from (p for p in parts if len(p)>1)
@@ -168,10 +173,10 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
             if address in at:raise ValueError("Duplicate entry address")
             at[address]=ident
     partial=config["status"]!="ok" or config["limit_reached"]
-    def index(ident,name,text):
+    def index(ident,name,text,*more):
         if not terms_too:return
         count={}
-        for named,part in ((1,name),(0,text)):
+        for named,part in ((1,name),(0,text),*((0,x) for x in more)):
             for w in words(part):
                 if not named and _NOISE.fullmatch(w):continue
                 n=count.setdefault(w,[0,0]);n[0]|=named;n[1]+=1
@@ -182,10 +187,16 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
             if not isinstance(r["xrefs"],list) or len(r["xrefs"])>64 or type(r.get("xref_partial")) is not bool:raise ValueError("Invalid xref export")
             refs="partial" if r["xref_partial"] else "available"
             for x in map(_xref,r["xrefs"]):
-                if x["kind"]=="data":continue
+                if x["kind"]=="data":
+                    # The address of a function, for example a callback. The function may be called later.
+                    if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
+                    continue
                 edges.add((ident,x["kind"],at.get(x["target"]) if x["target"] is not None else None,x["target_name"] or x["target"] or ""))
+        strings,code_refs=constants(r)
+        for x in code_refs:
+            if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
         cut=bool(r.get("truncated")) or refs!="available" or not usable;partial|=cut
-        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"observed" if usable else "unknown",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text)
+        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"observed" if usable else "unknown",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text))
     for i,(path,t) in enumerate(sorted(types.items()),1):
         text=t["record"]+f" size {t['size']}: "+"; ".join(f"+{f['offset']} {f['type'][:80]} {f['name'] or '?'}" for f in t["fields"][:200]);ident=f"T{i:04d}"
         entries.append((ident,i,"type",t["name"][:512],path[:512],"inferred",True,t["fields_total"]>200,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(ident,t["name"][:512],text)
@@ -348,8 +359,21 @@ def _walk(db,run,seeds,depth,direction,limit):
         layer=after
     return seen,False
 
-def _direction(depth,direction):
-    if type(depth) is not int or not 0<=depth<=8 or direction not in ("callees","callers","both"):raise ValueError("Use a depth from 0 to 8 and callees, callers or both")
+def _around(db,run,seeds,depth,limit):
+    """Callees first. Then who calls the starting functions, and what those callers use directly: without names, a search often lands in a helper."""
+    seen,cut=_walk(db,run,seeds,depth+1,"callees",limit);inner={i:d for i,d in seen.items() if d<=depth}
+    for seed in seeds:
+        callers=[i for i,d in _walk(db,run,[seed],1,"callers",limit)[0].items() if d and i not in inner]
+        # A function with many callers is a general helper; its callers have little in common.
+        if len(callers)>4:continue
+        for c in callers:
+            inner[c]=min(depth,1) if depth else 1
+            for i,d in _walk(db,run,[c],1,"callees",limit)[0].items():
+                if d and i not in inner:inner[i]=2 if depth>=2 else depth+1
+    return {**inner,**{i:d for i,d in seen.items() if i not in inner}},cut
+
+def _direction(depth,direction,extra=()):
+    if type(depth) is not int or not 0<=depth<=8 or direction not in ("callees","callers","both",*extra):raise ValueError("Use a depth from 0 to 8 and callees, callers or both")
 
 @_query
 def neighbors(root,ident,*,depth=2,direction="callees",limit=100,binary=None,run=None):
@@ -382,10 +406,10 @@ def _check_cached(out,new,rel):
         if not same:raise ValueError(wrong)
 
 @_query
-def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="callees",max_bytes=32000,role="reconstruct",layouts=(),binary=None,run=None):
+def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="around",max_bytes=32000,role="reconstruct",layouts=(),binary=None,run=None):
     """Evidence packet for one question: the chosen functions, then their neighbors, nearest first, within a size limit."""
     if not authorized:raise ValueError("Explicit authorization required")
-    _direction(depth,direction);ids=list(dict.fromkeys(ids))
+    _direction(depth,direction,("around",));ids=list(dict.fromkeys(ids))
     if bool(ids)==(text is not None):raise ValueError("Choose functions by ID or by one search text")
     if len(ids)>20 or type(seeds) is not int or not 1<=seeds<=20 or type(max_bytes) is not int or not 4000<=max_bytes<=1000000 or role not in ROLES:raise ValueError("Invalid pack options")
     root,db,sha,r=_open(root,binary,run);db.close();source=root/_run_path(root,root/r["path"]);found=_read_run(source)
@@ -399,7 +423,7 @@ def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="callees",
             e=_entry(db,1,i)
             if e["kind"]!="function" or not e["usable"]:raise ValueError("Not a usable function: "+i)
         # One step further than asked, so the pack can name what lies just outside.
-        seen,cut=_walk(db,1,ids,min(depth+1,9),direction,1000);order=[];outside=[]
+        seen,cut=_around(db,1,ids,depth,1000) if direction=="around" else _walk(db,1,ids,min(depth+1,9),direction,1000);order=[];outside=[]
         for i,d in seen.items():
             name,usable,stub=db.execute("SELECT name,usable,stub FROM entries WHERE run=1 AND id=?",(i,)).fetchone()
             reason=None if i in ids else "depth" if d>depth else "no_code" if not usable else "library_stub" if stub else None
