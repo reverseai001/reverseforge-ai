@@ -14,6 +14,7 @@ import os
 import re
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from . import policy,projects,stores
@@ -162,9 +163,17 @@ class SharedQueue:
     # ---- owner
     def submit(self,spec,*,priority=3):
         if type(priority) is not int or not 1<=priority<=5:raise ValueError("Use a priority from 1 (first) to 5")
-        check(self.root,spec);row=self._latest().get(spec["job_id"])
-        if row:return {"status":"unchanged","job_id":row["job"],"state":self._state(row)}
-        return self._post(spec,priority,1)
+        check(self.root,spec)
+        with self._alone():
+            row=self._latest().get(spec["job_id"])
+            if row:return {"status":"unchanged","job_id":row["job"],"state":self._state(row)}
+            return self._post(spec,priority,1)
+    @contextmanager
+    def _alone(self):
+        """One process of this project folder at a time looks and then posts. Two computers can still post the same round; _latest then picks one for all."""
+        p=_inside(self.root,"private/shared-submit.lock")[1];p.parent.mkdir(mode=0o700,exist_ok=True);fd=projects.open_lock(p)
+        try:projects.lock_file(fd);yield
+        finally:os.close(fd)
     def _post(self,spec,priority,n):
         for x in spec["inputs"]:
             if not self.store.has(x["sha256"],x["size"]) or not self.store.verify(x["sha256"],x["size"]):raise ValueError(f"{x['id']} is not in Google Drive. Store it first with transfer-plan and transfer-run")
@@ -180,9 +189,10 @@ class SharedQueue:
     def cancel(self,job):
         row=self._one(job);return self._end(row,self._doc(row),"cancelled")
     def retry(self,job):
-        row=self._one(job)
-        if (row["end"] or {}).get("rfState") not in ("failed","cancelled"):raise ValueError("Only failed or cancelled jobs can be repeated")
-        spec=self._doc(row)["spec"];check(self.root,spec);return self._post(spec,row["priority"],row["round"]+1)["state"]
+        with self._alone():
+            row=self._one(job)
+            if (row["end"] or {}).get("rfState") not in ("failed","cancelled"):raise ValueError("Only failed or cancelled jobs can be repeated")
+            spec=self._doc(row)["spec"];check(self.root,spec);return self._post(spec,row["priority"],row["round"]+1)["state"]
     def _state(self,row):
         if row["end"]:return row["end"]["rfState"]
         c=row["claims"];return "running" if c and self._alive(c[max(c)]) else "queued"
