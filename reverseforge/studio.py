@@ -5,6 +5,7 @@ command. Methods that change something need confirmed=true, which the window sen
 The window names projects by ID. Only folders that the user opened in the Studio are known.
 """
 import base64
+import importlib.util
 import inspect
 import io
 import json
@@ -124,7 +125,11 @@ class Service:
             return self.watch.sample(Path.home())
     def tools(self,again=False,probe=False):
         """What a worker of this computer can do. It can use another Python than this service, see needs.worker_python."""
-        if again or probe or self.caps is None:self.caps=needs.facts(probe)
+        if again or probe or self.caps is None:
+            python=needs.worker_python();caps=needs.facts(probe,python);card=lambda c:[(g["name"],g.get("driver")) for g in c["gpus"]]
+            # A calculation that this Python did on this card still counts after another look.
+            if not probe and self.caps and self.caps["gpu_check"] and self.python==python and card(self.caps)==card(caps) and self.caps["packages"]==caps["packages"]:caps["gpu_check"]=self.caps["gpu_check"]
+            self.caps=caps;self.python=python
         return self.caps
     def credential_status(self):return credentials.overview()
     def drive(self,online=False):
@@ -207,6 +212,7 @@ class Service:
     def job_plan(self,project,type,files,params=None):
         """What would be queued, and which known workers fit. Nothing is queued."""
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
+        if why and spec["needs"].get("vram_bytes") and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
         return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why}}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
@@ -376,10 +382,10 @@ class Service:
         """What a task needs, what is there and what would be downloaded. Nothing is changed."""
         return needs.plan(task,self.tools(again=True),device=device)
     def tools_check(self,task,device=None):caps=self.tools(again=True);return needs.check(task,caps,needs.plan(task,caps,device=device))
-    def tools_environments(self):return {"environments":needs.environments()}
+    def tools_environments(self):return {"environments":needs.environments(),"own":needs.chosen() is None}
     def tools_use(self,folder=None):
         if setup_running():raise ValueError("The setup is running")
-        r=needs.use(folder,authorized=True);self.tools(again=True);return r
+        r=needs.use(folder,authorized=True);self.tools(probe="torch" in r["packages"],again=True);return r
     def tools_install(self,task,approve,device=None):
         """The separate process makes the plan again and stops if it is not the approved one."""
         with self.write:
@@ -457,8 +463,12 @@ def run_worker(root):
     """Entry of the separate process. It ends by itself after ten minutes without work."""
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
     if not projects.lock_file(fd,wait=False):print("Another worker of the Studio is running");return 0
-    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,log=lambda m:print(m,flush=True))));return 0
+    mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine
+    # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
+    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=changed,log=lambda m:print(m,flush=True))),flush=True)
     finally:os.close(fd)
+    if changed():start_worker(root)  # the person chose another Python: go on with that one
+    return 0
 
 # ---- setup of this computer, with the reviewed script of the repository
 

@@ -62,15 +62,43 @@ def home():return Path(os.environ.get("REVERSEFORGE_HOME") or Path.home()/"Rever
 
 # ---- Python environments: found and read, not started
 
-def _python(folder):return Path(folder)/("Scripts/python.exe" if WINDOWS else "bin/python")
+def _python(folder):
+    """The Python of an environment, or of an installation of Python itself."""
+    p=Path(folder);rows=[p/"Scripts/python.exe",p/"python.exe"] if WINDOWS else [p/"bin/python",p/"bin/python3"]
+    return next((x for x in rows if x.is_file()),rows[0])
 
 def _site(folder):
     return Path(folder)/"Lib/site-packages" if WINDOWS else next(iter(sorted(Path(folder).glob("lib/python3*/site-packages"))),Path(folder)/"none")
 
+def _config(folder):
+    """Lines of pyvenv.cfg, or None: then it is not an environment, but may be an installation."""
+    try:text=(Path(folder)/"pyvenv.cfg").read_text(encoding="utf-8",errors="replace")[:4000]
+    except OSError:return None
+    return {k.strip().lower():v.strip() for k,_,v in (line.partition("=") for line in text.splitlines())}
+
+def _version(folder):
+    c=_config(folder);m=re.match(r"\d+\.\d+[\d.]*",(c.get("version") or c.get("version_info") or "")) if c else None
+    if c is None:
+        names=[p.name for p in (Path(folder).glob("python3*.dll") if WINDOWS else Path(folder).glob("lib/python3*"))];m=next((re.match(r"3\.\d+",n) for x in sorted(names) if (n:=re.sub(r"^python3\.?(\d+)(\.dll)?$",r"3.\1",x))!=x),None)
+    return m[0].rstrip(".") if m else None
+
+def _sites(folder):
+    """Where the Python of this folder looks for packages, in its order. An environment made with --system-site-packages also
+    uses the ones of the Python that made it: a PyTorch installed there belongs to it without being in its folder."""
+    c=_config(folder);out=[_site(folder)]
+    if c is not None and c.get("include-system-site-packages","").lower()!="true":return out
+    short=".".join((_version(folder) or "").split(".")[:2])
+    if short:out.append(Path(os.environ.get("APPDATA") or Path.home()/"AppData/Roaming")/f"Python/Python{short.replace('.','')}/site-packages" if WINDOWS else Path.home()/f".local/lib/python{short}/site-packages")
+    if c and c.get("home"):
+        base=Path(c["home"])
+        if WINDOWS:out.append(base/"Lib/site-packages")
+        else:out+=[base.parent/f"lib/python{short}/site-packages",base.parent/f"local/lib/python{short}/dist-packages",base.parent/"lib/python3/dist-packages"]
+    return out
+
 def versions(folder=None):
     """Versions of the packages that matter, from their installed records. No code of the environment runs."""
     want={p["package"] for p in PARTS.values() if "package" in p}|{"torchvision"};out={}
-    try:rows=importlib.metadata.distributions(**({"path":[str(_site(folder))]} if folder else {}))
+    try:rows=importlib.metadata.distributions(**({"path":[str(p) for p in _sites(folder)]} if folder else {}))
     except OSError:return out
     for d in rows:
         try:n=re.sub(r"[-_.]+","-",d.metadata["Name"] or "").lower();v=d.version
@@ -80,11 +108,9 @@ def versions(folder=None):
 
 def _environment(folder):
     p=Path(folder)
-    try:text=(p/"pyvenv.cfg").read_text(encoding="utf-8",errors="replace")[:4000]
-    except OSError:return None
-    if not _python(p).is_file():return None
-    m=re.search(r"(?mi)^version(?:_info)?\s*=\s*(\d+)\.(\d+)[\d.]*",text);v=versions(p);old=not m or (int(m[1]),int(m[2]))<(3,11)
-    return {"folder":str(p),"name":p.name,"python":m[0].split("=")[1].strip() if m else None,"packages":v,"too_old":old}
+    if not _python(p).is_file() or _config(p) is None and not _site(p).is_dir():return None
+    n=_version(p);old=not n or tuple(int(x) for x in n.split(".")[:2])<(3,11)
+    return {"folder":str(p),"name":p.name,"python":n,"packages":versions(p),"too_old":old}
 
 def chosen():
     """The environment that the person chose instead of the one of the setup, or None."""
@@ -93,22 +119,33 @@ def chosen():
     except (OSError,ValueError,AttributeError):return None
     return v if isinstance(v,str) and _python(v).is_file() else None
 
+def _installed():
+    """Usual folders of Python itself on Windows. Others can be chosen by their folder."""
+    if not WINDOWS:return []
+    return [p for v,sub in (("LOCALAPPDATA","Programs/Python"),("ProgramFiles","")) if os.environ.get(v) for p in sorted((Path(os.environ[v])/sub).glob("Python3*")) if p.is_dir()]
+
 def environments():
-    """Environments in the folder of ReverseForge and the chosen one."""
+    """Environments in the folder of ReverseForge, the chosen one, and installations of Python that have packages for this program."""
     try:rows=sorted(p for p in home().iterdir() if p.is_dir() and not is_link(p))
     except OSError:rows=[]
-    c=chosen()
-    if c and Path(c) not in rows:rows.append(Path(c))
-    out=[e for p in rows[:200] if (e:=_environment(p))];now=str(Path(worker_python()).parents[1])
-    return [{**e,"in_use":e["folder"]==now} for e in out]
+    c=chosen();now=Path(c) if c else home()/"venv"
+    if c and now not in rows:rows.append(now)
+    out=[e for p in rows[:200] if (e:=_environment(p))]
+    try:out+=[e for p in _installed()[:20] if p not in rows and (e:=_environment(p)) and e["packages"]]
+    except OSError:pass
+    return [{**e,"in_use":Path(e["folder"])==now} for e in out]
+
+def engine_python():
+    """The Python of the engine itself. A worker can run in another one, and was told by worker_env."""
+    return os.environ.get("REVERSEFORGE_ENGINE_PYTHON") or sys.executable
 
 def worker_python():
-    """The chosen Python, else the one of scripts/setup-worker.py because it has the packages for textures, else this one."""
-    p=_python(chosen() or home()/"venv");return str(p) if p.is_file() else sys.executable
+    """The chosen Python, else the one of scripts/setup-worker.py because it has the packages for textures, else the one of the engine."""
+    p=_python(chosen() or home()/"venv");return str(p) if p.is_file() else engine_python()
 
 def worker_env(python=None):
-    here=str(Path(__file__).resolve().parents[1]);more=os.environ.get("PYTHONPATH") if (python or worker_python())==sys.executable else None  # packages for this Python only
-    env=dict(os.environ);env.update(PYTHONPATH=here+(os.pathsep+more if more else ""),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1");tools=home()/"tools"
+    here=str(Path(__file__).resolve().parents[1]);more=os.environ.get("PYTHONPATH") if (python or worker_python())==engine_python() else None  # packages for this Python only
+    env=dict(os.environ);env.update(PYTHONPATH=here+(os.pathsep+more if more else ""),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1",REVERSEFORGE_ENGINE_PYTHON=engine_python());tools=home()/"tools"
     for name,need in (("JAVA_HOME","bin/java.exe" if WINDOWS else "bin/java"),("GHIDRA_HOME","support/"+("analyzeHeadless.bat" if WINDOWS else "analyzeHeadless"))):
         if name not in env and tools.is_dir():
             for d in sorted(tools.iterdir(),reverse=True):
@@ -119,7 +156,8 @@ def worker_env(python=None):
     return env
 
 def _run(python,args,timeout=180):
-    p=subprocess.run([python,*args],cwd=Path(__file__).resolve().parents[1],env=worker_env(python),stdin=subprocess.DEVNULL,capture_output=True,timeout=timeout)
+    try:p=subprocess.run([python,*args],cwd=Path(__file__).resolve().parents[1],env=worker_env(python),stdin=subprocess.DEVNULL,capture_output=True,timeout=timeout)
+    except subprocess.TimeoutExpired:raise ValueError("The Python of the worker gave no answer in time") from None
     if p.returncode:raise ValueError("The Python of the worker does not start: "+p.stderr.decode(errors="replace")[-300:])
     return p.stdout
 
@@ -132,10 +170,12 @@ def use(folder,*,authorized):
     None goes back to the environment of the setup."""
     if not authorized:raise ValueError("Explicit authorization required: this starts the Python of that folder")
     if folder is not None:
-        p=Path(folder).expanduser().resolve();e=_environment(p)
-        if not e:raise ValueError("This is not a Python environment (venv) with its own Python")
+        p=Path(folder).expanduser().resolve();e=_environment(p) or _environment(p.parent)  # also its folder Scripts or bin
+        if not e:raise ValueError("This folder has no Python environment (venv) and no Python")
+        p=Path(e["folder"])
         if e["too_old"]:raise ValueError("Python 3.11 or newer is needed")
-        caps=facts("torch" in e["packages"],str(_python(p)))
+        caps=facts("torch" in e["packages"],str(_python(p)))  # a real calculation, compared with the CPU
+        if tuple(int(x) for x in caps["python"].split(".")[:2])<(3,11):raise ValueError("Python 3.11 or newer is needed")
         if "torch" in e["packages"] and caps["gpus"] and not (caps["gpu_check"] or {}).get("usable"):raise ValueError("PyTorch in this environment cannot use the GPU: "+str((caps["gpu_check"] or {}).get("reason")))
     else:p=caps=None
     home().mkdir(parents=True,exist_ok=True);to=home()/CHOICE;new=to.with_name(CHOICE+".new")
@@ -195,7 +235,8 @@ def plan(task,caps,*,device=None,found=None,environments_here=None):
     try:free=shutil.disk_usage(next(p for p in (home(),*home().parents) if p.exists())).free
     except OSError:free=0
     here=environments() if environments_here is None else environments_here
-    better=[e for e in here if not e["in_use"] and not e["too_old"] and packages and all(PARTS[k]["package"] in e["packages"] for k in packages) and not (device=="gpu" and "torch" in packages and (n:=cuda(e["packages"].get("torch"))) is not None and n<128)]
+    wanted=[r["id"] for r in rows if r["required"] and r["how"] in ("python","torch")]  # all of them, also what is here already
+    better=[e for e in here if not e["in_use"] and not e["too_old"] and packages and all(PARTS[k]["package"] in e["packages"] for k in wanted) and not (device=="gpu" and "torch" in packages and (n:=cuda(e["packages"].get("torch"))) is not None and n<128)]
     return {"task":task,"title":t["title"],"device":device,"ready":not missing,"parts":rows,"missing":missing,"steps":steps,"download_bytes":sum(r["download_bytes"] for r in brought),"disk_bytes":disk,"space_needed_bytes":space,"disk_free_bytes":free,"fits":free>=space,"folder":str(home()),
             "reuse":[{k:e[k] for k in ("folder","name","packages")} for e in better],"lighter":t.get("lighter"),"without":[row(k,False) for k in t.get("without",())],"code":policy.ticket("tools",task,device,steps,str(home())) if automatic else None}
 

@@ -334,8 +334,8 @@ def _follow():
         _thread.interrupt_main()
     threading.Thread(target=watch,daemon=True).start()
 
-def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False):
-    """Run jobs until the queue has none that fit. There is no service: the worker ends by itself."""
+def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False,until=None):
+    """Run jobs until the queue has none that fit, or until() is true between two jobs. There is no service: the worker ends by itself."""
     if not authorized:raise ValueError("Explicit authorization required")
     if location not in jobs.LOCATIONS:raise ValueError("Say where this worker runs: local or cloud")
     if max_jobs is not None and (type(max_jobs) is not int or max_jobs<1) or type(idle_seconds) is not int or not 0<=idle_seconds<=86400 or type(keep_free) is not int or keep_free<0:raise ValueError("Invalid worker limits")
@@ -345,6 +345,7 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
     if follow_stdin:_follow()
     try:
         while max_jobs is None or len(done)<max_jobs:
+            if until and until():ended="changed";break
             claimed=q.claim(me,location,caps,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
             if claimed is None:
                 if getattr(q,"pause",None):ended="paused";break

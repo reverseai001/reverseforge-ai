@@ -35,6 +35,10 @@ const MESSAGES = [
   [/earlier try left parts/, "Uma criação anterior parou no meio com outras opções. Use as mesmas para continuar, ou remova tudo antes."],
   [/main branch has version/, "A versão deste programa não é a mesma do GitHub. Atualize o programa antes de criar um worker."],
   [/invalid google cloud project/i, "Confira o ID do projeto: letras minúsculas, números e hífen, como em meu-projeto-123."],
+  [/cannot use the GPU/, "O PyTorch deste ambiente não conseguiu calcular na placa. O ambiente não foi escolhido."],
+  [/no Python environment/, "Esta pasta não tem um ambiente Python. Escolha a pasta do ambiente, por exemplo venv-texturas."],
+  [/Python 3\.11 or newer/, "Este Python é antigo. É preciso o 3.11 ou mais novo."],
+  [/Python of the worker/, "O Python deste ambiente não respondeu. Ele não foi escolhido."],
   [/no analysis|knowledge index|import .* first|nothing.*indexed/i, "Este projeto ainda não tem um índice de funções."],
 ];
 const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };

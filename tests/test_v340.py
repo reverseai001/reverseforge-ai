@@ -16,11 +16,11 @@ import venv
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
-from reverseforge import needs,studio,upscale,worker
+from reverseforge import __version__,needs,studio,upscale,worker
 RTX={"name":"NVIDIA GeForce RTX 5070","compute_capability":"12.0"}
 
 def caps(*have,gpu=False):
-    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None}
+    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__}
 
 class Case(unittest.TestCase):
     def setUp(self):
@@ -65,6 +65,27 @@ class EnvironmentTests(Case):
     def test_an_environment_with_pytorch_is_offered_before_another_download(self):
         self.env(**self.OWN);self.env("old",version="3.9.1",**self.OWN);self.env("cpu",**{**self.OWN,"torch":"2.9.1+cpu"});(self.home/"models").mkdir();r=needs.environments();self.assertEqual([(e["name"],e["too_old"],e["in_use"]) for e in r],[("cpu",False,False),("old",True,False),("venv-texturas",False,False)]);self.assertEqual(r[2]["packages"]["torch"],"2.9.1+cu128")
         p=needs.plan("texture-ai",caps(gpu=True));self.assertEqual([e["name"] for e in p["reuse"]],["venv-texturas"]);self.assertEqual(len(needs.plan("texture-ai",caps(gpu=True),device="cpu")["reuse"]),2);self.assertEqual(needs.plan("texture",caps("pillow","numpy"))["reuse"],[])
+    def test_packages_of_the_python_that_made_the_environment(self):
+        """The owner's venv-texturas: made with --system-site-packages, and PyTorch is in the Python that made it."""
+        base=self.home.parent/"Python311";sub="Lib/site-packages" if os.name=="nt" else "lib/python3.11/site-packages";site=base/sub;site.mkdir(parents=True)
+        def record(at,**p):
+            for k,v in p.items():i=at/f"{k}-{v}.dist-info";i.mkdir();(i/"METADATA").write_text(f"Metadata-Version: 2.1\nName: {k}\nVersion: {v}\n")
+        record(site,torch="2.9.1+cu128",torchvision="0.24.1+cu128",numpy="2.1.0",pillow="12.0.0");home=base if os.name=="nt" else base/"bin"
+        d=self.env(numpy="2.2.6",spandrel="0.4.1")
+        for on,want in (("false",{"numpy":"2.2.6","spandrel":"0.4.1"}),("true",{"numpy":"2.2.6","spandrel":"0.4.1","torch":"2.9.1+cu128","torchvision":"0.24.1+cu128","pillow":"12.0.0"})):
+            (d/"pyvenv.cfg").write_text(f"home = {home}\ninclude-system-site-packages = {on}\nversion = 3.11.9\n")
+            with patch.dict(os.environ,{"APPDATA":str(self.home/"none")}),patch.object(Path,"home",lambda:self.home/"none"):
+                e=needs.environments()[0];self.assertEqual((e["packages"],e["python"],e["too_old"]),(want,"3.11.9",False));self.assertEqual([x["name"] for x in needs.plan("texture-ai",caps(gpu=True))["reuse"]],["venv-texturas"] if on=="true" else [])
+        # The installation itself can be chosen too, and says that it lacks something.
+        p=base/("python.exe" if os.name=="nt" else "bin/python3");p.parent.mkdir(exist_ok=True);p.write_bytes(b"")
+        if os.name=="nt":(base/"python311.dll").write_bytes(b"");(base/"python3.dll").write_bytes(b"")
+        with patch.object(needs,"_installed",lambda:[base]):r=needs.environments();self.assertEqual([(x["name"],x["python"]) for x in r],[("venv-texturas","3.11.9"),("Python311","3.11")]);self.assertEqual([x["name"] for x in needs.plan("texture-ai",caps(gpu=True))["reuse"]],["venv-texturas"])
+    def test_an_environment_that_would_lose_something_is_not_offered(self):
+        self.env(**{k:v for k,v in self.OWN.items() if k!="pillow"});self.assertEqual(needs.plan("texture-ai",caps("pillow","numpy",gpu=True))["reuse"],[])
+    def test_a_real_environment_that_inherits(self):
+        d=self.home/"small";venv.create(d,system_site_packages=True);want=json.loads(subprocess.run([str(needs._python(d)),"-c","import importlib.metadata as m,json\nr={}\nfor d in m.distributions():r.setdefault((d.metadata['Name'] or '').lower(),d.version)\nprint(json.dumps(r))"],capture_output=True,text=True,check=True).stdout);have=needs.versions(d);self.assertEqual(have,{k:want.get(k) for k in have});self.assertEqual(set(have),{k for k in want if k in {"torch","torchvision","spandrel","numpy","pillow","etcpak"}})
+    def test_a_folder_inside_and_a_folder_without_python(self):
+        d=self.home/"small";venv.create(d);self.assertEqual(needs.use(needs._python(d).parent,authorized=True)["environment"],str(d));self.assertRaisesRegex(ValueError,"no Python environment",needs.use,self.home.parent,authorized=True)
     def test_a_chosen_environment_is_not_changed(self):
         d=self.env(**self.OWN);good={**caps("pillow","numpy","torch","spandrel",gpu=True),"gpu_check":{"usable":True,"status":"usable","reason":"ok"}}
         self.assertRaises(ValueError,needs.use,d,authorized=False);self.assertRaises(ValueError,needs.use,self.home/"none",authorized=True)
@@ -80,6 +101,48 @@ class EnvironmentTests(Case):
         # A package that is there but broken: found is not the same as working.
         site=needs._site(d);(site/"numpy").mkdir(parents=True);(site/"numpy/__init__.py").write_text("raise RuntimeError('half installed')")
         f=needs.facts();self.assertIn("numpy",f["packages"]);x={p["id"]:p for p in needs.check("texture",f)["parts"]};self.assertFalse(x["numpy"]["ok"]);self.assertIn("half installed",x["numpy"]["note"])
+
+class StudioTests(Case):
+    """The window keeps its own Python, and the work is done by the chosen one."""
+    def setUp(self):
+        super().setUp();self.home.mkdir();self.s=studio.Service();self.addCleanup(self.s.close)
+    def card(self,python,**more):
+        return {**caps("pillow","numpy","torch","spandrel","x4plus",gpu=True),"cpus":12,"ram_bytes":32*needs.GIB,"disk_free_bytes":200*needs.GIB,"os":"windows",**more}
+    def test_gpu_test_and_plan_use_the_chosen_environment(self):
+        d=self.env(**self.OWN);good={"usable":True,"status":"usable","reason":"ok","probe":{"total_bytes":12*needs.GIB}};asked=[]
+        def facts(probe=False,python=None):
+            python=python or needs.worker_python();asked.append((python==str(needs._python(d)),probe))
+            if python==str(needs._python(d)):return self.card(python,gpu_check=good if probe else None)
+            return {**self.card(python,gpu_check={"usable":False,"status":"no_torch","reason":"x","probe":{}} if probe else None),"packages":["numpy","pillow"]}
+        with patch.object(needs,"facts",facts):
+            self.assertEqual(self.s.tools(probe=True)["gpu_check"]["status"],"no_torch");self.assertEqual(self.s.tools_environments()["own"],True)
+            self.s.tools_use(str(d));self.assertEqual(self.s.tools()["gpu_check"]["status"],"usable");self.assertEqual(self.s.tools_environments()["own"],False)
+            self.assertEqual(self.s.tools(again=True)["gpu_check"]["status"],"usable");self.assertEqual(asked[-1],(True,False))  # another look keeps the result of this Python on this card
+            self.s.tools_use(None);self.assertIsNone(self.s.tools()["gpu_check"])
+    def test_the_plan_of_a_job_tests_the_card_by_itself(self):
+        from reverseforge import artifacts,projects
+        root=self.home/"p";projects.init(root,"p","P",authorized=True);from_=self.home/"a.png"
+        from PIL import Image
+        Image.new("RGB",(64,64)).save(root/"inputs/a.png");f=artifacts.add(root,"inputs/a.png",authorized=True,origin="test")["id"];pid=self.s.project_open(str(root))["id"];seen=[]
+        def facts(probe=False,python=None):seen.append(probe);return self.card("",gpu_check={"usable":True,"status":"usable","reason":"ok","probe":{"total_bytes":12*needs.GIB}} if probe else None)
+        with patch.object(needs,"facts",facts):r=self.s.job_plan(pid,"texture-upscale",[f],{"class":"color","backend":"realesrgan","device":"gpu","scale":2})
+        self.assertEqual((r["this_computer"],seen),({"fits":True,"reasons":[]},[False,True]))
+    def test_the_worker_tests_the_card_and_goes_on_with_another_python(self):
+        """Before, a worker of the Studio never tested the card, so a job for it waited forever."""
+        from reverseforge import projects
+        root=self.home/"p";projects.init(root,"p","P",authorized=True);(root/"private").mkdir(exist_ok=True);got=[];now=["one"]
+        def here(r,**k):got.append(k);self.assertFalse(k["until"]());now[0]="two";self.assertTrue(k["until"]());return {}
+        for torch in (True,False):
+            now[0]="one";started=[]
+            with patch.object(studio.flow,"here",here),patch.object(needs,"worker_python",lambda:now[0]),patch.object(studio,"start_worker",lambda r:started.append(studio.worker_running(r))),patch.object(studio.importlib.util,"find_spec",lambda n:torch or None),contextlib.redirect_stdout(io.StringIO()):self.assertEqual(studio.run_worker(root),0)
+            self.assertEqual((got[-1]["probe"],started),(torch,[False]))
+    def test_the_worker_knows_the_python_of_the_engine(self):
+        """In the chosen environment, sys.executable is that environment. Going back to the engine was not noticed."""
+        d=self.home/"small";venv.create(d);code="from reverseforge import needs;a=needs.worker_python();needs.use(None,authorized=True);print(a);print(needs.worker_python())"
+        needs.use(d,authorized=True);a,b=needs._run(needs.worker_python(),["-c",code]).decode().split("\n")[:2];self.assertEqual((a.strip(),b.strip()),(str(needs._python(d)),sys.executable))
+    def test_a_worker_ends_between_two_jobs(self):
+        from reverseforge import projects
+        root=self.home/"p";projects.init(root,"p","P",authorized=True);r=worker.work(root,location="local",authorized=True,idle_seconds=600,until=lambda:True);self.assertEqual((r["ended"],r["jobs"]),("changed",[]))
 
 class InstallTests(Case):
     def ready(self,data=b"model"):
