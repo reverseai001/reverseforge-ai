@@ -605,7 +605,7 @@ Found by the owner with the real Claude Code 2.1.358 on Windows: the chat works,
 - **Packages:** `reverseforge/packages.py` packs chosen results with `releases.package` or, for large ones, `largefiles.package_parts`. Bytes are compared with the recorded hash first. Checking, copying out and removal are in the window. Textures made with AI need the AI declared. Nothing is published.
 - **Job window:** "O que foi pedido" is apart from "Como foi feito" (method, model, device, precision, sizes before and after, duration, all from the receipts). Names are in Portuguese; settings without effect for the method are left out. The log keeps the names of the engine.
 - The commands stay under "Opção avançada".
-- **Look:** same cards, rows and colors, but the content of this page is new, so `visual.test.js` reports "releases" as different (about 11% of the blocks). The baseline was **not** changed; this needs the owner's agreement.
+- **Look:** same cards, rows and colors, but the content of this page is new, so 11.4% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture "releases" was replaced.
 - **Tested:** `tests/test_v370.py` (10 tests) and a test of the window with the real engine on Linux. **Not tested:** the page in the installed window on Windows, and a package in a game.
 
 ## 3.8.0 — conversations are managed, accounts have names (awaiting review, on top of 3.7.0)
