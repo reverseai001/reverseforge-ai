@@ -34,6 +34,11 @@ class ServiceTests(Studio):
         self.assertEqual(self.ok("projects.open",True,folder=str(self.root/"other"))["id"],b);self.assertEqual(self.ok("projects.mode",True,project=a,mode="hybrid")["mode"],"hybrid")
         # A folder that went away or holds another project is shown as a problem and does not hide the others.
         (self.root/"other").rename(self.root/"moved");rows={p["id"]:p["state"] for p in self.ok("projects.list")["projects"]};self.assertEqual(rows,{a:"ok",b:"missing"});projects.init(self.root/"other","other","New",authorized=True);self.bad("not_found","projects.show",project=b);self.assertEqual(len(self.ok("jobs.list")["problems"]),1)
+    def test_the_command_line_is_the_one_of_this_engine(self):
+        here=Path(sys.executable).parent
+        for found,own in ((str(here/"reverseforge"),True),(str(here/"Scripts"/"reverseforge.exe"),True),(str(self.root/"reverseforge"),False),(None,False)):
+            with patch.object(studio.shutil,"which",return_value=found):c=self.ok("hello")["command"]
+            self.assertEqual(c=="reverseforge",own);self.assertTrue(own or sys.executable in c and c.endswith("-m reverseforge.cli"))
     def test_changes_need_confirmation(self):
         pid=self.project();f=self.file(pid);job="J-"+"0"*24
         given={"projects.create":{"parent":str(self.root),"slug":"x","title":"x"},"projects.open":{"folder":str(self.root)},"projects.forget":{"project":pid},"projects.mode":{"project":pid,"mode":"cloud"},"files.import":{"project":pid,"path":str(self.root/"away/a.bin")},"jobs.start":{"project":pid,"type":"inspect","files":[f]},"jobs.cancel":{"project":pid,"job":job},"jobs.retry":{"project":pid,"job":job},"workers.start":{"project":pid},"setup.start":{"ghidra":False,"upscale":"none"},"mods.search":{"game":"a","feature":"b","sources":["github"]},"mods.versions":{"url":"https://github.com/a/b"}}
