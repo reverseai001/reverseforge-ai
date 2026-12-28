@@ -18,7 +18,8 @@ from reverseforge.pdb_reader import codeview_identity
 from reverseforge.pdb_symbols import info,symbols
 from reverseforge.template_draft import draft,inventory as templates
 from reverseforge.type_header import header
-from reverseforge.type_layout import inventory,layout
+from reverseforge.dwarf_reader import Entry
+from reverseforge.type_layout import Session,inventory,layout
 from reverseforge.ue4ss import review as ue4ss_review
 
 FIXTURES=Path(__file__).parent/"fixtures"
@@ -55,6 +56,16 @@ class TemplateTests(v19.Base):
     def test_instance_as_base_in_a_header(self):
         for path in self.objects.values():
             r=header(path,"rf::Wrap<float>","types.hpp",authorized=True);self.assertEqual(r["notes"],[]);self.assertIn("template <> struct Wrap<float>",r["header"]);self.assertTrue(r["templates"]);self.compiles(r)
+    def test_compiler_made_static_member_is_not_reported(self):
+        # Clang 21 adds this entry to every polymorphic class. Added by hand here, so older compilers cover it too.
+        src=self.root/"s.cpp";src.write_text("struct S { virtual void f(); static int count; int x; };\nvoid S::f() {}\nint S::count;\nS s;\n")
+        for c in COMPILERS:
+            out=self.root/(c+".o");subprocess.run([c,"-std=c++17","-g","-c",str(src),"-o",str(out)],check=True,capture_output=True)
+            self.assertEqual([m["name"] for m in layout(out,"S",authorized=True)["matches"][0]["static_members"]],["count"]);r=header(out,"S","types.hpp",authorized=True);self.assertEqual(r["notes"],[]);self.assertIn("static int count",r["header"])
+            with Session(out) as session:
+                e=next(e for e in session.types.d.entries.values() if e.tag in ("structure","class") and e.name=="S" and not e.get("declaration"));before=session.types.read(e)["static_members"]
+                for tag in ("variable","member"):e.children.append(Entry(e.offset,tag,{"name":"_vtable$","external":True,"declaration":True,"artificial":True},e,e.unit))
+                self.assertEqual(session.types.read(e)["static_members"],before)
     def test_simple_template_names(self):
         if "clang++" not in COMPILERS:self.skipTest("clang++")
         out=self.root/"s.o";subprocess.run(["clang++","-std=c++17","-g","-gsimple-template-names","-c",str(FIXTURES/"templates.cpp"),"-o",str(out)],check=True,capture_output=True)
