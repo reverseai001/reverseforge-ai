@@ -42,9 +42,9 @@ Preencher só com o que rodou de verdade.
 2. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), com a etapa 5c para a pesquisa.
 
 ## Próximo trabalho
-1. **4.0:** `mod-search-agents` e `mod-research-report`. Os agentes pesquisam mods pelo MCP antes de criar algo, e a recomendação A a E fica no projeto. Usa `modsearch.py`, que já existe, e não precisa de nenhuma conta nova. Pontos de partida: `mcp_server.py` (permissões em `Grants`), `notes.py`, `chats.py`.
+1. **4.0, em andamento nesta mesma branch:** o dono antecipou a oficina de mods. *Mods & jogos* vira uma central com oito seções, e um trabalho vai de arquivos e objetivo até análise, pesquisa, recomendação, plano aprovado, tarefa real e resultado. Código: `workshop.py`, `survey.py`, `modcheck.py`, `studio/ui/workshop.js`. A 3.9.0 terminou no commit `c4b5c62`.
 2. **4.1:** página de Integrações e APIs, Google Drive na janela, sites que pedem chave, assistente do Claude Code e do Codex.
-3. **4.2:** oficina de mods: criar, importar, analisar, áreas, ferramentas na janela.
+3. **4.2:** mais tipos de trabalho na oficina; a pesquisa de mods como ferramenta dos agentes em qualquer conversa.
 4. **4.3:** jogos instalados, compatibilidade em quatro estados, downloads, biblioteca.
 5. **4.4:** índice de decompilação na janela, registro de ferramentas e as primeiras integrações.
 6. **4.5 e 4.6:** modernização; Antigravity.

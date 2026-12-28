@@ -1934,10 +1934,10 @@
       "depends": [
         "mod-search-window"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.2",
-      "note": "Asked by the owner. The existing commands of the engine become actions of Mods & jogos."
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "4.0",
+      "note": "Asked by the owner. mod-review, mod-stack-plan, mod-stack-rehearse, mod-scaffold and engine-profile become actions of Mods & jogos. Packing is in Builds & releases since 3.7.0."
     },
     {
       "id": "mod-search-window",
@@ -1961,10 +1961,10 @@
         "mod-search-window",
         "agent-project-data"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.0",
-      "note": "VISION: the second purpose of the search. MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
+      "note": "VISION: the second purpose of the search. In the workshop an agent names the searches, the engine asks the sites, and the agent gets the results as data. An agent never has the network. Tools for free conversations: mod-search-mcp."
     },
     {
       "id": "mod-research-report",
@@ -1975,23 +1975,49 @@
         "mod-search-agents",
         "agent-shared-context"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.0",
-      "note": "Use, adapt, fix, combine or build new. Queries, sources, license, age, known problems and reasons are kept in the project and shown in the window. An empty partial search is no proof."
+      "note": "Use, adapt, improve, fix, combine or build new. Queries, sources, license and reasons stay in the project and are shown in the window. Without an agent a simple rule says so. An empty search is no proof."
     },
     {
       "id": "mod-workshop",
-      "title": "Mods & jogos as a workshop: create, import, analyze, areas and goal in plain words",
+      "title": "Mods & jogos as a workshop: bring files, say the goal, analyse, search, recommend, plan, do, show results",
       "area": "studio",
       "priority": 1,
       "depends": [
-        "mod-tools-window"
+        "mod-search-window"
+      ],
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "4.0",
+      "note": "Moved up from 4.2 by the owner. Hub with 8 sections. First whole flow with the real jobs, templates and teams of this engine. The search of 3.9.0 moves to Explorar mods unchanged. More in mod-workshop-more."
+    },
+    {
+      "id": "mod-search-mcp",
+      "title": "Search of mods as a tool for agents in any conversation",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "mod-search-agents"
       ],
       "status": "todo",
       "owner": null,
       "target": "4.2",
-      "note": "VISION. Areas sort the work and never limit a request. Import of game folders, programs, mods and assets that the owner may use. The approved look is extended."
+      "note": "MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
+    },
+    {
+      "id": "mod-workshop-more",
+      "title": "Workshop: more kinds of work and tools",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "mod-workshop"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.2",
+      "note": "The part of the former 4.2 that is not in 4.0: 7z and rar, very large folders, jobs that build or compile a mod, more templates, results of Ghidra and textures given to the team by themselves."
     },
     {
       "id": "game-detection",
