@@ -394,5 +394,6 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - GPT showed that a stored copy still counted as intact when it had been moved or renamed in Drive after the listing. `cache-clean` now also checks its name, folder and mark at that moment. Reproduced with a test first.
 - The pilot also checks that the project folder is inside the selected folder and that the manifest can be read. A failed cleanup no longer hides the reason of a failure.
 - docs/CONFIGURACAO.md has the preparation on Windows and what to do about each expected error.
+- 465 tests on hosted Linux and Windows ([run 52242481198](https://github.com/reverseai001/reverseforge-ai/actions/runs/52242481198), started by hand); 15 and 29 were skipped.
 - Still simulated only. The sign-in and the pilot need the owner: `drive-live`.
 - Next: the pilot by the owner, then steps D and E.
