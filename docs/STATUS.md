@@ -481,6 +481,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 ## Look of the Studio is fixed (awaiting review, on top of 3.0.5)
 - The owner approved the interface of PR #41 as permanent. The rule is in AGENTS.md, and `studio/tests/visual.test.js` checks it: exact values, the navigation, and pictures of 12 pages.
 - The interface of PR #41 itself was checked against the new baseline: the same, except for the new content on two pages. Three small changes made on purpose were all found.
+- After review: bright and dark parts that changed places inside of a block were not seen, because only the mean color was compared. Now the pixels count too. No picture of the baseline was changed for this.
 
 ## 3.1.0 — Claude Code and Codex as installed programs (awaiting review, on top of the visual tests)
 - `reverseforge/agents.py` starts the programs of the makers with the sign-in that they already have, see [AGENTS_STUDIO.md](AGENTS_STUDIO.md). No key or token is read, stored or passed on; a sign-in that is not a subscription is refused before a message is sent.
