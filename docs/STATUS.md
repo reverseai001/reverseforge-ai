@@ -426,4 +426,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - `texture-dds`, `texture-dds-info` and the `format` parameter of `texture-upscale` jobs: BC1, BC3, BC4, BC5, BC7 and uncompressed, see [DDS.md](DDS.md). Mipmaps follow the kind of texture.
 - Tested with original textures and two separate decoders. BC7 with etcpak on Linux; texconv runs only on Windows and is checked by the cloud run.
 - Not tested: any game or engine, very large files.
-- Next: PresentMon captures (`frame-metrics`), then the Studio.
+
+## 2.9.2 — frame times from PresentMon (awaiting review, on top of 2.9.1)
+- `frame-report` and `frame-compare`, see [FRAME_METRICS.md](FRAME_METRICS.md). A difference counts only if at least three runs on each side do not overlap.
+- Tested with synthetic files in the three documented column sets. A real capture needs the owner's Windows computer and a game.

@@ -1,12 +1,14 @@
-"""Commands for enlarging textures."""
+"""Commands for textures and for measuring graphics."""
 import json
 import sys
 from pathlib import Path
 
-COMMANDS=("texture-classify","texture-models","texture-upscale","texture-dds","texture-dds-info")
+COMMANDS=("texture-classify","texture-models","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
 
 def _dds(p,need):
     p.add_argument("--format",required=need,default="png",choices=(*(() if need else ("png",)),"rgba8","bc1","bc3","bc4","bc5","bc7"));p.add_argument("--header",choices=("auto","legacy","dx10"),default="auto",help="auto: legacy for bc1 and bc3, dx10 for the others");p.add_argument("--encoder",choices=("etcpak","texconv"),default="etcpak",help="For bc7; texconv only on Windows");p.add_argument("--no-mipmaps",dest="mips",action="store_false")
+
+def _frames(p):p.add_argument("--application",help="Name of the program, if the capture has several");p.add_argument("--skip-seconds",type=float,default=0,help="Leave out the start of each capture, for example loading")
 
 def register(sub):
     p=sub.add_parser("texture-classify",help="Suggest what each texture in a folder is: color, normal map, data and so on");p.add_argument("folder",type=Path);p.add_argument("--authorized",action="store_true")
@@ -17,8 +19,14 @@ def register(sub):
     p.add_argument("--class",dest="kind",required=True,help="color, cutout, data, normal, normal-xy or ui");p.add_argument("--scale",type=int,choices=(2,4),default=2);p.add_argument("--backend",choices=("lanczos","realesrgan"),default="lanczos");p.add_argument("--edges",choices=("mirror","wrap"),default="mirror",help="wrap for textures that repeat")
     p.add_argument("--model",choices=("x4plus","x2plus"),default="x4plus",help="x2plus is faster at scale 2, but less faithful");p.add_argument("--tones",choices=("source","model"),default="source",help="source: keep the colors of the original over larger areas");p.add_argument("--device",choices=("auto","cpu","gpu"),default="auto");p.add_argument("--precision",choices=("fp32","fp16"),default="fp32");p.add_argument("--tile",type=int,help="Largest tile side; without it, the free GPU memory decides");p.add_argument("--memory-percent",type=int,default=80,help="Share of the free GPU memory to plan with");_dds(p,False);p.add_argument("--authorized",action="store_true")
 
+    p=sub.add_parser("frame-report",help="Frame times from a PresentMon capture");p.add_argument("capture",type=Path);_frames(p)
+    p=sub.add_parser("frame-compare",help="Compare PresentMon captures from before and after a change");p.add_argument("--before",type=Path,nargs="+",required=True);p.add_argument("--after",type=Path,nargs="+",required=True);_frames(p)
+
 def run(args,parser):
     try:
+        if args.command.startswith("frame-"):
+            from . import presentmon
+            o={"application":args.application,"skip_seconds":args.skip_seconds};r=presentmon.report(args.capture,**o) if args.command=="frame-report" else presentmon.compare(args.before,args.after,**o);print(json.dumps(r,indent=2,ensure_ascii=False));return 0
         from . import tiles,upscale as u
         if args.command=="texture-classify":r=u.classify(args.folder,authorized=args.authorized)
         elif args.command=="texture-models":r=u.download(authorized=args.authorized) if args.download else u.models()
