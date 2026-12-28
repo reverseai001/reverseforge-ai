@@ -36,7 +36,9 @@ def prepare(work,home):
         # The build without symbols is a stripped copy, so both have the same code at the same addresses.
         subprocess.run([cc[:-3]+"strip","-o",str(out),str(file_of(work,b[:-9]))] if bare else [cc,"-O1","-fno-inline","-w",str(HERE/"timesheet.c"),"-o",str(out)],check=True)
     def one(b):return decompile(file_of(work,b),work/b/"runs/ghidra",home,authorized=True,max_functions=1500)
-    with ThreadPoolExecutor(2) as pool:done=dict(zip(made,pool.map(one,made)))
+    # The first start creates Ghidra's settings folder. Two first starts at once can fail, so it runs alone.
+    first=one(made[0])
+    with ThreadPoolExecutor(2) as pool:done=dict(zip(made,(first,*pool.map(one,made[1:]))))
     for b in made:
         assert done[b]["status"]=="ok" and not done[b]["limit_reached"],done[b];r=route(file_of(work,b),authorized=True,ghidra_home=home);assert r["status"]=="supported" and r["steps"][0]["tool_found"] and r["symbols"]["function_names"]==(not BUILDS[b][1]),r
         root=work/b;add(root,root/"runs/ghidra",authorized=True)

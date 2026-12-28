@@ -30,8 +30,11 @@ def runs(home,folder):
                 for p in (full,bare):p.parent.mkdir(parents=True)
                 subprocess.run([cc,"-O1","-fno-inline","-w",where/(name+".c"),"-o",full],check=True);full=full if full.is_file() else full.with_suffix(".exe").rename(full);subprocess.run([cc[:-3]+"strip","-o",bare,full],check=True)
             todo+=[p for p in (full,bare) if not (p.parent/"run/ghidra-run.json").is_file()]
+    one=lambda p:decompile(p,p.parent/"run",home,authorized=True,max_functions=1500)
+    # The first start creates Ghidra's settings folder. Two first starts at once can fail, so it runs alone.
+    first=[one(p) for p in todo[:1]]
     with ThreadPoolExecutor(2) as pool:
-        for r in pool.map(lambda p:decompile(p,p.parent/"run",home,authorized=True,max_functions=1500),todo):
+        for r in (*first,*pool.map(one,todo[1:])):
             if r["status"]!="ok":raise SystemExit(f"Ghidra failed: {r}")
     return out
 
