@@ -6,7 +6,7 @@ import re
 import shutil
 import zipfile
 import tempfile
-from .evidence import read_bounded, digest_bytes
+from .evidence import is_link,read_bounded, digest_bytes
 from .identify import identify
 from .analysis import run_tool
 
@@ -59,7 +59,7 @@ def jadx_source(exe, target, class_name):
         result=run_tool([exe,"--no-res","--threads-count","1","--single-class",class_name,
                          "--single-class-output",str(src),str(target)],timeout=45)
         if result["status"]=="ok":
-            if src.is_symlink() or not src.is_file():
+            if is_link(src) or not src.is_file():
                 result.update(status="error",error="JADX did not produce a source file")
             else:
                 try:

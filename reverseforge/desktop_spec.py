@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from .android_spec import _line,requirement_problems
 from .behavior import load_cases
-from .evidence import digest_bytes,digest_object,load_object,load_packet
+from .evidence import is_link,digest_bytes,digest_object,load_object,load_packet
 from .session import write_new
 
 KIND="desktop-program-spec"
@@ -23,7 +23,7 @@ def split(cases_path,examples,held_out,*,authorized,percent=40):
     if "oracle" not in d:raise ValueError("Use cases from oracle-import, so the results come from the original program")
     if len(rows)<4:raise ValueError("Use at least four cases")
     key=lambda c:digest_bytes((d["oracle"]["request_id"]+c["id"]).encode());count=max(1,min(len(rows)-1,round(len(rows)*percent/100)));held={c["id"] for c in sorted(rows,key=key)[:count]};out=[Path(examples),Path(held_out)]
-    if out[0]==out[1] or any(p.exists() or p.is_symlink() for p in out):raise ValueError("Use two fresh output files")
+    if out[0]==out[1] or any(p.exists() or is_link(p) for p in out):raise ValueError("Use two fresh output files")
     parts=[{**d,"cases":[c for c in rows if (c["id"] in held)==want]} for want in (False,True)]
     for p,x in zip(out,parts):write_new(p,x)
     return {"status":"written","examples":len(parts[0]["cases"]),"held_out":count,"examples_sha256":digest_object(parts[0]),"held_out_sha256":digest_object(parts[1]),"scope":"Do not show the held-out file to whoever writes the specification or the new program. Nothing here can check that."}

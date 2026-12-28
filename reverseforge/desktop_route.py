@@ -5,7 +5,7 @@ import shutil
 import struct
 from pathlib import Path
 from .identify import identify
-from .evidence import read_bounded
+from .evidence import is_link,read_bounded
 
 MAX_SCAN=512*1024*1024
 # (marker, clue, how sure). A marker is text in a file: anyone can put it there, and a stripped build can lack it.
@@ -101,7 +101,7 @@ def route(path,*,authorized,ghidra_home=None):
     """Clues with their basis, then ordered steps with the adapter, whether its tool is here, and what it cannot do."""
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path)
-    if path.is_symlink() or not path.is_file():raise ValueError("Expected a regular file, not a link")
+    if is_link(path) or not path.is_file():raise ValueError("Expected a regular file, not a link")
     size=path.stat().st_size;what=identify(path);clues=[];steps=[];limits=[]
     def clue(name,sure,basis):clues.append({"clue":name,"confidence":sure,"basis":basis})
     def step(adapter,command,tool,why):steps.append({"adapter":adapter,"command":command,"tool":tool,"tool_found":None if tool is None else bool(ghidra_home and (Path(ghidra_home)/"support/analyzeHeadless").is_file()) if tool=="ghidra" else bool(shutil.which(tool)),"why":why})

@@ -1,6 +1,7 @@
 """Bounded filename-based engine clues. Does not open, execute or modify targets."""
 from pathlib import Path
 import os
+from .evidence import is_link
 
 def profile(root, *, authorized, max_entries=4000, max_depth=5):
     if not authorized:
@@ -8,7 +9,7 @@ def profile(root, *, authorized, max_entries=4000, max_depth=5):
     if not 1<=max_entries<=10000 or not 1<=max_depth<=8:
         raise ValueError("Invalid inventory bounds")
     root=Path(root)
-    if root.is_symlink() or not root.is_dir():
+    if is_link(root) or not root.is_dir():
         raise ValueError("Expected a real directory")
     files=[];visited=0;partial=False
     stack=[(root,0)]
@@ -19,7 +20,7 @@ def profile(root, *, authorized, max_entries=4000, max_depth=5):
                 if visited>=max_entries:
                     partial=True;break
                 visited+=1
-                if item.is_symlink():
+                if is_link(item):
                     continue
                 if item.is_dir(follow_symlinks=False):
                     if depth<max_depth and item.name not in (".git",".godot","node_modules"):

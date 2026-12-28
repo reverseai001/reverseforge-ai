@@ -8,6 +8,7 @@ import struct
 import uuid
 from array import array
 from pathlib import Path
+from .evidence import is_link
 from .template_args import cut
 
 MAGIC=b"Microsoft C/C++ MSF 7.00\r\n\x1aDS\0\0\0"
@@ -53,7 +54,7 @@ def is_pdb(path):
 def codeview_identity(path):
     """GUID, age and PDB file name that a linker stored in a PE file, or None. The recorded folder is dropped because it can hold a user name."""
     path=Path(path)
-    if path.is_symlink() or not path.is_file() or path.stat().st_size<64:raise ValueError("Expected a regular PE file")
+    if is_link(path) or not path.is_file() or path.stat().st_size<64:raise ValueError("Expected a regular PE file")
     with path.open("rb") as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as raw:
         if raw[:2]!=b"MZ":raise ValueError("Expected a PE file next to the PDB")
         pe=_get("I",raw,60)[0]
@@ -89,7 +90,7 @@ class Pdb:
     """Container, identity, module list and section table."""
     def __init__(self,path):
         path=Path(path)
-        if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=MAX_FILE:raise ValueError("Expected a regular PDB file up to 2 GiB")
+        if is_link(path) or not path.is_file() or not 0<path.stat().st_size<=MAX_FILE:raise ValueError("Expected a regular PDB file up to 2 GiB")
         if not is_pdb(path):raise ValueError("Expected a PDB 7.0 file")
         with path.open("rb") as f:self._map=mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ)
         try:self._open()

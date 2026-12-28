@@ -2,6 +2,7 @@
 import struct
 import zlib
 from pathlib import Path
+from .evidence import is_link
 
 MAX_FILE=64*1024*1024
 MAX_SECTION=128*1024*1024
@@ -136,7 +137,7 @@ class Dwarf:
     """Every entry of one file, indexed by offset. Raises ValueError on damaged data instead of guessing."""
     def __init__(self,path):
         path=Path(path)
-        if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=MAX_FILE:raise ValueError("Expected a regular file up to 64 MiB")
+        if is_link(path) or not path.is_file() or not 0<path.stat().st_size<=MAX_FILE:raise ValueError("Expected a regular file up to 64 MiB")
         with path.open("rb") as f:raw=f.read(MAX_FILE+1)
         if len(raw)>MAX_FILE:raise ValueError("Expected a regular file up to 64 MiB")
         if raw[:4]==b"\x7fELF":sections,self.abi,self.format=_elf(raw)

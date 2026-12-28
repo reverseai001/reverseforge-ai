@@ -5,7 +5,7 @@ This module writes a kit and reads the answers. It never runs the analyzed progr
 import re
 from pathlib import Path
 from .behavior import MAX_OUTPUT,load_cases
-from .evidence import digest_object,load_object,load_packet
+from .evidence import is_link,digest_object,load_object,load_packet
 from .session import write_new
 from .vm_runner import validate_request
 
@@ -83,13 +83,13 @@ def load_result(request_path,observations_path,*,newlines="exact"):
 def import_result(request_path,observations_path,out,*,authorized,newlines="exact",harness=None):
     if not authorized:raise ValueError("Explicit authorization required")
     out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh output file")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh output file")
     cases,oracle=load_result(request_path,observations_path,newlines=newlines)
     if not cases:return {"status":"no_usable_cases","excluded":oracle["excluded"],"scope":"No case gave the same text result in every run, so nothing was written."}
     spec={"schema_version":1,"cases":cases,"oracle":oracle}
     if harness is not None:
         harness=Path(harness)
-        if harness.is_symlink() or not harness.is_file() or harness.stat().st_size>100000:raise ValueError("Expected a regular harness file up to 100 kB")
+        if is_link(harness) or not harness.is_file() or harness.stat().st_size>100000:raise ValueError("Expected a regular harness file up to 100 kB")
         spec["harness"]={"path":harness.name,"content":harness.read_text(encoding="utf-8")}
     write_new(out,spec)
     try:load_cases(out)

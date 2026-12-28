@@ -1,6 +1,7 @@
 """Commands for type layouts, PDB files, templates, Ghidra types, behavior comparison and BepInEx. Newer commands live here instead of cli.py."""
 import json
 from pathlib import Path
+from .evidence import is_link
 
 COMMANDS=("type-layout","type-list","type-header","type-compare","ghidra-types","ghidra-type","session-behavior",
           "template-list","template-draft","pdb-info","pdb-symbols","oracle-request","oracle-import","bepinex-inspect","bepinex-review")
@@ -34,7 +35,7 @@ def register(sub):
     p=add("bepinex-review","Review which BepInEx 5 plugins a plugins folder would load","root");p.add_argument("--process",help="Game executable name, for plugins limited to some games");p.add_argument("--authorized",action="store_true")
 
 def _drafted(args,make):
-    if args.out.exists() or args.out.is_symlink():raise ValueError("Use a fresh output directory")
+    if args.out.exists() or is_link(args.out):raise ValueError("Use a fresh output directory")
     r=make(args.input,args.name,"types.hpp",authorized=args.authorized,pdb=args.pdb);text,checks=r.pop("header"),r.pop("checks")
     if text is None:return r
     args.out.mkdir(parents=True)

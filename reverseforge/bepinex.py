@@ -2,6 +2,7 @@
 import os
 import re
 from pathlib import Path
+from .evidence import is_link
 from .dotnet_metadata import Assembly,NotManaged
 from .largefiles import stream_hash
 from .semver import parse,satisfies
@@ -93,10 +94,10 @@ def inspect(path,*,authorized):
 def _files(root):
     out=[]
     for folder,ds,fs in os.walk(root,followlinks=False):
-        ds.sort()
+        ds[:]=sorted(d for d in ds if not is_link(Path(folder)/d))  # walk follows junctions before Python 3.12
         for n in sorted(fs):
             p=Path(folder)/n
-            if n.casefold().endswith(".dll") and not p.is_symlink() and p.is_file():out.append(p)
+            if n.casefold().endswith(".dll") and not is_link(p) and p.is_file():out.append(p)
             if len(out)>MAX_FILES:raise ValueError("Plugin file cap")
     return out
 
@@ -117,7 +118,7 @@ def review(root,*,authorized,process=None):
     if not authorized:raise ValueError("Explicit authorization required")
     if process is not None and (not isinstance(process,str) or not 1<=len(process)<=200):raise ValueError("Invalid process name")
     root=Path(root)
-    if root.is_symlink() or not root.is_dir():raise ValueError("Expected a real plugins directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Expected a real plugins directory")
     found=[];files=[];unread=[];other=[];issues=[];unknown=[]
     for p in _files(root):
         rel=p.relative_to(root).as_posix()

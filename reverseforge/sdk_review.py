@@ -5,12 +5,12 @@ import json
 import os
 import re
 import tempfile
-from .evidence import digest_bytes,digest_object,read_bounded,load_object
+from .evidence import is_link,digest_bytes,digest_object,read_bounded,load_object
 from .releases import _path,_source
 
 def _read(root):
     root=Path(root)
-    if root.is_symlink() or not root.is_dir():raise ValueError("Expected non-link scaffold directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Expected non-link scaffold directory")
     manifest=load_object(_source(root,"mod-manifest.json"),65536)
     slug=manifest.get("slug");kind=manifest.get("kind")
     if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source","bepinex5-plugin-source"):
@@ -30,7 +30,7 @@ def _read(root):
     for folder,ds,fs in os.walk(root,followlinks=False):
         for name in ds+fs:
             count+=1
-            if count>256 or (Path(folder)/name).is_symlink():raise ValueError("Unsafe or oversized scaffold tree")
+            if count>256 or is_link(Path(folder)/name):raise ValueError("Unsafe or oversized scaffold tree")
         for name in fs:
             p=Path(folder)/name
             if not p.is_file():raise ValueError("Non-regular scaffold member")

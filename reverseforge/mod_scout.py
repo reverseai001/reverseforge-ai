@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlsplit, quote
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 import zipfile
-from .evidence import load_object, digest_object
+from .evidence import is_link,load_object, digest_object
 from . import __version__
 from .credentials import find
 from .largefiles import stream_hash
@@ -323,7 +323,7 @@ def intake(path,source,*,authorized):
     if not authorized:raise ValueError("Explicit permission to inspect local archive required")
     source=_safe_url(source)
     path=Path(path)
-    if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=2*1024**3:
+    if is_link(path) or not path.is_file() or not 0<path.stat().st_size<=2*1024**3:
         raise ValueError("Expected non-link local ZIP archive up to 2 GiB")
     zip_directory(path)
     if not zipfile.is_zipfile(path):raise ValueError("Only ZIP metadata inspection is supported")

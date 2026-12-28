@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 from .android_spec import load,problems
-from .evidence import digest_bytes,digest_object,load_object,load_packet,read_bounded
+from .evidence import is_link,digest_bytes,digest_object,load_object,load_packet,read_bounded
 
 # One combination that was built together. Change it only with a new real build.
 PINS={"gradle":"8.14","agp":"8.13.2","kotlin":"2.2.21","junit":"4.13.2","compile_sdk":36,"build_tools":"36.0.0","jdk":17}
@@ -148,7 +148,7 @@ def copy(wanted,target):
 def scaffold(spec_path,packet_path,out,*,authorized,logic=None):
     if not authorized:raise ValueError("Explicit authorization required")
     d=load(spec_path,packet_path);out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh output directory")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh output directory")
     source=None if logic is None else read_bounded(Path(logic),256*1024).decode("utf-8")
     rows=files(d,source);m=describe(d,rows,logic is not None);out.mkdir(parents=True);copy(rows,out)
     (out/MANIFEST).write_text(json.dumps(m,indent=2)+"\n",encoding="utf-8",newline="\n")
@@ -161,19 +161,19 @@ def read(root,packet_path=None):
     again before any of its fields reaches a path or a build script, and every generated file is generated again.
     """
     root=Path(root)
-    if root.is_symlink() or not root.is_dir():raise ValueError("Expected a real project directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Expected a real project directory")
     m=load_object(root/MANIFEST,1024*1024);d=load_object(root/"spec.json",2*1024*1024)
     found=problems(d,load_packet(Path(packet_path)) if packet_path is not None else None)
     if found:raise ValueError("Project specification is not valid: "+"; ".join(found[:5]))
     logic=root/f"app/src/main/java/{d['app']['package'].replace('.','/')}/Logic.kt"
-    if logic.is_symlink() or not logic.is_file():raise ValueError("Logic.kt is missing")
+    if is_link(logic) or not logic.is_file():raise ValueError("Logic.kt is missing")
     wanted=files(d,read_bounded(logic,256*1024).decode("utf-8"));seen=set()
     for p in root.rglob("*"):
-        if p.is_symlink() or not p.is_dir():seen.add(p.relative_to(root).as_posix())
+        if is_link(p) or not p.is_dir():seen.add(p.relative_to(root).as_posix())
         if len(seen)>1000:raise ValueError("Unexpected project files")
     if seen!=set(wanted)|{MANIFEST}:raise ValueError("Unexpected or missing project files: "+", ".join(sorted(seen^(set(wanted)|{MANIFEST}))[:5]))
     for rel,content in wanted.items():
-        if (root/rel).is_symlink() or read_bounded(root/rel,2*1024*1024)!=content.encode():raise ValueError("Generated file was changed: "+rel)
+        if is_link(root/rel) or read_bounded(root/rel,2*1024*1024)!=content.encode():raise ValueError("Generated file was changed: "+rel)
     want=describe(d,wanted,m.get("logic")=="supplied");rows=m.get("files")
     if isinstance(rows,list):m={**m,"files":[{**r,"sha256":None} if isinstance(r,dict) and r.get("editable") is True else r for r in rows]}
     want["files"]=[{**r,"sha256":None} if r["editable"] else r for r in want["files"]]

@@ -4,6 +4,7 @@ import stat
 import struct
 import zipfile
 from pathlib import Path
+from .evidence import is_link
 from .android_binary import Dex,manifest
 from .largefiles import stream_hash
 from .mod_scout import zip_directory
@@ -84,7 +85,7 @@ def frameworks(names,head):
 def _open(path,authorized):
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path)
-    if path.is_symlink() or not path.is_file():raise ValueError("Expected a regular local package")
+    if is_link(path) or not path.is_file():raise ValueError("Expected a regular local package")
     if not 0<path.stat().st_size<=MAX_PACKAGE:raise ValueError("Package size cap is 2 GiB")
     start=zip_directory(path,entries=65535,limit=32*1024*1024)
     try:return path,start,zipfile.ZipFile(path)
