@@ -14,10 +14,11 @@ Para o dono do projeto, no computador com a RTX 5070. Tudo aqui ainda está **se
 | 2. Studio, pelo instalador pronto | 130 MB | 100 MB |
 | 3 e 4. Pilotos do Claude Code e do Codex | alguns MB | nada |
 | 6. Google Drive | cerca de 200 MB | nada no computador; 40 MB no Drive |
-| 7. RTX 5070 | **16 GB** | cerca de 7 GB |
+| 7. RTX 5070, sem PyTorch instalado | **16 GB** | cerca de 7 GB |
+| 7. RTX 5070, com PyTorch já instalado | cerca de 130 MB | cerca de 130 MB |
 
 - Os tamanhos do Claude Code, do Codex, do Python e do Git não estão na tabela. Instale só o que ainda não tem.
-- **Só faça a etapa 7 com pelo menos 20 GB livres.** O instalador recusa abaixo de 16 GB; os outros 4 GB são folga para o Windows.
+- **Só faça a instalação da etapa 7 com pelo menos 20 GB livres.** O instalador recusa abaixo de 16 GB; os outros 4 GB são folga para o Windows.
 - Não instale Rust, Node.js nem as ferramentas de C++ da Microsoft para este roteiro. Elas só servem para gerar o instalador, que já vem pronto. O Ghidra também não é necessário aqui.
 
 Veja o espaço antes e depois de cada etapa:
@@ -94,11 +95,21 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 **Passou se** aparecem `DRIVE_OK` e `SHARED_OK`, e o envio interrompido continua de onde parou. As pastas dos pilotos ficam no Drive até você decidir.
 
 ## 7. RTX 5070
-Confira o espaço primeiro. O primeiro comando só mostra o que seria baixado.
+**Primeiro veja se o PyTorch já está instalado.** Isto só verifica, sem baixar nem alterar nada:
 ```powershell
 nvidia-smi
+$py = "$HOME\ReverseForge\venv\Scripts\python.exe"
+if (Test-Path $py) { & $py -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'sem GPU')" } else { "Não está na pasta padrão" }
+```
+- **Aparece `True` e o nome da RTX 5070:** pule a instalação e vá para o teste. Se ele disser que falta um módulo, copie a mensagem e pare.
+- **Está em outra pasta:** não baixe de novo. Copie no chat o caminho e a linha com a versão, e o comando é ajustado para ela.
+- **Não está instalado:** confira o espaço e instale. O primeiro comando só mostra o que seria baixado.
+```powershell
 python scripts\setup-worker.py --no-ghidra --upscale gpu
 python scripts\setup-worker.py --no-ghidra --upscale gpu --authorized
+```
+O teste. Ele baixa só os modelos que faltarem, 64 MB cada um:
+```powershell
 $env:REVERSEFORGE_MODELS = "$HOME\ReverseForge\models"
 & "$HOME\ReverseForge\venv\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
 ```
