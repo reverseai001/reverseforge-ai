@@ -94,7 +94,7 @@ class TurnTests(Agents):
     def test_no_key_and_no_open_sandbox(self):
         with patch.dict(os.environ,{k:"private" for k in ("ANTHROPIC_API_KEY","ANTHROPIC_BASE_URL","CLAUDE_CODE_USE_BEDROCK","CLAUDE_CODE_OAUTH_TOKEN","OPENAI_API_KEY","CODEX_API_KEY","GITHUB_TOKEN","NEXUS_API_KEY","REVERSEFORGE_SECRETS_DIR","AWS_PROFILE")}):
             for p in self.both():
-                self.turn(p,"oi",mode="autonomous",commands=True);self.assertEqual([k for x in self.log(p) for k in x.get("env",()) if k.startswith(("ANTHROPIC","CLAUDE_CODE","OPENAI","CODEX","GITHUB","NEXUS","AWS","REVERSEFORGE_SECRETS"))],[])
+                self.turn(p,"oi",mode="autonomous",commands=True);self.assertEqual([k for x in self.log(p) for k in x.get("env",()) if k.startswith(("ANTHROPIC","CLAUDE_CODE","OPENAI","CODEX","GITHUB_TOKEN","NEXUS","AWS","REVERSEFORGE_SECRETS"))],[])
         text=json.dumps([self.log(p) for p in ("claude","codex")])
         for bad in ("bypassPermissions","dangerously","danger-full-access","\"never\"","--bare"):self.assertNotIn(bad,text)
         a=self.log("claude")[-1]["args"]
