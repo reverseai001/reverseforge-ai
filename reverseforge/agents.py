@@ -349,7 +349,8 @@ class Turn:
 
         Every yes without a person is given here. The programs' own modes for this are not used: acceptEdits of Claude Code
         also runs some commands without a question (seen with 2.1.358)."""
-        def refuse(why,text,**more):act(False,text);self.emit("asked",id=ident,allow=False,why=why,what=kind,title=_cut(title or "",4000)[0],**more)
+        def refuse(why,text,**more):
+            with self.lock:act(False,text);self.emit("asked",id=ident,allow=False,why=why,what=kind,title=_cut(title or "",4000)[0],**more)
         if not self._may(kind):refuse("settings","The person switched this off for this conversation");return
         self._permitted()
         if title is None:refuse("unclear","The request does not say everything that it would do, so nobody can agree to it");return
@@ -371,8 +372,7 @@ class Turn:
             if allow and rest and q[0]!="edit":raise ValueError("Only changes of files can be allowed for the whole turn")
             del self.questions[ident];allow=allow and not self.stop.is_set()  # after a stop there is no yes
             if allow and rest:self.always.add("edit")
-            q[1](allow)
-        self.emit("asked",id=ident,allow=allow)
+            q[1](allow);self.emit("asked",id=ident,allow=allow)  # with the lock: the program may end at once, and nothing is written after the end
     def _permitted(self,every=0):
         if self.allowed and not self.stop.is_set() and time.monotonic()-self.asked>=every:
             self.asked=time.monotonic()
