@@ -2,7 +2,7 @@
 
 Works on own or authorized textures, on Windows and Linux. Colors can use the Real-ESRGAN model on an NVIDIA card or on the CPU; everything else uses exact resampling.
 
-**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the RTX 5070 `x2plus` ran with `fp32` and `fp16` (512 to 1024 pixels in 0.4 and 0.2 s, at most 2 of 255 away from the CPU with `fp32`). **Still open there:** `x4plus`, the recovery from a lack of memory, and a whole job.
+**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the owner's RTX 5070 the whole check passed on 2026-12-28 (`UPSCALE_OK (gpu)`): both models, `fp16`, recovery from a lack of memory and a job; times and memory are in [STATUS.md](STATUS.md). **Still open:** textures of a real project.
 
 ## Set up
 ```bash
