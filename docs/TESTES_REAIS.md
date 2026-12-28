@@ -35,7 +35,7 @@ python -m reverseforge.cli capabilities
 Se a pasta já existe, use `git switch main` e `git pull` dentro dela.
 
 ## 2. ReverseForge Studio
-1. No GitHub, abra **Actions → ReverseForge checks**, a execução [52360415311](https://github.com/reverseai001/reverseforge-ai/actions/runs/52360415311), e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 4 de janeiro de 2027; depois disso, peça uma execução nova.
+1. No GitHub, abra **Actions → ReverseForge checks**, a execução [52393926736](https://github.com/reverseai001/reverseforge-ai/actions/runs/52393926736) (versão 3.9.0), e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 4 de janeiro de 2027; depois disso, peça uma execução nova.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256

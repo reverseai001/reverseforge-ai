@@ -19,7 +19,7 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 | #58 | 3.6.0, dados do projeto para agentes | #57 |
 | #59 | 3.7.0, Builds & releases | #58 |
 | #60 | 3.8.0, conversas e contas | #59 |
-| v3.9.0 | Pesquisa de mods, visão e este documento | #60 |
+| #61 | 3.9.0, pesquisa de mods, visão e este documento | #60 |
 
 A branch da 3.9.0 contém todos os commits dos outros. Em 28/12/2026, nenhum tinha conflito nem comentário aberto. A integração na `main` depende do dono.
 
@@ -32,8 +32,10 @@ Preencher só com o que rodou de verdade.
 | Janela em um navegador, com o motor real; agentes simulados | 41 testes, `UI_OK` |
 | Visual | 13 de 14 páginas dentro do limite; `mods` com 11,7%, à espera do dono |
 | Sites reais, sem chave | Nexus, Thunderstore, Modrinth, GameBanana e GitHub: tudo passou; Nexus 322 de 322 mods de HUD, sem repetir |
-| Linux e Windows no GitHub, com o instalador | [execução 52393926736](https://github.com/reverseai001/reverseforge-ai/actions/runs/52393926736), commit `8f70786`: em andamento |
+| Linux e Windows no GitHub, com o instalador | [execução 52393926736](https://github.com/reverseai001/reverseforge-ai/actions/runs/52393926736), commit `8f70786`: 8 de 10 tarefas passaram. As duas `studio` falham só na imagem `mods`. O instalador foi gerado, instalado e aberto no Windows (`WINDOW_OK`) |
 | Studio instalado no computador do dono | **não testado** |
+
+Depois desse commit só mudaram documentos. **Instalador 3.9.0:** `studio-installer-windows` na mesma execução, até 04/01/2027, SHA-256 `b06a2dff8f2b34a6baddd2a567c1bed7c79c308882603d24b18c0aab43037304`.
 
 ## Esperando o dono
 1. **Aprovar o visual novo de Mods & jogos.** A imagem de referência não foi trocada. Depois do sim: `node studio/tests/visual.test.js --accept mods`, e citar a imagem no PR.
