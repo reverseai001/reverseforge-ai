@@ -599,3 +599,11 @@ Found by the owner with the real Claude Code 2.1.358 on Windows: the chat works,
 - **Isolation:** the server of a conversation serves one project and takes no path. No content of files, no folder and no name of the user is told.
 - **Context:** tools that cannot answer are not listed, so the usual conversation about textures pays about the same for its list as before. Numbers in MCP.md.
 - **Tested:** `tests/test_v360.py` (16 tests), one new test of the window. Both agents are stand-ins, but they start the real server, which reads a real queue and real results. **Not tested:** the real Claude Code and Codex with these tools.
+
+## 3.7.0 — Builds & releases as a complete page (awaiting review, on top of 3.6.0)
+- **Results:** every file that a finished job made, with small picture, name, pixels, format and bytes. Open, find, copy the path, export and remove, for one file or many. Removal takes whole results and shows the list first, as in 3.5.0.
+- **Packages:** `reverseforge/packages.py` packs chosen results with `releases.package` or, for large ones, `largefiles.package_parts`. Bytes are compared with the recorded hash first. Checking, copying out and removal are in the window. Textures made with AI need the AI declared. Nothing is published.
+- **Job window:** "O que foi pedido" is apart from "Como foi feito" (method, model, device, precision, sizes before and after, duration, all from the receipts). Names are in Portuguese; settings without effect for the method are left out. The log keeps the names of the engine.
+- The commands stay under "Opção avançada".
+- **Look:** same cards, rows and colors, but the content of this page is new, so `visual.test.js` reports "releases" as different (about 11% of the blocks). The baseline was **not** changed; this needs the owner's agreement.
+- **Tested:** `tests/test_v370.py` (10 tests) and a test of the window with the real engine on Linux. **Not tested:** the page in the installed window on Windows, and a package in a game.

@@ -18,7 +18,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,policy,projects,stores,teams,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -170,6 +170,17 @@ class Service:
     def place_open(self,project,file=None,job=None,output=None,reveal=False):
         """Only the project, its recorded files and its results can be named, never a path."""
         p=filecare.place(self.projects.root(project),file=file,job=job,output=output);filecare.show(p,reveal);return {"path":str(p)}
+    # -- all results, and packages made of them
+    def result_list(self,project,text=None,limit=100,offset=0):return packages.results(self.projects.root(project),text=text,limit=limit,offset=offset)
+    def package_list(self,project):return packages.listing(self.projects.root(project))
+    def package_make(self,project,manifest,files):
+        with self.write:return packages.pack(self.projects.root(project),manifest,files,authorized=True)
+    def package_verify(self,project,package):return packages.verify(self.projects.root(project),package)
+    def package_open(self,project,package=None,file=None,reveal=False):p=packages.place(self.projects.root(project),package,file);filecare.show(p,reveal);return {"path":str(p)}
+    def package_export(self,project,package,folder):return packages.export(self.projects.root(project),package,folder,authorized=True)
+    def package_remove_plan(self,project,package):return packages.remove_plan(self.projects.root(project),package)
+    def package_remove(self,project,package,approve):
+        with self.write:return packages.remove(self.projects.root(project),package,approve=approve,authorized=True)
     def result_export(self,project,job,output,folder):return filecare.export(self.projects.root(project),job,output,folder,authorized=True)
     def file_inspect(self,project,file):
         from .identify import identify
@@ -532,6 +543,13 @@ class Method:
 def _message(v):
     if not isinstance(v,str) or not 0<len(v.strip())<=chats.MOST_TEXT or "\0" in v:raise ValueError(f"A message has 1 to {chats.MOST_TEXT} characters")
     return v
+PACKAGE=_match(packages.NAME.pattern,"package")
+def _object(v):
+    if not isinstance(v,dict) or len(json.dumps(v))>200000:raise ValueError("Expected an object")
+    return v
+def _entries(v):
+    if not isinstance(v,list) or not 1<=len(v)<=2000 or any(not isinstance(x,dict) or any(not isinstance(y,str) or len(y)>1000 for y in x.values()) for x in v):raise ValueError("Choose 1 to 2000 files")
+    return v
 def _some(v):return [] if v==[] else _ids(v)
 def _results(v):
     if not isinstance(v,list) or len(v)>500:raise ValueError("Choose at most 500 results")
@@ -556,7 +574,9 @@ def _sources(v):
 METHODS={
     "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
-    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
+    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),
+    "packages.list":Method("package_list",project=PROJECT),"packages.make":Method("package_make",True,project=PROJECT,manifest=_object,files=_entries),"packages.verify":Method("package_verify",project=PROJECT,package=PACKAGE),"packages.open":Method("package_open",project=PROJECT,package=PACKAGE,file=_text(240,"file"),reveal=_flag),"packages.export":Method("package_export",True,project=PROJECT,package=PACKAGE,folder=_path),"packages.remove-plan":Method("package_remove_plan",project=PROJECT,package=PACKAGE),"packages.remove":Method("package_remove",True,project=PROJECT,package=PACKAGE,approve=_match("[0-9a-f]{12}","approval")),
+    "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),

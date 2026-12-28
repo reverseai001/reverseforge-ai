@@ -256,6 +256,12 @@ dialog .working{margin-top:16px}
 .thumbs .trash{top:10px;left:10px}.rows .trash{right:28px;top:50%;margin-top:-13px}td.cell-end{position:relative}td .trash{right:8px;top:50%;margin-top:-13px}
 .actions.mid{align-items:center}button.bin{padding:0 6px;color:var(--danger)}button.bin:hover{color:var(--danger);text-decoration:underline}
 .fits button{display:inline;padding:0;font-size:inherit;margin-right:10px;text-decoration:underline}
+.file-row{display:grid;grid-template-columns:auto 38px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #1e2737;font-size:12px}
+.file-row:first-child{border-top:0}.file-row input{accent-color:var(--violet)}.file-row small{color:var(--muted)}
+.file-row .job-icon{overflow:hidden}.file-row img{width:100%;height:100%;object-fit:cover;display:block}
+.file-name{display:block;border:0;background:none;padding:0;text-align:left;min-width:0}.file-name b{display:block;font-weight:550;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file-name small{display:block;margin-top:3px}
+dialog textarea{display:block;width:100%;padding:9px 11px;background:#0b1019;border:1px solid var(--line);border-radius:8px;color:inherit;font:inherit;resize:vertical}
+.advanced summary{cursor:pointer;padding:12px 19px;color:var(--muted);font-size:12px;border-top:1px solid #1e2737}
 .out{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #1e2737;font-size:12px}
 .out b{font-weight:550;overflow-wrap:anywhere}.out small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere;user-select:text}
 .popup{position:fixed;z-index:25;min-width:220px;max-width:360px;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);margin:0}

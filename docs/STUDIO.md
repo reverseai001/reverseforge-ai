@@ -16,7 +16,7 @@ Both pictures show the real engine with projects and textures made for the tests
 | Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU, one PresentMon report | comparison before and after |
 | Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant | sign-in to Google Drive, saving keys, sending results, cleaning up |
 | Mods & jogos | search for existing mods on Thunderstore, Modrinth, GitHub and GameBanana, and their declared game versions | review, stacks, packages |
-| Builds & releases | finished results | everything else; the page shows the commands |
+| Builds & releases | all files that jobs made, with picture, format and size; open, find, export and remove, one or many; make a package, check it, copy it out, remove it | saving to the store of the project; packages above 2 GB; Nexus credits for files of other people |
 
 A command shown there is the one that works on that computer, also when only the installer was used. A value that cannot be measured is shown as unavailable.
 

@@ -1,0 +1,180 @@
+"""Results of a project as a list, and packages made of them: pack, look, check, copy out and remove.
+
+The packing itself is releases.package and largefiles.package_parts, the same as the commands mod-package and
+mod-package-parts. A package is one folder in runs/releases of the project. Nothing is sent anywhere.
+"""
+import json
+import os
+import re
+import shutil
+import uuid
+from pathlib import Path
+from . import filecare,jobs,largefiles,policy,projects,releases
+from .artifacts import _inside,_load
+from .evidence import is_link,load_object
+from .largefiles import MIB,stream_hash
+from .projects import _lock,_root
+from .stores import _make
+
+FOLDER="runs/releases"
+MOST=2048*MIB  # packed while the person waits; more goes through the command mod-package-parts
+MANIFEST="release-manifest.json"
+NAME=re.compile(r"[a-z0-9][a-z0-9-]{0,63}-[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]{1,40})?")
+
+# ---- results
+
+def results(root,*,text=None,limit=100,offset=0):
+    """Files that finished jobs made, the newest job first. Receipts are part of a result, but not listed one by one."""
+    root=_root(root);rows=[r for r in jobs.Queue(root).list("done")];out=[];bad=[]
+    for r in rows:
+        try:p=_inside(root,f"runs/jobs/{r['job_id']}/job.json")[1];d=load_object(p,64*MIB) if p.is_file() else None;made=filecare.outputs(root,r["job_id"]) if d else []
+        except (ValueError,OSError,KeyError,TypeError):bad.append(r["job_id"]);continue
+        for f in made:
+            if d["spec"]["type"]=="texture-upscale" and f["path"].endswith("/receipt.json"):continue
+            out.append((r["job_id"],d,f,p))
+    named=lambda j,d,f:filecare.shown_name(d["spec"],j,f["path"])
+    if text:out=[x for x in out if text.lower() in named(*x[:3]).lower()]
+    page=[]
+    for j,d,f,p in out[offset:offset+limit]:
+        facts=filecare.picture_facts(f["place"]) if f["here"] else None;page.append({"job":j,"type":d["spec"]["type"],"path":f["path"],"name":named(j,d,f),"size":f["size"],"place":f["place"],"here":f["here"],"picture":facts,"made":int(p.stat().st_mtime),"method":d["spec"]["params"].get("backend")})
+    return {"files":page,"total":len(out),"bytes":sum(x[2]["size"] for x in out),"damaged":bad}
+
+# ---- packages
+
+def _folder(root,name):
+    if not isinstance(name,str) or not NAME.fullmatch(name):raise ValueError("Unknown package")
+    p=_inside(root,f"{FOLDER}/{name}")[1]
+    if is_link(p) or not p.is_dir():raise ValueError("Unknown package")
+    return p
+def _receipt(folder):
+    """What the package says about itself: (parts?, receipt)."""
+    for parts,name in ((False,"release-receipt.json"),(True,"parts-receipt.json")):
+        p=folder/name
+        if p.is_file() and not is_link(p):return parts,load_object(p,16*MIB)
+    raise ValueError("The package has no receipt")
+def _archives(parts,r):return [x["archive"] for x in r["parts"]] if parts else [r["archive"]]
+
+def listing(root):
+    root=_root(root);base=_inside(root,FOLDER)[1];out=[]
+    for p in sorted(base.iterdir(),key=lambda p:p.stat().st_mtime,reverse=True) if base.is_dir() else []:
+        if not NAME.fullmatch(p.name) or is_link(p) or not p.is_dir():continue
+        row={"name":p.name,"place":str(p),"made":int(p.stat().st_mtime)}
+        try:
+            parts,r=_receipt(p);archives=_archives(parts,r);m=load_object(p/MANIFEST,16*MIB) if (p/MANIFEST).is_file() else {}
+            row.update(title=m.get("title") or p.name,version=m.get("version"),game=m.get("game"),status=r["status"],archives=[{"name":a,"size":(p/a).stat().st_size if (p/a).is_file() else None} for a in archives],files=sum(len(x["files"]) for x in r["parts"]) if parts else len(r["files"]))
+        except (ValueError,OSError,KeyError,TypeError):row["damaged"]=True
+        out.append(row)
+    return {"packages":out[:200],"total":len(out)}
+
+def _source(root,x):
+    """The file behind one chosen entry, as recorded."""
+    if set(x)-{"job","output","file","destination","rights","provenance"}:raise ValueError("Invalid package entry")
+    if x.get("job"):
+        f=next((f for f in filecare.outputs(root,x["job"]) if f["path"]==x.get("output")),None)
+        if f is None:raise ValueError("Unknown output of this job")
+        return Path(f["place"]),{"size":f["size"],"sha256":f["sha256"]}
+    r=next((r for r in _load(root)["items"] if r["id"]==x.get("file")),None)
+    if r is None:raise ValueError("Unknown file")
+    return _inside(root,r["path"])[1],{"size":r["size"],"sha256":r["sha256"]}
+
+def _ai(root,job):
+    s=load_object(_inside(root,f"runs/jobs/{job}/job.json")[1],64*MIB)["spec"];return s["params"].get("backend")=="realesrgan"
+def pack(root,manifest,entries,*,authorized):
+    """Make a package of recorded files. manifest is the one of releases.template, without its files."""
+    if not authorized:raise ValueError("Explicit redistribution authorization required")
+    root=_root(root)
+    if not isinstance(manifest,dict) or not isinstance(entries,list) or not 1<=len(entries)<=2000 or any(not isinstance(x,dict) for x in entries):raise ValueError("Choose 1 to 2000 files")
+    found=[_source(root,x) for x in entries];total=sum(w["size"] for _,w in found)
+    if total>MOST:raise ValueError("More than 2 GB. Use the command mod-package-parts")
+    if any(not p.is_file() for p,_ in found):raise ValueError("A result file is not here now")
+    d={**manifest,"files":[{"source":f"{n:04d}","destination":x.get("destination"),"rights":x.get("rights"),"provenance":x.get("provenance")} for n,x in enumerate(entries)]}
+    if any(x.get("job") and _ai(root,x["job"]) for x in entries) and not (isinstance(d.get("ai"),dict) and d["ai"].get("tags")):raise ValueError("Some files were made with AI. Please declare the AI in the package")
+    large=total>releases.MAX_TOTAL//2 or len(entries)>releases.MAX_FILES or any(w["size"]>releases.MAX_FILE for _,w in found);releases.validate(d,max_files=2000)
+    name=f"{d['id']}-{d['version']}"
+    if not NAME.fullmatch(name):raise ValueError("Invalid ID/version/schema")
+    base=_inside(root,FOLDER)[1];_make(root,base);out=base/name
+    if os.path.lexists(out):raise ValueError("A package with this name and version exists already")
+    if shutil.disk_usage(root).free<2*total+256*MIB:raise ValueError("Not enough free disk space for the package")
+    private=_inside(root,"private")[1];_make(root,private);stage=private/f"pack-{uuid.uuid4().hex}";(stage/"files").mkdir(parents=True);making=stage/"out";made=False
+    try:
+        for n,(p,want) in enumerate(found):
+            to=stage/"files"/f"{n:04d}";shutil.copyfile(p,to)
+            if stream_hash(to)!=want:raise ValueError("This result file is not here or was changed")
+        (stage/"manifest.json").write_text(json.dumps(d,ensure_ascii=False),encoding="utf-8",newline="\n")
+        if large:largefiles.package_parts(stage/"manifest.json",stage/"files",making,authorized=True);largefiles.verify_parts(making)
+        else:releases.package(stage/"manifest.json",stage/"files",making,authorized=True);releases.verify(making)
+        (making/MANIFEST).write_text(json.dumps({**d,"files":[{k:v for k,v in f.items() if k!="source"} for f in d["files"]]},indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+        with _lock(root):
+            if os.path.lexists(out):raise ValueError("A package with this name and version exists already")
+            os.rename(making,out);made=True
+    finally:shutil.rmtree(stage,ignore_errors=True)
+    return next(x for x in listing(root)["packages"] if x["name"]==name) if made else None
+
+def verify(root,name):
+    """Every byte of the archives against the receipt. Nothing is unpacked."""
+    p=_folder(_root(root),name)
+    try:
+        parts,r=_receipt(p);v=largefiles.verify_parts(p) if parts else releases.verify(p);return {"status":"ok","files":v["files"],"archives":len(_archives(parts,r)),"problem":None}
+    except (ValueError,OSError,KeyError,TypeError,NotImplementedError,RuntimeError,EOFError) as e:return {"status":"damaged","files":0,"archives":0,"problem":str(e)[:300] if isinstance(e,ValueError) else type(e).__name__}
+    except Exception as e:  # zlib.error and zipfile.BadZipFile have no common parent
+        if type(e).__module__ in ("zlib","zipfile"):return {"status":"damaged","files":0,"archives":0,"problem":"The archive cannot be read"}
+        raise
+
+def place(root,name=None,file=None):
+    root=_root(root)
+    if name is None:
+        p=_inside(root,FOLDER)[1]
+        if not p.is_dir():raise ValueError("This file is not on this computer now")
+        return p
+    p=_folder(root,name)
+    if file is None:return p
+    if file not in {x.name for x in _contents(p)[0]}:raise ValueError("Unknown file of this package")
+    return p/file
+
+def _contents(folder):
+    """(files that a package has, everything else in the folder)"""
+    try:parts,r=_receipt(folder);ours={*_archives(parts,r)}
+    except (ValueError,OSError,KeyError,TypeError):ours=set()
+    ours|={"release-receipt.json","parts-receipt.json",MANIFEST,"INSTALL_AND_RELEASE.md","CHANGELOG.md","NEXUS_DRAFT.md"};a=[];b=[]
+    for p in sorted(folder.iterdir()):(a if p.name in ours and p.is_file() and not is_link(p) else b).append(p)
+    return a,b
+
+def export(root,name,folder,*,authorized):
+    """Copy a checked package into a folder of the person. Nothing there is replaced."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);p=_folder(root,name);folder=Path(folder)
+    if not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose a folder that exists")
+    if folder.resolve().is_relative_to(root.resolve()):raise ValueError("Choose a folder outside of the project")
+    if (v:=verify(root,name))["status"]!="ok":raise ValueError("The package is damaged and was not copied: "+v["problem"])
+    files=_contents(p)[0];size=sum(x.stat().st_size for x in files)
+    if shutil.disk_usage(folder).free<size+64*MIB:raise ValueError("Not enough free disk space for the copy")
+    tmp=folder/f".{uuid.uuid4().hex}.part";tmp.mkdir()
+    try:
+        for x in files:
+            shutil.copyfile(x,tmp/x.name)
+            if stream_hash(x)!=stream_hash(tmp/x.name):raise ValueError("The copy differs from the package")
+        for n in range(1,1000):
+            to=folder/(name if n==1 else f"{name} ({n})")
+            if os.path.lexists(to):continue
+            os.rename(tmp,to);return {"status":"copied","path":str(to),"size":size}
+        raise ValueError("Too many folders with this name")
+    finally:shutil.rmtree(tmp,ignore_errors=True)
+
+def remove_plan(root,name):
+    """What the removal of a package takes away. A folder with other files in it stays."""
+    root=_root(root);p=_folder(root,name);ours,other=_contents(p);rows=[{"path":x.name,"size":x.stat().st_size} for x in ours]
+    named=filecare._ledger(root);why="changed" if other else "task" if any(a.startswith(f"{FOLDER}/{name}/") for a in named) else None
+    return {"remove":[] if why else rows,"kept":why,"bytes":0 if why else sum(x["size"] for x in rows),"approve":None if why else policy.ticket("remove-package",projects.status(root)["project_id"],name,[[x["path"],x["size"]] for x in rows])}
+def remove(root,name,*,approve,authorized):
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root)
+    with _lock(root):
+        plan=remove_plan(root,name)
+        if plan["approve"] is None or plan["approve"]!=approve:raise ValueError("The list changed since it was shown. Look at the new one")
+        p=_folder(root,name);to=p.with_name(".removed-"+uuid.uuid4().hex)
+        try:os.rename(p,to)
+        except PermissionError:raise ValueError("A file of this package is open in another program") from None
+        shutil.rmtree(to,ignore_errors=True)
+        for old in p.parent.glob(".removed-*"):
+            if re.fullmatch(r"\.removed-[0-9a-f]{32}",old.name) and not is_link(old):shutil.rmtree(old,ignore_errors=True)
+    return {"status":"ok","bytes":plan["bytes"]}

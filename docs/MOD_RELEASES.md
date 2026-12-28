@@ -51,3 +51,14 @@ reverseforge mod-release-verify runs/score-release
 O exemplo usa apenas o jogo de pontuação original, resultado 330. Não é um jogo publicado no Nexus; o pacote é rascunho demonstrativo.
 
 [Validação da v0.8 na nuvem](https://github.com/reverseai001/reverseforge-ai/actions/runs/52138440424): 72 testes, demonstração original de empacotamento e verificação ZIP, WABT real. Nenhum upload Nexus.
+
+## Pela janela do Studio
+
+Em **Builds & releases**, marque os arquivos e use **Empacotar**. O Studio usa o mesmo código dos comandos acima.
+
+- O pacote fica em `runs/releases/<id>-<versão>/` do projeto, com o manifesto. Um pacote existente nunca é substituído: mude a versão.
+- Cada arquivo é conferido com o SHA-256 do resultado antes de entrar. Texturas feitas com Real-ESRGAN só entram com a IA declarada.
+- Pacotes maiores são divididos em ZIPs independentes. Acima de 2 GB, use `mod-package-parts`.
+- **Conferir** relê todos os bytes. **Exportar** confere antes e copia para uma pasta sua, sem substituir nada. **Excluir** mostra a lista e só apaga o que o Studio criou.
+- Sem revisão ou sem um teste aprovado, o pacote é um rascunho. O teste informado é a sua declaração; o Studio não testa o jogo.
+- Nada é publicado nem enviado.

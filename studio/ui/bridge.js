@@ -46,6 +46,14 @@ const MESSAGES = [
   [/list changed since it was shown/, "A lista mudou depois de aberta. Nada foi excluído. Confira de novo."],
   [/not on this computer now|result file is not here/, "Este arquivo não está mais neste computador."],
   [/more than 1000 files/, "Este resultado tem mais de 1000 arquivos. Abra a pasta de saída e copie por lá."],
+  [/package with this name and version exists/, "Já existe um pacote com este identificador e esta versão. Mude a versão."],
+  [/file of this package is open/, "Um arquivo deste pacote está aberto em outro programa. Feche-o e tente de novo."],
+  [/More than 2 GB/, "São mais de 2 GB. Divida em pacotes menores ou use o comando mod-package-parts."],
+  [/hash mismatch|digest mismatch|member mismatch|archive cannot be read|Invalid ZIP|Unexpected ZIP/i, "o conteúdo não confere com os hashes do recibo."],
+  [/Unsafe archive|Archive absent|no receipt/, "falta o arquivo ZIP ou o recibo."],
+  [/Potential secret file/, "Um arquivo parece ter uma senha ou chave e não entra em um pacote."],
+  [/Conflicting archive paths|Unsafe package path|Invalid relative package path/, "Um nome de arquivo não pode ser usado dentro do pacote."],
+  [/declare the AI/, "O pacote tem texturas feitas com IA, e isso precisa ser declarado."],
   [/no analysis|knowledge index|import .* first|nothing.*indexed/i, "Este projeto ainda não tem um índice de funções."],
 ];
 const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };

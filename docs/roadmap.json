@@ -1855,10 +1855,10 @@
       "depends": [
         "studio-result-files"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.7",
-      "note": "Asked by the owner. Files with thumbnails, packing and checking packages in the window, parameters in Portuguese, asked for and really used told apart. Nothing is published."
+      "note": "3.7.0: list of results with pictures, export and removal of many, packages made, checked, copied out and removed in the window, settings asked and used in Portuguese. Not tested on Windows. The visual baseline of this page waits for the owner."
     },
     {
       "id": "chat-management",
