@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -119,13 +120,19 @@ class JobTests(Base):
     def setUp(self):
         super().setUp();self.p=self.root/"p";projects.init(self.p,"demo","Demo",authorized=True);self.ids=[]
         for i in range(3):Image.fromarray(self.noise(80,64+i)).save(self.p/f"inputs/{i}.png");self.ids.append(artifacts.add(self.p,f"inputs/{i}.png",authorized=True,origin="made for this test")["id"])
-    def spec(self,**params):return jobs.describe(self.p,"texture-upscale",self.ids,params={"class":"color",**params},mode="local")
+    def spec(self,limits=None,**params):return jobs.describe(self.p,"texture-upscale",self.ids,params={"class":"color",**params},mode="local",limits=limits)
     def test_parameters(self):
         self.assertEqual(self.spec()["needs"]["packages"],["pillow","numpy"]);s=self.spec(backend="realesrgan",scale=4,device="gpu");self.assertEqual(s["needs"]["tools"],["x4plus"]);self.assertGreater(s["needs"]["vram_bytes"],0);s=self.spec(backend="realesrgan",model="x2plus");self.assertEqual((s["needs"]["vram_bytes"],s["needs"]["tools"]),(0,["x2plus"]))
         for bad in ({"class":"x"},{"class":None},{"scale":3},{"scale":True},{"class":"normal","backend":"realesrgan"},{"precision":"fp16"},{"tile":100},{"tile":False},{"memory_percent":99},{"weights":"x"},{"scale":4,"model":"x2plus"}):
             with self.subTest(bad),self.assertRaises(ValueError):self.spec(**bad)
+    def test_libraries_load_while_a_thread_waits_for_input(self):
+        """On Windows, NumPy hung here as long as the thread read from descriptor 0."""
+        code="import os,threading,time\nfrom reverseforge.stdio import take_input\nfd=take_input();threading.Thread(target=lambda:os.read(fd,1),daemon=True).start();time.sleep(.3)\nimport numpy;print(int((numpy.ones((9,9))@numpy.ones((9,9)))[0,0]),flush=True);os._exit(0)"
+        p=subprocess.Popen([sys.executable,"-c",code],cwd=Path(__file__).parents[1],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        try:p.wait(60);self.assertEqual(p.stdout.read().strip(),b"9")  # standard input stays open on purpose
+        finally:p.kill();p.wait();p.stdin.close();p.stdout.close()
     def test_real_job_process(self):
-        s=self.spec(scale=4);q=jobs.Queue(self.p);q.submit(s);r=worker.work(self.p,location="local",authorized=True,keep_free=0,log=lambda _:None);self.assertEqual(r["status"],"ok",q.show(s["job_id"]));out=self.p/"runs/jobs"/s["job_id"]/"out";self.assertEqual({x.name for x in out.iterdir()},set(self.ids))
+        s=self.spec(scale=4,limits={"seconds":120});q=jobs.Queue(self.p);q.submit(s);r=worker.work(self.p,location="local",authorized=True,keep_free=0,log=lambda _:None);self.assertEqual(r["status"],"ok",q.show(s["job_id"]));out=self.p/"runs/jobs"/s["job_id"]/"out";self.assertEqual({x.name for x in out.iterdir()},set(self.ids))
         r=json.loads((out/self.ids[0]/"receipt.json").read_text());self.assertEqual((r["output"]["width"],r["output"]["height"],r["backend"]),(256,320,"lanczos"))
     def context(self,spec):
         base=self.root/"job";base.mkdir(exist_ok=True);return worker.Context(self.p,base,spec)
