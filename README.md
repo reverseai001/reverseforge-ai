@@ -194,3 +194,5 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 [Enlarging textures](docs/TEXTURE_UPSCALE.md) 2 or 4 times with Real-ESRGAN for colors and exact rules for normal maps, masks and alpha: tiles that fit the free GPU memory, recovery after memory errors and jobs that continue after an interruption. Real models tested on a CPU; the test on the owner's graphics card is open.
 
 [DDS](docs/DDS.md): BC1 to BC5 and BC7 with embedded mipmaps, made with the right rule for colors, holes, normal maps and data, and checked after writing.
+
+[Frame times](docs/FRAME_METRICS.md): read PresentMon captures and compare repeated runs before and after a change.

@@ -747,10 +747,10 @@
       "area": "mods",
       "priority": 5,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Plan G2. Offline with synthetic files. A real capture needs Windows and a GPU."
+      "note": "Plan G2. PresentMon 1.x, 2.x and current columns. Synthetic files only. A real capture needs Windows and a GPU."
     },
     {
       "id": "graphics-advice",
