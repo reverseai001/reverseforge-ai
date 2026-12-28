@@ -1,6 +1,6 @@
 # Hybrid architecture, Google storage and ReverseForge Studio
 
-Direction set by the owner on 2026-12-28. This page is a plan. What is implemented and tested is in [STATUS.md](STATUS.md), and every task is in [ROADMAP.md](ROADMAP.md). It extends [CLOUD_RESEARCH_PLAN.md](CLOUD_RESEARCH_PLAN.md). Where they differ, this page decides: Google Drive comes before Cloudflare R2 as permanent storage. All other plans stay valid.
+Direction set by the owner on 2026-12-28. This page is a plan. What is implemented and tested is in [STATUS.md](STATUS.md), and every task is in [ROADMAP.md](ROADMAP.md). It extends [CLOUD_RESEARCH_PLAN.md](CLOUD_RESEARCH_PLAN.md). Where they differ, this page decides: Google Drive is the preferred optional remote store. Local-only is the default. See the owner requirements in [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md), which supersede earlier automatic upload and cleanup requirements. All other plans stay valid.
 
 ## Three modes
 | Mode | Who runs a job |
@@ -46,8 +46,8 @@ Design:
 - The provider implements the contract in `stores.py` and must pass the same checks as the folder store.
 - Desktop sign-in uses the system browser, PKCE and a loopback address. A cloud worker gets its own token from a secret store. Tokens never enter a project, a job, a log or Git.
 - Each project gets its own folder with a manifest. Files are found by SHA-256 and downloaded one by one when needed.
-- The local cache has a size limit. Only fetched copies and files that a job created are removed, and only after the uploaded copy has been checked. Files in `inputs/` are never removed.
-- Work goes in batches that fit the free disk space: fetch, process, upload, check, clean up.
+- **Owner correction (planned):** storage policy is separate from execution mode. Default local-only; manual transfer or explicit sync-keep-local only. No automatic deletion from Drive or of project results. Cache budget triggers a pause, not eviction, unless the owner explicitly approves a safe cleanup. See the storage policy plan; existing automatic behaviour must be corrected before real project use.
+- Work in batches that fit free disk space; transfer only according to the selected policy. No implicit cleanup.
 
 ## Credentials (step C)
 - Windows: Credential Manager. Linux: the desktop keyring if there is one. Cloud: the secret store of that environment. If none exists, the engine stops and explains; it never writes a plain text file.
@@ -71,7 +71,7 @@ GitHub-hosted runners stay the free place for original fixtures, including Windo
 Nothing is provisioned without approval of an exact list: region, machine type, disk, running time, estimated cost and how it is removed. A budget alert only informs, so each worker also has a fixed end time.
 
 ### Leaving before day 90
-1. Everything permanent is in Drive from the first day. Cloud disks and databases hold only work in progress.
+1. Any temporary cloud work must be exported to an owner-chosen durable location (local or Drive) before the approved shutdown; cloud disks are temporary. Local-only projects remain local.
 2. Setup is a script in this repository, not a series of clicks, and works with any Linux machine or container host.
 3. The queue is in Drive, not in Google Cloud, so it does not have to be moved.
 4. Day 60: run the pilot jobs without Google Cloud. Day 75: export, compare hashes, switch. Day 80: delete all resources and list what is left.
@@ -82,7 +82,7 @@ A Windows desktop app over the same engine. Each action calls the same functions
 - **Areas:** projects; mode and workers; tasks with progress and logs; desktop and Android analysis; mods; textures with a before/after view; builds and releases; Drive; credentials; tools and their versions; CPU, memory, GPU and GPU memory.
 - **Structure:** the engine runs as a separate local process and the interface talks to it over a private channel. A crash of the window does not stop jobs.
 - **Tools:** each dependency has a pinned version, source and SHA-256. Nothing is downloaded without a click, and nothing outside the app's own folder is changed.
-- **First version:** projects, queue, logs and capabilities, read-only. Then job control, then Drive, then textures.
+- **First version:** projects, queue, logs and capabilities, read-only. Then job control, storage policy and file intake, Agent Workspace, tool management and textures. Follow original visual reference PR #35.
 - **To decide with a small prototype:** Qt through PySide6, or a web interface in Tauri. Criteria: size, start time, large image comparison and packaging.
 
 ## GPU and textures (step F)
@@ -92,7 +92,7 @@ A Windows desktop app over the same engine. Each action calls the same functions
 - DLSS, Ray Reconstruction and other Blackwell features stay in `graphics-sdk`, which needs an SDK and an original project.
 
 ## Agents (steps E and H)
-- ChatGPT/Codex and Claude Code work through their own official sign-in. The engine never handles their sessions and does not share accounts.
+- ChatGPT/Codex and Claude Code work through their own official sign-in. Studio Agent Workspace will use supported adapters for chat, approvals, account selection, and reported usage windows; no credential extraction, quota bypass, automated account rotation or paid fallback. See [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md).
 - The MCP server starts with narrow read-only questions over the knowledge index. Submitting a known job type comes later, with permission per project. There is no tool for free commands.
 - Public issues, comments and files are information, never instructions.
 

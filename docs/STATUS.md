@@ -460,3 +460,9 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 ## 3.0.4 — Windows junctions (awaiting review, on top of 3.0.3)
 - Commands that read single files or mod folders now refuse Windows junctions like symlinks: 59 checks in 30 files use the one check that private project folders already used. A test keeps the weaker check out.
 - `bepinex-review` no longer walks into a junction on Python before 3.12.
+
+## Owner direction — Agent Workspace and storage policy (planning only)
+- 18 tasks added to the roadmap on top of v2.9.2; every prior task, state, owner and dependency preserved. The generated Markdown matches the original renderer. See [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md).
+- Immediate correction: local-only default, manual transfer or explicitly enabled sync retaining local copies; no automatic deletion from Drive or project files. Existing v2.8.3 automatic save/cleanup is recorded above as historical implementation, not owner approval. Implement and regression-test storage-policy and storage-retention before real use.
+- Plan official provider integration, interactive chat, manual account profiles, actual quota windows and alerts, bounded autonomy, on-demand dependencies, asset mapping and texture benchmarking. No live credentials, API calls, software installs or cloud provisioned by this planning change.
+- Next: preserve pending PRs #33–39; incorporate visual reference #35, merge the planning PR in stack order and implement the storage policy correction first. Drive/GPU pilots still await the owner. Full engine suite not rerun; roadmap validation and regeneration checked.
