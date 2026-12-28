@@ -1,8 +1,8 @@
 """Private stores for project files, behind one small contract.
 
 A store keeps files under their SHA-256. Every provider has the methods of FolderStore, and tests/store_contract.py
-holds the checks that each provider must pass. Only folders exist so far. There is no network code here, so nothing
-can be uploaded or charged.
+holds the checks that each provider must pass. This file has the store in a local folder and no network code. The store
+in Google Drive is in drive.py.
 
     open()                      check that this is an empty place or a store of the same project; sets id or None
     lock()                      one writer at a time
@@ -13,6 +13,8 @@ can be uploaded or charged.
     put(source,sha,size,budget) copy in parts and continue after an interruption; (finished, copied, kept)
     get(sha,size,...)           the same in the other direction, to a new local file
     receipt(name,doc)           keep a small JSON record
+    manifest(doc)               replace the readable list of files in the store
+    type, cost, remote, valid() name, price, whether files leave this computer, and form of a place
 """
 import json
 import os
@@ -155,6 +157,10 @@ def _copy(base,source,final,partial,size,sha,budget):
 
 class FolderStore:
     type="folder"
+    cost={"estimate":0,"limit":0,"basis":"A folder on this computer. No provider is used"}
+    remote=False
+    @staticmethod
+    def valid(path):return os.path.isabs(path)
     def __init__(self,path,project,avoid=None):
         self.path=path;self.project=project;self.avoid=avoid;self.id=None
     def open(self):
@@ -176,10 +182,23 @@ class FolderStore:
     def receipt(self,name,doc):
         if not re.fullmatch(r"[0-9a-f]{16,64}",name):raise ValueError("Invalid receipt name")
         _write(self.path,self.path/"receipts"/(name+".json"),doc)
+    def manifest(self,doc):_write(self.path,self.path/"manifest.json",doc)
 
-PROVIDERS={"folder":FolderStore}
+def provider(kind):
+    if kind=="folder":return FolderStore
+    if kind=="drive":
+        from .drive import DriveStore
+        return DriveStore
+    raise ValueError("No storage provider of this type")
+
+def place(text):
+    """What the user writes as a store: a folder, or gdrive: for the connected Google Drive folder."""
+    if str(text)=="gdrive:":
+        from .drive import connected
+        return {"type":"drive","path":connected()}
+    if re.match(r"[A-Za-z][A-Za-z0-9+.-]+:(//|/?$)",str(text)):raise ValueError("There is no adapter for this remote storage, and its price is unknown here. Use a folder, or gdrive:")
+    return {"type":"folder","path":str(text)}
 
 def open_store(place,project,avoid=None):
     """A checked store for a described place. avoid is the project folder, which must lie outside the store."""
-    if place.get("type") not in PROVIDERS:raise ValueError("No storage provider of this type")
-    return PROVIDERS[place["type"]](place["path"],project,avoid).open()
+    return provider(place.get("type"))(place["path"],project,avoid).open()

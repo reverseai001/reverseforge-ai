@@ -890,7 +890,7 @@
       "depends": [
         "transfer-plan"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.7",
       "note": "Brought forward. Known job types only, dry run, limits for time, bytes and attempts, cost always zero. See docs/JOBS.md."
@@ -981,7 +981,7 @@
       "area": "cloud",
       "priority": 1,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.7",
       "note": "The ledger could not start on Windows before. Whole test suite passes on a hosted Windows computer."
@@ -994,7 +994,7 @@
       "depends": [
         "job-spec"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.7",
       "note": "Step A. Same worker for cloud and local. One computer per queue so far."
@@ -1005,7 +1005,7 @@
       "area": "cloud",
       "priority": 1,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.7",
       "note": "Step A. GPU verdicts tested with recorded answers only."
@@ -1018,7 +1018,7 @@
       "depends": [
         "transfer-local"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.7",
       "note": "Step A. The folder store was moved behind it without a change in behavior."
@@ -1032,10 +1032,10 @@
         "storage-contract",
         "credentials"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
-      "note": "Step B. Scope drive.file only, picker for the existing folder, project folders with manifests, tested against a fake server."
+      "status": "review",
+      "owner": "claude",
+      "target": "2.8",
+      "note": "Step B. Implemented and tested against a local stand-in only; real use is drive-live."
     },
     {
       "id": "credentials",
@@ -1043,9 +1043,9 @@
       "area": "cloud",
       "priority": 1,
       "depends": [],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
+      "status": "review",
+      "owner": "claude",
+      "target": "2.8",
       "note": "Step C. Never in a project, job, log or Git. No plain text fallback."
     },
     {
@@ -1056,9 +1056,9 @@
       "depends": [
         "drive-provider"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
+      "status": "review",
+      "owner": "claude",
+      "target": "2.8",
       "note": "Never removes files from inputs/."
     },
     {
@@ -1071,8 +1071,34 @@
       ],
       "status": "blocked",
       "owner": null,
-      "target": "2.7",
-      "note": "Needs the owner's sign-in. The owner chose the existing folder, selected in Google's picker; an own folder is the fallback."
+      "target": "2.8",
+      "note": "Needs the owner's sign-in. Steps in docs/CONFIGURACAO.md; the pilot is scripts/drive-pilot.py. Shows whether drive.file on the picked folder is enough."
+    },
+    {
+      "id": "link-checks",
+      "title": "Refuse Windows junctions in commands that read single files or mod folders",
+      "area": "cloud",
+      "priority": 3,
+      "depends": [
+        "windows-core"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Private project folders already refuse them. Found in the review of PR #31."
+    },
+    {
+      "id": "drive-rebuild",
+      "title": "Rebuild a project on another computer from the Drive manifest",
+      "area": "cloud",
+      "priority": 3,
+      "depends": [
+        "drive-live"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Needed by cloud workers in step D."
     },
     {
       "id": "worker-setup",

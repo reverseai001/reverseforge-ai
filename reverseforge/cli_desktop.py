@@ -23,9 +23,9 @@ def register(sub):
     add("desktop-tasks","Add the desktop steps to a private project ledger","root")
     p=add("artifact-add","Record a file of a private project by hash","root","path");p.add_argument("--origin",required=True,help="Where the file came from");p.add_argument("--kind",choices=("original","derived"),default="original");p.add_argument("--sensitivity",choices=("private","shareable"),default="private");p.add_argument("--keep-until",metavar="YYYY-MM-DD")
     p=add("artifact-list","List recorded files","root",authorized=False);p.add_argument("--verify",action="store_true",help="Read and hash every file")
-    p=add("transfer-plan","Plan a copy to a private folder, with size and cost","root","destination");p.add_argument("--id",dest="ids",action="append",required=True);p.add_argument("--max-bytes",type=int,default=10*1024**3)
+    p=add("transfer-plan","Plan a copy to a private folder or to the connected Google Drive (gdrive:), with size and cost","root","destination");p.add_argument("--id",dest="ids",action="append",required=True);p.add_argument("--max-bytes",type=int,default=10*1024**3)
     p=add("transfer-run","Carry out or continue a transfer plan","root","plan");p.add_argument("--max-parts",type=int,help="Pause after this many 8 MiB parts")
-    p=add("transfer-fetch","Copy one stored file back into the project","root","store");p.add_argument("--id",required=True);p.add_argument("--out",type=Path,required=True)
+    p=add("transfer-fetch","Copy one stored file back into the project from a folder or gdrive:","root","store");p.add_argument("--id",required=True);p.add_argument("--out",type=Path,help="New path below inputs/ or runs/ (default: the managed cache in runs/cache/)");p.add_argument("--max-parts",type=int,help="Pause after this many 8 MiB parts")
 
 def tasks(root,*,authorized):
     """The steps as ledger tasks, each waiting for the one before."""
@@ -55,6 +55,6 @@ def run(args,parser):
         elif c=="artifact-list":r=a.overview(args.root,verify=args.verify)
         elif c=="transfer-plan":r=a.plan(args.root,args.destination,args.ids,authorized=args.authorized,max_bytes=args.max_bytes)
         elif c=="transfer-run":r=a.run(args.root,args.plan,authorized=args.authorized,max_parts=args.max_parts)
-        else:r=a.fetch(args.root,args.store,args.id,args.out,authorized=args.authorized)
+        else:r=a.fetch(args.root,args.store,args.id,args.out,authorized=args.authorized,max_parts=args.max_parts)
         print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r["status"] in _GOOD else 1
     except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")

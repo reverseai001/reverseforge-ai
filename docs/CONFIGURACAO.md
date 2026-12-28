@@ -1,0 +1,70 @@
+# Configuração das credenciais e do Google Drive
+
+Passos para o dono do projeto. Nada aqui exige pagamento. Não faça upgrade da conta Google Cloud e não vincule uma conta de faturamento.
+
+**Nunca cole uma chave no chat, em uma issue, em um arquivo do projeto ou na linha de comando.** Os comandos abaixo pedem a chave sem mostrá-la e a guardam no Gerenciador de Credenciais do Windows ou no chaveiro do Linux. Sem um desses dois, nada é salvo.
+
+No Windows, abra o PowerShell na pasta do ReverseForge. `python -m reverseforge.cli credential-list` mostra o que já está salvo, sem os valores.
+
+## 1. Google Drive
+### No console do Google (uma vez)
+1. Em [console.cloud.google.com](https://console.cloud.google.com), escolha o projeto do ReverseForge e ative a **Google Drive API**. Se o console oferecer o "Scaled Tier" do Drive, recuse.
+2. Em **Google Auth platform > Data Access**, use só o escopo `https://www.googleapis.com/auth/drive.file`. O Google o classifica como não sensível.
+3. Em **Google Auth platform > Clients > Create Client**, escolha **Desktop app** e baixe o JSON. Guarde-o fora da pasta do ReverseForge.
+4. Em **Audience**, veja o status de publicação. Com "Testing", inclua sua conta em "Test users"; o acesso termina a cada 7 dias. Com "In production", isso não acontece, e o Google pode mostrar um aviso de app não verificado.
+
+### No seu computador
+```powershell
+python -m reverseforge.cli drive-connect --client-file C:\caminho\client_secret.json --folder "LINK_DA_PASTA" --allow-network
+```
+1. O navegador abre o login do Google. Confira se a permissão pedida fala só dos arquivos que você usar com o app.
+2. No seletor, marque a pasta **ReverseForge AI** e confirme.
+3. O programa grava, lê e apaga um arquivo pequeno para confirmar que consegue trabalhar na pasta. Só então salva a conexão.
+
+Se o Google não permitir, nada é salvo e o comando explica. A alternativa é repetir com `--own-folder` no lugar de `--folder`: o app cria uma pasta própria chamada ReverseForge. Ele nunca troca sozinho.
+
+Depois de conectar, apague o JSON baixado: ele não é mais necessário. Para sair, use `drive-disconnect --allow-network`; os arquivos no Drive ficam.
+
+### Teste real
+```powershell
+python -m reverseforge.cli drive-status --allow-network
+python scripts\drive-pilot.py --mib 40 --authorized
+```
+O piloto usa dados aleatórios, não arquivos seus. Ele confere:
+
+| Item | Como |
+| --- | --- |
+| Upload | envia a primeira parte e pausa |
+| Retomada | continua sem reenviar essa parte |
+| Integridade | compara o SHA-256 calculado pelo Google com o local |
+| Download | pausa, continua e compara todos os bytes |
+| Cache | apaga a cópia baixada só depois de conferir a do Drive; o original fica |
+
+No fim aparece `DRIVE_OK`, e a pasta do piloto vai para a lixeira do Drive. Para testar uma queda real, execute um `transfer-run` com um arquivo grande, desligue a rede no meio e repita o mesmo comando depois.
+
+## 2. Gemini (nível gratuito)
+1. Crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem faturamento**.
+2. Salve e confira:
+```powershell
+python -m reverseforge.cli credential-set gemini
+python -m reverseforge.cli credential-check gemini --allow-network
+```
+A conferência só lista modelos e não gera texto. O programa não consegue ver se o projeto tem faturamento; confira isso no AI Studio.
+
+No nível gratuito, [o Google usa o conteúdo enviado e pessoas podem lê-lo](https://ai.google.dev/gemini-api/terms). Não envie arquivos privados. Nenhuma função do ReverseForge usa essa chave ainda.
+
+## 3. Nexus Mods
+1. Copie a chave pessoal na página de API da sua conta no Nexus.
+2. Use `credential-set nexus` e `credential-check nexus --allow-network`.
+
+O `mod-scout` passa a usar essa chave quando a variável `NEXUS_API_KEY` não existe.
+
+## 4. GitHub
+1. Em **Settings > Developer settings > Fine-grained tokens**, crie um token só para o repositório `reverseforge-ai`, com validade curta.
+2. Comece só com **Contents: Read-only**. Outras permissões serão pedidas quando uma função precisar delas.
+3. Use `credential-set github` e `credential-check github --allow-network`.
+
+Tokens clássicos (`ghp_`) são recusados, porque alcançam todos os repositórios. Nenhuma função usa esse token ainda.
+
+## Se uma chave vazar
+Revogue primeiro no site do serviço e depois use `credential-delete NOME`. Para o Drive, remova o app em [myaccount.google.com/connections](https://myaccount.google.com/connections).

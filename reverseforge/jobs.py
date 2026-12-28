@@ -122,8 +122,21 @@ class Queue:
         with self._tx() as c:
             old=c.execute("SELECT state FROM jobs WHERE id=?",(spec["job_id"],)).fetchone()
             if old:return {"status":"unchanged","job_id":spec["job_id"],"state":old[0]}
+            self._present(spec)
             t=_now();c.execute("INSERT INTO jobs(id,spec,state,priority,created,updated) VALUES(?,?,'queued',?,?,?)",(spec["job_id"],json.dumps(spec,ensure_ascii=False),priority,t,t));self._event(c,spec["job_id"],"submitted")
         return {"status":"queued","job_id":spec["job_id"],"state":"queued"}
+    def _present(self,spec):
+        """Inside a transaction: a job may only wait for files that are here. unless_used takes the same lock."""
+        for x in spec["inputs"]:
+            p=_inside(self.root,x["path"])[1]
+            if not p.is_file() or p.stat().st_size!=x["size"]:raise ValueError(f"{x['id']} is not here or was changed. If cache-clean removed it, bring it back first: transfer-fetch --id {x['id']} --out {x['path']}")
+    def unless_used(self,path,action):
+        """Run a quick action, such as removing a file, only if no waiting or running job reads the path.
+
+        No job can be submitted, repeated or claimed in between. Returns whether the action ran."""
+        with self._tx() as c:
+            if any(x["path"]==path for r in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(r["spec"])["inputs"]):return False
+            action();return True
     def seen(self,worker,location,caps):
         with self._tx() as c:c.execute("INSERT INTO workers VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET location=excluded.location,caps=excluded.caps,seen=excluded.seen",(worker,location,json.dumps(caps),_now()))
     def workers(self):
@@ -197,6 +210,7 @@ class Queue:
             self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None or r["state"] not in ("failed","cancelled"):raise ValueError("Only failed or cancelled jobs can be repeated")
+            self._present(json.loads(r["spec"]))
             self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None)
         return "queued"
     def _row(self,r):

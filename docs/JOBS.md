@@ -38,5 +38,6 @@ $rf job-show $P J-...                                                     # even
 - The job process is a separate process, not a sandbox. It runs engine code on untrusted files, as the CLI does.
 - Memory use is not limited while a job runs.
 - The GPU check was tested with recorded answers only, not with a real card.
+- A job can be queued or repeated only while its files are here.
 - The ID of a job finds damage and mix-ups. It is not a permission: someone who can write to the project folder can queue any known job for recorded files.
 - Links are refused in project, store, job and knowledge folders. On Windows this includes junctions. Commands that only read a single file or a mod folder still check for symlinks only.

@@ -16,9 +16,9 @@ Direction set by the owner on 2026-12-28. This page is a plan. What is implement
 ## Order of work
 | Step | Content | State |
 | --- | --- | --- |
-| A | Contracts for jobs, workers and storage; projects on Windows | implemented in 2.7.0, see [JOBS.md](JOBS.md) |
-| B | Google Drive provider, tested against a fake server first | next |
-| C | Credentials in the store of the operating system | next, needed by B |
+| A | Contracts for jobs, workers and storage; projects on Windows | done in 2.7.0, see [JOBS.md](JOBS.md) |
+| B | Google Drive provider and local cache | implemented in 2.8.0 against a fake server, see [DRIVE.md](DRIVE.md); the real sign-in is open |
+| C | Credentials in the store of the operating system | implemented in 2.8.0 |
 | D | Worker installation for Windows and for a cloud environment | after B and C |
 | E | A queue that a cloud and a local worker share | after B and C |
 | F | Texture pipeline on the GPU | 2.9, with the G1 tasks |
@@ -36,7 +36,7 @@ Checked in Google's documentation on 2026-12-28:
 - The [Standard Tier of the Drive API](https://developers.google.com/workspace/drive/api/guides/limits) never creates charges. Do not enroll the project in the Scaled Tier.
 
 Decided by the owner on 2026-12-28: use the existing private ReverseForge AI folder.
-1. The sign-in opens the picker, limited to that folder. The user selects it. Its ID stays in the local settings and is not published here.
+1. The sign-in opens the picker, limited to that folder. The user selects it. Its ID is saved with the sign-in in the credential store and is not published here.
 2. The engine creates one subfolder for each project in it. It does not assume access to what is already there, and never moves or deletes it.
 3. It then creates, reads and checks a small file. If Google does not allow that inside the picked folder, the engine says so and offers to create its own folder. It does not switch without a question.
 
@@ -46,7 +46,7 @@ Design:
 - The provider implements the contract in `stores.py` and must pass the same checks as the folder store.
 - Desktop sign-in uses the system browser, PKCE and a loopback address. A cloud worker gets its own token from a secret store. Tokens never enter a project, a job, a log or Git.
 - Each project gets its own folder with a manifest. Files are found by SHA-256 and downloaded one by one when needed.
-- The local cache has a size limit. Only files that a job created are removed, and only after the uploaded copy has been checked. Files in `inputs/` are never removed.
+- The local cache has a size limit. Only fetched copies and files that a job created are removed, and only after the uploaded copy has been checked. Files in `inputs/` are never removed.
 - Work goes in batches that fit the free disk space: fetch, process, upload, check, clean up.
 
 ## Credentials (step C)
@@ -109,7 +109,7 @@ A Windows desktop app over the same engine. Each action calls the same functions
 ## What needs the owner
 | Item | Needed for |
 | --- | --- |
-| Drive sign-in, once, with the existing folder selected in the picker | first real upload |
+| Drive sign-in, once, with the existing folder selected in the picker ([steps](CONFIGURACAO.md)) | first real upload |
 | OAuth app status "In production" | unattended cloud work |
 | Approval of an exact resource list | any Google Cloud resource |
 | A run on the RTX 5070 | every statement about GPU speed or compatibility |
