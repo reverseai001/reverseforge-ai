@@ -28,6 +28,18 @@ class Search(unittest.TestCase):
         words=v["f"]["filter"][0];self.assertEqual((words["op"],[list(x)[0] for x in words["filter"]]),("OR",["nameStemmed","name"]))
         self.assertEqual((s["status"],s["total"],s["more"],s["coverage"],s["filters"]),("ok",322,True,"all",{"adult":"server","deprecated":"none","text":"server"}))
         a=r["results"][1];self.assertEqual({k:a[k] for k in ("id","url","author","summary","downloads","likes","size","dependencies","license","deprecated","updated")},{"id":"1","url":"https://www.nexusmods.com/game/mods/1","author":"Ana","summary":"Showshealth","downloads":100,"likes":1,"size":2048*1024,"dependencies":1,"license":None,"deprecated":None,"updated":1769904000})
+    def test_pages_by_relevance_repeat_and_lose_nothing(self):
+        # The real site: at most 80 in one answer, and equal questions by relevance get one of two orders in turn.
+        every=[nexus(i) for i in range(1,201)];orders=[every,[*every[60:140],*every[:60],*every[140:]]];turn=[]
+        def site(query,v):
+            if "relevance" in v["s"][0]:turn.append(v["o"]);rows=orders[len(turn)%2]
+            else:self.assertEqual(v["s"],[{"downloads":{"direction":"DESC"}}]);rows=every[::-1]
+            return mods(*rows[v["o"]:v["o"]+min(80,v["c"])],total=200)
+        with patch.object(m,"_post",side_effect=site) as post:
+            pages=[m.search({"sources":{"nexus":"game"},"text":"hud","page":n},allow_network=True) for n in range(1,12)]
+        ids=[x["id"] for r in pages for x in r["results"]];self.assertEqual((len(ids),len(set(ids))),(200,200));self.assertEqual(ids[:80],[str(x["modId"]) for x in orders[1][:80]])
+        self.assertEqual((turn,post.call_count),([0],4));self.assertEqual([r["sources"][0]["more"] for r in pages],[True]*9+[False]*2);self.assertEqual(pages[0]["sources"][0]["relevant"],80)
+        m._cache.clear();self.assertIsNone(self.find([mods(nexus(1))],text="hud")["sources"][0]["relevant"])
     def test_unpublished_and_broken_rows_are_left_out(self):
         r=self.find([mods(nexus(1),nexus(2,status="hidden"),nexus(3,name=None),{**nexus(4),"modId":"4"},nexus(5,thumbnailUrl="https://evil.example/a.png"))]);self.assertEqual({x["id"]:x["image"] is not None for x in r["results"]},{"1":True,"5":False})
     def test_every_filter_reaches_nexus(self):
@@ -115,13 +127,14 @@ class Post(unittest.TestCase):
 
 class Scout(unittest.TestCase):
     """The earlier command: it only read the list of recently updated mods, so an empty answer looked like no mods."""
+    def setUp(self):m._cache.clear()
     def scout(self,*answers,**kw):
         with patch.object(m,"_post",side_effect=answers) as post:r=mod_scout.discover("Game","hud",providers=["nexus"],nexus_domain="game",allow_network=True,**kw);self.calls=post.call_args_list;return r
     def test_all_mods_and_pages(self):
-        r=self.scout(mods(nexus(1),nexus(2,status="hidden"),total=30),mods(nexus(3),total=30),limit=15,pages=2);s=r["provider_status"][0];self.assertEqual((s["status"],s["count"],s["total"],s["pages"],s["more"]),("ok",2,30,2,False))
-        self.assertEqual([c.args[1]["o"] for c in self.calls],[0,15]);self.assertEqual((r["results"][0]["mod_version"],r["results"][0]["declared_game_versions"],r["results"][0]["compatibility"]),("1.2",[],"unverified"));self.assertIn("all public mods",s["coverage"])
-    def test_a_later_page_that_fails(self):
-        s=self.scout(mods(nexus(1),total=30),mod_scout.RateLimited(5),limit=10,pages=2)["provider_status"][0];self.assertEqual((s["status"],s["count"],s["retry_after_seconds"]),("partial",1,5))
+        r=self.scout(mods(nexus(1),nexus(2,status="hidden"),*(nexus(i) for i in range(3,31))),limit=15,pages=2);s=r["provider_status"][0];self.assertEqual((s["status"],s["count"],s["total"],s["pages"],s["more"]),("ok",29,30,2,False))
+        self.assertEqual([(c.args[1]["o"],c.args[1]["c"]) for c in self.calls],[(0,80)]);self.assertEqual((r["results"][0]["mod_version"],r["results"][0]["declared_game_versions"],r["results"][0]["compatibility"]),("1.2",[],"unverified"));self.assertIn("all public mods",s["coverage"])
+    def test_a_site_that_fails(self):
+        s=self.scout(mod_scout.RateLimited(5))["provider_status"][0];self.assertEqual((s["status"],s["retry_after_seconds"]),("rate_limited",5))
         self.assertEqual(self.scout(ValueError("HTTP 500; x"))["provider_status"][0]["status"],"unavailable")
 
 class Pictures(unittest.TestCase):
@@ -157,5 +170,12 @@ class Commands(unittest.TestCase):
             self.assertEqual(e.exception.code,2)
     def test_the_window_knows_the_same_filters(self):
         s=Path("studio/ui/mods.js").read_text(encoding="utf-8");t=json.loads(re.search(r"const CAN_SITE = (.+);\n",s).group(1));self.assertEqual(t,json.loads(json.dumps(m.CAN)))
+
+class Version(unittest.TestCase):
+    def test_engine_window_and_installer_have_one_version(self):
+        # The installer stayed at 3.0.0 for all versions until 3.8.0, so Windows and the settings page could not tell them apart.
+        from reverseforge import __version__ as v
+        one=lambda f,r:re.search(r,Path(f).read_text(encoding="utf-8"),re.M).group(1)
+        self.assertEqual({one("pyproject.toml",r'^version = "(.+)"'),one("studio/src-tauri/Cargo.toml",r'^version = "(.+)"'),one("studio/src-tauri/Cargo.lock",r'name = "reverseforge-studio"\nversion = "(.+)"'),one("studio/ui/app.js",r'^  version: "(.+?)"'),json.loads(Path("studio/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))["version"]},{v})
 
 if __name__=="__main__":unittest.main()

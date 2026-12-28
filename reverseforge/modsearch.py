@@ -158,15 +158,31 @@ def nexus_filter(q,game):
     f+=[one(k,v,op) for k,v,op in (("downloads",q["min_downloads"],"GTE"),("endorsements",q["min_likes"],"GTE"),("fileSize",q["min_size"] and q["min_size"]//1024,"GTE"),("fileSize",q["max_size"] and max(1,q["max_size"]//1024),"LTE")) if v]
     if not q["adult"]:f.append({"adultContent":[{"value":False,"op":"EQUALS"}]})
     return {"op":"AND","gameDomainName":[{"value":game,"op":"EQUALS"}],"filter":f}
+TOP=80  # the most that Nexus Mods gives in one answer
+def _nexus_nodes(q,game):
+    """One page as the site wrote it, and how many there are in all."""
+    f=nexus_filter(q,game);n=q["per_page"];first=(q["page"]-1)*n
+    def ask(sort,count,offset):
+        d=_post("query($f:ModsFilter,$s:[ModsSort!],$c:Int,$o:Int){mods(filter:$f,sort:$s,count:$c,offset:$o){totalCount nodes{modId name summary author version downloads endorsements fileSize createdAt updatedAt status adultContent thumbnailUrl modCategory{name} uploader{name} tags{name} modRequirements{nexusRequirements{totalCount}}}}}",{"f":f,"s":_NEXUS_SORT[sort],"c":count,"o":offset})["mods"]
+        return d["nodes"][:count],_int(d["totalCount"]) or 0
+    if q["sort"]!="relevance":return ask(q["sort"],n,first)
+    # By relevance, two equal questions can get two orders, so pages asked one by one repeat mods and lose others (measured: 288 of 322).
+    # The first 80 are therefore one answer, and the others follow by downloads, an order that stays.
+    keep=lambda sort,offset:_kept(["nexus-part",f,sort,offset],1800,lambda:ask(sort,TOP,offset))
+    nodes,total=keep("relevance",0);nodes=list(nodes);seen={x.get("modId") for x in nodes};offset=0
+    while len(nodes)<first+n and offset<total>TOP:
+        for x in keep("downloads",offset)[0]:
+            if x.get("modId") not in seen:seen.add(x.get("modId"));nodes.append(x)
+        offset+=TOP
+    return nodes[first:first+n],total
 def _nexus(q,game):
-    n=q["per_page"];d=_post("query($f:ModsFilter,$s:[ModsSort!],$c:Int,$o:Int){mods(filter:$f,sort:$s,count:$c,offset:$o){totalCount nodes{modId name summary author version downloads endorsements fileSize createdAt updatedAt status adultContent thumbnailUrl modCategory{name} uploader{name} tags{name} modRequirements{nexusRequirements{totalCount}}}}}",
-        {"f":nexus_filter(q,game),"s":_NEXUS_SORT[q["sort"]],"c":n,"o":(q["page"]-1)*n})["mods"];rows=[]
-    for x in d["nodes"][:n]:
+    n=q["per_page"];nodes,total=_nexus_nodes(q,game);rows=[]
+    for x in nodes:
         if type(x.get("modId")) is not int or x.get("status")!="published" or not ms._clean(x.get("name")):continue
         size=_int(x.get("fileSize"));need=((x.get("modRequirements") or {}).get("nexusRequirements") or {}).get("totalCount")
         rows.append(_row("nexus",x["modId"],x["name"],f"https://www.nexusmods.com/{game}/mods/{x['modId']}",author=ms._clean(x.get("author")) or ms._clean((x.get("uploader") or {}).get("name")),summary=ms._clean(x.get("summary"),300),image=_image(x.get("thumbnailUrl")),categories=_list([(x.get("modCategory") or {}).get("name")]),
             tags=_list([(t or {}).get("name") for t in x.get("tags") or []]),downloads=_int(x.get("downloads")),likes=_int(x.get("endorsements")),created=_time(x.get("createdAt")),updated=_time(x.get("updatedAt")),version=ms._clean(x.get("version"),60),size=size*1024 if size is not None else None,dependencies=_int(need),adult=x.get("adultContent") if type(x.get("adultContent")) is bool else None))
-    total=_int(d["totalCount"]) or 0;return rows,total,q["page"]*n<total
+    return rows,total,q["page"]*n<total
 
 def _thunderstore(q,game):
     sort={"downloads":"most-downloaded","updated":"last-updated","created":"newest","likes":"top-rated"};cats={x["name"]:x["id"] for x in _filters_ts(game)};pick=lambda v:[cats[x] for x in v if x in cats];yes=pick([*q["categories"].get("thunderstore",[]),*q["tags"]]);no=pick([*q["without_categories"].get("thunderstore",[]),*q["without_tags"]])
@@ -230,12 +246,14 @@ def _failed(p,e):
     said=isinstance(e,ValueError) and str(e).startswith(_KNOWN)
     return {"provider":p,"status":"rate_limited" if isinstance(e,ms.RateLimited) else "unavailable","reason":str(e) if said else "Unexpected response schema or invalid metadata",**ms._retry(e)}
 def _one(q,p):
-    if (t:=q["period"]) and t.get("days"):q={**q,"period":{"of":t["of"],"from":int(time.time())//60*60-t["days"]*86400,"to":None}}
+    if (t:=q["period"]) and t.get("days"):q={**q,"period":{"of":t["of"],"from":int(time.time())//3600*3600-t["days"]*86400,"to":None}}
     game=q["sources"][p];ask={k:v for k,v in q.items() if k!="sources"}
     try:rows,total,more=_kept([p,game,ask],300,lambda:_ASK[p](q,game))
     except (ValueError,KeyError,TypeError,AttributeError) as e:return [],_failed(p,e)
     wanted=_set(q,p);server,local=set(CAN[p]["server"]),set(CAN[p]["local"]);here=sorted(wanted&local);got=len(rows);keep=[r for r in rows if all(LOCAL[k](r,q) for k in here)]
     return keep,{"provider":p,"status":"ok","count":len(keep),"received":got,"total":total,"page":q["page"],"more":more and q["page"]<MOST_PAGES,"filters":{k:"server" if k in server else "local" if k in local else "none" for k in sorted(wanted)},"sorted":q["sort"] in CAN[p]["sorts"],
+        # Only so many are in the order of relevance; the others follow by downloads.
+        "relevant":TOP if p=="nexus" and q["sort"]=="relevance" and total>TOP else None,
         # A filter that was checked here has seen only this page, unless the page is all there is.
         "coverage":"page" if here and (more or q["page"]>1) else "all"}
 def _plain(s):return re.sub(r"[\W_]","","".join(c for c in unicodedata.normalize("NFD",s.casefold()) if not unicodedata.combining(c)))

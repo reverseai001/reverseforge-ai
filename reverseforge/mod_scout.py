@@ -188,17 +188,12 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 # The search of the site itself, over all its mods. It needs no key, so none is sent.
                 if not nexus_domain:raise ValueError("Supply Nexus game domain")
                 from . import modsearch
-                total=None;more=False;seen=0;pause=None
-                for page in range(1,pages+1):
-                    q=modsearch.check({"sources":{"nexus":nexus_domain},"text":feature,"page":page})
-                    try:found,total,more=modsearch._nexus({**q,"per_page":limit},nexus_domain)
-                    except (ValueError,KeyError,TypeError,AttributeError) as e:
-                        if not seen:raise
-                        pause=e;break
+                total=None;more=False;seen=0
+                for page in range(1,pages+1):  # up to 80 mods come in one answer, so a later page asks nothing
+                    q=modsearch.check({"sources":{"nexus":nexus_domain},"text":feature,"page":page});found,total,more=modsearch._nexus({**q,"per_page":limit},nexus_domain)
                     seen+=1;rows+=[{**_candidate(p,x["id"],x["title"],x["url"],updated=x["updated"],mod_version=x["version"],author=x["author"],game_scope=nexus_domain),"summary":x["summary"],"downloads":x["downloads"]} for x in found]
                     if not more:break
-                status={"provider":p,"status":"partial" if pause else "ok","count":len(rows),"pages":seen,"more":more,"total":total,"coverage":"search over all public mods of the game; adult content left out; game version not stated by the site"}
-                if pause:status["reason"]="A later page failed; stopped without retries";status.update(_retry(pause))
+                status={"provider":p,"status":"ok","count":len(rows),"pages":seen,"more":more,"total":total,"coverage":"search over all public mods of the game; adult content left out; game version not stated by the site"}
                 report["results"].extend(rows);report["provider_status"].append(status);continue
         except (ValueError,KeyError,TypeError,AttributeError) as e:
             # Do not propagate response bodies, credentials, or arbitrary third-party errors.

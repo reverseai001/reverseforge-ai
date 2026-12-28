@@ -1,6 +1,6 @@
 "use strict";
 const App = {
-  version: "3.0.0", name: null, page: null, lab: null, detail: null,
+  version: "3.9.0", name: null, page: null, lab: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === name; b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
