@@ -173,7 +173,10 @@ class Chats:
         if (str(root),d["id"]) in self.runs:return "running"
         if d["state"]!="running":return d["state"]
         fd=projects.open_lock(_inside(root,f"{FOLDER}/{d['id']}/turn.lock")[1])  # another window, or an engine that ended in the middle
-        try:return "elsewhere" if not projects.lock_file(fd,wait=False) else "failed" if (str(root),d["id"]) in self.unsaved else "interrupted"
+        try:
+            if not projects.lock_file(fd,wait=False):return "elsewhere"
+            # The answer can have ended after d was read. With the lock in hand, what is written down is certain.
+            state=self._load(root,d["id"])["state"];return state if state!="running" else "failed" if (str(root),d["id"]) in self.unsaved else "interrupted"
         finally:os.close(fd)
     def _summary(self,root,d):
         run=self.runs.get((str(root),d["id"]));provider=next((p["provider"] for p in self.profiles.list() if p["id"]==d["profile"]),d["provider"])
