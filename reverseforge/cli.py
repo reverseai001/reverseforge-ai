@@ -190,7 +190,7 @@ def main(argv=None):
         from .layout_evidence import assertions
         try:
             r=assertions(load_packet(args.packet),args.header,args.language,include_inferred=args.include_inferred)
-            with args.out.open("x",encoding="utf-8") as f:f.write(r.pop("source"))
+            with args.out.open("x",encoding="utf-8",newline="\n") as f:f.write(r.pop("source"))
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
@@ -200,7 +200,7 @@ def main(argv=None):
             fabric=args.command=="mod-fabric-catalog"
             r=catalog(args.intake,args.jars if fabric else args.files,loader="fabric" if fabric else args.loader,authorized=args.authorized)
             if args.out and r["stack_spec"] is not None:
-                with args.out.open("x",encoding="utf-8") as f:json.dump(r["stack_spec"],f,indent=2,ensure_ascii=False)
+                with args.out.open("x",encoding="utf-8",newline="\n") as f:json.dump(r["stack_spec"],f,indent=2,ensure_ascii=False)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if r["status"]=="blocked" else 0
         except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")
@@ -270,7 +270,7 @@ def main(argv=None):
                 r=inventory(args.root,authorized=args.authorized,max_entries=args.max_entries)
                 if args.out:
                     if args.root.resolve() in args.out.resolve().parents:raise ValueError("Store inventory outside input root")
-                    with args.out.open("x",encoding="utf-8") as f:json.dump(r,f,indent=2,ensure_ascii=False)
+                    with args.out.open("x",encoding="utf-8",newline="\n") as f:json.dump(r,f,indent=2,ensure_ascii=False)
                     r={"files":len(r["files"]),"total_bytes":r["total_bytes"],"partial":r["partial"],"inventory":str(args.out)}
             elif args.command=="mod-package-parts":r=package_parts(args.manifest,args.payload,args.out,authorized=args.authorized,part_mib=args.part_mib)
             elif args.command=="mod-verify-parts":r=verify_parts(args.out)

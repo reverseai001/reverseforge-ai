@@ -39,7 +39,7 @@ def _drafted(args,make):
     if text is None:return r
     args.out.mkdir(parents=True)
     for name,content in (("types.hpp",text),("layout_check.cpp",checks),("report.json",json.dumps(r,indent=2,ensure_ascii=False)+"\n")):
-        with (args.out/name).open("x",encoding="utf-8") as f:f.write(content)
+        with (args.out/name).open("x",encoding="utf-8",newline="\n") as f:f.write(content)
     return r
 
 def run(args,parser):

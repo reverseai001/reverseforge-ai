@@ -44,7 +44,7 @@ def _write(base,path,obj):
     _make(base,path.parent)
     fd,name=tempfile.mkstemp(prefix=".rf-",dir=path.parent)
     try:
-        with os.fdopen(fd,"w",encoding="utf-8") as f:json.dump(obj,f,indent=1,ensure_ascii=False);f.write("\n");f.flush();os.fsync(f.fileno())
+        with os.fdopen(fd,"w",encoding="utf-8",newline="\n") as f:json.dump(obj,f,indent=1,ensure_ascii=False);f.write("\n");f.flush();os.fsync(f.fileno())
         os.replace(name,path)
     except BaseException:
         Path(name).unlink(missing_ok=True);raise
@@ -139,7 +139,7 @@ def _copy(base,source,final,partial,size,sha,budget):
                 if len(part)!=want or digest_bytes(part)!=h:break
                 kept+=1
     good=good[:kept];copied=0
-    with journal.open("w",encoding="utf-8") as j,data.open("r+b" if data.exists() else "w+b") as t,source.open("rb") as s:
+    with journal.open("w",encoding="utf-8",newline="\n") as j,data.open("r+b" if data.exists() else "w+b") as t,source.open("rb") as s:
         os.chmod(data,0o600);j.write("".join(json.dumps(x)+"\n" for x in ({"sha256":sha,"size":size,"part_bytes":PART},*good)));j.flush();os.fsync(j.fileno());at=min(kept*PART,size);t.truncate(at);t.seek(at);s.seek(at)
         while at<size:
             if budget[0] is not None:

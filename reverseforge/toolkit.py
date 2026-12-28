@@ -110,6 +110,6 @@ def inspect(target, output, tool, *, authorized, class_name=None):
     report={"schema_version":1,"input":before,"adapter":tool,"result":result,
             "limitations":"External static parser, not a sandbox. Run on authorized inputs in an isolated environment. Tool output is untrusted; no target execution or equivalence claim."}
     output.mkdir(parents=True,exist_ok=False)
-    with (output/"tool-report.json").open("x",encoding="utf-8") as f:
+    with (output/"tool-report.json").open("x",encoding="utf-8",newline="\n") as f:
         json.dump(report,f,indent=2,ensure_ascii=False)
     return report

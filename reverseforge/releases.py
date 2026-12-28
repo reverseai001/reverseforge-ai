@@ -42,7 +42,7 @@ def template(path, slug, channel):
          "changelog":[],"tests":[{"name":"install/uninstall and smoke","status":"not_tested","evidence":""}],
          "ai":{"tags":["AI-Generated Content","AI Media"] if channel=="nexus" else [],"tools":[],"outputs":[],"history":""},
          "nexus":{"ai_permission":"ask-me","fork_permission":"ask-me","credits":[]},"human_review":False,"files":[]}
-    with Path(path).open("x",encoding="utf-8") as f:json.dump(doc,f,indent=2)
+    with Path(path).open("x",encoding="utf-8",newline="\n") as f:json.dump(doc,f,indent=2)
     return doc
 
 def validate(d,*,max_files=MAX_FILES):

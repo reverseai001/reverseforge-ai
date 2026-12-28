@@ -43,7 +43,7 @@ def _below(root, path):
         raise
 
 def _write(root, doc):
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, prefix=".rf-", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=root, prefix=".rf-", delete=False) as f:
         temp = Path(f.name)
         try:
             json.dump(doc, f, ensure_ascii=False, indent=2)

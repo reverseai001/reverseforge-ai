@@ -10,7 +10,7 @@ from .providers import PROVIDERS,generate
 DEFAULT_AGENTS=("gpt","claude")
 
 def write_new(p:Path, obj:dict):
-    with p.open("x",encoding="utf-8") as f:f.write(json.dumps(obj,indent=2,ensure_ascii=False)+"\n")
+    with p.open("x",encoding="utf-8",newline="\n") as f:f.write(json.dumps(obj,indent=2,ensure_ascii=False)+"\n")
 
 def _agents(values):
     if not isinstance(values,(list,tuple)) or not values or len(set(values))!=len(values) or any(v not in PROVIDERS for v in values):
