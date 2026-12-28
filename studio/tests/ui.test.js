@@ -12,7 +12,7 @@ class Engine {
 let count = 0; const only = process.env.ONLY;
 async function test(name, f) { if (only && !name.includes(only)) return; const t = Date.now(); try { await f(); count++; console.log(`ok    ${name} (${Date.now() - t} ms)`); } catch (e) { console.log(`FAIL  ${name}\n${e.stack}`); process.exitCode = 1; } }
 (async () => {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rf-ui-")), demo = JSON.parse(execFileSync(PY, [path.join(__dirname, "demo.py"), path.join(base, "d")], { encoding: "utf8" }).trim().split("\n").pop()), engine = new Engine(path.join(demo.base, "home")), browser = await chromium.launch(); let picked = [];
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "rf-ui-")), demo = JSON.parse(execFileSync(PY, [path.join(__dirname, "demo.py"), path.join(base, "d")], { encoding: "utf8" }).trim().split("\n").pop()), engine = new Engine(path.join(demo.base, "home")), browser = await chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}); let picked = [];
   async function open({ width = 1440, height = 900, scale = 1, shell, motion } = {}) {
     const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, locale: "pt-BR", reducedMotion: motion || "reduce" }), p = await c.newPage(); p.problems = []; p.on("pageerror", e => p.problems.push(String(e.stack))); p.on("console", m => { if (m.type() === "error") p.problems.push(m.text()); });
     await p.exposeFunction("__call", shell || ((m, a) => engine.call(m, a))); await p.exposeFunction("__pick", () => picked); await p.exposeFunction("__restart", () => { engine.p.kill(); engine.start(); }); await p.addInitScript(() => { window.__rfShell = { call: (m, a) => window.__call(m, a), pick: k => window.__pick(k), restart: () => window.__restart() }; });
@@ -26,6 +26,7 @@ async function test(name, f) { if (only && !name.includes(only)) return; const t
       for (const n of PAGES) {
         await p.go(n).catch(async () => { await p.click("#menu"); await p.go(n); }); assert.ok((await p.textContent("h1")).length > 3);
         const wide = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, $("#scroll").scrollWidth - $("#scroll").clientWidth]); assert.ok(wide[0] <= 0 && wide[1] <= 0, `${n} at ${width}: ${wide}`);
+        const tall = await p.evaluate(() => $$("#content .tag,#content button.small").filter(e => e.offsetHeight > 44).map(e => e.innerText)); assert.deepStrictEqual(tall, [], n);
       }
       clean(p); await p.context().close();
     }));

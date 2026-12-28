@@ -430,3 +430,12 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 ## 2.9.2 — frame times from PresentMon (awaiting review, on top of 2.9.1)
 - `frame-report` and `frame-compare`, see [FRAME_METRICS.md](FRAME_METRICS.md). A difference counts only if at least three runs on each side do not overlap.
 - Tested with synthetic files in the three documented column sets. A real capture needs the owner's Windows computer and a game.
+
+## 3.0.0 — ReverseForge Studio (awaiting review, on top of 2.9.2)
+- A Tauri window in Brazilian Portuguese over the engine, see [STUDIO.md](STUDIO.md): decision between Tauri and PySide6 with measurements, state of each page and the parts. New commands: `studio-engine`, `studio-projects`, `monitor`, `artifact-import`.
+- The setup assistant for Windows uses `scripts/setup-worker.py` and shows its plan first.
+- **Tested:** 13 checks of the interface in a browser with the real engine and with a stand-in: six window sizes and scales, contrast, keyboard, lost engine, empty and failed answers, text that looks like HTML. The window itself on Linux.
+- **Simulated only:** everything about an NVIDIA graphics card in the interface, and Google Drive.
+- **Not tested:** a normal Windows 11 computer, an OLED screen, screen readers.
+- Found by the hosted Windows run and fixed in 2.9.0: loading NumPy could hang forever while a thread waited on the standard input. All eight jobs of 2.9.0 ([run 52259102184](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259102184)) and 2.9.2 with 2.9.1 ([run 52259104791](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259104791)) then passed on Linux and Windows.
+- Open for the owner, as before: real Google Drive, RTX 5070, a real PresentMon capture.

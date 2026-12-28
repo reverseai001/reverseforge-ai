@@ -78,7 +78,7 @@ input::placeholder{color:#76859b}
 .stat small{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .teal{color:var(--teal)!important}.violet{color:var(--violet)!important}.amber{color:var(--amber)!important}.red{color:var(--danger)!important}
 .cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);gap:18px;align-items:start}
-.cols+.cols{margin-top:18px}
+.cols+.cols,.half+.cols{margin-top:18px}
 .cols.even{align-items:stretch}
 .half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .rows{padding:0 19px 9px}
@@ -141,6 +141,10 @@ th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padd
 .steps{list-style:none;margin:0;padding:0 20px 14px}
 .steps li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;padding:13px 0;border-top:1px solid var(--line2);font-size:13px}
 .steps li>.icon{margin-top:2px}
+.steps li>.dot{margin-top:6px;justify-self:center}
+.steps li>.tag{align-self:start}
+.steps li>button{align-self:center}
+.note+button{margin-top:12px}
 .steps small{color:var(--muted);display:block;font-size:12px}
 
 /* texture lab */

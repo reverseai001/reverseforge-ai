@@ -1216,10 +1216,10 @@
       "depends": [
         "job-queue"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
-      "note": "Step G. PySide6 against Tauri: size, start time, image comparison, packaging."
+      "note": "Step G. Measured on Linux: Tauri 3.6 MB with the web view of the system, PySide6 with its own browser 668 MB. Tauri chosen, see docs/STUDIO.md."
     },
     {
       "id": "studio-core",
@@ -1229,10 +1229,10 @@
       "depends": [
         "studio-prototype"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
-      "note": "A test checks that no feature exists only in the app."
+      "note": "Every method of the engine has a command; a test checks it."
     },
     {
       "id": "studio-control",
@@ -1244,10 +1244,10 @@
         "drive-cache",
         "worker-setup"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
-      "note": "Pinned tools with hashes; downloads only on request."
+      "note": "Mode, workers, credential state, tools, setup and Drive state. Signing in to Drive and saving keys stay in the command line for now."
     },
     {
       "id": "studio-workflows",
@@ -1257,10 +1257,10 @@
       "depends": [
         "studio-control"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "later",
-      "note": "Follows the state of each front in the engine."
+      "note": "Texture lab with comparison, static inspection, APK identity and one frame report work. Mods, builds, releases and frame comparison show their commands."
     },
     {
       "id": "mcp-queries",

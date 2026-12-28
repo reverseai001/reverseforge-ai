@@ -67,7 +67,7 @@ function drawer(title, sub) {
   const head = h("div", {}, h("h2", {}, title), h("p", {}, sub)), body = h("div", {}, waiting()), m = modal("drawer", close => h("div.drawer-in", {}, h("header", {}, head, button("", "x", () => close(), "icon-only", { "aria-label": "Fechar" })), body));
   m.el.setAttribute("aria-label", title); return { ...m, body, head };
 }
-function command(text) { return h("div.cmd", {}, h("code", {}, text), button("Copiar", "copy", async () => { try { await navigator.clipboard.writeText(text); toast("Comando copiado."); } catch { toast("Não foi possível copiar.", true); } }, "small")); }
+function command(text) { const mine = S.hello && S.hello.command; if (mine) text = text.replace(/^reverseforge(?= )/, () => mine); return h("div.cmd", {}, h("code", {}, text), button("Copiar", "copy", async () => { try { await navigator.clipboard.writeText(text); toast("Comando copiado."); } catch { toast("Não foi possível copiar.", true); } }, "small")); }
 function spark(canvas, values, color) {
   const r = devicePixelRatio || 1, w = canvas.clientWidth, H = canvas.clientHeight; if (!w) return;
   canvas.width = w * r; canvas.height = H * r; const c = canvas.getContext("2d"); c.scale(r, r); c.strokeStyle = "#263143"; c.lineWidth = 1;

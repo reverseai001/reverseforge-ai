@@ -1,0 +1,48 @@
+# ReverseForge Studio
+
+A window in Brazilian Portuguese over the same engine as the commands. It follows the visual reference in `docs/studio-preview.html` and `docs/STUDIO_DESIGN.md` of the branch `design/studio-visual-reference` (PR #35). Installing it on Windows: [CONFIGURACAO.md](CONFIGURACAO.md), section 0.
+
+![Overview](images/studio-overview.webp)
+![Texture lab](images/studio-textures.webp)
+
+Both pictures show the real engine with projects and textures made for the tests.
+
+## State
+| Page | Works in the window | Only by command for now |
+|---|---|---|
+| Visão geral, Projetos, Fila | projects, search, mode, jobs with log, cancel, retry | |
+| Texturas IA | choose files, check the combination and the computer, queue, compare original and result | DDS preview |
+| Engenharia reversa, Android | static inspection, functions in the index, identity of an APK | import of a decompilation, clean app work |
+| Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU, one PresentMon report | comparison before and after |
+| Workers, Armazenamento, Configurações | start and stop a worker, cache, state of Drive and credentials, setup assistant | sign-in to Google Drive, saving keys |
+| Mods & jogos, Builds & releases | finished results | everything else; the page shows the commands |
+
+A command shown there is the one that works on that computer, also when only the installer was used. A value that cannot be measured is shown as unavailable.
+
+## Technology: Tauri
+The same page (the visual reference) in both, on one Linux container on 2026-12-28:
+
+| | Tauri 2.13.1 | PySide6 6.12.1 with WebEngine |
+|---|---|---|
+| Program size | 3.6 MB, uses the web view of the system | 668 MB installed, brings its own browser |
+| Until the page was loaded | 902 to 1038 ms | 465 to 662 ms |
+| Memory (PSS) | about 394 to 427 MB | about 474 to 481 MB |
+
+Tauri was chosen for its size, because disk space is limited on the target computer. PySide6 started faster. On Windows, Tauri uses WebView2, which is part of Windows 11; these numbers were not measured there. The interface is plain HTML, CSS and JavaScript without a build step and does not know its shell, so this decision can be changed.
+
+## Parts
+- `studio/ui/`: the interface. No framework, no request to the network; the security policy of the page blocks both.
+- `studio/src-tauri/`: a small window program. It starts the engine, passes one JSON line per call, opens the file dialogs of the system and nothing else.
+- `reverseforge/studio.py`: the engine side. A fixed table of methods with typed parameters. There is no method for a command or a free path to read: files are chosen in a system dialog and copied into a project.
+- No port is opened. The engine ends with the window; workers and the setup continue on purpose.
+- A method that changes something needs `confirmed`, which the interface sends only after a click by the person. Text from the engine is never used as HTML.
+- The list of projects is in `ReverseForge/studio.json` in the home folder, or below `REVERSEFORGE_HOME`. Removing a project from the list deletes no file.
+
+## Development
+```bash
+python -m pip install -e '.[textures,bc7]'
+node studio/tests/ui.test.js --shots shots      # needs playwright; tests the real engine and a stand-in
+cd studio/src-tauri && cargo run                 # the window, with the engine of this checkout
+python studio/build-engine.py && cd studio && npx @tauri-apps/cli@2 build    # installer, on Windows
+```
+The installer brings its own Python 3.13 with Pillow, NumPy and etcpak, all pinned by SHA-256. It is not signed, so Windows SmartScreen warns. It is made in the hosted job `studio` and is not published.

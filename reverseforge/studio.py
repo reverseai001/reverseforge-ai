@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -102,11 +103,16 @@ PROJECT=_match("[0-9a-f]{32}","project ID");JOB=_match("J-[0-9a-f]{24}","job ID"
 
 # ---- service
 
+def _command():
+    """How a person starts the command line of this engine. The installed app has no command on the PATH."""
+    if shutil.which("reverseforge"):return "reverseforge"
+    return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
+
 class Service:
     def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None
 
     # -- general
-    def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
+    def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
     def hardware(self):
         from .monitor import Monitor
         with self.watched:
