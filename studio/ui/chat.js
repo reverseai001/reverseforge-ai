@@ -5,8 +5,8 @@ const MODE_TAG = { chat: "", assisted: "violet", autonomous: "amber" };
 const EFFORTS = { minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo" };
 const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Concluída", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], budget: ["Limite de tokens", "amber"], revoked: ["Envio não permitido", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
 const ACCOUNT_STATES = { subscription: ["Conectada", ""], signed_out: ["Sem login", "amber"], other: ["Não é assinatura", "red"], missing: ["Não instalado", "off"], old: ["Precisa atualizar", "amber"], error: ["Sem resposta", "red"] };
-const TOOL_ICON = { edit: "pencil", outside: "pencil", command: "terminal", read: "file", engine: "microscope", job: "list-checks", other: "settings" };
-const TOOL_NAME = { edit: "Alterar arquivo", outside: "Alterar arquivo fora da pasta de trabalho", command: "Executar comando", read: "Ler arquivo", engine: "Consultar o motor", job: "Criar tarefa na fila", other: "Usar ferramenta" };
+const TOOL_ICON = { edit: "pencil", outside: "pencil", command: "terminal", read: "file", engine: "microscope", job: "list-checks", take: "folder-open", other: "settings" };
+const TOOL_NAME = { edit: "Alterar arquivo", outside: "Alterar arquivo fora da pasta de trabalho", command: "Executar comando", read: "Ler arquivo", engine: "Consultar o motor", job: "Criar tarefa na fila", take: "Copiar arquivos do jogo", other: "Usar ferramenta" };
 const PROVIDERS = { claude: "Claude Code", codex: "Codex" }, MAKERS = { claude: "Anthropic", codex: "OpenAI" };
 
 // ---- text of an agent: a small part of Markdown, built from elements and text nodes
@@ -43,9 +43,10 @@ function diffBlock(d, whole) {
 }
 const hasDiff = d => d && (d.diff != null || d.after != null);
 const FILE_DONE = { add: "Criar", delete: "Apagar", update: "Alterar" };
-const DATA_TOLD = "nomes, tamanhos e formatos dos arquivos, tarefas, resultados, logs e workers. O conteúdo dos arquivos não vai por essa consulta.";
+const DATA_TOLD = "nomes, tamanhos e formatos dos arquivos, tarefas, resultados, logs e workers, e a versão e os nomes dos arquivos de um jogo vinculado. O conteúdo dos arquivos não vai por essa consulta.";
 // Everything that a yes allows. The engine refuses what is too long, so nothing is cut here.
 function askDetail(e) {
+  if (e.what === "take") { let d; try { d = JSON.parse(e.detail.input); } catch { d = null; } if (d && Array.isArray(d.files)) return [d.reason && h("p.note", {}, "Motivo dado pelo agente: " + d.reason), h("pre.log", { tabIndex: 0 }, d.files.join("\n")), h("p.note", {}, `${plural(d.files.length, "arquivo", "arquivos")}. O Studio copia para o projeto, e o agente pode ler os textos: o que ele ler vai para o serviço dele. O jogo não muda.`)]; }
   const d = e.detail || {}, lines = hasDiff(d) ? (d.diff ?? d.after).split("\n").length : (d.input || "").split("\n").length, files = (d.files || []).filter((f, n, v) => v.length > 1 || f.to || f.kind === "delete");
   return [d.reason && h("p.note", {}, "Motivo dado pelo agente: " + d.reason), d.folder && h("p.note", {}, "Pasta: " + d.folder), d.network && h("p.note.amber", {}, "Acesso à rede: " + d.network), files.map(f => h("p.note.amber", {}, f.to ? `Mover ${f.path} para ${f.to}` : `${FILE_DONE[f.kind]} ${f.path}`)), d.replaces && h("p.note.amber", {}, "Substitui todo o conteúdo do arquivo que já existe."), d.more && h("p.note.amber", {}, "Outras opções do pedido: " + d.more), lines > 12 && h("p.note", {}, `${num(lines)} linhas. Role para ver tudo antes de decidir.`), hasDiff(d) && diffBlock(d, true), d.input && h("pre.log", { tabIndex: 0 }, d.input)];
 }
@@ -105,7 +106,7 @@ Pages.chat = { title: "Chat com IA", mount() {
   const tools = new Map(), asks = new Map();
   const askCard = e => {
     const reply = (allow, rest) => async ev => { if (await busy(ev.currentTarget, () => rf.change("chats.answer", { project: S.current, chat: open, question: e.id, allow, rest: !!rest }))) $$("button", el).forEach(b => { b.disabled = true; }); }, danger = e.what === "outside" || e.what === "command";
-    const el = h("section.card.ask", { role: "group", "aria-label": "Aprovação necessária" }, h("div.card-head", {}, h("h2", {}, icon("shield"), TOOL_NAME[e.what] || TOOL_NAME.other, "?"), tag("Aguardando você", "amber", "amber")), h("div.pad", {}, h("div.cmd", {}, h("code", { tabIndex: 0 }, e.title)), askDetail(e), e.what === "outside" && h("p.note.amber", {}, "Este arquivo não está na pasta de trabalho do agente."), e.what === "command" && h("p.note", {}, "O comando roda neste computador com as suas permissões."),
+    const el = h("section.card.ask", { role: "group", "aria-label": "Aprovação necessária" }, h("div.card-head", {}, h("h2", {}, icon("shield"), TOOL_NAME[e.what] || TOOL_NAME.other, "?"), tag("Aguardando você", "amber", "amber")), h("div.pad", {}, e.what !== "take" && h("div.cmd", {}, h("code", { tabIndex: 0 }, e.title)), askDetail(e), e.what === "outside" && h("p.note.amber", {}, "Este arquivo não está na pasta de trabalho do agente."), e.what === "command" && h("p.note", {}, "O comando roda neste computador com as suas permissões."),
       h("div.actions", {}, button("Permitir", "check", reply(true), "primary", { data: { key: "yes" + e.id } }), !e.once && button("Permitir todas as alterações desta resposta", null, reply(true, true)), button("Recusar", "x", reply(false), danger ? "" : "danger"))));
     return el;
   };

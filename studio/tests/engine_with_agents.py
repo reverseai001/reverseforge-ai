@@ -23,6 +23,9 @@ def search(q,*,allow_network):
     rows=[] if q["text"]=="nothing" else [row("github","ana/clear-hud","Clear HUD",license="MIT",downloads=40),row("nexus","7","Big HUD",game_versions=["1.2"],downloads=900)]
     return {"results":[r for r in rows if r["provider"] in q["sources"]],"sources":[{"provider":p,"status":"ok","total":1} for p in q["sources"]]}
 modsearch.games=games;modsearch.search=search
+# And the stores with installed games: folders and notes as on Windows.
+import gamesfake
+gamesfake.install(state/"pc")
 import webbrowser
 webbrowser.open=lambda url:True
 raise SystemExit(studio.main([]))

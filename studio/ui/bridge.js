@@ -4,6 +4,17 @@ class EngineError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 const MESSAGES = [
+  [/^The files of this game are not indexed yet/, "Os arquivos deste jogo ainda não foram indexados."],
+  [/^The folder of this game is not there now/, "A pasta do jogo não está neste computador agora. O disco pode estar desligado, ou o jogo foi movido."],
+  [/^Choose the folder of a game or its program/, "Escolha a pasta de um jogo ou o executável dele (.exe)."],
+  [/^This folder is too general/, "Esta pasta é geral demais. Escolha a pasta do jogo."],
+  [/^The project and the game must be/, "O projeto e o jogo precisam ficar em pastas diferentes."],
+  [/^(Unknown game|Invalid game|The record of this game is damaged)/, "Este vínculo com o jogo não pôde ser lido. O jogo não mudou."],
+  [/^(Not in the index of this game|These files are too large together)/, "Um arquivo não está mais no índice, ou são grandes demais juntos. Atualize o índice ou escolha menos."],
+  [/^(The files of this game are being indexed|This game is being indexed|Another window is indexing)/, "Os arquivos deste jogo estão sendo indexados. Espere ou pare o índice."],
+  [/^This game is not being indexed/, "O índice já terminou."],
+  [/^At most \d+ games/, "Um projeto pode ter até 20 jogos vinculados."],
+  [/^A mod is not on this computer now/, "O arquivo deste mod não está neste computador agora."],
   [/^The engine is working on this now/, "O Studio está trabalhando neste pedido. Pare antes de mudar."],
   [/^This work has ended/, "Este trabalho foi encerrado."],
   [/^(This work is damaged|Unknown work|Invalid work)/, "Este trabalho não pôde ser lido. Os arquivos do projeto não mudaram."],

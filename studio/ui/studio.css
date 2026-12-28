@@ -317,3 +317,5 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:none;width:min(94%,560px
 .projects.three,.projects.hub{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.top{flex-wrap:wrap}.content{padding:16px}.heading{flex-wrap:wrap}.pick span{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(prefers-contrast:more){:root{--muted:#b9c5d8;--line:#4a5a75}}
+/* installed games */
+.game .actions{margin-top:12px}.game summary{margin-top:14px;font-size:12px;color:var(--muted);cursor:pointer}.game .send-list{margin:14px 0}.game .pair .tag{margin-left:6px}.game .note{margin-top:8px}
