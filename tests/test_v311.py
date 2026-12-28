@@ -142,10 +142,10 @@ class ChatTests(Case):
         self.say(c,"a",files=[i]);self.follow(c);first=next(work.rglob("*.txt"));first.write_text("changed by the agent");self.say(c,"b",files=[i]);self.follow(c)
         told=self.log("claude")[-1]["text"].split("n.txt: ")[1].strip();now=self.root/f"runs/agents/{c}"/told;self.assertNotEqual(now,first);self.assertEqual(now.read_text(encoding="utf-8"),"o texto certo")
         # A second message during an answer changes nothing.
-        self.say(c,"SLOW");self.until_text(c);before=(sorted(work.rglob("*")),self.call("chats.show",project=self.p,chat=c)["total"])
+        self.say(c,"SLOW");state=lambda:(sorted(work.rglob("*")),self.kinds(self.call("chats.show",project=self.p,chat=c)["events"]).count("user"));before=state()  # the answer itself goes on writing
         for s in (self.s.chats,chats.Chats()):
             with self.assertRaisesRegex(ValueError,"still answering"):s.send(self.root,c,"x",[i])
-        self.assertEqual((sorted(work.rglob("*")),self.call("chats.show",project=self.p,chat=c)["total"]),before);self.call("chats.stop",project=self.p,chat=c);self.follow(c)
+        self.assertEqual(state(),before);self.assertEqual(before[1],3);self.call("chats.stop",project=self.p,chat=c);self.follow(c)
         # The recorded file is not what it was: refused, and the conversation is free again.
         recorded.write_text("other bytes");n=self.call("chats.show",project=self.p,chat=c)["total"]
         with self.assertRaisesRegex(ValueError,"changed after"):self.say(c,"x",files=[i])
