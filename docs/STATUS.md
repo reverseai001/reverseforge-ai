@@ -323,6 +323,7 @@ Fixed after the first review (PR #30):
 - GPT found that a linked `receipts` folder let a receipt be written outside the store, and that a plan could copy more than its limit when a stored file had disappeared. Both were reproduced and fixed. The whole store is checked for links before anything is written, and files, sizes, limit and free space are checked again when the plan runs.
 - Every field of a plan and every path in the register is checked. `artifact-list` no longer reports `ok` when a file is missing or when nothing was read.
 - Six regression tests were added. All six failed before the fix.
+- The first cloud run after the fix failed in the measurement script, because two first starts of Ghidra competed for its settings folder. The first start now runs alone, and [run 52225343247](https://github.com/reverseai001/reverseforge-ai/actions/runs/52225343247) passed in all four jobs with the same results as before.
 
 Not tested: third-party or large programs, programs with windows or files, a new program written by someone who had not seen the original, transfers of many gigabytes, and `desktop-route` on real Go, Rust, Qt, Electron or installer files. Its tests use small handmade files.
 
