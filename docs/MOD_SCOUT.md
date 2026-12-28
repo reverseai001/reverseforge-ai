@@ -8,15 +8,26 @@ Offline first:
 
     reverseforge mod-scout "Game Name" "desired functionality" --edition "PC Steam" --version "known build" > runs/mod-discovery.json
 
-The report has query links (with and without requested game version) for Nexus Mods, GameBanana, GitHub, Modrinth, CurseForge, Steam Workshop, ModDB and mod.io. Use the browser or the AI's authorized web search to examine official pages and author notes, including older mods with compatible loaders. Do not assume an empty search proves no mod exists.
+The report has query links (with and without requested game version) for Nexus Mods, GameBanana, GitHub, Modrinth, CurseForge, Steam Workshop, ModDB, mod.io and Thunderstore. Use the browser or the AI's authorized web search to examine official pages and author notes, including older mods with compatible loaders. Do not assume an empty search proves no mod exists.
 
 Optional small network calls, user-initiated, public metadata only:
 
     reverseforge mod-scout "Game Name" "feature" --provider github --provider gamebanana --gamebanana-id 123 --allow-network --limit 10
     reverseforge mod-scout Minecraft "accessibility" --version 1.21.1 --provider modrinth --allow-network
     reverseforge mod-scout "Game Name" "feature" --provider nexus --nexus-domain game-slug --allow-network
+    reverseforge mod-scout "Lethal Company" "shotgun" --provider thunderstore --thunderstore-community lethal-company --pages 2 --allow-network
 
 Replace example IDs with verified actual game IDs. GitHub is keyword metadata only; GameBanana is one game-scoped page using the web API, which may change or block access; Modrinth is currently Minecraft-only, filtered by the supplied version. Nexus requires a locally configured personal API key for permitted personal/test use, never commit it or send it to another host. It checks only the latest-updated list, locally filtered by feature, not a comprehensive search. For full Nexus research, use the search links and review the mod's Files, Posts, Changelog, Requirements and permissions. Respect Nexus [API AUP](https://help.nexusmods.com/article/114-api-acceptable-use-policy), registration and rate limits. No scraping or retries on access denial. CurseForge, Steam Workshop, ModDB and mod.io are manual web queries, not yet API integrations.
+
+`--pages` asks for up to three pages per source and stops when nothing follows; `more` in the status says that the source has more. Nexus has no search here, so it stays at one list. If a source answers with a rate limit, the status is `rate_limited` with the pause it named; nothing is tried again. Thunderstore uses the listing of the site itself, which is not in its published API and may change.
+
+### Which releases exist, and for which game version
+
+    reverseforge mod-versions https://modrinth.com/mod/sodium --game-version 1.21.1 --loader neoforge --allow-network
+    reverseforge mod-versions https://thunderstore.io/c/lethal-company/p/BepInEx/BepInExPack/ --allow-network
+    reverseforge mod-versions https://github.com/OWNER/REPOSITORY --allow-network
+
+`game_version_evidence` is `declared` when a release names exactly this version, `not_declared` when releases name others, and `not_stated` when the site has no such field, as on Thunderstore and GitHub. The compatibility stays `unverified` in every case. Nothing is downloaded.
 
 ## Compare and obtain
 

@@ -154,8 +154,9 @@ def main(argv=None):
     cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub);cli_storage.register(sub);cli_textures.register(sub);cli_studio.register(sub);cli_mcp.register(sub)
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
-    ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
-    ms.add_argument("--gamebanana-id",type=int);ms.add_argument("--nexus-domain");ms.add_argument("--allow-network",action="store_true");ms.add_argument("--limit",type=int,default=10)
+    ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth","thunderstore"),default=[])
+    ms.add_argument("--gamebanana-id",type=int);ms.add_argument("--nexus-domain");ms.add_argument("--thunderstore-community",help="The name after /c/ in the address, such as lethal-company");ms.add_argument("--pages",type=int,default=1,help="1 to 3 pages per source");ms.add_argument("--allow-network",action="store_true");ms.add_argument("--limit",type=int,default=10)
+    mv=sub.add_parser("mod-versions",help="Newest releases of one mod page and what they declare about a game version");mv.add_argument("url");mv.add_argument("--game-version");mv.add_argument("--loader");mv.add_argument("--limit",type=int,default=10);mv.add_argument("--allow-network",action="store_true")
     mr=sub.add_parser("mod-review",help="Review candidate version and reuse permission evidence");mr.add_argument("record",type=Path);mr.add_argument("--authorized",action="store_true")
     mi=sub.add_parser("mod-intake",help="Hash and inventory an authorized local ZIP without extraction");mi.add_argument("archive",type=Path);mi.add_argument("--source",required=True);mi.add_argument("--authorized",action="store_true")
     mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
@@ -228,10 +229,11 @@ def main(argv=None):
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0 if r["status"] in ("observed_layout_match","descriptor_checked","rehearsal_passed") else 1
         except (ValueError,OSError,TypeError,KeyError) as e:parser.exit(2,f"Error: {e}\n")
-    if args.command in ("mod-scout","mod-review","mod-intake","mod-source-fetch"):
-        from .mod_scout import discover,review,intake,fetch_source
+    if args.command in ("mod-scout","mod-versions","mod-review","mod-intake","mod-source-fetch"):
+        from .mod_scout import discover,review,intake,fetch_source,versions
         try:
-            if args.command=="mod-scout":r=discover(args.game,args.feature,version=args.version,edition=args.edition,providers=args.provider,gamebanana_id=args.gamebanana_id,nexus_domain=args.nexus_domain,allow_network=args.allow_network,limit=args.limit)
+            if args.command=="mod-scout":r=discover(args.game,args.feature,version=args.version,edition=args.edition,providers=args.provider,gamebanana_id=args.gamebanana_id,nexus_domain=args.nexus_domain,thunderstore_community=args.thunderstore_community,pages=args.pages,allow_network=args.allow_network,limit=args.limit)
+            elif args.command=="mod-versions":r=versions(args.url,game_version=args.game_version,loader=args.loader,allow_network=args.allow_network,limit=args.limit)
             elif args.command=="mod-review":r=review(args.record,authorized=args.authorized)
             elif args.command=="mod-intake":r=intake(args.archive,args.source,authorized=args.authorized)
             else:r=fetch_source(args.record,args.commit,args.file,args.out,authorized=args.authorized,allow_network=args.allow_network)
