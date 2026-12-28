@@ -166,3 +166,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v2.1 — C++ classes, Ghidra types and isolated behavior comparison
 [Type layouts](docs/TYPE_LAYOUTS.md) reads classes, base classes, unions and nested members from debug information, drafts a checked C++ header and accepts Ghidra's types as inferred evidence. [Behavior comparison](docs/BEHAVIOR_COMPARISON.md) runs two reviewed proposals on the same inputs in locked-down containers, only when you opt in. New UE4SS Lua and SKSE64 starters. The analyzed program is never run.
+
+### v2.2 — PDB files, templates, imported results and BepInEx
+[PDB files and templates](docs/PDB_AND_TEMPLATES.md) reads classes, functions and data names from the PDB of a Windows program, writes template instances in draft headers and infers a template from its instances. [Behavior comparison](docs/BEHAVIOR_COMPARISON.md) can use results that you recorded from the original program in a separate VM. [BepInEx](docs/BEPINEX.md) reviews which plugins a folder would load, and there is a new starter. `ue4ss-review` accepts extra Mods folders. The analyzed program is never run.

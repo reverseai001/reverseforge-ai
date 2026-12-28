@@ -151,3 +151,46 @@ __declspec(dllexport) bool SKSEPlugin_Load(const void* skse) {{ return skse != n
 }}
 ''',
         "README.md":f"# Original SKSE64 plugin source\n\nBuild with Visual Studio's x64 tools: `cmake -S . -B build -A x64 -DGAME_RUNTIME=1.6.1170`, using the exact version that you tested. The plugin does nothing yet. Check the result with `reverseforge skse-inspect {slug}.dll --runtime 1.6.1170 --authorized`. To install, copy the DLL to `Data/SKSE/Plugins`; delete it to uninstall. Contains no SKSE code. Not tested in the game.\n"})
+
+def bepinex_scaffold(output,slug,*,authorized):
+    """Original BepInEx 5 plugin source. The builder points it at the DLLs of a game they may mod; none is included."""
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError("Use a lowercase plugin identifier")
+    guid="reverseforge."+slug;name="RF"+"".join(s.capitalize() for s in slug.split("_"))
+    return _write_scaffold(output,slug,"bepinex5-plugin-source",{
+        f"{slug}.csproj":f'''<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>{slug}</AssemblyName>
+    <RootNamespace>{name}</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <Target Name="CheckGameFolders" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(BepInExDir)/BepInEx.dll') Or !Exists('$(ManagedDir)/UnityEngine.dll')">
+    <Error Text="Set -p:BepInExDir to the BepInEx/core folder and -p:ManagedDir to the game's Managed folder" />
+  </Target>
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(BepInExDir)/BepInEx.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" Condition="Exists('$(ManagedDir)/UnityEngine.CoreModule.dll')" />
+  </ItemGroup>
+</Project>
+''',
+        "Plugin.cs":f'''// Original starter. It only writes one line to the BepInEx log.
+using BepInEx;
+
+namespace {name}
+{{
+    [BepInPlugin(Id, "{slug}", "0.1.0")]
+    public class Plugin : BaseUnityPlugin
+    {{
+        public const string Id = "{guid}";
+
+        private void Awake()
+        {{
+            Logger.LogInfo(Id + " loaded");
+        }}
+    }}
+}}
+''',
+        "README.md":f"# Original BepInEx 5 plugin source\n\nFor an offline Unity (Mono) game that you may mod, with BepInEx 5 already installed. Build with `dotnet build -c Release -p:BepInExDir=GAME/BepInEx/core -p:ManagedDir=GAME/GAME_Data/Managed`. Games on an old Unity version need another `TargetFramework`, such as net35 or net46. Run `reverseforge bepinex-inspect {slug}.dll --authorized` on the result. To install, copy the DLL to `BepInEx/plugins`; delete it to uninstall. IL2CPP games and BepInEx 6 need a different project. Contains no BepInEx, Unity or game files. Not tested in a game.\n"
+    })

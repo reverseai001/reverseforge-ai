@@ -67,7 +67,7 @@ class ClassLayoutTests(v19.Base):
             for c in COMPILERS:
                 extra=["-femit-class-debug-always"] if c=="g++" else [];again=compile_object(c,self.root/"again.o","-gdwarf-5","-fno-access-control","-Wno-invalid-offsetof",*extra,source=self.root/"check.cpp")
                 self.assertEqual(flat(self.read("rf::"+n,again)),flat(self.read("rf::"+n)),(n,c))
-        r=header(path,"rf::HasBox","types.hpp",authorized=True);self.assertTrue(any("raw bytes" in n["reason"] for n in r["notes"]));self.assertIn("unsigned char box[16]",r["header"])
+        r=header(path,"rf::HasBox","types.hpp",authorized=True);self.assertEqual(r["notes"],[]);self.assertIn("template <> struct Box<short, 5>",r["header"])  # raw bytes until v2.2
     def test_nested_class_defined_outside(self):
         src=self.root/"o.cpp";src.write_text("struct Out { struct In; In* p; int v; };\nstruct Out::In { int x; Out o; };\nstruct Holder { Out::In in; char c; } h;\n")
         for c in COMPILERS:
