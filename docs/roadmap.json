@@ -984,7 +984,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.7",
-      "note": "The ledger could not start on Windows before. Whole test suite runs on a hosted Windows computer."
+      "note": "The ledger could not start on Windows before. Whole test suite passes on a hosted Windows computer."
     },
     {
       "id": "job-queue",

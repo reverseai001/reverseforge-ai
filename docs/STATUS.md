@@ -340,6 +340,18 @@ Implemented:
 - One contract for storage providers. The folder store was moved behind it, without a change in behavior.
 - Windows: project commands could not start there, because the lock used a Linux module. The first run on Windows also found short folder names taken for places outside the project, files written with other line ends than the ones that were hashed, a class path check that refused every drive letter, damaged PDB files that stayed open, and the wrong Ghidra start file. All are fixed.
 
-Results: see the pull request until this entry is completed.
+Tested on real computers ([run 52232719618](https://github.com/reverseai001/reverseforge-ai/actions/runs/52232719618), started by hand):
+- 396 tests on hosted Linux and hosted Windows Server; 12 and 27 were skipped, mostly because a compiler or tool is missing. Also on Python 3.11, 3.12 and 3.13 locally.
+- `scripts/verify-jobs.py` on both systems with real Ghidra 12.2 and an original program. A worker was killed while Ghidra ran, and a second worker finished the same job. Its result went into the knowledge index. The Windows computer stood in for the owner's.
+- The desktop flow and the context pack measurement of v2.6 gave the same results as before ([run 52231947777](https://github.com/reverseai001/reverseforge-ai/actions/runs/52231947777)).
+
+Tested with recorded answers or stand-ins only:
+- GPU detection and every verdict of `--probe-gpu`. No NVIDIA card was available.
+- Routing to a worker with enough GPU memory.
+
+Needs the owner's RTX 5070: any statement that PyTorch, CUDA or a texture model works on that card, and its speed.
+Needs credentials: Google Drive, Google Cloud, Gemini and the live Nexus retest.
+Not tested: Windows 10 or 11 on a personal computer, a full disk during a job, and many workers on one queue.
+
 Not done yet: Google Drive, credentials, a queue shared by cloud and local workers, GPU jobs, the Studio and MCP. No account was used, no credential was requested and nothing was provisioned.
 - Next: review, then `credentials` and `drive-provider` (steps B and C) against a fake server.
