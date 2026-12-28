@@ -573,3 +573,10 @@ Reported by the owner, not repeated by an agent.
 - **Not tested:** the owner's environment and card through the installed Studio. That is the next real test.
 - **#54:** its last hosted failure was the compiler of the demo comparison, stopped after 20 seconds on a cold Windows machine. It now gets 90, and the test shows the reason.
 - **Next:** removal of imported files and the choice of CPU or GPU, then assistants for Claude Code, Codex and Google Drive.
+
+## 3.4.1 — the divider of the texture comparison (awaiting review, on top of 3.4.0)
+Found by the owner in the real test on Windows: after zooming in, the divider was stuck until "Ajustar" was pressed. Reproduced here with a real mouse.
+- **Cause 1:** the sign on the handle was text that could be selected, by a double click or by a drag that ended outside. The next drag then became a drag of the browser, which took the pointer away: the divider stopped after one step. Pressing "Ajustar" only helped because a click there ends the selection. The zoom itself was not the reason.
+- **Cause 2:** only the round handle, 34 pixels, moved the divider. A drag on the line moved the picture.
+- **Now:** the divider and the picture have separate drags; the whole line can be taken; nothing in the view can be selected; the position is measured without the border and from the point where the divider was taken. The canvas has whole pixels at 125% of Windows. Nothing looks different: no reference picture changed.
+- **Tested** in a browser at fit, 100%, 200% and 400%, at 100% and 125% of the system: 0 to 100%, the line and the handle, with selected text, panning without moving the divider, zoom without moving it, and both sides aligned. The test fails with the old code. **Not tested:** the installed window on the owner's computer.

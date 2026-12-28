@@ -1807,6 +1807,19 @@
       "owner": null,
       "target": "3.8",
       "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
+    },
+    {
+      "id": "studio-comparison-divider",
+      "title": "The divider of the texture comparison works at every zoom",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "studio-workflows"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "3.4",
+      "note": "Found by the owner on Windows. Selected text turned the drag into a drag of the browser, and only the round handle could be taken."
     }
   ]
 }

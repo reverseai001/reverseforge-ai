@@ -69,6 +69,30 @@ async function test(name, f) { if (only && !name.includes(only)) return; const t
     await p.locator(".thumb").first().click(); await p.selectOption("#t-class", "normal"); assert.strictEqual(await p.inputValue("#t-how"), "lanczos"); await p.selectOption("#t-class", "color"); await p.selectOption("#t-form", "bc5"); await p.waitForSelector(".fits:has-text('Combinação não aceita')"); await p.selectOption("#t-form", "png"); await p.waitForSelector(".fits b.teal"); await shot(p, "laboratorio-de-texturas");
     await p.selectOption("#t-scale", "4"); await p.waitForSelector(".fits b.teal"); await p.click("button:has-text('Adicionar à fila')"); await p.click("dialog button:has-text('Voltar')"); assert.strictEqual((await engine.call("jobs.list", { project: demo.ids["texture-lab"] })).result.total, 3); clean(p); await p.context().close();
   });
+  await test("the divider of the comparison follows the mouse at every zoom", async () => {
+    await Promise.all([1, 1.25].map(async scale => {
+      const p = await open({ scale }); await p.project(demo.ids["texture-lab"]); await p.go("textures"); await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText));
+      // A result twice as large, with one edge that both sides must show at the same place.
+      await p.evaluate(async () => {
+        const v = window.v = new Viewer(), pic = n => { const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, n, n); g.fillStyle = "#fff"; g.fillRect(n / 2, 0, n / 2, n); return c.toDataURL(); };
+        v.get = async n => { const img = new Image(); img.src = pic(n); await img.decode(); return { width: n, height: n, shown: [n, n], img }; }; $(".view").replaceWith(v.box); $(".view-tools").replaceWith(v.tools); await v.show(512, 1024, ["Original", "Resultado"]);
+        v.edge = () => { const c = v.canvas, d = c.getContext("2d").getImageData(0, c.height >> 1, c.width, 1).data; for (let x = 1; x < c.width; x++) if (d[x * 4] > 127) return x; return -1; };
+      });
+      const r = await p.evaluate(() => { v.box.scrollIntoView({ block: "center" }); const b = v.box.getBoundingClientRect(); return [b.left + v.box.clientLeft, b.top + v.box.clientTop, v.box.clientWidth, v.box.clientHeight]; });
+      const state = () => p.evaluate(() => [v.split, v.x, v.y, v.zoom]), near = (a, b, t = 0.004) => assert.ok(Math.abs(a - b) <= t, `${a} is not ${b}`), drag = async (from, to) => { const at = ([x, y]) => [r[0] + x * r[2], r[1] + y * r[3]]; await p.mouse.move(...at(from)); await p.mouse.down(); await p.mouse.move(...at(to), { steps: 8 }); await p.mouse.up(); };
+      for (const zoom of ["fit", 1, 2, 4]) {
+        await p.evaluate(z => { getSelection().removeAllRanges(); v.split = 0.5; v.x = v.y = 0.5; z === "fit" ? v.fit() : v.zoomTo(z); }, zoom); const [, x, y, z] = await state(), still = async s => { const n = await state(); near(n[0], s); assert.deepStrictEqual(n.slice(1), [x, y, z], `the picture moved at ${zoom}`); };
+        await drag([0.5, 0.5], [0.8, 0.6]); await still(0.8); await drag([0.8, 0.15], [0.3, 0.15]); await still(0.3); // the handle, and the line
+        await drag([0.3, 0.5], [-0.05, 0.5]); await still(0); await drag([0.004, 0.5], [0.504, 0.5]); await still(0.5); await drag([0.5, 0.5], [1.05, 0.5]); await still(1); await drag([0.996, 0.5], [0.496, 0.5]); await still(0.5);
+        await p.mouse.dblclick(r[0] + r[2] / 2, r[1] + r[3] / 2); assert.strictEqual(await p.evaluate(() => String(getSelection())), ""); await drag([0.5, 0.5], [0.7, 0.5]); await still(0.7);
+        await p.evaluate(() => getSelection().selectAllChildren(document.body)); await drag([0.7, 0.5], [0.4, 0.5]); await still(0.4); await p.evaluate(() => getSelection().removeAllRanges());
+        await p.evaluate(() => { v.zoomTo(v.zoom * 1.5); v.zoomTo(v.zoom / 1.5); }); await still(0.4);
+        await drag([0.6, 0.3], [0.55, 0.35]); const m = await state(); near(m[0], 0.4, 0.001); near((x - m[1]) * 1024 * z / scale, -0.05 * r[2], 1); near((y - m[2]) * 1024 * z / scale, 0.05 * r[3], 1); // the picture alone, as far as the mouse
+        const [a, b] = await p.evaluate(() => [1, 0].map(s => { v.split = s; v.draw(); return v.edge(); })); assert.ok(a > 0 && Math.abs(a - b) <= 1, `the sides are ${a - b} pixels apart at ${zoom}`);
+      }
+      clean(p); await p.context().close();
+    }));
+  });
   const chat = async ({ asks, ...more } = {}) => { if (!asks) await engine.call("chats.consent", { project: demo.ids["desktop-lab"], provider: "claude", allow: true, confirmed: true }); const p = await open(more); await p.project(demo.ids["desktop-lab"]); await p.go("chat"); await p.waitForSelector(".feed .ideas,.feed .said"); return p; }, fresh = async p => { await p.click("button:has-text('Nova conversa')"); await p.waitForSelector(".ideas"); }, say = async (p, t) => { await p.fill("#c-text", t); await p.keyboard.press("Enter"); }, ended = p => p.waitForFunction(() => $("[aria-label='Enviar mensagem']").offsetParent && !$(".working"));
   await test("a chat asks before anything is sent, shows the answer as text, and is kept", async () => {
     const p = await chat({ scale: 2, asks: true }), pid = demo.ids["desktop-lab"]; await say(p, "MARKDOWN Resuma o projeto"); assert.ok((await p.innerText("dialog")).includes("Anthropic")); await p.click("dialog button:has-text('Voltar')"); assert.strictEqual(await p.locator(".said").count(), 0); assert.strictEqual(await p.inputValue("#c-text"), "MARKDOWN Resuma o projeto");
