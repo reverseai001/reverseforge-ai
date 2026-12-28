@@ -400,7 +400,13 @@ class Service:
     # -- conversations
     def chat_list(self,project):return self.chats.list(self.projects.root(project))
     def chat_show(self,project,chat,since=None,before=None,rev=None,wait=0):return self.chats.show(self.projects.root(project),chat,since,before,rev,wait)
-    def chat_create(self,project,profile,settings=None):return self.chats.create(self.projects.root(project),profile,settings)
+    def chat_create(self,project,profile,settings=None,before=None):return self.chats.create(self.projects.root(project),profile,settings,before)
+    def chat_tokens(self,project):
+        root=self.projects.root(project);tasks=[]
+        for t in self.teams.list(root)["teams"]:tasks.append((t["id"],"team",t["title"],list(self.teams._load(root,t["id"])["chats"].values())))
+        for w in self.workshop.list(root)["works"]:
+            if c:=self.workshop._load(root,w["id"]).get("chat"):tasks.append((w["id"],"work",w["name"],[c]))
+        return self.chats.tokens(root,tasks)
     def chat_update(self,project,chat,title=None,archived=None,settings=None,profile=None):return self.chats.update(self.projects.root(project),chat,title,archived,settings,profile)
     def chat_search(self,project,text):return self.chats.search(self.projects.root(project),text)
     def chat_archive(self,project,chats,archived):return self.chats.archive(self.projects.root(project),chats,archived)
@@ -673,7 +679,7 @@ METHODS={
     "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
     "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
-    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
+    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PROJECT),
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.search":Method("chat_search",project=PROJECT,text=_text(200,"text")),"chats.archive":Method("chat_archive",True,project=PROJECT,chats=_chats,archived=_flag),"chats.remove-plan":Method("chat_remove_plan",project=PROJECT,chats=_chats),"chats.remove":Method("chat_remove",True,project=PROJECT,chats=_chats,approve=_match("[0-9a-f]{12}","approval")),
     "chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),

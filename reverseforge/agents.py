@@ -19,7 +19,7 @@ import time
 import uuid
 from pathlib import Path
 from queue import Empty,Queue as Inbox
-from . import __version__,agent_gate,projects,stores,winjob
+from . import __version__,agent_gate,budget,projects,stores,winjob
 from .evidence import load_object,patient
 from .largefiles import MIB
 
@@ -426,11 +426,11 @@ class Turn:
 
     session {id, model} · text {id, delta} · message {id, text} · thinking {delta} · tool {id, what, title, detail}
     tool_end {id, ok, output} · ask {id, what, title, detail, once} · asked {id, allow} · tokens {...} · limits {...}
-    end {state: done|stopped|failed|limit|time|steps|revoked, text}, once, and only when the program has ended
+    end {state: done|stopped|failed|limit|time|steps|budget|revoked, text}, once, and only when the program has ended
 
     allowed() says whether this turn may still send to the provider. It is asked before a turn, before each yes and, whatever the turn waits for, every second."""
     def __init__(self,profile,settings,cwd,private,session,emit,allowed=None):
-        self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.who=None;self.limits=[];self.gentle=3
+        self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.who=None;self.limits=[];self.gentle=3;self.meter=budget.Meter();self.context=budget.PROFILES[settings.get("context") or "balanced"]
         if settings["mode"] not in MODES:raise ValueError("Unknown mode")
         if settings.get("model") and not MODEL.fullmatch(settings["model"]):raise ValueError("Unknown model")
         if settings.get("effort") and not EFFORT.fullmatch(settings["effort"]):raise ValueError("Unknown effort")
@@ -442,7 +442,11 @@ class Turn:
     def _tell_end(self):
         with self.lock:
             if self.ended:return
-            self.ended=True;self._emit("end",self.result or {"state":"failed","code":"protocol","text":None})
+            self.ended=True
+            if self.meter.calls or self.meter.official:
+                try:self._emit("tokens",self.meter.row())
+                except Exception:pass  # who listens keeps what could not be saved; the end must be told in any case
+            self._emit("end",self.result or {"state":"failed","code":"protocol","text":None})
     def _own(self,p):
         self.p=p
         if self.stop.is_set() and not self.gentle:_kill(p)
@@ -511,11 +515,14 @@ class Turn:
     def _step(self):
         self.steps+=1
         if self.steps>self.s["steps"]:self.cancel("steps")
+    def _used(self):
+        """The person's own limit for one answer, in new tokens. It is looked at after each call, so the last one can go over it."""
+        if self.s.get("budget") and self.meter.new()>self.s["budget"]:self.cancel("budget")
     def _mcp(self):
         """How the agent starts our MCP server for this project only, or nothing."""
         if not self.s.get("project"):return {}
         from .studio import home
-        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
+        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_ANSWER":str(self.context["answer"])} if self.context["answer"] else {}),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
     def run(self,text,pictures=()):
         clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start();over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
         try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
@@ -533,7 +540,7 @@ class Turn:
         cmd=program("claude")["command"];a=account(self.profile);_need(a,"claude");self.who=a["who"];s=self.s
         if self._stopped():return
         self.private.mkdir(parents=True,exist_ok=True)
-        gate=Path(tempfile.mkdtemp(prefix="ask-",dir=self.private));tools=[] if s["mode"]=="chat" else ["Read","Glob","Grep","Edit","Write",*(["Bash"] if s.get("commands") else [])]
+        gate=Path(tempfile.mkdtemp(prefix="ask-",dir=self.private));tools=[] if s["mode"]=="chat" else ["Read",*(["Glob","Grep"] if self.context["finders"] else []),*([] if s.get("reader") else ["Edit","Write"]),*(["Bash"] if s.get("commands") else [])]
         ours=self._mcp();servers={**ours,agent_gate.NAME:_ours("gate",str(gate))}
         config=gate/"mcp.json";config.write_text(json.dumps({"mcpServers":servers}),encoding="utf-8",newline="\n");new=str(uuid.uuid4())
         allowed=[f"mcp__reverseforge__{t}" for t in (*READING,*s.get("jobs",()))] if ours else []
@@ -604,7 +611,10 @@ class Turn:
         elif k=="system" and d.get("subtype")=="api_retry":self.emit("retry",attempt=d.get("attempt"),error=str(d.get("error"))[:60])
         elif k=="stream_event":
             e=d.get("event") or {}
-            if e.get("type")=="message_start":state["message"]=(e.get("message") or {}).get("id")
+            if e.get("type")=="message_start":
+                state["message"]=(e.get("message") or {}).get("id");u=(e.get("message") or {}).get("usage") or {};got=[budget._count(u.get(x)) for x in ("input_tokens","cache_creation_input_tokens","cache_read_input_tokens")]
+                self.meter.call(sum(got),got[2],got[1]);self._used()
+            elif e.get("type")=="message_delta":self.meter.more((e.get("usage") or {}).get("output_tokens"));self._used()
             x=e.get("delta") or {}
             if e.get("type")=="content_block_delta" and x.get("type")=="text_delta":self.emit("text",id=f"{state.get('message')}-{e.get('index')}",delta=str(x.get("text")))
             elif e.get("type")=="content_block_start" and (e.get("content_block") or {}).get("type")=="thinking":self.emit("thinking")
@@ -617,11 +627,11 @@ class Turn:
         elif k=="user":
             for b in m.get("content") or [] if isinstance(m.get("content"),list) else []:
                 if b.get("type")=="tool_result":
-                    c=b.get("content");c=c if isinstance(c,str) else "\n".join(str(x.get("text")) for x in c or [] if isinstance(x,dict) and x.get("type")=="text");self.emit("tool_end",id=str(b.get("tool_use_id")),ok=b.get("is_error") is not True,output=c[:8000])
+                    name=state["tools"].get(b.get("tool_use_id"),"");c=b.get("content");c=c if isinstance(c,str) else "\n".join(str(x.get("text")) for x in c or [] if isinstance(x,dict) and x.get("type")=="text");self.meter.tools+=len(c.encode("utf-8","replace")) if name.startswith("mcp__reverseforge") else 0;self.emit("tool_end",id=str(b.get("tool_use_id")),ok=b.get("is_error") is not True,output=c[:8000])
         elif k=="rate_limit_event":
             v=claude_limit(d,self.limits);self.limits=v["windows"];state["rejected"]=v["reached"];self.emit("limits",**v)
         elif k=="result":
-            state["result"]=d;u=d.get("usage") if isinstance(d.get("usage"),dict) else {};self.emit("tokens",input=sum(u.get(x) or 0 for x in ("input_tokens","cache_creation_input_tokens","cache_read_input_tokens")),cached=u.get("cache_read_input_tokens") or 0,output=u.get("output_tokens") or 0)
+            state["result"]=d;u=d.get("usage") if isinstance(d.get("usage"),dict) else {};got=[budget._count(u.get(x)) for x in ("input_tokens","cache_creation_input_tokens","cache_read_input_tokens")];self.meter.total(input=sum(got),cached=got[2],written=got[1],output=u.get("output_tokens"));self.meter.calls=self.meter.calls or 1;self.meter.window=max((budget._count(x.get("contextWindow")) for x in (d.get("modelUsage") or {}).values() if isinstance(x,dict)),default=0) or None
 
     # -- Codex
     def _codex(self,text,pictures):
@@ -632,7 +642,7 @@ class Turn:
             a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
-            config={"web_search":"disabled","features":{"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
+            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
             common={"cwd":str(self.cwd),"approvalPolicy":"on-request" if write else "untrusted","approvalsReviewer":"user","sandbox":"workspace-write" if write else "read-only","config":config,**({"model":s["model"]} if s.get("model") else {})}
             r=v.call("thread/resume",60,threadId=self.session,excludeTurns=True,**common) if self.session else v.call("thread/start",60,**common)
             self.session=r["thread"]["id"];self.emit("session",id=self.session,model=str(r.get("model") or s.get("model") or "")[:100]);items={};files=[]
@@ -703,9 +713,10 @@ class Turn:
                     self.emit("tool",id=i,what={"commandExecution":"command","fileChange":"edit","mcpToolCall":"engine" if item.get("server")=="reverseforge" else "other","webSearch":"other"}[t],name=t,title=title or "?",detail=detail)
                 else:
                     r=item.get("result");text=item.get("aggregatedOutput") or (json.dumps(item["error"],ensure_ascii=False) if item.get("error") else "\n".join(str(x.get("text")) for x in (r.get("content") or []) if isinstance(x,dict)) if isinstance(r,dict) else "")
+                    if t=="mcpToolCall" and item.get("server")=="reverseforge":self.meter.tools+=len(str(text).encode("utf-8","replace"))
                     self.emit("tool_end",id=i,ok=item.get("status")=="completed" and item.get("exitCode") in (0,None),output=str(text)[:8000])
         elif k=="thread/tokenUsage/updated":
-            u=(p.get("tokenUsage") or {}).get("last") or {};self.emit("tokens",input=u.get("inputTokens") or 0,cached=u.get("cachedInputTokens") or 0,output=u.get("outputTokens") or 0)
+            t=p.get("tokenUsage") or {};u=t.get("last") or {};self.meter.call(u.get("inputTokens"),u.get("cachedInputTokens"),u.get("cacheWriteInputTokens"),u.get("outputTokens"),t.get("modelContextWindow"));self._used()
         elif k=="account/rateLimits/updated":self.emit("limits",**codex_limits(p),observed_at=int(time.time()))
         elif k=="error" and p.get("willRetry"):self.emit("retry",attempt=None,error=str((p.get("error") or {}).get("message"))[:200])
         elif k=="turn/completed":
