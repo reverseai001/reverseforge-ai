@@ -172,7 +172,7 @@ dialog input[type=text]+p{margin-top:10px}
 .mods.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding-bottom:16px}
 .cards .mod{border:1px solid var(--line2);border-radius:11px;padding:12px;background:#101620}.cards .mod-top{grid-template-columns:minmax(0,1fr)}.cards .mod-pic{width:100%;aspect-ratio:16/9}.cards .mod .actions{flex-direction:row;flex-wrap:wrap}
 .site small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.site{align-items:start}
-.pager{margin-bottom:14px}.quiet{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.pager{margin-bottom:14px}.pad .actions.pager>*{margin-top:0}.quiet{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 .picks{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.picks .icon{width:11px;height:11px;margin-left:5px}.chip.without,.picks .chip[aria-pressed=false]{border-color:#6b3a47;color:#e8a7b3}
 .check-row+select{margin-bottom:6px}dialog p+input[type=search]{margin-top:12px}.send-list+.chips{margin-top:12px}
 .choose{max-height:min(50vh,420px);overflow:auto;margin-top:12px}.choose .note{margin:10px 0 6px}.controls.last{border-top:1px solid #1e2737}
