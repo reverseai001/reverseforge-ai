@@ -20,5 +20,5 @@
 
 ## Look of ReverseForge Studio (permanent, decided by the owner on 2026-12-28)
 - The interface of PR #41, made after the reference in PR #35, is the standard. Keep its colors, type, sidebar, cards, spacing, texture comparison and navigation. Do not redesign or replace it.
-- New features extend it: the same parts from `studio/ui/kit.js` and `studio/ui/studio.css`, the same tokens, a new entry or page next to the old ones. Do not turn it into a terminal.
+- New features extend it: the same parts from `studio/ui/kit.js` and `studio/ui/studio.css`, the same tokens, a new entry or page next to the old ones. The pages Chat com IA and Contas de IA, with their two entries in the menu, are part of the standard since the owner approved them on 2026-12-28. Do not turn it into a terminal.
 - `node studio/tests/visual.test.js` must pass. A new baseline (`--accept`) needs the owner's agreement, and the PR names each picture that changed and why.

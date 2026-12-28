@@ -110,7 +110,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.logins={};self.accounts={}
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.chats.close()
@@ -232,32 +232,81 @@ class Service:
     # -- agents: Claude Code and Codex with the sign-in of the person, see docs/AGENTS_STUDIO.md
     def _account(self,p,again):
         """What the program says, or why it cannot be used. Asking takes a moment, so the answer is kept for a minute."""
-        old=self.accounts.get(p["id"])
-        if old and not again and time.monotonic()-old[0]<60:return old[1]
+        old=self.accounts.get(p["id"]);before=self.chats.profiles.mark(p["id"]);who=None
+        if old and not again and time.monotonic()-old[0]<60 and old[3]==before:return old[1]
         r={"id":p["id"],"provider":p["provider"],"name":p["name"],"own":p["folder"] is None,"state":"error","plan":None,"method":None,"version":None,"problem":None}
-        try:r["version"]=agents.program(p["provider"])["version"];r.update(agents.account(p))
+        try:r["version"]=agents.program(p["provider"])["version"];a=agents.account(p);who=a.pop("who");r.update(a)
         except agents.Unavailable as e:r.update(state=e.code if e.code in ("missing","old") else "error",problem=str(e)[:300])
         except (OSError,ValueError,subprocess.SubprocessError) as e:r["problem"]=f"{type(e).__name__}: {e}"[:300]
-        self.accounts[p["id"]]=(time.monotonic(),r);return r
+        self.accounts[p["id"]]=(time.monotonic(),r,who,before)  # of no use if somebody signed in or out meanwhile, in any window
+        return r
+    def _another(self,profile):
+        """Who is signed in may be different now: nothing that is known about the account counts any more, in any window. First the mark, then the numbers."""
+        self.chats.profiles.new_mark(profile);self.accounts.pop(profile,None)
+        try:self.chats.usage.drop(profile)
+        except (OSError,ValueError):pass  # the numbers also carry who they belong to
+    def _give_back(self,profile,held):
+        """The mark is new before the change, for who asks later, and after it, for who asked meanwhile."""
+        try:self._another(profile)
+        finally:self.chats.profiles.release(held)
+    def _end_login(self,profile):
+        x=self.logins.get(profile)
+        if x is None:return
+        x.cancel()
+        if not x.done.wait(15):raise ValueError("The sign-in did not stop yet. Try again")
+        self.logins.pop(profile,None)
     def agent_list(self,again=False):
         rows=self.chats.profiles.list()
         with ThreadPoolExecutor(4) as pool:found=list(pool.map(lambda p:self._account(p,again),rows))
         return {"accounts":[{**r,"login":self.logins[r["id"]].state if r["id"] in self.logins else None} for r in found]}
+    def agent_add(self,provider,title):r=self.chats.profiles.add(provider,title);return {"id":r["id"]}
+    def agent_forget(self,profile):
+        with self.changing:
+            self._end_login(profile);held=self.chats.profiles.for_change(profile)
+            try:self._another(profile);return self.chats.profiles.forget(profile)
+            finally:self._give_back(profile,held)
+    def agent_logout(self,profile):
+        """In the program itself. For its own account, the program is also signed out outside of the Studio. A sign-in that waits is ended first."""
+        with self.changing:
+            self._end_login(profile);held=self.chats.profiles.for_change(profile)
+            try:self._another(profile);r=agents.logout(self.chats.profiles.get(profile));r.pop("who");return r
+            finally:self._give_back(profile,held)
+    def agent_usage(self,profile,ask=False):
+        """Official numbers with their time, only of who is signed in now. ask=true asks the program, if it has a documented question for it."""
+        p=self.chats.profiles.get(profile);before=self.chats.profiles.mark(profile)
+        def same():
+            if self.chats.profiles.mark(profile)!=before:raise ValueError("Somebody signed in or out meanwhile. Ask again")
+        if ask and p["provider"]=="codex":
+            r=agents.usage(p);who=r.pop("who")
+            # With a sign-in or sign-out in any window, either it is seen here, or it removes what is kept here.
+            try:self.chats.usage.keep(profile,who,{k:r[k] for k in ("windows","plan","reached","observed_at")},same)
+            except (OSError,ValueError):pass
+            same();return agents.current(r)
+        state=self._account(p,False)["state"];x=self.accounts.get(profile)
+        if x and self.chats.usage.read().get(profile,{}).get("who",x[2])!=x[2]:state=self._account(p,True)["state"];x=self.accounts.get(profile)  # an answer saw somebody else: ask again
+        seen=self.chats.usage.get(profile,x[2]) if x and state=="subscription" else None;same()
+        return agents.current({**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]})
+    def agent_marks(self):
+        """For a page that is open: what it shows about an account is old when its mark is another one. No program is asked."""
+        return {"marks":{p["id"]:self.chats.profiles.mark(p["id"]) for p in self.chats.profiles.list()}}
     def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
     def agent_login(self,profile):
         """The provider's own page opens in the browser. The answer goes to the provider's program."""
         import webbrowser
         p=self.chats.profiles.get(profile)
-        with self.write:
+        with self.changing:
             old=self.logins.get(profile)
             if old and old.state=="waiting":return {"state":"waiting"}
+            self._end_login(profile);held=self.chats.profiles.for_change(profile)
             def show(url):
                 if not webbrowser.open(url):raise ValueError("No browser could be opened")
-            self.logins[profile]=agents.Login(p,show);return {"state":"waiting"}
+            def over():self._give_back(profile,held)
+            try:self._another(profile);self.logins[profile]=agents.Login(p,show,over)
+            except BaseException:over();raise
+            return {"state":"waiting"}
     def agent_login_state(self,profile):
         x=self.logins.get(profile)
         if x is None:return {"state":None,"error":None}
-        if x.state!="waiting":self.accounts.pop(profile,None)
         return {"state":x.state,"error":x.error}
     def agent_login_cancel(self,profile):
         if profile in self.logins:self.logins[profile].cancel()
@@ -447,7 +496,8 @@ METHODS={
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
-    "agents.list":Method("agent_list",again=_flag),"agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
+    "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
+    "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),

@@ -5,6 +5,7 @@ Variables that could switch a program to a paid API key are not passed to it, an
 says that it is signed in with a subscription. See docs/AGENTS_STUDIO.md for the sources and the limits.
 """
 import base64
+import hmac
 import json
 import os
 import re
@@ -19,7 +20,7 @@ import uuid
 from pathlib import Path
 from queue import Empty,Queue as Inbox
 from . import __version__,agent_gate,projects,stores,winjob
-from .evidence import load_object
+from .evidence import load_object,patient
 from .largefiles import MIB
 
 PROVIDERS={"claude":"Claude Code","codex":"Codex"}
@@ -161,6 +162,40 @@ class Profiles:
         if not r["folder"]:raise ValueError("This is the sign-in of the installed program. Sign out instead")
         self._change(lambda rows:[x for x in rows if x["id"]!=ident]);return {"forgotten":ident,"kept_folder":r["folder"]}
 
+    # An account must stay the same while an answer is written, also when two windows of the Studio are open. Each answer holds one
+    # of a few lock files, and a sign-in, a sign-out or a removal holds all of them. The system frees them when a program ends.
+    PLACES=8
+    def _hold(self,ident,every):
+        folder=self.base/"locks";folder.mkdir(parents=True,exist_ok=True);held=[]
+        for n in range(self.PLACES):
+            fd=projects.open_lock(folder/f"{self.get(ident)['id']}-{n}.lock")
+            if projects.lock_file(fd,wait=False):
+                held.append(fd)
+                if not every:return held
+            else:
+                os.close(fd)
+                if every:self.release(held);return None
+        return held or None
+    def for_turn(self,ident):
+        """For one answer. Give it back with release."""
+        if (h:=self._hold(ident,False)) is None:raise ValueError("This account is signing in or out now. Wait until that is done")
+        return h
+    def for_change(self,ident):
+        """For a change of who is signed in."""
+        if (h:=self._hold(ident,True)) is None:raise ValueError("This account is answering now, or another window changes it. Stop that first")
+        return h
+    # A mark on the disk that changes whenever somebody may have signed in or out in the Studio, so that every window sees it.
+    def mark(self,ident):
+        p=self.base/"marks"/ident
+        try:return patient(p.read_text,"ascii")[:64]
+        except FileNotFoundError:return ""
+    def new_mark(self,ident):
+        """Only for who holds the account for a change."""
+        folder=self.base/"marks";folder.mkdir(parents=True,exist_ok=True);folder=folder.resolve();stores._write(folder,folder/ident,uuid.uuid4().hex)
+    @staticmethod
+    def release(held):
+        while held:os.close(held.pop())
+
 # ---- Codex: the app server, JSON lines without the jsonrpc field
 
 class Server:
@@ -211,6 +246,21 @@ class Server:
 
 # ---- who is signed in, models, usage
 
+def _mark(*names):
+    """Tells two identities apart without keeping a name: a keyed hash, and the key never leaves this computer. None if the program gave no name."""
+    names=[n for n in names if isinstance(n,str) and n]
+    if not names:return None
+    from .studio import home
+    p=Path(home())/"agents/identity.key";p.parent.mkdir(parents=True,exist_ok=True)
+    try:
+        fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY|getattr(os,"O_BINARY",0),0o600)
+        with os.fdopen(fd,"wb") as f:f.write(os.urandom(32))
+    except FileExistsError:pass
+    for _ in range(50):  # another window may just be writing it
+        if len(key:=p.read_bytes())==32:return hmac.new(key,"\0".join(names).encode(),"sha256").hexdigest()[:24]
+        time.sleep(0.02)
+    return None
+
 def account(profile):
     """What the program itself says about its sign-in. No name of the account leaves this function."""
     if profile["provider"]=="claude":
@@ -218,13 +268,13 @@ def account(profile):
         try:d=json.loads(text)
         except ValueError:raise Unavailable("protocol","Claude Code gave an unknown answer about its sign-in") from None
         way=d.get("authMethod") if isinstance(d,dict) else None;state="signed_out" if code or not d.get("loggedIn") else "subscription" if way=="claude.ai" else "other"
-        plan=d.get("subscriptionType");return {"state":state,"method":str(way)[:40] if state!="signed_out" else None,"plan":plan if isinstance(plan,str) and len(plan)<40 else None}
+        plan=d.get("subscriptionType");return {"state":state,"method":str(way)[:40] if state!="signed_out" else None,"plan":plan if isinstance(plan,str) and len(plan)<40 else None,"who":_mark(d.get("email"),d.get("orgId")) if state!="signed_out" else None}
     with Server(profile) as s:return _codex_account(s)
 
 def _codex_account(s):
     a=s.call("account/read",refreshToken=False).get("account")
-    if not isinstance(a,dict):return {"state":"signed_out","method":None,"plan":None}
-    return {"state":"subscription" if a.get("type")=="chatgpt" else "other","method":str(a.get("type"))[:40],"plan":a.get("planType") if isinstance(a.get("planType"),str) else None}
+    if not isinstance(a,dict):return {"state":"signed_out","method":None,"plan":None,"who":None}
+    return {"state":"subscription" if a.get("type")=="chatgpt" else "other","method":str(a.get("type"))[:40],"plan":a.get("planType") if isinstance(a.get("planType"),str) else None,"who":_mark(a.get("email"))}
 
 def _need(a,provider):
     if a["state"]=="signed_out":raise Unavailable("signed_out",f"Sign in to {PROVIDERS[provider]} first")
@@ -254,20 +304,27 @@ def codex_limits(r):
     by=r.get("rateLimitsByLimitId");groups=list(by.values()) if isinstance(by,dict) and by else [r.get("rateLimits")];rows=[];plan=None;reached=False
     for g in groups:
         if not isinstance(g,dict):continue
-        plan=plan or (g.get("planType") if isinstance(g.get("planType"),str) else None);reached=reached or bool(g.get("rateLimitReachedType"));name=g.get("limitName") if isinstance(g.get("limitName"),str) else None
-        rows+=[w for k in ("primary","secondary") if (w:=_window(g.get(k),name))]
+        plan=plan or (g.get("planType") if isinstance(g.get("planType"),str) else None);hit=bool(g.get("rateLimitReachedType"));reached=reached or hit;name=g.get("limitName") if isinstance(g.get("limitName"),str) else None
+        new=[w for k in ("primary","secondary") if (w:=_window(g.get(k),name))];full=[w for w in new if w["used_percent"]>=100] or new
+        if hit:
+            for w in full:w["reached"]=True
+        rows+=new
     return {"windows":rows,"plan":plan,"reached":reached}
+
+def current(u,now=None):
+    """Whether a limit is reached now. A window that has started again since then does not count."""
+    now=time.time() if now is None else now;return {**u,"reached":any(w.get("reached") is True and not (w.get("resets_at") and w["resets_at"]<=now) for w in u["windows"])}
 
 def usage(profile,seen=None):
     """Official numbers only. Claude Code has no documented question for them outside of its own window, so there it is what the last turn told, if anything."""
     base={"provider":profile["provider"],"profile":profile["id"],"page":USAGE_PAGE[profile["provider"]]}
     if profile["provider"]=="claude":return {**base,**(seen or {"windows":[],"plan":None,"reached":False,"observed_at":None}),"source":"last_turn" if seen else "none"}
-    with Server(profile) as s:_need(_codex_account(s),"codex");return {**base,**codex_limits(s.call("account/rateLimits/read")),"observed_at":int(time.time()),"source":"account/rateLimits/read"}
+    with Server(profile) as s:a=_codex_account(s);_need(a,"codex");return {**base,"who":a["who"],**codex_limits(s.call("account/rateLimits/read")),"observed_at":int(time.time()),"source":"account/rateLimits/read"}
 
 def claude_limit(d,known=()):
     """rate_limit_event of Claude Code. A number appears only if the event has it."""
     i=d.get("rate_limit_info");i=i if isinstance(i,dict) else {};kind=i.get("rateLimitType") if isinstance(i.get("rateLimitType"),str) else None;used=i.get("utilization");minutes={"five_hour":300,"seven_day":10080}.get(kind)
-    row={"name":None if minutes else kind,"used_percent":round(used*100,1) if type(used) in (int,float) and 0<=used<=1 else None,"minutes":minutes,"resets_at":int(i["resetsAt"]) if type(i.get("resetsAt")) in (int,float) else None}
+    row={"name":None if minutes else kind,"used_percent":round(used*100,1) if type(used) in (int,float) and 0<=used<=1 else None,"minutes":minutes,"resets_at":int(i["resetsAt"]) if type(i.get("resetsAt")) in (int,float) else None,**({"reached":True} if i.get("status")=="rejected" else {})}
     rows=[r for r in known if (r["name"],r["minutes"])!=(row["name"],row["minutes"])]
     return {"windows":[*rows,row],"plan":None,"reached":i.get("status")=="rejected","observed_at":int(time.time())}
 
@@ -275,8 +332,9 @@ def claude_limit(d,known=()):
 
 class Login:
     """One sign-in that runs. The page is the provider's own; the answer goes to the provider's program, not to us."""
-    def __init__(self,profile,show):
-        self.profile=profile;self.state="waiting";self.error=None;self.stopped=threading.Event()
+    def __init__(self,profile,show,over=lambda:None):
+        """over() is called once, when the program has ended and before `state` says so. If this raises, it is not called."""
+        self.profile=profile;self.state="waiting";self.error=None;self.stopped=threading.Event();self.over=over;self.done=threading.Event()
         if profile["provider"]=="codex":
             self.server=Server(profile)
             try:
@@ -289,23 +347,27 @@ class Login:
             if profile["folder"]:Path(profile["folder"]).mkdir(parents=True,exist_ok=True)
             self.p=_spawn([*program("claude")["command"],"auth","login","--claudeai"] if _has_claudeai() else [*program("claude")["command"],"auth","login"],clean_env(profile),None,group=False,stderr=subprocess.DEVNULL);threading.Thread(target=self.p.stdout.read,daemon=True).start();threading.Thread(target=self._claude,daemon=True).start()
     def _codex(self,most=900):
-        end=time.monotonic()+most
+        end=time.monotonic()+most;result=("failed","ended")
         try:
             while not self.stopped.is_set():
                 left=end-time.monotonic()
-                if left<=0:self._over("failed","time");return
+                if left<=0:result=("failed","time");return
                 try:m=self.server.inbox.get(timeout=min(left,0.5))
                 except Empty:continue
-                if m is None:self._over("failed","ended");return
+                if m is None:return
                 p=m.get("params") or {}
-                if m["method"]=="account/login/completed" and p.get("loginId") in (None,self.ident):self._over("done" if p.get("success") is True else "failed",str(p.get("error") or "")[:300] or None);return
-        finally:self.server.close()
+                if m["method"]=="account/login/completed" and p.get("loginId") in (None,self.ident):result=("done" if p.get("success") is True else "failed",str(p.get("error") or "")[:300] or None);return
+        finally:self.server.close();self._over(*result)
     def _claude(self,most=900):
         try:self.p.wait(most)
         except subprocess.TimeoutExpired:pass
         ok=self.p.poll()==0;_end(self.p,0)
-        if not self.stopped.is_set():self._over("done" if ok else "failed",None if ok else "ended")
-    def _over(self,state,error=None):self.state=state;self.error=error
+        self._over("done" if ok else "failed",None if ok else "ended")
+    def _over(self,state,error):
+        try:self.over()
+        finally:
+            if not self.stopped.is_set():self.state=state;self.error=error
+            self.done.set()
     def cancel(self):
         if self.state!="waiting":return
         self.stopped.set();self.state="cancelled"
@@ -349,7 +411,7 @@ class Turn:
 
     allowed() says whether this turn may still send to the provider. It is asked before a turn, before each yes and, whatever the turn waits for, every second."""
     def __init__(self,profile,settings,cwd,private,session,emit,allowed=None):
-        self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.limits=[];self.gentle=3
+        self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.who=None;self.limits=[];self.gentle=3
         if settings["mode"] not in MODES:raise ValueError("Unknown mode")
         if settings.get("model") and not MODEL.fullmatch(settings["model"]):raise ValueError("Unknown model")
         if settings.get("effort") and not EFFORT.fullmatch(settings["effort"]):raise ValueError("Unknown effort")
@@ -449,7 +511,7 @@ class Turn:
 
     # -- Claude Code
     def _claude(self,text,pictures):
-        cmd=program("claude")["command"];_need(account(self.profile),"claude");s=self.s
+        cmd=program("claude")["command"];a=account(self.profile);_need(a,"claude");self.who=a["who"];s=self.s
         if self._stopped():return
         self.private.mkdir(parents=True,exist_ok=True)
         gate=Path(tempfile.mkdtemp(prefix="ask-",dir=self.private));tools=[] if s["mode"]=="chat" else ["Read","Glob","Grep","Edit","Write",*(["Bash"] if s.get("commands") else [])]
@@ -548,7 +610,7 @@ class Turn:
         # Codex can load settings from the working folder, and settings can start programs outside of its sandbox.
         if os.path.lexists(self.cwd/".codex"):raise Unavailable("protocol","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
         with Server(self.profile,self._own) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
-            _need(_codex_account(v),"codex")
+            a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
             config={"web_search":"disabled","features":{"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}

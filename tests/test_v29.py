@@ -94,6 +94,28 @@ class PixelTests(Base):
         # A damaged strip and everything after it is calculated again.
         p=sorted(parts.glob("*.npy"))[1];p.write_bytes(p.read_bytes()[:200]);f=Fake();self.assertTrue((np.asarray(go(f))==self.big(a,2)).all());self.assertEqual(len(f.calls),3)
 
+class CheckScriptTests(unittest.TestCase):
+    def test_the_check_lowers_the_limit_until_memory_runs_out(self):
+        """A card with 12 GiB, of which 0.125 are taken. The real one needed less than the first limit, and the check stopped there."""
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("verify_upscale",Path(__file__).parents[1]/"scripts/verify-upscale.py");m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        class Cuda:
+            share=1
+            def empty_cache(self):pass
+            def memory_reserved(self):return 2**27
+            def mem_get_info(self):return 0,12*2**30
+            def set_per_process_memory_fraction(self,f):self.share=f
+        for need in (2,.8,.3):
+            c=Cuda()
+            def run(limit):
+                while c.share*12-.125<need*(limit.tile/512)**2*limit.batch/4:limit.lower(limit.tile,limit.batch)
+                return True
+            limit,room=m.recover(c,run);self.assertTrue(limit.events);self.assertLess(room,need);self.assertEqual(c.share,1)
+        with self.assertRaisesRegex(AssertionError,"recovery stays untested"):m.recover(c:=Cuda(),lambda limit:True)  # never reached: still a failure
+        self.assertEqual(c.share,1)
+        with self.assertRaises(AssertionError):m.recover(c:=Cuda(),lambda limit:limit.lower(limit.tile,limit.batch))  # reached, but no whole image
+        self.assertEqual(c.share,1)
+
 class SuggestTests(Base):
     def test_suggestions(self):
         d=self.root/"t";d.mkdir();n=np.full((8,8,3),(128,128,255),np.uint8);xy=n.copy();xy[...,2]=0;c=self.noise(8,8);cut=np.dstack([c,np.where(c[...,0]>99,255,0).astype(np.uint8)]);soft=np.dstack([c,c[...,1]])

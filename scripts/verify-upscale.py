@@ -21,6 +21,17 @@ def picture(size):
     y,x=np.mgrid[:size,:size]*2*np.pi/size;a=np.stack([128+70*np.sin(3*x)*np.cos(2*y),120+60*np.cos(x+4*y),110+50*np.sin(5*x-2*y)],2);a[(x*8%6.28<.5)|(y*6%6.28<.4)]*=.5
     return Image.fromarray(np.clip(a+np.random.default_rng(3).normal(0,9,a.shape),0,255).astype(np.uint8))
 
+def recover(cuda,run):
+    """Allow less and less memory until it does not suffice. Then the smaller steps must still give the whole image."""
+    room=1.2
+    try:
+        while room>0.1:
+            cuda.empty_cache();cuda.set_per_process_memory_fraction(min(1,(cuda.memory_reserved()+room*2**30)/cuda.mem_get_info()[1]));limit=tiles.Budget(512,4);assert run(limit)
+            if limit.events:return limit,room
+            room*=.75
+    finally:cuda.set_per_process_memory_fraction(1.0)
+    raise AssertionError("The memory limit was not reached; the recovery stays untested")
+
 def main():
     import numpy as np
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--device",choices=("cpu","gpu"),required=True);p.add_argument("--size",type=int,help="Side of the test image");p.add_argument("--authorized",action="store_true");a=p.parse_args()
@@ -41,11 +52,10 @@ def main():
         if gpu:
             c=np.asarray(u.enlarge(image.crop((0,0,64,64)),kind="color",scale=scale,model=u.Model(name,scale,device="cpu"),limit=tiles.Budget(64,1))[0]).astype(int);g=np.asarray(u.enlarge(image.crop((0,0,64,64)),kind="color",scale=scale,model=m,limit=tiles.Budget(64,1))[0]).astype(int);print(f"  GPU against CPU: largest difference {abs(c-g).max()} of 255");assert abs(c-g).max()<=2
             half=u.Model(name,scale,device="gpu",precision="fp16");limit=tiles.budget(half);start=time.monotonic();h=np.asarray(u.enlarge(image,kind="color",scale=scale,model=half,limit=limit,edges="wrap")[0]).astype(int);print(f"  fp16: {time.monotonic()-start:.1f} s, {json.dumps(limit.state())}, mean difference {abs(h-b).mean():.3f}");del half
-            torch=m.torch;torch.cuda.empty_cache();total=torch.cuda.mem_get_info()[1];torch.cuda.set_per_process_memory_fraction(min(1,(torch.cuda.memory_reserved()+1.2*2**30)/total));limit=tiles.Budget(512,4)
-            r=np.asarray(u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap")[0]);torch.cuda.set_per_process_memory_fraction(1.0);print(f"  with about 1.2 GiB allowed: {json.dumps(limit.state())}");assert limit.events and r.shape[0]==size*scale,"The memory limit was not reached; the recovery stays untested"
+            limit,room=recover(m.torch.cuda,lambda limit:u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap")[0].size==(size*scale,)*2);print(f"  with about {room:.2f} GiB allowed: {json.dumps(limit.state())}")
         del m
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         root=Path(t)/"p";projects.init(root,"upscale","Upscale check",authorized=True);image.crop((0,0,64,64)).save(root/"inputs/a.png");i=artifacts.add(root,"inputs/a.png",authorized=True,origin="original test image")["id"];s=jobs.describe(root,"texture-upscale",[i],params={"class":"color","scale":4,"backend":"realesrgan","device":a.device},mode="local");q=jobs.Queue(root);q.submit(s)
         r=worker.work(root,location="local",authorized=True,keep_free=0,probe=gpu);assert r["status"]=="ok" and r["jobs"],(r,q.show(s["job_id"]));worker.check_result(root,s["job_id"]);print("job with the model: done and checked")
     print(f"UPSCALE_OK ({a.device})")
-main()
+if __name__=="__main__":main()

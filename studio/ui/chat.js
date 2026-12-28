@@ -1,6 +1,6 @@
 "use strict";
 // Conversations with Claude Code and Codex, made of the parts of the other pages. What an agent writes is only ever text here.
-const MODE_NAMES = { chat: ["Só conversar", "O agente não vê a pasta e não altera nada."], assisted: ["Assistido", "Você aprova cada alteração antes que ela aconteça."], autonomous: ["Autônomo", "O agente altera a pasta de trabalho dele sem perguntar. Comandos e tarefas ainda pedem sua aprovação."] };
+const MODE_NAMES = { chat: ["Só conversar", "O agente não vê a pasta e não altera nada."], assisted: ["Assistido", "Você aprova cada alteração antes que ela aconteça."], autonomous: ["Autônomo", "O agente altera a pasta de trabalho dele sem perguntar, até o tempo ou os passos acabarem. Comandos ainda pedem sua aprovação."] };
 const MODE_TAG = { chat: "", assisted: "violet", autonomous: "amber" };
 const EFFORTS = { minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo" };
 const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Concluída", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], revoked: ["Envio não permitido", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
@@ -49,9 +49,30 @@ function askDetail(e) {
   return [d.reason && h("p.note", {}, "Motivo dado pelo agente: " + d.reason), d.folder && h("p.note", {}, "Pasta: " + d.folder), d.network && h("p.note.amber", {}, "Acesso à rede: " + d.network), files.map(f => h("p.note.amber", {}, f.to ? `Mover ${f.path} para ${f.to}` : `${FILE_DONE[f.kind]} ${f.path}`)), d.replaces && h("p.note.amber", {}, "Substitui todo o conteúdo do arquivo que já existe."), d.more && h("p.note.amber", {}, "Outras opções do pedido: " + d.more), lines > 12 && h("p.note", {}, `${num(lines)} linhas. Role para ver tudo antes de decidir.`), hasDiff(d) && diffBlock(d, true), d.input && h("pre.log", { tabIndex: 0 }, d.input)];
 }
 
+// Sign in to one account. The page belongs to the maker of the program; this window only waits.
+async function signIn(a, el) {
+  if (!await busy(el, () => rf.change("agents.login", { profile: a.id }))) return false; let over = false, state = null;
+  const m = modal("", close => [h("h2", {}, "Termine o login no navegador"), h("p", {}, `A página da ${MAKERS[a.provider]} abriu no seu navegador. Entre com a conta da sua assinatura. Esta janela percebe sozinha quando terminar.`), h("div.working", {}, h("span.pulse", {}, h("i"), h("i"), h("i")), "Aguardando o login…"), h("div.dialog-actions", {}, button("Cancelar", null, () => close(false)))]); m.answer.then(() => { over = true; });
+  while (!over) { await new Promise(r => setTimeout(r, 700)); try { state = (await rf.call("agents.login-state", { profile: a.id })).state; } catch { continue; } if (state !== "waiting") { over = true; m.close(true); toast(state === "done" ? "Conta conectada." : "O login não foi concluído.", state !== "done"); } }
+  if (state === "waiting" || state === null) await rf.change("agents.login-cancel", { profile: a.id }).catch(() => {}); return true;
+}
+// The windows of a subscription as the program told them. A number is never estimated, and an old one is marked.
+// Another window of the Studio can sign in or out. sync() before an account is asked for, check() from time to time.
+const accountMarks = changed => { let was = null, asking = false; const read = async () => JSON.stringify((await rf.call("agents.marks")).marks);
+  return { sync: async () => { try { was = await read(); } catch { /* the page says what is wrong */ } }, check: async () => { if (was === null || asking) return; asking = true; try { const now = await read(); if (now !== was) { was = now; changed(); } } catch { /* the next time */ } finally { asking = false; } } }; };
+const ended_ = w => !!w.resets_at && !until(w.resets_at), atLimit = u => u.windows.some(w => w.reached && !ended_(w));
+const windowName = w => w.minutes === 300 ? "Janela de 5 horas" : w.minutes === 10080 ? "Janela semanal" : w.minutes ? `Janela de ${w.minutes < 1440 ? num(w.minutes / 60) + " h" : num(w.minutes / 1440) + " dias"}` : w.name || "Limite";
+function until(t) { const s = t - Date.now() / 1000; return s <= 0 ? null : s < 3600 ? `${Math.ceil(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`; }
+function usageRows(u) {
+  return u.windows.map(w => {
+    const left = w.resets_at && until(w.resets_at), over = w.resets_at && !left, at = w.observed_at || u.observed_at, v = w.used_percent, name = windowName(w) + (w.name && w.minutes ? ` · ${w.name}` : ""), tone = v >= 90 ? "red" : v >= 75 ? "amber" : "teal";
+    const el = bar(name, over ? "já reiniciou" : v == null ? "percentual não informado" : num(v) + "% usado", over || v == null ? null : v / 100, tone); el.append(h("small.job-meta", {}, [left && `Reinicia em ${left}`, at && "informado " + ago(Math.max(0, Date.now() / 1000 - at))].filter(Boolean).join(" · "))); return el;
+  });
+}
+
 Pages.chat = { title: "Chat com IA", mount() {
-  let list = null, open = null, chat = null, events = [], seq = 0, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, wrote = null;
-  const feed = h("div.feed", { tabIndex: 0, "aria-label": "Mensagens" }), log = h("div.messages"), now = h("div.messages", { role: "status", "aria-live": "off" }), chips = h("div.chips.attached"), threads = h("div", {}, waiting()), setup = h("div.controls"), title = h("h2", {}, "Nova conversa"), state = h("div.actions"), changes = h("div.pad"), changesCard = card("Arquivos do agente", null, changes);
+  let list = null, open = null, chat = null, events = [], seq = 0, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, wrote = null, shown = null, told = null, minute = 0, asked = 0;
+  const feed = h("div.feed", { tabIndex: 0, "aria-label": "Mensagens" }), log = h("div.messages"), now = h("div.messages", { role: "status", "aria-live": "off" }), chips = h("div.chips.attached"), threads = h("div", {}, waiting()), setup = h("div.controls"), title = h("h2", {}, "Nova conversa"), state = h("div.actions"), changes = h("div.pad"), changesCard = card("Arquivos do agente", null, changes), quota = h("div.pad"), quotaCard = card("Uso da assinatura", button("Ver contas", null, () => App.go("accounts"), "ghost"), quota);
   const text = h("textarea", { id: "c-text", rows: 1, placeholder: "Escreva uma mensagem", "aria-label": "Mensagem", maxLength: 100000 }), send = button("", "arrow-up", () => submit(), "primary icon-only", { "aria-label": "Enviar mensagem" }), stop = button("Parar", "square", e => busy(e.currentTarget, () => rf.change("chats.stop", { project: S.current, chat: open })), "small", { hidden: true }), clip = button("", "paperclip", e => attach(e.currentTarget), "icon-only", { "aria-label": "Anexar arquivos" }), hint = h("p.note");
   feed.append(log, now); feed.addEventListener("scroll", () => { stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60; });
   const grow = () => { text.style.height = "auto"; text.style.height = Math.min(text.scrollHeight, 220) + "px"; };
@@ -123,7 +144,7 @@ Pages.chat = { title: "Chat com IA", mount() {
   };
   const save = change => { if (chat) return update({ settings: change }, { settings: { ...chat.settings, ...change } }); if (open) return; Object.assign(draft.settings, change); drawSetup(true); drawTop(); };
   const select_ = (id, label, rows, value, onchange, more = {}) => [h("label", { htmlFor: id }, label), h("select", { id, onchange: e => onchange(e.target.value), ...more }, rows.map(([v, t, off]) => h("option", { value: v, selected: v === value, disabled: !!off }, t)))];
-  const tick = (id, label, note, value, onchange, off) => h("label.check-row", { htmlFor: id }, h("input", { type: "checkbox", id, checked: value, disabled: off, onchange: e => onchange(e.target.checked) }), h("span", {}, label, h("small", {}, note)));
+  const tick = (id, label, note, value, onchange, off) => h("label.check-row", { htmlFor: id }, h("input", { type: "checkbox", id, checked: value, disabled: off, onchange: e => onchange(e.target.checked) }), h("span", {}, label, note && h("small", {}, note)));
   const drawSetup = force => {
     if (!accounts) { setup.replaceChildren(waiting()); return; }
     const s = settings(), a = acc(), o = a && options[a.id], run = !!live || sending, given = !!(a && list && list.consent[a.provider]), key = JSON.stringify([open, s, accounts, o, run, chat && chat.started, given]); if (!force && setup._key === key) return; setup._key = key;
@@ -133,21 +154,20 @@ Pages.chat = { title: "Chat com IA", mount() {
       select_("c-model", "Modelo", [["", "Padrão da conta"], ...models.map(x => [x.id, x.name]), ...(s.model && !m ? [[s.model, s.model]] : [])], s.model || "", v => save({ model: v || null, effort: null }), { disabled: run || !models.length }),
       select_("c-effort", "Esforço de raciocínio", [["", "Padrão do modelo"], ...efforts.map(x => [x, EFFORTS[x] || x])], s.effort || "", v => save({ effort: v || null }), { disabled: run || !efforts.length }),
       select_("c-mode", "Permissões", Object.entries(MODE_NAMES).map(([k, [t]]) => [k, t]), s.mode, v => save({ mode: v }), { disabled: run }), h("p.note", {}, MODE_NAMES[s.mode][1]),
-      tick("c-engine", "Consultar o motor", "Perguntas sobre o índice deste projeto, só leitura.", s.engine, v => save({ engine: v }), run),
+      tick("c-engine", "Consultar o motor", "Perguntas sobre o índice deste projeto, só leitura.", s.engine, v => save({ engine: v, ...(v ? {} : { jobs: [] }) }), run),
+      s.engine && s.mode !== "chat" && h("fieldset.choices", {}, h("legend", {}, "Tarefas que o agente pode criar na fila"), Object.keys(TYPES).filter(k => k !== "texture-2x").map(k => tick("c-job-" + k, TYPES[k][0], null, s.jobs.includes(k), v => save({ jobs: v ? [...s.jobs, k] : s.jobs.filter(x => x !== k) }), run)), h("p.note", {}, "Só na fila deste computador, sem Google Drive. Um worker precisa estar iniciado.")),
+      s.engine && s.mode === "autonomous" && s.jobs.length > 0 && tick("c-ask", "Perguntar antes de cada tarefa", "Sem isto, o agente cria sozinho as tarefas marcadas acima.", s.ask_jobs, v => save({ ask_jobs: v }), run),
       s.mode !== "chat" && tick("c-cmd", "Pode pedir comandos", a && a.provider === "codex" ? "Roda na área isolada do Codex, que pode ler outros arquivos deste computador. Sair dela pede sua aprovação." : "Cada comando espera a sua aprovação.", s.commands, v => save({ commands: v }), run),
       s.mode !== "chat" && h("div.half.tight", {}, h("div", {}, select_("c-min", "Tempo máximo", [10, 30, 60, 120, 240].map(n => [String(n), n < 60 ? n + " min" : n / 60 + " h"]), String(s.minutes), v => save({ minutes: +v }), { disabled: run })), h("div", {}, select_("c-steps", "Passos", [20, 60, 150, 400].map(n => [String(n), String(n)]), String(s.steps), v => save({ steps: +v }), { disabled: run }))),
       given && h("div.pair", {}, h("span", {}, `Envio para a ${MAKERS[a.provider]} permitido neste projeto`), button("Retirar", null, async e => { sending = true; try { const r = await busy(e.currentTarget, () => rf.change("chats.consent", { project: S.current, provider: a.provider, allow: false })); if (r) { toast(r.pending ? `Permissão retirada. ${r.pending === 1 ? "Uma resposta ainda está sendo encerrada" : `${r.pending} respostas ainda estão sendo encerradas`}, e o fim ainda não foi confirmado. Veja em Conversas.` : r.stopped ? "Permissão retirada, e a resposta parou. O que já foi enviado não pode ser desfeito." : "Permissão retirada. O que já foi enviado não pode ser desfeito."); await loadList(); } } finally { sending = false; } }, "small", { disabled: sending, data: { key: "revoke" } })),
     ].flat().filter(Boolean)); if (focus && $("#" + focus)) $("#" + focus).focus({ preventScroll: true });
   };
-  const loadOptions = async () => { const a = acc(); if (!a || a.state !== "subscription" || options[a.id]) return; options[a.id] = { models: [] }; try { options[a.id] = await rf.call("agents.options", { profile: a.id }); } catch { delete options[a.id]; } if (!closed) drawSetup(); };
-  const loadAccounts = async again => { const r = await rf.call("agents.list", { again: !!again }); accounts = r.accounts; if (!chat && !(draft && again)) { draft = null; newDraft(); } drawSetup(true); drawTop(); drawWelcome(); loadOptions(); return r; };
+  const drawQuota = async () => { const a = acc(); if (!a) return; if (shown !== a.id) { shown = a.id; quotaCard.hidden = true; quota.replaceChildren(); } const mine = ++asked; try { const u = await rf.call("agents.usage", { profile: a.id }); if (mine !== asked || !acc() || acc().id !== a.id || shown !== a.id) return; quotaCard.hidden = !u.windows.length; told = u; quota.replaceChildren(...usageRows(u)); } catch { quotaCard.hidden = true; } };
+  const loadOptions = async () => { drawQuota(); const a = acc(); if (!a || a.state !== "subscription" || options[a.id]) return; options[a.id] = { models: [] }; try { options[a.id] = await rf.call("agents.options", { profile: a.id }); } catch { delete options[a.id]; } if (!closed) drawSetup(); };
+  const marks = accountMarks(() => { if (closed) return; shown = told = null; quotaCard.hidden = true; quota.replaceChildren(); options = {}; loadAccounts(true).catch(oops); });
+  const loadAccounts = async again => { await marks.sync(); const r = await rf.call("agents.list", { again: !!again }); accounts = r.accounts; if (!chat && !(draft && again)) { draft = null; newDraft(); } drawSetup(true); drawTop(); drawWelcome(); loadOptions(); return r; };
   const pickAccount = async v => { if (!chat) { draft.profile = v; Object.assign(draft.settings, { model: null, effort: null }); } else await update({ profile: v }); drawSetup(true); drawTop(); drawWelcome(); loadOptions(); };
-  const login = async (a, el) => {
-    if (!await busy(el, () => rf.change("agents.login", { profile: a.id }))) return; let over = false;
-    const m = modal("", close => [h("h2", {}, "Termine o login no navegador"), h("p", {}, `A página da ${MAKERS[a.provider]} abriu no seu navegador. Entre com a conta da sua assinatura. Esta janela percebe sozinha quando terminar.`), h("div.working", {}, h("span.pulse", {}, h("i"), h("i"), h("i")), "Aguardando o login…"), h("div.dialog-actions", {}, button("Cancelar", null, () => close(false)))]); m.answer.then(() => { over = true; });
-    while (!over) { await new Promise(r => setTimeout(r, 700)); let r; try { r = await rf.call("agents.login-state", { profile: a.id }); } catch { continue; } if (r.state !== "waiting") { over = true; m.close(true); toast(r.state === "done" ? "Conta conectada." : "O login não foi concluído.", r.state !== "done"); } }
-    const r = await rf.call("agents.login-state", { profile: a.id }).catch(() => null); if (r && r.state === "waiting") rf.change("agents.login-cancel", { profile: a.id }).catch(() => {}); loadAccounts(true).catch(oops);
-  };
+  const login = async (a, el) => { if (await signIn(a, el)) { shown = null; quotaCard.hidden = true; delete options[a.id]; loadAccounts(true).catch(oops); } };
 
   // ---- actions
   const rename = async () => { const f = h("input", { type: "text", id: "c-name", maxLength: 150, value: chat.title }); if (!await modal("", close => h("form", { onsubmit: e => { e.preventDefault(); close(true); } }, h("h2", {}, "Nome da conversa"), h("label", { htmlFor: "c-name" }, "Nome"), f, h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button("Salvar", null, () => {}, "primary", { type: "submit" })))).answer || !f.value.trim()) return; try { chat = await rf.change("chats.update", { project: S.current, chat: open, title: f.value.trim() }); } catch (e) { oops(e); } drawTop(); loadList(); };
@@ -180,7 +200,7 @@ Pages.chat = { title: "Chat com IA", mount() {
     for (;;) {
       let r; try { r = await rf.call("chats.show", { project: pid, chat: id, since: seq, ...(rev === null ? {} : { rev, wait: 10 }) }); errors = 0; } catch (e) { if (mine !== turn || closed || !page.el.isConnected) return; if (++errors > 2 || e.code !== "offline") { oops(e); return; } await new Promise(x => setTimeout(x, 1500)); continue; }
       if (mine !== turn || !page.el.isConnected) return; const ran = !!live; chat = r.chat; live = r.live; total = r.total; append(r.events); drawNow(); drawTop(); drawSetup(); drawWelcome(); down(); if (live && live.asks.length) loadList();
-      if (!live) { if (ran) { loadList(); drawFiles(); App.tick(); } return; } rev = live.rev;
+      if (!live) { if (ran) { loadList(); drawFiles(); drawQuota(); App.tick(); } return; } rev = live.rev;
     }
   };
   const older = () => { const first = events.length ? events[0].n : 1; if (first > 1) log.prepend(h("div.center", {}, button("Mostrar mensagens anteriores", null, async e => { const r = await busy(e.currentTarget, () => rf.call("chats.show", { project: S.current, chat: open, before: first })); if (!r) return; const keep = events; const height = feed.scrollHeight; events = []; seq = 0; log.replaceChildren(); tools.clear(); asks.clear(); append([...r.events, ...keep]); older(); feed.scrollTop = feed.scrollHeight - height; }, "ghost"))); };
@@ -192,9 +212,11 @@ Pages.chat = { title: "Chat com IA", mount() {
     try { const r = await rf.call("chats.show", { project: S.current, chat: id }); if (open !== id) return; log.replaceChildren(); chat = r.chat; live = r.live; total = r.total; append(r.events); older(); drawNow(); drawTop(); drawSetup(true); drawWelcome(); down(); drawFiles(); loadOptions(); if (live) watch(); } catch (e) { log.replaceChildren(problem(e)); }
   };
   const loadList = async () => { const pid = S.current; try { const r = await rf.call("chats.list", { project: pid }); if (pid === S.current) { list = r; drawList(); if (chat || draft) drawSetup(); } } catch (e) { threads._was = null; threads.replaceChildren(problem(e)); } };
-  const box = h("form.composer", { onsubmit: e => { e.preventDefault(); submit(); } }, chips, text, h("div.composer-foot", {}, clip, hint, stop, send)); chips.hidden = true; changesCard.hidden = true;
-  const all = h("div.lab.chat", {}, h("section.card.talk", { "aria-label": "Conversa" }, h("div.card-head", {}, title, state), feed, box), h("div.stack", {}, card("Conversas", null, threads), card("Esta conversa", null, setup), changesCard)), none = h("section.card", { hidden: true });
+  const box = h("form.composer", { onsubmit: e => { e.preventDefault(); submit(); } }, chips, text, h("div.composer-foot", {}, clip, hint, stop, send)); chips.hidden = true; changesCard.hidden = quotaCard.hidden = true;
+  const all = h("div.lab.chat", {}, h("section.card.talk", { "aria-label": "Conversa" }, h("div.card-head", {}, title, state), feed, box), h("div.stack", {}, card("Conversas", null, threads), card("Esta conversa", null, setup), quotaCard, changesCard)), none = h("section.card", { hidden: true });
   const page = { el: h("div.chat-page", {}, heading("Chat com IA", "Claude Code e Codex, com a sua assinatura e a base de conhecimento do projeto.", button("Nova conversa", "plus", () => { if (current()) select(null); }, "primary")), all, none), refresh() {
+    marks.check();
+    if (told && !quotaCard.hidden && minute !== Math.floor(Date.now() / 60000)) { minute = Math.floor(Date.now() / 60000); quota.replaceChildren(...usageRows(told)); }
     const p = current(), sig = p ? p.id + p.state : S.projects ? "none" : ""; if (sig === was || !S.projects) return; was = sig; all.hidden = !p || p.state !== "ok"; none.hidden = !all.hidden; if (none.hidden === false) { turn++; none.replaceChildren(p ? problem(new Error(p.problem)) : noProject()); return; }
     list = null; newDraft(); let id = null; try { id = sessionStorage.getItem("chat-" + p.id); } catch { /* storage can be off */ }
     drawTop(); loadList().then(() => { if (id && list && list.chats.some(c => c.id === id)) select(id); else select(null); }); loadAccounts().catch(e => { setup.replaceChildren(problem(e)); });

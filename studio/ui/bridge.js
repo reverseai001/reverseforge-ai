@@ -4,6 +4,9 @@ class EngineError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 const MESSAGES = [
+  [/signed in or out meanwhile/, "O login desta conta mudou enquanto o uso era consultado. Verifique de novo."],
+  [/account is answering now/, "Esta conta está respondendo agora, ou outra janela está mudando o login. Pare a resposta antes."],
+  [/account is signing in or out/, "Esta conta está entrando ou saindo agora. Espere terminar."],
   [/changed after it was added to the project/, "Um arquivo anexado mudou depois de entrar no projeto. Adicione-o de novo."],
   [/conversation could not be saved/i, "Não foi possível salvar a conversa. Confira o espaço livre no disco. Nada novo foi enviado."],
   [/not enough free disk space/i, "Não há espaço livre suficiente no disco."],

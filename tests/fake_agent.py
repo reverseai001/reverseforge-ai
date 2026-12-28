@@ -16,6 +16,10 @@ from pathlib import Path
 
 which,state,*args=sys.argv[1:];state=Path(state);home=Path(os.environ.get("CLAUDE_CONFIG_DIR" if which=="claude" else "CODEX_HOME") or state)
 def account():p=home/"account";return p.read_text() if p.is_file() else (state/"account").read_text() if home==state and (state/"account").is_file() else "none"
+def person():
+    p=home/"who";return p.read_text() if p.is_file() else "someone@example.com"
+def slow():
+    if (state/"slow").exists():log(login="waiting");time.sleep(60)
 def log(**kw):
     with (state/"log.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(kw)+"\n")
 def helper(text):
@@ -34,10 +38,10 @@ def claude():
     if args==["--version"]:print("9.9.9 (Claude Code)");return 0
     if args==["--help"]:print("--output-format --input-format --include-partial-messages --restricted --strict-mcp-config --mcp-config --permission-prompts --permission-mode --tools --allowedTools --session-id --resume --model --effort");return 0
     if args[:2]==["auth","status"]:
-        a=account();print(json.dumps({"loggedIn":a!="none","authMethod":a,"email":"someone@example.com",**({"subscriptionType":"max"} if a=="claude.ai" else {})}));return a=="none"
+        a=account();print(json.dumps({"loggedIn":a!="none","authMethod":a,"email":person() or None,**({"subscriptionType":"max"} if a=="claude.ai" else {})}));return a=="none"
     if args[:2]==["auth","login"]:
         if "--help" in args:print("--claudeai");return 0
-        time.sleep(0.2);home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
+        time.sleep(0.2);slow();home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
     if args[:2]==["auth","logout"]:(home/"account").write_text("none");return 0
     d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd())
     helper(text)
@@ -47,7 +51,7 @@ def claude():
     known.touch();base={"session_id":sid,"parent_tool_use_id":None}
     out({"type":"system","subtype":"init","model":value("--model") or "claude-fake","tools":value("--tools").split(","),**base})
     say=lambda n,t:[out({"type":"stream_event","event":{"type":"message_start","message":{"id":f"m{n}"}},**base}),*(out({"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":x}},**base}) for x in t),out({"type":"assistant","uuid":str(uuid.uuid4()),"message":{"id":f"m{n}","content":[{"type":"text","text":"".join(t)}]},**base})]
-    say(1,["Olá, ","mundo."] if "MARKDOWN" not in text else [x+" " for x in MARKDOWN.split(" ")])
+    say(1,["RF_","OK"] if "PILOT" in text else ["Olá, ","mundo."] if "MARKDOWN" not in text else [x+" " for x in MARKDOWN.split(" ")])
     out({"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1900000000,"rateLimitType":"five_hour","utilization":0.42},**base})
     if "SLOW" in text:
         for _ in range(600):time.sleep(0.1)
@@ -65,6 +69,7 @@ def claude():
         out({"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":i,"is_error":not ok,"content":"ok" if ok else "denied"}]},**base})
     if "WRITE" in text:
         for n in range(2):tool("Write",{"file_path":str(Path.cwd()/f"note{n}.txt"),"content":"hi"},lambda n=n:Path(f"note{n}.txt").write_text("hi"))
+    if "PILOTFILE" in text:tool("Write",{"file_path":str(Path.cwd()/"rf-note.txt"),"content":"hello"},lambda:Path("rf-note.txt").write_text("hello"))
     if "OUTSIDE" in text:tool("Write",{"file_path":str(Path.cwd().parent/"out.txt"),"content":"hi"},lambda:Path("../out.txt").write_text("hi"))
     if "SHELL" in text:tool("Bash",{"command":"echo hi","description":"say hi"},lambda:Path("shell.txt").write_text("hi"))
     for word,n in (("LONG",3000),("HUGE",60000)):
@@ -108,9 +113,9 @@ def codex():
         if k=="initialize":assert set(p["clientInfo"])=={"name","title","version"};out({"id":i,"result":{"userAgent":"fake","codexHome":str(home),"platformFamily":"x","platformOs":"x"}});continue
         assert ready and "jsonrpc" not in m
         if (state/"stuck").exists() and (state/"stuck").read_text()==k:log(stuck=k,pid=os.getpid());time.sleep(60)
-        if k=="account/read":a=account();out({"id":i,"result":{"account":None if a=="none" else {"type":a,**({"email":"someone@example.com","planType":"plus"} if a=="chatgpt" else {})},"requiresOpenaiAuth":True}})
+        if k=="account/read":a=account();out({"id":i,"result":{"account":None if a=="none" else {"type":a,**({**({"email":person()} if person() else {}),"planType":"plus"} if a=="chatgpt" else {})},"requiresOpenaiAuth":True}})
         elif k=="account/login/start":
-            assert p=={"type":"chatgpt"};out({"id":i,"result":{"type":"chatgpt","loginId":"L1","authUrl":"https://auth.openai.com/oauth/authorize?x=1"}});time.sleep(0.2);(home/"account").write_text("chatgpt");out({"method":"account/login/completed","params":{"loginId":"L1","success":True,"error":None}})
+            assert p=={"type":"chatgpt"};out({"id":i,"result":{"type":"chatgpt","loginId":"L1","authUrl":"https://auth.openai.com/oauth/authorize?x=1"}});time.sleep(0.2);slow();(home/"account").write_text("chatgpt");out({"method":"account/login/completed","params":{"loginId":"L1","success":True,"error":None}})
         elif k=="account/logout":(home/"account").write_text("none");out({"id":i,"result":{}})
         elif k=="account/rateLimits/read":
             if busy.pop() if busy else 0:out({"id":i,"error":{"code":-32001,"message":"Server overloaded; retry later."}});continue
@@ -125,16 +130,16 @@ def codex():
             done=lambda status="completed",error=None:out({"method":"turn/completed","params":{"threadId":t,"turn":{"id":"T1","status":status,"items":[],"error":error}}})
             helper(text)
             if "BREAK" in text:return 3
-            for x in ("Olá, ","mundo."):out({"method":"item/agentMessage/delta","params":{**base,"itemId":"i1","delta":x}})
-            out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i1","text":"Olá, mundo."}}})
+            for x in ("RF_","OK") if "PILOT" in text else ("Olá, ","mundo."):out({"method":"item/agentMessage/delta","params":{**base,"itemId":"i1","delta":x}})
+            out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i1","text":"RF_OK" if "PILOT" in text else "Olá, mundo."}}})
             if "SLOW" in text:
                 got=quiet(60)
                 if got and got[0]["method"]=="turn/interrupt":assert got[0]["params"]=={"threadId":t,"turnId":"T1"};out({"id":got[0]["id"],"result":{}});done("interrupted")
                 continue
-            if "WRITE" in text:
-                for x in range(2):
-                    item={"type":"fileChange","id":f"f{x}","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/f"note{x}.txt"),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=s["sandbox"]=="workspace-write" or ask("item/fileChange/requestApproval",**base,itemId=f"f{x}",startedAtMs=0)["decision"]=="accept"
-                    if ok:(Path(s["cwd"])/f"note{x}.txt").write_text("hi")
+            if "WRITE" in text or "PILOTFILE" in text:
+                for x in ("note0.txt","note1.txt") if "WRITE" in text else ("rf-note.txt",):
+                    item={"type":"fileChange","id":f"f{x}","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/x),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=s["sandbox"]=="workspace-write" or ask("item/fileChange/requestApproval",**base,itemId=f"f{x}",startedAtMs=0)["decision"]=="accept"
+                    if ok:(Path(s["cwd"])/x).write_text("hello" if x=="rf-note.txt" else "hi")
                     out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
             if "OUTSIDE" in text:
                 f=Path(s["cwd"]).parent/"out.txt";item={"type":"fileChange","id":"o1","status":"inProgress","changes":[{"path":str(f),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/fileChange/requestApproval",**base,itemId="o1",startedAtMs=0)["decision"]=="accept"

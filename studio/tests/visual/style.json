@@ -101,6 +101,12 @@
    ],
    [
     "SISTEMA",
+    "accounts",
+    "Contas de IA",
+    "#key-round"
+   ],
+   [
+    "SISTEMA",
     "storage",
     "Armazenamento",
     "#hard-drive"

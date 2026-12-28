@@ -8,4 +8,6 @@ for p,how in (("claude","claude.ai"),("codex","none")):
     (state/p).mkdir(parents=True,exist_ok=True)
     if not (state/p/"account").exists():(state/p/"account").write_text(how)
 agents.find=lambda p:[sys.executable,str(REPO/"tests/fake_agent.py"),p,str(state/p)]
+import webbrowser
+webbrowser.open=lambda url:True
 raise SystemExit(studio.main([]))

@@ -9,7 +9,7 @@
 const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url");
 const REPO = path.resolve(__dirname, "../.."), PY = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"), after = n => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
 const UI = after("--ui") || path.join(REPO, "studio/ui"), SHOTS = after("--shots"), ACCEPT = process.argv.includes("--accept"), ONE = ACCEPT && process.argv[process.argv.indexOf("--accept") + 1], BASE = path.join(__dirname, "visual"), BLOCK = 24;
-const PAGES = { overview: "Visão geral", projects: "Projetos", queue: "Fila de tarefas", chat: "Chat com IA", reverse: "Engenharia reversa", android: "Android", mods: "Mods & jogos", textures: "Texturas IA", graphics: "Gráficos & GPU", releases: "Builds & releases", workers: "Workers", storage: "Armazenamento", settings: "Configurações" };
+const PAGES = { overview: "Visão geral", projects: "Projetos", queue: "Fila de tarefas", chat: "Chat com IA", reverse: "Engenharia reversa", android: "Android", mods: "Mods & jogos", textures: "Texturas IA", graphics: "Gráficos & GPU", releases: "Builds & releases", workers: "Workers", accounts: "Contas de IA", storage: "Armazenamento", settings: "Configurações" };
 // Where to look for each part, and what must stay the same there.
 const PARTS = {
   overview: ["body", ".shell", ".side", ".brand", ".mark", ".brand b", ".brand small", ".nav-label", ".nav", ".nav.active", ".side-foot", ".dot", ".top", ".crumb", ".pick select", ".mode", ".mode button", ".mode button[aria-pressed=true]", ".content", ".heading", "h1", ".heading p", "button.primary", ".card", ".card-head", ".card-head h2", ".stats", ".stat", ".stat strong", ".cols", ".job", ".job-icon", ".job-title", ".job-meta", ".progress", ".progress i", ".metric", ".tag", ".project", ".project strong"],
@@ -19,7 +19,7 @@ const PARTS = {
 };
 const PROPS = ["color", "backgroundColor", "backgroundImage", "borderTopColor", "borderTopWidth", "borderTopLeftRadius", "boxShadow", "fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight", "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginBottom", "gap", "display"];
 // Numbers and times that change from run to run.
-const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}";
+const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,.usage .cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}";
 
 // Two values for each block: the difference of the mean colors, and the mean of the differences of the pixels. The second one
 // also sees parts that changed places, where the first one adds up to nothing. It is higher anyway, because of the edges of letters.
@@ -59,7 +59,7 @@ async function checkTheCheck(page) {
     }, known), parts: {} }, shots = {}; style.text = style.frame.text; delete style.frame.text;
     for (const [name, title] of Object.entries(PAGES)) {
       await p.click(`.nav[data-page="${name}"]`); await p.mouse.move(700, 890); await p.waitForFunction(t => $("h1").textContent.trim().length && $("#crumb").textContent === t, title);
-      await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "chat") await p.waitForSelector(".ideas"); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
+      await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "accounts") await p.waitForSelector(".usage .cmd", { state: "attached" }); if (name === "chat") await p.waitForSelector(".ideas"); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
       await p.waitForTimeout(150); await p.evaluate(() => document.activeElement && document.activeElement.blur());
       if (PARTS[name]) Object.assign(style.parts, await p.evaluate(([parts, props]) => Object.fromEntries(parts.map(s => { const e = $(s); if (!e) return [s, null]; const c = getComputedStyle(e); return [s, Object.fromEntries(props.filter(k => k !== "marginTop" || s !== ".side-foot").map(k => [k, c[k]]))]; })), [PARTS[name], PROPS]));
       // The sidebar is checked by values, so that a new entry there does not move every picture.
