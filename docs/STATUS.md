@@ -246,5 +246,21 @@ Not tested: any device or emulator, so the generated screen was compiled but nev
 
 Planned only: complete split packages, Flutter, Hermes, Unity and native library evidence, apps with several screens or saved data, Robolectric and emulator tests in the project, a backend and a query API. See docs/ROADMAP.md.
 
-- For the reviewer: AGENTS.md now names `app-build --run-tests` as a second command that runs project code. It needs an explicit flag and has no container.
+- For the reviewer: AGENTS.md now names `app-build` as a command that runs project code without isolation. See the review fixes below.
 - Next: review, run `v24-android-smoke.yml` once it is on main, then choose between native library evidence and apps with several screens.
+
+### 2.4.0 — fixes from the preliminary review (PR #26, awaiting review)
+Implemented:
+- Generated projects: the whole specification is validated again at build and verification time, before any field reaches a path or a build script. Before this, a rewritten `spec.json` with a matching manifest could put code into `build.gradle.kts`; reproduced, then fixed. The manifest is compared with a regenerated one, records the evidence packet separately, and `--packet` checks against the packet itself. Copied files must stay inside the staging folder.
+- Builds: `--trusted-build` is required for every build, because compiling is not isolated either. The build gets its own home, temporary, Android and Gradle folders, and no inherited tokens, proxy, Gradle or Java options. Gradle homes and installations with init scripts are refused. The APK is set aside before tests run. Remaining limits are in docs/ANDROID.md.
+- Readers: caps for each string, all manifest text, DEX text and members, class listings, package size and packet facts. String offsets must stay inside their pool. A 72 KB manifest that repeated one string used 86 MiB before and 4 MiB after.
+- Test results: class and test names must match the specification exactly. Missing, repeated or unexpected results give `tests_incomplete`. Reports call themselves local receipts, not authenticated proof.
+
+Tested:
+- 306 tests on Python 3.11, 3.12 and 3.13. All earlier test names are kept; the build test was adapted to the new confirmation.
+- The Android pilot passed again with Gradle 8.14.9 and a copied cache without settings: 9 of 9 examples, 13 checks, wrong logic and wrong APK rejected.
+- The 64 open-source APKs gave the same results as before under the new caps.
+
+Blocked, not passed: the pilot with an empty Gradle cache. Maven Central answered HTTP 429, and the script reported it as blocked (exit code 3). The Robolectric check of the generated screen is blocked for the same reason.
+
+Not tested: a GitHub Actions run of the pilot, any device or emulator, Java 17, Windows or macOS.

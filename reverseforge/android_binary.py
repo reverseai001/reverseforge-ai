@@ -1,7 +1,12 @@
 """Bounded readers for Android's binary manifest (AXML) and DEX class tables. Nothing is loaded or run."""
 import struct
 
-MAX_STRINGS=500_000
+MAX_STRINGS=200_000
+# Offsets may repeat, so a small file could ask for the same long text many times. The totals below stop that.
+MAX_TEXT=65536
+MAX_POOL_TEXT=8*1024*1024
+MAX_DEX_TEXT=64*1024*1024
+MAX_DEX_MEMBERS=262144
 # Attribute names can be stripped from a manifest; their public resource IDs cannot.
 _ATTRS={0x01010001:"label",0x01010003:"name",0x01010006:"permission",0x01010009:"protectionLevel",0x0101000f:"debuggable",0x01010010:"exported",0x01010018:"authorities",
         0x0101020c:"minSdkVersion",0x0101021b:"versionCode",0x0101021c:"versionName",0x01010270:"targetSdkVersion",0x01010271:"maxSdkVersion",0x01010280:"allowBackup",0x010104ea:"extractNativeLibs"}
@@ -12,34 +17,39 @@ def _get(form,raw,at):
 
 def _pool(raw,at):
     _,head,size,count,_,flags,start,_=_get("HHIIIIII",raw,at)
-    if count>MAX_STRINGS or at+size>len(raw):raise ValueError("Invalid string pool")
-    out=[]
+    end=at+size
+    if count>MAX_STRINGS or head<28 or end>len(raw) or (count and not head+4*count<=start<size):raise ValueError("Invalid string pool")
+    out=[];total=0
     for i in range(count):
         p=at+start+_get("I",raw,at+head+4*i)[0]
+        if p>=end:raise ValueError("String outside its pool")
         if flags&0x100:
             for _ in range(2):
                 n=_get("B",raw,p)[0];p+=1
                 if n&0x80:n=(n&0x7f)<<8|_get("B",raw,p)[0];p+=1
-            data,code=raw[p:p+n],"utf-8"
+            code="utf-8"
         else:
             n=_get("H",raw,p)[0];p+=2
             if n&0x8000:n=(n&0x7fff)<<16|_get("H",raw,p)[0];p+=2
-            n*=2;data,code=raw[p:p+n],"utf-16-le"
-        if len(data)!=n:raise ValueError("Truncated string pool")
-        out.append(data.decode(code,errors="replace"))
-        if sum(map(len,out[-1:]))>65536:raise ValueError("String cap")
+            n*=2;code="utf-16-le"
+        total+=n
+        if n>MAX_TEXT or total>MAX_POOL_TEXT:raise ValueError("Manifest text cap")
+        if p+n>end:raise ValueError("String outside its pool")
+        out.append(raw[p:p+n].decode(code,errors="replace"))
     return out
 
 def elements(raw):
     """Manifest elements in order: (depth, tag, {attribute: value}). References stay as @0x… text."""
     kind,head,size=_get("HHI",raw,0)
     if kind!=3 or size>len(raw):raise ValueError("Not a binary Android manifest")
-    at=head;strings=[];ids=[];depth=0;out=[]
-    text=lambda i:strings[i] if i<len(strings) else None
+    at=head;strings=None;ids=[];depth=0;out=[]
+    text=lambda i:strings[i] if strings and i<len(strings) else None
     while at+8<=size:
         kind,head,length=_get("HHI",raw,at)
         if length<8 or at+length>size:raise ValueError("Invalid manifest chunk")
-        if kind==1:strings=_pool(raw,at)
+        if kind==1:
+            if strings is not None:raise ValueError("Repeated string pool")
+            strings=_pool(raw,at)
         elif kind==0x180:ids=list(_get(f"{min((length-head)//4,100000)}I",raw,at+head))
         elif kind==0x102:
             p=at+head;_,name,start,width,count=_get("IIHHH",raw,p);attrs={}
@@ -71,6 +81,7 @@ def manifest(raw):
         elif depth==2 and tag in ("activity","activity-alias","service","receiver","provider"):component={"kind":tag,"name":name,"exported":a.get("exported"),"permission":clip(a.get("permission")),"actions":[]};r["components"].append(component)
         elif depth==4 and tag=="action" and component is not None:component["actions"].append(name)
         elif depth<=2:component=None
+    if sum(len(v) for c in r["components"] for v in [c["name"],c["permission"],*c["actions"]] if isinstance(v,str))+sum(len(v) for k in ("permissions","declared_permissions") for v in r[k] if isinstance(v,str))>MAX_POOL_TEXT//4 or len(r["components"])>10000:raise ValueError("Manifest output cap")
     r["permissions"]=sorted({p for p in r["permissions"] if p})
     return r
 
@@ -89,10 +100,13 @@ class Dex:
         self.raw=raw;self.version=raw[4:7].decode("ascii",errors="replace")
         self.strings,self.string_at,self.types,self.type_at,_,_,_,_,self.methods,self.method_at,self.classes,self.class_at=_get("12I",raw,56)
         if self.string_at+4*self.strings>len(raw) or self.type_at+4*self.types>len(raw) or self.method_at+8*self.methods>len(raw) or self.class_at+32*self.classes>len(raw) or self.classes>200000:raise ValueError("Invalid DEX table")
+        self.text=0;self.members=0
     def string(self,i):
         if i>=self.strings:raise ValueError("DEX string outside table")
-        _,p=_uleb(self.raw,_get("I",self.raw,self.string_at+4*i)[0]);e=self.raw.find(b"\0",p,p+262144)
+        _,p=_uleb(self.raw,_get("I",self.raw,self.string_at+4*i)[0]);e=self.raw.find(b"\0",p,p+MAX_TEXT+1)
         if e<0:raise ValueError("DEX string cap")
+        self.text+=e-p
+        if self.text>MAX_DEX_TEXT:raise ValueError("DEX text cap")
         return self.raw[p:e].decode("utf-8",errors="replace")
     def type(self,i):
         if i>=self.types:raise ValueError("DEX type outside table")
@@ -105,7 +119,8 @@ class Dex:
         if not data:return []
         p=data;counts=[]
         for _ in range(4):n,p=_uleb(self.raw,p);counts.append(n)
-        if sum(counts)>200000:raise ValueError("DEX member cap")
+        self.members+=sum(counts)
+        if self.members>MAX_DEX_MEMBERS:raise ValueError("DEX member cap")
         for _ in range(counts[0]+counts[1]):_,p=_uleb(self.raw,p);_,p=_uleb(self.raw,p)
         out=[]
         for n in counts[2:]:

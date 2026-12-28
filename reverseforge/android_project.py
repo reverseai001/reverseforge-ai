@@ -3,8 +3,8 @@ import json
 import re
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
-from .android_spec import load
-from .evidence import digest_bytes,digest_object,load_object,read_bounded
+from .android_spec import load,problems
+from .evidence import digest_bytes,digest_object,load_object,load_packet,read_bounded
 
 # One combination that was built together. Change it only with a new real build.
 PINS={"gradle":"8.14","agp":"8.13.2","kotlin":"2.2.21","junit":"4.13.2","compile_sdk":36,"build_tools":"36.0.0","jdk":17}
@@ -48,7 +48,7 @@ def files(d,logic=None):
             tests.append(f"    @Test fun {f['name']}Case{i}() = assertEquals({literal(f['returns'],c['returns'])}, {call}{', 1e-9' if f['returns']=='double' else ''})")
     return {
         "settings.gradle.kts":'pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories { google(); mavenCentral() }\n}\nrootProject.name = "app-project"\ninclude(":app")\n',
-        "gradle.properties":"org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\n",
+        "gradle.properties":"org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nandroid.builder.sdkDownload=false\nkotlin.compiler.execution.strategy=in-process\n",
         "app/build.gradle.kts":f'''plugins {{
     id("com.android.application") version "{PINS['agp']}"
     id("org.jetbrains.kotlin.android") version "{PINS['kotlin']}"
@@ -133,34 +133,49 @@ class MainActivity : Activity() {{
         "spec.json":json.dumps(d,indent=2,ensure_ascii=False)+"\n",
         "README.md":f"# {a['name']}\n\nOriginal Android app generated from `spec.json`. Write the behavior in `Logic.kt`; the other files are generated.\n\nBuild with `reverseforge app-build`. Tested tool versions: Gradle {PINS['gradle']}, Android Gradle Plugin {PINS['agp']}, Kotlin {PINS['kotlin']}, SDK {PINS['compile_sdk']}, Java {PINS['jdk']} or later. The APK is signed with a throwaway debug key. A release key must stay out of this folder.\n"}
 
+def describe(d,rows,supplied):
+    """Manifest for these files. The evidence identity is a record: only the packet itself can confirm it."""
+    return {"schema_version":2,"kind":"android-app-project","spec_id":digest_object(d),"evidence":{"packet_id":d["packet_id"],"evidence_ids":sorted({x for r in d["requirements"] for x in r["evidence_ids"]})},"package":d["app"]["package"],"tools":PINS,"logic":"supplied" if supplied else "to_write",
+            "files":[{"path":k,"sha256":digest_bytes(v.encode()),"editable":k.endswith("/Logic.kt")} for k,v in sorted(rows.items())]}
+
+def copy(wanted,target):
+    """Write files below target. Refuse any path that would leave it."""
+    target=Path(target).resolve()
+    for rel in wanted:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*",rel) or {".",".."}&set(rel.split("/")) or target not in (target/rel).resolve().parents:raise ValueError("Unsafe project path")
+    for rel,content in wanted.items():p=target/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(content.encode())
+
 def scaffold(spec_path,packet_path,out,*,authorized,logic=None):
     if not authorized:raise ValueError("Explicit authorization required")
     d=load(spec_path,packet_path);out=Path(out)
     if out.exists() or out.is_symlink():raise ValueError("Use a fresh output directory")
     source=None if logic is None else read_bounded(Path(logic),256*1024).decode("utf-8")
-    rows=files(d,source);out.mkdir(parents=True)
-    for rel,content in rows.items():p=out/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(content.encode())
-    m={"schema_version":1,"kind":"android-app-project","spec_id":digest_object(d),"package":d["app"]["package"],"tools":PINS,"logic":"supplied" if logic is not None else "to_write",
-       "files":[{"path":k,"sha256":digest_bytes(v.encode()),"editable":k.endswith("/Logic.kt")} for k,v in sorted(rows.items())]}
+    rows=files(d,source);m=describe(d,rows,logic is not None);out.mkdir(parents=True);copy(rows,out)
     (out/MANIFEST).write_text(json.dumps(m,indent=2)+"\n",encoding="utf-8")
     return {"status":"written",**{k:m[k] for k in ("spec_id","package","tools","logic")},"files":len(rows),"cases":sum(len(f["cases"]) for f in d["functions"]),"scope":"Project source only. Nothing was built, and no text or asset of the analyzed app was copied."}
 
-def read(root):
-    """Manifest, specification and file contents. Only Logic.kt may differ from what was generated, and nothing may be added."""
+def read(root,packet_path=None):
+    """Manifest, specification and file contents, checked from the beginning.
+
+    Whoever can edit the project can also edit its manifest, so a matching hash proves nothing. The specification is validated
+    again before any of its fields reaches a path or a build script, and every generated file is generated again.
+    """
     root=Path(root)
     if root.is_symlink() or not root.is_dir():raise ValueError("Expected a real project directory")
-    m=load_object(root/MANIFEST,1024*1024);rows=m.get("files")
-    if m.get("schema_version")!=1 or m.get("kind")!="android-app-project" or not isinstance(rows,list) or not 1<=len(rows)<=64:raise ValueError("Unsupported Android project")
-    d=load_object(root/"spec.json",2*1024*1024)
-    if digest_object(d)!=m.get("spec_id"):raise ValueError("spec.json changed after the project was generated")
-    logic=next((p for p in root.glob("app/src/main/java/**/Logic.kt")),None)
-    if logic is None or logic.is_symlink():raise ValueError("Logic.kt is missing")
-    # Generate everything again, so an edited manifest cannot hide an edited build script.
-    wanted=files(d,read_bounded(logic,256*1024).decode("utf-8"));seen={p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_symlink() or not p.is_dir()}
+    m=load_object(root/MANIFEST,1024*1024);d=load_object(root/"spec.json",2*1024*1024)
+    found=problems(d,load_packet(Path(packet_path)) if packet_path is not None else None)
+    if found:raise ValueError("Project specification is not valid: "+"; ".join(found[:5]))
+    logic=root/f"app/src/main/java/{d['app']['package'].replace('.','/')}/Logic.kt"
+    if logic.is_symlink() or not logic.is_file():raise ValueError("Logic.kt is missing")
+    wanted=files(d,read_bounded(logic,256*1024).decode("utf-8"));seen=set()
+    for p in root.rglob("*"):
+        if p.is_symlink() or not p.is_dir():seen.add(p.relative_to(root).as_posix())
+        if len(seen)>1000:raise ValueError("Unexpected project files")
     if seen!=set(wanted)|{MANIFEST}:raise ValueError("Unexpected or missing project files: "+", ".join(sorted(seen^(set(wanted)|{MANIFEST}))[:5]))
     for rel,content in wanted.items():
         if (root/rel).is_symlink() or read_bounded(root/rel,2*1024*1024)!=content.encode():raise ValueError("Generated file was changed: "+rel)
+    want=describe(d,wanted,m.get("logic")=="supplied");rows=m.get("files")
+    if isinstance(rows,list):m={**m,"files":[{**r,"sha256":None} if isinstance(r,dict) and r.get("editable") is True else r for r in rows]}
+    want["files"]=[{**r,"sha256":None} if r["editable"] else r for r in want["files"]]
+    if m!=want:raise ValueError("Project manifest does not match its specification and files")
     return m,d,wanted
-
-def copy(wanted,target):
-    for rel,content in wanted.items():p=Path(target)/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(content.encode())

@@ -10,7 +10,7 @@ TYPES=("string","int","long","double","boolean")
 _WORDS=set("as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while abstract assert boolean byte case catch char const default double enum extends final finally float goto implements import instanceof int long native new private protected public short static strictfp switch synchronized throws transient void volatile".split())
 _NAME=re.compile(r"[a-z][A-Za-z0-9]{0,39}")
 
-def _line(v,limit=300):return isinstance(v,str) and 0<len(v.strip())<=limit and not any(ord(c)<32 for c in v)
+def _line(v,limit=300):return isinstance(v,str) and 0<len(v.strip())<=limit and v.isprintable()
 def _value(kind,v):
     if kind=="string":
         try:return isinstance(v,str) and len(v)<=2000 and (v.encode("utf-8") or True)
@@ -29,13 +29,14 @@ def template(packet_path,out,*,authorized,project_id=None):
     write_new(Path(out),d)
     return {"status":"written","packet_id":p["packet_id"],"evidence_ids":[r["evidence_id"] for r in [*p["selected_functions"],*facts]],"scope":"Empty form. Describe behavior in your own words; do not paste decompiled text, names or assets of the analyzed app."}
 
-def problems(d,packet):
-    """Reasons why a specification cannot be used yet."""
+def problems(d,packet=None):
+    """Reasons why a specification cannot be used. Without the packet, everything except the evidence itself is checked."""
     out=[];say=out.append
     if d.get("schema_version")!=1 or d.get("kind")!="android-app-spec" or set(d)!={"schema_version","kind","packet_id","project_id","app","requirements","functions"}:return ["Unsupported specification"]
-    facts=packet.get("android") or [];guesses={r["evidence_id"] for r in facts if r["classification"]=="inferred"};known={r["evidence_id"] for r in [*packet["selected_functions"],*facts]}
+    facts=(packet or {}).get("android") or [];guesses={r["evidence_id"] for r in facts if r["classification"]=="inferred"};known={r["evidence_id"] for r in [*packet["selected_functions"],*facts]} if packet else None
     analyzed=next((r["value"].get("package") for r in facts if r["fact"]=="identity" and isinstance(r["value"],dict)),None)
-    if d["packet_id"]!=packet["packet_id"] or not facts:say("Specification belongs to a different evidence packet")
+    if not isinstance(d["packet_id"],str) or not re.fullmatch(r"[0-9a-f]{64}",d["packet_id"]):say("Invalid packet ID")
+    elif packet and (d["packet_id"]!=packet["packet_id"] or not facts):say("Specification belongs to a different evidence packet")
     if d["project_id"] is not None and (not isinstance(d["project_id"],str) or not re.fullmatch(r"[0-9a-f]{32}",d["project_id"])):say("Invalid project ID")
     a=d["app"]
     if not isinstance(a,dict) or set(a)!={"name","package","version_code","version_name","min_sdk"}:return out+["Invalid app section"]
@@ -46,12 +47,12 @@ def problems(d,packet):
     ids=set();rows=d["requirements"]
     if not isinstance(rows,list) or not 1<=len(rows)<=200:return out+["Use 1–200 requirements"]
     for i,r in enumerate(rows):
-        if not isinstance(r,dict) or set(r)!={"id","statement","classification","evidence_ids"} or not isinstance(r["id"],str) or not re.fullmatch(r"R\d{1,4}",r["id"]) or r["id"] in ids or not _line(r["statement"],1000) or not isinstance(r["evidence_ids"],list) or any(not isinstance(x,str) for x in r["evidence_ids"]):say(f"Requirement {i}: invalid");continue
+        if not isinstance(r,dict) or set(r)!={"id","statement","classification","evidence_ids"} or not isinstance(r["id"],str) or not re.fullmatch(r"R[0-9]{1,4}",r["id"]) or r["id"] in ids or not _line(r["statement"],1000) or not isinstance(r["evidence_ids"],list) or any(not isinstance(x,str) or not re.fullmatch(r"[A-Z][0-9]{4}",x) for x in r["evidence_ids"]):say(f"Requirement {i}: invalid");continue
         ids.add(r["id"]);refs=r["evidence_ids"]
         if r["classification"] not in ("observed","inferred","original"):say(r["id"]+": use observed, inferred or original")
-        elif set(refs)-known:say(r["id"]+": unknown evidence ID")
+        elif known is not None and set(refs)-known:say(r["id"]+": unknown evidence ID")
         elif r["classification"]!="original" and not refs:say(r["id"]+": needs evidence")
-        elif r["classification"]=="observed" and set(refs)<=guesses:say(r["id"]+": inferred facts cannot support an observed requirement")
+        elif known is not None and r["classification"]=="observed" and set(refs)<=guesses:say(r["id"]+": inferred facts cannot support an observed requirement")
     names=set();rows=d["functions"];used=set()
     if not isinstance(rows,list) or not 1<=len(rows)<=30:return out+["Use 1–30 functions"]
     for i,f in enumerate(rows):

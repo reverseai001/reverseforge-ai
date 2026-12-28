@@ -28,7 +28,7 @@ $rf prepare runs/app --out runs/app-packet --authorized
 $rf app-spec-init runs/app-packet/packet.json --out runs/spec.json --authorized
 $rf app-spec-check runs/spec.json runs/app-packet/packet.json
 $rf app-scaffold runs/spec.json runs/app-packet/packet.json --out projects/new-app --authorized
-$rf app-build projects/new-app --sdk $SDK --allow-network --run-tests --out runs/build --authorized
+$rf app-build projects/new-app --sdk $SDK --trusted-build --allow-network --run-tests --out runs/build --authorized
 $rf app-verify runs/build projects/new-app --sdk $SDK --authorized
 ```
 
@@ -44,11 +44,28 @@ The packet has the usual format, so sessions, proposals and reviews by two agent
 
 **Specification.** Write requirements in your own words. Each one is `observed`, `inferred` or `original`, and the first two need evidence. Each function needs at least two examples with exact results. The new app must have its own package name. The check covers structure, references and types; only a reviewer can tell whether a statement really follows from its evidence.
 
-**Project.** You write `Logic.kt`; every other file is generated and is compared with a fresh copy before each build. The app is one plain form with fields, a button and a result for each function.
+**Project.** You write `Logic.kt`; every other file is generated. Before each build and verification, the specification is validated again and every generated file is compared with a new copy, so an edited `spec.json` with a matching manifest still has to be valid. The project records the ID of its evidence packet. Add `--packet` to check the specification against the packet itself. The app is one plain form with fields, a button and a result for each function.
 
-**Build.** It runs in a temporary copy with a throwaway debug key. Without `--allow-network`, Gradle uses only its cache. `--run-tests` runs `Logic.kt` on your machine, so use it only after reviewing that file, on a disposable machine. Without it the status is `built_untested`.
+**Build.** `--trusted-build` is required, also when no tests run. With it you confirm that the machine is disposable, that you reviewed the project, and that you trust the SDK, Gradle and its cache. See [Build safety](#build-safety). `--run-tests` also runs `Logic.kt`; without it the status is `built_untested`.
 
-**Verification.** It reads the finished APK again and compares package, versions, SDK levels, permissions, components, source and hash with the specification and the build report. It also runs `apksigner` and the 16 KiB `zipalign` check.
+| Status | Meaning |
+|---|---|
+| `built_and_tested` | every example of the specification appears once in the results and passed |
+| `tests_failed` | at least one example failed |
+| `tests_incomplete` | a result is missing, repeated or unexpected, or the test run ended with an error |
+| `dependencies_unavailable` | Gradle could not get a plugin or library; nothing was verified |
+| `build_failed` | any other failure |
+
+**Verification.** It reads the finished APK again and compares package, versions, SDK levels, permissions, components, source and hash with the specification and the build report. It also runs `apksigner` and the 16 KiB `zipalign` check. Test results are copied from the build report. That report is a local receipt, not authenticated proof: anyone who can edit the folder can change it.
+
+## Build safety
+
+The temporary folder is not a sandbox. Gradle, its plugins, the compiler and the tests run as your user, and can read your files and use the network.
+
+- `--allow-network` controls only Gradle's own downloads. Without it Gradle gets `--offline`, but other code in the build could still use the network.
+- The build gets a new home, temporary, Android and Gradle folder. Tokens, proxy settings, `GRADLE_OPTS`, `JAVA_OPTS` and `JAVA_TOOL_OPTIONS` are not passed on. `--inherit-java-options` passes `JAVA_TOOL_OPTIONS`, for example for a proxy; its value is removed from the saved log.
+- `--gradle-home` uses an existing cache, which an offline build needs. A folder with `gradle.properties` or init scripts is refused, and so is a Gradle installation with init scripts. The contents of the cache are not checked.
+- Plugin and library versions are pinned, but their checksums are not.
 
 ## Limits
 

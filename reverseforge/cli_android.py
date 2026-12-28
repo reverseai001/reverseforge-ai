@@ -19,8 +19,10 @@ def register(sub):
     add("app-spec-check","Check a specification against its evidence packet","spec","packet",authorized=False)
     p=add("app-scaffold","Generate an original Kotlin project from a ready specification","spec","packet");p.add_argument("--logic",type=Path,help="Your own Logic.kt; without it a stub is written");p.add_argument("--out",type=Path,required=True)
     p=add("app-build","Compile a generated project into a debug APK","project");p.add_argument("--sdk",type=Path,required=True);p.add_argument("--gradle",default="gradle",help="Gradle command or path");p.add_argument("--out",type=Path,required=True);p.add_argument("--timeout",type=int,default=900)
-    p.add_argument("--allow-network",action="store_true",help="Let Gradle download its plugins; otherwise only its cache is used");p.add_argument("--run-tests",action="store_true",help="Confirm that you reviewed Logic.kt and that this is a disposable machine, then run the example tests")
-    p=add("app-verify","Check a built APK against its specification with separate tools","build","project");p.add_argument("--sdk",type=Path,required=True)
+    p.add_argument("--allow-network",action="store_true",help="Let Gradle download its plugins; otherwise only its cache is used");p.add_argument("--run-tests",action="store_true",help="Also run the example tests, which run Logic.kt")
+    p.add_argument("--trusted-build",action="store_true",help="Required. Confirms that this machine is disposable, that you reviewed the project, and that you trust the SDK, Gradle and its cache. Nothing here is isolated")
+    p.add_argument("--gradle-home",type=Path,help="Trusted Gradle cache without settings or init scripts; by default a new empty one is used");p.add_argument("--inherit-java-options",action="store_true",help="Pass JAVA_TOOL_OPTIONS to the build, for example for a proxy");p.add_argument("--packet",type=Path,help="Also check the specification against its evidence packet")
+    p=add("app-verify","Check a built APK against its specification with separate tools","build","project");p.add_argument("--sdk",type=Path,required=True);p.add_argument("--packet",type=Path,help="Also check the specification against its evidence packet")
     add("app-tasks","Add the Android steps to a private project ledger","root")
 
 def tasks(root,*,authorized):
@@ -54,10 +56,10 @@ def run(args,parser):
             r=scaffold(args.spec,args.packet,args.out,authorized=args.authorized,logic=args.logic)
         elif c=="app-build":
             from .android_build import build
-            r=build(args.project,args.out,sdk=args.sdk,gradle=args.gradle,authorized=args.authorized,allow_network=args.allow_network,run_tests=args.run_tests,timeout=args.timeout)
+            r=build(args.project,args.out,sdk=args.sdk,gradle=args.gradle,authorized=args.authorized,allow_network=args.allow_network,trusted=args.trusted_build,run_tests=args.run_tests,gradle_home=args.gradle_home,java_options=args.inherit_java_options,packet=args.packet,timeout=args.timeout)
         elif c=="app-verify":
             from .android_build import verify
-            r=verify(args.build,args.project,sdk=args.sdk,authorized=args.authorized)
+            r=verify(args.build,args.project,sdk=args.sdk,authorized=args.authorized,packet=args.packet)
         else:r=tasks(args.root,authorized=args.authorized)
         print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r["status"] in _GOOD else 1
     except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")

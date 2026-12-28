@@ -8,7 +8,10 @@ from .android_binary import Dex,manifest
 from .largefiles import stream_hash
 from .mod_scout import zip_directory
 
+MAX_PACKAGE=2*1024**3
 MAX_MEMBER=128*1024*1024
+MAX_DEX_TOTAL=1024**3
+MAX_LISTING=8*1024*1024
 _DEX=re.compile(r"classes([2-9]|[1-9]\d+)?\.dex")
 _LIB=re.compile(r"lib/([A-Za-z0-9_-]{1,32})/([^/]+\.so)")
 _SCHEMES={0x7109871a:"v2",0xf05368c0:"v3",0x1b93ad61:"v3.1"}
@@ -82,6 +85,7 @@ def _open(path,authorized):
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path)
     if path.is_symlink() or not path.is_file():raise ValueError("Expected a regular local package")
+    if not 0<path.stat().st_size<=MAX_PACKAGE:raise ValueError("Package size cap is 2 GiB")
     start=zip_directory(path,entries=65535,limit=32*1024*1024)
     try:return path,start,zipfile.ZipFile(path)
     except (zipfile.BadZipFile,ValueError,NotImplementedError,UnicodeError):raise ValueError("Unreadable package") from None
@@ -111,17 +115,20 @@ def intake(path,*,authorized):
 def classes(path,*,authorized,contains=None,limit=500):
     """Classes defined in the package, with their method names."""
     if type(limit) is not int or not 1<=limit<=5000:raise ValueError("Use a limit from 1 to 5000")
-    path,_,z=_open(path,authorized);before=stream_hash(path);rows=[];total=0;seen=0;skipped=[]
+    path,_,z=_open(path,authorized);before=stream_hash(path);rows=[];total=0;seen=0;text=0;skipped=[]
     with z:
         files,_=_members(z)
-        for n in sorted((n for n in files if _DEX.fullmatch(n)),key=lambda n:(len(n),n)):
+        dex=sorted((n for n in files if _DEX.fullmatch(n)),key=lambda n:(len(n),n))
+        if len(dex)>500 or sum(files[n].file_size for n in dex)>MAX_DEX_TOTAL:raise ValueError("DEX size cap")
+        for n in dex:
             try:
                 d=Dex(_read(z,files[n]))
                 for name,parent,data in d.class_rows():
                     total+=1
                     if contains and contains.casefold() not in name.casefold():continue
                     seen+=1
-                    if len(rows)<limit:rows.append({"name":name[:500],"parent":parent[:500] if parent else None,"dex":n,"methods":[m[:200] for m in d.method_names(data)[:200]]})
+                    if len(rows)<limit and text<MAX_LISTING:
+                        row={"name":name[:500],"parent":parent[:500] if parent else None,"dex":n,"methods":[m[:200] for m in d.method_names(data)[:200]]};rows.append(row);text+=len(name)+sum(map(len,row["methods"]))
             except ValueError as why:skipped.append({"dex":n,"reason":str(why)})
     if stream_hash(path)!=before:raise ValueError("Package changed while reading")
     return {"schema_version":1,"kind":"apk-classes","classification":"observed","input":before,"status":"partial" if skipped or seen>len(rows) else "listed","total":total,"matching":seen,"classes":rows,"unreadable":skipped,

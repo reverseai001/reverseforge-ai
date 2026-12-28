@@ -12,6 +12,7 @@ from .largefiles import stream_hash
 from .toolkit import jadx_source
 
 RUN="android-run.json"
+MAX_FACTS=512*1024
 _CLASS=re.compile(r"[^\s/\\;\[\]\"'`<>:|*?-][^\s/\\;\[\]\"'`<>:|*?]{0,499}")
 
 def sdk_tool(sdk,*choices):
@@ -27,12 +28,19 @@ def _facts(r):
     rows+=[("component",c,"observed") for c in m["components"][:60]]
     rows+=[("native_libraries",{k:v[:60] for k,v in r["native_libraries"].items()},"observed")] if r["native_libraries"] else []
     rows+=[("framework",{k:f[k] for k in ("framework","variant","confidence","observed_paths")},"inferred") for f in r["frameworks"]]
-    return [{"evidence_id":f"A{i:04d}","classification":c,"fact":k,"value":v} for i,(k,v,c) in enumerate(rows,1)]
+    # Keep the first facts that fit; the run records how many were left out.
+    kept=[];size=0
+    for row in rows:
+        size+=len(json.dumps(row,ensure_ascii=False).encode("utf-8","replace"))
+        if size>MAX_FACTS or len(kept)==100:break
+        kept.append(row)
+    return len(rows)-len(kept)+max(0,len(m["components"])-60),[{"evidence_id":f"A{i:04d}","classification":c,"fact":k,"value":v} for i,(k,v,c) in enumerate(kept,1)]
 
 def check_facts(rows):
-    if not isinstance(rows,list) or len(rows)>100:raise ValueError("Invalid Android evidence")
+    if not isinstance(rows,list) or len(rows)>100 or len(json.dumps(rows))>4*MAX_FACTS:raise ValueError("Invalid Android evidence")
     for r in rows:
         if not isinstance(r,dict) or set(r)!={"evidence_id","classification","fact","value"} or not isinstance(r["evidence_id"],str) or not re.fullmatch(r"A\d{4}",r["evidence_id"]) or r["classification"] not in ("observed","inferred") or not isinstance(r["fact"],str):raise ValueError("Invalid Android evidence")
+    if len({r["evidence_id"] for r in rows})!=len(rows):raise ValueError("Repeated Android evidence ID")
     return rows
 
 def collect(path,output,names,*,authorized,tool="apkanalyzer",sdk=None,jadx="jadx"):
@@ -58,8 +66,8 @@ def collect(path,output,names,*,authorized,tool="apkanalyzer",sdk=None,jadx="jad
     if stream_hash(path)!=r["input"]:raise ValueError("Package changed while reading")
     if tool=="apkanalyzer":
         source=Path(exe).parents[1]/"source.properties";found=re.search(r"Pkg\.Revision\s*=\s*([\d.]+)",source.read_text(encoding="utf-8",errors="replace")) if source.is_file() else None;version="cmdline-tools "+found[1] if found else None
-    raw=b"".join(json.dumps(x,ensure_ascii=False).encode()+b"\n" for x in rows);failed=[x["name"] for x in rows if x["status"]!="ok"]
+    omitted,facts=_facts(r);raw=b"".join(json.dumps(x,ensure_ascii=False).encode()+b"\n" for x in rows);failed=[x["name"] for x in rows if x["status"]!="ok"]
     meta={"schema_version":1,"kind":"android-run","status":"ok" if not failed else "partial" if len(failed)<len(rows) else "error","input":{**r["input"],"format":"APK","architecture":",".join(sorted(r["native_libraries"])) or "dex"},"functions_sha256":digest_bytes(raw),
-          "tool":tool,"tool_version":version,"classes":names,"failed_classes":failed,"android":_facts(r),"scope":"Selected classes only, read by a static tool. Decompiled text is untrusted and is not the original source. No code was run."}
+          "tool":tool,"tool_version":version,"classes":names,"failed_classes":failed,"android":facts,"facts_omitted":omitted,"scope":"Selected classes only, read by a static tool. Decompiled text is untrusted and is not the original source. No code was run."}
     output.mkdir(parents=True);(output/"functions.jsonl").write_bytes(raw);(output/RUN).write_text(json.dumps(meta,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     return {k:v for k,v in meta.items() if k!="android"}|{"facts":len(meta["android"])}

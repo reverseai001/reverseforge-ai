@@ -76,6 +76,9 @@ class Android(v19.Base):
         if change:change(d)
         p=self.root/"spec.json";p.write_text(json.dumps(d));return p
 
+    def make(self,logic=EXAMPLE/"Logic.kt",change=None,name="app"):
+        p=self.root/name;self.report=android_project.scaffold(self.spec(change),self.packet_path,p,authorized=True,logic=logic);return p
+
 class IntakeTests(Android):
     def test_identity_and_components(self):
         r=intake(self.apk(),authorized=True);m=r["manifest"];self.assertEqual((r["status"],m["package"],m["version_code"],m["version_name"],m["min_sdk"],m["target_sdk"],m["permissions"]),("read","org.example.app",7,"1.4",24,36,["android.permission.INTERNET"]))
@@ -145,8 +148,6 @@ class SpecTests(Android):
         self.packet();r=android_spec.template(self.packet_path,self.root/"t.json",authorized=True);self.assertIn("F0001",r["evidence_ids"]);self.assertEqual(android_spec.check(self.root/"t.json",self.packet_path)["status"],"invalid")
 
 class ProjectTests(Android):
-    def make(self,logic=EXAMPLE/"Logic.kt",change=None,name="app"):
-        p=self.root/name;self.report=android_project.scaffold(self.spec(change),self.packet_path,p,authorized=True,logic=logic);return p
     def test_scaffold(self):
         p=self.make();self.assertEqual((self.report["logic"],self.report["cases"]),("supplied",9));test=next(p.rglob("ContractTest.kt")).read_text();self.assertIn("assertEquals((3.11), Logic.toMiles((5.0)), 1e-9)",test);self.assertEqual(test.count("@Test"),9);android_project.read(p)
         stub=next(self.make(None,name="stub").rglob("Logic.kt")).read_text();self.assertIn("fun hikeMinutes(distance: Double, climb: Int): Int = TODO(",stub)
@@ -157,26 +158,141 @@ class ProjectTests(Android):
         p=self.make(change=lambda d:d["app"].update(name='A & "B" <c>'));self.assertIn("A &amp;",next(p.rglob("AndroidManifest.xml")).read_text())
     def test_changed_projects_are_refused(self):
         p=self.make();logic=next(p.rglob("Logic.kt"));logic.write_text(logic.read_text()+"\n// edited\n");android_project.read(p)
-        gradle=p/"app/build.gradle.kts";text=gradle.read_text();gradle.write_text(text+'\nprintln("x")\n');m=json.loads((p/"android-project.json").read_text())
+        clean=json.loads((p/"android-project.json").read_text());gradle=p/"app/build.gradle.kts";text=gradle.read_text();gradle.write_text(text+'\nprintln("x")\n');m=json.loads((p/"android-project.json").read_text())
         for f in m["files"]:f["sha256"]=__import__("hashlib").sha256((p/f["path"]).read_bytes()).hexdigest()
         (p/"android-project.json").write_text(json.dumps(m))
         with self.assertRaises(ValueError):android_project.read(p)
-        gradle.write_text(text);android_project.read(p);(p/"app/extra.gradle").write_text("")
+        (p/"android-project.json").write_text(json.dumps(clean));gradle.write_text(text);android_project.read(p);(p/"app/extra.gradle").write_text("")
         with self.assertRaises(ValueError):android_project.read(p)
         with self.assertRaises(ValueError):self.make(self.packet_path,name="wrong")
-    @unittest.skipUnless(shutil.which("sh") and sys.platform!="win32","POSIX shell")
+    def forge(self,change,name):
+        """What someone who can edit a project can do: rewrite specification, generated files and manifest consistently."""
+        p=self.make(name=name);d=json.loads((p/"spec.json").read_text());change(d);old=next(p.rglob("Logic.kt"));logic=old.read_text().replace("org.reverseforge.pilot.hikedesk",str(d["app"]["package"]));shutil.rmtree(p);rows=android_project.files(d,logic)
+        for k,v in rows.items():
+            f=p/k
+            try:f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(v.encode())
+            except OSError:pass
+        m=android_project.describe(d,rows,True);(p/"android-project.json").write_text(json.dumps(m));return p
+    def test_rewritten_specification_and_manifest(self):
+        android_project.read(self.forge(lambda d:None,"same"))
+        for i,change in enumerate((lambda d:d["app"].update(version_name='1"; println("x"); val y = "'),lambda d:d["app"].update(package='org.a"b'),lambda d:d["app"].update(package="org.a/../../x"),lambda d:d["app"].update(package="org.fun.x"),lambda d:d["app"].update(min_sdk=1),lambda d:d["app"].update(version_code=0),
+                                   lambda d:d["app"].update(name="a\u2028b"),lambda d:d["functions"][0].update(name='x() = 1; init { }; fun y'),lambda d:d["functions"][0]["params"][0].update(name="a: Int, b"),lambda d:d.update(packet_id="x"),lambda d:d["requirements"][0].update(evidence_ids=[]))):
+            p=self.forge(change,f"f{i}")
+            with self.subTest(i),self.assertRaisesRegex(ValueError,"not valid"):android_project.read(p)
+        p=self.forge(lambda d:d["app"].update(version_name="9.9"),"valid");android_project.read(p);android_project.read(p,self.packet_path)
+        p=self.forge(lambda d:d.update(packet_id="0"*64),"other");android_project.read(p)
+        with self.assertRaisesRegex(ValueError,"different evidence"):android_project.read(p,self.packet_path)
+    def test_damaged_specifications_fail_cleanly(self):
+        base=json.loads(self.spec().read_text());rng=random.Random(26);junk=(None,True,-1,1.5,"","x"*5000,[],{},[[]],[{}],{"a":[]},"\ud800")
+        def paths(v,at=()):
+            yield at
+            for k,x in (v.items() if isinstance(v,dict) else enumerate(v) if isinstance(v,list) else ()):yield from paths(x,(*at,k))
+        for at in list(paths(base))[1:]:
+            d=json.loads(json.dumps(base));v=d
+            for k in at[:-1]:v=v[k]
+            v[at[-1]]=rng.choice(junk)
+            for packet in (None,load_packet(self.packet_path)):
+                if not android_spec.problems(d,packet):android_project.files(d)
+    def test_manifest_must_match(self):
+        p=self.make();f=p/"android-project.json";m=json.loads(f.read_text());self.assertEqual(m["evidence"],{"packet_id":load_packet(self.packet_path)["packet_id"],"evidence_ids":["F0001"]})
+        for change in (lambda x:x["evidence"].update(evidence_ids=["F0002"]),lambda x:x["tools"].update(agp="1.0"),lambda x:x.update(files=[]),lambda x:x.update(package="org.other.app"),lambda x:x.update(extra=1)):
+            x=json.loads(json.dumps(m));change(x);f.write_text(json.dumps(x))
+            with self.assertRaises(ValueError):android_project.read(p)
+    def test_copy_stays_inside(self):
+        t=self.root/"stage";t.mkdir();(t/"link").symlink_to(self.root)
+        for rel in ("../x","/tmp/x","a/../../x","a//b","a\\b","link/x","."):
+            with self.subTest(rel),self.assertRaises(ValueError):android_project.copy({rel:"x"},t)
+        self.assertFalse((self.root/"x").exists());android_project.copy({"a/b.txt":"x"},t);self.assertEqual((t/"a/b.txt").read_text(),"x")
+
+XML=lambda names,extra="":"<testsuite>"+"".join(f'<testcase classname="{c}" name="{n}"/>' for c,n in names)+extra+"</testsuite>"
+
+class ReportTests(Android):
+    want=[("p.ContractTest","aCase0"),("p.ContractTest","aCase1")]
+    def read(self,*files):
+        t=self.root/"xml";shutil.rmtree(t,ignore_errors=True);t.mkdir()
+        for i,x in enumerate(files):(t/f"TEST-{i}.xml").write_text(x)
+        return android_build.results(t,self.want)
+    def test_exact_identities(self):
+        self.assertEqual(self.read(XML(self.want))[1],[])
+        for files,part in (([],"missing: aCase0"),([XML(self.want[:1]*2)],"repeated: aCase0"),([XML(self.want),XML(self.want)],"repeated: aCase1"),([XML([*self.want[:1],("p.Other","aCase1")])],"unexpected: p.Other.aCase1"),([XML(self.want,"<testcase/>")],"unexpected")):
+            self.assertTrue(any(part in x for x in self.read(*files)[1]),part)
+        self.assertFalse(self.read(XML(self.want[:1],'<testcase classname="p.ContractTest" name="aCase1"><skipped/></testcase>'))[0][1]["passed"])
+    def test_hostile_xml(self):
+        for x in ('<!DOCTYPE a [<!ENTITY b "c">]><testsuite/>',"<testsuite>"):
+            with self.assertRaises(ValueError):self.read(x)
+
+@unittest.skipIf(sys.platform=="win32" or not shutil.which("sh"),"POSIX shell")
+class BuildTests(Android):
+    # A shell script stands in for Gradle: this checks the plumbing, not Android. scripts/verify-android.py does the real build.
+    def setUp(self):
+        super().setUp();self.project=self.make(name="project");self.sdk=self.root/"sdk2";(self.sdk/"platforms/android-36").mkdir(parents=True);(self.sdk/"platforms/android-36/android.jar").write_bytes(b"");self.input=self.apk();self.home=self.root/"home";self.home.mkdir();self.count=0
+        d=json.loads((self.project/"spec.json").read_text());self.names=android_build.expected(d);self.assertEqual(len(self.names),9)
+    def go(self,xml=None,assemble="",tests="",**kw):
+        self.count+=1;tool=self.root/f"tool{self.count}";(tool/"bin").mkdir(parents=True);g=tool/"bin/gradle";(tool/"x.xml").write_text(XML(self.names) if xml is None else xml)
+        g.write_text(f'''#!/bin/sh
+case "$*" in *--version*) echo "Gradle 8.14";; *testDebug*) d=app/build/test-results/testDebugUnitTest; mkdir -p $d; cp {tool}/x.xml $d/TEST-a.xml; {tests or ":"};; *assembleDebug*) env > {self.root}/env.txt; echo "$*" > {self.root}/args.txt; mkdir -p app/build/outputs/apk/debug; cp {self.input} app/build/outputs/apk/debug/app-debug.apk; {assemble or ":"};; esac
+''');g.chmod(0o755);return android_build.build(self.project,self.root/f"out{self.count}",sdk=self.sdk,gradle=g,authorized=True,**{"trusted":True,"gradle_home":self.home,**kw})
     def test_build_flow_with_a_stand_in(self):
-        # Stand-in for Gradle: checks the plumbing, not Android. scripts/verify-android.py does the real build.
-        p=self.make();apk=self.apk();sdk=self.root/"sdk2";(sdk/"platforms/android-36").mkdir(parents=True);(sdk/"platforms/android-36/android.jar").write_bytes(b"")
-        def gradle(cases):
-            g=self.root/"gradle";g.write_text(f'''#!/bin/sh
-case "$*" in *--version*) echo "Gradle 8.14";; *testDebug*) d=app/build/test-results/testDebugUnitTest; mkdir -p $d; echo '<testsuite>{cases}</testsuite>' > $d/TEST-a.xml; [ -z "$SECRET_TOKEN" ];; *--offline*assembleDebug*) mkdir -p app/build/outputs/apk/debug; cp {apk} app/build/outputs/apk/debug/app-debug.apk;; *) exit 3;; esac
-''');g.chmod(0o755);return g
-        go=lambda out,cases,**kw:android_build.build(p,self.root/out,sdk=sdk,gradle=gradle(cases),authorized=True,**kw);good='<testcase name="a"/>'*9
-        with unittest.mock.patch.dict("os.environ",{"SECRET_TOKEN":"x"}):self.assertEqual(go("o1",good,run_tests=True)["status"],"built_and_tested")
-        self.assertEqual(go("o2",good)["status"],"built_untested");self.assertEqual(go("o3",'<testcase name="a"><failure message="m"/></testcase>'+'<testcase name="a"/>'*8,run_tests=True)["tests"]["passed"],8)
-        self.assertEqual(go("o4",'<testcase name="a"/>'*8,run_tests=True)["status"],"tests_failed");self.assertEqual(go("o5",good,allow_network=True)["status"],"build_failed");self.assertFalse((p/"app/build").exists())
-        with self.assertRaises(ValueError):go("o1",good)
+        r=self.go(run_tests=True);self.assertEqual((r["status"],r["tests"]["passed"],r["evidence"]["checked_against_packet"]),("built_and_tested",[n for _,n in self.names],False));self.assertIn("not authenticated",r["scope"])
+        self.assertEqual(self.go()["status"],"built_untested");self.assertTrue(self.go(packet=self.packet_path)["evidence"]["checked_against_packet"])
+        # Nine passing entries are not enough when one of them is repeated and another is missing.
+        for names in (self.names[:8],self.names[:8]+self.names[:1],[*self.names,("a","b")]):self.assertEqual(self.go(XML(names),run_tests=True)["status"],"tests_incomplete")
+        c,n=self.names[0];self.assertEqual(self.go(XML(self.names[1:],f'<testcase classname="{c}" name="{n}"><failure message="m"/></testcase>'),run_tests=True)["status"],"tests_failed")
+        self.assertEqual(self.go(run_tests=True,tests="exit 1")["status"],"tests_incomplete");self.assertEqual(self.go(assemble="exit 1")["status"],"build_failed")
+        self.assertEqual(self.go(assemble='echo "Received status code 429 from server: Too Many Requests"; exit 1')["status"],"dependencies_unavailable");self.assertEqual(self.go(assemble='echo "could not resolve plugin artifact x"; exit 1')["status"],"dependencies_unavailable");self.assertFalse((self.project/"app/build").exists())
+        self.count=0
+        with self.assertRaisesRegex(ValueError,"fresh output"):
+            shutil.rmtree(self.root/"tool1");self.go()
+        self.count=50
+        # Tests run after the APK was put aside, so they cannot replace it.
+        r=self.go(run_tests=True,tests="echo changed > app/build/outputs/apk/debug/app-debug.apk");self.assertEqual(r["apk"]["size"],self.input.stat().st_size)
+    def test_environment(self):
+        dirty={"SECRET_TOKEN":"s1","GRADLE_OPTS":"-Ds2","JAVA_OPTS":"-Ds3","_JAVA_OPTIONS":"-Ds4","JAVA_TOOL_OPTIONS":"-Ds5=secret","HTTPS_PROXY":"http://u:s6@h","GRADLE_USER_HOME":"/s7","ORG_GRADLE_PROJECT_x":"s8"}
+        with unittest.mock.patch.dict("os.environ",dirty):
+            self.go();env=dict(x.split("=",1) for x in (self.root/"env.txt").read_text().splitlines() if "=" in x);self.assertFalse((set(dirty)-{"GRADLE_USER_HOME"})&set(env));self.assertFalse(any(v in env.values() for v in dirty.values()));self.assertNotEqual(env["HOME"],str(Path.home()));self.assertEqual(env["GRADLE_USER_HOME"],str(self.home.resolve()))
+            self.assertIn("--offline",(self.root/"args.txt").read_text());self.go(allow_network=True,gradle_home=None);self.assertNotIn("--offline",(self.root/"args.txt").read_text());self.assertNotIn(str(self.home),(self.root/"env.txt").read_text())
+            r=self.go(java_options=True,assemble='echo "Picked up $JAVA_TOOL_OPTIONS"');self.assertIn("-Ds5=secret",(self.root/"env.txt").read_text());self.assertNotIn("secret",json.dumps(r));self.assertTrue(r["java_options_inherited"])
+    def test_refusals(self):
+        with self.assertRaisesRegex(ValueError,"disposable"):self.go(trusted=False)
+        with self.assertRaisesRegex(ValueError,"offline build"):self.go(gradle_home=None)
+        for name in ("gradle.properties","init.gradle","init.d/x.gradle"):
+            f=self.home/name;f.parent.mkdir(exist_ok=True);f.write_text("")
+            with self.subTest(name),self.assertRaisesRegex(ValueError,"without settings"):self.go()
+            f.unlink();shutil.rmtree(self.home/"init.d",ignore_errors=True)
+        d=self.root/f"tool{self.count+1}/init.d";d.parent.mkdir();d.mkdir();(d/"x.gradle").write_text("");g=d.parent/"bin/gradle";g.parent.mkdir();g.write_text("");g.chmod(0o755)
+        with self.assertRaisesRegex(ValueError,"init scripts"):android_build.gradle_command(g)
+
+class BoundTests(Android):
+    def pool(self,offsets,text,start=None,size=None,utf8=False):
+        data=(bytes([0x80|len(text)>>8,len(text)&255])*2+text.encode() if utf8 else struct.pack("<H",len(text))+text.encode("utf-16-le"))+b"\0\0";at=28+4*len(offsets);n=at+len(data)
+        body=struct.pack("<HHIIIIII",1,28,n if size is None else size,len(offsets),0,0x100 if utf8 else 0,at if start is None else start,0)+struct.pack(f"<{len(offsets)}I",*offsets)+data;return struct.pack("<HHI",3,8,8+len(body))+body
+    def test_repeated_offsets_do_not_amplify(self):
+        import tracemalloc
+        for utf8 in (False,True):
+            raw=self.pool([0]*20000,"A"*30000,utf8=utf8);tracemalloc.start()
+            try:
+                with self.assertRaisesRegex(ValueError,"text cap"):manifest(raw)
+                self.assertLess(tracemalloc.get_traced_memory()[1],32*2**20)
+            finally:tracemalloc.stop()
+    def test_offsets_outside_the_pool(self):
+        for raw in (self.pool([10**6],"a"),self.pool([0],"a",start=4),self.pool([0],"a",start=2**32-1),self.pool([0],"a",size=4),self.pool([0],"a",size=2**31)):
+            with self.assertRaises(ValueError):manifest(raw)
+        good=self.pool([0],"abc");broken=bytearray(good);broken[broken.index(b"a\0b")-2]=200
+        with self.assertRaisesRegex(ValueError,"outside its pool"):manifest(bytes(broken))
+        one=good[8:]
+        with self.assertRaisesRegex(ValueError,"Repeated"):manifest(struct.pack("<HHI",3,8,8+2*len(one))+one*2)
+    def test_dex_and_listing_caps(self):
+        from reverseforge import android_apk,android_binary
+        for name,value,text in (("MAX_DEX_TEXT",40,"text cap"),("MAX_DEX_MEMBERS",1,"member cap")):
+            with unittest.mock.patch.object(android_binary,name,value):r=classes(self.apk(),authorized=True);self.assertEqual(r["status"],"partial");self.assertIn(text,r["unreadable"][0]["reason"])
+        with unittest.mock.patch.object(android_apk,"MAX_LISTING",10):r=classes(self.apk(),authorized=True);self.assertEqual((r["status"],len(r["classes"]),r["matching"]),("partial",1,2))
+        for name in ("MAX_PACKAGE","MAX_DEX_TOTAL"):
+            with unittest.mock.patch.object(android_apk,name,10),self.assertRaises(ValueError):classes(self.apk(),authorized=True)
+    def test_facts_are_bounded(self):
+        tree=app();tree[2][2][2].extend(("service",{"name":"s"*400+str(i)},[]) for i in range(200))
+        r=intake(self.apk(tree=tree),authorized=True);omitted,rows=android_evidence._facts(r);self.assertEqual((omitted,len([x for x in rows if x["fact"]=="component"])),(142,60))
+        with unittest.mock.patch.object(android_evidence,"MAX_FACTS",2000):omitted,rows=android_evidence._facts(r);self.assertLess(len(rows),10);self.assertGreater(omitted,190)
+        with self.assertRaises(ValueError):android_evidence.check_facts(rows[:1]*2)
 
 class CliTests(Android):
     def test_commands(self):
