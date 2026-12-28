@@ -77,6 +77,15 @@ class SafetyTests(Team):
         self.assertIn("a.bin",self.texts("codex")[0]);self.assertNotIn("a.bin",[f["path"] for f in v["result"]]);self.assertEqual(self.do("accept",t)["left_out"],["a.bin"])
     def test_an_older_permission_is_asked_again(self):
         self.allow();p=self.root/"private/agents/consent.json";d=json.loads(p.read_text());d["data"]=["claude"];p.write_text(json.dumps(d));r=self.do("start",self.make());self.assertEqual((r["status"],r["provider"],r["what"]),("needs_consent","codex","data"));self.assertEqual(self.log("claude"),[])
+    def test_an_end_between_two_looks_is_not_an_interruption(self):
+        self.allow();self.script("codex",OK);t=self.make();self.go(t);load=self.s.teams._load;first=[1]
+        def early(root,ident):
+            d=load(root,ident);return {**d,"state":"running"} if first and first.pop() else d  # read just before the work ended
+        with patch.object(self.s.teams,"_load",early):self.assertEqual(self.see(t)["state"],"ready")
+        c=self.see(t)["chats"]["build"];load=self.s.chats._load;first.append(1)
+        def early(root,ident):
+            d=load(root,ident);return {**d,"state":"running"} if first and first.pop() else d
+        with patch.object(self.s.chats,"_load",early):self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["state"],"done")
     def test_consent_comes_first(self):
         self.allow("claude");t=self.make();r=self.do("start",t);self.assertEqual((r["status"],r["provider"]),("needs_consent","codex"));self.assertEqual((self.log("claude"),self.see(t)["state"]),([],"new"))
         self.allow();self.script("codex",OK)
