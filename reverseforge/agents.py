@@ -368,7 +368,9 @@ class Turn:
             if got:self.lock.release()
         if now:self._force()
         else:t=threading.Timer(self.gentle+4,self._force);t.daemon=True;t.start()
-        for q in list(self.questions):self.answer(q,False)
+        for q in list(self.questions):
+            try:self.answer(q,False)
+            except ValueError:pass  # it was answered at the same moment
     def ask(self,ident,kind,title,detail,act):
         """Show a question. act(allow, why) passes on the answer. Only changes in the working folder can be allowed for the rest of a turn.
 
@@ -399,7 +401,12 @@ class Turn:
             if allow and rest and q[0]!="edit":raise ValueError("Only changes of files can be allowed for the whole turn")
             del self.questions[ident];allow=allow and not self.stop.is_set()  # after a stop there is no yes
             if allow and rest:self.always.add("edit")
-            q[1](allow);self.emit("asked",id=ident,allow=allow)  # with the lock: the program may end at once, and nothing is written after the end
+            try:q[1](allow)
+            except (OSError,ValueError):  # the program has ended: a no needs nobody to hear it, and a yes did nothing
+                self.emit("asked",id=ident,allow=False)
+                if allow:raise
+                return
+            self.emit("asked",id=ident,allow=allow)  # with the lock: the program may end at once, and nothing is written after the end
     def _permitted(self):
         if self.allowed and not (self.stop.is_set() and not self.gentle) and not self.allowed():self.cancel("revoked",now=True)
     def _watch(self,over):
