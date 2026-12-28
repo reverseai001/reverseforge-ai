@@ -12,7 +12,7 @@ HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v28 as v28
 import test_v282 as v282
-from reverseforge import jobs,mcp_server as m,shared
+from reverseforge import jobs,mcp_server as m,policy,shared
 
 # Each process waits for the file "go", so that all of them start together.
 CHILD='''
@@ -74,5 +74,16 @@ class SharedAtOnce(v282.Shared):
         spec=self.spec();other=self.queue(self.away());old=other._latest();self.q.submit(spec)
         with patch.object(other,"_latest",lambda:old):self.assertEqual(other.submit(spec)["status"],"queued")
         self.assertEqual(len(self.files("job")),2);a,b=(q._latest()[spec["job_id"]]["file"]["id"] for q in (self.q,other));self.assertEqual(a,b);self.assertEqual(len(self.q.list()),1)
+
+class Settings(v28.Project):
+    def test_two_choices_at_once(self):
+        # Read, wait, write: without a lock the slower one would bring back what the other changed.
+        real=policy.settings;gate=threading.Barrier(2)
+        def slow(root):r=real(root);time.sleep(0.1);return r
+        policy.configure(self.p,storage="manual")
+        def go(**kw):gate.wait();policy.configure(self.p,**kw)
+        with patch.object(policy,"settings",slow):
+            ts=[threading.Thread(target=go,kwargs=k) for k in ({"storage":"local-only"},{"cache_bytes":5*10**9})];[t.start() for t in ts];[t.join() for t in ts]
+        s=real(self.p);self.assertEqual((s["storage"],s["cache_bytes"]),("local-only",5*10**9))
 
 if __name__=="__main__":unittest.main()

@@ -153,8 +153,8 @@ class Session:
             _sleep(n+1)  # the checksum can appear a moment later than the file
         else:raise OSError("Google Drive has the file but no checksum yet. Run the transfer again later")
         if (meta["sha256Checksum"],str(meta.get("size")))!=(sha,str(size)):
-            # Identified above by its random mark: made by this upload, so no older file is lost.
-            self.raw("DELETE",API+"/drive/v3/files/"+ident);raise ValueError("The uploaded copy does not have the recorded hash. This new copy was removed")
+            # Nothing in Drive is removed by itself. A copy with another checksum is never read.
+            raise ValueError(f"The uploaded copy does not have the recorded hash, so it does not count. Remove it by hand if you like: {name[:20]}, file {ident}")
         return meta
     def read(self,ident,start,end):
         a=self.raw("GET",API+"/drive/v3/files/"+ident,params={"alt":"media"},headers={"Range":f"bytes={start}-{end}"},cap=end-start+1)

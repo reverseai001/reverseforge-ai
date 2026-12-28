@@ -9,16 +9,19 @@ from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
-from reverseforge import artifacts,cli,drive,flow,jobs,projects,shared,worker
+from reverseforge import artifacts,cache,cli,drive,flow,jobs,projects,shared,worker
 from test_v282 import CAPS,Shared
 quiet=lambda _:None
 
 class ModeTests(Shared):
-    def start(self,n=2,**kw):return flow.start(self.p,"fake",[self.a],params={"what":"steps","n":n},authorized=True,**kw)
+    def start(self,n=2,**kw):
+        go=lambda **more:flow.start(self.p,"fake",[self.a],params={"what":"steps","n":n},authorized=True,**kw,**more);r=go()
+        return go(approve=r["approve"]) if r["status"]=="needs_approval" else r
+    def sync(self,**kw):flow.configure(self.p,storage="sync-keep-local",**kw)
     def here(self,root=None,**kw):return flow.here(root or self.p,authorized=True,keep_free=0,log=quiet,**kw)
     def out(self,job):return self.p/"runs/jobs"/job/"out"
     def test_settings(self):
-        self.assertEqual(flow.settings(self.p),flow.DEFAULT);self.assertEqual(flow.configure(self.p,mode="hybrid")["store"],"gdrive:");self.assertEqual(flow.configure(self.p,cache_bytes=5)["mode"],"hybrid")
+        self.assertEqual(flow.settings(self.p),{**flow.DEFAULT,"storage":"manual"});self.assertEqual(flow.configure(self.p,mode="hybrid")["store"],"gdrive:");self.assertEqual(flow.configure(self.p,cache_bytes=5)["mode"],"hybrid")
         for bad in ({"mode":"x"},{"cache_bytes":-1},{"cache_bytes":True},{"share_private":1},{"store":"relative"},{"x":1},{"mode":"cloud","store":str(self.root)}):
             with self.subTest(bad),self.assertRaises(ValueError):flow.configure(self.p,**bad)
         self.assertEqual(flow.settings(self.p)["cache_bytes"],5)
@@ -27,32 +30,32 @@ class ModeTests(Shared):
         flow.configure(self.p,mode="local");r=self.start();self.assertEqual(r["queue"],"local")
         with patch.object(drive.Session,"raw",side_effect=AssertionError("network")):self.assertEqual(self.here()["jobs"],[{"job_id":r["job_id"],"state":"done"}])
         self.assertEqual(self.files("job"),[]);self.assertTrue(self.out(r["job_id"]).is_dir())
-    def test_local_mode_with_store_and_cache_limit(self):
-        flow.configure(self.p,store="gdrive:",cache_bytes=0);job=self.start(n=3)["job_id"];self.here();self.assertEqual([x for x in self.out(job).rglob("*") if x.is_file()],[]);self.assertTrue((self.p/"inputs/a.bin").is_file())
-        r=flow.restore(self.p,job,authorized=True);self.assertEqual((r["status"],r["files"]),("complete",3));self.assertEqual(r["restored"],3);self.assertEqual(flow.restore(self.p,job,authorized=True)["restored"],0);self.assertEqual(flow.keep(self.p,authorized=True,log=quiet)["saved"],[])
+    def test_restore_after_an_approved_cleanup(self):
+        self.sync();job=self.start(n=3)["job_id"];self.here();self.assertEqual(len([x for x in self.out(job).rglob("*") if x.is_file()]),3);v=cache.preview(self.p,"gdrive:",max_bytes=0,authorized=True);cache.apply(self.p,v["approve"],authorized=True);self.assertEqual([x for x in self.out(job).rglob("*") if x.is_file()],[]);self.assertTrue((self.p/"inputs/a.bin").is_file())
+        r=flow.restore(self.p,job,authorized=True);self.assertEqual((r["status"],r["files"]),("complete",3));self.assertEqual(r["restored"],3);self.assertEqual(flow.restore(self.p,job,authorized=True)["restored"],0);self.assertEqual(flow.keep(self.p,authorized=True,log=quiet)["sent"],[])
     def test_cloud_mode_runs_nothing_here(self):
         flow.configure(self.p,mode="cloud")
         with self.assertRaisesRegex(ValueError,"private"):self.start()
         flow.configure(self.p,share_private=True);r=self.start();self.assertEqual(r["queue"],"shared")
         with self.assertRaisesRegex(ValueError,"cloud mode"):self.here()
-        self.work(self.queue(self.away()));r2=flow.collect(self.p,authorized=True,log=quiet);self.assertEqual((r2["status"],r2["fetched"],r2["saved"]),("ok",[r["job_id"]],[r["job_id"]]));self.assertEqual(flow.collect(self.p,authorized=True,log=quiet)["fetched"],[])
+        self.work(self.queue(self.away()));r2=flow.collect(self.p,authorized=True,log=quiet);self.assertEqual((r2["status"],r2["fetched"],r2["recorded"]),("ok",[r["job_id"]],[r["job_id"]]));self.assertEqual(flow.collect(self.p,authorized=True,log=quiet)["fetched"],[])
     def test_hybrid(self):
         flow.configure(self.p,mode="hybrid");r=self.start();self.assertEqual(r["queue"],"local");self.assertIn("private",r["reason"]);flow.configure(self.p,share_private=True);b=self.start(n=4);self.assertEqual(b["queue"],"shared")
         got={x["job_id"]:x["state"] for x in self.here()["jobs"]};self.assertEqual(got,{r["job_id"]:"done",b["job_id"]:"done"});self.assertEqual(self.q.show(b["job_id"])["state"],"done")
         # The other direction: a cloud worker does a hybrid job while this computer is off.
         c=self.start(n=5);self.work(self.queue(self.away()));self.assertEqual(self.q.show(c["job_id"])["state"],"done")
     def test_hybrid_without_drive(self):
-        flow.configure(self.p,mode="hybrid",share_private=True);self.vault.d.clear();r=self.start();self.assertEqual(r["queue"],"local");self.assertIn("not connected",r["reason"]);self.assertEqual(self.here()["jobs"][0]["state"],"done");self.assertEqual(flow.keep(self.p,authorized=True,log=quiet)["status"],"waiting");self.assertTrue(any(self.out(r["job_id"]).iterdir()))
+        flow.configure(self.p,mode="hybrid",share_private=True);self.sync();self.vault.d.clear();r=self.start();self.assertEqual(r["queue"],"local");self.assertIn("not connected",r["reason"]);self.assertEqual(self.here()["jobs"][0]["state"],"done");self.assertEqual(flow.keep(self.p,authorized=True,log=quiet)["status"],"waiting");self.assertTrue(any(self.out(r["job_id"]).iterdir()))
         flow.configure(self.p,mode="cloud")
         with self.assertRaisesRegex(ValueError,"connected"):self.start(n=9)
     def test_failed_upload_keeps_files(self):
-        flow.configure(self.p,store="gdrive:",cache_bytes=0);job=self.start()["job_id"];self.g.fault("POST /upload",*[(500,"x")]*400);self.here();self.assertTrue(any(self.out(job).iterdir()));self.g.faults.clear();r=flow.keep(self.p,authorized=True,log=quiet);self.assertEqual((r["saved"],r["cache"]["bytes_after"]),([job],0))
+        self.sync();job=self.start()["job_id"];self.g.fault("POST /upload",*[(500,"x")]*400);self.here();self.assertTrue(any(self.out(job).iterdir()));self.g.faults.clear();r=flow.keep(self.p,authorized=True,log=quiet);self.assertEqual((r["status"],r["sent"]),("ok",[job]));self.assertTrue(any(self.out(job).iterdir()))
     def test_changed_result_is_not_saved(self):
-        job=self.start()["job_id"];worker.work(self.p,location="local",authorized=True,keep_free=0,log=quiet);next(self.out(job).iterdir()).write_text("other");flow.configure(self.p,store="gdrive:",cache_bytes=0);r=flow.keep(self.p,authorized=True,log=quiet);self.assertEqual((r["status"],r["saved"]),("incomplete",[]));self.assertTrue(any(self.out(job).iterdir()))
+        job=self.start()["job_id"];worker.work(self.p,location="local",authorized=True,keep_free=0,log=quiet);next(self.out(job).iterdir()).write_text("other");self.sync();r=flow.keep(self.p,authorized=True,log=quiet);self.assertEqual((r["status"],r["sent"]),("incomplete",[]));self.assertTrue(any(self.out(job).iterdir()))
     def test_manifest_keeps_files_of_other_computers(self):
         away=self.away();b=self.item("inputs/b.bin",b"B");self.store(b);(away/"inputs/c.bin").write_bytes(b"C");c=artifacts.add(away,"inputs/c.bin",authorized=True,origin="x")["id"];flow.save(away,[c],"gdrive:");m=self.queue().store.current("manifest");self.assertEqual({f["id"] for f in m["files"]},{self.a,b,c})
     def test_empty_result_file(self):
-        flow.configure(self.p,store="gdrive:",cache_bytes=0);b=self.item("runs/x/empty",b"","derived");self.assertEqual(flow.save(self.p,[b],"gdrive:")["status"],"complete")
+        b=self.item("runs/x/empty",b"","derived");self.assertEqual(flow.save(self.p,[b],"gdrive:")["status"],"complete")
 
 class PresenceTests(Shared):
     def test_workers_are_seen_by_the_other_side(self):

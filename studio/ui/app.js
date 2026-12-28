@@ -28,9 +28,10 @@ const App = {
   },
   async setMode(mode) {
     const p = current(); if (!p || p.mode === mode) return;
-    const text = { local: "As tarefas deste projeto rodam só neste computador.", cloud: "As tarefas deste projeto vão só para workers na nuvem, e os arquivos delas são copiados para a sua pasta privada no Google Drive. Nenhum recurso pago é criado por esta mudança.", hybrid: "As tarefas podem rodar aqui ou na nuvem. Arquivos marcados como privados ficam neste computador." }[mode];
-    if (!await ask(`Mudar ${p.title} para ${MODES[mode]}?`, text, "Mudar modo")) return;
-    try { await rf.change("projects.mode", { project: p.id, mode }); toast(`Modo ${MODES[mode]} ativo em ${p.title}.`); } catch (e) { oops(e); } this.tick();
+    const text = { local: "As tarefas deste projeto rodam só neste computador.", cloud: "As tarefas deste projeto vão só para workers na nuvem, pela sua pasta privada no Google Drive. Nenhum recurso pago é criado por esta mudança.", hybrid: "As tarefas podem rodar aqui ou na nuvem. Arquivos marcados como privados ficam neste computador." }[mode];
+    const opens = mode !== "local" && p.storage === "local-only";
+    if (!await ask(`Mudar ${p.title} para ${MODES[mode]}?`, text + (opens ? " Hoje este projeto fica só neste computador. Ele passa para Envio manual: antes de cada tarefa na nuvem, você vê a lista exata dos arquivos e decide." : mode !== "local" ? " Você aprova a lista de arquivos de cada tarefa na nuvem." : ""), opens ? "Mudar e permitir envio manual" : "Mudar modo")) return;
+    try { await rf.change("projects.mode", { project: p.id, mode, ...(opens ? { storage: "manual" } : {}) }); toast(`Modo ${MODES[mode]} ativo em ${p.title}.`); } catch (e) { oops(e); } this.tick();
   },
 };
 $$(".nav").forEach(b => { b.onclick = () => { App.detail = null; App.go(b.dataset.page); }; });

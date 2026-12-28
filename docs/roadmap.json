@@ -1059,7 +1059,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.8",
-      "note": "Never removes files from inputs/."
+      "note": "Never removes inputs/. Automatic cleanup was taken out in 3.0.5; see storage-retention."
     },
     {
       "id": "drive-live",
@@ -1072,7 +1072,7 @@
       "status": "blocked",
       "owner": null,
       "target": "2.8",
-      "note": "PENDING. Google Cloud settings are done since 2026-12-28 (Drive API, desktop client, drive.file, test user). Missing: sign-in and scripts/drive-pilot.py on the owner's computer. Shows whether drive.file on the picked folder is enough."
+      "note": "PENDING: owner configured Drive API, OAuth desktop, drive.file and test user. Real synthetic pilot needs owner's PC; no real project upload/cleanup until new storage policy passes."
     },
     {
       "id": "link-checks",
@@ -1140,7 +1140,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.8",
-      "note": "project-mode, job-start, work-here, results-save, results-restore. Drive is simulated only."
+      "note": "project-mode, job-start, work-here, results-save, results-restore. Drive simulated only. Automatic save and cleanup were corrected in 3.0.5 by storage-policy."
     },
     {
       "id": "gcp-pilot",
@@ -1219,7 +1219,7 @@
       "status": "review",
       "owner": "claude",
       "target": "3.0",
-      "note": "Step G. Measured on Linux: Tauri 3.6 MB with the web view of the system, PySide6 with its own browser 668 MB. Tauri chosen, see docs/STUDIO.md."
+      "note": "Step G. Measured on Linux: Tauri 3.6 MB with the web view of the system, PySide6 with its own browser 668 MB. Tauri chosen, see docs/STUDIO.md. Still wanted from the plan: agent workspace and storage screens."
     },
     {
       "id": "studio-core",
@@ -1247,7 +1247,7 @@
       "status": "review",
       "owner": "claude",
       "target": "3.0",
-      "note": "Mode, workers, credential state, tools, setup and Drive state. Signing in to Drive and saving keys stay in the command line for now."
+      "note": "Mode, workers, credential state, tools, setup and Drive state. Signing in to Drive and saving keys stay in the command line for now. Still wanted from the plan: tool-manager and studio-storage; no automatic Drive or project deletion."
     },
     {
       "id": "studio-workflows",
@@ -1260,7 +1260,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "later",
-      "note": "Texture lab with comparison, static inspection, APK identity and one frame report work. Mods, builds, releases and frame comparison show their commands."
+      "note": "Texture lab with comparison, static inspection, APK identity and one frame report work. Mods, builds, releases and frame comparison show their commands. Still wanted from the plan: asset provenance, workflow editing, quality validation and output delivery."
     },
     {
       "id": "mcp-queries",
@@ -1340,6 +1340,257 @@
       "owner": null,
       "target": "later",
       "note": "Issue #29. Limits for states, time and memory."
+    },
+    {
+      "id": "storage-policy",
+      "title": "Independent per-project storage policy, local-first by default",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "storage-contract"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.9",
+      "note": "local-only by default, manual and sync-keep-local; older settings start local. Each upload shows its exact list first. See docs/STORAGE.md. Drive is simulated only."
+    },
+    {
+      "id": "storage-retention",
+      "title": "Protect local and Google Drive files; preview and approve cleanup",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "storage-policy"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.9",
+      "note": "No automatic removal here or in Drive. Previews with a one-time approval, pins and dates. A full disk budget pauses work. Drive is simulated only."
+    },
+    {
+      "id": "storage-workspace",
+      "title": "Dedicated local project folders and configurable disk reservations",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "storage-policy"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Choose disk, project root, cache and scratch budget; check free space before work. Pause when full instead of deleting. Persist only local paths."
+    },
+    {
+      "id": "studio-storage",
+      "title": "Storage selector, file browser, transfer queue, retention controls",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-core",
+        "storage-retention",
+        "storage-workspace"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Browse local/Drive, explicit file selection and resumable uploads; show verified status, bytes and conflicts. Manual cleanup previews; no background destructive sync."
+    },
+    {
+      "id": "tool-manager",
+      "title": "On-demand dependency and model manager with versioned portable environments",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "tool-versions",
+        "capabilities"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Detect existing tools; show download/install source, hashes, disk cost and compatibility before approval. Optional CUDA Toolkit, Python, Ghidra, Android SDK, chaiNNer, ComfyUI and texture tools."
+    },
+    {
+      "id": "studio-installer",
+      "title": "Windows installer and portable first-run setup",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-prototype",
+        "tool-manager"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "User chooses path, disk, tools and login; signed releases where feasible. No admin or global environment changes unless explicitly approved; no automatic paid installs."
+    },
+    {
+      "id": "studio-intake",
+      "title": "Project file and folder intake with drag-and-drop and Drive selection",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-core",
+        "storage-policy"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Inspect read-only original directories; import selected files, not whole games automatically. Display project scope, privacy and upload consent."
+    },
+    {
+      "id": "asset-reference-map",
+      "title": "Game asset inventory and evidence-based model-material-texture mapping",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "game-profile",
+        "engine-data"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Start one authorized/open format at a time; track IDs, shared textures, material slots and hashes. Explicit confirmed/probable/unknown classes; uncertain items require review."
+    },
+    {
+      "id": "texture-model-benchmark",
+      "title": "Compare upscale models and settings on representative texture samples",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-classes",
+        "texture-quality"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Pinned model provenance, channel-aware profiles, Lanczos baseline, color/alpha/seams, VRAM/time and visual review. No universal best model claim."
+    },
+    {
+      "id": "texture-sample-review",
+      "title": "Texture lab preview, synchronized zoom and batch approval",
+      "area": "studio",
+      "priority": 3,
+      "depends": [
+        "studio-core",
+        "texture-model-benchmark"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Show source and candidate outputs, alpha/normal previews and selection. Shared settings and receipts; queue only approved scope. No fake inference."
+    },
+    {
+      "id": "texture-game-validation",
+      "title": "Validate selected texture mods and performance in an authorized game",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "asset-reference-map",
+        "texture-dds",
+        "frame-metrics"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Check references, formats, selected characters, shared assets, installation/removal and performance. Report untested areas; live game and GPU may need owner."
+    },
+    {
+      "id": "agent-provider-spike",
+      "title": "Evaluate official local Codex and Claude Code integrations and subscription use",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "two-agent-flow"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Codex App Server and published Claude Code/Agent SDK. Verify capabilities, auth and billing against current provider docs; mock fixtures first. No credentials copied or paid API fallback."
+    },
+    {
+      "id": "agent-account-profiles",
+      "title": "Explicit account/profile selection with official sign-in and isolation",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "agent-provider-spike",
+        "credentials"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "User selects a legitimate profile manually; preserve account/session ownership and provider limits. No automatic profile rotation, quota evasion, pooled quotas or session-token extraction."
+    },
+    {
+      "id": "agent-quota-monitor",
+      "title": "Read-only session and weekly usage monitor per provider/account",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "agent-provider-spike",
+        "agent-account-profiles"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Use official usage APIs/CLI status if exposed, actual window/reset timestamps; show unavailable/stale where needed. Alerts and pause at limit; never assume every plan has 5h/week windows."
+    },
+    {
+      "id": "agent-chat-ui",
+      "title": "Integrated agent chat, streaming, model/effort selectors and session control",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-core",
+        "agent-provider-spike",
+        "agent-account-profiles"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Own UX, project-scoped attachments, resume/stop, tool events and approvals; available model list from provider only. No external CMD requirement; no automatic paid calls."
+    },
+    {
+      "id": "agent-autonomy",
+      "title": "Bounded conversational, assisted, autonomous and collaboration modes",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "agent-chat-ui",
+        "mcp-jobs",
+        "agent-quota-monitor"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Plan/implement/review loops with time/round limits, durable handoff, explicit project permissions and stop controls. At quota pause; never automatically switch accounts."
+    },
+    {
+      "id": "studio-agent-voice",
+      "title": "Optional voice dictation and accessible conversation controls",
+      "area": "studio",
+      "priority": 4,
+      "depends": [
+        "agent-chat-ui"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.1",
+      "note": "Use OS dictation or an approved free integration; visible mic and consent. No background recording or paid fallback."
+    },
+    {
+      "id": "studio-agent-usage",
+      "title": "Account and usage dashboard with per-account reset countdown and alerts",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "agent-chat-ui",
+        "agent-quota-monitor"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Separate 5-hour/weekly windows where exposed; official source, timestamp, stale/unavailable states, profile selection and settings links. No inferred exact percentage."
     }
   ]
 }
