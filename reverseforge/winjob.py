@@ -30,10 +30,10 @@ def _api():
 class Job:
     """If the Studio itself ends, Windows closes the job and ends what is in it."""
     def __init__(self):
-        self.lock=threading.Lock();self.ctypes,self.k,limits,self.Count,self.Thread,self.Ids=_api();self.handle=self._ok(self.k.CreateJobObjectW(None,None))
-        v=limits(LimitFlags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        try:self._ok(self.k.SetInformationJobObject(self.handle,9,self.ctypes.byref(v),self.ctypes.sizeof(v)))
+        self.lock=threading.Lock();self.ending=threading.Lock();self.held=[];self.ctypes,self.k,self.Limits,self.Count,self.Thread,self.Ids=_api();self.handle=self._ok(self.k.CreateJobObjectW(None,None))
+        try:self._limit(LimitFlags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         except OSError:self.close();raise
+    def _limit(self,**kw):v=self.Limits(**kw);self._ok(self.k.SetInformationJobObject(self.handle,9,self.ctypes.byref(v),self.ctypes.sizeof(v)))
     def _ok(self,v):
         if not v:raise self.ctypes.WinError(self.ctypes.get_last_error())
         return v
@@ -67,21 +67,21 @@ class Job:
         if self.handle is None:return 0
         v=self.Count();self._ok(self.k.QueryInformationJobObject(self.handle,1,self.ctypes.byref(v),self.ctypes.sizeof(v),None));return v.Active
     def kill(self):
+        """Windows takes a program off the count and the list as soon as it is told to end. So first nothing new may start, then
+        all of them are held to be waited for in end(), and only then they are told."""
         with self.lock:  # the handle is not closed meanwhile
-            if self.handle is not None:self.k.TerminateJobObject(self.handle,1)
+            if self.handle is None:return
+            try:self._limit(LimitFlags=0x2008,ActiveProcessLimit=1);self.held+=self._members()
+            finally:self.k.TerminateJobObject(self.handle,1)
     def end(self):
-        """All of them have ended when this returns. The count can be 0 a moment before the last one has ended, so each is waited for."""
-        held=self._members()
-        try:
+        """All of them have ended when this returns."""
+        with self.ending:
             self.kill()
-            while self.active():held+=self._members();time.sleep(0.02)
-            for h in held:self.k.WaitForSingleObject(h,0xFFFFFFFF)
-        finally:
-            for h in held:self.k.CloseHandle(h)
-        self.close()
+            while self.active():time.sleep(0.02);self.kill()
+            for h in self.held:self.k.WaitForSingleObject(h,0xFFFFFFFF)
+            self.close()
     def _members(self):
         """Handles to wait for. A number can belong to another program by now, so each is asked if it is in this job."""
-        if self.handle is None:return []
         c,k=self.ctypes,self.k;v=self.Ids();inside=c.c_int();out=[]
         if not k.QueryInformationJobObject(self.handle,3,c.byref(v),c.sizeof(v),None) and c.get_last_error()!=234:raise c.WinError(c.get_last_error())  # 234: there are more
         for pid in v.List[:v.InList]:
@@ -91,5 +91,5 @@ class Job:
         return out
     def close(self):
         with self.lock:
-            h,self.handle=self.handle,None
-            if h is not None:self.k.CloseHandle(h)
+            h,self.handle=self.handle,None;held,self.held=self.held,[]
+            for x in (*held,*([h] if h is not None else [])):self.k.CloseHandle(x)

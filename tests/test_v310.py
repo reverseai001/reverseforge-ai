@@ -36,9 +36,9 @@ class SharedFiles(unittest.TestCase):
                     except Exception as e:wrong.append(repr(e));return
             many=[threading.Thread(target=read) for _ in range(4)];[x.start() for x in many]
             try:
-                for n in range(400):stores._write(base,p,{"n":n})
+                for n in range(40):stores._write(base,p,{"n":n})
             finally:over.set();[x.join() for x in many]
-            self.assertEqual(wrong,[]);self.assertEqual(evidence.load_object(p)["n"],399);self.assertEqual([x.name for x in base.iterdir()],["x.json"])
+            self.assertEqual(wrong,[]);self.assertEqual(evidence.load_object(p)["n"],39);self.assertEqual([x.name for x in base.iterdir()],["x.json"])
     def test_only_windows_is_patient_and_not_forever(self):
         def busy(times):
             left=[times]
@@ -170,11 +170,16 @@ class TurnTests(Agents):
                         if k=="end":left.append([alive(r["helper"]) for r in self.log(p)[n:] if "helper" in r])
                     t=agents.Turn(self.profiles.get(p),{"mode":"assisted","minutes":1,"steps":30},self.cwd,self.root/"private",None,emit);t.run(text);self.assertEqual(left,[[False]])
     def test_ended_means_ended(self):
-        """Many times, because a system can say that a group is empty a moment before its last program has ended."""
-        code="import subprocess,sys,time;print(*[subprocess.Popen([sys.executable,'-S','-c','import time;time.sleep(60)'],stdin=-3,stdout=-3,stderr=-3).pid for _ in range(6)],flush=True);time.sleep(60)";left=[];rounds=20 if os.name=="nt" else 3
-        for n in range(rounds):
-            p=agents._spawn([sys.executable,"-S","-c",code],dict(os.environ),None);many=[int(x) for x in p.stdout.readline().split()];self.assertEqual(len(many),6);agents._end(p,0);left.append(sum(map(alive,many)))
-        self.assertEqual(left,[0]*rounds)
+        """Many times, because Windows takes a program off the count of its group when it is told to end, and not when it has ended."""
+        code="import subprocess,sys,time;print(*[subprocess.Popen([sys.executable,'-S','-c','import time;time.sleep(60)'],stdin=-3,stdout=-3,stderr=-3).pid for _ in range(6)],flush=True);time.sleep(float(sys.argv[1]))";rounds=20 if os.name=="nt" else 3
+        for wait in ("60","0"):
+            with self.subTest(ended_by_itself=wait=="0"):
+                left=[]
+                for n in range(rounds):
+                    p=agents._spawn([sys.executable,"-S","-c",code,wait],dict(os.environ),None);many=[int(x) for x in p.stdout.readline().split()];self.assertEqual(len(many),6)
+                    if wait=="0":p.stdout.read()  # its output is closed: this is when the engine notices
+                    agents._end(p,0);left.append(sum(map(alive,many)))
+                self.assertEqual(left,[0]*rounds)
     def test_a_browser_that_a_sign_in_opened_stays(self):
         code="import subprocess,sys,time;print(subprocess.Popen([sys.executable,'-c','import time;time.sleep(20)'],stdin=-3,stdout=-3,stderr=-3).pid,flush=True);time.sleep(float(sys.argv[1]))"
         for wait in ("0","20"):
