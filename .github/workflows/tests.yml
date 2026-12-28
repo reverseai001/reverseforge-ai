@@ -171,7 +171,6 @@ jobs:
       - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --no-package-lock playwright@1.56.1 @tauri-apps/cli@2
       - run: python -m pip install mcp==2.4.1 && python scripts/verify-mcp.py
       - run: node studio/tests/ui.test.js --shots "$RUNNER_TEMP/shots"
-      - run: node studio/tests/visual.test.js --shots "$RUNNER_TEMP/shots"
       - if: runner.os == 'Windows'
         id: rust
         uses: actions/cache/restore@v4
@@ -215,6 +214,9 @@ jobs:
             studio/src-tauri/target/release/bundle/nsis/SHA256.txt
           retention-days: 7
           if-no-files-found: error
+      # Last, so that a page that waits for the owner's agreement does not hide what the installer does. It still fails the job.
+      - if: success() || failure()
+        run: node studio/tests/visual.test.js --shots "$RUNNER_TEMP/shots"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
