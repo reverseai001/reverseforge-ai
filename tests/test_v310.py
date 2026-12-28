@@ -169,6 +169,12 @@ class TurnTests(Agents):
                         if k=="message" and cancel is not None:threading.Thread(target=t.cancel,kwargs={"now":cancel}).start()
                         if k=="end":left.append([alive(r["helper"]) for r in self.log(p)[n:] if "helper" in r])
                     t=agents.Turn(self.profiles.get(p),{"mode":"assisted","minutes":1,"steps":30},self.cwd,self.root/"private",None,emit);t.run(text);self.assertEqual(left,[[False]])
+    def test_ended_means_ended(self):
+        """Many times, because a system can say that a group is empty a moment before its last program has ended."""
+        code="import subprocess,sys,time;print(*[subprocess.Popen([sys.executable,'-S','-c','import time;time.sleep(60)'],stdin=-3,stdout=-3,stderr=-3).pid for _ in range(6)],flush=True);time.sleep(60)";left=[]
+        for n in range(20):
+            p=agents._spawn([sys.executable,"-S","-c",code],dict(os.environ),None);many=[int(x) for x in p.stdout.readline().split()];self.assertEqual(len(many),6);agents._end(p,0);left.append(sum(map(alive,many)))
+        self.assertEqual(left,[0]*20)
     def test_a_browser_that_a_sign_in_opened_stays(self):
         code="import subprocess,sys,time;print(subprocess.Popen([sys.executable,'-c','import time;time.sleep(20)'],stdin=-3,stdout=-3,stderr=-3).pid,flush=True);time.sleep(float(sys.argv[1]))"
         for wait in ("0","20"):
