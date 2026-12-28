@@ -11,4 +11,4 @@ if what=="gate":
     os._exit(0)
 elif what=="mcp":
     from reverseforge import mcp_server
-    raise SystemExit(mcp_server.main(value))
+    raise SystemExit(mcp_server.main(value,os.environ.get("REVERSEFORGE_GRANTS")))

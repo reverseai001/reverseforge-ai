@@ -209,6 +209,6 @@ def serve(source,target,session=None):
         try:target.write((json.dumps(r,ensure_ascii=True,separators=(",",":"))+"\n").encode());target.flush()
         except (OSError,ValueError):return
 
-def main(only=None):
+def main(only=None,folder=None):
     out=sys.stdout.buffer;sys.stdout=sys.stderr
-    serve(os.fdopen(take_input(),"rb"),out,Session(Grants(only=only)));return 0
+    serve(os.fdopen(take_input(),"rb"),out,Session(Grants(folder,only)));return 0

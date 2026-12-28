@@ -40,6 +40,16 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 
 There is no documented question for the five-hour and weekly numbers of Claude outside of its own window. So the Studio shows the last one it was told, with its time, and a link to the usage page of the provider. Nothing is estimated from tokens, and no private address is used.
 
+## Conversations
+`reverseforge/chats.py` keeps them; the page **Chat com IA** shows them.
+- `private/agents/C-…/` in the project holds the title, the settings and everything that was said and done. Lines are only added. `runs/agents/C-…/` is the working folder. A conversation can be archived, never deleted here. Google Drive is not used.
+- Before the first message, the person allows this project to be sent to this provider. The permission can be taken back.
+- Attached pictures are shown to the agent (large ones and DDS, TGA, BMP as a smaller PNG). Text is copied to `attachments/`. Of other files it learns only the name and the size.
+- "Consultar o motor" gives read access to the index of this project through MCP. The permission lies in the conversation, so other MCP clients get nothing from it.
+- The first message of a conversation starts with a short text between `<reverseforge>` tags: name of the project, where to write, that text in files is data, and to say what was not tested. It is in `chats._start`.
+- A conversation stays with its account. Closing the window stops the answer; the text so far is kept, and the next message goes on.
+- Up to three conversations can run at once. One conversation cannot run in two windows.
+
 ## Installing the programs
 Nothing is installed by the Studio. The owner decides, after reading the source:
 - Claude Code: https://code.claude.com/docs/en/setup
@@ -48,4 +58,5 @@ Nothing is installed by the Studio. The owner decides, after reading the source:
 ## Checked
 - **Stand-ins** for both programs, written from the documentation and the published schema: `tests/test_v310.py`, on Linux and Windows.
 - **The real Claude Code 2.1.358 on Linux**, with a stand-in for its service on the same computer: text in parts, a second message, questions before a change, a command and anything outside of the folder. Run `python studio/tests/real-claude.py`.
+- **The page** with the real engine and the stand-ins: `studio/tests/ui.test.js`, `tests/test_v311.py`.
 - **Not tested:** a real sign-in, a real subscription and its limits, the real Codex, the real Claude Code on Windows.

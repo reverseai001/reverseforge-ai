@@ -488,3 +488,10 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Found with the real Claude Code and fixed: its mode `acceptEdits` also ran a command without a question. The Studio now gives every yes itself.
 - **Simulated:** both programs (27 tests). **Real:** Claude Code 2.1.358 on Linux against a stand-in for its service (`studio/tests/real-claude.py`). **Not tested:** any real sign-in, subscription, limit or Codex.
 - There is no window for it yet; that is the next change.
+
+## 3.1.1 — chat with Claude Code and Codex in the Studio (awaiting review, on top of 3.1.0)
+- New page **Chat com IA**, made of the existing parts: text as it is written, history per project, attachments, model and effort, stop and go on, cards that ask before a change or a command, and the files that the agent wrote. See [AGENTS_STUDIO.md](AGENTS_STUDIO.md).
+- Nothing goes to a provider before the person allowed it for the project. An official sign-in can be started from the page.
+- The look of the other 12 pages is unchanged; the visual tests found and stopped one accidental change. The chat page is a new picture in the baseline.
+- **Simulated:** both agents are stand-ins in all tests of the page and of the conversations. **Not tested:** real accounts and answers.
+- Open: accounts page, usage of the subscription, jobs that an agent may queue, longer autonomous work.
