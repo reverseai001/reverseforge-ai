@@ -79,3 +79,36 @@ jobs:
       - run: python -m pip install -e ".[textures]"
       - run: bash scripts/install-ghidra.sh
       - run: python scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$HOME/.local/opt/ghidra_12.2_PUBLIC"
+  worker-setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, location: cloud}
+          - {os: windows-latest, location: local}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Ghidra on Windows cannot use a JDK in a folder with an accent. The setup has to refuse it before the download.
+      - run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            if python scripts/setup-worker.py --into "$RUNNER_TEMP/João Worker" --authorized; then exit 1; fi
+            echo "RF_TOOLS=$RUNNER_TEMP/My Worker" >> "$GITHUB_ENV"
+          else echo "RF_TOOLS=$RUNNER_TEMP/João Worker" >> "$GITHUB_ENV"; fi
+      - run: python scripts/setup-worker.py --into "$RF_TOOLS" --authorized
+      - run: python scripts/setup-worker.py --into "$RF_TOOLS" --authorized
+      # Projects can be in a folder with a space and an accent.
+      - run: |
+          work="$RUNNER_TEMP/Área de projetos"; mkdir "$work"; export TMPDIR="$work" TEMP="$work" TMP="$work"
+          export JAVA_HOME="$RF_TOOLS/tools/jdk-25.0.5.1" PATH="$RF_TOOLS/tools/jdk-25.0.5.1/bin:$PATH" PYTHONUTF8=1
+          python="$RF_TOOLS/venv/bin/python"; [ -x "$python" ] || python="$RF_TOOLS/venv/Scripts/python.exe"
+          "$python" scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$RF_TOOLS/tools/ghidra_12.2_PUBLIC"
+      - if: runner.os == 'Linux'
+        run: bash scripts/verify-container.sh

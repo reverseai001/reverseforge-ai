@@ -5,6 +5,7 @@ credentials: only a short list of environment variables is passed on.
 """
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -12,7 +13,7 @@ import sys
 import threading
 import time
 import uuid
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 from . import capabilities,jobs
 from .artifacts import _inside
 from .evidence import canonical,digest_object,is_link,load_object
@@ -68,7 +69,7 @@ class Decompile:
         from .ghidra import decompile
         if ctx.out.exists():shutil.rmtree(ctx.out);ctx.out.mkdir()
         r=decompile(ctx.inputs[0][0],ctx.out,capabilities.ghidra_home(),authorized=True,max_functions=ctx.params["max_functions"],max_types=ctx.params["max_types"],timeout=max(30,min(1800,ctx.seconds-5)))
-        if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError("Ghidra ended with status "+str(r.get("status")))
+        if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
         ctx.save({},1,1)
 
 class Texture:
@@ -186,22 +187,29 @@ def _log(pipe,path):
 
 def _result(root,job):return _inside(root,f"runs/jobs/{job}")[1]
 
-def check_result(root,job,spec=None,tick=None):
-    """Read a finished job and compare all of it with its record. spec is the job as the queue has it."""
+def check_record(d,job,spec=None):
+    """The fields of job.json alone. Returns its file list; paths are plain names below out/."""
     def fail(why):raise ValueError("Invalid result: "+why)
-    root=_root(root);jobs.folder(root,job);place=_result(root,job);out=place/"out"
-    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}!={"out","job.json"}:fail("expected exactly job.json and out")
-    if is_link(out) or not out.is_dir() or is_link(place/"job.json"):fail("out must be a real folder and job.json a real file")
-    d=load_object(place/"job.json",64*MIB);whole=lambda v,low:type(v) is int and v>=low
-    if set(d)!={"schema_version","kind","job_id","spec","location","attempt","seconds","files","bytes"} or not whole(d["schema_version"],1) or d["schema_version"]!=1 or d["kind"]!="job-result":fail("unknown record")
+    whole=lambda v,low:type(v) is int and v>=low
+    if not isinstance(d,dict) or set(d)!={"schema_version","kind","job_id","spec","location","attempt","seconds","files","bytes"} or not whole(d["schema_version"],1) or d["schema_version"]!=1 or d["kind"]!="job-result":fail("unknown record")
     own=d["spec"]
     if d["job_id"]!=job or not isinstance(own,dict) or own.get("job_id")!=job or "J-"+digest_object({k:v for k,v in own.items() if k!="job_id"})[:24]!=job or spec is not None and canonical(own)!=canonical(spec):fail("it belongs to another job")
     if own.get("type") not in TYPES or d["location"] not in jobs.LOCATIONS or not whole(d["attempt"],1) or type(d["seconds"]) not in (int,float) or not 0<=d["seconds"]<1e9 or not whole(d["bytes"],0):fail("damaged record")
     files=d["files"]
-    if not isinstance(files,list) or len(files)>MAX_FILES or any(not isinstance(f,dict) or set(f)!={"path","size","sha256"} or not isinstance(f["path"],str) or not isinstance(f["sha256"],str) or not whole(f["size"],0) for f in files):fail("damaged file list")
+    if not isinstance(files,list) or len(files)>MAX_FILES or any(not isinstance(f,dict) or set(f)!={"path","size","sha256"} or not isinstance(f["path"],str) or not isinstance(f["sha256"],str) or not re.fullmatch("[0-9a-f]{64}",f["sha256"]) or not whole(f["size"],0) for f in files):fail("damaged file list")
+    if any(PurePosixPath(f["path"]).as_posix()!=f["path"] or f["path"].startswith("/") or re.search(r"(^|/)\.\.?(/|$)|[\x00-\x1f\\:]",f["path"]) for f in files):fail("unsafe path")
     if not files and not TYPES[own["type"]].may_be_empty:fail("no files")
-    listed={f["path"]:f for f in files};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
-    if len(listed)!=len(files) or set(found)!=set(listed) or total!=d["bytes"] or sum(f["size"] for f in files)!=total:fail("other files than recorded")
+    if len({f["path"] for f in files})!=len(files) or sum(f["size"] for f in files)!=d["bytes"]:fail("damaged file list")
+    return files
+
+def check_result(root,job,spec=None,tick=None,place=None):
+    """Read a finished job and compare all of it with its record. spec is the job as the queue has it."""
+    def fail(why):raise ValueError("Invalid result: "+why)
+    root=_root(root);jobs.folder(root,job);place=place or _result(root,job);out=place/"out"
+    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}!={"out","job.json"}:fail("expected exactly job.json and out")
+    if is_link(out) or not out.is_dir() or is_link(place/"job.json"):fail("out must be a real folder and job.json a real file")
+    d=load_object(place/"job.json",64*MIB);listed={f["path"]:f for f in check_record(d,job,spec)};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
+    if set(found)!=set(listed) or total!=d["bytes"]:fail("other files than recorded")
     for k,p in found.items():
         if stream_hash(p,tick)!={x:listed[k][x] for x in ("size","sha256")}:fail("a file was changed")
     return d
@@ -224,6 +232,7 @@ def _run(q,claimed,location,log=print):
             try:check_result(root,job,spec,alive)
             except (ValueError,OSError,KeyError,TypeError):return q.fail(job,lease,f"runs/jobs/{job} exists and is not a valid result; look at it and move it away",again=False)
             return q.finish(job,lease,lambda:None)
+        q.prepare(spec,alive)
         for n in ("error.json","progress.json"):(base/n).unlink(missing_ok=True)
         _put(base/"spec.json",spec);env={k:v for k,v in os.environ.items() if k.upper() in _ENV};env.update(PYTHONPATH=os.pathsep.join(x for x in sys.path if x),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1")
         with (base/"log.txt").open("ab") as f:f.write(f"--- attempt {claimed['attempt']}, {location}\n".encode())
@@ -273,12 +282,12 @@ def _run(q,claimed,location,log=print):
         if p is not None and p.poll() is None:_end_tree(p.pid);p.wait()
         if p is not None:p.stdin.close();p.stdout.close()
 
-def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print):
+def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None):
     """Run jobs until the queue has none that fit. There is no service: the worker ends by itself."""
     if not authorized:raise ValueError("Explicit authorization required")
     if location not in jobs.LOCATIONS:raise ValueError("Say where this worker runs: local or cloud")
     if max_jobs is not None and (type(max_jobs) is not int or max_jobs<1) or type(idle_seconds) is not int or not 0<=idle_seconds<=86400 or type(keep_free) is not int or keep_free<0:raise ValueError("Invalid worker limits")
-    q=jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";q.seen(me,location,caps)
+    q=queue or jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";q.seen(me,location,caps)
     def stop(*_):raise KeyboardInterrupt
     old=signal.signal(signal.SIGTERM,stop) if threading.current_thread() is threading.main_thread() else None
     try:
@@ -286,13 +295,13 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
             claimed=q.claim(me,location,caps,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
             if claimed is None:
                 if time.monotonic()-idle>=idle_seconds:break
-                time.sleep(min(2,max(0.1,idle_seconds/10)));continue
+                time.sleep(min(q.poll,max(0.1,idle_seconds/10)));continue
             done.append({"job_id":claimed["spec"]["job_id"],"state":_run(q,claimed,location,log)});idle=time.monotonic()
         else:ended="job_limit"
     except KeyboardInterrupt:ended="stopped"
     finally:
         if old is not None:signal.signal(signal.SIGTERM,old)
-    waiting=[{"job_id":s["job_id"],"reasons":why} for s in (q.show(r["job_id"])["spec"] for r in q.list("queued")) if (why:=jobs.why_not(s,caps,location,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free))]
+    waiting=q.waiting(caps,location,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
     return {"status":"failed" if any(d["state"]=="failed" for d in done) else "ok","ended":ended,"worker":me,"location":location,"jobs":done,"not_for_this_worker":waiting}
 
 if __name__=="__main__":child(sys.argv[1],sys.argv[2])

@@ -64,6 +64,25 @@ Ele também confirma que a subpasta do projeto ficou dentro da pasta que você e
 | `Google no longer accepts this sign-in` | O acesso expirou ou foi removido. Repita o `drive-connect` |
 | `The service could not be reached` | Veja se um antivírus ou proxy intercepta a conexão. Não desative a verificação |
 
+## 1b. Workers no seu computador e na nuvem
+Faça isto só depois do `DRIVE_OK`.
+
+1. Instale o worker. O primeiro comando só mostra o que seria baixado; o segundo instala em `C:\Users\VOCE\ReverseForge`, sem administrador e sem serviço:
+```powershell
+python scripts\setup-worker.py
+python scripts\setup-worker.py --authorized
+```
+   Se o seu nome de usuário do Windows tiver acento, acrescente `--into C:\ReverseForge` aos dois comandos: o Ghidra não funciona com o Java em uma pasta com acento. Seus projetos podem ficar em qualquer pasta.
+2. Teste a fila compartilhada com um texto criado na hora. No fim aparece `SHARED_OK`, e a pasta do teste vai para a lixeira do Drive:
+```powershell
+python scripts\shared-pilot.py --authorized
+```
+3. Google Cloud: o comando abaixo **só imprime** a lista de recursos, a estimativa e os comandos. Nada é criado. Leia a lista e só siga se concordar com ela.
+```powershell
+python scripts\gcp-plan.py --cloud-project SEU_PROJETO --project ID_DO_PROJETO --commit COMMIT_DA_MAIN
+```
+Detalhes em [WORKERS.md](WORKERS.md). Para uso depois de 7 dias, o app OAuth precisa estar "In production".
+
 ## 2. Gemini (nível gratuito)
 1. Crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem faturamento**.
 2. Salve e confira:

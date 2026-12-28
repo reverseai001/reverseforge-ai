@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -19,10 +20,11 @@ CLIENT={"client_id":"1234567890-test.apps.googleusercontent.com","client_secret"
 
 class Google:
     def __init__(self):
-        self.lock=threading.RLock();self.files={};self.uploads={};self.codes={};self.refresh={};self.access={};self.n=0;self.log=[];self.faults=[];self.scope=SCOPE;self.limit=10**12;self.writable=True;self.keep=None;self.checksum_delay=0;self.wrong_checksum=False;self.damage=None
+        self.lock=threading.RLock();self.files={};self.uploads={};self.codes={};self.refresh={};self.access={};self.n=0;self.log=[];self.faults=[];self.scope=SCOPE;self.limit=10**12;self.writable=True;self.keep=None;self.checksum_delay=0;self.wrong_checksum=False;self.damage=None;self.shift=0;self.used=set()
         fake=self
         class H(BaseHTTPRequestHandler):
             protocol_version="HTTP/1.1"
+            def date_time_string(self,timestamp=None):return super().date_time_string(time.time()+fake.shift)
             def log_message(self,*a):pass
             def handle_one(self):fake.handle(self)
             do_GET=do_POST=do_PUT=do_PATCH=do_DELETE=handle_one
@@ -82,6 +84,7 @@ class Google:
             t=self.new("access-secret-");self.access[t]=True;return 200,{},{"access_token":t,"expires_in":3600,"scope":self.scope,"token_type":"Bearer"}
         if not self.access.get((h.headers.get("Authorization") or "").removeprefix("Bearer ")):return self.fail(401,"authError")
         if path=="/drive/v3/about":return (200,{},{"storageQuota":{"usage":str(sum(len(f["data"] or b"") for f in self.files.values())),**({"limit":str(self.limit)} if self.limit else {})}}) if "fields" in q else self.fail(400,"required")
+        if path=="/drive/v3/files/generateIds":return 200,{},{"ids":[self.new("G") for _ in range(int(q["count"]))]}
         if path=="/drive/v3/files" and h.command=="GET":return self.search(q)
         if path=="/drive/v3/files" and h.command=="POST":return self.create(json.loads(body),None)
         if path.startswith("/drive/v3/files/"):
@@ -90,7 +93,7 @@ class Google:
             if h.command=="DELETE":
                 if not f["mine"]:return self.fail(403,"insufficientFilePermissions")
                 del self.files[f["id"]];return 204,{},None
-            if h.command=="PATCH":f.update({k:v for k,v in json.loads(body).items() if k in ("trashed","name")});return 200,{},self.show(f)
+            if h.command=="PATCH":return self.patch(f,json.loads(body))
             if q.get("alt")!="media":return 200,{},self.show(f)
             m=re.fullmatch(r"bytes=(\d+)-(\d+)",h.headers.get("Range") or "")
             if not m:return 200,{},f["data"]
@@ -107,6 +110,12 @@ class Google:
                 if bad:return bad
                 i=self.new("up");self.uploads[i]={"meta":json.loads(body),"size":int(h.headers["X-Upload-Content-Length"]),"data":b"","done":None};return 200,{"Location":f"{self.url}/upload/drive/v3/files?uploadType=resumable&upload_id={i}"},None
         return self.fail(400,"badRequest")
+    def patch(self,f,d):
+        assert set(d)<={"trashed","name","appProperties"};props={**f["appProperties"],**d.pop("appProperties",{})}
+        if self.long(props):return self.fail(400,"badRequest")
+        f.update(d,appProperties=props);return 200,{},self.show(f)
+    @staticmethod
+    def long(props):return any(len((k+v).encode())>124 for k,v in props.items()) or len(props)>30
     def parent(self,meta):
         for p in meta.get("parents",["root"]):
             if p=="root":continue
@@ -116,8 +125,11 @@ class Google:
     def create(self,meta,data):
         bad=self.parent(meta)
         if bad:return bad
-        if any(len((k+v).encode())>124 for k,v in meta.get("appProperties",{}).items()):return self.fail(400,"badRequest")
-        i=self.add(meta["name"],meta.get("parents",["root"])[0],None if meta.get("mimeType")==FOLDER else data,True,appProperties=meta.get("appProperties",{}));return 200,{},self.show(self.files[i])
+        if self.long(meta.get("appProperties",{})):return self.fail(400,"badRequest")
+        if meta.get("id") in self.used:return self.fail(409,"fileIdInUse")
+        i=self.add(meta["name"],meta.get("parents",["root"])[0],None if meta.get("mimeType")==FOLDER else data or b"",True,appProperties=meta.get("appProperties",{}))
+        if meta.get("id"):self.used.add(meta["id"]);f=self.files.pop(i);i=f["id"]=meta["id"];self.files[i]=f
+        return 200,{},self.show(self.files[i])
     def show(self,f):
         r={k:f[k] for k in ("id","name","mimeType","trashed","appProperties","parents")}
         if f["data"] is not None:

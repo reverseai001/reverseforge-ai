@@ -93,7 +93,8 @@ CREATE TABLE IF NOT EXISTS events(n INTEGER PRIMARY KEY AUTOINCREMENT,job TEXT N
 '''
 
 class Queue:
-    """submit, claim, heartbeat, finish, fail, release, cancel, retry. A cloud queue has to offer the same methods."""
+    """submit, claim, heartbeat, finish, fail, release, cancel, retry. shared.py has the same for several computers."""
+    poll=2
     def __init__(self,root):
         self.root=_root(root);self.project=ledger(self.root)["project_id"];_,self.path=_inside(self.root,QUEUE);self.path.parent.mkdir(mode=0o700,exist_ok=True)
         with self._tx() as c:
@@ -130,13 +131,24 @@ class Queue:
         for x in spec["inputs"]:
             p=_inside(self.root,x["path"])[1]
             if not p.is_file() or p.stat().st_size!=x["size"]:raise ValueError(f"{x['id']} is not here or was changed. If cache-clean removed it, bring it back first: transfer-fetch --id {x['id']} --out {x['path']}")
+    def prepare(self,spec,alive):pass  # the files are here, see _present
+    def waiting(self,caps,location,**room):return [{"job_id":s["job_id"],"reasons":why} for s in (self.show(r["job_id"])["spec"] for r in self.list("queued")) if (why:=why_not(s,caps,location,**room))]
     def unless_used(self,path,action):
         """Run a quick action, such as removing a file, only if no waiting or running job reads the path.
 
         No job can be submitted, repeated or claimed in between. Returns whether the action ran."""
         with self._tx() as c:
-            if any(x["path"]==path for r in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(r["spec"])["inputs"]):return False
+            if path in self._pins(c) or any(x["path"]==path for r in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(r["spec"])["inputs"]):return False
             action();return True
+    def _pins(self,c):
+        c.execute("CREATE TABLE IF NOT EXISTS pins(path TEXT NOT NULL,owner TEXT NOT NULL,until REAL NOT NULL)");c.execute("DELETE FROM pins WHERE until<?",(_now(),));return {r[0] for r in c.execute("SELECT path FROM pins")}
+    def pinned(self):
+        with self._tx() as c:return self._pins(c)
+    def pin(self,owner,paths,seconds):
+        """Keep files from cache-clean while a job of the shared queue reads them here. Ends by itself after a crash."""
+        with self._tx() as c:self._pins(c);c.executemany("INSERT INTO pins VALUES(?,?,?)",[(p,owner,_now()+seconds) for p in paths])
+    def unpin(self,owner):
+        with self._tx() as c:self._pins(c);c.execute("DELETE FROM pins WHERE owner=?",(owner,))
     def seen(self,worker,location,caps):
         with self._tx() as c:c.execute("INSERT INTO workers VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET location=excluded.location,caps=excluded.caps,seen=excluded.seen",(worker,location,json.dumps(caps),_now()))
     def workers(self):

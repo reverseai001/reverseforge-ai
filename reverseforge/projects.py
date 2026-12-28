@@ -98,15 +98,21 @@ def _lock(root):
         os.close(fd)
 
 def init(root, slug, title, *, authorized):
+    return restore(root, uuid.uuid4().hex, slug, title, authorized=authorized)
+
+def restore(root, project_id, slug, title, *, authorized):
+    """A new project folder with a known ID, for a project that already exists on another computer."""
     if not authorized:
         raise ValueError("Explicit permission for the project is required")
+    if not re.fullmatch(r"[0-9a-f]{32}", project_id):
+        raise ValueError("Invalid project ID")
     slug = _slug(slug)
     title = _text(title, 150)
     root = Path(root)
     if not root.parent.is_dir():
         raise ValueError("Parent directory must exist")
     root.mkdir(mode=0o700)
-    doc = {"schema_version": 1, "project_id": uuid.uuid4().hex, "slug": slug, "title": title, "events": []}
+    doc = {"schema_version": 1, "project_id": project_id, "slug": slug, "title": title, "events": []}
     for d in ("inputs", "runs", "private"):
         (root / d).mkdir(mode=0o700)
     (root / ".gitignore").write_text("inputs/\nruns/\nprivate/\n.rf.lock\n.rf-*\n.env\n.env.*\n*.pyc\n__pycache__/\n", encoding="utf-8",newline="\n")

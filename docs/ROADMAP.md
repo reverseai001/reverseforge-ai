@@ -98,17 +98,17 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **queue-shared**: Queue that cloud and local workers share, with outgoing connections only | todo | 2 | - | 2.8 | job-queue, drive-provider | Step E. Compare Firestore with a queue in Drive. Export and import as JSON. |
-| **worker-setup**: Worker setup for Windows and for a cloud environment | todo | 2 | - | 2.8 | job-queue, drive-provider | Step D. Scripted and portable; no service without a request. |
 | **ci-profiles**: Manual checks of original fixtures on free runners, including Windows | todo | 3 | - | 2.7 | - | Plan C2. Extends the existing manual workflows. No private files, secrets or automatic triggers. |
 | **context-export**: Export and import redacted context packs with receipts | todo | 3 | - | 2.7 | knowledge-query, artifact-manifest | Plan C3. Handed over by hand. No signed links or private content. |
-| **drive-rebuild**: Rebuild a project on another computer from the Drive manifest | todo | 3 | - | 2.8 | drive-live | Needed by cloud workers in step D. |
 | **gcp-exit**: Leave Google Cloud before day 90, with exported data and settings | todo | 3 | - | 2.8 | queue-shared | Dates and steps in docs/HYBRID_PLAN.md. |
 | **link-checks**: Refuse Windows junctions in commands that read single files or mod folders | todo | 3 | - | 2.8 | windows-core | Private project folders already refuse them. Found in the review of PR #31. |
 | **transfer-s3**: Resumable multipart transfer to S3-compatible storage, tested with a fake server | todo | 3 | - | 2.8 | transfer-local | Plan C1. Saves the upload ID and part checksums, and cleans up abandoned uploads. No real provider. |
 | **knowledge-snapshots**: Share the knowledge index as fixed snapshots, not as a live database | todo | 4 | - | later | knowledge-index, artifact-manifest | Plan C2. SQLite WAL works on one computer only. |
 | **gpu-worker**: Optional GPU worker for textures: leases, cancel, resume and checked results | todo | 5 | - | 2.9 | job-spec, texture-jobs | Plan C2. The worker with leases, cancel and resume exists since 2.7.0. Missing: a GPU job type and its limits. Real GPU runs belong to texture-gpu. |
 | **drive-cache**: Local cache with a size limit, and cleanup of job files after a checked upload | review | 2 | claude | 2.8 | drive-provider | Never removes files from inputs/. |
+| **queue-shared**: Queue that cloud and local workers share, with outgoing connections only | review | 2 | claude | 2.8 | job-queue, drive-provider | Step E. Queue in Drive instead of Firestore: no new service, and it survives the end of the trial. Simulated only. |
+| **worker-setup**: Worker setup for Windows and for a cloud environment | review | 2 | claude | 2.8 | job-queue, drive-provider | Step D. scripts/setup-worker.py for Windows and Linux, and a container. No service. See docs/WORKERS.md. |
+| **drive-rebuild**: Rebuild a project on another computer from the Drive manifest | review | 3 | claude | 2.8 | drive-provider | project-rebuild and worker-run --shared. Without the task history. Simulated only. |
 | **capabilities**: Find system, tools and GPU, with a real calculation as GPU check | done | 1 | claude | 2.7 | - | Step A. GPU verdicts tested with recorded answers only. |
 | **credentials**: Credentials in the store of the operating system or cloud environment | done | 1 | claude | 2.8 | - | Step C. Never in a project, job, log or Git. No plain text fallback. |
 | **drive-provider**: Google Drive provider with resumable, checked uploads | done | 1 | claude | 2.8 | storage-contract, credentials | Step B. Implemented and tested against a local stand-in only; real use is drive-live. |
@@ -120,7 +120,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **transfer-local**: Resumable, verified transfer to a private local folder | done | 2 | claude | 2.6 | transfer-plan | Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes. |
 | **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | done | 2 | claude | 2.6 | artifact-manifest | Plan C1. Private local folders only; remote addresses are refused. |
 | **drive-live**: First real upload and download with the owner's Google Drive | blocked | 2 | - | 2.8 | drive-provider | Needs the owner's sign-in. Steps in docs/CONFIGURACAO.md; the pilot is scripts/drive-pilot.py. Shows whether drive.file on the picked folder is enough. |
-| **gcp-pilot**: Linux worker in the Google Cloud trial | blocked | 3 | - | 2.8 | worker-setup, queue-shared | Needs approval of an exact resource list. The trial has no GPUs and no Windows Server. No upgrade of the account. |
+| **gcp-pilot**: Linux worker in the Google Cloud trial | blocked | 3 | - | 2.8 | worker-setup, queue-shared | Needs approval of the exact list in docs/WORKERS.md, printed by scripts/gcp-plan.py. The trial has no GPUs and no Windows Server. No upgrade of the account. |
 | **storage-live**: Try private storage with a real provider, Cloudflare R2 first | blocked | 5 | - | later | transfer-s3 | Plan C1, now an alternative to Google Drive. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically. |
 
 ## studio

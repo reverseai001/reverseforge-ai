@@ -4,6 +4,7 @@ Windows: Credential Manager. Linux: the desktop keyring through secret-tool. A c
 secrets as files; that folder is only read. If none of them exists, nothing is saved: there is no plain text fallback.
 Values are never printed, logged, put into a project or passed on a command line.
 """
+import json
 import os
 import re
 import shutil
@@ -109,6 +110,20 @@ def delete(name):
     b=backend();there=b.get(_name(name)) is not None
     if there:b.delete(name)
     return there
+
+def pipe(name,command):
+    """Give a value to another program on its standard input, for example to a cloud secret store. Its output is shown without the value."""
+    value=get(name)
+    if value is None:raise ValueError("This credential is not set")
+    exe=shutil.which(command[0]) if command else None
+    if not exe:raise ValueError("Program not found")
+    try:p=subprocess.run([exe,*command[1:]],input=value.encode(),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=300)
+    except (OSError,subprocess.TimeoutExpired) as e:raise ValueError("The program could not be used: "+type(e).__name__) from None
+    text=p.stdout[:65536].decode(errors="replace");parts=[value]
+    try:parts+=[v for v in json.loads(value).values() if isinstance(v,str) and len(v)>7]
+    except (ValueError,AttributeError):pass
+    for v in parts:text=text.replace(v,"[hidden]")
+    return p.returncode,text
 
 def overview():
     """Which credentials exist, without any part of their values."""

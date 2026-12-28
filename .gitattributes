@@ -1,0 +1,3 @@
+# Scripts that run on Linux keep their line ends, also when they are sent from Windows
+*.sh text eol=lf
+*.Dockerfile text eol=lf

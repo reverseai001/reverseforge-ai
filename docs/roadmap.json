@@ -1093,12 +1093,12 @@
       "area": "cloud",
       "priority": 3,
       "depends": [
-        "drive-live"
+        "drive-provider"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.8",
-      "note": "Needed by cloud workers in step D."
+      "note": "project-rebuild and worker-run --shared. Without the task history. Simulated only."
     },
     {
       "id": "worker-setup",
@@ -1109,10 +1109,10 @@
         "job-queue",
         "drive-provider"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.8",
-      "note": "Step D. Scripted and portable; no service without a request."
+      "note": "Step D. scripts/setup-worker.py for Windows and Linux, and a container. No service. See docs/WORKERS.md."
     },
     {
       "id": "queue-shared",
@@ -1123,10 +1123,10 @@
         "job-queue",
         "drive-provider"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.8",
-      "note": "Step E. Compare Firestore with a queue in Drive. Export and import as JSON."
+      "note": "Step E. Queue in Drive instead of Firestore: no new service, and it survives the end of the trial. Simulated only."
     },
     {
       "id": "gcp-pilot",
@@ -1140,7 +1140,7 @@
       "status": "blocked",
       "owner": null,
       "target": "2.8",
-      "note": "Needs approval of an exact resource list. The trial has no GPUs and no Windows Server. No upgrade of the account."
+      "note": "Needs approval of the exact list in docs/WORKERS.md, printed by scripts/gcp-plan.py. The trial has no GPUs and no Windows Server. No upgrade of the account."
     },
     {
       "id": "gcp-exit",

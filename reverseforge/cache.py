@@ -29,7 +29,7 @@ def _in_use(root):
     """Files that a waiting or running job reads, for the preview and to skip slow checks."""
     from . import jobs
     if not (root/jobs.QUEUE).is_file():return set()
-    q=jobs.Queue(root);return {x["path"] for state in ("queued","running") for j in q.list(state) for x in q.show(j["job_id"])["spec"]["inputs"]}
+    q=jobs.Queue(root);return q.pinned()|{x["path"] for state in ("queued","running") for j in q.list(state) for x in q.show(j["job_id"])["spec"]["inputs"]}
 
 def _remove(root,rel,p,first):
     """Last look and removal in one step that no job can enter. Returns a reason if the file stays."""

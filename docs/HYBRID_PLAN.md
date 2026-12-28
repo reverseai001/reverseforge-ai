@@ -19,8 +19,8 @@ Direction set by the owner on 2026-12-28. This page is a plan. What is implement
 | A | Contracts for jobs, workers and storage; projects on Windows | done in 2.7.0, see [JOBS.md](JOBS.md) |
 | B | Google Drive provider and local cache | implemented in 2.8.0 against a fake server, see [DRIVE.md](DRIVE.md); the real sign-in is open |
 | C | Credentials in the store of the operating system | implemented in 2.8.0 |
-| D | Worker installation for Windows and for a cloud environment | after B and C |
-| E | A queue that a cloud and a local worker share | after B and C |
+| D | Worker installation for Windows and for a cloud environment | implemented in 2.8.2 for Windows, Linux and containers, see [WORKERS.md](WORKERS.md); Google Cloud needs approval |
+| E | A queue that a cloud and a local worker share | implemented in 2.8.2 in Google Drive, against a fake server; the real test is open |
 | F | Texture pipeline on the GPU | 2.9, with the G1 tasks |
 | G | ReverseForge Studio | 3.0, planned below |
 | H | MCP server | 3.0, read-only first |
@@ -61,7 +61,7 @@ Checked on the [official page](https://cloud.google.com/free/docs/free-cloud-fea
 | --- | --- | --- |
 | Compute Engine, Linux | Worker for Ghidra and builds, started on demand | First pilot. Useful within the trial; the always free `e2-micro` has too little memory for Ghidra |
 | Cloud Run jobs | Short jobs in a container, no idle cost | Second pilot. Has a free monthly amount, which may need an active billing account after the trial |
-| Firestore | Shared queue with leases in transactions | Candidate for step E, compared with a queue in Drive |
+| Firestore | Shared queue with leases in transactions | Not used. The queue is in Drive, see [WORKERS.md](WORKERS.md) |
 | Pub/Sub | Wake-up messages | Not needed at first; workers can ask the queue |
 | Secret Manager | Token for the cloud worker | Yes, during the trial |
 | Cloud Build | Container images | Not needed; GitHub builds public code for free |
@@ -73,7 +73,7 @@ Nothing is provisioned without approval of an exact list: region, machine type, 
 ### Leaving before day 90
 1. Everything permanent is in Drive from the first day. Cloud disks and databases hold only work in progress.
 2. Setup is a script in this repository, not a series of clicks, and works with any Linux machine or container host.
-3. The queue can be exported and imported as JSON. This is tested before the pilot begins.
+3. The queue is in Drive, not in Google Cloud, so it does not have to be moved.
 4. Day 60: run the pilot jobs without Google Cloud. Day 75: export, compare hashes, switch. Day 80: delete all resources and list what is left.
 
 ## ReverseForge Studio (step G)
