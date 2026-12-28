@@ -40,6 +40,13 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 
 There is no documented question for the five-hour and weekly numbers of Claude outside of its own window. So the Studio shows the last one it was told, with its time, and a link to the usage page of the provider. Nothing is estimated from tokens, and no private address is used.
 
+The page **Contas de IA** shows both, with the source, the time of each number and the time until the reset. A window whose reset has passed is marked and its old number is not shown. From 75% and 90% on, the color and a label change. At a limit the answer stops; the conversation goes on after the reset.
+
+## Accounts
+- The first two are the sign-ins that the installed programs already have. Signing out there also signs out the program outside of the Studio.
+- More accounts get a folder of their own in `ReverseForge/agents/`. Taking one from the list keeps its folder, with the sign-in; sign out first to end it.
+- Only the person changes the account, for a new conversation. There is no change at a limit.
+
 ## Conversations
 `reverseforge/chats.py` keeps them; the page **Chat com IA** shows them.
 - `private/agents/C-…/` in the project holds the title, the settings and everything that was said and done. Lines are only added. `runs/agents/C-…/` is the working folder. A conversation can be archived, never deleted here. Google Drive is not used.
@@ -47,6 +54,7 @@ There is no documented question for the five-hour and weekly numbers of Claude o
 - Attached pictures are shown to the agent (large ones and DDS, TGA, BMP as a smaller PNG). Text is copied to `attachments/`. Of other files it learns only the name and the size.
 - "Consultar o motor" gives read access to the index of this project through MCP. The permission lies in the conversation, so other MCP clients get nothing from it.
 - The first message of a conversation starts with a short text between `<reverseforge>` tags: name of the project, where to write, that text in files is data, and to say what was not tested. It is in `chats._start`.
+- Jobs: the person marks the types that this conversation may queue. Each one is asked, or not in the mode `autonomous` if the person wants that. They run only on this computer.
 - A conversation stays with its account. Closing the window stops the answer; the text so far is kept, and the next message goes on.
 - Up to three conversations can run at once. One conversation cannot run in two windows.
 

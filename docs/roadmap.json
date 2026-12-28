@@ -1530,7 +1530,7 @@
         "agent-provider-spike",
         "agent-account-profiles"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "3.0",
       "note": "Use official usage APIs/CLI status if exposed, actual window/reset timestamps; show unavailable/stale where needed. Alerts and pause at limit; never assume every plan has 5h/week windows."
@@ -1560,8 +1560,8 @@
         "mcp-jobs",
         "agent-quota-monitor"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "3.0",
       "note": "Plan/implement/review loops with time/round limits, durable handoff, explicit project permissions and stop controls. At quota pause; never automatically switch accounts."
     },
@@ -1587,8 +1587,8 @@
         "agent-chat-ui",
         "agent-quota-monitor"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
       "note": "Separate 5-hour/weekly windows where exposed; official source, timestamp, stale/unavailable states, profile selection and settings links. No inferred exact percentage."
     },

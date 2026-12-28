@@ -495,3 +495,9 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - The look of the other 12 pages is unchanged; the visual tests found and stopped one accidental change. The chat page is a new picture in the baseline.
 - **Simulated:** both agents are stand-ins in all tests of the page and of the conversations. **Not tested:** real accounts and answers.
 - Open: accounts page, usage of the subscription, jobs that an agent may queue, longer autonomous work.
+
+## 3.1.2 — accounts, usage and jobs of agents (awaiting review, on top of 3.1.1)
+- New page **Contas de IA**: official sign-in and sign-out, more accounts in separate folders, and the five-hour and weekly windows as far as the program tells them, with source, time and reset. Nothing is estimated and no account changes by itself.
+- In a chat, the person chooses the types of job that an agent may queue through MCP. The autonomous mode can queue them without a question only if that is chosen too. Never through Google Drive or a cloud worker.
+- **Simulated:** both programs. **Not tested:** real accounts and their limits.
+- Open: `agent-autonomy` has limits, permissions and a stop, but not yet several agents that plan, build and review in turns.

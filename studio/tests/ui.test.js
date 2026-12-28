@@ -3,7 +3,7 @@
 "use strict";
 const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), fs = require("fs"), os = require("os"), path = require("path"), assert = require("assert");
 const REPO = path.resolve(__dirname, "../.."), PY = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"), URL_ = require("url").pathToFileURL(path.join(REPO, "studio/ui/index.html")).href;
-const at = process.argv.indexOf("--shots"), SHOTS = at > 0 ? path.resolve(process.argv[at + 1]) : null, PAGES = ["overview", "projects", "queue", "chat", "reverse", "android", "mods", "textures", "graphics", "releases", "workers", "storage", "settings"];
+const at = process.argv.indexOf("--shots"), SHOTS = at > 0 ? path.resolve(process.argv[at + 1]) : null, PAGES = ["overview", "projects", "queue", "chat", "reverse", "android", "mods", "textures", "graphics", "releases", "workers", "accounts", "storage", "settings"];
 class Engine {
   constructor(home) { this.home = home; this.start(); }
   start() { this.wait = new Map(); this.n = 0; const p = this.p = spawn(PY, [path.join(__dirname, "engine_with_agents.py"), path.join(this.home, "stand-ins")], { cwd: REPO, env: { ...process.env, REVERSEFORGE_HOME: this.home }, stdio: ["pipe", "pipe", "ignore"] }), wait = this.wait; let text = ""; p.stdin.on("error", () => {}); p.stdout.on("data", d => { text += d; for (let i; (i = text.indexOf("\n")) >= 0; text = text.slice(i + 1)) { const r = JSON.parse(text.slice(0, i)); wait.get(r.id)?.ok(r); wait.delete(r.id); } }); p.on("exit", () => { for (const w of wait.values()) w.no(new Error("offline")); wait.clear(); }); }
@@ -75,6 +75,14 @@ async function test(name, f) { if (only && !name.includes(only)) return; const t
   });
   await test("an account signs in on the page of its maker, never in this window", async () => {
     const p = await chat(); await fresh(p); await p.selectOption("#c-acc", "codex"); await p.waitForSelector(".empty:has-text('Entre no Codex')"); assert.ok(await p.isDisabled("[aria-label='Enviar mensagem']")); assert.strictEqual(await p.locator("input[type=password]").count(), 0); clean(p); await p.context().close();
+  });
+  await test("accounts are added, signed in and out by hand, and usage is only what the program says", async () => {
+    const p = await open({ scale: 2 }); await p.go("accounts"); await p.waitForSelector(".metric:has-text('Janela de 5 horas'):has-text('42% usado')"); assert.strictEqual(await p.locator(".store-row").count(), 2); await p.click("button:has-text('Adicionar conta')"); await p.selectOption("#a-who", "codex"); await p.fill("#a-name", "Conta de teste"); await p.click("dialog button.primary"); await p.waitForSelector(".store-row:has-text('Conta de teste') :text('Sem login')");
+    await p.click(".store-row:has-text('Conta de teste') button:has-text('Entrar')"); await p.waitForSelector("#toast:has-text('Conta conectada')"); await p.waitForSelector(".metric:has-text('Janela semanal'):has-text('12% usado')"); await shot(p, "contas"); assert.ok(!(await p.innerText("body")).includes("@")); await p.click(".store-row:has-text('Conta de teste') button:has-text('Sair')"); await p.click("dialog button.primary"); await p.waitForSelector(".store-row:has-text('Conta de teste') :text('Sem login')");
+    await p.click(".store-row:has-text('Conta de teste') button:has-text('Tirar da lista')"); await p.click("dialog button.primary"); await p.waitForFunction(() => $$(".store-row").length === 2); clean(p); await p.context().close();
+  });
+  await test("a job of an agent waits for the person unless it is allowed", async () => {
+    const p = await chat(); await fresh(p); await p.check("#c-job-inspect"); await say(p, "JOB"); await p.waitForSelector(".ask:has-text('Criar tarefa na fila')"); await p.click(".ask button:has-text('Recusar')"); await ended(p); await p.selectOption("#c-mode", "autonomous"); await p.uncheck("#c-ask"); await say(p, "JOB"); await p.waitForFunction(() => $$(".said").length === 2); await ended(p); assert.strictEqual(await p.locator(".ask").count(), 0); clean(p); await p.context().close();
   });
   await test("the keyboard reaches everything and the focus is visible", async () => {
     const p = await open(); await p.keyboard.press("Tab"); assert.strictEqual(await p.evaluate(() => document.activeElement.className), "skip"); for (let i = 0; i < 3; i++) await p.keyboard.press("Tab"); assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.page), "queue"); assert.notStrictEqual(await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), "none"); await p.keyboard.press("Enter"); assert.strictEqual(await p.innerText("h1"), "Fila de tarefas");

@@ -243,6 +243,23 @@ class Service:
         rows=self.chats.profiles.list()
         with ThreadPoolExecutor(4) as pool:found=list(pool.map(lambda p:self._account(p,again),rows))
         return {"accounts":[{**r,"login":self.logins[r["id"]].state if r["id"] in self.logins else None} for r in found]}
+    def agent_add(self,provider,title):r=self.chats.profiles.add(provider,title);return {"id":r["id"]}
+    def agent_forget(self,profile):
+        self.chats.busy(profile);r=self.chats.profiles.forget(profile);self.accounts.pop(profile,None);x=self.logins.pop(profile,None)
+        if x:x.cancel()
+        return r
+    def agent_logout(self,profile):
+        """In the program itself. For its own account, the program is also signed out outside of the Studio."""
+        self.chats.busy(profile);r=agents.logout(self.chats.profiles.get(profile));self.accounts.pop(profile,None);self.logins.pop(profile,None);return r
+    def agent_usage(self,profile,ask=False):
+        """Official numbers with their time. ask=true asks the program, if it has a documented question for it."""
+        p=self.chats.profiles.get(profile)
+        if ask and p["provider"]=="codex":
+            r=agents.usage(p)
+            try:self.chats.usage.keep(profile,{k:r[k] for k in ("windows","plan","reached","observed_at")})
+            except (OSError,ValueError):pass
+            return r
+        seen=self.chats.usage.read().get(profile);return {**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]}
     def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
     def agent_login(self,profile):
         """The provider's own page opens in the browser. The answer goes to the provider's program."""
@@ -447,7 +464,8 @@ METHODS={
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
-    "agents.list":Method("agent_list",again=_flag),"agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
+    "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
+    "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),

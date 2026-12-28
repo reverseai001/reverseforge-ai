@@ -57,7 +57,7 @@ class Usage:
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock):self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
+    def __init__(self,first,lock,profile):self.profile=profile;self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
 
 class Chats:
     def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.lock=threading.RLock()
@@ -179,7 +179,7 @@ class Chats:
             fd=projects.open_lock(folder/"turn.lock")
             if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("The agent is still answering in another window")
             try:
-                _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd);self._add(folder,run,"user",{"text":text,"files":shown})
+                _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,profile["id"]);self._add(folder,run,"user",{"text":text,"files":shown})
                 d=self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}))
                 inside=projects.status(root);settings={**{k:s[k] for k in ("mode","commands","model","effort","minutes","steps")},"project":None,"jobs":[]}
                 if s["engine"]:
@@ -218,6 +218,10 @@ class Chats:
         rows=[{**w,"observed_at":data["observed_at"]} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
         try:self.usage.keep(profile,{**data,"windows":[*(w for w in self.usage.read().get(profile,{}).get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
         except (OSError,ValueError):pass  # numbers for the window are no reason to lose an answer
+    def busy(self,profile):
+        """An account must not change while one of its answers is being written."""
+        with self.lock:
+            if any(r.profile==profile for r in self.runs.values()):raise ValueError("This account is answering now. Stop that first")
     def show(self,root,ident,since=None,before=None,rev=None,wait=0):
         """Events after `since`, or the last page. With `rev`, waits until something is new."""
         folder=self._folder(root,ident);run=self.runs.get((str(root),ident));live=None

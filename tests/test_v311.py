@@ -99,6 +99,17 @@ class ChatTests(Case):
     def test_accounts_without_an_address(self):
         r=self.call("agents.list")["accounts"];self.assertEqual([(x["id"],x["state"]) for x in r],[("claude","subscription"),("codex","subscription")]);self.assertNotIn("@",json.dumps(r));(self.states["claude"]/"account").write_text("none");self.assertEqual(self.call("agents.list",again=True)["accounts"][0]["state"],"signed_out")
         with patch.object(agents,"find",lambda p:None):self.assertEqual([x["state"] for x in self.call("agents.list",again=True)["accounts"]],["missing","missing"])
+    def test_accounts_change_only_by_hand(self):
+        with self.assertRaises(ValueError):self.call("agents.forget",profile="claude")
+        a=self.call("agents.add",provider="codex",title="Outra")["id"];self.assertEqual([x["state"] for x in self.call("agents.list")["accounts"]],["subscription","subscription","signed_out"])
+        with patch("webbrowser.open",return_value=True) as page:self.call("agents.login",profile=a)
+        self.assertTrue(page.call_args[0][0].startswith("https://auth.openai.com/"));end=time.monotonic()+15
+        while self.call("agents.login-state",profile=a)["state"]=="waiting":self.assertLess(time.monotonic(),end);time.sleep(0.05)
+        u=self.call("agents.usage",profile=a,ask=True);self.assertEqual([(w["minutes"],w["used_percent"]) for w in u["windows"]],[(300,37),(10080,12)]);self.assertEqual(self.call("agents.usage",profile="codex")["windows"],[]);self.assertEqual(self.call("agents.usage",profile=a)["windows"][0]["used_percent"],37)
+        c=self.chat();self.say(c,"SLOW")
+        for m in ("agents.logout",):
+            with self.assertRaisesRegex(ValueError,"answering"):self.call(m,profile="claude")
+        self.call("chats.stop",project=self.p,chat=c);self.follow(c);self.assertEqual(self.call("agents.logout",profile=a)["state"],"signed_out");kept=self.call("agents.forget",profile=a)["kept_folder"];self.assertTrue(Path(kept).is_dir());c=self.chat();self.say(c,"LIMIT");self.assertEqual(self.follow(c)[2]["state"],"limit");self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["profile"],"claude")
     def test_closing_the_window_ends_the_program(self):
         c=self.chat();self.say(c,"SLOW")
         self.until_text(c)
