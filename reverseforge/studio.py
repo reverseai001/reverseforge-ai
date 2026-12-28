@@ -18,7 +18,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker,workshop
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -111,10 +111,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.workshop.close();self.teams.close();self.chats.close()
+        self.games.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -274,6 +274,32 @@ class Service:
         return mod_scout.versions(url,game_version=version,loader=loader,allow_network=True)
 
     # -- the workshop: a mod from the wish to the result, see workshop.py
+    # -- installed games. They stay where they are; a project only knows them.
+    def game_installed(self):
+        from . import gamefind
+        r=gamefind.installed(authorized=True);return r
+    def game_link(self,project,path):return self.games.link(self.projects.root(project),path,authorized=True)
+    def game_list(self,project):return self.games.list(self.projects.root(project))
+    def game_show(self,project,game):return self.games.show(self.projects.root(project),game)
+    def game_set(self,project,game,title=None,version=None,seen=False):return self.games.set(self.projects.root(project),game,title=title,own_version=version,seen=seen)
+    def game_again(self,project,game):return self.games.again(self.projects.root(project),game)
+    def game_index(self,project,game):return self.games.start(self.projects.root(project),game)
+    def game_index_stop(self,project,game):return self.games.stop(self.projects.root(project),game)
+    def game_unlink(self,project,game):return self.games.unlink(self.projects.root(project),game)
+    def game_files(self,project,game,text=None,kind=None,limit=50,offset=0):return self.games.files(self.projects.root(project),game,text,kind,limit,offset)
+    def game_wanted(self,project,game,areas=None):return games.wanted(self.projects.root(project),game,areas or [])
+    def game_take(self,project,game,names):
+        with self.write:return games.take(self.projects.root(project),game,names,authorized=True)
+    def _found(self,root,work,mod):
+        d=self.workshop.show(root,work);f=next((f for f in (d["research"] or {"found":[]})["found"] if f["id"]==mod),None)
+        if f is None:raise ValueError("Unknown mod")
+        return f
+    def compat_check(self,project,game,file=None,work=None,mod=None):
+        from . import compat
+        root=self.projects.root(project);return compat.check(root,game,file=file,found=self._found(root,work,mod) if work and mod else None)
+    def compat_record(self,project,game,result,note="",file=None,work=None,mod=None):
+        from . import compat
+        root=self.projects.root(project);return compat.record(root,game,result,note,file=file,found=self._found(root,work,mod) if work and mod else None)
     def folder_survey(self,folder):
         from . import survey
         return survey.folder(folder,authorized=True)
@@ -644,7 +670,7 @@ def _members(v):
 def _kinds(v):
     if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
     return v
-WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana):[^\x00-\x20]{1,200}","mod")
+GAME=_match("G-[0-9a-f]{16}","game");WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana):[^\x00-\x20]{1,200}","mod")
 def _several(check,most):
     def f(v):
         if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
@@ -671,6 +697,10 @@ METHODS={
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
+    "games.installed":Method("game_installed"),"games.link":Method("game_link",True,project=PROJECT,path=_path),"games.list":Method("game_list",project=PROJECT),"games.show":Method("game_show",project=PROJECT,game=GAME),
+    "games.set":Method("game_set",True,project=PROJECT,game=GAME,title=_text(120,"title"),version=lambda v:v if v=="" else _text(64,"version")(v),seen=_flag),"games.again":Method("game_again",True,project=PROJECT,game=GAME),"games.index":Method("game_index",True,project=PROJECT,game=GAME),"games.index-stop":Method("game_index_stop",True,project=PROJECT,game=GAME),"games.unlink":Method("game_unlink",True,project=PROJECT,game=GAME),
+    "games.files":Method("game_files",project=PROJECT,game=GAME,text=_text(200,"words"),kind=_one("program","archive","image","code","other"),limit=_whole(1,200),offset=_whole(0,400000)),"games.wanted":Method("game_wanted",project=PROJECT,game=GAME,areas=_several(_one(*workshop.AREAS),20)),"games.take":Method("game_take",True,project=PROJECT,game=GAME,names=_several(_text(400,"name"),games.MOST_TAKEN)),
+    "compat.check":Method("compat_check",project=PROJECT,game=GAME,file=ARTIFACT,work=WORK,mod=MOD),"compat.record":Method("compat_record",True,project=PROJECT,game=GAME,result=_one("works","broken"),note=_text(500),file=ARTIFACT,work=WORK,mod=MOD),
     "folders.survey":Method("folder_survey",folder=_path),"files.import-folder":Method("folder_import",True,project=PROJECT,folder=_path,names=_several(_text(400,"name"),workshop.AT_ONCE)),"files.facts":Method("file_facts",project=PROJECT,file=ARTIFACT),
     "workshop.list":Method("work_list",project=PROJECT),"workshop.library":Method("work_library"),"workshop.show":Method("work_show",project=PROJECT,work=WORK),"workshop.create":Method("work_create",True,project=PROJECT,kind=_one(*workshop.KINDS),fields=_work),"workshop.update":Method("work_update",True,project=PROJECT,work=WORK,fields=_work),
     "workshop.start":Method("work_start",True,project=PROJECT,work=WORK,network=_flag),"workshop.stop":Method("work_stop",True,project=PROJECT,work=WORK),"workshop.review":Method("work_review",True,project=PROJECT,work=WORK,mod=MOD,record=_object),

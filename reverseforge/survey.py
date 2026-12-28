@@ -2,6 +2,7 @@
 
     folder(path)      a game or program where it is installed: only names and sizes are read
     facts(path,name)  one file that is already in the project: headers and declarations are read"""
+import hashlib
 import os
 from pathlib import Path,PurePosixPath
 from . import engine_profile,mod_scout
@@ -60,15 +61,15 @@ def folder(path,*,authorized):
     return {"folder":str(root),"name":root.name,"files":len(rows),"bytes":sum(s for _,s in rows),"partial":partial or bool(stack),"unreadable":closed,"groups":groups,"engines":engine_profile.clues(names),**markers(names),
         "scope":"Only names and sizes were read. A name is a clue and no proof. No file was opened, copied or run."}
 
-def facts(path,name):
-    """What one file says about itself. Never raises for a damaged file: then the reason is in the answer."""
+def facts(path,name,*,sha=False):
+    """What one file says about itself. Never raises for a damaged file: then the reason is in the answer. sha: also its SHA-256."""
     from .filecare import picture_facts
     from .identify import identify
     path=Path(path);k=kind(name);out={"kind":k,"size":path.stat().st_size};end=PurePosixPath(name.casefold()).suffix;inside=[]
     try:
         if k=="image":out["picture"]=picture_facts(path)
         elif k in ("program","archive"):
-            e=identify(path);out.update({x:e[x] for x in ("format","architecture","bits","managed")})
+            e=identify(path);out.update({x:e[x] for x in ("format","architecture","bits","managed",*(["sha256"] if sha else []))})
             if e["format"] in ("ZIP","JAR","APK"):
                 rows,total=mod_scout.members(path);inside=[r["name"] for r in rows];count={x:sum(kind(n)==x for n in inside) for x in KINDS}
                 out["inside"]={"files":len(rows),"bytes":total,"kinds":{x:n for x,n in count.items() if n},"license":[r["name"] for r in rows if r["kind"]=="license_candidate"][:5]}
@@ -82,5 +83,6 @@ def facts(path,name):
                 if r["declared"]:out["plugin"]={"loader":"SKSE64","plugins":[{"guid":None,"name":r["declared"]["name"],"version":None,"needs":[]}],"runtimes":[x["version"] for x in r["declared"]["compatible_runtimes"]]}
         elif k=="code" and out["size"]<=2*MIB:
             raw=path.read_bytes();out.update(language=LANGUAGE.get(end),lines=raw.count(b"\n")+1 if b"\0" not in raw else None)
+            if sha:out["sha256"]=hashlib.sha256(raw).hexdigest()
     except (ValueError,OSError,KeyError,IndexError,TypeError) as e:out["problem"]=str(e)[:200]
     return out,inside

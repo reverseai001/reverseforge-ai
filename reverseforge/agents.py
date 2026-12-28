@@ -27,7 +27,7 @@ PROVIDERS={"claude":"Claude Code","codex":"Codex"}
 MODES=("chat","assisted","autonomous")
 EFFORT=re.compile("[a-z]{2,12}")
 MODEL=re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,99}")
-READING=("projects","state","files","jobs","results","log","workers","search","show","neighbors","notes")  # tools of our MCP server that only read
+READING=("projects","state","files","jobs","results","log","workers","search","show","neighbors","notes","game","game_files","file_text")  # tools of our MCP server that only read
 USAGE_PAGE={"claude":"https://claude.ai/settings/usage","codex":"https://chatgpt.com/codex/settings/usage"}
 CLAUDE_EFFORT=("low","medium","high","xhigh","max")  # documented; which ones work depends on the model
 CLAUDE_MODELS=("sonnet","opus","haiku","fable")  # documented aliases for the newest model of each family
@@ -486,7 +486,7 @@ class Turn:
         with self.lock:self.questions[ident]=(kind,act)
         if self.stop.is_set():self.answer(ident,False);return
         self.emit("ask",id=ident,what=kind,title=title,detail=detail,once=kind!="edit")
-    def _may(self,kind):return not self.s.get("reader") and (self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job")
+    def _may(self,kind):return not self.s.get("reader") and (self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind in ("job","take"))
     def answer(self,ident,allow,rest=False):
         if type(allow) is not bool or type(rest) is not bool:raise ValueError("Expected true or false")
         if allow:self._permitted()
@@ -579,7 +579,7 @@ class Turn:
         for f in sorted(gate.glob("ask-*.json")):
             try:q=agent_gate.read(f);f.unlink()
             except (OSError,ValueError):continue
-            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind=self._where([given.get("file_path") or given.get("notebook_path")]) if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else "job" if tool=="mcp__reverseforge__job_submit" else "other"
+            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind=self._where([given.get("file_path") or given.get("notebook_path")]) if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else {"mcp__reverseforge__job_submit":"job","mcp__reverseforge__game_take":"take"}.get(tool,"other")
             act=lambda ok,why=None,i=q["id"]:agent_gate.write(gate/f"answer-{i}.json",{"id":i,"allow":True} if ok else {"id":i,"allow":False,"why":why or "The person did not allow this"})
             self.ask(q["id"],kind,*self._describe(tool,given),act)
     def _where(self,paths):
@@ -642,7 +642,7 @@ class Turn:
             a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
-            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
+            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit","game_take"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
             common={"cwd":str(self.cwd),"approvalPolicy":"on-request" if write else "untrusted","approvalsReviewer":"user","sandbox":"workspace-write" if write else "read-only","config":config,**({"model":s["model"]} if s.get("model") else {})}
             r=v.call("thread/resume",60,threadId=self.session,excludeTurns=True,**common) if self.session else v.call("thread/start",60,**common)
             self.session=r["thread"]["id"];self.emit("session",id=self.session,model=str(r.get("model") or s.get("model") or "")[:100]);items={};files=[]
@@ -680,7 +680,7 @@ class Turn:
                 # The tool and what it gets are in the call that Codex started just before. With two calls at once, only the request itself can tell.
                 calls=[x for x in items.values() if x.get("type")=="mcpToolCall" and x.get("server")=="reverseforge" and x.get("status")=="inProgress"];call=calls[0] if len(calls)==1 else {}
                 tool=meta.get("tool_name") or call.get("tool");given=meta["tool_params"] if isinstance(meta.get("tool_params"),dict) else call.get("arguments")
-                self.ask(i,"job" if tool=="job_submit" else "other",tool if isinstance(tool,str) and isinstance(given,dict) else None,{"input":json.dumps(given,ensure_ascii=False)},lambda ok,why=None:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
+                self.ask(i,{"job_submit":"job","game_take":"take"}.get(tool,"other"),tool if isinstance(tool,str) and isinstance(given,dict) else None,{"input":json.dumps(given,ensure_ascii=False)},lambda ok,why=None:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
             else:v.reply(m["id"],{"action":"decline","content":None})
         elif k=="item/permissions/requestApproval":v.reply(m["id"],{"permissions":{},"scope":"turn"})  # nothing beyond the sandbox
         else:v.reply(m["id"],refuse="ReverseForge Studio does not support this request")

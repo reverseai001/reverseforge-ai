@@ -17,7 +17,7 @@ import time
 import uuid
 import xml.etree.ElementTree
 from pathlib import Path
-from . import artifacts,engine_profile,filecare,flow,jobs,mod_scout,modding,modsearch,notes,projects,stores,survey
+from . import artifacts,engine_profile,filecare,flow,games,jobs,mod_scout,modding,modsearch,notes,projects,stores,survey
 from .artifacts import _inside
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -78,7 +78,8 @@ def allowed(found,reviews):
 def _brief(d):
     a=d["analysis"];areas=", ".join(AREAS[x][1] for x in d["areas"])
     return "\n\n".join(x for x in (f"The wish of the person:\n<goal>\n{d['goal']}\n</goal>",f"Game or program: {d['game'] or 'not named'}"+(f", version {d['version']}" if d["version"] else ", version not named")+(f"\nAreas: {areas}" if areas else ""),
-        f"What the engine saw in the files that the person brought (names and headers, nothing was run):\n<files>\n{json.dumps(_short(a),ensure_ascii=False)}\n</files>" if a else "The person brought no files.") if x)
+        f"The game as it is installed on this computer (from names, headers and notes of its store):\n<installed>\n{json.dumps(a['game'],ensure_ascii=False)}\n</installed>" if a and a.get("game") else "",
+        f"What the engine saw in the files of this work (names and headers, nothing was run):\n<files>\n{json.dumps(_short(a),ensure_ascii=False)}\n</files>" if a and a["files"] else "This work has no files.") if x)
 def _short(a):return {**{k:a[k] for k in ("counts","engines","loaders","graphics","anticheat")},"files":[{k:v for k,v in f.items() if k!="id"} for f in a["files"][:60]],"more_files":max(0,len(a["files"])-60)}
 def ask_queries(d,sites):
     return "\n\n".join(["You help to find mods that exist already, before anything is made. You have no network: the program searches these sites for you: "+", ".join(sites)+".",_brief(d),
@@ -184,6 +185,10 @@ class Workshop:
         if "mode" in given:
             if given["mode"] not in ("assisted","autonomous"):raise ValueError("Unknown mode")
             out["mode"]=given["mode"]
+        if "link" in given:out["link"]=games.load(root,given["link"])["id"] if given["link"] else ""
+        if "auto" in given:
+            if type(given["auto"]) is not bool:raise ValueError("Expected true or false")
+            out["auto"]=given["auto"]
         if "files" in given:out["files"]=self._files(root,given["files"])
         if "sites" in given:
             s=given["sites"]
@@ -193,8 +198,8 @@ class Workshop:
     def create(self,root,kind,given,*,authorized):
         """authorized: the person says that they may use and change the files that they bring."""
         if not authorized:raise ValueError("Explicit authorization required")
-        if kind not in KINDS or not isinstance(given,dict) or set(given)-{"name","game","version","words","goal","areas","agents","mode","files","sites"}:raise ValueError("Unknown field of a work")
-        new=self._fields(root,{"name":given.get("name",""),"game":"","version":"","words":"","goal":"","areas":[],"agents":{},"mode":"assisted","files":[],"sites":{},**given});now=int(time.time());ident="W-"+uuid.uuid4().hex[:16]
+        if kind not in KINDS or not isinstance(given,dict) or set(given)-{"name","game","version","words","goal","areas","agents","mode","files","sites","link","auto"}:raise ValueError("Unknown field of a work")
+        new=self._fields(root,{"name":given.get("name",""),"game":"","version":"","words":"","goal":"","areas":[],"agents":{},"mode":"assisted","files":[],"sites":{},"link":"","auto":False,**given});now=int(time.time());ident="W-"+uuid.uuid4().hex[:16]
         d={"schema_version":1,"id":ident,"kind":kind,**new,"state":"draft","problem":None,"steps":[],"analysis":None,"research":None,"advice":None,"plan":None,"approved":None,"runs":[],"reviews":{},"created":now,"updated":now}
         with projects._lock(root):self._save(root,d)
         return d
@@ -204,8 +209,8 @@ class Workshop:
             if d["state"]=="closed":raise ValueError("This work has ended")
             new=self._fields(root,given)
             if set(new)!=set(given):raise ValueError("Unknown field of a work")
-            old={k:d[k] for k in new};d.update(new);changed={k for k in new if new[k]!=old[k]}
-            if "files" in changed:d["analysis"]=None
+            old={k:d.get(k) for k in new};d.update(new);changed={k for k in new if new[k]!=old[k]}
+            if changed&{"files","link","auto","areas"} and (d.get("link") or changed&{"files","link"}):d["analysis"]=None
             if "game" in changed and "sites" not in given:d["sites"]={}
             if changed-{"name","agents","mode"}:d.update(research=None,advice=None)
             if changed-{"name"}:d.update(plan=None,approved=None,problem=None,steps=[],state="advised" if d["advice"] else "draft")
@@ -262,7 +267,8 @@ class Workshop:
         finally:self._save(root,d)
     def _work(self,root,d,run,fd,network):
         try:
-            if d["files"]:self._step(root,d,run,"analysis",lambda:self._analyse(root,d,run))
+            if d.get("link") and d.get("auto"):self._step(root,d,run,"files",lambda:self._choose(root,d,run))
+            if d["files"] or d.get("link"):self._step(root,d,run,"analysis",lambda:self._analyse(root,d,run))
             if network:
                 d["research"]={"sites":[],"queries":[],"by":"rules","searches":[],"found":[],"at":None}
                 if self._step(root,d,run,"sites",lambda:self._sites(d)):
@@ -275,6 +281,23 @@ class Workshop:
             with contextlib.suppress(OSError,ValueError):self._save(root,d)
             with self.lock:self.active.pop((str(root),d["id"]),None)
             os.close(fd)
+    def _choose(self,root,d,run):
+        """The files of the linked game that this wish needs. The person agreed to that when they made the work."""
+        g=games.load(root,d["link"])
+        if not g["profile"]:
+            fd=projects.open_lock(games._path(root,d["link"],"index.lock"))
+            try:
+                if not projects.lock_file(fd,wait=False):raise ValueError("This game is being indexed. Try again when that is done")
+                if games.index(root,d["link"],run["stop"])["status"]=="stopped":raise self._Stopped
+            finally:os.close(fd)
+        w=games.wanted(root,d["link"],d["areas"]);d["chosen"]=w;have={f["name"] for f in d["files"]};names=[f["name"] for f in w["files"] if f["name"] not in have]
+        for i in range(0,len(names),5):
+            if run["stop"].is_set():raise self._Stopped
+            d["files"]+=[{"id":f["id"],"name":f["name"]} for f in games.take(root,d["link"],names[i:i+5],authorized=True)["files"]]
+        return str(len(names))
+    def _linked(self,root,d):
+        """The game as agents and the window see it in a work."""
+        g=games.load(root,d["link"]);v=games.version(g);p=g["profile"] or {};return {"title":g["title"],"store":g["store"],**{k:v[k] for k in ("version","source","certainty","build")},**{k:p[k] for k in ("engines","loaders","graphics","apis","anticheat","architecture") if p.get(k)},"plugins":[{k:x[k] for k in ("guid","name","version")} for x in p.get("plugins",[])[:30]]}
     def _analyse(self,root,d,run):
         have={r["id"]:r for r in artifacts._load(root)["items"]};rows=[];names=[]
         for f in d["files"]:
@@ -287,7 +310,12 @@ class Workshop:
         # Clues are looked for from the top of the folder; a ZIP often has one more folder around everything.
         tops={x.split("/",1)[0] for x in names if "/" in x};deeper=[x.split("/",1)[1] for x in names if "/" in x] if len(tops)==1 else []
         seen={(c["engine"],c["variant"]):c for c in [*engine_profile.clues(names),*engine_profile.clues(deeper)]}
-        d["analysis"]={"at":int(time.time()),"files":rows,"counts":{k:v for k,v in n.items() if v},"engines":list(seen.values()),**survey.markers(names),"scope":"Names, headers and declarations were read. Nothing was run, and nothing here proves that a mod works."}
+        game=self._linked(root,d) if d.get("link") else None
+        if game:seen.update({(c["engine"],c["variant"]):c for c in game.pop("engines",[])})
+        marks=survey.markers(names)
+        if game:
+            for k in ("loaders","graphics","anticheat"):marks[k]+=[{"name":x,"paths":[]} for x in game.get(k,[]) if x not in {m["name"] for m in marks[k]}]
+        d["analysis"]={"at":int(time.time()),"files":rows,"counts":{k:v for k,v in n.items() if v},"engines":list(seen.values()),**marks,"game":game and {**game,"engines":[{k:c[k] for k in ("engine","variant")} for c in seen.values()]},"scope":"Names, headers and declarations were read. Nothing was run, and nothing here proves that a mod works."}
         return f"{len(rows)}"
     def _sites(self,d):
         if not d["sites"]:

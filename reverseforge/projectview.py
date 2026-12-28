@@ -63,10 +63,13 @@ def state(root):
     for x in mine:k[kind(x["path"])]=k.get(kind(x["path"]),0)+1
     from . import knowledge
     from .studio import worker_running
+    from . import games
+    try:linked=games._all(root)[0]
+    except (OSError,ValueError):linked=[]
     try:runs=knowledge.overview(root)["runs"];index={"runs":len(runs),**({"newest":[{"binary":r["binary"][:16],"run":r["run"],"kind":r["kind"],"entries":r["entries"]} for r in runs[-5:]]} if runs else {})}
     except (ValueError,OSError):index={"problem":"The index cannot be read"}
     return {"title":p["title"],"mode":s["mode"],"storage":s["storage"],"files":{"count":len(mine),"bytes":sum(x["size"] for x in mine),"kinds":k},"results":{"files":len(items)-len(mine),"bytes":sum(x["size"] for x in items if x["kind"]=="derived")},
-        "jobs":n,"worker_running":worker_running(root),"disk_free_bytes":shutil.disk_usage(root).free,"index_of_programs":index}
+        **({"games":[{"id":d["id"],"title":d["title"],"version":games.version(d)["version"]} for d in linked]} if linked else {}),"jobs":n,"worker_running":worker_running(root),"disk_free_bytes":shutil.disk_usage(root).free,"index_of_programs":index}
 
 def files(root,*,file=None,text=None,kind_=None,limit=30,offset=0):
     """Imported files, newest first, with format and size of pictures from their headers. With file, everything about one."""
