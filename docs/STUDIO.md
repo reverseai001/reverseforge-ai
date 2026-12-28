@@ -42,7 +42,7 @@ Tauri was chosen for its size, because disk space is limited on the target compu
 ## The look stays
 The owner approved this look as permanent; the rule is in [AGENTS.md](../AGENTS.md). `studio/tests/visual.test.js` checks it against `studio/tests/visual/`:
 - `style.json`: exact colors, type, sizes, spacing and corners of 60 parts, the frame, and the order of the navigation.
-- One picture of each page at 1440×900, compared in blocks, so other fonts of a system do not matter much. Numbers and times are hidden.
+- One picture of each page at 1440×900, compared in blocks: 3% may differ, or 8% on a system with another font. Numbers and times are hidden.
 
 On 2026-12-28 the interface of PR #41 passed the same checks, except the pages Mods and Storage, which got new content in 3.0.3 and 3.0.5.
 

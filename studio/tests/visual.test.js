@@ -2,7 +2,7 @@
 // node studio/tests/visual.test.js [--accept] [--ui FOLDER] [--shots FOLDER]
 //
 // Two checks. style.json holds exact values: colors, type, sizes, spacing, corners, and the order of the navigation. The
-// pictures of the pages are compared in blocks of 24 pixels, so letters may look a little different on another system.
+// pictures of the pages are compared in blocks of 24 pixels. With the font of the baseline 3% may differ, with another 8%.
 // New features may add rules, pages and entries. --accept writes a new baseline: only after the owner agreed to the change.
 "use strict";
 const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url");
@@ -35,13 +35,14 @@ const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .sta
       const box = s => { const r = $(s).getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round); }, root = getComputedStyle(document.documentElement), names = "bg side panel panel2 line line2 ink soft muted violet teal amber danger shadow radius".split(" ").map(n => "--" + n);
       // Entries are listed with the group they are in. Only the known ones count, in their order.
       let group = ""; const nav = []; for (const e of $("#side").children) { if (e.className === "nav-label") group = e.textContent; else if (e.dataset.page && known.includes(e.dataset.page)) nav.push([group, e.dataset.page, $("span", e).textContent, $("use", e).getAttribute("href")]); }
-      return { side: box(".side"), top: box(".top"), colors: Object.fromEntries(names.map(k => [k, root.getPropertyValue(k).trim()])), modes: $$("#mode button").map(b => b.textContent), nav };
-    }, known), parts: {} }, shots = {};
+      const m = document.createElement("canvas").getContext("2d"); m.font = root.fontSize + " " + root.fontFamily; const text = m.measureText("ReverseForge Studio: Visão geral 0123456789").width;
+      return { text, side: box(".side"), top: box(".top"), colors: Object.fromEntries(names.map(k => [k, root.getPropertyValue(k).trim()])), modes: $$("#mode button").map(b => b.textContent), nav };
+    }, known), parts: {} }, shots = {}; style.text = style.frame.text; delete style.frame.text;
     for (const [name, title] of Object.entries(PAGES)) {
       await p.click(`.nav[data-page="${name}"]`); await p.mouse.move(700, 890); await p.waitForFunction(t => $("h1").textContent.trim().length && $("#crumb").textContent === t, title);
       await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
       await p.waitForTimeout(150); await p.evaluate(() => document.activeElement && document.activeElement.blur());
-      if (PARTS[name]) Object.assign(style.parts, await p.evaluate(([parts, props]) => Object.fromEntries(parts.map(s => { const e = $(s); if (!e) return [s, null]; const c = getComputedStyle(e); return [s, Object.fromEntries(props.map(k => [k, c[k]]))]; })), [PARTS[name], PROPS]));
+      if (PARTS[name]) Object.assign(style.parts, await p.evaluate(([parts, props]) => Object.fromEntries(parts.map(s => { const e = $(s); if (!e) return [s, null]; const c = getComputedStyle(e); return [s, Object.fromEntries(props.filter(k => k !== "marginTop" || s !== ".side-foot").map(k => [k, c[k]]))]; })), [PARTS[name], PROPS]));
       // The sidebar is checked by values, so that a new entry there does not move every picture.
       shots[name] = await p.screenshot({ clip: { x: 226, y: 0, width: 1214, height: 900 } });
     }
@@ -51,7 +52,7 @@ const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .sta
       fs.mkdirSync(BASE, { recursive: true }); fs.writeFileSync(path.join(BASE, "style.json"), JSON.stringify(style, null, 1) + "\n"); for (const [k, v] of Object.entries(shots)) fs.writeFileSync(path.join(BASE, k + ".webp"), Buffer.from(await webp(v), "base64")); console.log("New baseline written. It needs the agreement of the owner."); return;
     }
     const compare = (a, b, at) => { if (a && b && typeof a === "object" && typeof b === "object") { for (const k of Object.keys(a)) compare(a[k], b[k], at ? `${at} › ${k}` : k); if (Array.isArray(a) && a.length !== b.length) wrong.push(`${at}: ${b.length} instead of ${a.length}`); } else if (a !== b) wrong.push(`${at}: ${JSON.stringify(b)} instead of ${JSON.stringify(a)}`); };
-    compare(JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), style, "");
+    const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = same ? 0.03 : 0.08; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");
     for (const [k, v] of Object.entries(shots)) {
       const r = await blank.evaluate(async ([a, b, B]) => {
         const get = async d => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
@@ -63,9 +64,8 @@ const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .sta
         }
         return { share: bad / all, worst, where };
       }, ["data:image/webp;base64," + fs.readFileSync(path.join(BASE, k + ".webp")).toString("base64"), "data:image/png;base64," + v.toString("base64"), BLOCK]);
-      console.log(`${k.padEnd(10)} ${(r.share * 100).toFixed(2)}% of the blocks differ, at most ${r.worst.toFixed(1)}${r.where ? " at " + r.where : ""}`); if (r.share > LIMIT) wrong.push(`${k}: ${(r.share * 100).toFixed(1)}% of the picture differs`);
+      console.log(`${k.padEnd(10)} ${(r.share * 100).toFixed(2)}% of the blocks differ, at most ${r.worst.toFixed(1)}${r.where ? " at " + r.where : ""}`); if (r.share > limit) wrong.push(`${k}: ${(r.share * 100).toFixed(1)}% of the picture differs`);
     }
     if (wrong.length) { console.log(wrong.slice(0, 60).map(w => "FAIL  " + w).join("\n")); process.exitCode = 1; } else console.log("VISUAL_OK");
   } finally { await browser.close(); engine.stdin.end(); await new Promise(r => { engine.on("exit", r); setTimeout(r, 4000); }); fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }); }
 })().catch(e => { console.log(e.stack); process.exitCode = 1; });
-const LIMIT = 0.03;

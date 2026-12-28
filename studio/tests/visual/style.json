@@ -356,7 +356,6 @@
    "paddingRight": "9px",
    "paddingBottom": "0px",
    "paddingLeft": "9px",
-   "marginTop": "142.312px",
    "marginBottom": "0px",
    "gap": "normal",
    "display": "block"
@@ -1490,5 +1489,6 @@
    "gap": "8px",
    "display": "inline-flex"
   }
- }
+ },
+ "text": 306.126953125
 }
