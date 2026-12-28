@@ -100,6 +100,9 @@ class Google:
             a,b=int(m[1]),min(int(m[2]),len(f["data"])-1);return 206,{"Content-Range":f"bytes {a}-{b}/{len(f['data'])}"},f["data"][a:b+1]
         if path.startswith("/upload/drive/v3/files"):
             if q.get("upload_id"):return self.chunk(h,q["upload_id"],body)
+            if q.get("uploadType")=="media":
+                f=self.files.get(path.rsplit("/",1)[1]);assert h.command=="PATCH" and f and f["appProperties"].get("rfKind")=="board","only the progress page is written again"
+                f["data"]=body;return 200,{},self.show(f)
             if q.get("uploadType")=="multipart":
                 b=re.search("boundary=(.+)",h.headers["Content-Type"])[1].encode();_,m,d,_=body.split(b"--"+b);meta=json.loads(m.split(b"\r\n\r\n",1)[1]);data=d.split(b"\r\n\r\n",1)[1][:-2]
                 assert h.command=="POST","the engine never replaces content"

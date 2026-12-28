@@ -98,6 +98,8 @@ python scripts\shared-pilot.py --authorized
 ```powershell
 python scripts\gcp-plan.py --cloud-project SEU_PROJETO --project ID_DO_PROJETO --commit COMMIT_DA_MAIN
 ```
+   Para criar de verdade, com a sua aprovação e sem copiar comandos, siga [CLOUD.md](CLOUD.md) ou use a página Workers do Studio.
+
 Detalhes em [WORKERS.md](WORKERS.md). Para uso depois de 7 dias, o app OAuth precisa estar "In production".
 
 ## 1c. Teste da RTX 5070 (texturas)
