@@ -86,7 +86,8 @@ def overview(root,*,verify=False):
 def plan(root,dest,ids,*,authorized,max_bytes=10*1024*MIB):
     """What would be copied, how much, and at what cost. Nothing is copied."""
     if not authorized:raise ValueError("Explicit authorization required")
-    dest=stores.place(dest)
+    from .policy import allow
+    dest=allow(root,stores.place(dest))
     if type(max_bytes) is not int or not 0<max_bytes<=MAX_BYTES:raise ValueError("Invalid size limit")
     root=_root(root);d=_load(root);project=d["project_id"];rows={r["id"]:r for r in d["items"]};ids=list(dict.fromkeys(ids))
     if not ids or set(ids)-set(rows):raise ValueError("Choose recorded artifacts by ID")
@@ -101,7 +102,7 @@ def plan(root,dest,ids,*,authorized,max_bytes=10*1024*MIB):
     p={"schema_version":1,"kind":"transfer-plan","project_id":project,"destination":{**store.describe(),"store_id":store.id},"files":files,"to_copy":[f["id"] for f in todo],"bytes_to_copy":total,"already_stored":len(files)-len(todo),"part_bytes":stores.PART,"parts":sum(_parts(f["size"]) for f in todo),"max_bytes":max_bytes,"cost":store.cost}
     p["plan_id"]=digest_object(p);rel=f"private/transfers/{p['plan_id'][:16]}.json";_,where=_inside(root,rel)
     if not where.exists():_write(root,where,p)
-    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,**{k:p[k] for k in ("plan_id","files","bytes_to_copy","already_stored","parts","cost")}}
+    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,"private_files":sum(rows[i]["sensitivity"]=="private" for i in ids),**{k:p[k] for k in ("plan_id","files","bytes_to_copy","already_stored","parts","cost")}}
 
 def _check_plan(p,items):
     """Every field, also against the register and against each other. The hash only finds damage: anyone can compute a new one."""
@@ -129,7 +130,8 @@ def run(root,plan_path,*,authorized,max_parts=None):
     root=_root(root);rel,where=_inside(root,plan_path);p=load_object(where,16*MIB);items=_load(root)["items"];_check_plan(p,items);project=ledger(root)["project_id"]
     if rel!=f"private/transfers/{p['plan_id'][:16]}.json":raise ValueError("Use the plan file in private/transfers that transfer-plan wrote")
     if p["project_id"]!=project:raise ValueError("The plan belongs to a different project")
-    store=open_store(p["destination"],project,root);done=[];left=[];copied=kept=0;budget=[max_parts]
+    from .policy import allow
+    store=open_store(allow(root,p["destination"]),project,root);done=[];left=[];copied=kept=0;budget=[max_parts]
     with store.lock():
         # Look again under the lock. Everything is checked before the first write, because the store can differ from the time of the plan.
         store.open()
@@ -168,7 +170,8 @@ def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
         from .cache import cached
         out=cached(r)
     rel,final=_file(root,out)
-    store=open_store(stores.place(dest),d["project_id"],None)
+    from .policy import allow
+    store=open_store(allow(root,stores.place(dest)),d["project_id"],None)
     if store.id is None or not store.has(r["sha256"],r["size"]):raise ValueError("The store does not have this artifact")
     with _lock(root):
         if final.exists():raise ValueError("Use a new path below inputs/ or runs/")

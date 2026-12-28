@@ -202,4 +202,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 [Questions from agents](docs/MCP.md): an MCP server over the knowledge index of projects the owner allowed. Queueing known job types needs a separate permission.
 
+**Seus arquivos:** cada projeto fica só no seu computador até você escolher outra coisa, e nada é apagado sozinho. Veja [STORAGE.md](docs/STORAGE.md).
+
 [ModScout](docs/MOD_SCOUT.md) now also searches Thunderstore and lists which game versions the releases of a mod declare.

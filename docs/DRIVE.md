@@ -5,13 +5,14 @@ Setup steps for the owner are in [CONFIGURACAO.md](CONFIGURACAO.md) (Portuguese)
 ```bash
 rf="python -m reverseforge.cli"
 $rf drive-connect --client-file client.json --folder LINK --allow-network
+$rf project-mode $P --storage manual      # a new project is local-only
 $rf transfer-plan $P gdrive: --id A-0123456789abcdef --authorized
 $rf transfer-run $P private/transfers/PLAN.json --authorized      # run again after an interruption
 $rf transfer-fetch $P gdrive: --id A-0123456789abcdef --authorized   # into runs/cache/
-$rf cache-clean $P gdrive: --max-bytes 20000000000 --authorized   # shows what would go; --apply removes it
+$rf cache-clean $P gdrive: --max-bytes 20000000000 --authorized   # only shows a list; --approve CODE removes it
 ```
 
-`gdrive:` works wherever a store folder does. The rules of [ARTIFACTS.md](ARTIFACTS.md) stay valid.
+`gdrive:` works wherever a store folder does. The rules of [ARTIFACTS.md](ARTIFACTS.md) stay valid. What may be sent or removed is in [STORAGE.md](STORAGE.md).
 
 ## Permission
 - The only scope is `drive.file`. If Google grants anything else, the sign-in is dropped.
@@ -36,10 +37,10 @@ Manifests and receipts are never replaced. A change adds a version, and each ver
 - Downloads keep a journal of part hashes and are hashed again at the end.
 - Rate limits, server errors and lost connections are repeated up to six times with growing pauses.
 - The address of an unfinished upload would let someone complete that upload. It is kept outside the project, in the user's local application folder. It counts only for the same file, store and folder, and Google cannot have more than was sent.
-- After an upload, the app removes a file only if Google reports a wrong checksum and the file carries the random mark of that very upload. It never removes an older file because of a failed check.
+- The app removes no file in Drive. An upload with a wrong checksum stays there, does not count as a copy, and is named in the error.
 
 ## Cache
-`cache-clean` manages only `runs/cache/`, where fetched copies go, and recorded results in `runs/jobs/`. It starts with the oldest and stops at the limit. A file is removed only if it still matches the register, no waiting or running job reads it, and the store confirms an intact copy at that moment. The last look and the removal happen while the queue is locked, so no job can start to need the file in between. Google is asked shortly before, and must show the copy under its name in its folder. A change that you make in Drive after that answer cannot be noticed, so do not move files there while the cache is being cleaned. A job whose input was removed is refused with the command that brings it back. `inputs/` is never touched. After cleaning, `job-show` reports that result files are missing until they are fetched again.
+`cache-clean` manages only `runs/cache/`, where fetched copies go, and recorded results in `runs/jobs/`. It lists the oldest first until the limit is reached, and removes only the approved list. A file is removed only if it still matches the register, no waiting or running job reads it, and the store confirms an intact copy at that moment. The last look and the removal happen while the queue is locked, so no job can start to need the file in between. Google is asked shortly before, and must show the copy under its name in its folder. A change that you make in Drive after that answer cannot be noticed, so do not move files there while the cache is being cleaned. A job whose input was removed is refused with the command that brings it back. `inputs/` is never touched. After cleaning, `job-show` reports that result files are missing until they are fetched again.
 
 ## Credentials
 - Windows Credential Manager, or the Linux desktop keyring through `secret-tool`. Without one of them, nothing is saved; there is no plain text fallback.

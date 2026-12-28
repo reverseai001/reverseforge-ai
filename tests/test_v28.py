@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
-from reverseforge import artifacts,cache,cli,credentials,drive,jobs,net,projects,stores,worker
+from reverseforge import artifacts,cache,cli,credentials,drive,jobs,net,policy,projects,stores,worker
 from reverseforge.evidence import digest_bytes
 import fake_google
 import store_contract
@@ -114,11 +114,11 @@ class DriveStoreTests(Fake,store_contract.StoreContract,unittest.TestCase):
         self.source.write_bytes(self.data);self.assertEqual(self.put(self.make()),(True,5,0))
     def test_wrong_and_late_checksum(self):
         s=self.ready();self.g.wrong_checksum=True
-        with self.assertRaisesRegex(ValueError,"removed"):self.put(s)
-        self.assertEqual(self.files("object"),[]);self.g.wrong_checksum=False;self.g.checksum_delay=2;self.assertTrue(self.put(self.make())[0])
+        with self.assertRaisesRegex(ValueError,"does not count"):self.put(s)
+        self.assertEqual(len(self.files("object")),1);self.assertFalse(self.make().has(self.sha,self.size));self.g.wrong_checksum=False;self.g.checksum_delay=2;self.assertTrue(self.put(self.make())[0])
         self.g.checksum_delay=99;b=self.root/"b";b.write_bytes(b"12");sha=digest_bytes(b"12")
         with self.assertRaisesRegex(OSError,"no checksum yet"):self.make().put(b,sha,2,[None])
-        self.assertEqual(len(self.files("object")),2);self.g.checksum_delay=0;self.assertTrue(self.make().has(sha,2))
+        self.assertEqual(len(self.files("object")),3);self.g.checksum_delay=0;self.assertTrue(self.make().has(sha,2))
     def test_errors_say_what_to_do(self):
         s=self.ready();self.g.limit=100
         with self.assertRaisesRegex(ValueError,"space"):s.room(self.size)
@@ -203,7 +203,7 @@ class ConnectTests(Fake,unittest.TestCase):
 
 class Project(Fake,unittest.TestCase):
     def setUp(self):
-        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve();self.p=self.root/"p";projects.init(self.p,"my-app","My App",authorized=True);(self.p/"inputs").mkdir(exist_ok=True)
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve();self.p=self.root/"p";projects.init(self.p,"my-app","My App",authorized=True);(self.p/"inputs").mkdir(exist_ok=True);policy.configure(self.p,storage="manual")
         p=patch.object(stores,"PART",KIB);p.start();self.addCleanup(p.stop);self.google();self.connect()
     def item(self,path,data,kind="original"):p=self.p/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data);return artifacts.add(self.p,path,authorized=True,origin="test",kind=kind)["id"]
     def store(self,*ids,dest="gdrive:"):r=artifacts.plan(self.p,dest,ids,authorized=True);return artifacts.run(self.p,r["plan"],authorized=True)
@@ -224,26 +224,30 @@ class TransferTests(Project):
             with self.assertRaises(ValueError):artifacts.run(self.p,q.relative_to(self.p),authorized=True)
         self.assertEqual(self.files(),[])
     def test_pilot_script(self):
-        s=importlib.util.spec_from_file_location("drive_pilot",HERE.parent/"scripts/drive-pilot.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m);r=m.pilot(4*KIB+3,log=lambda _:None);self.assertEqual(len(r["steps"]),6);self.assertTrue(all(f["trashed"] for f in self.files("store")))
+        s=importlib.util.spec_from_file_location("drive_pilot",HERE.parent/"scripts/drive-pilot.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m);r=m.pilot(4*KIB+3,log=lambda _:None);self.assertEqual(len(r["steps"]),6);self.assertFalse(any(f["trashed"] for f in self.files("store")));m.pilot(4*KIB+3,log=lambda _:None,trash=True);self.assertEqual(sum(f["trashed"] for f in self.files("store")),1)
         # A failure says what went wrong, also if the cleanup fails too, and shows nothing private.
         lines=[];self.g.damage="manifest";self.g.fault("PATCH",*[(403,"insufficientFilePermissions")]*3)
-        with self.assertRaisesRegex(ValueError,"recorded hash"):m.pilot(4*KIB+3,log=lines.append)
+        with self.assertRaisesRegex(ValueError,"recorded hash"):m.pilot(4*KIB+3,log=lines.append,trash=True)
         text="\n".join(lines);self.assertIn("by hand",text)
         for x in ("secret",self.folder,"My private folder","upload_id",str(self.home)):self.assertNotIn(x,text)
 
 class CacheTests(Project):
     def setUp(self):
         super().setUp();self.a=self.item("inputs/a.bin",b"A"*100);self.job="runs/jobs/J-"+"0"*24+"/out/r.bin";self.b=self.item(self.job,b"B"*200,"derived");self.c=self.item("runs/mine/note.bin",b"C"*300,"derived");self.store(self.a,self.b,self.c);r=artifacts.fetch(self.p,"gdrive:",self.a,authorized=True);self.cache=r["path"];os.utime(self.p/self.cache,(1,1))
-    def clean(self,n=0,**kw):kw.setdefault("apply",True);return cache.clean(self.p,"gdrive:",max_bytes=n,authorized=True,**kw)
+    def clean(self,n=0,apply=True):
+        """Preview and approval in one step. Files that the preview keeps are listed too."""
+        r=cache.preview(self.p,"gdrive:",max_bytes=n,authorized=True)
+        if not apply or not r["approve"]:return {**r,"removed":[]}
+        a=cache.apply(self.p,r["approve"],authorized=True);return {**a,"kept":r["kept"]+a["kept"],"bytes_before":r["bytes_before"],"bytes_after":r["bytes_before"]-a["bytes_removed"]}
     def there(self):return [x for x in ("inputs/a.bin",self.cache,self.job,"runs/mine/note.bin") if (self.p/x).exists()]
     def test_only_managed_files_oldest_first(self):
         r=self.clean(apply=False);self.assertEqual([x["path"] for x in r["would_remove"]],[self.cache,self.job]);self.assertEqual(len(self.there()),4);self.assertEqual(self.clean(300)["removed"],[]);r=self.clean(200);self.assertEqual((r["bytes_before"],r["bytes_after"],[x["path"] for x in r["removed"]]),(300,200,[self.cache]))
         self.assertEqual(self.clean()["status"],"ok");self.assertEqual(self.there(),["inputs/a.bin","runs/mine/note.bin"]);self.assertEqual(artifacts.fetch(self.p,"gdrive:",self.b,self.job,authorized=True)["status"],"restored");self.assertEqual((self.p/self.job).read_bytes(),b"B"*200)
-        with self.assertRaises(ValueError):cache.clean(self.p,"gdrive:",max_bytes=0,authorized=False)
+        with self.assertRaises(ValueError):cache.preview(self.p,"gdrive:",max_bytes=0,authorized=False)
     def test_stored_copy_is_checked_now(self):
         for f in self.files("object"):
             if len(f["data"])==200:f["data"]=b"X"*200
-        r=self.clean();self.assertEqual((r["status"],[x["path"] for x in r["kept"]]),("over_limit",[self.job]));self.assertIn(self.job,self.there())
+        r=self.clean();self.assertEqual((r["status"],[x["path"] for x in r["kept"]]),("ok",[self.job]));self.assertIn(self.job,self.there())
         for f in self.files("object"):f["trashed"]=True
         artifacts_=self.clean();self.assertEqual(artifacts_["removed"],[])
     def test_copy_moved_in_drive_after_listing(self):
@@ -293,11 +297,11 @@ class CacheTests(Project):
     def test_preview_makes_no_queue(self):self.clean(apply=False);self.assertFalse((self.p/jobs.QUEUE).exists())
     def test_file_that_cannot_be_removed(self):
         with patch.object(Path,"unlink",side_effect=PermissionError("in use")):r=self.clean()
-        self.assertEqual((r["status"],r["removed"],len(r["kept"])),("over_limit",[],2))
+        self.assertEqual((r["status"],r["removed"],len(r["kept"])),("incomplete",[],2))
     def test_changed_and_used_files_stay(self):
         (self.p/self.cache).write_bytes(b"Z"*100);q=jobs.Queue(self.p);q.submit(jobs.describe(self.p,"inspect",[self.b],mode="local"));r=self.clean();self.assertEqual((r["removed"],sorted(x["reason"] for x in r["kept"])),([],["a waiting or running job reads it","it differs from the register"]));self.assertEqual(len(self.there()),4)
     def test_folder_store_works_too(self):
-        d=self.root/"disk";d.mkdir();self.store(self.a,self.b,dest=d);self.assertEqual(len(cache.clean(self.p,d,max_bytes=0,authorized=True,apply=True)["removed"]),2);self.assertTrue((d/"manifest.json").is_file())
+        d=self.root/"disk";d.mkdir();self.store(self.a,self.b,dest=d);self.assertEqual(len(cache.apply(self.p,cache.preview(self.p,d,max_bytes=0,authorized=True)["approve"],authorized=True)["removed"]),2);self.assertTrue((d/"manifest.json").is_file())
     def test_result_of_a_cleaned_job(self):
         q=jobs.Queue(self.p);spec=jobs.describe(self.p,"inspect",[self.a],mode="local");q.submit(spec);self.assertEqual(worker.work(self.p,location="local",authorized=True,keep_free=0,log=lambda _:None)["status"],"ok");out=next(x for x in (self.p/"runs/jobs"/spec["job_id"]/"out").rglob("*") if x.is_file());i=artifacts.add(self.p,out.relative_to(self.p).as_posix(),authorized=True,origin="job",kind="derived")["id"];self.store(i);self.clean();self.assertFalse(out.exists());o=io.StringIO()
         with contextlib.redirect_stdout(o):self.assertEqual(cli.main(["job-show",str(self.p),spec["job_id"]]),1)

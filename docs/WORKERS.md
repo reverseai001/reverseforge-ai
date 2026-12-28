@@ -35,25 +35,26 @@ If `FOLDER` does not exist, it is rebuilt from the manifest in Drive. `project-r
 ## Mode of a project
 One setting decides where jobs run, so the other commands do not have to be told each time.
 ```bash
-$rf project-mode $P --mode hybrid --cache-bytes 20000000000   # without options: show it
-$rf job-start $P decompile --id A-0123456789abcdef --authorized
+$rf project-mode $P --mode hybrid --storage manual   # without options: show it
+$rf job-start $P decompile --id A-0123456789abcdef --authorized   # shows what would be sent, with a code
+$rf job-start $P decompile --id A-0123456789abcdef --authorized --approve CODE
 $rf work-here $P --idle-seconds 3600 --authorized
 $rf project-overview $P --online
 ```
 | Mode | `job-start` | `work-here` on this computer |
 | --- | --- | --- |
 | `local` (default) | queue of this computer; no network | runs all jobs |
-| `cloud` | stores the files in Drive and uses the shared queue | refuses; only cloud workers run jobs |
-| `hybrid` | shared queue; any worker that fits | runs jobs of both queues |
+| `cloud` | after approval, stores the files in Drive and uses the shared queue | refuses; only cloud workers run jobs |
+| `hybrid` | after approval, shared queue; any worker that fits | runs jobs of both queues |
 
 In `hybrid`, private files stay on this computer unless `project-mode --share-private` allows cloud workers to read them. While Drive is not connected, `hybrid` uses the local queue and says so, and `cloud` refuses.
 
 ## Results and disk space
-**Owner correction, not yet implemented:** the current automatic behaviour described below is superseded by [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md). Do not enable automatic result saving or cleanup on real user data. A project's default must be local-only, and upload/retention choices are independent of execution location. No automatic deletion from Drive or project files. The new policy is a release gate for real use.
-- With a store (`--store gdrive:` or a private folder), finished results are recorded and copied there before the next job starts. Then the oldest fetched files and results are removed until the cache limit is met. Only checked copies count, and `inputs/` is never touched.
-- `results-save` does the same by hand; `--fetch` first brings finished shared jobs here. `results-restore PROJECT JOB` brings removed files back and checks the whole result.
-- If Drive cannot be reached, results stay here and are saved next time. A changed result is not saved.
-- A result with more than 1000 files is not saved automatically.
+- What may be sent is a separate choice of each project, and nothing is removed by itself: see [STORAGE.md](STORAGE.md). A new project is `local-only`, so `cloud` and `hybrid` first need `--storage manual` or `--storage sync-keep-local`.
+- `work-here` records finished results in the project. Only with `sync-keep-local` does it also copy them to the store. If Drive cannot be reached, they stay here and are copied next time.
+- `results-save` shows what would be copied and copies it after approval; `--fetch` first brings finished shared jobs here. `results-restore PROJECT JOB` brings removed files back and checks the whole result.
+- When the disk budget is full, work pauses before the next job.
+- A changed result is not saved. A result with more than 1000 files has to be copied by hand.
 
 ## Which workers are there
 A worker of the shared queue announces itself: a random number for the computer, `cloud` or `local`, system, known tools, memory and free disk space. No computer or user name. `job-list --shared` lists workers of the last week, and `job-route --shared` says who can take a job and whether your own computer is needed. This is information only; the queue decides who gets a job.

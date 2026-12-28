@@ -16,7 +16,7 @@ import time
 import uuid
 from datetime import date
 from pathlib import Path
-from . import projects,stores
+from . import policy,projects,stores
 from .artifacts import REGISTER,_inside,_load
 from .drive import NotReachable,_FID,state_home
 from .evidence import digest_bytes
@@ -93,7 +93,7 @@ def rebuild(folder,project=None,*,authorized):
     store=stores.open_store(stores.place("gdrive:"),project)
     if store.id is None:raise ValueError("This project is not in the connected Drive folder")
     m=_manifest(store);folder=Path(folder);slug=m.get("slug") if isinstance(m.get("slug"),str) else "rebuilt"
-    projects.restore(folder,project,slug,m.get("title") if isinstance(m.get("title"),str) else "Rebuilt project",authorized=True)
+    projects.restore(folder,project,slug,m.get("title") if isinstance(m.get("title"),str) else "Rebuilt project",authorized=True);policy.configure(folder,storage="manual")  # its files are in Drive already
     n=_merge(projects._root(folder),store);return {"status":"rebuilt","project_id":project,"files_known":n,"note":"The task history stays in the original project. Bring a file here with transfer-fetch."}
 
 # ---- queue
@@ -102,7 +102,7 @@ class SharedQueue:
     """The methods of jobs.Queue that a worker uses, over Google Drive."""
     poll=POLL
     def __init__(self,root,log=print):
-        self.root=projects._root(root);self.project=projects.status(self.root)["project_id"];self.log=log;self.me=self.seat=None;self.said=-1e9;self.store=stores.open_store(stores.place("gdrive:"),self.project,self.root);self.held=None;self.docs={}
+        self.root=projects._root(root);self.project=projects.status(self.root)["project_id"];self.log=log;self.me=self.seat=None;self.said=-1e9;self.store=stores.open_store(policy.allow(self.root,stores.place("gdrive:")),self.project,self.root);self.held=None;self.docs={}
         if self.store.id is None:raise ValueError("This project is not in Google Drive yet. Store its files first with transfer-plan and transfer-run")
         self.s=self.store.s;self.place=None;self._find()
     # ---- files of the queue

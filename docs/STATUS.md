@@ -466,3 +466,11 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Immediate correction: local-only default, manual transfer or explicitly enabled sync retaining local copies; no automatic deletion from Drive or project files. Existing v2.8.3 automatic save/cleanup is recorded above as historical implementation, not owner approval. Implement and regression-test storage-policy and storage-retention before real use.
 - Plan official provider integration, interactive chat, manual account profiles, actual quota windows and alerts, bounded autonomy, on-demand dependencies, asset mapping and texture benchmarking. No live credentials, API calls, software installs or cloud provisioned by this planning change.
 - Next: preserve pending PRs #33–39; incorporate visual reference #35, merge the planning PR in stack order and implement the storage policy correction first. Drive/GPU pilots still await the owner. Full engine suite not rerun; roadmap validation and regeneration checked.
+
+## 3.0.5 — storage policy and protected files (awaiting review, on top of 3.0.4 and #40)
+- Corrects 2.8.3 as the owner asked, see [STORAGE.md](STORAGE.md). A project is `local-only` until its owner chooses `manual` or `sync-keep-local`. Every upload shows its exact list first and needs the code of that list.
+- Nothing is removed by itself, here or in Drive. `cache-clean` lost `--apply`: it now needs the code of a preview, which works once. New: `artifact-pin`. A full disk budget pauses work.
+- Projects with older settings start local, with a notice of what was set before.
+- The Studio has the policy, the budget and the list before an upload.
+- **Tested, with a stand-in for Google Drive:** no request at all in `local-only`, no removal request in a whole working day of a project, stale and reused approvals, files that changed after a preview, damaged copies, pins, older settings. **Not tested:** real Google Drive.
+- The two requirements of #40 before real use (`storage-policy`, `storage-retention`) are ready for review. Please do not use 2.8.3 to 3.0.4 with real projects and a connected Drive.

@@ -31,7 +31,7 @@ class ServiceTests(Studio):
     def test_projects(self):
         self.assertEqual(self.ok("projects.list"),{"projects":[]});a=self.project();b=self.project("other","Outro projeto com ç");self.assertEqual([p["id"] for p in self.ok("projects.list")["projects"]],[b,a])
         r=self.ok("projects.show",project=a);self.assertEqual((r["title"],r["mode"],r["files"],r["worker"]),("Demo","local",0,False));self.assertEqual(self.ok("projects.forget",True,project=b)["status"],"forgotten");self.assertTrue((self.root/"other/project.json").is_file());self.bad("not_found","projects.show",project=b)
-        self.assertEqual(self.ok("projects.open",True,folder=str(self.root/"other"))["id"],b);self.assertEqual(self.ok("projects.mode",True,project=a,mode="hybrid")["mode"],"hybrid")
+        self.assertEqual(self.ok("projects.open",True,folder=str(self.root/"other"))["id"],b);self.assertEqual(self.ok("projects.mode",True,project=a,mode="hybrid",storage="manual")["mode"],"hybrid")
         # A folder that went away or holds another project is shown as a problem and does not hide the others.
         (self.root/"other").rename(self.root/"moved");rows={p["id"]:p["state"] for p in self.ok("projects.list")["projects"]};self.assertEqual(rows,{a:"ok",b:"missing"});projects.init(self.root/"other","other","New",authorized=True);self.bad("not_found","projects.show",project=b);self.assertEqual(len(self.ok("jobs.list")["problems"]),1)
     def test_the_command_line_is_the_one_of_this_engine(self):
@@ -41,7 +41,7 @@ class ServiceTests(Studio):
             self.assertEqual(c=="reverseforge",own);self.assertTrue(own or sys.executable in c and c.endswith("-m reverseforge.cli"))
     def test_changes_need_confirmation(self):
         pid=self.project();f=self.file(pid);job="J-"+"0"*24
-        given={"projects.create":{"parent":str(self.root),"slug":"x","title":"x"},"projects.open":{"folder":str(self.root)},"projects.forget":{"project":pid},"projects.mode":{"project":pid,"mode":"cloud"},"files.import":{"project":pid,"path":str(self.root/"away/a.bin")},"jobs.start":{"project":pid,"type":"inspect","files":[f]},"jobs.cancel":{"project":pid,"job":job},"jobs.retry":{"project":pid,"job":job},"workers.start":{"project":pid},"setup.start":{"ghidra":False,"upscale":"none"},"mods.search":{"game":"a","feature":"b","sources":["github"]},"mods.versions":{"url":"https://github.com/a/b"}}
+        given={"projects.create":{"parent":str(self.root),"slug":"x","title":"x"},"projects.open":{"folder":str(self.root)},"projects.forget":{"project":pid},"projects.mode":{"project":pid,"mode":"cloud"},"projects.storage":{"project":pid,"storage":"manual"},"files.import":{"project":pid,"path":str(self.root/"away/a.bin")},"jobs.start":{"project":pid,"type":"inspect","files":[f]},"jobs.cancel":{"project":pid,"job":job},"jobs.retry":{"project":pid,"job":job},"workers.start":{"project":pid},"setup.start":{"ghidra":False,"upscale":"none"},"mods.search":{"game":"a","feature":"b","sources":["github"]},"mods.versions":{"url":"https://github.com/a/b"}}
         self.assertEqual(set(given),{k for k,m in studio.METHODS.items() if m.changes})
         for k,v in given.items():
             for c in ({},{"confirmed":1},{"confirmed":"true"}):
@@ -69,7 +69,7 @@ class ServiceTests(Studio):
         while (s:=self.ok("jobs.show",project=pid,job=job))["state"]!="done" and time.monotonic()<end:time.sleep(.1)
         self.assertEqual(s["state"],"done",s);self.assertGreater(s["output_count"],0);self.assertIn("attempt 1",s["log"]);self.assertEqual(self.ok("jobs.list",project=pid,state="done")["counts"],{"done":1});self.assertEqual(self.ok("workers.list")["projects"][0]["history"][0]["location"],"local")
         while self.ok("projects.show",project=pid)["worker"] and time.monotonic()<end:time.sleep(.1)
-        self.assertFalse(studio.worker_running(self.root/"demo"));self.ok("projects.mode",True,project=pid,mode="cloud");self.assertIn("cloud mode",self.bad("invalid","workers.start",True,project=pid))
+        self.assertFalse(studio.worker_running(self.root/"demo"));self.ok("projects.mode",True,project=pid,mode="cloud",storage="manual");self.assertIn("cloud mode",self.bad("invalid","workers.start",True,project=pid))
     @unittest.skipUnless(IMAGING,"needs Pillow and NumPy")
     def test_pictures(self):
         from PIL import Image
@@ -125,7 +125,7 @@ class ImportTests(Studio):
             return json.loads(o.getvalue())
         self.assertEqual(run("studio-projects")["projects"][0]["id"],pid);self.assertEqual(run("artifact-import",self.root/"demo",f,"--authorized")["path"],"inputs/f.txt");self.assertIn("disk_free_bytes",run("monitor"));self.assertEqual(run("studio-projects","--forget",pid)["projects"],[])
         # Every method of the window has a command, so nothing exists only in the app.
-        have=set(re_commands());same={"hello":"studio-engine","hardware.sample":"monitor","tools.list":"capabilities","credentials.status":"credential-list","drive.status":"drive-status","projects.list":"studio-projects","projects.show":"project-overview","projects.create":"project-init","projects.open":"studio-projects","projects.forget":"studio-projects","projects.mode":"project-mode","files.list":"artifact-list","files.import":"artifact-import","files.inspect":"analyze","files.apk":"apk-intake","files.frames":"frame-report","images.show":None,"jobs.list":"job-list","jobs.show":"job-show","jobs.plan":"job-submit","jobs.start":"job-start","jobs.cancel":"job-cancel","jobs.retry":"job-retry","setup.plan":None,"setup.start":None,"setup.status":None,"workers.list":"job-list","workers.start":"work-here","knowledge.overview":"knowledge-status","knowledge.search":"knowledge-search","knowledge.show":"knowledge-show","textures.models":"texture-models","mods.search":"mod-scout","mods.versions":"mod-versions"}
+        have=set(re_commands());same={"hello":"studio-engine","hardware.sample":"monitor","tools.list":"capabilities","credentials.status":"credential-list","drive.status":"drive-status","projects.list":"studio-projects","projects.show":"project-overview","projects.create":"project-init","projects.open":"studio-projects","projects.forget":"studio-projects","projects.mode":"project-mode","projects.storage":"project-mode","files.list":"artifact-list","files.import":"artifact-import","files.inspect":"analyze","files.apk":"apk-intake","files.frames":"frame-report","images.show":None,"jobs.list":"job-list","jobs.show":"job-show","jobs.plan":"job-submit","jobs.start":"job-start","jobs.cancel":"job-cancel","jobs.retry":"job-retry","setup.plan":None,"setup.start":None,"setup.status":None,"workers.list":"job-list","workers.start":"work-here","knowledge.overview":"knowledge-status","knowledge.search":"knowledge-search","knowledge.show":"knowledge-show","textures.models":"texture-models","mods.search":"mod-scout","mods.versions":"mod-versions"}
         self.assertEqual(set(same),set(studio.METHODS));self.assertEqual({v for v in same.values() if v}-have,set())  # images are files, and the setup is scripts/setup-worker.py
 
 def re_commands():

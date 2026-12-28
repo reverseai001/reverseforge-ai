@@ -17,7 +17,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,artifacts,capabilities,credentials,flow,jobs,knowledge,projects,stores,worker
+from . import __version__,artifacts,capabilities,credentials,flow,jobs,knowledge,policy,projects,stores,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -140,7 +140,7 @@ class Service:
     def _summary(self,row):
         try:
             root=self.projects.root(row["id"]);o=flow.overview(root);items=_load(root)["items"];p=projects.status(root)
-            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"files":o["files"],"bytes":o["bytes"],"stored_bytes":sum(x["size"] for x in items if x["stored"]),"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root)}
+            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":sum(x["size"] for x in items if x["stored"]),"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root)}
         except (ValueError,OSError,KeyError,TypeError) as e:return {"id":row["id"],"folder":row["root"],"state":"missing" if not Path(row["root"]).is_dir() else "error","title":Path(row["root"]).name,"problem":str(e)[:300]}
     def project_list(self):return {"projects":[self._summary(x) for x in self.projects.rows()]}
     def project_create(self,parent,slug,title):
@@ -150,8 +150,10 @@ class Service:
     def project_show(self,project):
         root=self.projects.root(project);p=projects.status(root);keys=("id","title","status","priority","depends","owner","round")
         return {**self._summary({"id":project,"root":str(root)}),"settings":flow.settings(root),"revision":p["revision"],"next_available":p["next_available"],"ledger":[{k:t[k] for k in keys} for t in p["tasks"]][:500]}
-    def project_mode(self,project,mode,share_private=None):
-        with self.write:return flow.configure(self.projects.root(project),mode=mode,**({} if share_private is None else {"share_private":share_private}))
+    def project_mode(self,project,mode,share_private=None,storage=None):return self._configure(project,mode=mode,share_private=share_private,storage=storage)
+    def project_storage(self,project,storage,cache_bytes=None):return self._configure(project,storage=storage,cache_bytes=cache_bytes)
+    def _configure(self,project,**changes):
+        with self.write:return flow.configure(self.projects.root(project),**{k:v for k,v in changes.items() if v is not None})
 
     # -- files
     def files(self,project):
@@ -209,8 +211,9 @@ class Service:
         """What would be queued, and which known workers fit. Nothing is queued."""
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
         return {"needs":spec["needs"],"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why}}
-    def job_start(self,project,type,files,params=None,priority=3):
-        with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,authorized=True)
+    def job_start(self,project,type,files,params=None,priority=3,approve=None):
+        """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
+        with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
     def job_cancel(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).cancel(job)}
     def job_retry(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).retry(job)}
 
@@ -382,9 +385,9 @@ def _sources(v):
     return v
 METHODS={
     "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
-    "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag),
+    "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
     "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
-    "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5)),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
+    "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),

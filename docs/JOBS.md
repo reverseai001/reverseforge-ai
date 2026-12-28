@@ -12,7 +12,7 @@ $rf job-list $P
 $rf job-show $P J-...                                                     # events, log and checked result
 ```
 
-To let the mode of the project decide where a job runs, and to save results automatically, use `job-start` and `work-here` ([WORKERS.md](WORKERS.md)). `job-route` explains which workers fit, `job-cancel` stops a job and `job-retry` continues it. Set `GHIDRA_HOME` for `decompile` jobs.
+To let the mode of the project decide where a job runs, use `job-start` and `work-here` ([WORKERS.md](WORKERS.md)). `job-route` explains which workers fit, `job-cancel` stops a job and `job-retry` continues it. Set `GHIDRA_HOME` for `decompile` jobs.
 
 | Type | Work | After an interruption |
 | --- | --- | --- |

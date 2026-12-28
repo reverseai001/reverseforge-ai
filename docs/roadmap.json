@@ -1059,7 +1059,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.8",
-      "note": "Never removes inputs/. Owner changed requirement: automatic cleanup of results must be disabled before real use; see storage-retention."
+      "note": "Never removes inputs/. Automatic cleanup was taken out in 3.0.5; see storage-retention."
     },
     {
       "id": "drive-live",
@@ -1140,7 +1140,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.8",
-      "note": "project-mode, job-start, work-here, results-save, results-restore. Drive simulated only. Existing automatic save/cleanup superseded by storage-policy; do not use on real projects until corrected."
+      "note": "project-mode, job-start, work-here, results-save, results-restore. Drive simulated only. Automatic save and cleanup were corrected in 3.0.5 by storage-policy."
     },
     {
       "id": "gcp-pilot",
@@ -1349,10 +1349,10 @@
       "depends": [
         "storage-contract"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "LOCAL_ONLY, MANUAL_TRANSFER, SYNC_KEEP_LOCAL; cloud staging requires separate job consent. Migrate existing settings safely. No implicit uploads or deletion."
+      "note": "local-only by default, manual and sync-keep-local; older settings start local. Each upload shows its exact list first. See docs/STORAGE.md. Drive is simulated only."
     },
     {
       "id": "storage-retention",
@@ -1362,10 +1362,10 @@
       "depends": [
         "storage-policy"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "No auto-delete of Drive or project files, including completed results. Respect pinned files, budget and running jobs. Explicit cleanup only; test interrupted uploads, full disk and manifests."
+      "note": "No automatic removal here or in Drive. Previews with a one-time approval, pins and dates. A full disk budget pauses work. Drive is simulated only."
     },
     {
       "id": "storage-workspace",

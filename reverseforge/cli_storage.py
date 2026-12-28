@@ -5,7 +5,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","credential-pipe","project-rebuild")
+COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","artifact-pin","credential-pipe","project-rebuild")
 NAMES=("gemini","nexus","github")
 
 def register(sub):
@@ -15,8 +15,9 @@ def register(sub):
     p=sub.add_parser("credential-check",help="Ask the service whether it accepts a credential; free and changes nothing");p.add_argument("name",choices=NAMES);p.add_argument("--allow-network",action="store_true")
     p=sub.add_parser("drive-connect",help="Sign in to Google and select the Drive folder to use, with the scope drive.file only");p.add_argument("--client-file",type=Path,required=True,help="JSON of your OAuth client for desktop apps");p.add_argument("--folder",help="Link or ID of the folder, to offer only that one");p.add_argument("--own-folder",action="store_true",help="Use a new folder that the app makes, instead of an existing one");p.add_argument("--no-browser",action="store_true",help="Print the address instead of opening it");p.add_argument("--allow-network",action="store_true")
     for n,t in (("drive-status","Show the connected folder, project folders and free space"),("drive-disconnect","End the Google permission and forget the sign-in; files in Drive stay")):sub.add_parser(n,help=t).add_argument("--allow-network",action="store_true")
-    p=sub.add_parser("cache-clean",help="Remove fetched copies and job results that the store also has, oldest first; shows them first");p.add_argument("root",type=Path);p.add_argument("store",help="Folder, or gdrive:");p.add_argument("--max-bytes",type=int,required=True,help="Local size that may stay");p.add_argument("--apply",action="store_true",help="Really remove them");p.add_argument("--authorized",action="store_true")
+    p=sub.add_parser("cache-clean",help="Show fetched copies and job results that the store also has, oldest first, and remove them only after approval");p.add_argument("root",type=Path);p.add_argument("store",nargs="?",help="Folder, or gdrive:");p.add_argument("--max-bytes",type=int,help="Local size that may stay");p.add_argument("--approve",metavar="CODE",help="Remove exactly the files of the preview with this code");p.add_argument("--authorized",action="store_true")
 
+    p=sub.add_parser("artifact-pin",help="Protect a recorded file or the result of a job from every cleanup");p.add_argument("root",type=Path);p.add_argument("id");p.add_argument("--off",action="store_true",help="Take the protection away");p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("credential-pipe",help="Give a saved credential to another program on its standard input, without showing it");p.add_argument("name",choices=(*NAMES,"google-drive"));p.add_argument("--authorized",action="store_true");p.add_argument("program",nargs="+",help="Program and arguments, after --")
     p=sub.add_parser("project-rebuild",help="Make a project folder on this computer from the connected Google Drive");p.add_argument("root",type=Path);p.add_argument("--project",help="Project ID; without it, the only stored project");p.add_argument("--authorized",action="store_true")
 
@@ -42,6 +43,12 @@ def run(args,parser):
             r=drive.connect(args.client_file,folder=args.folder,own=args.own_folder,show=show)
         elif c=="drive-status":r=drive.status()
         elif c=="drive-disconnect":r=drive.disconnect()
-        else:r=cache.clean(args.root,args.store,max_bytes=args.max_bytes,authorized=args.authorized,apply=args.apply)
-        print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r.get("status") not in ("refused","in_trash","over_limit") and not str(r.get("status")).startswith("no clear") else 1
+        elif c=="artifact-pin":r=cache.pin(args.root,args.id,off=args.off,authorized=args.authorized)
+        elif args.approve:
+            if args.store or args.max_bytes is not None:raise ValueError("The code already stands for a store and a list; leave the rest out")
+            r=cache.apply(args.root,args.approve,authorized=args.authorized)
+        else:
+            if not args.store or args.max_bytes is None:raise ValueError("Say the store and --max-bytes, or --approve with the code of a preview")
+            r=cache.preview(args.root,args.store,max_bytes=args.max_bytes,authorized=args.authorized)
+        print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r.get("status") not in ("refused","in_trash","over_limit","incomplete") and not str(r.get("status")).startswith("no clear") else 1
     except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")

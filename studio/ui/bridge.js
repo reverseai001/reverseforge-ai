@@ -9,6 +9,8 @@ const MESSAGES = [
   [/expected a real project directory|unsafe ledger|malformed project|No such file|FileNotFound/i, "Esta pasta não é um projeto do ReverseForge ou não existe mais."],
   [/FileExists|File exists/i, "Já existe uma pasta com este nome nesse lugar."],
   [/lowercase slug/i, "Use só letras minúsculas, números e hífen no nome da pasta."],
+  [/this project is local-only/i, "Este projeto está só neste computador. Mude a política dele em Armazenamento para usar o Google Drive."],
+  [/approval belongs to another|list changed since/i, "A lista de arquivos mudou. Confira de novo antes de aprovar."],
   [/cloud mode needs a connected|Google Drive is not connected/i, "O modo Cloud precisa do Google Drive conectado. Conecte em Armazenamento ou escolha outro modo."],
   [/in cloud mode, jobs run only/i, "No modo Cloud, as tarefas não rodam neste computador. Escolha Local ou Hybrid."],
   [/the store to gdrive/i, "O modo Cloud usa o Google Drive como armazenamento do projeto."],

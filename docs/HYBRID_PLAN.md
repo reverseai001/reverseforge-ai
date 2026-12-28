@@ -46,7 +46,7 @@ Design:
 - The provider implements the contract in `stores.py` and must pass the same checks as the folder store.
 - Desktop sign-in uses the system browser, PKCE and a loopback address. A cloud worker gets its own token from a secret store. Tokens never enter a project, a job, a log or Git.
 - Each project gets its own folder with a manifest. Files are found by SHA-256 and downloaded one by one when needed.
-- **Owner correction (planned):** storage policy is separate from execution mode. Default local-only; manual transfer or explicit sync-keep-local only. No automatic deletion from Drive or of project results. Cache budget triggers a pause, not eviction, unless the owner explicitly approves a safe cleanup. See the storage policy plan; existing automatic behaviour must be corrected before real project use.
+- **Owner correction (implemented in 3.0.5, see [STORAGE.md](STORAGE.md)):** storage policy is separate from execution mode. Default local-only; manual transfer or explicit sync-keep-local only. No automatic deletion from Drive or of project results. Cache budget triggers a pause, not eviction, unless the owner explicitly approves a safe cleanup. See the storage policy plan; existing automatic behaviour must be corrected before real project use.
 - Work in batches that fit free disk space; transfer only according to the selected policy. No implicit cleanup.
 
 ## Credentials (step C)

@@ -64,7 +64,10 @@ O piloto usa dados aleatórios, não arquivos seus. Ele confere:
 | Download | pausa, continua e compara todos os bytes |
 | Cache | apaga a cópia baixada só depois de conferir a do Drive; o original fica |
 
-Ele também confirma que a subpasta do projeto ficou dentro da pasta que você escolheu, com o manifesto. No fim aparece `DRIVE_OK`, e a pasta do piloto vai para a lixeira do Drive. A saída não contém chaves, nomes de pastas suas nem links: pode copiá-la no chat para registrar o resultado. Para testar uma queda real, execute um `transfer-run` com um arquivo grande, desligue a rede no meio e repita o mesmo comando depois.
+Ele também confirma que a subpasta do projeto ficou dentro da pasta que você escolheu, com o manifesto. No fim aparece `DRIVE_OK`, e a pasta do piloto continua no Drive. Apague-a quando quiser, ou acrescente `--trash-pilot-folder` para que ela vá para a lixeira. A saída não contém chaves, nomes de pastas suas nem links: pode copiá-la no chat para registrar o resultado. Para testar uma queda real, execute um `transfer-run` com um arquivo grande, desligue a rede no meio e repita o mesmo comando depois.
+
+### O que pode ir para o Drive
+Conectar o Drive não envia nada. Cada projeto começa como **só neste computador**. Para enviar arquivos, mude a política em **Armazenamento** no Studio, ou com `project-mode PASTA --storage manual`. Antes de cada envio aparece a lista exata. Nada é apagado sozinho, nem no computador nem no Drive. Quando o espaço reservado acaba, as tarefas pausam. Detalhes em [STORAGE.md](STORAGE.md).
 
 ### Se algo der errado
 | Mensagem | O que fazer |
@@ -87,7 +90,7 @@ python scripts\setup-worker.py
 python scripts\setup-worker.py --authorized
 ```
    Se o seu nome de usuário do Windows tiver acento, acrescente `--into C:\ReverseForge` aos dois comandos: o Ghidra não funciona com o Java em uma pasta com acento. Seus projetos podem ficar em qualquer pasta.
-2. Teste a fila compartilhada com um texto criado na hora. No fim aparece `SHARED_OK`, e a pasta do teste vai para a lixeira do Drive:
+2. Teste a fila compartilhada com um texto criado na hora. No fim aparece `SHARED_OK`, e a pasta do teste continua no Drive (use `--trash-pilot-folder` para mandá-la para a lixeira):
 ```powershell
 python scripts\shared-pilot.py --authorized
 ```

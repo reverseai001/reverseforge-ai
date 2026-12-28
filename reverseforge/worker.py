@@ -347,6 +347,7 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
         while max_jobs is None or len(done)<max_jobs:
             claimed=q.claim(me,location,caps,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
             if claimed is None:
+                if getattr(q,"pause",None):ended="paused";break
                 if time.monotonic()-idle>=idle_seconds:break
                 wake=time.monotonic()+min(q.poll,max(0.1,idle_seconds/10))
                 while (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
