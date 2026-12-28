@@ -18,14 +18,16 @@ from datetime import date
 from pathlib import Path
 from . import projects,stores
 from .artifacts import REGISTER,_inside,_load
-from .drive import NotReachable,_FID
+from .drive import NotReachable,_FID,state_home
 from .evidence import digest_bytes
-from .jobs import LostLease,Queue,check,why_not
+from .jobs import LOCATIONS,LostLease,Queue,check,why_not
 from .largefiles import MIB
 
 LEASE=600
 BEAT=60
 MARGIN=120  # without any answer from Google, a worker gives up this long before its lease ends
+HAS=("ghidra","java","jadx","apktool","ilspycmd","texconv","gcc","cmake","dotnet","pillow","torch","spandrel")  # what a worker tells about itself
+SEEN=300
 SPARE=10    # attempts that were given back do not count, but use an ID
 POLL=30
 _CLOSED=("done","failed","cancelled")
@@ -38,6 +40,14 @@ class _Pulse(list):
 def _clip(key,text):
     """Text that fits into one private property of a Drive file."""
     b=" ".join(str(text).split()).encode()[:120-len(key)];return b.decode(errors="ignore")
+
+def _identity():
+    """A random name for this computer, the same each time. Kept outside of projects."""
+    p=state_home()/"worker.json"
+    try:i=json.loads(p.read_text()).get("id","")
+    except (OSError,ValueError,AttributeError):i=""
+    if not isinstance(i,str) or not re.fullmatch(r"[0-9a-f]{12}",i):i=uuid.uuid4().hex[:12];p.write_text(json.dumps({"id":i}))
+    return i
 
 def _number(v):return int(v) if isinstance(v,str) and re.fullmatch(r"[0-9]{1,12}",v) else None
 
@@ -92,7 +102,7 @@ class SharedQueue:
     """The methods of jobs.Queue that a worker uses, over Google Drive."""
     poll=POLL
     def __init__(self,root,log=print):
-        self.root=projects._root(root);self.project=projects.status(self.root)["project_id"];self.log=log;self.store=stores.open_store(stores.place("gdrive:"),self.project,self.root);self.held=None;self.docs={}
+        self.root=projects._root(root);self.project=projects.status(self.root)["project_id"];self.log=log;self.me=self.seat=None;self.said=-1e9;self.store=stores.open_store(stores.place("gdrive:"),self.project,self.root);self.held=None;self.docs={}
         if self.store.id is None:raise ValueError("This project is not in Google Drive yet. Store its files first with transfer-plan and transfer-run")
         self.s=self.store.s;self.place=None;self._find()
     # ---- files of the queue
@@ -208,9 +218,35 @@ class SharedQueue:
         worker._put(stage/"job.json",d);worker.check_result(self.root,job,spec,place=stage);stores._make(self.root,final.parent)
         os.replace(stage,final);return {"status":"fetched","job_id":job,"path":f"runs/jobs/{job}","files":len(files),"bytes":d["bytes"]}
     # ---- worker
-    def seen(self,worker,location,caps):pass
+    def seen(self,worker,location,caps):
+        """Tell the other side that a worker runs here, and what it can do. Only fixed words and numbers, no name of the computer."""
+        self.me=(location,caps);self._present()
+    def _present(self,state="on"):
+        if getattr(self,"me",None) is None or state=="on" and time.monotonic()-self.said<BEAT:return
+        try:
+            location,caps=self.me;gpu=(caps.get("gpu_check") or {});vram=(gpu.get("probe") or {}).get("total_bytes") or 0 if gpu.get("usable") else 0
+            p={"rfKind":"worker","rfId":_identity(),"rfLocation":location,"rfState":state,"rfAt":str(int(self.s.now())),"rfOs":caps["os"] if caps["os"] in ("windows","linux") else "other","rfHas":",".join(x for x in HAS if x in caps["tools"] or x in caps["packages"]),"rfRam":str((caps["ram_bytes"] or 0)//MIB),"rfVram":str(vram//MIB),"rfDisk":str(caps["disk_free_bytes"]//MIB),"rfEngine":caps["engine"]}
+            if self.place is None:self._find()
+            if self.place is None:return
+            if self.seat is None:self.seat=next((f["id"] for f in self._seats() if f["appProperties"].get("rfId")==p["rfId"]),None)
+            if self.seat:self.s.props(self.seat,p)
+            else:i=self.s.ids(1)[0];self._mark(i,"worker-"+p["rfId"],p);self.seat=i
+            self.said=time.monotonic()
+        except (OSError,ValueError) as e:self.log(f"This worker could not be announced: {e}")
+    def _seats(self):return self.s.list(f"'{self.place}' in parents and appProperties has {{ key='rfKind' and value='worker' }}",fields="id,name,appProperties") if self.place else []
+    def gone(self):self._present("off")
+    def workers(self):
+        """Workers that used this queue in the last week, as they described themselves."""
+        if self.place is None:self._find()
+        out=[]
+        for f in self._seats():
+            p=f.get("appProperties") or {};at=_number(p.get("rfAt"));has=[x for x in p.get("rfHas","").split(",") if x in HAS];n={k:_number(p.get(k)) for k in ("rfRam","rfVram","rfDisk")}
+            if at is None or None in n.values() or p.get("rfLocation") not in LOCATIONS or not re.fullmatch(r"[0-9a-f]{12}",p.get("rfId","")) or self.s.now()-at>7*86400:continue
+            vram=n["rfVram"]*MIB;out.append({"id":p["rfId"],"location":p["rfLocation"],"on":p.get("rfState")=="on" and self.s.now()-at<=SEEN,"seen":at-self.s.now()+time.time(),"caps":{"engine":p.get("rfEngine",""),"os":p.get("rfOs"),"tools":has,"packages":has,"ram_bytes":n["rfRam"]*MIB,"disk_free_bytes":n["rfDisk"]*MIB,"gpu_check":{"usable":True,"probe":{"total_bytes":vram}} if vram else None}})
+        return sorted(out,key=lambda w:-w["seen"])
     def claim(self,worker,location,caps,*,disk_free=None,reserve=0):
         """The next job this worker can run, or None. Problems with one job do not stop the others."""
+        self._present()
         try:rows=self._latest()
         except OSError as e:self.log(f"Google Drive cannot be reached now: {e}");return None
         for row in sorted(rows.values(),key=lambda r:(r["priority"],r["at"],r["job"])):
@@ -262,6 +298,7 @@ class SharedQueue:
         h=self._mine(job,lease);at=int(self.s.now())
         if progress and all(type(progress.get(k)) is int for k in ("done","total")):props["rfProgress"]=f"{progress['done']}/{progress['total']}"
         self.s.props(h["doc"]["claims"][h["slot"]],{"rfAt":str(at),**props});h["at"]=at;h["last"]=time.monotonic()
+        self._present()
     def heartbeat(self,job,lease,progress=None,now=False):
         h=self._mine(job,lease)
         if h["cancel"]:return True

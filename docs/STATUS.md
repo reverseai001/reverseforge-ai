@@ -406,3 +406,10 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - [Run 52245471954](https://github.com/reverseai001/reverseforge-ai/actions/runs/52245471954), started by hand: 497 tests on hosted Linux and Windows (15 and 29 skipped). The setup ran from nothing on both, and its Ghidra finished a job after a worker was killed. The container decompiled a program without network.
 - Found on hosted Windows: Ghidra 12.2 does not start if the folder of the JDK has a letter like ã. The setup refuses such a folder. Projects may be in one.
 - Simulated only: everything with Google Drive. Not tested: Google Cloud, a real Drive account, a Windows 10/11 computer, the RTX 5070.
+
+## 2.8.3 — modes, saved results and a cache limit
+- `project-mode` sets CLOUD, LOCAL or HYBRID for a project. `job-start` and `work-here` follow it. Private files stay on this computer in HYBRID unless that is allowed.
+- Finished results are copied to the store of the project and checked; then the local cache is brought below its limit. `results-restore` brings them back.
+- Workers of the shared queue announce what they can do, so both sides see each other.
+- The manifest in Drive keeps files that another computer stored.
+- **Pending:** the first real test with Google Drive. On 2026-12-28 the owner finished the settings in Google Cloud (Drive API, desktop client, `drive.file`, test user), but is away from the computer. All Drive tests are still simulated.

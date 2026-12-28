@@ -5,8 +5,8 @@ inputs/ and everything else are never touched. A file is removed only after its 
 """
 import re
 from .artifacts import _inside,_load
-from .evidence import is_link
-from .largefiles import stream_hash
+from .evidence import is_link,load_object
+from .largefiles import MIB,stream_hash
 from .projects import _lock,_root
 from .stores import open_store,place
 
@@ -23,6 +23,17 @@ def _managed(root,items):
         for rel in dict.fromkeys((cached(r),*([r["path"]] if r["kind"]=="derived" and re.match(r"runs/jobs/J-[0-9a-f]{24}/out/.",r["path"]) else []))):
             p=_inside(root,rel)[1]
             if p.is_file():out.append((r,rel,p))
+    # The register names a content once. A recorded result can have it in more places.
+    from .worker import check_record
+    rows={r["id"]:r for r in items};seen={rel for _,rel,_ in out}
+    for r in items:
+        m=re.fullmatch(r"runs/jobs/(J-[0-9a-f]{24})/job\.json",r["path"])
+        if not m or r["kind"]!="derived":continue
+        try:files=check_record(load_object(_inside(root,r["path"])[1],64*MIB),m[1])
+        except (ValueError,OSError,KeyError,TypeError):continue
+        for f in files:
+            rel=f"runs/jobs/{m[1]}/out/{f['path']}";row=rows.get("A-"+f["sha256"][:16])
+            if row and row["sha256"]==f["sha256"] and row["size"]==f["size"] and rel not in seen and (p:=_inside(root,rel)[1]).is_file():seen.add(rel);out.append((row,rel,p))
     return out
 
 def _in_use(root):
