@@ -1,0 +1,33 @@
+{
+ "about": "Lines that a log could hold, and what must be gone. Read by tests/test_v430.py and by the Rust tests of studio/src-tauri/src/rescue.rs, so that both hide the same. No value here was ever real.",
+ "hide": [
+  ["Authorization: Bearer abc.def-123", ["abc.def-123"]],
+  ["{\"api_key\": \"q9w8e7r6t5\", \"model\": \"x\"}", ["q9w8e7r6t5"]],
+  ["ANTHROPIC_API_KEY=sk-ant-api03-AbCdEf_012345-xyz", ["AbCdEf_012345"]],
+  ["token sk-proj-abcdefghijklmnopqrstuv was refused", ["abcdefghijklmnop"]],
+  ["using ghp_abcdefghijklmnopqrstuvwxyz0123456789", ["abcdefghijklmnop"]],
+  ["github_pat_11ABCDEFG0abcdefghijkl_mnop", ["11ABCDEFG0"]],
+  ["refresh_token=1//0abcdefghijklmnopqrstuvwxyz", ["0abcdefghij"]],
+  ["ya29.a0AbCdEfGhIjKlMnOp", ["a0AbCdEfGh"]],
+  ["key AIzaSyA0123456789abcdefghijklmnopqrstuv", ["SyA0123456789"]],
+  ["eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJl", ["eyJzdWIi", "c2lnbmF0"]],
+  ["senha: Tr0ub4dor&3", ["Tr0ub4dor"]],
+  ["password=\"hunter two\" next", ["hunter", "two"]],
+  ["Cookie: session=1; other=2", ["session=1", "other=2"]],
+  ["GET https://ana:pw@example.com/a/b?sig=ZZTOP&x=1 failed", ["ana:pw", "ZZTOP"]],
+  ["sent to ana.maria+x@example.com.br", ["ana.maria", "example.com.br"]],
+  ["AKIAIOSFODNN7EXAMPLE", ["IOSFODNN7"]],
+  ["blob QWxhZGRpbjpvcGVuIHNlc2FtZQxhZGRpbjpvcGVuIHNlc2FtZQ12", ["QWxhZGRp"]],
+  ["open C:\\Users\\Ana Maria\\ReverseForge\\a.bin", ["Ana Maria"]],
+  ["open C:\\\\Users\\\\Ana\\\\x.txt", ["Ana"]],
+  ["open /home/ana/x.txt", ["/ana"]]
+ ],
+ "keep": [
+  "sha256 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "File \"reverseforge/studio.py\", line 734, in answer",
+  "jobs.submit J-0123456789abcdef01234567 took 1200 ms",
+  "tokens: 120 new, 40 cached",
+  "https://example.com/mods/7",
+  "version 1.4.2.0 of BepInEx/core/BepInEx.dll"
+ ]
+}
