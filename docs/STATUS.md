@@ -377,6 +377,13 @@ Tested on real computers ([run 52239344851](https://github.com/reverseai001/reve
 - An encrypted request to the real Drive API without a sign-in, which was refused as expected (401).
 - The job pilot with real Ghidra on both systems, and the desktop flow of v2.6 with the same results ([run 52236490077](https://github.com/reverseai001/reverseforge-ai/actions/runs/52236490077)).
 
+Fixed after the first review (PR #32):
+- GPT showed that `cache-clean` could remove a file that a new job had just begun to need, and that a wrong checksum after a replaced manifest deleted the older file in Drive. Both were reproduced with tests first.
+- The last look and the removal now happen inside the transaction of the queue, and a job is queued or repeated only if its files are here.
+- Manifests and receipts are versions that are never replaced. After a failed check, only a file with the random mark of that same upload is removed.
+- An unfinished upload counts only for the same store and folder, and a finished one only if the file is still in its place. Google cannot have more than was sent.
+- Twelve tests were added.
+
 Simulated only: everything about Google. `tests/fake_google.py` stands in for the sign-in and the Drive API and was written from Google's documentation. It cannot show how the real service behaves.
 Needs the owner's sign-in: whether `drive.file` on the picked folder allows subfolders there, real speed, real limits, and the pilot.
 Needs the owner's keys: `credential-check` against Gemini, Nexus and GitHub. Tested with recorded answers.

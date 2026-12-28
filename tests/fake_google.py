@@ -19,7 +19,7 @@ CLIENT={"client_id":"1234567890-test.apps.googleusercontent.com","client_secret"
 
 class Google:
     def __init__(self):
-        self.lock=threading.RLock();self.files={};self.uploads={};self.codes={};self.refresh={};self.access={};self.n=0;self.log=[];self.faults=[];self.scope=SCOPE;self.limit=10**12;self.writable=True;self.keep=None;self.checksum_delay=0;self.wrong_checksum=False
+        self.lock=threading.RLock();self.files={};self.uploads={};self.codes={};self.refresh={};self.access={};self.n=0;self.log=[];self.faults=[];self.scope=SCOPE;self.limit=10**12;self.writable=True;self.keep=None;self.checksum_delay=0;self.wrong_checksum=False;self.damage=None
         fake=self
         class H(BaseHTTPRequestHandler):
             protocol_version="HTTP/1.1"
@@ -99,7 +99,8 @@ class Google:
             if q.get("upload_id"):return self.chunk(h,q["upload_id"],body)
             if q.get("uploadType")=="multipart":
                 b=re.search("boundary=(.+)",h.headers["Content-Type"])[1].encode();_,m,d,_=body.split(b"--"+b);meta=json.loads(m.split(b"\r\n\r\n",1)[1]);data=d.split(b"\r\n\r\n",1)[1][:-2]
-                if h.command=="PATCH":f=self.files[path.rsplit("/",1)[1]];assert f["mine"];f.update(data=data,**meta);return 200,{},self.show(f)
+                assert h.command=="POST","the engine never replaces content"
+                if self.damage and re.search(self.damage,meta["name"]):data=b"?"+data[1:]
                 return self.create(meta,data)
             if q.get("uploadType")=="resumable":
                 bad=self.parent(json.loads(body))
@@ -118,7 +119,7 @@ class Google:
         if any(len((k+v).encode())>124 for k,v in meta.get("appProperties",{}).items()):return self.fail(400,"badRequest")
         i=self.add(meta["name"],meta.get("parents",["root"])[0],None if meta.get("mimeType")==FOLDER else data,True,appProperties=meta.get("appProperties",{}));return 200,{},self.show(self.files[i])
     def show(self,f):
-        r={k:f[k] for k in ("id","name","mimeType","trashed","appProperties")}
+        r={k:f[k] for k in ("id","name","mimeType","trashed","appProperties","parents")}
         if f["data"] is not None:
             r["size"]=str(len(f["data"]));f["asked"]+=1
             if f["asked"]>self.checksum_delay:r["sha256Checksum"]=hashlib.sha256(f["data"]+(b"x" if self.wrong_checksum else b"")).hexdigest()
@@ -136,7 +137,7 @@ class Google:
         u=self.uploads.get(i)
         if h.command=="DELETE":self.uploads.pop(i,None);return 499,{},None
         if u is None:return self.fail(404,"notFound")
-        if u["done"]:return 200,{},self.show(self.files[u["done"]])
+        if u["done"]:return 200,{},u["done"]
         r=h.headers["Content-Range"];have=len(u["data"]);m=re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)",r)
         if m:
             a,b,size=map(int,m.groups())
@@ -148,5 +149,5 @@ class Google:
         have=len(u["data"])
         if have==u["size"]:
             if have+sum(len(f["data"] or b"") for f in self.files.values())>(self.limit or 1e18):return self.fail(403,"storageQuotaExceeded")
-            _,_,f=self.create(u["meta"],u["data"]);u["done"]=f["id"];return 200,{},f
+            _,_,f=self.create(u["meta"],u["data"]);u["done"]=f;return 200,{},f
         return 308,({"Range":f"bytes=0-{have-1}"} if have else {}),None

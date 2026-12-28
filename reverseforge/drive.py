@@ -89,7 +89,7 @@ class Session:
         a=self.raw(method,API+path,params=params,body=body,headers=headers,again=again,**kw)
         if a.status not in (200,204):raise _failure(a)
         return a
-    def meta(self,ident,fields="id,name,mimeType,size,sha256Checksum,trashed"):return self.call("GET","/drive/v3/files/"+ident,{"fields":fields}).json()
+    def meta(self,ident,fields="id,name,mimeType,size,sha256Checksum,trashed,parents,appProperties"):return self.call("GET","/drive/v3/files/"+ident,{"fields":fields}).json()
     def list(self,q,fields="id,name,size,sha256Checksum,appProperties"):
         out=[];page=None
         for _ in range(1000):
@@ -101,23 +101,30 @@ class Session:
     def folder(self,name,parent,props):
         # Not repeated after a lost answer: the folder may exist, and the next run finds it by its properties.
         return self.call("POST","/drive/v3/files",{"fields":"id"},{"name":name,"mimeType":FOLDER,"appProperties":props,**({"parents":[parent]} if parent else {})},again=False).json()["id"]
-    def small(self,name,parent,data,props=None,ident=None):
-        """Create a small file, or replace the content of one that the app made."""
-        b=uuid.uuid4().hex;meta={"name":name} if ident else {"name":name,"parents":[parent],"appProperties":props or {}}
+    def small(self,name,parent,data,props=None):
+        """Create a small file. Nothing is ever replaced: a damaged answer must not cost an older version."""
+        b=uuid.uuid4().hex;nonce=uuid.uuid4().hex;meta={"name":name,"parents":[parent],"appProperties":{**(props or {}),"rfNonce":nonce}}
         body=(f"--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{json.dumps(meta)}\r\n--{b}\r\nContent-Type: application/octet-stream\r\n\r\n").encode()+data+f"\r\n--{b}--\r\n".encode()
-        a=self.raw("PATCH" if ident else "POST",API+"/upload/drive/v3/files"+("/"+ident if ident else ""),params={"uploadType":"multipart","fields":"id,size,sha256Checksum"},headers={"Content-Type":"multipart/related; boundary="+b},body=body,again=bool(ident))
+        a=self.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"multipart","fields":"id"},headers={"Content-Type":"multipart/related; boundary="+b},body=body,again=False)
         if a.status!=200:raise _failure(a)
-        return self.checked(a.json(),digest_bytes(data),len(data))
-    def checked(self,meta,sha,size):
-        """Compare the checksum that Google calculated. It can appear a moment later than the file."""
+        return self.checked(a.json(),name,parent,nonce,digest_bytes(data),len(data))
+    @staticmethod
+    def ours(meta,name,parent,nonce):
+        """Is this really the file that the engine just made, and still in its place?"""
+        p=meta.get("appProperties");return meta.get("name")==name and meta.get("parents")==[parent] and isinstance(p,dict) and p.get("rfNonce")==nonce and not meta.get("trashed")
+    def checked(self,answer,name,parent,nonce,sha,size):
+        """Ask for the finished file and compare its place and the checksum that Google calculated."""
+        ident=answer.get("id")
+        if not isinstance(ident,str) or not _FID.fullmatch(ident):raise ValueError("Google Drive sent an unexpected answer")
         for n in range(4):
+            meta=self.meta(ident)
+            if not self.ours(meta,name,parent,nonce):raise ValueError("Google Drive named another file than the one that was uploaded. Nothing was removed")
             if meta.get("sha256Checksum"):break
-            _sleep(n+1);meta=self.meta(meta["id"])
-        else:
-            if not meta.get("sha256Checksum"):raise OSError("Google Drive has the file but no checksum yet. Run the transfer again later")
-        if (meta.get("sha256Checksum"),str(meta.get("size")))!=(sha,str(size)):
-            # The app made this file a moment ago in this call.
-            self.raw("DELETE",API+"/drive/v3/files/"+meta["id"]);raise ValueError("The uploaded copy does not have the recorded hash. It was removed")
+            _sleep(n+1)  # the checksum can appear a moment later than the file
+        else:raise OSError("Google Drive has the file but no checksum yet. Run the transfer again later")
+        if (meta["sha256Checksum"],str(meta.get("size")))!=(sha,str(size)):
+            # Identified above by its random mark: made by this upload, so no older file is lost.
+            self.raw("DELETE",API+"/drive/v3/files/"+ident);raise ValueError("The uploaded copy does not have the recorded hash. This new copy was removed")
         return meta
     def read(self,ident,start,end):
         a=self.raw("GET",API+"/drive/v3/files/"+ident,params={"alt":"media"},headers={"Range":f"bytes={start}-{end}"},cap=end-start+1)
@@ -261,7 +268,7 @@ class DriveStore:
         rows=self.s.list(f"'{parent}' in parents and appProperties has {{ key='rfKind' and value='{kind}' }}"+more)
         if len(rows)>1:raise ValueError(f"Drive has more than one folder or file of the kind {kind} for this project. Keep one of them")
         return rows
-    def _state(self,sha):return state_home()/(digest_object([self.path,self.project,sha])[:40]+".json")
+    def _state(self,sha):return state_home()/(digest_object([self.path,self.project,self.id,self.places.get("objects"),sha])[:40]+".json")
     def lock(self):
         """One writer on this computer. Writers on two computers cannot damage a file, because files are named by their hash."""
         p=state_home()/("lock-"+digest_object([self.path,self.project])[:24]);p.mkdir(exist_ok=True,mode=0o700);return _lock(p)
@@ -276,12 +283,26 @@ class DriveStore:
                 if self._good(self.s.meta(f["id"]),sha,size):return True
             except NotReachable:pass
         return False
-    def _uri(self,sha,size):
-        p=self._state(sha)
-        try:d=load_object(p,65536)
+    def _upload(self,sha,size):
+        """The saved state of an unfinished upload, only if it belongs to this file and this folder of this store."""
+        try:d=load_object(self._state(sha),65536)
         except (OSError,ValueError):return None
-        ok=set(d)=={"uri","size"} and d["size"]==size and isinstance(d["uri"],str) and d["uri"].startswith(API+"/upload/")
-        return d["uri"] if ok else None
+        ok=set(d)=={"uri","size","sha","store","folder","nonce","sent"} and d["size"]==size and d["sha"]==sha and self.id is not None and d["store"]==self.id and d["folder"]==self.places.get("objects") and isinstance(d["nonce"],str) and type(d["sent"]) is int and 0<=d["sent"]<=size and isinstance(d["uri"],str) and d["uri"].startswith(API+"/upload/")
+        return d if ok else None
+    def _save(self,d):p=self._state(d["sha"]);stores._write(p.parent,p,d)
+    def _resume(self,sha,size):
+        """(state, position, finished file) of an upload that can go on, or None. Nothing is taken on trust: Google cannot
+        have more than was sent, and a finished file must still be the one of this upload, in its place."""
+        d=self._upload(sha,size)
+        if d is None or not size:return None
+        r=self._ask(d["uri"],size)
+        if r is None or r[0]>d["sent"]:return None
+        if r[1] is not None:
+            ident=r[1].get("id")
+            try:good=isinstance(ident,str) and _FID.fullmatch(ident) and self.s.ours(self.s.meta(ident),sha,d["folder"],d["nonce"])
+            except NotReachable:good=False
+            if not good:return None
+        return d,*r
     def _progress(self,a,low,high):
         """Bytes that Google has, from a 308 answer."""
         m=re.fullmatch(r"bytes=0-([0-9]{1,16})",a.headers.get("Range") or "bytes=0--1");at=int(m[1])+1 if m else 0
@@ -295,7 +316,7 @@ class DriveStore:
         if a.status in (404,410):return None
         raise _failure(a)
     def pending(self,sha,size):
-        uri=self._uri(sha,size);r=self._ask(uri,size) if uri and size else None;return r[0] if r else 0
+        r=self._resume(sha,size);return r[1] if r else 0
     def room(self,need):
         if need:
             used,limit=_space(self.s)
@@ -311,11 +332,11 @@ class DriveStore:
             if k not in self.places:self.places[k]=self.s.folder(k,self.home,{"rfKind":k})
         return self.id
     def _start(self,sha,size):
-        a=self.s.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"resumable","fields":"id,name,size,sha256Checksum"},headers={"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Type":"application/octet-stream","X-Upload-Content-Length":str(size)},body=json.dumps({"name":sha,"parents":[self.places["objects"]],"appProperties":{"rfKind":"object"}}).encode())
+        nonce=uuid.uuid4().hex;a=self.s.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"resumable","fields":"id"},headers={"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Type":"application/octet-stream","X-Upload-Content-Length":str(size)},body=json.dumps({"name":sha,"parents":[self.places["objects"]],"appProperties":{"rfKind":"object","rfNonce":nonce}}).encode())
         if a.status!=200:raise _failure(a)
         uri=a.headers.get("Location") or ""
         if not uri.startswith(API+"/upload/"):raise ValueError("Google Drive sent an unexpected upload address")
-        p=self._state(sha);stores._write(p.parent,p,{"uri":uri,"size":size});return uri
+        d={"uri":uri,"size":size,"sha":sha,"store":self.id,"folder":self.places["objects"],"nonce":nonce,"sent":0};self._save(d);return d
     def put(self,source,sha,size,budget):
         """Upload in parts. The last part is sent only if the whole source has the recorded hash, so a wrong file is never finished."""
         part=stores.PART
@@ -323,9 +344,7 @@ class DriveStore:
         if size==0:
             if source.stat().st_size or digest_bytes(b"")!=sha:raise ValueError("The source does not match the recorded hash")
             self._add(sha,self.s.small(sha,self.places["objects"],b"",{"rfKind":"object"}));return True,0,0
-        state=self._state(sha);uri=self._uri(sha,size);r=self._ask(uri,size) if uri else None
-        if r is None:uri=self._start(sha,size);r=(0,None)
-        at,done=r;kept=at//part;copied=stuck=0;h=hashlib.sha256()
+        state=self._state(sha);d,at,done=self._resume(sha,size) or (self._start(sha,size),0,None);uri=d["uri"];kept=at//part;copied=stuck=0;h=hashlib.sha256()
         def wrong():
             state.unlink(missing_ok=True)
             try:self.s.raw("DELETE",uri,again=False)
@@ -343,6 +362,8 @@ class DriveStore:
                     budget[0]-=1
                 f.seek(at);b=stores._read_part(f,min(part,size-at));whole=h.copy();whole.update(b);end=at+len(b)
                 if len(b)!=min(part,size-at) or end==size and whole.hexdigest()!=sha:wrong()
+                # Saved first, so that a later run knows how much Google can have at most.
+                d["sent"]=max(d["sent"],end);self._save(d)
                 try:a=self.s.raw("PUT",uri,headers={"Content-Range":f"bytes {at}-{end-1}/{size}"},body=b,again=False,timeout=300);r=(self._progress(a,at,end),None) if a.status==308 else (size,a.json()) if a.status in (200,201) else None if a.status in (404,410) else _failure(a)
                 except OSError:
                     # Unknown how much arrived: wait and ask.
@@ -350,24 +371,41 @@ class DriveStore:
                 if isinstance(r,Exception):raise r
                 if r is None:state.unlink(missing_ok=True);raise OSError("Google Drive has dropped the unfinished upload. Run the transfer again; it starts from the beginning of this file")
                 new,done=r
-                if done is None and new<at:raise ValueError("Google Drive reported an impossible upload position")
+                if not at<=new<=end or done is not None and end!=size:raise ValueError("Google Drive reported an impossible upload position")
                 stuck=stuck+1 if done is None and new==at else 0
                 if stuck>=TRIES:raise OSError("The upload makes no progress; try again later")
                 if new>at:h.update(b[:new-at]);copied+=1
                 at=new
         # From here on the upload is finished at Google, so its address is of no use any more.
         state.unlink(missing_ok=True)
-        if not isinstance(done.get("id"),str) or not _FID.fullmatch(done["id"]):raise ValueError("Google Drive sent an unexpected answer")
-        self._add(sha,self.s.checked(done,sha,size));return True,copied,kept
+        self._add(sha,self.s.checked(done,sha,d["folder"],d["nonce"],sha,size));return True,copied,kept
     def _add(self,sha,meta):self.objects.setdefault(sha,[]).append(meta)
     def get(self,sha,size,base,final,partial,budget):
         f=next((f for f in self.objects.get(sha,()) if self._good(f,sha,size)),None)
         if f is None:raise ValueError("Google Drive has no copy with the recorded hash")
         return stores._copy(base,_Remote(self.s,f["id"],size),final,partial,size,sha,budget)
-    def _json(self,name,parent,kind,doc):
-        rows=[f for f in self.s.list(f"'{parent}' in parents and appProperties has {{ key='rfKind' and value='{kind}' }}") if f.get("name")==name]
-        self.s.small(name,parent,(json.dumps(doc,indent=1,ensure_ascii=False)+"\n").encode(),{"rfKind":kind},rows[0]["id"] if rows else None)
+    def _versions(self,parent,kind,stem):
+        """Versions of a record that arrived whole, newest first. Each one names its own hash, so a damaged one is not counted."""
+        rows=self.s.list(f"'{parent}' in parents and appProperties has {{ key='rfKind' and value='{kind}' }} and appProperties has {{ key='rfName' and value='{stem}' }}");out=[]
+        for f in rows:
+            p=f.get("appProperties") or {}
+            if re.fullmatch(r"[0-9]{1,9}",p.get("rfVersion","")):out.append((int(p["rfVersion"]),f["id"],f.get("sha256Checksum") is not None and f["sha256Checksum"]==p.get("rfSha"),f))
+        return sorted(out,key=lambda x:x[:2],reverse=True)
+    def _json(self,stem,parent,kind,doc):
+        """Add a version. Older ones stay as they are."""
+        data=(json.dumps(doc,indent=1,ensure_ascii=False)+"\n").encode();sha=digest_bytes(data);rows=self._versions(parent,kind,stem);good=next((x for x in rows if x[2]),None)
+        if good and good[3]["sha256Checksum"]==sha:return
+        n=rows[0][0]+1 if rows else 1;self.s.small(f"{stem}-{n:04d}.json",parent,data,{"rfKind":kind,"rfName":stem,"rfVersion":str(n),"rfSha":sha})
+    def current(self,kind,stem="manifest"):
+        """The newest whole version of a record, or None."""
+        row=next((x for x in self._versions(self.home if kind=="manifest" else self.places["receipts"],kind,stem) if x[2]),None)
+        if row is None:return None
+        size=int(row[3]["size"])
+        if size>16*stores.MIB:raise ValueError("The record is too large")
+        data=self.s.read(row[1],0,size-1)
+        if digest_bytes(data)!=row[3]["sha256Checksum"]:raise ValueError("The record arrived damaged")
+        return json.loads(data)
     def receipt(self,name,doc):
         if not re.fullmatch(r"[0-9a-f]{16,64}",name):raise ValueError("Invalid receipt name")
-        self._json(name+".json",self.places["receipts"],"receipt",doc)
-    def manifest(self,doc):self._json("manifest.json",self.home,"manifest",doc)
+        self._json(name,self.places["receipts"],"receipt",doc)
+    def manifest(self,doc):self._json("manifest",self.home,"manifest",doc)

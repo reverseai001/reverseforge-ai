@@ -23,21 +23,22 @@ $rf cache-clean $P gdrive: --max-bytes 20000000000 --authorized   # shows what w
 ```text
 ReverseForge AI/              selected by the user
   my-app (1a2b3c4d)/          one for each project
-    manifest.json             names, sizes, hashes and origin of the files
+    manifest-0001.json        names, sizes, hashes and origin of the files; the highest number is current
     objects/SHA-256           contents
     receipts/                 one for each finished transfer
 ```
-Names are readable, but the app finds its folders by private properties. Two folders for the same project are refused.
+Manifests and receipts are never replaced. A change adds a version, and each version names its own hash, so a damaged one is not used and the older one stays. Old versions are small and are not removed. Names are readable, but the app finds its folders by private properties. Two folders for the same project are refused.
 
 ## Transfers
 - Files go up in parts of 8 MiB. After an interruption, Google is asked how much arrived. An unfinished upload is kept for a week.
 - The last part is sent only if the whole source has the recorded hash. Then Google's own SHA-256 is compared. A copy counts as stored only if both match.
 - Downloads keep a journal of part hashes and are hashed again at the end.
 - Rate limits, server errors and lost connections are repeated up to six times with growing pauses.
-- The address of an unfinished upload would let someone complete that upload. It is kept outside the project, in the user's local application folder.
+- The address of an unfinished upload would let someone complete that upload. It is kept outside the project, in the user's local application folder. It counts only for the same file, store and folder, and Google cannot have more than was sent.
+- After an upload, the app removes a file only if Google reports a wrong checksum and the file carries the random mark of that very upload. It never removes an older file because of a failed check.
 
 ## Cache
-`cache-clean` manages only `runs/cache/`, where fetched copies go, and recorded results in `runs/jobs/`. It starts with the oldest and stops at the limit. A file is removed only if it still matches the register, no waiting or running job reads it, and the store confirms an intact copy at that moment. `inputs/` is never touched. After cleaning, `job-show` reports that result files are missing until they are fetched again.
+`cache-clean` manages only `runs/cache/`, where fetched copies go, and recorded results in `runs/jobs/`. It starts with the oldest and stops at the limit. A file is removed only if it still matches the register, no waiting or running job reads it, and the store confirms an intact copy at that moment. The last look and the removal happen while the queue is locked, so no job can start to need the file in between. A job whose input was removed is refused with the command that brings it back. `inputs/` is never touched. After cleaning, `job-show` reports that result files are missing until they are fetched again.
 
 ## Credentials
 - Windows Credential Manager, or the Linux desktop keyring through `secret-tool`. Without one of them, nothing is saved; there is no plain text fallback.

@@ -10,6 +10,8 @@ from .largefiles import stream_hash
 from .projects import _lock,_root
 from .stores import open_store,place
 
+BUSY="a waiting or running job reads it"
+
 def cached(row):
     """Path of a fetched copy of a recorded file."""
     return f"runs/cache/{row['id']}/{row['path'].rsplit('/',1)[-1]}"
@@ -24,10 +26,21 @@ def _managed(root,items):
     return out
 
 def _in_use(root):
-    """Files that a waiting or running job reads."""
+    """Files that a waiting or running job reads, for the preview and to skip slow checks."""
     from . import jobs
     if not (root/jobs.QUEUE).is_file():return set()
     q=jobs.Queue(root);return {x["path"] for state in ("queued","running") for j in q.list(state) for x in q.show(j["job_id"])["spec"]["inputs"]}
+
+def _remove(root,rel,p,first):
+    """Last look and removal in one step that no job can enter. Returns a reason if the file stays."""
+    from .jobs import Queue
+    why=[]
+    def action():
+        now=p.stat()
+        if is_link(p) or (now.st_ino,now.st_size,now.st_mtime_ns)!=(first.st_ino,first.st_size,first.st_mtime_ns):why.append("it changed during the check")
+        else:p.unlink()
+    try:return (why[0] if why else None) if Queue(root).unless_used(rel,action) else BUSY
+    except OSError as e:return "it could not be removed: "+type(e).__name__
 
 def clean(root,store,*,max_bytes,authorized,apply=False):
     """Bring the managed files below max_bytes, oldest first. Without apply, only say what would be removed."""
@@ -41,10 +54,8 @@ def clean(root,store,*,max_bytes,authorized,apply=False):
             for r,rel,p in sorted(rows,key=lambda x:(x[2].stat().st_mtime_ns,x[1])):
                 if total<=max_bytes:break
                 size=p.stat().st_size;want={"size":r["size"],"sha256":r["sha256"]};first=p.stat()
-                why="a waiting or running job reads it" if rel in busy else "it differs from the register" if size!=r["size"] or stream_hash(p)!=want else "the store has no intact copy" if s.id is None or not s.has(r["sha256"],r["size"]) or not s.verify(r["sha256"],r["size"]) else None
-                now=p.stat()
-                if why is None and (is_link(p) or (now.st_ino,now.st_size,now.st_mtime_ns)!=(first.st_ino,first.st_size,first.st_mtime_ns)):why="it changed during the check"
+                why=BUSY if rel in busy else "it differs from the register" if size!=r["size"] or stream_hash(p)!=want else "the store has no intact copy" if s.id is None or not s.has(r["sha256"],r["size"]) or not s.verify(r["sha256"],r["size"]) else None
+                if why is None and apply:why=_remove(root,rel,p,first)
                 if why:kept.append({"path":rel,"reason":why});continue
-                if apply:p.unlink()
                 total-=size;removed.append({"id":r["id"],"path":rel,"size":size})
     return {"status":"over_limit" if total>max_bytes else "ok","applied":apply,"bytes_before":before,"bytes_after":total,"limit":max_bytes,"removed" if apply else "would_remove":removed,"kept":kept,"note":"Bring a file back with transfer-fetch."}

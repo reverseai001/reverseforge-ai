@@ -54,7 +54,48 @@ class DriveStoreTests(Fake,store_contract.StoreContract,unittest.TestCase):
     def test_last_answer_is_lost(self):
         s=self.ready();self.put(s,4);self.g.fault("PUT .*upload_id",None,"lose",(503,"x"),"drop");self.assertTrue(self.put(self.make())[0]);self.assertEqual(len([f for f in self.g.files.values() if f["name"]==self.sha]),1)
         # The process ended before it saw the last answer.
-        b=self.root/"b";b.write_bytes(self.data[::-1]);sha=digest_bytes(self.data[::-1]);s=self.make();s.put(b,sha,self.size,[4]);uri=s._uri(sha,self.size);s.s.raw("PUT",uri,headers={"Content-Range":f"bytes {4*KIB}-{self.size-1}/{self.size}"},body=self.data[::-1][4*KIB:]);self.assertEqual(s.pending(sha,self.size),self.size);self.assertEqual(s.put(b,sha,self.size,[0]),(True,0,4))
+        b=self.root/"b";b.write_bytes(self.data[::-1]);sha=digest_bytes(self.data[::-1]);s=self.make();s.put(b,sha,self.size,[4]);self.end_after_put(s,lambda:s.put(b,sha,self.size,[None]));self.assertEqual(s.pending(sha,self.size),self.size);self.assertEqual(s.put(b,sha,self.size,[0]),(True,0,4))
+    def end_after_put(self,s,call):
+        """The process ends after Google has the part and before the answer is seen."""
+        real=s.s.raw
+        def raw(method,url,**kw):
+            a=real(method,url,**kw)
+            if method=="PUT" and kw.get("body"):raise KeyboardInterrupt
+            return a
+        with patch.object(s.s,"raw",raw),self.assertRaises(KeyboardInterrupt):call()
+    def test_damaged_record_never_removes_an_older_one(self):
+        s=self.ready();s.manifest({"n":1});s.receipt("ab"*16,{"n":1});old={f["id"]:dict(f) for f in self.files() if f["appProperties"].get("rfKind") in ("manifest","receipt")};self.assertEqual(len(old),2)
+        for name,call in (("manifest",lambda s:s.manifest({"n":2})),("abab",lambda s:s.receipt("ab"*16,{"n":2}))):
+            for late in (0,99):  # a wrong checksum, and one that does not appear
+                self.g.damage=name;self.g.checksum_delay=late;s=self.make()
+                with self.subTest((name,late)),self.assertRaises((ValueError,OSError)):call(s)
+                self.g.damage=None;self.g.checksum_delay=0
+                for i,f in old.items():self.assertEqual({k:self.g.files[i][k] for k in ("data","name","trashed")},{k:f[k] for k in ("data","name","trashed")})
+        self.assertEqual({x[0].rsplit("/",1)[1] for x in self.g.log if x[0].startswith("DELETE")}&set(old),set());self.assertEqual(self.make().current("manifest")["n"],1);s=self.make();s.manifest({"n":3});self.assertEqual(self.make().current("manifest")["n"],3)
+    def test_lost_answer_to_a_record(self):
+        s=self.ready();s.manifest({"n":1});self.g.fault("(POST|PATCH) /upload.*multipart","lose")
+        with self.assertRaises(OSError):s.manifest({"n":2})
+        self.assertEqual(self.make().current("manifest")["n"],2);n=len(self.files("manifest"));self.make().manifest({"n":2});self.assertEqual((len(self.files("manifest")),n),(2,2));self.assertFalse([x for x in self.g.log if x[0].startswith(("DELETE","PATCH"))][1:])
+    def test_only_a_file_of_this_upload_is_removed(self):
+        # The answer names another file. It is neither removed nor taken for the result.
+        s=self.ready();self.put(s);victim=self.files("object")[0]["id"];b=self.root/"b";b.write_bytes(b"12");sha=digest_bytes(b"12");real=self.g.create
+        def create(meta,data):
+            r=real(meta,data)
+            return (200,{},self.g.show(self.g.files[victim])) if meta["name"]==sha else r
+        with patch.object(self.g,"create",create),self.assertRaisesRegex(ValueError,"Nothing was removed"):s.put(b,sha,2,[None])
+        self.assertIn(victim,self.g.files)
+    def test_finished_upload_of_another_store_is_not_a_success(self):
+        s=self.make();s.begin();self.put(s,4);self.end_after_put(s,lambda:self.put(s))
+        # The project folder was put into the trash, and a new one takes its place.
+        self.g.files[s.home]["trashed"]=True;t=self.make();self.assertIsNone(t.id);t.begin();self.assertEqual(t.pending(self.sha,self.size),0);self.assertEqual(self.put(t),(True,5,0));self.assertTrue(self.make().verify(self.sha,self.size))
+    def test_finished_file_that_was_moved_or_removed(self):
+        for n,change in enumerate((lambda f:f.update(parents=[self.folder]),lambda f:f.update(trashed=True),lambda f:self.g.files.pop(f["id"]),lambda f:f.update(name="x"))):
+            data=bytes([n])*self.size;b=self.root/"b";b.write_bytes(data);sha=digest_bytes(data);s=self.ready();s.put(b,sha,self.size,[4]);self.end_after_put(s,lambda:s.put(b,sha,self.size,[None]));f=next(f for f in self.g.files.values() if f["name"]==sha);change(f);s=self.make()
+            with self.subTest(n):self.assertEqual((s.pending(sha,self.size),s.put(b,sha,self.size,[None])),(0,(True,5,0)));self.assertTrue(self.make().verify(sha,self.size))
+    def test_position_beyond_what_was_sent(self):
+        s=self.ready();self.put(s,2);u=next(iter(self.g.uploads.values()));u["data"]+=b"z"*KIB;self.assertEqual(s.pending(self.sha,self.size),0);self.assertEqual(self.put(self.make()),(True,5,0))
+        b=self.root/"b";b.write_bytes(self.data[::-1]);sha=digest_bytes(self.data[::-1]);s=self.make();s.put(b,sha,self.size,[1]);real=s._ask;self.g.fault("PUT .*upload_id",None,"drop")
+        with patch.object(s,"_ask",lambda uri,size:(3*KIB,None) if self.g.faults[-1][1]==[] else real(uri,size)),self.assertRaisesRegex(ValueError,"impossible"):s.put(b,sha,self.size,[None])
     def test_server_keeps_less_than_was_sent(self):
         with patch.object(stores,"PART",2*KIB):self.g.keep=KIB;s=self.ready();self.assertEqual(self.put(s)[0],True);self.assertTrue(self.make().verify(self.sha,self.size))
     def test_forgotten_upload_starts_again(self):
@@ -87,7 +128,7 @@ class DriveStoreTests(Fake,store_contract.StoreContract,unittest.TestCase):
         self.assertTrue(self.waits==sorted(self.waits,key=int) and max(self.waits)<34);self.g.access.clear();self.make();self.g.refresh.clear();self.g.access.clear()
         with self.assertRaisesRegex(ValueError,"drive-connect again.*7 days"):self.make()
     def test_errors_and_state_keep_secrets(self):
-        s=self.ready();self.put(s,1);uri=s._uri(self.sha,self.size);self.assertIn("upload_id",uri);texts=[]
+        s=self.ready();self.put(s,1);uri=s._upload(self.sha,self.size)["uri"];self.assertIn("upload_id",uri);texts=[]
         for what in ((400,"weird"),(403,"insufficientFilePermissions"),"drop",(500,"x")):
             self.g.faults.clear();self.g.fault("PUT .*upload_id",*[what]*20)
             with self.assertRaises((ValueError,OSError)) as e:self.put(self.make())
@@ -172,9 +213,9 @@ class TransferTests(Project):
         data=os.urandom(3*KIB+7);a=self.item("inputs/a.bin",data);b=self.item("inputs/b.bin",b"small");plan=artifacts.plan(self.p,"gdrive:",[a,b],authorized=True);self.assertEqual((plan["leaves_this_computer"],plan["cost"]["limit"],plan["parts"]),(True,0,5));text=(self.p/plan["plan"]).read_text()
         for x in ("secret","token"):self.assertNotIn(x,text)
         self.assertEqual(artifacts.run(self.p,plan["plan"],authorized=True,max_parts=2)["status"],"paused");r=artifacts.run(self.p,plan["plan"],authorized=True);self.assertEqual((r["status"],r["parts_kept"],r["parts_copied"]),("complete",2,3))
-        home=self.files("store")[0];self.assertEqual((home["name"],home["parents"]),(f"my-app ({projects.status(self.p)['project_id'][:8]})",[self.folder]));m=json.loads(self.files("manifest")[0]["data"]);self.assertEqual(sorted((f["id"],f["path"]) for f in m["files"]),sorted([(a,"inputs/a.bin"),(b,"inputs/b.bin")]));self.assertEqual(len(self.files("receipt")),1)
+        home=self.files("store")[0];self.assertEqual((home["name"],home["parents"]),(f"my-app ({projects.status(self.p)['project_id'][:8]})",[self.folder]));m=json.loads(self.files("manifest")[-1]["data"]);self.assertEqual(sorted((f["id"],f["path"]) for f in m["files"]),sorted([(a,"inputs/a.bin"),(b,"inputs/b.bin")]));self.assertEqual(len(self.files("receipt")),1)
         r=artifacts.fetch(self.p,"gdrive:",a,authorized=True,max_parts=1);self.assertEqual(r["status"],"paused");r=artifacts.fetch(self.p,"gdrive:",a,authorized=True);self.assertEqual((r["path"],r["parts_kept"]),(f"runs/cache/{a}/a.bin",1));self.assertEqual((self.p/r["path"]).read_bytes(),data)
-        c=self.item("inputs/c.bin",b"third");self.store(c);self.assertEqual([len(json.loads(f["data"])["files"]) for f in self.files("manifest")],[3])
+        c=self.item("inputs/c.bin",b"third");self.store(c);self.assertEqual([len(json.loads(f["data"])["files"]) for f in self.files("manifest")],[2,3])
     def test_plan_cannot_be_moved_to_another_provider(self):
         a=self.item("inputs/a.bin",b"abc");p=self.p/artifacts.plan(self.p,"gdrive:",[a],authorized=True)["plan"];good=json.loads(p.read_text())
         from reverseforge.evidence import digest_object
@@ -207,6 +248,36 @@ class CacheTests(Project):
             return real(s,sha,size)
         with patch.object(drive.DriveStore,"verify",gone):self.assertEqual(self.clean()["removed"],[])
         self.assertEqual(len(self.there()),4)
+    def spec(self):return jobs.describe(self.p,"inspect",[self.b],mode="local")
+    def test_job_submitted_during_the_remote_check(self):
+        # The submission arrives while Google is asked, and while the last look at the file happens.
+        q=jobs.Queue(self.p);spec=self.spec();real=drive.DriveStore.verify
+        def verify(s,sha,size):
+            ok=real(s,sha,size)
+            if size==200:self.assertEqual(q.submit(spec)["status"],"queued")
+            return ok
+        with patch.object(drive.DriveStore,"verify",verify):r=self.clean()
+        self.assertEqual(([x["path"] for x in r["removed"]],[x["path"] for x in r["kept"]]),([self.cache],[self.job]));self.assertIn(self.job,self.there());self.assertIn("inputs/a.bin",self.there());self.assertEqual(worker.work(self.p,location="local",authorized=True,keep_free=0,log=lambda _:None)["status"],"ok")
+    def test_submission_waits_for_the_removal(self):
+        # A submission that starts between the last look and the removal gets its turn afterwards, and is refused.
+        q=jobs.Queue(self.p);spec=self.spec();real=Path.unlink;got=[];threads=[]
+        def submit():
+            try:got.append(q.submit(spec))
+            except ValueError as e:got.append(str(e))
+        def unlink(p,*a,**kw):
+            if p.name=="r.bin":t=threading.Thread(target=submit);threads.append(t);t.start();t.join(0.5);self.assertEqual(got,[])
+            return real(p,*a,**kw)
+        with patch.object(Path,"unlink",unlink):self.clean()
+        for t in threads:t.join(20)
+        self.assertEqual(len(got),1);self.assertIn("transfer-fetch",got[0]);self.assertEqual(q.list(),[]);self.assertNotIn(self.job,self.there());artifacts.fetch(self.p,"gdrive:",self.b,self.job,authorized=True);self.assertEqual(q.submit(spec)["status"],"queued")
+    def test_retry_needs_its_input(self):
+        q=jobs.Queue(self.p);spec=self.spec();q.submit(spec);q.cancel(spec["job_id"]);self.clean()
+        with self.assertRaisesRegex(ValueError,"transfer-fetch"):q.retry(spec["job_id"])
+        self.assertEqual(q.show(spec["job_id"])["state"],"cancelled")
+    def test_preview_makes_no_queue(self):self.clean(apply=False);self.assertFalse((self.p/jobs.QUEUE).exists())
+    def test_file_that_cannot_be_removed(self):
+        with patch.object(Path,"unlink",side_effect=PermissionError("in use")):r=self.clean()
+        self.assertEqual((r["status"],r["removed"],len(r["kept"])),("over_limit",[],2))
     def test_changed_and_used_files_stay(self):
         (self.p/self.cache).write_bytes(b"Z"*100);q=jobs.Queue(self.p);q.submit(jobs.describe(self.p,"inspect",[self.b],mode="local"));r=self.clean();self.assertEqual((r["removed"],sorted(x["reason"] for x in r["kept"])),([],["a waiting or running job reads it","it differs from the register"]));self.assertEqual(len(self.there()),4)
     def test_folder_store_works_too(self):
