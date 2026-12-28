@@ -28,7 +28,7 @@ MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
-_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","GHIDRA_HOME","GHIDRA_INSTALL_DIR","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
+_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
 # ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
@@ -99,7 +99,45 @@ class Texture:
             if not r["pending"]:break
         shutil.rmtree(source)
 
-TYPES={"inspect":Inspect,"decompile":Decompile,"texture-2x":Texture}
+class Upscale:
+    """Textures of one kind at 2 or 4 times the size. Colors can use the Real-ESRGAN model on the GPU or CPU."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        from . import upscale as u
+        from .texture_batch import EXT
+        from .tiles import SIDES
+        if any(Path(r["path"]).suffix.lower() not in EXT for r in inputs):raise ValueError("Use image files: "+", ".join(sorted(EXT)))
+        p=_options(params,{"class":(None,lambda v:v in u.CLASSES),"scale":(2,lambda v:type(v) is int and v in (2,4)),"backend":("lanczos",lambda v:v in ("lanczos","realesrgan")),"edges":("mirror",lambda v:v in ("mirror","wrap")),
+                           "model":("x4plus",lambda v:v in u.MODELS),"tones":("source",lambda v:v in ("source","model")),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"precision":("fp32",lambda v:v in ("fp32","fp16")),"tile":(0,lambda v:type(v) is int and v in (0,*SIDES)),"memory_percent":(80,_whole(10,95))})
+        u.check(p["class"],p["scale"],p["backend"],p["edges"])
+        u.match(p["model"],p["scale"])
+        if p["precision"]=="fp16" and p["device"]!="gpu":raise ValueError("fp16 needs device=gpu")
+        return p
+    @staticmethod
+    def needs(params,inputs):
+        ai=params["backend"]=="realesrgan";return _needs(tools=(params["model"],) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=GIB+20*params["scale"]**2*sum(r["size"] for r in inputs))
+    @staticmethod
+    def run(ctx):
+        from . import tiles,upscale as u
+        p=ctx.params;old=ctx.checkpoint or {};model=limit=None;keep=ctx.work/"parts"
+        if p["backend"]=="realesrgan":
+            model=u.Model(p["model"],p["scale"],device=p["device"],precision=p["precision"]);print("model:",json.dumps(model.about))
+            # Limits that an earlier attempt had to lower stay lowered.
+            limit=tiles.Budget(old["tile"],old["batch"],old["events"]) if old.get("tile") else tiles.budget(model,percent=p["memory_percent"],tile=p["tile"] or None);print("start:",json.dumps(limit.state()),flush=True)
+        if model:keep.mkdir(exist_ok=True)
+        n=len(ctx.inputs);state=lambda i:{"done":i,**(limit.state() if limit else {})}
+        for i,(path,row) in enumerate(ctx.inputs):
+            if i<old.get("done",0):continue
+            folder=ctx.out/row["id"];parts=keep/row["id"]
+            if folder.exists():shutil.rmtree(folder)
+            if model:ctx.save(state(i),i,n)
+            r=u.enlarge_file(path,folder,kind=p["class"],scale=p["scale"],edges=p["edges"],tones=p["tones"],model=model,limit=limit,parts=parts if model else None,tick=lambda done,total,i=i:ctx.save(state(i),i,n))
+            ctx.save(state(i+1),i+1,n);print(row["id"],r["output"]["width"],"x",r["output"]["height"],json.dumps(r["measured"]),flush=True)
+            if parts.exists():shutil.rmtree(parts)
+        if keep.exists():shutil.rmtree(keep)
+
+TYPES={"inspect":Inspect,"decompile":Decompile,"texture-2x":Texture,"texture-upscale":Upscale}
 
 # ---- job process
 
