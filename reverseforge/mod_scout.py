@@ -224,22 +224,25 @@ def _safe_https_evidence(value):
         raise ValueError("Evidence must be an HTTPS link")
     return value
 
+def zip_directory(path,entries=10000,limit=8*1024*1024):
+    """Check the end record before ZipFile loads the central directory into memory; return where that directory starts.
+    Ordinary single-disk ZIP only. ZIP64 and other formats need another tool."""
+    with Path(path).open("rb") as f:
+        size=f.seek(0,2);f.seek(max(0,size-65557));tail=f.read(65557)
+    pos=tail.rfind(b"PK\x05\x06")
+    if pos<0 or len(tail)-pos<22:raise ValueError("ZIP end record missing")
+    _,disk,cd_disk,count,total_entries,cd_bytes,cd_offset,comment=struct.unpack_from("<4s4H2LH",tail,pos)
+    if disk or cd_disk or count!=total_entries or total_entries>entries or cd_bytes>limit or cd_offset+cd_bytes>size or len(tail)-pos!=22+comment:
+        raise ValueError("Unsupported ZIP64/multi-disk or central directory limit")
+    return cd_offset
+
 def intake(path,source,*,authorized):
     if not authorized:raise ValueError("Explicit permission to inspect local archive required")
     source=_safe_url(source)
     path=Path(path)
     if path.is_symlink() or not path.is_file() or not 0<path.stat().st_size<=2*1024**3:
         raise ValueError("Expected non-link local ZIP archive up to 2 GiB")
-    # Preflight central directory before ZipFile loads it into memory. Ordinary
-    # single-disk ZIP only; deferred ZIP64/other formats must use another tool.
-    with path.open("rb") as f:
-        size=path.stat().st_size
-        f.seek(max(0,size-65557));tail=f.read(65557)
-    pos=tail.rfind(b"PK\x05\x06")
-    if pos<0 or len(tail)-pos<22:raise ValueError("ZIP end record missing")
-    _,disk,cd_disk,entries,total_entries,cd_bytes,cd_offset,comment=struct.unpack_from("<4s4H2LH",tail,pos)
-    if disk or cd_disk or entries!=total_entries or total_entries>10000 or cd_bytes>8*1024*1024 or cd_offset+cd_bytes>size or len(tail)-pos!=22+comment:
-        raise ValueError("Unsupported ZIP64/multi-disk or central directory limit")
+    zip_directory(path)
     if not zipfile.is_zipfile(path):raise ValueError("Only ZIP metadata inspection is supported")
     rows=[];seen=set();total=0
     with zipfile.ZipFile(path) as z:

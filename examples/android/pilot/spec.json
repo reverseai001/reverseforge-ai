@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "kind": "android-app-spec",
+  "packet_id": "filled by scripts/verify-android.py",
+  "project_id": null,
+  "app": {"name": "Hike Desk", "package": "org.reverseforge.pilot.hikedesk", "version_code": 1, "version_name": "0.1.0", "min_sdk": 24},
+  "requirements": [
+    {"id": "R1", "statement": "Convert a distance in kilometers to miles, rounded to two decimal places.", "classification": "observed", "evidence_ids": ["F0001"]},
+    {"id": "R2", "statement": "Estimate walking time: one hour for each 5 km plus one hour for each 600 m of climb, as whole minutes.", "classification": "observed", "evidence_ids": ["F0001"]},
+    {"id": "R3", "statement": "Suggest how much water to carry: half a liter for each started hour of walking.", "classification": "original", "evidence_ids": []}
+  ],
+  "functions": [
+    {"name": "toMiles", "title": "Kilometers to miles", "requirements": ["R1"], "params": [{"name": "distance", "title": "Distance in km", "type": "double"}], "returns": "double",
+     "cases": [{"args": [0], "returns": 0}, {"args": [5], "returns": 3.11}, {"args": [42.195], "returns": 26.22}]},
+    {"name": "hikeMinutes", "title": "Walking time in minutes", "requirements": ["R2"], "params": [{"name": "distance", "title": "Distance in km", "type": "double"}, {"name": "climb", "title": "Climb in m", "type": "int"}], "returns": "int",
+     "cases": [{"args": [10, 0], "returns": 120}, {"args": [10, 600], "returns": 180}, {"args": [7.5, 250], "returns": 115}]},
+    {"name": "waterPlan", "title": "Water to carry", "requirements": ["R3"], "params": [{"name": "minutes", "title": "Walking time in minutes", "type": "int"}], "returns": "string",
+     "cases": [{"args": [0], "returns": "0.0 L"}, {"args": [60], "returns": "0.5 L"}, {"args": [115], "returns": "1.0 L"}]}
+  ]
+}

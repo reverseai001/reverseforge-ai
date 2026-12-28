@@ -222,3 +222,61 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 
 - GPT final cloud review: confirmed the Claude fix for synthetic static members emitted by Clang 21, with its new regression and the original test unchanged. 269/269 tests passed in GitHub Actions, including PDB fixtures and .NET/BepInEx fixtures. Real gcc:14 Docker isolation smoke passed; imported original fixture results matched one proposal on all three cases and found the other proposal different on one. The kit was not tested in a real Windows VM; no third-party game or mod was run. Evidence: https://github.com/reverseai001/reverseforge-ai/actions/runs/52209425220 (tested 4c9982ca1c1ee32155db4a9eaf5f21106d6df757). Manual-only CI restored; personal-use guidance preserved. Next: real isolated Windows VM oracle, BepInEx 6, and practical end-to-end program reconstruction workflow.
 - After marking roadmap scopes done, adjusted the existing availability test to reopen dependent tasks in its synthetic scenario. The test still checks availability and no engine code changed after cloud validation.
+
+## 2.3.0 — BepInEx 6 load rules (local checks only, awaiting review)
+- Implemented: `bepinex-review` decides folders of BepInEx 6 plugins with semantic versions and version ranges (`semver.py`). Folders that mix loaders stay undecided.
+- Tested: `scripts/verify-bepinex6.py` ran the real BepInEx 6.0.0-be.794 chainloader on 400 random folders of original plugins. Load order and dependency cycles matched in every folder (872 plugins, 83 cycles), and 576 version range answers matched its library. It ran on .NET 8 without Unity.
+- Not done: `oracle-vm` is blocked, because no disposable Windows VM is available here. BepInEx 5 was not compared with its real loader, which needs Unity. The older commands were not moved out of `cli.py`.
+
+## 2.4.0 — Android path, first complete version (local checks only, awaiting review)
+Implemented:
+- `apk-intake` and `apk-classes`: standard-library readers for the package, its binary manifest and its class tables, with framework hypotheses.
+- `apk-evidence`: up to 20 selected classes through the SDK's `apkanalyzer` or JADX. The run feeds the existing packets, sessions and proposals. Package facts have A-numbered IDs, and inferred ones cannot support an observed claim.
+- `app-spec-init` and `app-spec-check`: requirements tied to evidence, with exact examples for each function.
+- `app-scaffold`, `app-build` and `app-verify`: an original Kotlin project, a debug build in a temporary copy, and an independent check of the APK. `app-tasks` adds the steps to the private ledger.
+- The roadmap has a `mobile` area. The desktop and mod tasks are unchanged.
+
+Tested:
+- `scripts/verify-android.py` ran the whole path with two original apps (`examples/android/`): APK built, read, specified, second app built, 9 of 9 examples passed, 12 verification checks passed. A wrong `Logic.kt` failed its examples and a swapped APK failed verification. Versions: Gradle 8.14.9, Android Gradle Plugin 8.13.2, Kotlin 2.2.21, SDK 36, Java 21, JADX 1.5.3.
+- 64 open-source APKs from F-Droid, read as data and never run: identity, SDK levels, permissions, class names, method names and signature schemes agreed with `aapt2`, `dexdump` and `apksigner` (175,022 classes; at most 5,000 names and 3,000 method lists per app). The only difference is a permission that Android implies and the manifest does not declare. No APK is in the repository.
+- Framework clues matched the files of real Flutter, React Native with Hermes, Godot, libGDX, Cordova and Capacitor apps. Unity, plain-JavaScript React Native, Unreal and .NET were not checked on a real app.
+- `tests/test_v24.py` runs offline, including damaged manifests, DEX files and archives.
+
+Not tested: any device or emulator, so the generated screen was compiled but never opened. A Robolectric check of it could not start, because Maven Central refused the download (HTTP 429). Also not tested: the new workflow, Java 17, Windows or macOS, a private or commercial APK.
+
+Planned only: complete split packages, Flutter, Hermes, Unity and native library evidence, apps with several screens or saved data, Robolectric and emulator tests in the project, a backend and a query API. See docs/ROADMAP.md.
+
+- For the reviewer: AGENTS.md now names `app-build` as a command that runs project code without isolation. See the review fixes below.
+- Next: review, run `v24-android-smoke.yml` once it is on main, then choose between native library evidence and apps with several screens.
+
+### 2.4.0 — fixes from the preliminary review (PR #26, awaiting review)
+Implemented:
+- Generated projects: the whole specification is validated again at build and verification time, before any field reaches a path or a build script. Before this, a rewritten `spec.json` with a matching manifest could put code into `build.gradle.kts`; reproduced, then fixed. The manifest is compared with a regenerated one, records the evidence packet separately, and `--packet` checks against the packet itself. Copied files must stay inside the staging folder.
+- Builds: `--trusted-build` is required for every build, because compiling is not isolated either. The build gets its own home, temporary, Android and Gradle folders, and no inherited tokens, proxy, Gradle or Java options. Gradle homes and installations with init scripts are refused. The APK is set aside before tests run. Remaining limits are in docs/ANDROID.md.
+- Readers: caps for each string, all manifest text, DEX text and members, class listings, package size and packet facts. String offsets must stay inside their pool. A 72 KB manifest that repeated one string used 86 MiB before and 4 MiB after.
+- Test results: class and test names must match the specification exactly. Missing, repeated or unexpected results give `tests_incomplete`. Reports call themselves local receipts, not authenticated proof.
+
+Tested:
+- 306 tests on Python 3.11, 3.12 and 3.13. All earlier test names are kept; the build test was adapted to the new confirmation.
+- The Android pilot passed again with Gradle 8.14.9 and a copied cache without settings: 9 of 9 examples, 13 checks, wrong logic and wrong APK rejected.
+- The 64 open-source APKs gave the same results as before under the new caps.
+
+Blocked, not passed: the pilot with an empty Gradle cache. Maven Central answered HTTP 429, and the script reported it as blocked (exit code 3). The Robolectric check of the generated screen is blocked for the same reason.
+
+Not tested: a GitHub Actions run of the pilot, any device or emulator, Java 17, Windows or macOS.
+
+## Roadmap after the research plans (planning only)
+The tasks of MOBILE_PLAN, DESKTOP_RESEARCH_PLAN, MODDING_RESEARCH_PLAN, GRAPHICS_RESEARCH_PLAN and CLOUD_RESEARCH_PLAN are in docs/roadmap.json. Each note names its plan section. No task was removed, and finished work keeps its status. Nothing in this list is implemented yet.
+
+| Version | Scope | Needs hardware or access |
+|---|---|---|
+| 2.5 | Knowledge index per project, queries, context packs with a size budget | nothing |
+| 2.6 | Complete desktop flow on an original command-line tool; private artifact manifest, transfer plan and resumable local transfer | an isolated environment to run the original; a Windows VM for `oracle-vm` |
+| 2.7 | Android: native libraries, several screens, Robolectric; manual checks on free runners, context pack export | virtualization for the emulator |
+| 2.8 | Mods: game profile, real loaders, conflicts, ModScout; S3 transfer against a fake server | Unity or Unreal project; Nexus key for the live retest |
+| 2.9 | Textures and frame metrics; job limits and an optional GPU worker, tested on a CPU | a GPU and Windows only for real captures and speed tests |
+
+Cloud work starts free and offline. No account, credential, paid service or upload was set up. `storage-live` and `texture-gpu` stay blocked until the owner chooses a provider and a spending limit, or has a supported GPU.
+
+The plan names "Mobile 2.5" and "Mobile 2.6" are sections of that plan, not versions of the engine.
+- Next: review of PR #26, then `knowledge-index`.

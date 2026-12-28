@@ -46,7 +46,8 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
     output=Path(output).resolve()
     if output==run or output in run.parents:
         raise ValueError("Packet output must not overwrite evidence")
-    meta=load_object(run/"ghidra-run.json")
+    source_file=next((n for n in ("ghidra-run.json","android-run.json") if (run/n).is_file()),"ghidra-run.json")
+    meta=load_object(run/source_file)
     raw=read_bounded(run/"functions.jsonl",64*1024*1024)
     if meta.get("functions_sha256")!=digest_bytes(raw):
         raise ValueError("Function export hash missing or mismatched; regenerate using v0.3")
@@ -89,6 +90,9 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
     if layouts:
         from .layout_evidence import collect
         packet["layouts"]=collect(layouts,source["sha256"])
+    if source_file=="android-run.json":
+        from .android_evidence import check_facts
+        packet["android"]=check_facts(meta.get("android"))
     packet["packet_id"]=digest_object(packet)
     output.mkdir(parents=True,exist_ok=True)
     packet_path=output/"packet.json"; task_path=output/"TASK.md"; template=output/"proposal-template.json"
@@ -101,6 +105,7 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         "do not retrieve protected source or execute unknown programs. Do not invent missing functions. "
         "For reconstruction, return JSON matching proposal-template.json. Use evidence IDs from packet.json. "
         "Classify claims as observed, inferred, or unknown. Return proposed source as text, not executable artifacts. "
+        +("The android entries with A-numbered IDs are facts from the package; those marked inferred cannot support an observed claim. Describe behavior and write original code: do not copy the decompiled text, names or assets. " if packet.get("android") else "")
         +("The layouts entries with L-numbered IDs are DWARF facts about structures and classes: match their sizes and offsets, and cite them. " if layouts else "")
         +("Layouts with G-numbered IDs are guesses by Ghidra's type analysis: cite them only for inferred claims. " if any(r["evidence_id"][0]=="G" for r in packet.get("layouts",[])) else "")+
         "For unknown behavior state the uncertainty and suggest a test. A proposal is not a verified reconstruction.\n")
@@ -123,7 +128,8 @@ def load_packet(path:Path)->dict:
             raise ValueError("Invalid or duplicate evidence ID")
         ids.add(row["evidence_id"])
     from .layout_evidence import check_entries
-    for row in check_entries(packet.get("layouts",[])):
+    from .android_evidence import check_facts
+    for row in [*check_entries(packet.get("layouts",[])),*check_facts(packet.get("android",[]))]:
         if row["evidence_id"] in ids:raise ValueError("Invalid or duplicate evidence ID")
         ids.add(row["evidence_id"])
     return packet

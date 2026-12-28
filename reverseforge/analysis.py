@@ -24,6 +24,7 @@ def _version(exe,name,stamp):
 def tool_version(name):
     """First line the installed tool reports about itself, or None. Never derived from a guess."""
     exe=shutil.which(name)
+    name=Path(name).name
     if not exe or name not in VERSION_ARGS:return None
     s=Path(exe).stat()
     return _version(exe,name,(s.st_size,s.st_mtime_ns))
