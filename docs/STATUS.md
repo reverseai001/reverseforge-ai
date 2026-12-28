@@ -477,3 +477,8 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - The two requirements of #40 before real use (`storage-policy`, `storage-retention`) are ready for review. Please do not use 2.8.3 to 3.0.4 with real projects and a connected Drive.
 - All 10 hosted jobs passed on Linux and Windows: [run 52266109662](https://github.com/reverseai001/reverseforge-ai/actions/runs/52266109662).
 - Two changes of the settings at once no longer undo each other (`tests/test_races.py`).
+
+## Look of the Studio is fixed (awaiting review, on top of 3.0.5)
+- The owner approved the interface of PR #41 as permanent. The rule is in AGENTS.md, and `studio/tests/visual.test.js` checks it: exact values, the navigation, and pictures of 12 pages.
+- The interface of PR #41 itself was checked against the new baseline: the same, except for the new content on two pages. Three small changes made on purpose were all found.
+- After review: bright and dark parts that changed places inside of a block were not seen, because only the mean color was compared. Now the pixels count too. No picture of the baseline was changed for this.

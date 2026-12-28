@@ -39,10 +39,18 @@ Tauri was chosen for its size, because disk space is limited on the target compu
 - A method that changes something needs `confirmed`, which the interface sends only after a click by the person. Text from the engine is never used as HTML.
 - The list of projects is in `ReverseForge/studio.json` in the home folder, or below `REVERSEFORGE_HOME`. Removing a project from the list deletes no file.
 
+## The look stays
+The owner approved this look as permanent; the rule is in [AGENTS.md](../AGENTS.md). `studio/tests/visual.test.js` checks it against `studio/tests/visual/`:
+- `style.json`: exact colors, type, sizes, spacing and corners of 60 parts, the frame, and the order of the navigation.
+- One picture of each page at 1440×900, compared in blocks: 3% may differ, or 8% on a system with another font. A block differs by its mean color, or by the mean of the differences of its pixels, so parts that changed places are seen too. The test checks this about itself first. Numbers and times are hidden.
+
+On 2026-12-28 the interface of PR #41 passed the same checks, except the pages Mods and Storage, which got new content in 3.0.3 and 3.0.5.
+
 ## Development
 ```bash
 python -m pip install -e '.[textures,bc7]'
 node studio/tests/ui.test.js --shots shots      # needs playwright; tests the real engine and a stand-in
+node studio/tests/visual.test.js                 # the look, see above
 cd studio/src-tauri && cargo run                 # the window, with the engine of this checkout
 python studio/build-engine.py && cd studio && npx @tauri-apps/cli@2 build    # installer, on Windows
 ```
