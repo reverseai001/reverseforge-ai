@@ -173,6 +173,9 @@ dialog::backdrop{background:#05070bc7}
 dialog h2{font-size:18px;margin-bottom:8px}
 dialog p{color:var(--soft);font-size:13px}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+dialog.wide{width:min(94%,640px)}
+dialog h3{font-size:13px;margin:16px 0 8px}
+.option{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:13px}.option input{margin-top:3px;width:16px;height:16px;accent-color:var(--violet)}.option label{margin:0;font-size:12px}.option b{display:block;color:var(--ink);font-size:13px;font-weight:600}
 dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:none;width:min(94%,560px);border-radius:0;border-width:0 0 0 1px;padding:0;overflow:hidden}
 .drawer-in{display:flex;flex-direction:column;height:100%}
 .drawer-in>header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:22px 24px 14px;border-bottom:1px solid var(--line)}

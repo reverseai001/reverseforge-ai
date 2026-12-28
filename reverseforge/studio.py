@@ -20,6 +20,7 @@ from . import __version__,artifacts,capabilities,credentials,flow,jobs,knowledge
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
+from .stdio import take_input
 
 PROTOCOL=1
 MAX_LINE=MIB
@@ -219,6 +220,22 @@ class Service:
     def worker_start(self,project):
         with self.write:return start_worker(self.projects.root(project))
 
+    # -- setup
+    def setup_plan(self,ghidra,upscale):
+        """What the setup would download, from where, with sizes. Nothing is changed."""
+        p=subprocess.run(_setup_command(ghidra,upscale),stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60)
+        if p.returncode:raise ValueError(p.stderr.strip()[-500:] or "The setup cannot run here")
+        return {"folder":str(home()),"text":p.stdout[-5000:]}
+    def setup_start(self,ghidra,upscale):
+        with self.write:
+            if setup_running():return {"status":"running"}
+            home().mkdir(parents=True,exist_ok=True)
+            _detached(["--setup","ghidra" if ghidra else "no-ghidra",upscale],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+    def setup_status(self):
+        log=home()/"setup.log";text="";running=setup_running()
+        if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
+        m=re.search(r"SETUP_ENDED (-?\d+)\s*$",text);return {"running":running,"result":None if running or not text else "ok" if m and m[1]=="0" else "failed","log":text}
+
     # -- knowledge
     def knowledge(self,project):return knowledge.overview(self.projects.root(project))
     def search(self,project,text,offset=0):
@@ -279,21 +296,51 @@ def start_worker(root):
     if worker_running(root):return {"status":"running"}
     if flow.settings(root)["mode"]=="cloud":raise ValueError("In cloud mode, jobs run only on cloud workers. Change the mode to hybrid or local to work on this computer")
     log=_inside(root,"private/studio-worker.log")[1];log.parent.mkdir(mode=0o700,exist_ok=True)
+    _detached(["--worker",str(root)],log,lambda:worker_running(root),"worker",worker_python(),_worker_env());return {"status":"started"}
+
+def _detached(args,log,running,what,python=None,env=None):
+    """Start this module as a process that outlives the window, and wait until it holds its lock."""
+    code=Path(__file__).resolve().parents[1]
     extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
-    with log.open("wb") as f:p=subprocess.Popen([worker_python(),"-m","reverseforge.studio","--worker",str(root)],cwd=Path(__file__).resolve().parents[1],env=_worker_env(),stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,close_fds=True,**extra)
-    end=time.monotonic()+20
+    with log.open("wb") as f:p=subprocess.Popen([python or sys.executable,"-m","reverseforge.studio",*args],cwd=code,env=env or {**os.environ,"PYTHONPATH":str(code),"PYTHONUTF8":"1","PYTHONUNBUFFERED":"1"},stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,close_fds=True,**extra)
+    threading.Thread(target=p.wait,daemon=True).start();end=time.monotonic()+20
     while time.monotonic()<end:
-        if worker_running(root):
-            threading.Thread(target=p.wait,daemon=True).start();return {"status":"started"}
-        if p.poll() is not None:raise ValueError("The worker ended at once: "+log.read_text(encoding="utf-8",errors="replace")[-500:])
+        if running():return
+        if p.poll() is not None:
+            if p.returncode==0:return  # it had nothing to do
+            raise ValueError(f"The {what} ended at once: "+log.read_text(encoding="utf-8",errors="replace")[-500:])
         time.sleep(0.05)
-    raise ValueError("The worker did not start in time")
+    raise ValueError(f"The {what} did not start in time")
 
 def run_worker(root):
     """Entry of the separate process. It ends by itself after ten minutes without work."""
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
     if not projects.lock_file(fd,wait=False):print("Another worker of the Studio is running");return 0
     try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,log=lambda m:print(m,flush=True))));return 0
+    finally:os.close(fd)
+
+# ---- setup of this computer, with the reviewed script of the repository
+
+SETUP=Path(__file__).resolve().parents[1]/"scripts/setup-worker.py"
+SETUP_LOCK=".studio-setup.lock"
+
+def _setup_command(ghidra,upscale):
+    if not SETUP.is_file():raise ValueError("This installation has no setup script")
+    return [sys.executable,str(SETUP),"--into",str(home()),*([] if ghidra else ["--no-ghidra"]),*(["--upscale",upscale] if upscale!="none" else [])]
+
+def setup_running():
+    p=home()/SETUP_LOCK
+    if not p.exists():return False
+    fd=projects.open_lock(p)
+    try:return not projects.lock_file(fd,wait=False)
+    finally:os.close(fd)
+
+def run_setup(ghidra,upscale):
+    """Entry of the separate process. The last line of the log says how it ended."""
+    home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
+    if not projects.lock_file(fd,wait=False):return 0
+    try:
+        code=subprocess.run([*_setup_command(ghidra=="ghidra",upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
     finally:os.close(fd)
 
 # ---- methods
@@ -318,6 +365,7 @@ METHODS={
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag),
     "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5)),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
+    "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
     "textures.models":Method("texture_models"),
@@ -359,8 +407,9 @@ def serve(source,target,service=None):
 
 def main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
+    if len(args)==3 and args[0]=="--setup" and args[1] in ("ghidra","no-ghidra") and args[2] in ("none","cpu","gpu"):return run_setup(*args[1:])
     if args:print("Use reverseforge studio-engine",file=sys.stderr);return 2
     out=sys.stdout.buffer;sys.stdout=sys.stderr  # nothing else may write between the answers
-    serve(sys.stdin.buffer,out);return 0
+    serve(os.fdopen(take_input(),"rb"),out);return 0
 
 if __name__=="__main__":raise SystemExit(main(sys.argv[1:]))

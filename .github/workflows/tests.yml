@@ -136,3 +136,41 @@ jobs:
           python="$RUNNER_TEMP/rf/venv/bin/python"; [ -x "$python" ] || python="$RUNNER_TEMP/rf/venv/Scripts/python.exe"
           "$python" scripts/verify-upscale.py --device cpu --authorized
           "$python" scripts/verify-dds.py --need-texconv
+
+  # The interface in a browser on both systems; on Windows also the installer and the installed window.
+  studio:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHON: python
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[textures,bc7]'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 @tauri-apps/cli@2
+      - run: npx playwright install chromium
+      - run: node studio/tests/ui.test.js --shots "$RUNNER_TEMP/shots"
+      - if: runner.os == 'Windows'
+        run: |
+          python studio/build-engine.py
+          (cd studio && npx tauri build)
+          setup=$(ls studio/src-tauri/target/release/bundle/nsis/*-setup.exe); ls -l "$setup"; sha256sum "$setup"
+          MSYS2_ARG_CONV_EXCL='*' "$setup" /S
+          dir="$LOCALAPPDATA/ReverseForge Studio"; ls "$dir"; du -sm "$dir"
+          node studio/tests/window.test.js "$(cygpath -w "$dir/reverseforge-studio.exe")" "$RUNNER_TEMP/shots/janela-windows.png"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
