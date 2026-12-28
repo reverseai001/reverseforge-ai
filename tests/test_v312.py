@@ -72,6 +72,50 @@ class AccountTests(test_v311.Case):
                 # Changed in a terminal, so the Studio is not told: the numbers still belong to the one before.
                 self.become(p,"c@example.com");self.call("agents.list",again=True);self.assertEqual(self.numbers(p),[]);self.s.chats._seen(p,"somebody",{"windows":[{"name":None,"minutes":60,"used_percent":1,"resets_at":None}],"plan":None,"reached":False,"observed_at":1});self.assertEqual(self.numbers(p),[])
         kept="".join(f.read_text(errors="replace") for f in (self.base/"home/agents").iterdir() if f.is_file());self.assertNotIn("example.com",kept);self.assertNotIn("who",json.dumps(self.call("agents.list")))
+    def test_an_account_without_a_name_gets_no_kept_numbers(self):
+        for p in ("claude","codex"):
+            with self.subTest(p):
+                self.become(p,"");self.assertIsNone(agents.account(self.s.chats.profiles.get(p))["who"])
+                with patch.object(agents,"_mark",lambda *_:None):
+                    self.s.chats.usage.keep(p,"old",{"windows":[{"name":None,"minutes":60,"used_percent":9,"resets_at":None}],"plan":None,"reached":False,"observed_at":1});c=self.chat(p);self.say(c,"oi");self.follow(c);self.call("agents.list",again=True)
+                    self.assertEqual(self.numbers(p),[]);self.assertNotIn(p,self.s.chats.usage.read())
+                    if p=="codex":r=self.call("agents.usage",profile=p,ask=True);self.assertEqual((len(r["windows"]),r["source"]),(2,"account/rateLimits/read"));self.assertNotIn(p,self.s.chats.usage.read());self.assertEqual(self.numbers(p),[])
+        (self.s.chats.usage.path).write_text(json.dumps({"codex":{"windows":[],"who":None}}));self.assertIsNone(self.s.chats.usage.get("codex",None))
+    def test_usage_that_comes_after_a_change_is_not_shown(self):
+        c=self.chat("claude");self.say(c,"oi");self.follow(c)
+        for p,name,ask in (("codex","usage",True),("claude","usage",False)):
+            with self.subTest(p):
+                real=getattr(agents,name);inside=threading.Event();go=threading.Event();out=[]
+                if ask:late=lambda *a:(r:=real(*a),inside.set(),go.wait(20))[0];where=(agents,name)
+                else:
+                    kept=self.s.chats.usage.get;late=lambda *a:(r:=kept(*a),inside.set(),go.wait(20))[0];where=(self.s.chats.usage,"get")
+                def run():
+                    try:out.append(self.call("agents.usage",profile=p,ask=ask))
+                    except ValueError as e:out.append(str(e))
+                with patch.object(*where,late):
+                    t=threading.Thread(target=run);t.start();self.assertTrue(inside.wait(20));self.call("agents.logout",profile=p);self.become(p,"b@example.com");go.set();t.join(20)
+                self.assertRegex(str(out[0]),"meanwhile");self.assertNotIn(p,self.s.chats.usage.read())
+    def test_the_account_is_free_only_when_the_program_has_ended(self):
+        real=agents._end;other=self.other();other.project_open(str(self.root))
+        for p in ("claude","codex"):
+            for text in ("oi","BREAK","SLOW"):
+                with self.subTest((p,text)):
+                    (self.states[p]/"account").write_text("claude.ai" if p=="claude" else "chatgpt");c=self.chat(p);hold=threading.Event();inside=threading.Event();turns=[]
+                    def end(q,*a):
+                        if turns and q is turns[0].p:inside.set();hold.wait(30)
+                        real(q,*a)
+                    make=agents.Turn
+                    def turn(*a):turns.append(make(*a));return turns[0]
+                    with patch.object(agents,"_end",end),patch.object(agents,"Turn",turn):
+                        self.say(c,text)
+                        if text=="SLOW":self.until_text(c);self.call("chats.stop",project=self.p,chat=c)
+                        self.assertTrue(inside.wait(20));time.sleep(0.1)
+                        for s in (self.s,other):
+                            for f in (s.agent_logout,s.agent_login):
+                                with self.assertRaisesRegex(ValueError,"answering now"):f(p)
+                            with self.assertRaisesRegex(ValueError,"still answering"):s.chats.send(self.root,c,"x")
+                        self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["state"],"running");hold.set();self.follow(c)
+                    self.assertIsNotNone(turns[0].p.poll());self.assertEqual(other.agent_logout(p)["state"],"signed_out")
     def test_an_answer_that_comes_late_is_not_kept(self):
         real=agents.account;inside=threading.Event();go=threading.Event()
         def late(p):r=real(p);inside.set();go.wait(10);return r

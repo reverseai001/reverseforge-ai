@@ -31,7 +31,7 @@ def claude():
     if args==["--version"]:print("9.9.9 (Claude Code)");return 0
     if args==["--help"]:print("--output-format --input-format --include-partial-messages --restricted --strict-mcp-config --mcp-config --permission-prompts --permission-mode --tools --allowedTools --session-id --resume --model --effort");return 0
     if args[:2]==["auth","status"]:
-        a=account();print(json.dumps({"loggedIn":a!="none","authMethod":a,"email":person(),**({"subscriptionType":"max"} if a=="claude.ai" else {})}));return a=="none"
+        a=account();print(json.dumps({"loggedIn":a!="none","authMethod":a,"email":person() or None,**({"subscriptionType":"max"} if a=="claude.ai" else {})}));return a=="none"
     if args[:2]==["auth","login"]:
         if "--help" in args:print("--claudeai");return 0
         time.sleep(0.2);slow();home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
@@ -103,7 +103,8 @@ def codex():
         if i is None:ready=ready or k=="initialized";continue
         if k=="initialize":assert set(p["clientInfo"])=={"name","title","version"};out({"id":i,"result":{"userAgent":"fake","codexHome":str(home),"platformFamily":"x","platformOs":"x"}});continue
         assert ready and "jsonrpc" not in m
-        if k=="account/read":a=account();out({"id":i,"result":{"account":None if a=="none" else {"type":a,**({"email":person(),"planType":"plus"} if a=="chatgpt" else {})},"requiresOpenaiAuth":True}})
+        if (state/"stuck").exists() and (state/"stuck").read_text()==k:log(stuck=k,pid=os.getpid());time.sleep(60)
+        if k=="account/read":a=account();out({"id":i,"result":{"account":None if a=="none" else {"type":a,**({**({"email":person()} if person() else {}),"planType":"plus"} if a=="chatgpt" else {})},"requiresOpenaiAuth":True}})
         elif k=="account/login/start":
             assert p=={"type":"chatgpt"};out({"id":i,"result":{"type":"chatgpt","loginId":"L1","authUrl":"https://auth.openai.com/oauth/authorize?x=1"}});time.sleep(0.2);slow();(home/"account").write_text("chatgpt");out({"method":"account/login/completed","params":{"loginId":"L1","success":True,"error":None}})
         elif k=="account/logout":(home/"account").write_text("none");out({"id":i,"result":{}})

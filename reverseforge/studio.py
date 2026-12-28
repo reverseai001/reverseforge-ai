@@ -271,16 +271,19 @@ class Service:
             finally:self._another(profile);self.chats.profiles.release(held)
     def agent_usage(self,profile,ask=False):
         """Official numbers with their time, only of who is signed in now. ask=true asks the program, if it has a documented question for it."""
-        p=self.chats.profiles.get(profile)
+        p=self.chats.profiles.get(profile);before=self.changes.get(profile,0)
+        def same():
+            if self.changes.get(profile,0)!=before:raise ValueError("Somebody signed in or out meanwhile. Ask again")
         if ask and p["provider"]=="codex":
-            before=self.changes.get(profile,0);r=agents.usage(p);who=r.pop("who")
-            try:
-                if self.changes.get(profile,0)==before:self.chats.usage.keep(profile,who,{k:r[k] for k in ("windows","plan","reached","observed_at")})
-            except (OSError,ValueError):pass
+            r=agents.usage(p);who=r.pop("who")
+            with self.switch:  # with a sign-in or sign-out, either it is seen here or it removes what is kept here
+                same()
+                try:self.chats.usage.keep(profile,who,{k:r[k] for k in ("windows","plan","reached","observed_at")})
+                except (OSError,ValueError):pass
             return agents.current(r)
         state=self._account(p,False)["state"];x=self.accounts.get(profile)
         if x and self.chats.usage.read().get(profile,{}).get("who",x[2])!=x[2]:state=self._account(p,True)["state"];x=self.accounts.get(profile)  # an answer saw somebody else: ask again
-        seen=self.chats.usage.get(profile,x[2]) if x and state=="subscription" else None
+        seen=self.chats.usage.get(profile,x[2]) if x and state=="subscription" else None;same()
         return agents.current({**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]})
     def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
     def agent_login(self,profile):
