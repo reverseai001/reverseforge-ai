@@ -439,3 +439,9 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - **Not tested:** a normal Windows 11 computer, an OLED screen, screen readers.
 - Found by the hosted Windows run and fixed in 2.9.0: loading NumPy could hang forever while a thread waited on the standard input. All eight jobs of 2.9.0 ([run 52259102184](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259102184)) and 2.9.2 with 2.9.1 ([run 52259104791](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259104791)) then passed on Linux and Windows.
 - Open for the owner, as before: real Google Drive, RTX 5070, a real PresentMon capture.
+
+## 3.0.1 — read-only questions through MCP (awaiting review, on top of 3.0.0)
+- `mcp-allow`, `mcp-deny`, `mcp-list` and `mcp-serve`, see [MCP.md](MCP.md). Four tools read the knowledge index of projects that the owner allowed. No port, no path, no change.
+- Tested with the official Python client 2.4.1, in the current protocol and in the older one with `initialize`.
+- Not tested: a conversation of a real agent through it.
+- Next: `mcp-jobs`, known job types with a separate permission.

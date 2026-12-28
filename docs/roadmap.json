@@ -1270,10 +1270,10 @@
       "depends": [
         "knowledge-query"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
-      "note": "Step H and issue #29. Permission per project, bounded answers. Compare with GhidrAssistMCP and REA first."
+      "note": "Step H and issue #29. Four reading tools, permission per project, bounded answers. Comparison with GhidrAssistMCP and REA by their documentation in docs/MCP.md."
     },
     {
       "id": "mcp-jobs",

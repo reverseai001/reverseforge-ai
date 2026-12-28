@@ -199,3 +199,5 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v3.0 — ReverseForge Studio
 [ReverseForge Studio](docs/STUDIO.md): a dark interface in Brazilian Portuguese for projects, the job queue, workers, live hardware, and textures with a comparison of original and result. A small Tauri window over the same engine, with an installer for Windows. In review.
+
+[Questions from agents](docs/MCP.md): an MCP server that only reads the knowledge index of projects the owner allowed.
