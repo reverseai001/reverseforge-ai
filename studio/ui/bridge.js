@@ -8,6 +8,7 @@ const MESSAGES = [
   [/account is answering now/, "Esta conta está respondendo agora, ou outra janela está mudando o login. Pare a resposta antes."],
   [/account is signing in or out/, "Esta conta está entrando ou saindo agora. Espere terminar."],
   [/changed after it was added to the project/, "Um arquivo anexado mudou depois de entrar no projeto. Adicione-o de novo."],
+  [/conversation could not be saved/i, "Não foi possível salvar a conversa. Confira o espaço livre no disco. Nada novo foi enviado."],
   [/not enough free disk space/i, "Não há espaço livre suficiente no disco."],
   [/this project is not open/i, "Este projeto não está aberto no Studio."],
   [/expected a real project directory|unsafe ledger|malformed project|No such file|FileNotFound/i, "Esta pasta não é um projeto do ReverseForge ou não existe mais."],

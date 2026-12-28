@@ -142,6 +142,19 @@ class AccountTests(test_v311.Case):
                 for x in ("signed in","in parts","went on","a no stops","a yes allows","every program had ended","official window of 300 minutes"):self.assertIn(x,out)
                 self.assertNotIn("example.com",out);(self.states[p]/"account").write_text("none")
                 with self.assertRaisesRegex(ValueError,"Sign in"):m.pilot(p,texts,said.append)
+    def test_a_full_disk_at_the_end_frees_the_account(self):
+        """In both windows, while the disk is still full."""
+        other=self.other();other.project_open(str(self.root));full=test_v311.Full(self)
+        for p in ("claude","codex"):
+            for rows,thread in ((("message","end"),True),(("end",),False)):
+                with self.subTest((p,rows)):
+                    full.room();self.become(p,"a@example.com");(self.states[p]/"account").write_text("claude.ai" if p=="claude" else "chatgpt");c=self.chat(p);real=self.s.chats._finish
+                    def late(*a):full.rows=rows;full.thread=thread;return real(*a)
+                    with patch.object(self.s.chats,"_finish",late):self.say(c,"oi");e,_,s=self.follow(c)
+                    self.assertGreater(full.hits,0);self.assertEqual((s["state"],e[-1]["code"]),("failed","storage"));self.assertIn(other.chat_show(self.p,c)["chat"]["state"],("interrupted","failed"))
+                    self.assertEqual(other.agent_logout(p)["state"],"signed_out");self.login(p);full.room()
+                    self.assertEqual(other.chat_send(self.p,c,"mais")["status"],"started");self.until(lambda:other.chat_show(self.p,c)["live"] is None);self.assertEqual(other.chat_show(self.p,c)["chat"]["state"],"done")
+                    self.assertEqual(self.say(c,"outra")["status"],"started");self.assertEqual(self.follow(c)[2]["state"],"done");self.assertEqual(self.s.chats.unsaved,{})  # what was kept here is saved, although the other window went on
     def test_the_account_is_free_only_when_the_program_has_ended(self):
         real=agents._end;other=self.other();other.project_open(str(self.root))
         for p in ("claude","codex"):

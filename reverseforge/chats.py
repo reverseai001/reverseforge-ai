@@ -69,10 +69,10 @@ class Usage:
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
+    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
 
 class Chats:
-    def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.lock=threading.RLock()
+    def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock()
 
     # -- files of a conversation
     def _folder(self,root,ident):
@@ -99,10 +99,21 @@ class Chats:
                 if isinstance(d,dict):out.append({**d,"n":len(out)+1})
         return out
     def _add(self,folder,run,kind,data):
-        p=folder/"events.jsonl";row={"kind":kind,"at":int(time.time()),**data}
+        """A row that cannot be saved stays in run.unsaved, with all that come after it, and the turn ends."""
+        row={"kind":kind,"at":int(time.time()),**data};run.rows.append({**row,"n":run.first+len(run.rows)})
+        if run.unsaved:run.unsaved.append(row);raise _not_saved("the row before it is missing")
+        try:self._write(folder,[row])
+        except (OSError,ValueError) as e:run.unsaved.append(row);raise _not_saved(e) from None
+    @staticmethod
+    def _write(folder,rows):
+        """All rows or none: a full disk must not leave a part of a line."""
+        p=folder/"events.jsonl";left=memoryview("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows).encode())
         if is_link(p):raise ValueError("Symlinks are not allowed in a conversation")
-        with p.open("ab") as f:f.write((json.dumps(row,ensure_ascii=False)+"\n").encode())
-        run.rows.append({**row,"n":run.first+len(run.rows)})
+        with p.open("ab",buffering=0) as f:
+            size=f.seek(0,os.SEEK_END)
+            try:
+                while left:left=left[f.write(left):]
+            except BaseException:f.truncate(size);raise
 
     # -- which providers may see a project
     def consent(self,root):
@@ -162,7 +173,7 @@ class Chats:
         if (str(root),d["id"]) in self.runs:return "running"
         if d["state"]!="running":return d["state"]
         fd=projects.open_lock(_inside(root,f"{FOLDER}/{d['id']}/turn.lock")[1])  # another window, or an engine that ended in the middle
-        try:return "interrupted" if projects.lock_file(fd,wait=False) else "elsewhere"
+        try:return "elsewhere" if not projects.lock_file(fd,wait=False) else "failed" if (str(root),d["id"]) in self.unsaved else "interrupted"
         finally:os.close(fd)
     def _summary(self,root,d):
         run=self.runs.get((str(root),d["id"]));provider=next((p["provider"] for p in self.profiles.list() if p["id"]==d["profile"]),d["provider"])
@@ -256,7 +267,7 @@ class Chats:
             held=[]
             try:
                 # Only now, with the lock: from here on, nobody can change the settings, and nobody misses this turn.
-                d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];provider=profile["provider"];given,ids=self._consent(root)
+                self._save_rest(root,ident,folder);d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];provider=profile["provider"];given,ids=self._consent(root)
                 if given[provider] is None:os.close(fd);return {"status":"needs_consent","provider":provider}
                 held=self.profiles.for_turn(profile["id"])
                 _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,profile);work=_inside(root,f"runs/agents/{ident}")[1];stores._make(root,work)
@@ -270,35 +281,76 @@ class Chats:
             self.runs[key]=run
         try:
             pictures,told,shown=self._attach(root,folder,work,s["mode"]=="chat",files,f"{run.first:05d}-{uuid.uuid4().hex[:8]}")
-            with run.change:self._add(folder,run,"user",{"text":text,"files":shown});self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.rev+=1;run.change.notify_all()
+            whole="\n\n".join([*([_start(inside["title"],s)] if not d["session"] else []),text,*(["Attached files:\n"+"\n".join(told)] if told else [])])
+            run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);log=folder/"events.jsonl";size=log.stat().st_size if log.is_file() else 0
+            with run.change:
+                self._add(folder,run,"user",{"text":text,"files":shown})
+                try:self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.thread.start()
+                except BaseException:os.truncate(log,size);raise  # nothing was sent, so nothing may look like it
+                run.rev+=1;run.change.notify_all()
         except BaseException:
             with run.change:
                 with self.lock:self.runs.pop(key,None);self.profiles.release(held);os.close(fd)
                 run.over=True;run.rev+=1;run.change.notify_all()
             raise
-        whole="\n\n".join([*([_start(inside["title"],s)] if not d["session"] else []),text,*(["Attached files:\n"+"\n".join(told)] if told else [])])
-        run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);run.thread.start();return {"status":"started","chat":ident}
+        return {"status":"started","chat":ident}
     def _emit(self,root,ident,folder,run,profile,kind,data):
+        if kind=="end":self._finish(root,ident,folder,run,data);return
         with run.change:
             if kind=="text":run.text[data["id"]]=run.text.get(data["id"],"")+data["delta"];run.thinking=False
             elif kind=="thinking":run.thinking=True
             elif kind=="limits":self._seen(profile["id"],run.turn.who,data)
             elif kind=="session":
-                if data["id"]:self._change(root,ident,session=data["id"])
+                if data["id"]:
+                    run.new["session"]=data["id"]  # also tried again at the end: without it, the agent would forget everything
+                    try:self._change(root,ident,session=data["id"])
+                    except (OSError,ValueError) as e:raise _not_saved(e) from None
                 self._add(folder,run,"session",{"model":data.get("model")})
             elif kind=="retry":run.retry=data
             else:
                 if kind=="message":run.text.clear();run.retry=None
-                if kind=="end" and (part:="".join(run.text.values()).strip()):run.text.clear();self._add(folder,run,"message",{"id":"part","text":part,"part":True})
                 if kind=="ask":run.asks[data["id"]]=True
                 if kind=="asked":run.asks.pop(data["id"],None)
                 run.thinking=kind in ("tool_end","asked");self._add(folder,run,kind,data)
-            if kind=="end":
-                run.over=True;run.asks.clear()
-                try:self._change(root,ident,state=data["state"])
-                finally:
-                    with self.lock:self.runs.pop((str(root),ident),None);self.profiles.release(run.held);os.close(run.lock)
             run.rev+=1;run.change.notify_all()
+    def _finish(self,root,ident,folder,run,data):
+        """The program has ended. Whatever happens here, the locks are given back, and what could not be saved is shown and kept."""
+        key=(str(root),ident);left=None
+        def failed(why):return {**data,"state":"failed","code":"storage","text":str(why)[:500]}
+        with run.change:
+            try:
+                run.asks.clear();rows=[{"kind":"message","at":int(time.time()),"id":"part","text":part,"part":True}] if (part:="".join(run.text.values()).strip()) else [];run.text.clear();why=None
+                try:self._write(folder,[*run.unsaved,*rows,*([] if run.unsaved else [{"kind":"end","at":int(time.time()),**data}])])
+                except Exception as e:why=e
+                if why is None and not run.unsaved:rows.append({"kind":"end","at":int(time.time()),**data})
+                else:  # it did not go well, even if there is room again by now
+                    last={"kind":"end","at":int(time.time()),**failed(why or data.get("text") or "It could be saved only at the end")};data=failed(why or last["text"])
+                    if why is None:
+                        try:self._write(folder,[last])
+                        except Exception as e:why=e;left={"rows":[last]}
+                    else:left={"rows":[*run.unsaved,*rows,last]}
+                    rows.append(last)
+                new={**run.new,"state":data["state"]}
+                try:self._change(root,ident,**new)
+                except Exception as e:
+                    if left is None:last={"kind":"end","at":int(time.time()),**failed(e)};left={"rows":[last]};rows.append(last)
+                    new["state"]="failed";left["new"]=new
+                for r in rows:run.rows.append({**r,"n":run.first+len(run.rows)})
+            finally:
+                run.over=True;run.rev+=1;run.change.notify_all()  # who waits goes on when this lock is free
+                with self.lock:
+                    self.runs.pop(key,None)
+                    if left:self.unsaved[key]=left
+                    try:self.profiles.release(run.held)
+                    finally:os.close(run.lock)
+    def _save_rest(self,root,ident,folder):
+        """Only for who holds the lock of the conversation: save what an earlier answer could not."""
+        if (left:=self.unsaved.get((str(root),ident))) is None:return
+        try:
+            _whole_lines(folder/"events.jsonl");self._write(folder,left["rows"]);left["rows"]=[]
+            if left.get("new") and self._load(root,ident)["state"]=="running":self._change(root,ident,**left["new"])  # else another window went on
+        except (OSError,ValueError) as e:raise _not_saved(e) from None
+        del self.unsaved[(str(root),ident)]
     def _seen(self,profile,who,data):
         # Each window keeps the time when it was told: a turn of Claude Code often tells only one of them.
         rows=[{**w,"observed_at":data["observed_at"]} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
@@ -315,7 +367,7 @@ class Chats:
             if over:live=None
         if run and since is not None and since>=run.first-1:events=[r for r in rows if r["n"]>since];total=run.first-1+len(rows)
         else:
-            every=self._events(folder);total=len(every);events=every[since:] if since is not None else every[:before-1][-PAGE:] if before is not None else every[-PAGE:]
+            every=self._events(folder);every+=[{**r,"n":len(every)+n} for n,r in enumerate(self.unsaved.get((str(root),ident),{"rows":[]})["rows"],1)];total=len(every);events=every[since:] if since is not None else every[:before-1][-PAGE:] if before is not None else every[-PAGE:]
         return {"chat":self._summary(root,self._load(root,ident)),"events":events,"total":total,"live":live}
     def _run(self,root,ident):
         run=self.runs.get((str(root),ident))
@@ -346,6 +398,15 @@ class Chats:
         end=time.monotonic()+2.5
         for r in runs:
             if r.thread:r.thread.join(max(0,end-time.monotonic()))
+        for root,ident in list(self.unsaved):  # the last chance
+            try:
+                folder=self._folder(Path(root),ident)
+                if (fd:=self._reserve(folder)) is None:continue
+                try:self._save_rest(Path(root),ident,folder)
+                finally:os.close(fd)
+            except (OSError,ValueError):pass
+
+def _not_saved(why):return agents.Unavailable("storage",f"The conversation could not be saved: {why}"[:500])
 
 def _whole_lines(p):
     """After a crash in the middle of a line, the next one must not become a part of it."""
