@@ -481,3 +481,4 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 ## Look of the Studio is fixed (awaiting review, on top of 3.0.5)
 - The owner approved the interface of PR #41 as permanent. The rule is in AGENTS.md, and `studio/tests/visual.test.js` checks it: exact values, the navigation, and pictures of 12 pages.
 - The interface of PR #41 itself was checked against the new baseline: the same, except for the new content on two pages. Three small changes made on purpose were all found.
+- After review: bright and dark parts that changed places inside of a block were not seen, because only the mean color was compared. Now the pixels count too. No picture of the baseline was changed for this.
