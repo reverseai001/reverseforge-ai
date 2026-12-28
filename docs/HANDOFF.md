@@ -26,7 +26,14 @@ A branch do #61 contém todos os commits dos outros. Em 28/12/2026, nenhum tinha
 ## Testes da 4.1.0
 Só o que rodou de verdade. A 3.9.0 passou inteira na [execução 52395758342](https://github.com/reverseai001/reverseforge-ai/actions/runs/52395758342).
 
-Em andamento; preencher com o resultado de cada execução.
+| Teste | Resultado |
+| --- | --- |
+| Motor, Linux, Python 3.13 | 876 testes, OK, 9 ignorados (dependem do Windows ou de ferramentas ausentes) |
+| Janela em um navegador, com o motor real; agentes e sites simulados na oficina | 46 testes, `UI_OK` |
+| Visual | 13 de 14 páginas; **Mods & jogos** difere 28% porque é nova e espera a aprovação do dono |
+| Tamanho do contexto, com o Claude Code e o Codex reais e um servidor local | ver [TOKENS.md](TOKENS.md); não mede qualidade |
+| Linux e Windows no GitHub, com o instalador | [execução 52401830537](https://github.com/reverseai001/reverseforge-ai/actions/runs/52401830537), commit `214a511`: resultado ainda não anotado |
+| Studio instalado no computador do dono; oficina e perfis com agentes reais | **não testado** |
 
 ## Esperando o dono
 1. Aprovar o visual novo de **Mods & jogos**. Até lá, `visual.test.js` acusa só essa página, e a imagem de referência não deve ser trocada.
