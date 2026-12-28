@@ -37,7 +37,7 @@ def compare_demo(output: Path, *, seed: int=DEFAULT_SEED, random_cases: int=100)
         bins=[Path(td)/"original",Path(td)/"candidate"]
         for source,binary in zip(sources,bins):
             try:
-                p=subprocess.run([gcc,"-O2",str(source),"-o",str(binary)],capture_output=True,timeout=20)
+                p=subprocess.run([gcc,"-O2",str(source),"-o",str(binary)],capture_output=True,timeout=90)  # the first start of a compiler can be slow
                 report["builds"].append({"source":source.name,"returncode":p.returncode,
                                         "stderr":p.stderr[:8192].decode(errors="replace")})
             except (OSError,subprocess.TimeoutExpired) as e:

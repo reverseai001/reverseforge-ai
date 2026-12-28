@@ -44,7 +44,7 @@ class V02Tests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("gcc"),"gcc not installed")
     def test_demo_comparison(self):
         r=compare_demo(self.root/"reports",seed=123,random_cases=20)
-        self.assertEqual(r["status"],"passed")
+        self.assertEqual(r["status"],"passed",r["builds"])
         self.assertEqual(r["passed"],28)
         self.assertEqual(r["failed"],0)
         with self.assertRaises(ValueError): compare_demo(self.root/"reports")
