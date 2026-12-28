@@ -105,7 +105,8 @@ PROJECT=_match("[0-9a-f]{32}","project ID");JOB=_match("J-[0-9a-f]{24}","job ID"
 
 def _command():
     """How a person starts the command line of this engine. The installed app has no command on the PATH."""
-    if shutil.which("reverseforge"):return "reverseforge"
+    found=shutil.which("reverseforge");here=Path(sys.executable).parent
+    if found and Path(found).parent in (here,here/"Scripts"):return "reverseforge"  # another one on the PATH can have another version
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
