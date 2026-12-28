@@ -19,7 +19,7 @@ from contextlib import closing
 from pathlib import Path,PurePosixPath
 from . import diagnostics,engine_profile,gamefind,projects,stores,survey
 from .artifacts import _inside
-from .evidence import is_link,load_object
+from .evidence import is_link,load_object,patient
 from .largefiles import MIB
 
 FOLDER="private/games";IDENT=re.compile("G-[0-9a-f]{16}")
@@ -255,7 +255,7 @@ class Games:
         with self.lock:
             if (str(root),ident) in self.active:raise ValueError("The files of this game are being indexed. Stop it first")
             load(root,ident);at=_path(root,ident).parent;gone=at.with_name(".gone-"+uuid.uuid4().hex)
-            with projects._lock(root):os.replace(at,gone)
+            with projects._lock(root):patient(os.replace,at,gone)  # an agent may just be reading the index
         shutil.rmtree(gone,ignore_errors=True);return {"status":"forgotten"}
     def start(self,root,ident):
         with self.lock:

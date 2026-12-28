@@ -26,6 +26,7 @@ import traceback
 import uuid
 from collections import Counter,deque
 from pathlib import Path
+from .evidence import patient
 
 LEVELS=("TRACE","DEBUG","INFO","WARNING","ERROR");RANK={k:i for i,k in enumerate(LEVELS)}
 PARTS=("window","engine","worker","tools","agents","mcp","games","workshop","builds","drive","cloud","network","hardware","setup")
@@ -94,7 +95,7 @@ def change(*,limit_mb=None,level=None,minutes=None):
         if level not in ("INFO","DEBUG","TRACE"):raise ValueError("Unknown level")
         if level=="INFO":v.update(level=None,until=0)
         else:v.update(level=level,until=int(time.time()+min(MOST_DETAIL,max(1,minutes or 30)*60)))
-    home().mkdir(parents=True,exist_ok=True);p=home()/"diagnostics.json";t=p.with_name(f"{p.name}.{uuid.uuid4().hex[:8]}");t.write_text(json.dumps(v),encoding="utf-8",newline="\n");os.replace(t,p)
+    home().mkdir(parents=True,exist_ok=True);p=home()/"diagnostics.json";t=p.with_name(f"{p.name}.{uuid.uuid4().hex[:8]}");t.write_text(json.dumps(v),encoding="utf-8",newline="\n");patient(os.replace,t,p)
     with _guard:_cache["at"]=-9.0
     log("INFO","settings",data=v);prune();return settings()
 
@@ -285,7 +286,7 @@ def notice():
         with contextlib.suppress(OSError):text=clean(fault.read_bytes()[-MOST_STACK:].decode("utf-8","replace"))
         errors=engine_errors() if m[2]=="engine" else "";first=next(iter(_rows(pieces[0][1])),last[0]);off=boot is not None and last[-1]["t"]<boot
         report={"schema_version":1,"id":name,"part":m[2],"started":first["t"],"last":last[-1]["t"],"why":"computer_off" if off else "fault" if text or any(r["e"]=="fault" for r in last) else "unknown","fault":text,"stderr":errors[-MOST_STACK:],"rows":list(last),"seen":False}
-        try:t=to.with_suffix(".tmp");t.write_text(json.dumps(report,ensure_ascii=False),encoding="utf-8",newline="\n");os.replace(t,to)
+        try:t=to.with_suffix(".tmp");t.write_text(json.dumps(report,ensure_ascii=False),encoding="utf-8",newline="\n");patient(os.replace,t,to)
         except OSError:continue
         for x in (fault,d/(name+".lock")):
             with contextlib.suppress(OSError):x.unlink()
@@ -301,7 +302,7 @@ def seen():
     """The person has looked at the reports. They stay."""
     for r in crashes(True):
         if not r["seen"]:
-            p=folder()/f"crash-{r['id']}.json";t=p.with_suffix(".tmp");t.write_text(json.dumps({**r,"seen":True},ensure_ascii=False),encoding="utf-8",newline="\n");os.replace(t,p)
+            p=folder()/f"crash-{r['id']}.json";t=p.with_suffix(".tmp");t.write_text(json.dumps({**r,"seen":True},ensure_ascii=False),encoding="utf-8",newline="\n");patient(os.replace,t,p)
 def engine_errors():
     """What the engine wrote outside of its answers, kept by the window. A start that failed is only here."""
     try:
@@ -432,7 +433,7 @@ def save(ident,names,to):
                 raw=(at/n.replace("/","__")).read_bytes()
                 if n=="SUMMARY.md":raw+=("\n## Arquivos deste pacote\n\n"+_table(("Arquivo","Conteúdo","Bytes"),[(x,have[x]["about"],have[x]["size"]) for x in names if x!=n])+"\n").encode()
                 z.writestr(n,raw)
-        os.rename(part,target)
+        patient(os.rename,part,target)
     except OSError:
         with contextlib.suppress(OSError):part.unlink()
         raise

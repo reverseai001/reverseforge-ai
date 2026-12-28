@@ -31,6 +31,17 @@ class Base(Team):
         return v
     def tree(self,p):return {f.relative_to(p).as_posix():(f.stat().st_mtime_ns,f.read_bytes()) for f in Path(p).rglob("*") if f.is_file()}
 
+class BusyTests(Base):
+    def test_an_agent_reads_the_index_while_the_game_is_forgotten(self):
+        """Windows refuses to move a folder with an open file. That lasts a moment, and is no error for the person."""
+        from reverseforge import evidence
+        i=self.ready();real=os.replace;refused=[]
+        def replace(a,b):
+            if ".gone-" in str(b) and len(refused)<2:refused.append(1);raise PermissionError(13,"in use")
+            return real(a,b)
+        with patch.object(evidence,"WINDOWS",True),patch.object(os,"replace",replace):self.assertEqual(self.g("unlink",game=i)["status"],"forgotten")
+        self.assertEqual((len(refused),self.g("list")["games"]),(2,[]))
+
 class FindTests(Base):
     def test_all_stores(self):
         r=self.call("games.installed");self.assertEqual([(g["store"],g["title"],g["store_id"],g["version"],g["build"],g["newest_build"],g["updating"]) for g in r["games"]],[("steam","Lab Game","123",None,"7001","7002",True),("gog","Old Game","1207","1.0.3 (gog)","555",None,False),("epic","Runner","abc","2.3-hotfix",None,None,False),("xbox","Space","Lab.Space","1.9.4.0",None,None,False)])
