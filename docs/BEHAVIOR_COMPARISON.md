@@ -30,3 +30,28 @@ Each case runs twice or more (`--repeats`).
 | inconclusive | Timeout, too much output or a runner failure |
 
 The report is `observed_match` only when every case matches. That covers the listed inputs only. It is not proof of equivalence, and it says nothing about the analyzed program unless the expected results came from it.
+
+## Expected results from the original program (v2.2)
+ReverseForge never runs the analyzed program. You can run it yourself, in a separate VM, and import what it printed.
+```sh
+reverseforge oracle-request runs/packet/packet.json inputs-only.json --out runs/oracle-kit --authorized
+# copy runs/oracle-kit and the program to a VM with a snapshot and no network, then follow its README.md
+reverseforge oracle-import runs/oracle-kit/request.json observations.json --out cases.json --authorized
+reverseforge session-behavior runs/session gpt claude cases.json --image gcc:14 --out runs/behavior.json --authorized --allow-execution
+```
+The kit has the inputs, a small Python runner and instructions. The runner checks the program's SHA-256, runs every case three times and needs `--confirm-isolated-vm`. Nothing in ReverseForge starts it.
+
+The import refuses results for another request, program or evidence packet. Cases that changed between runs, timed out or did not print UTF-8 text are left out and listed in `excluded`. Use `--newlines lf` when the original is a Windows program and the proposals run on Linux.
+
+The behavior report then has an `oracle` part:
+
+| Status | Meaning |
+| --- | --- |
+| all_meet | Both proposals gave the original's result in every imported case |
+| some_meet | One of them did |
+| none_meet | Each missed at least one case |
+| inconclusive, not_run | No clean run to compare |
+
+Two proposals can match each other and still miss the original; the command then exits with 1.
+
+Imported results are not authenticated. The hashes tie them to one request and one program file, but nothing proves who ran it, where, or that the VM was isolated. Only programs driven by arguments and standard input fit, so an interactive game does not. Windows exit codes above 255 cannot match a Linux container.

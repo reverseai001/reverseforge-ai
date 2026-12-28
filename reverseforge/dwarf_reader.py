@@ -14,11 +14,12 @@ _RELOCATIONS={62:{1:8,10:4},183:{257:8,258:4},3:{1:4}}
 
 TAGS={0x01:"array",0x02:"class",0x04:"enum",0x0d:"member",0x0f:"pointer",0x10:"reference",0x11:"compile_unit",0x13:"structure",0x15:"subroutine",0x16:"typedef",
       0x17:"union",0x1c:"inheritance",0x1f:"ptr_to_member",0x21:"subrange",0x24:"base",0x26:"const",0x28:"enumerator",0x2e:"subprogram",0x05:"parameter",0x18:"varargs",
-      0x34:"variable",0x35:"volatile",0x37:"restrict",0x39:"namespace",0x3b:"unspecified",0x41:"type_unit",0x42:"rvalue_reference",0x47:"atomic",0x4a:"skeleton"}
+      0x34:"variable",0x35:"volatile",0x37:"restrict",0x39:"namespace",0x3b:"unspecified",0x41:"type_unit",0x42:"rvalue_reference",0x47:"atomic",0x4a:"skeleton",
+      0x2f:"template_type",0x30:"template_value",0x4106:"template_template",0x4107:"template_pack"}
 ATTRS={0x02:"location",0x03:"name",0x0b:"byte_size",0x0c:"bit_offset",0x0d:"bit_size",0x13:"language",0x1c:"const_value",0x1d:"containing_type",0x22:"lower_bound",0x25:"producer",0x27:"prototyped",0x2f:"upper_bound",
        0x32:"accessibility",0x34:"artificial",0x37:"count",0x38:"data_member_location",0x3c:"declaration",0x3e:"encoding",0x3f:"external",0x47:"specification",
        0x49:"type",0x4c:"virtuality",0x4d:"vtable_elem_location",0x64:"object_pointer",0x69:"signature",0x6b:"data_bit_offset",0x6d:"enum_class",0x72:"str_offsets_base",
-       0x76:"dwo_name",0x2130:"dwo_name",0x88:"alignment",0x8a:"deleted",0x8b:"defaulted",0x77:"reference",0x78:"rvalue_reference"}
+       0x76:"dwo_name",0x2130:"dwo_name",0x88:"alignment",0x8a:"deleted",0x8b:"defaulted",0x77:"reference",0x78:"rvalue_reference",0x2110:"template_name"}
 
 class Block(bytes):
     """A location expression, kept apart from strings and plain constants."""

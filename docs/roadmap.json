@@ -183,10 +183,10 @@
       "depends": [
         "dwarf-classes"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.2",
-      "note": "Now raw bytes, and a template base is refused."
+      "note": "Local GCC, Clang and PDB checks on original fixtures. Packs and member templates not covered. Awaiting review."
     },
     {
       "id": "pdb-types",
@@ -196,10 +196,10 @@
       "depends": [
         "dwarf-classes"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.2",
-      "note": "Most Windows games ship without DWARF."
+      "note": "Matched llvm-pdbutil on original fixtures and three public MSVC PDBs. No game PDB tested. Awaiting review."
     },
     {
       "id": "behavior-oracle",
@@ -209,10 +209,60 @@
       "depends": [
         "behavior-comparison"
       ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.2",
+      "note": "Kit, import and verdict checked with an original program and real Docker. No real VM run. Awaiting review."
+    },
+    {
+      "id": "bepinex-review",
+      "title": "Review BepInEx 5 plugin folders and write a plugin starter",
+      "area": "mods",
+      "priority": 2,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.2",
+      "note": "Original plugins compiled with the .NET SDK. Loader, Unity and published plugins not tested."
+    },
+    {
+      "id": "ue4ss-folders",
+      "title": "Extra UE4SS Mods folders and controlling list",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "ue4ss-layout"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.2",
+      "note": "Follows the UE4SS guide; duplicate mods stay undecided. No runtime."
+    },
+    {
+      "id": "oracle-vm",
+      "title": "Run the oracle kit in a real Windows VM with an original program",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "behavior-oracle"
+      ],
       "status": "todo",
       "owner": null,
-      "target": "2.2",
-      "note": "The engine itself must not run the analyzed program."
+      "target": "2.3",
+      "note": "Needs a disposable VM with a snapshot and no network."
+    },
+    {
+      "id": "bepinex-6",
+      "title": "Decide BepInEx 6 load rules and compare BepInEx 5 with the real loader",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "bepinex-review"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.3",
+      "note": "Version 6 plugins are only listed now."
     },
     {
       "id": "graphics-sdk",
@@ -234,7 +284,7 @@
       "status": "todo",
       "owner": null,
       "target": "2.2",
-      "note": "Started: v2.1 commands live in cli_types.py. The older ones still share cli.py."
+      "note": "Continued: v2.1 and v2.2 commands live in cli_types.py. The older ones still share cli.py."
     }
   ]
 }

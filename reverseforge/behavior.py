@@ -32,13 +32,17 @@ def run_command(image,binary,args,name):
 
 def load_cases(path):
     d=load_object(Path(path),4*1024*1024);rows=d.get("cases")
-    if d.get("schema_version")!=1 or not set(d)<={"schema_version","cases","harness"} or not isinstance(rows,list) or not 1<=len(rows)<=MAX_CASES:raise ValueError(f"Expected 1–{MAX_CASES} cases")
+    if d.get("schema_version")!=1 or not set(d)<={"schema_version","cases","harness","oracle"} or not isinstance(rows,list) or not 1<=len(rows)<=MAX_CASES:raise ValueError(f"Expected 1–{MAX_CASES} cases")
     seen=set()
     for c in rows:
         if not isinstance(c,dict) or not {"id"}<=set(c)<={"id","args","stdin","expected"} or not isinstance(c["id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",c["id"]) or c["id"] in seen:raise ValueError("Invalid or duplicate case")
         seen.add(c["id"]);args=c.get("args",[]);text=c.get("stdin","");e=c.get("expected")
         if not isinstance(args,list) or len(args)>20 or any(not isinstance(a,str) or len(a)>256 or "\0" in a for a in args) or not isinstance(text,str) or len(text)>65536:raise ValueError("Invalid case input")
         if "expected" in c and (not isinstance(e,dict) or set(e)!={"exit","stdout","stderr"} or type(e["exit"]) is not int or any(not isinstance(e[k],str) or len(e[k])>MAX_OUTPUT for k in ("stdout","stderr"))):raise ValueError("Invalid expected result")
+    o=d.get("oracle")
+    if "oracle" in d:
+        keys={"request_id","packet_id","target_sha256","observations_sha256","environment","newlines","repeats","excluded"}
+        if not isinstance(o,dict) or set(o)!=keys or any(not isinstance(o[k],str) or not re.fullmatch(r"[0-9a-f]{64}",o[k]) for k in ("request_id","packet_id","target_sha256","observations_sha256")) or not isinstance(o["environment"],dict) or o["newlines"] not in ("exact","lf") or not isinstance(o["excluded"],list) or any("expected" not in c for c in rows):raise ValueError("Invalid imported oracle data")
     h=d.get("harness")
     if "harness" in d and (not isinstance(h,dict) or set(h)!={"path","content"} or not isinstance(h["path"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}\.(?:c|cpp)",h["path"]) or Path(h["path"]).suffix not in VALID_SUFFIXES or not isinstance(h["content"],str) or not 0<len(h["content"])<=100000):raise ValueError("Invalid harness")
     # Reject unpaired Unicode surrogates before any Docker call.
@@ -108,6 +112,7 @@ def compare(root,first,second,cases_path,image,out,*,authorized,allow_execution,
     agents={}
     for name in (first,second):
         data,binding=proposal(root,name);files=[*data["files"],*([spec["harness"]] if "harness" in spec else [])]
+        if "oracle" in spec and spec["oracle"]["packet_id"]!=binding["packet_id"]:raise ValueError("The imported results belong to a different evidence packet")
         agents[name]={"files":files,"binding":binding,"units":translation_units(files)}
     pin=pin_image(image);environment=_environment();results={};builds={}
     with tempfile.TemporaryDirectory(prefix="rf-behavior-") as td:
@@ -139,7 +144,11 @@ def compare(root,first,second,cases_path,image,out,*,authorized,allow_execution,
         rows.append(row)
     count={s:sum(r["status"]==s for r in rows) for s in ("match","difference","unstable","inconclusive")}
     status="build_failed" if not ready else "observed_difference" if count["difference"] else "observed_match" if count["match"]==len(rows) else "inconclusive"
-    report=seal({"schema_version":1,"kind":"behavior_comparison","status":status,"agents":[first,second],"builds":builds,"cases_sha256":digest_object(spec),"harness":"harness" in spec,"image_id":pin,"environment":environment,
+    extra={}
+    if "oracle" in spec:
+        from .oracle import verdict
+        extra={"oracle":verdict(spec,rows,[first,second])}
+    report=seal({"schema_version":1,"kind":"behavior_comparison",**extra,"status":status,"agents":[first,second],"builds":builds,"cases_sha256":digest_object(spec),"harness":"harness" in spec,"image_id":pin,"environment":environment,
                  "repeats":repeats,"timeout_seconds":timeout,"counts":count,"cases":rows,
                  "scope":"Exit code, stdout and stderr on the listed inputs only. A match is not proof of equivalence and says nothing about the analyzed program unless the expected results came from it. Text is cut at 4096 characters; hashes cover up to 65536 bytes. A container is not a VM."})
     write_new(out,report);return report

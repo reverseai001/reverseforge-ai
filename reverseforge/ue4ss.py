@@ -31,13 +31,14 @@ def _find(entries,name,directory):
         if k.casefold()==name.casefold() and not e.is_symlink() and (e.is_dir(follow_symlinks=False) if directory else e.is_file(follow_symlinks=False)):return e
     return None
 
-def review(root,*,authorized):
-    if not authorized:raise ValueError("Explicit authorization required")
+def _folder(root,control=None):
+    """One Mods folder. With a controlling list, its own mods.txt is not read."""
     root=Path(root)
     if root.is_symlink() or not root.is_dir():raise ValueError("Expected a real Mods directory")
     top=_entries(root);listing=_find(top,"mods.txt",False);issues=[];rows=[];ignored=[];digest=None
     if any(e.is_symlink() for e in top.values()):issues.append({"kind":"symlink_ignored"})
-    if listing:
+    if control is not None:digest=digest_bytes(control);rows,ignored=parse_list(control)
+    elif listing:
         raw=read_bounded(Path(listing.path),MAX_LIST);digest=digest_bytes(raw);rows,ignored=parse_list(raw)
     else:issues.append({"kind":"no_mods_txt"})
     mods={}
@@ -75,4 +76,45 @@ def review(root,*,authorized):
     return {"schema_version":1,"status":"issues_found" if issues or ignored else "consistent","mods_txt_sha256":digest,
             "ordered":order,"unordered":sorted(k for k,m in mods.items() if m["starts"]=="enabled.txt"),
             "not_started":sorted(k for k,m in mods.items() if m["types"] and m["starts"] is None),"mods":mods,"issues":issues,"ignored_lines":ignored,
-            "scope":"One Mods folder with its own mods.txt. UE4SS goes through Lua and C++ mods separately, so the order holds within each type. Extra Mods folders and ControllingModsTxt are not read. No mod, UE4SS or game was run, and file contents are not checked."}
+            "scope":"One Mods folder with its own mods.txt. UE4SS goes through Lua and C++ mods separately, so the order holds within each type. Extra Mods folders and ControllingModsTxt count only when given. No mod, UE4SS or game was run, and file contents are not checked."}
+
+def review(root,*,authorized,extra=(),controlling=None):
+    """extra: more Mods folders, lowest priority first, as in ModsFolderPaths. controlling: the file named by ControllingModsTxt."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    if not extra and controlling is None:return _folder(root)
+    paths=[Path(root),*map(Path,extra)]
+    if len(paths)>16:raise ValueError("Mods folder cap")
+    for p in paths:
+        if p.is_symlink() or not p.is_dir():raise ValueError("Expected a real Mods directory")
+    if len({p.resolve() for p in paths})!=len(paths):raise ValueError("The same Mods folder was given twice")
+    control=None if controlling is None else read_bounded(Path(controlling),MAX_LIST)
+    found=[_folder(p,control) for p in paths];where={};issues=[]
+    for i,f in enumerate(found):
+        for name in f["mods"]:where.setdefault(name,[]).append(i)
+    twice={n:v for n,v in where.items() if len(v)>1};issues=[{"kind":"same_name_in_two_folders","mod":n,"folders":v} for n,v in sorted(twice.items())];undecided=set(twice)
+    for i,f in enumerate(found):
+        rest=[]
+        for x in f["issues"]:
+            others=x["kind"]=="listed_but_not_installed" and where.get(x["mod"])
+            if not others:rest.append(x)
+            elif control is None:
+                # The documentation does not say whether one folder's list can start a mod from another folder.
+                rest.append({**x,"kind":"listed_in_another_folder","folders":others});undecided.add(x["mod"])
+        if control is not None:
+            missing=[x for x in rest if x["kind"]=="listed_but_not_installed"];rest=[x for x in rest if x not in missing]
+            if i==0:issues+=missing
+        f["issues"]=rest
+    for x in found:x.pop("scope")
+    order=None
+    if control is not None:
+        order=[]
+        for r in parse_list(control)[0]:
+            if r["enabled"] and r["name"] not in order and r["name"] not in undecided and any(r["name"] in f["ordered"] for f in found):order.append(r["name"])
+        ignored=found[0]["ignored_lines"]
+        for f in found:f["ignored_lines"]=[];f["status"]="issues_found" if f["issues"] else "consistent"
+    else:
+        ignored=[]
+        for f in found:f["status"]="issues_found" if f["issues"] or f["ignored_lines"] else "consistent"
+    return {"schema_version":1,"status":"issues_found" if issues or ignored or any(f["status"]=="issues_found" for f in found) else "consistent","controlling_list_sha256":found[0]["mods_txt_sha256"] if control is not None else None,
+            "ordered":order,"undecided":sorted(undecided),"issues":issues,"ignored_lines":ignored,"folders":[{"folder":i,"path":str(p),**f} for i,(p,f) in enumerate(zip(paths,found))],
+            "scope":"Mods folders and controlling list given on the command line, following the UE4SS documentation; UE4SS-settings.ini and UE4SS_MODS_PATHS are not read. Without a controlling list, each folder has its own order. Which copy wins, when two folders hold the same mod, is not documented and stays undecided. No mod, UE4SS or game was run."}

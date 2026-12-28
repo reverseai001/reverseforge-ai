@@ -4,22 +4,60 @@ from pathlib import Path
 from .dwarf_reader import Dwarf,Block,_Cursor
 from .evidence import digest_object
 from .largefiles import stream_hash
+from .pdb_reader import PdbTypes,codeview_identity,is_pdb
 
 MAX_MEMBERS=512
 MAX_FIELDS=1024
 MAX_DEPTH=8
 RECORDS=("class","structure","union")
 # Letters, digits, scopes and template arguments only, so a name can never close or comment out generated code.
-_TYPE=re.compile(r"[A-Za-z_][A-Za-z0-9_:<>, *&]{0,255}")
+# Template arguments add balanced parentheses, a minus sign and simple character literals, such as Flag<(Kind)1, 'a'>.
+_TYPE=re.compile(r"[A-Za-z_](?:[A-Za-z0-9_:<>, *&()\[\]-]|'[A-Za-z0-9_]'){0,511}")
 _IDENT=re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
 _ACCESS={1:"public",2:"protected",3:"private"}
 _WRAPPERS=("typedef","const","volatile","restrict","atomic")
 
-def valid_name(name):return isinstance(name,str) and _TYPE.fullmatch(name) is not None and ":::" not in name
+def _balanced(name):
+    open_=[]
+    for c in name:
+        if c in "<([":open_.append(c)
+        elif c in ">)]":
+            if not open_ or open_.pop()!={">":"<",")":"(","]":"["}[c]:return False
+        elif c in "-,*&" and not open_:return False
+    return not open_
+
+def valid_name(name):
+    return isinstance(name,str) and len(name)<=(512 if "<" in name else 256) and _TYPE.fullmatch(name) is not None and ":::" not in name and "(anonymous" not in name and "<lambda" not in name and _balanced(name)
+
+def open_debug(path,pdb=None):
+    """Debug entries of an ELF or PE file, of a PDB file, or of a PE file with its matching PDB."""
+    path=Path(path)
+    if path.is_symlink() or not path.is_file():raise ValueError("Expected a regular file")
+    if pdb is None:return PdbTypes(path) if is_pdb(path) else Dwarf(path)
+    wanted=codeview_identity(path)
+    if wanted is None:raise ValueError("This PE file does not say which PDB belongs to it")
+    d=PdbTypes(pdb)
+    if (d.guid,d.age)!=(wanted["guid"],wanted["age"]):
+        d.close();raise ValueError("This PDB belongs to a different build of the program")
+    return d
+
+class Session:
+    """One parsed file with its hashes. `finish` closes it and refuses a file that changed meanwhile."""
+    def __init__(self,path,pdb=None):
+        self.path=Path(path);self.pdb=None if pdb is None else Path(pdb);self.input=stream_hash(self.path);self.pdb_input=None if pdb is None else stream_hash(self.pdb)
+        self.types=Types(self.path,self.pdb);d=self.types.d;self.extra={}
+        if d.format=="PDB":self.extra={"pdb":{**(self.pdb_input or self.input),"guid":d.guid,"age":d.age,"matched_to_binary":pdb is not None}}
+        elif d.format=="PE" and not d.present:
+            wanted=codeview_identity(self.path)
+            if wanted:self.extra={"separate_pdb":wanted}
+    def __enter__(self):return self
+    def __exit__(self,*error):
+        if self.types.d.format=="PDB":self.types.d.close()
+        if error[0] is None and (stream_hash(self.path)!=self.input or self.pdb is not None and stream_hash(self.pdb)!=self.pdb_input):raise ValueError("File changed while reading")
 
 class Types:
-    def __init__(self,path):
-        self.d=Dwarf(path);self.pointer=self.d.abi["class"]//8;self.records={};self.aliases={};self.declared=set()
+    def __init__(self,path,pdb=None):
+        self.d=open_debug(path,pdb);self.pointer=self.d.abi["class"]//8;self.records={};self.aliases={};self.declared=set()
         for e in self.d.entries.values():
             if e.tag in RECORDS:
                 name=self.scope(e)
@@ -28,6 +66,9 @@ class Types:
             elif e.tag=="typedef":
                 target=self.d.ref(e);name=self.scope(e)
                 if name and target is not None and target.tag in RECORDS and target.name is None:self.aliases.setdefault(name,[]).append(target)
+        if self.d.format=="PDB":
+            for name,e in self.d.aliases():
+                if e not in self.aliases.setdefault(name,[]):self.aliases[name].append(e)
     def _named(self,e):
         """Entry that carries the name: type units leave it on the signed definition, split definitions on the first declaration."""
         for key in ("signature","specification"):
@@ -47,9 +88,23 @@ class Types:
         name=self._named(e).name or ("(anonymous namespace)" if e.tag=="namespace" else "(anonymous)" if depth else None)
         p=self.parent(e)
         if name is None:return None
+        if e.tag in RECORDS and "<" not in name:name+=self.arguments(e,depth)
         if p is None or p.tag in ("compile_unit","type_unit","skeleton"):return name
         outside=self.scope(p,depth+1) if p.tag in ("namespace",*RECORDS,"enum") else None
         return None if outside is None else outside+"::"+name
+    def arguments(self,e,depth=0):
+        """Template arguments of an instance whose recorded name leaves them out (-gsimple-template-names)."""
+        out=[];found=False
+        def value(x):
+            v=x.get("const_value","?");kind=self.strip(self.d.ref(x))
+            if kind is not None and kind.tag=="enum":return f"({self.label(kind,depth+1)}){v}"
+            return ("true" if v else "false") if kind is not None and kind.name=="bool" else str(v)
+        for c in e.children:
+            if c.tag not in ("template_type","template_value","template_template","template_pack"):continue
+            found=True
+            for x in c.children if c.tag=="template_pack" else (c,):
+                out.append(self.label(self.d.ref(x),depth+1) if x.tag=="template_type" else str(x.get("template_name")) if x.tag=="template_template" else value(x))
+        return "<"+", ".join(out)+">" if found else ""
     def strip(self,e,tags=_WRAPPERS):
         for _ in range(64):
             if e is not None and "signature" in e.attrs:e=self.complete(e)
@@ -203,13 +258,16 @@ def _public(v):
     if isinstance(v,dict):return {k:_public(x) for k,x in v.items() if not k.startswith("_")}
     return [_public(x) for x in v] if isinstance(v,list) else v
 
-def layout(path,name,*,authorized):
+def layout(path,name,*,authorized,pdb=None):
     if not authorized:raise ValueError("Explicit permission required")
     if not valid_name(name):raise ValueError("Use an exact type name such as Player or game::Player")
-    path=Path(path);before=stream_hash(path);t=Types(path);d=t.d
-    report={"schema_version":1,"kind":"type-layout","provenance":"dwarf","classification":"observed","input":before,"tool":"reverseforge dwarf reader","version":"1","format":d.format,"abi":d.abi,"dwarf_versions":sorted(d.versions),"type_name":name,"matches":[],
-            "scope":"Declarations recorded by the compiler in this file's debug information. Bit offsets count from the start of the record. Virtual bases have no fixed offset. Not a recovery from code and not proof that the program uses the type this way."}
-    if stream_hash(path)!=before:raise ValueError("File changed while reading")
+    with Session(path,pdb) as s:return read_layout(s,name)
+
+def read_layout(session,name):
+    """Report for one name from an already parsed file."""
+    t=session.types;before=session.input;d=t.d;source="pdb" if d.format=="PDB" else "dwarf"
+    report={"schema_version":1,"kind":"type-layout","provenance":source,"classification":"observed","input":before,"tool":f"reverseforge {source} reader","version":"1","format":d.format,"abi":d.abi,"dwarf_versions":sorted(d.versions),"type_name":name,**session.extra,"matches":[],
+            "scope":"Declarations recorded by the compiler in debug information. Bit offsets count from the start of the record. Virtual bases have no fixed offset. Not a recovery from code and not proof that the program uses the type this way."}
     if not d.present:return {**report,"status":"no_debug_info"}
     rows,spelling=t.find(name);shapes={}
     for e in rows:
@@ -222,17 +280,16 @@ def layout(path,name,*,authorized):
     status="partial_limit" if d.partial else "found" if len(shapes)==1 else "ambiguous" if shapes else "split_debug_info" if d.split else "declaration_only" if name in t.declared else "not_found"
     return {**report,"status":status}
 
-def inventory(path,*,authorized,contains=None,limit=500):
+def inventory(path,*,authorized,contains=None,limit=500,pdb=None):
     if not authorized:raise ValueError("Explicit permission required")
     if type(limit) is not int or not 1<=limit<=5000:raise ValueError("Use a limit from 1 to 5000")
-    path=Path(path);before=stream_hash(path);t=Types(path);rows=[]
-    for spelling,table in (("tag",t.records),("typedef",t.aliases)):
-        for name,entries in table.items():
-            if contains and contains.casefold() not in name.casefold():continue
+    with Session(path,pdb) as s:
+        t=s.types;before=s.input;rows=[]
+        found=[(name,spelling,entries) for spelling,table in (("tag",t.records),("typedef",t.aliases)) for name,entries in table.items() if not contains or contains.casefold() in name.casefold()]
+        found.sort(key=lambda x:x[0]);total=len(found)
+        for name,spelling,entries in found[:limit]:
             kids=[c.tag for c in entries[0].children]
             rows.append({"name":name,"record":{"structure":"struct"}.get(entries[0].tag,entries[0].tag),"spelling":spelling,"size_bytes":entries[0].get("byte_size"),"definitions":len(entries),
                          "bases":kids.count("inheritance"),"members":kids.count("member"),"polymorphic":t.polymorphic(entries[0])})
-    if stream_hash(path)!=before:raise ValueError("File changed while reading")
-    rows.sort(key=lambda r:r["name"])
-    return {"schema_version":1,"kind":"type-inventory","input":before,"abi":t.d.abi,"format":t.d.format,"status":"no_debug_info" if not t.d.present else "partial" if t.d.partial or t.d.split or len(rows)>limit else "listed",
-            "total":len(rows),"types":rows[:limit],"scope":"Named records in this file's debug information. Unnamed and function-local types are left out."}
+    return {"schema_version":1,"kind":"type-inventory","input":before,**s.extra,"abi":t.d.abi,"format":t.d.format,"status":"no_debug_info" if not t.d.present else "partial" if t.d.partial or t.d.split or total>limit else "listed",
+            "total":total,"types":rows,"scope":"Named records in this file's debug information. Unnamed and function-local types are left out."}

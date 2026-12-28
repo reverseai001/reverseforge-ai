@@ -13,14 +13,14 @@ def _read(root):
     if root.is_symlink() or not root.is_dir():raise ValueError("Expected non-link scaffold directory")
     manifest=load_object(_source(root,"mod-manifest.json"),65536)
     slug=manifest.get("slug");kind=manifest.get("kind")
-    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source"):
+    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source","bepinex5-plugin-source"):
         raise ValueError("Unsupported scaffold manifest")
     rows=manifest.get("files");files={}
     if not isinstance(rows,list) or not 1<=len(rows)<=64:raise ValueError("Invalid file allowlist")
     for row in rows:
         if not isinstance(row,dict):raise ValueError("Invalid file record")
         rel=_path(row.get("path"))
-        if rel=="mod-manifest.json" or Path(rel).suffix.lower() not in (".gd",".cfg",".json",".asmdef",".cs",".cpp",".h",".uplugin",".md",".lua",".txt") or any(rel.casefold()==x.casefold() or rel.casefold().startswith(x.casefold()+"/") or x.casefold().startswith(rel.casefold()+"/") for x in files):
+        if rel=="mod-manifest.json" or Path(rel).suffix.lower() not in (".gd",".cfg",".json",".asmdef",".cs",".csproj",".cpp",".h",".uplugin",".md",".lua",".txt") or any(rel.casefold()==x.casefold() or rel.casefold().startswith(x.casefold()+"/") or x.casefold().startswith(rel.casefold()+"/") for x in files):
             raise ValueError("Unexpected or conflicting scaffold path")
         data=read_bounded(_source(root,rel),256*1024)
         if digest_bytes(data)!=row.get("sha256"):raise ValueError("Scaffold hash mismatch")
@@ -69,6 +69,12 @@ def _descriptor(m,files):
             require(set(files)=={"CMakeLists.txt","src/plugin.cpp","README.md"},"Unexpected SKSE64 source files")
             require(b"SKSEPlugin_Version" in files.get("src/plugin.cpp",b"") and b"SKSEPlugin_Load" in files.get("src/plugin.cpp",b""),"SKSE64 exports missing")
             deps={"loader":"SKSE64 (exact version unverified)","build":"64-bit Windows C++ compiler; the game version is chosen at build time"}
+            destinations={p:f"{slug}/{p}" for p in files}
+        elif kind=="bepinex5-plugin-source":
+            source=files.get("Plugin.cs",b"").decode()
+            require(set(files)=={slug+".csproj","Plugin.cs","README.md"},"Unexpected BepInEx source files")
+            require("[BepInPlugin(" in source and ": BaseUnityPlugin" in source,"BepInEx plugin class missing")
+            deps={"loader":"BepInEx 5 for Unity Mono (exact version unverified)","build":".NET SDK, plus BepInEx and Unity DLLs from an authorized game folder"}
             destinations={p:f"{slug}/{p}" for p in files}
         else:
             d=doc(slug+".uplugin");modules=d.get("Modules")
