@@ -497,3 +497,4 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - The look of the other 12 pages is unchanged; the visual tests found and stopped one accidental change. The chat page is a new picture in the baseline.
 - **Simulated:** both agents are stand-ins in all tests of the page and of the conversations. **Not tested:** real accounts and answers.
 - Open: accounts page, usage of the subscription, jobs that an agent may queue, longer autonomous work.
+- After review: taking back the permission now stops a running answer, also in another window; attached text is copied anew and checked by SHA-256 for each message, after the turn is reserved; a question shows every line. Found on the way: a message sent right after a change of the permissions could run with the older ones. All four are reproduced by tests that fail with the old code. No picture of the 12 existing pages changed.

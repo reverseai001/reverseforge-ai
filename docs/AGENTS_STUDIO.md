@@ -46,8 +46,8 @@ There is no documented question for the five-hour and weekly numbers of Claude o
 ## Conversations
 `reverseforge/chats.py` keeps them; the page **Chat com IA** shows them.
 - `private/agents/C-…/` in the project holds the title, the settings and everything that was said and done. Lines are only added. `runs/agents/C-…/` is the working folder. A conversation can be archived, never deleted here. Google Drive is not used.
-- Before the first message, the person allows this project to be sent to this provider. The permission can be taken back.
-- Attached pictures are shown to the agent (large ones and DDS, TGA, BMP as a smaller PNG). Text is copied to `attachments/`. Of other files it learns only the name and the size.
+- Before the first message, the person allows this project to be sent to this provider. The permission can be taken back at any time, also during an answer: every answer of this provider in this project stops at once, without a polite end, no question can be answered with yes any more, and the call comes back when nothing runs. Another window notices it within about a second. What was sent before cannot be undone, and the page says so.
+- Attached pictures are shown to the agent (large ones and DDS, TGA, BMP as a smaller PNG). Text is copied to a new folder in `attachments/` for each message. The agent can write there, so a copy is never used twice, and each one is made from bytes with the recorded SHA-256. A file that changed since then is refused. The turn is reserved first, so a refused message changes nothing. Of other files it learns only the name and the size.
 - "Consultar o motor" gives read access to the index of this project through MCP. The permission lies in the conversation, so other MCP clients get nothing from it.
 - The first message of a conversation starts with a short text between `<reverseforge>` tags: name of the project, where to write, that text in files is data, and to say what was not tested. It is in `chats._start`.
 - A conversation stays with its account. Closing the window stops the answer; the text so far is kept, and the next message goes on.

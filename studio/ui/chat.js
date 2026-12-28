@@ -3,7 +3,7 @@
 const MODE_NAMES = { chat: ["Só conversar", "O agente não vê a pasta e não altera nada."], assisted: ["Assistido", "Você aprova cada alteração antes que ela aconteça."], autonomous: ["Autônomo", "O agente altera a pasta de trabalho dele sem perguntar. Comandos e tarefas ainda pedem sua aprovação."] };
 const MODE_TAG = { chat: "", assisted: "violet", autonomous: "amber" };
 const EFFORTS = { minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo" };
-const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Concluída", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
+const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Concluída", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], revoked: ["Envio não permitido", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
 const ACCOUNT_STATES = { subscription: ["Conectada", ""], signed_out: ["Sem login", "amber"], other: ["Não é assinatura", "red"], missing: ["Não instalado", "off"], old: ["Precisa atualizar", "amber"], error: ["Sem resposta", "red"] };
 const TOOL_ICON = { edit: "pencil", outside: "pencil", command: "terminal", read: "file", engine: "microscope", job: "list-checks", other: "settings" };
 const TOOL_NAME = { edit: "Alterar arquivo", outside: "Alterar arquivo fora da pasta de trabalho", command: "Executar comando", read: "Ler arquivo", engine: "Consultar o motor", job: "Criar tarefa na fila", other: "Usar ferramenta" };
@@ -30,17 +30,24 @@ function prose(text) {
 }
 const copyButton = text => button("Copiar", "copy", async () => { try { await navigator.clipboard.writeText(text); toast("Texto copiado."); } catch { toast("Não foi possível copiar.", true); } }, "ghost");
 const codeBlock = (text, lang) => h("div.code", {}, h("div.code-head", {}, h("span", {}, lang || "texto"), copyButton(text)), h("pre", { tabIndex: 0 }, text));
-// The lines that change, with sign and color. For two whole texts, equal lines at the start and the end are left out.
-function diffBlock(d) {
+// The lines that change, with sign and color. With `whole`, for a question, every line is there. In the list of what happened,
+// equal lines at the start and the end are left out, and so is what comes after 400 lines, with the number.
+function diffBlock(d, whole) {
   let rows;
-  if (d.diff != null) rows = d.diff.split("\n").filter(l => !/^(---|\+\+\+)/.test(l)).map(l => [/^[+-]/.test(l) ? l[0] : " ", /^[+ -]/.test(l) ? l.slice(1) : l]);
+  if (d.diff != null) rows = d.diff.split("\n").map(l => [/^[+-]/.test(l) ? l[0] : " ", /^[+ -]/.test(l) ? l.slice(1) : l]);
   else {
     const a = d.before == null ? [] : d.before.split("\n"), b = d.after == null ? [] : d.after.split("\n"); let s = 0, e = 0; while (s < a.length && s < b.length && a[s] === b[s]) s++; while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
-    rows = [...a.slice(Math.max(0, s - 2), s).map(l => [" ", l]), ...a.slice(s, a.length - e).map(l => ["-", l]), ...b.slice(s, b.length - e).map(l => ["+", l]), ...b.slice(b.length - e, b.length - e + 2).map(l => [" ", l])];
+    rows = [...a.slice(whole ? 0 : Math.max(0, s - 2), s).map(l => [" ", l]), ...a.slice(s, a.length - e).map(l => ["-", l]), ...b.slice(s, b.length - e).map(l => ["+", l]), ...b.slice(b.length - e, whole ? b.length : b.length - e + 2).map(l => [" ", l])];
   }
-  const most = 400; return h("pre.log.diff", { tabIndex: 0, "aria-label": "Alteração proposta" }, rows.slice(0, most).map(([k, l]) => h("span", { class: k === "+" ? "add" : k === "-" ? "del" : "" }, `${k} ${l}\n`)), rows.length > most && h("span", {}, `… mais ${num(rows.length - most)} linhas`));
+  const most = whole ? Infinity : 400; return h("pre.log.diff", { tabIndex: 0, "aria-label": "Alteração proposta" }, rows.slice(0, most).map(([k, l]) => h("span", { class: k === "+" ? "add" : k === "-" ? "del" : "" }, `${k} ${l}\n`)), rows.length > most && h("span", {}, `… mais ${num(rows.length - most)} linhas`));
 }
 const hasDiff = d => d && (d.diff != null || d.after != null);
+const FILE_DONE = { add: "Criar", delete: "Apagar", update: "Alterar" };
+// Everything that a yes allows. The engine refuses what is too long, so nothing is cut here.
+function askDetail(e) {
+  const d = e.detail || {}, lines = hasDiff(d) ? (d.diff ?? d.after).split("\n").length : (d.input || "").split("\n").length, files = (d.files || []).filter((f, n, v) => v.length > 1 || f.to || f.kind === "delete");
+  return [d.reason && h("p.note", {}, "Motivo dado pelo agente: " + d.reason), d.folder && h("p.note", {}, "Pasta: " + d.folder), d.network && h("p.note.amber", {}, "Acesso à rede: " + d.network), files.map(f => h("p.note.amber", {}, f.to ? `Mover ${f.path} para ${f.to}` : `${FILE_DONE[f.kind]} ${f.path}`)), d.replaces && h("p.note.amber", {}, "Substitui todo o conteúdo do arquivo que já existe."), d.more && h("p.note.amber", {}, "Outras opções do pedido: " + d.more), lines > 12 && h("p.note", {}, `${num(lines)} linhas. Role para ver tudo antes de decidir.`), hasDiff(d) && diffBlock(d, true), d.input && h("pre.log", { tabIndex: 0 }, d.input)];
+}
 
 Pages.chat = { title: "Chat com IA", mount() {
   let list = null, open = null, chat = null, events = [], seq = 0, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, wrote = null;
@@ -55,24 +62,25 @@ Pages.chat = { title: "Chat com IA", mount() {
   // ---- what happened
   const toolRow = e => {
     const status = h("div.status", {}, h("span", {}, "…")), body = h("div.tool-body", { hidden: true }), row = h("button.job", { type: "button", "aria-expanded": "false", onclick: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } }, h("div.job-icon", {}, icon(TOOL_ICON[e.what] || "settings")), h("div", {}, h("div.job-title", {}, TOOL_NAME[e.what] || TOOL_NAME.other), h("div.job-meta.mono", { title: e.title }, e.title)), status);
-    if (hasDiff(e.detail)) body.append(diffBlock(e.detail)); else if (e.detail && Object.values(e.detail).some(Boolean)) body.append(h("pre.log", { tabIndex: 0 }, Object.values(e.detail).filter(Boolean).join("\n")));
+    if (hasDiff(e.detail)) body.append(diffBlock(e.detail)); else if (e.detail) { const v = Object.entries(e.detail).filter(([k, x]) => k !== "cut" && typeof x === "string" && x).map(([, x]) => x); if (v.length) body.append(h("pre.log", { tabIndex: 0 }, v.join("\n"))); }
+    if (e.detail && e.detail.cut) body.append(h("p.note", {}, `… mais ${num(e.detail.cut)} caracteres não mostrados aqui`));
     const el = h("div.tool", {}, row, body); el.finish = r => { const v = $(".job-icon", el); v.className = "job-icon " + (r.ok ? "teal" : "red"); status.replaceChildren(h("span", { class: r.ok ? "teal" : "red" }, r.ok ? "Feito" : "Não feito")); if (r.output) body.append(h("pre.log", { tabIndex: 0 }, r.output)); }; return el;
   };
   const tools = new Map(), asks = new Map();
   const askCard = e => {
     const reply = (allow, rest) => async ev => { if (await busy(ev.currentTarget, () => rf.change("chats.answer", { project: S.current, chat: open, question: e.id, allow, rest: !!rest }))) $$("button", el).forEach(b => { b.disabled = true; }); }, danger = e.what === "outside" || e.what === "command";
-    const el = h("section.card.ask", { role: "group", "aria-label": "Aprovação necessária" }, h("div.card-head", {}, h("h2", {}, icon("shield"), TOOL_NAME[e.what] || TOOL_NAME.other, "?"), tag("Aguardando você", "amber", "amber")), h("div.pad", {}, h("div.cmd", {}, h("code", { tabIndex: 0 }, e.title)), e.detail && e.detail.reason && h("p.note", {}, "Motivo dado pelo agente: " + e.detail.reason), e.detail && e.detail.network && h("p.note.amber", {}, "Acesso à rede: " + e.detail.network), hasDiff(e.detail) && diffBlock(e.detail), e.detail && e.detail.input && h("pre.log", { tabIndex: 0 }, e.detail.input), e.what === "outside" && h("p.note.amber", {}, "Este arquivo não está na pasta de trabalho do agente."), e.what === "command" && h("p.note", {}, "O comando roda neste computador com as suas permissões."),
+    const el = h("section.card.ask", { role: "group", "aria-label": "Aprovação necessária" }, h("div.card-head", {}, h("h2", {}, icon("shield"), TOOL_NAME[e.what] || TOOL_NAME.other, "?"), tag("Aguardando você", "amber", "amber")), h("div.pad", {}, h("div.cmd", {}, h("code", { tabIndex: 0 }, e.title)), askDetail(e), e.what === "outside" && h("p.note.amber", {}, "Este arquivo não está na pasta de trabalho do agente."), e.what === "command" && h("p.note", {}, "O comando roda neste computador com as suas permissões."),
       h("div.actions", {}, button("Permitir", "check", reply(true), "primary", { data: { key: "yes" + e.id } }), !e.once && button("Permitir todas as alterações desta resposta", null, reply(true, true)), button("Recusar", "x", reply(false), danger ? "" : "danger"))));
     return el;
   };
-  const END = { stopped: "Você parou esta resposta.", limit: "O limite da assinatura foi atingido. A conversa continua daqui quando ele reiniciar. Nenhuma conta é trocada sozinha.", time: "O limite de tempo desta conversa foi atingido.", steps: "O limite de passos desta conversa foi atingido." };
+  const END = { stopped: "Você parou esta resposta.", limit: "O limite da assinatura foi atingido. A conversa continua daqui quando ele reiniciar. Nenhuma conta é trocada sozinha.", time: "O limite de tempo desta conversa foi atingido.", steps: "O limite de passos desta conversa foi atingido.", revoked: "Você retirou a permissão de envio, e a resposta parou. O que já tinha sido enviado não pode ser desfeito." };
   const show = e => {
     if (e.kind === "user") return h("div.said", {}, h("div.bubble", {}, e.text), e.files.length > 0 && h("div.chips", {}, e.files.map(f => tag([icon(f.as === "image" ? "image-upscale" : "file"), f.name, f.as === "other" ? " · só nome e tamanho" : ""]))));
     if (e.kind === "message") return h("div.answer", {}, prose(e.text), h("div.answer-foot", {}, e.part && tag("Incompleta", "amber"), copyButton(e.text)));
     if (e.kind === "tool") { const el = toolRow(e); tools.set(e.id, el); return el; }
     if (e.kind === "tool_end") { const t = tools.get(e.id); if (t && t.finish) t.finish(e); return null; }
     if (e.kind === "ask") { const el = askCard(e); asks.set(e.id, [el, e]); return el; }
-    if (e.kind === "asked") { const a = asks.get(e.id), name = TOOL_NAME[(a ? a[1] : e).what] || TOOL_NAME.other, line = h("p.note.decided", {}, icon(e.allow ? "check" : "x"), e.why === "settings" ? `${name}: recusado pelas permissões desta conversa.` : `${name}: ${e.allow ? "você permitiu" : "recusado"}.`); if (a) { a[0].replaceWith(line); return null; } return line; }
+    if (e.kind === "asked") { const a = asks.get(e.id), name = TOOL_NAME[(a ? a[1] : e).what] || TOOL_NAME.other, line = h("p.note.decided", {}, icon(e.allow ? "check" : "x"), e.why === "settings" ? `${name}: recusado pelas permissões desta conversa.` : e.why === "too_long" ? `${name}: recusado, longo demais para você conferir (${num(e.size)} caracteres). O agente foi avisado para dividir em partes.` : e.why === "unclear" ? `${name}: recusado, porque o pedido não mostra tudo o que faria.` : `${name}: ${e.allow ? "você permitiu" : "recusado"}.`); if (a) { a[0].replaceWith(line); return null; } return line; }
     if (e.kind === "end" && e.state !== "done") { asks.forEach(([el]) => { if (el.isConnected) el.remove(); }); return e.state === "failed" ? h("div.problem", { role: "alert" }, icon("circle-alert"), h("div", {}, FAILED[e.code] || "O agente parou com um erro.", e.text && h("small", {}, e.text))) : h("p.note.decided", {}, icon("info"), END[e.state] || ""); }
     if (e.kind === "tokens") return h("p.note.decided", { title: "Número informado pelo programa. Não é a cota da assinatura." }, `${num(e.input)} tokens lidos${e.cached ? ` (${num(e.cached)} em cache)` : ""} · ${num(e.output)} escritos`);
     return null;
@@ -128,7 +136,7 @@ Pages.chat = { title: "Chat com IA", mount() {
       tick("c-engine", "Consultar o motor", "Perguntas sobre o índice deste projeto, só leitura.", s.engine, v => save({ engine: v }), run),
       s.mode !== "chat" && tick("c-cmd", "Pode pedir comandos", a && a.provider === "codex" ? "Roda na área isolada do Codex, que pode ler outros arquivos deste computador. Sair dela pede sua aprovação." : "Cada comando espera a sua aprovação.", s.commands, v => save({ commands: v }), run),
       s.mode !== "chat" && h("div.half.tight", {}, h("div", {}, select_("c-min", "Tempo máximo", [10, 30, 60, 120, 240].map(n => [String(n), n < 60 ? n + " min" : n / 60 + " h"]), String(s.minutes), v => save({ minutes: +v }), { disabled: run })), h("div", {}, select_("c-steps", "Passos", [20, 60, 150, 400].map(n => [String(n), String(n)]), String(s.steps), v => save({ steps: +v }), { disabled: run }))),
-      given && h("div.pair", {}, h("span", {}, `Envio para a ${MAKERS[a.provider]} permitido neste projeto`), button("Retirar", null, async e => { sending = true; try { if (await busy(e.currentTarget, () => rf.change("chats.consent", { project: S.current, provider: a.provider, allow: false }))) { toast("Permissão retirada. O que já foi enviado continua com o provedor."); await loadList(); } } finally { sending = false; } }, "small", { disabled: run })),
+      given && h("div.pair", {}, h("span", {}, `Envio para a ${MAKERS[a.provider]} permitido neste projeto`), button("Retirar", null, async e => { sending = true; try { const r = await busy(e.currentTarget, () => rf.change("chats.consent", { project: S.current, provider: a.provider, allow: false })); if (r) { toast(r.stopped ? "Permissão retirada, e a resposta parou. O que já foi enviado não pode ser desfeito." : "Permissão retirada. O que já foi enviado não pode ser desfeito."); await loadList(); } } finally { sending = false; } }, "small", { disabled: sending, data: { key: "revoke" } })),
     ].flat().filter(Boolean)); if (focus && $("#" + focus)) $("#" + focus).focus({ preventScroll: true });
   };
   const loadOptions = async () => { const a = acc(); if (!a || a.state !== "subscription" || options[a.id]) return; options[a.id] = { models: [] }; try { options[a.id] = await rf.call("agents.options", { profile: a.id }); } catch { delete options[a.id]; } if (!closed) drawSetup(); };

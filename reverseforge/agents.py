@@ -322,8 +322,11 @@ class Turn:
 
     session {id, model} · text {id, delta} · message {id, text} · thinking {delta} · tool {id, what, title, detail}
     tool_end {id, ok, output} · ask {id, what, title, detail, once} · asked {id, allow} · tokens {...} · limits {...}
-    end {state: done|stopped|failed|limit|time|steps, text}"""
-    def __init__(self,profile,settings,cwd,private,session,emit):
+    end {state: done|stopped|failed|limit|time|steps|revoked, text}
+
+    allowed() says whether this project may still be sent to this provider. It is asked before a turn, before each yes and every second."""
+    def __init__(self,profile,settings,cwd,private,session,emit,allowed=None):
+        self.allowed=allowed;self.asked=0
         self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.why="stopped";self.p=None;self.steps=0;self.limits=[];self.gentle=3
         if settings["mode"] not in MODES:raise ValueError("Unknown mode")
         if settings.get("model") and not MODEL.fullmatch(settings["model"]):raise ValueError("Unknown model")
@@ -337,6 +340,7 @@ class Turn:
         with self.lock:
             if self.stop.is_set():return
             self.why=why;self.stop.set()
+            if why=="revoked":self.gentle=0  # nothing more goes out while a program ends politely
         for q in list(self.questions):self.answer(q,False)
     def ask(self,ident,kind,title,detail,act):
         """Show a question. act(allow, why) passes on the answer. Only changes in the working folder can be allowed for the rest of a turn.
@@ -347,6 +351,7 @@ class Turn:
         also runs some commands without a question (seen with 2.1.358)."""
         def refuse(why,text,**more):act(False,text);self.emit("asked",id=ident,allow=False,why=why,what=kind,title=_cut(title or "",4000)[0],**more)
         if not self._may(kind):refuse("settings","The person switched this off for this conversation");return
+        self._permitted()
         if title is None:refuse("unclear","The request does not say everything that it would do, so nobody can agree to it");return
         with self.lock:
             if not self.stop.is_set() and (kind in self.always or self.s["mode"]=="autonomous" and kind=="edit" or kind=="job" and title in self.s.get("jobs",())):act(True);return
@@ -358,6 +363,8 @@ class Turn:
     def _may(self,kind):return self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job"
     def answer(self,ident,allow,rest=False):
         if type(allow) is not bool or type(rest) is not bool:raise ValueError("Expected true or false")
+        if allow:self._permitted()
+        if allow and ident not in self.questions and self.stop.is_set():return  # the stop has answered it
         with self.lock:
             q=self.questions.get(ident)
             if q is None:raise ValueError("This question is not open any more")
@@ -366,8 +373,13 @@ class Turn:
             if allow and rest:self.always.add("edit")
             q[1](allow)
         self.emit("asked",id=ident,allow=allow)
+    def _permitted(self,every=0):
+        if self.allowed and not self.stop.is_set() and time.monotonic()-self.asked>=every:
+            self.asked=time.monotonic()
+            if not self.allowed():self.cancel("revoked")
     def _stopped(self):
         """Stopped before anything was sent."""
+        self._permitted()
         if self.stop.is_set():self.emit("end",state=self.why,text=None)
         return self.stop.is_set()
     def _step(self):
@@ -412,7 +424,8 @@ class Turn:
             except OSError:pass  # it ended; what it says comes below
             state={"result":None,"tools":{},"text":0}
             while not self.stop.is_set():
-                self._questions(gate)
+                self._permitted(1)
+                if not self.stop.is_set():self._questions(gate)
                 try:line=lines.get(timeout=0.1)
                 except Empty:continue
                 if line is None:break
@@ -502,7 +515,9 @@ class Turn:
             if self._stopped():return
             turn=v.call("turn/start",60,threadId=self.session,input=[{"type":"text","text":text},*files],**({"effort":s["effort"]} if s.get("effort") else {}))["turn"]["id"];asked=None
             while True:
+                self._permitted(1)
                 if self.stop.is_set():
+                    if self.why=="revoked":self.emit("end",state=self.why,text=None);return
                     if asked is None:
                         asked=time.monotonic()
                         try:v.post("turn/interrupt",threadId=self.session,turnId=turn)
