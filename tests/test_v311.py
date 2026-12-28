@@ -1,4 +1,5 @@
 """v3.1.1: conversations of a project. The two programs are stand-ins, see fake_agent.py."""
+import errno
 import json
 import os
 import subprocess
@@ -42,6 +43,26 @@ class Case(unittest.TestCase):
         while "message" not in self.kinds(self.call("chats.show",project=self.p,chat=c)["events"]):self.assertLess(time.monotonic(),end);time.sleep(0.05)
     def kinds(self,events):return [e["kind"] for e in events]
     def log(self,p):f=self.states[p]/"log.jsonl";return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+
+class Full:
+    """A disk that gets full. `rows` and `thread` say which writes fail; the first bytes of a row still get through."""
+    def __init__(self,case,rows=(),thread=False):
+        self.rows=rows;self.thread=thread;self.hits=0;opened=Path.open;write=chats.stores._write;full=self
+        class Half:
+            def __init__(self,f):self.f=f
+            def __enter__(self):return self
+            def __exit__(self,*_):self.f.close()
+            def __getattr__(self,k):return getattr(self.f,k)
+            def write(self,b):
+                if any(f'"kind": "{k}"'.encode() in bytes(b) for k in full.rows):
+                    full.hits+=1;self.f.write(bytes(b)[:9]);raise OSError(errno.ENOSPC,"No space left on device")
+                return self.f.write(b)
+        def open_(p,mode="r",*a,**k):f=opened(p,mode,*a,**k);return Half(f) if p.name=="events.jsonl" and "a" in mode else f
+        def write_(base,path,obj):
+            if full.thread and path.name=="thread.json" and (full.thread is True or full.thread in obj.items()):full.hits+=1;raise OSError(errno.ENOSPC,"No space left on device")
+            return write(base,path,obj)
+        for x in (patch.object(Path,"open",open_),patch.object(chats.stores,"_write",write_)):x.start();case.addCleanup(x.stop)
+    def room(self):self.rows=();self.thread=False
 
 class ChatTests(Case):
     def test_nothing_is_sent_before_the_provider_is_allowed(self):
@@ -126,6 +147,47 @@ class ChatTests(Case):
                 c=self.chat(p);self.say(c,"SLOW");self.until_text(c)
                 with patch.object(chats.stores,"_write",side_effect=OSError("disk full")),self.assertRaisesRegex(ValueError,"disk full"):self.allow(p,False)
                 self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked")
+    def lines(self,c):
+        """What is really in the file: every line is whole."""
+        b=(self.root/chats.FOLDER/c/"events.jsonl").read_bytes();self.assertTrue(b.endswith(b"\n") or not b);return [json.loads(x) for x in b.splitlines()]
+    def free(self,c):
+        """Nothing holds the conversation, here or in another window."""
+        self.assertEqual(self.s.chats.runs,{});fd=chats.Chats()._reserve(self.root/chats.FOLDER/c);self.assertIsNotNone(fd);os.close(fd)
+    def test_a_full_disk_at_the_end_blocks_nothing_and_loses_nothing(self):
+        full=Full(self)
+        for p in ("claude","codex"):
+            for rows,thread in ((("end",),False),(("message","end"),False),(("message",),False),(("end",),True),((),("state","done")),((),True),(("session",),False)):
+                with self.subTest((p,rows,thread)):
+                    full.room();c=self.chat(p);full.rows=rows
+                    if thread is True:
+                        real=self.s.chats._finish
+                        def late(*a):full.thread=True;return real(*a)
+                        with patch.object(self.s.chats,"_finish",late):self.say(c,"oi");e,_,s=self.follow(c)
+                    else:full.thread=thread;self.say(c,"oi");e,_,s=self.follow(c)
+                    self.assertGreater(full.hits,0);self.assertEqual(s["state"],"failed");self.assertEqual((e[-1]["kind"],e[-1]["state"],e[-1]["code"]),("end","failed","storage"));self.assertIn("No space left",e[-1]["text"]);self.free(c);self.lines(c)
+                    if rows!=("session",):self.assertEqual([x["text"] for x in e if x["kind"]=="message"][:1],["Olá, mundo."])
+                    r=self.call("chats.show",project=self.p,chat=c);self.assertEqual([(x["n"],x["kind"]) for x in r["events"]],[(n,x["kind"]) for n,x in enumerate(e,1)]);self.assertEqual((r["live"],r["total"]),(None,len(e)))
+                    self.assertIn(chats.Chats().show(self.root,c)["chat"]["state"],("failed","interrupted"))  # never done, never busy
+                    full.room();n=len(self.log(p));self.assertEqual(self.say(c,"mais")["status"],"started");e2,_,s=self.follow(c);self.assertEqual(s["state"],"done")
+                    disk=self.lines(c);self.assertEqual([x["kind"] for x in disk],[x["kind"] for x in e2]);self.assertEqual([x["kind"] for x in e2[:len(e)]],[x["kind"] for x in e]);self.assertEqual(self.s.chats.unsaved,{})
+                    if p=="codex":self.assertIn("thread/resume",[x.get("method") for x in self.log(p)[n:]])  # it remembers the conversation
+    def test_a_part_of_an_answer_survives_a_full_disk(self):
+        def run(turn,text,pictures=()):turn.emit("session",id=None,model="x");turn.emit("text",id="1",delta="Metade da ");turn.emit("text",id="1",delta="resposta");turn.emit("end",state="stopped",text=None);turn._tell_end()
+        for p in ("claude","codex"):
+            c=self.chat(p);full=Full(self,("message","end"),("state","stopped"))
+            with patch.object(agents.Turn,"run",run):self.say(c,"oi");e,_,s=self.follow(c)
+            self.assertEqual([(x.get("text"),x.get("part")) for x in e if x["kind"]=="message"],[("Metade da resposta",True)]);self.assertEqual((s["state"],e[-1]["code"]),("failed","storage"));self.free(c);self.assertNotIn("Metade",json.dumps(self.lines(c)))
+            # Still full: the next message is refused, nothing is sent and nothing is lost.
+            n=len(self.log(p))
+            with self.assertRaisesRegex(ValueError,"could not be saved"):self.say(c,"mais")
+            self.assertEqual(len(self.log(p)),n);self.free(c);self.assertEqual(len(self.call("chats.show",project=self.p,chat=c)["events"]),len(e))
+            full.room();self.s.close();self.assertIn("Metade da resposta",[x.get("text") for x in self.lines(c)])  # closing the window saves it too
+    def test_a_message_that_cannot_be_saved_is_not_sent(self):
+        for rows,thread in ((("user",),False),((),("state","running"))):
+            for p in ("claude","codex"):
+                c=self.chat(p);full=Full(self,rows,thread)
+                with self.assertRaises(ValueError):self.say(c,"oi")
+                self.assertEqual((self.log(p),self.lines(c)),([],[]));self.free(c);full.room()
     def test_taking_it_back_in_another_window(self):
         for p in ("claude","codex"):c=self.chat(p);self.say(c,"SLOW");self.until_text(c);chats.Chats().allow(self.root,p,False);self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked")
     def test_taking_it_back_while_a_message_starts(self):

@@ -38,7 +38,7 @@ MOST_ASKED_LINES=5_000
 _HIDDEN=re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e0fff]|\r(?!\n)")
 
 class Unavailable(ValueError):
-    """The program is not installed, too old, or not signed in as needed. code: missing, old, signed_out, not_subscription, protocol."""
+    """The program is not installed, too old, or not signed in as needed. code: missing, old, signed_out, not_subscription, protocol, or storage if the answer cannot be saved."""
     def __init__(self,code,message):super().__init__(message);self.code=code
 
 # ---- the installed programs

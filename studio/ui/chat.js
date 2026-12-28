@@ -85,7 +85,7 @@ Pages.chat = { title: "Chat com IA", mount() {
     if (e.kind === "tokens") return h("p.note.decided", { title: "Número informado pelo programa. Não é a cota da assinatura." }, `${num(e.input)} tokens lidos${e.cached ? ` (${num(e.cached)} em cache)` : ""} · ${num(e.output)} escritos`);
     return null;
   };
-  const FAILED = { missing: "O programa do agente não está instalado.", old: "O programa do agente precisa ser atualizado.", signed_out: "Entre na sua conta antes de enviar mensagens.", not_subscription: "Esta conta usa cobrança por uso, e o Studio só aceita assinaturas." };
+  const FAILED = { missing: "O programa do agente não está instalado.", old: "O programa do agente precisa ser atualizado.", signed_out: "Entre na sua conta antes de enviar mensagens.", not_subscription: "Esta conta usa cobrança por uso, e o Studio só aceita assinaturas.", storage: "Não foi possível salvar esta resposta por completo. Confira o espaço livre no disco. O que falta fica nesta janela e é salvo antes da próxima mensagem." };
   const append = v => { for (const e of v) { if (e.n <= seq) continue; seq = e.n; events.push(e); const el = show(e); if (el) log.append(el); } };
   const drawNow = () => {
     if (!live) { now.replaceChildren(); wrote = null; return; }
