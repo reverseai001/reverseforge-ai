@@ -56,15 +56,16 @@ class Usage:
     def get(self,profile,who):
         """Nothing if the numbers belong to somebody else who was signed in here, or if the program did not tell who it is."""
         v=self.read().get(profile) if who else None;return {k:x for k,x in v.items() if k!="who"} if v and v.get("who")==who else None
-    def _change(self,f):
+    def _change(self,f,check=lambda:None):
         self.base.mkdir(parents=True,exist_ok=True);base=self.base.resolve()
-        with projects._lock(base):stores._write(base,base/self.path.name,f(self.read()))
-    def keep(self,profile,who,v):
-        """Numbers without an owner are not kept: they could be shown to the next one."""
-        if who:self._change(lambda d:{**d,profile:{**v,"who":who}})
-        else:self.drop(profile)
+        with projects._lock(base):check();stores._write(base,base/self.path.name,f(self.read()))
+    def keep(self,profile,who,v,check=lambda:None):
+        """Numbers without an owner are not kept: they could be shown to the next one. check() raises if they are too old by now."""
+        if who:self._change(lambda d:{**d,profile:{**v,"who":who}},check)
+        else:check();self.drop(profile)
     def drop(self,profile):
-        if profile in self.read():self._change(lambda d:{k:v for k,v in d.items() if k!=profile})
+        """Always with the lock: another window may just be writing."""
+        self._change(lambda d:{k:v for k,v in d.items() if k!=profile})
 
 class Run:
     """One message that is being answered."""

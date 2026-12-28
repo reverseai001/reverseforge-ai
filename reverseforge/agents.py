@@ -182,6 +182,23 @@ class Profiles:
         """For a change of who is signed in."""
         if (h:=self._hold(ident,True)) is None:raise ValueError("This account is answering now, or another window changes it. Stop that first")
         return h
+    # A mark on the disk that changes whenever somebody may have signed in or out in the Studio, so that every window sees it.
+    def mark(self,ident):
+        p=self.base/"marks"/ident
+        for n in range(50):  # on Windows, a file that is just being replaced can be busy for a moment
+            try:return p.read_text(encoding="ascii")[:64]
+            except FileNotFoundError:return ""
+            except (OSError,ValueError):
+                if n==49:raise
+                time.sleep(0.02)
+    def new_mark(self,ident):
+        """Only for who holds the account for a change."""
+        folder=self.base/"marks";folder.mkdir(parents=True,exist_ok=True);folder=folder.resolve()
+        for n in range(50):  # the same: a window may just be reading it
+            try:stores._write(folder,folder/ident,uuid.uuid4().hex);return
+            except PermissionError:
+                if n==49:raise
+                time.sleep(0.02)
     @staticmethod
     def release(held):
         while held:os.close(held.pop())

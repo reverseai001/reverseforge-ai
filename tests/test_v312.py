@@ -95,6 +95,53 @@ class AccountTests(test_v311.Case):
                 with patch.object(*where,late):
                     t=threading.Thread(target=run);t.start();self.assertTrue(inside.wait(20));self.call("agents.logout",profile=p);self.become(p,"b@example.com");go.set();t.join(20)
                 self.assertRegex(str(out[0]),"meanwhile");self.assertNotIn(p,self.s.chats.usage.read())
+    def test_two_studios_never_show_usage_of_somebody_who_left(self):
+        """Each has its own memory. Nothing is asked again by hand here, and the minute of the kept answer has not passed."""
+        other=self.other();other.project_open(str(self.root));a,b=self.s,other
+        for p,first in (("claude",[(300,42.0)]),("codex",[(300,37),(10080,12)])):
+            for who in ("b@example.com",None,"b@example.com"):
+                with self.subTest((p,who)):
+                    self.become(p,"a@example.com");(self.states[p]/"account").write_text("claude.ai" if p=="claude" else "chatgpt");b._another(p);c=self.chat(p);self.say(c,"oi");self.follow(c)
+                    seen=lambda s:[(w["minutes"],w["used_percent"]) for w in s.agent_usage(p)["windows"]];state=lambda s:next(x["state"] for x in s.agent_list()["accounts"] if x["id"]==p)
+                    self.assertEqual((seen(a),seen(b),state(a),state(b)),(first,first,"subscription","subscription"));marks=a.agent_marks()["marks"]
+                    b.agent_logout(p);self.assertEqual((state(a),state(b),seen(a),seen(b)),("signed_out","signed_out",[],[]));self.assertNotEqual(a.agent_marks()["marks"][p],marks[p]);self.assertEqual({k:v for k,v in a.agent_marks()["marks"].items() if k!=p},{k:v for k,v in marks.items() if k!=p})
+                    if who:
+                        self.become(p,who);b.agent_login(p);self.until(lambda:b.agent_login_state(p)["state"]=="done");self.assertEqual((state(a),state(b),seen(a),seen(b)),("subscription","subscription",[],[]))
+                    a,b=b,a
+    def test_an_answer_on_the_way_when_the_other_studio_changes_the_account(self):
+        other=self.other();real=agents.usage;real_account=agents.account
+        for again in (False,True):
+            with self.subTest(signed_in_again=again):
+                (self.states["codex"]/"account").write_text("chatgpt");self.become("codex","a@example.com");inside=threading.Event();go=threading.Event();out=[]
+                def late(*a):r=real(*a);inside.set();go.wait(20);return r
+                def run():
+                    try:out.append(self.s.agent_usage("codex",True))
+                    except ValueError as e:out.append(str(e))
+                with patch.object(agents,"usage",late):
+                    t=threading.Thread(target=run);t.start();self.assertTrue(inside.wait(20));other.agent_logout("codex")
+                    if again:self.become("codex","b@example.com");other.agent_login("codex");self.until(lambda:other.agent_login_state("codex")["state"]=="done")
+                    go.set();t.join(20)
+                self.assertRegex(str(out[0]),"meanwhile");self.assertNotIn("codex",self.s.chats.usage.read())
+        # The same for who is signed in: what comes late is not used for the next question.
+        (self.states["claude"]/"account").write_text("claude.ai");inside=threading.Event();go=threading.Event()
+        def late(p):r=real_account(p);inside.set();go.wait(20);return r
+        with patch.object(agents,"account",late):
+            t=threading.Thread(target=self.s.agent_list,kwargs={"again":True});t.start();inside.wait(20);time.sleep(0.3)
+        other.agent_logout("claude");go.set();t.join(20);self.assertEqual(next(x["state"] for x in self.s.agent_list()["accounts"] if x["id"]=="claude"),"signed_out")
+    def test_the_account_is_free_even_if_the_mark_cannot_be_written(self):
+        with patch.object(agents.Profiles,"new_mark",side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):self.s.agent_logout("claude")
+        self.assertEqual(self.state("claude"),"subscription");self.assertEqual(self.other().agent_logout("claude")["state"],"signed_out")
+    def test_the_pilot_for_real_programs(self):
+        """With the stand-ins, so this checks the pilot and not the programs."""
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("pilot",Path(__file__).parents[1]/"scripts/agents-pilot.py");m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);texts={"hello":"PILOT","again":"PILOT","write":"PILOTFILE","long":"SLOW"}
+        for p in ("claude","codex"):
+            with self.subTest(p):
+                self.become(p,"a@example.com");said=[];m.pilot(p,texts,said.append);out="\n".join(said)
+                for x in ("signed in","in parts","went on","a no stops","a yes allows","every program had ended","official window of 300 minutes"):self.assertIn(x,out)
+                self.assertNotIn("example.com",out);(self.states[p]/"account").write_text("none")
+                with self.assertRaisesRegex(ValueError,"Sign in"):m.pilot(p,texts,said.append)
     def test_the_account_is_free_only_when_the_program_has_ended(self):
         real=agents._end;other=self.other();other.project_open(str(self.root))
         for p in ("claude","codex"):

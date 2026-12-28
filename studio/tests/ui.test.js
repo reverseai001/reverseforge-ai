@@ -108,6 +108,14 @@ async function test(name, f) { if (only && !name.includes(only)) return; const t
     const p = await chat(); await p.evaluate(() => { const f = window.__rfShell.call; window.__rfShell.call = async (m, a) => m === "chats.consent" && !a.allow ? { result: { claude: null, codex: null, stopped: 0, pending: 1 } } : f(m, a); });
     await fresh(p); await p.click("button:has-text('Retirar')"); await p.waitForSelector("#toast:has-text('ainda não foi confirmado')"); assert.ok(!(await p.innerText("#toast")).includes("parou")); clean(p); await p.context().close();
   });
+  await test("a page notices that another Studio changed the account", async () => {
+    const other = new Engine(engine.home), change = (m, a) => other.call(m, { ...a, confirmed: true }).then(r => { assert.ok(!r.error, JSON.stringify(r)); return r.result; }); try {
+      const p = await open(), q = await chat(); await fresh(q); await say(q, "oi"); await q.waitForSelector(".metric:has-text('Janela de 5 horas')"); await ended(q); await p.go("accounts"); await p.waitForSelector(".metric:has-text('Janela de 5 horas'):has-text('42% usado')");
+      await change("agents.logout", { profile: "claude" });  // nobody touches the two pages
+      await p.waitForSelector(".store-row >> nth=0 >> :text('Sem login')"); await p.waitForFunction(() => !document.querySelector("#content").innerText.includes("42% usado")); await q.waitForFunction(() => ![...document.querySelectorAll(".metric")].some(e => e.offsetParent && e.innerText.includes("Janela de 5 horas")));
+      await change("agents.login", { profile: "claude" }); await p.waitForSelector(".store-row >> nth=0 >> :text('Conectada')"); await p.waitForTimeout(500); assert.ok(!(await p.innerText("#content")).includes("42% usado")); clean(p); clean(q); await p.context().close(); await q.context().close();
+    } finally { other.p.kill(); }
+  });
   await test("the keyboard reaches everything and the focus is visible", async () => {
     const p = await open(); await p.keyboard.press("Tab"); assert.strictEqual(await p.evaluate(() => document.activeElement.className), "skip"); for (let i = 0; i < 3; i++) await p.keyboard.press("Tab"); assert.strictEqual(await p.evaluate(() => document.activeElement.dataset.page), "queue"); assert.notStrictEqual(await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), "none"); await p.keyboard.press("Enter"); assert.strictEqual(await p.innerText("h1"), "Fila de tarefas");
     const nameless = await p.evaluate(async pages => { const bad = []; for (const n of pages) { App.go(n); await new Promise(r => setTimeout(r, 200)); for (const e of $$("button,select,input,canvas")) if (e.offsetParent && !(e.innerText || "").trim() && !e.getAttribute("aria-label") && !(e.labels && e.labels.length)) bad.push(n + " " + e.outerHTML.slice(0, 80)); } return bad; }, PAGES); assert.deepStrictEqual(nameless, []); clean(p); await p.context().close();

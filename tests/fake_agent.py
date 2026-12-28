@@ -51,7 +51,7 @@ def claude():
     known.touch();base={"session_id":sid,"parent_tool_use_id":None}
     out({"type":"system","subtype":"init","model":value("--model") or "claude-fake","tools":value("--tools").split(","),**base})
     say=lambda n,t:[out({"type":"stream_event","event":{"type":"message_start","message":{"id":f"m{n}"}},**base}),*(out({"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":x}},**base}) for x in t),out({"type":"assistant","uuid":str(uuid.uuid4()),"message":{"id":f"m{n}","content":[{"type":"text","text":"".join(t)}]},**base})]
-    say(1,["Olá, ","mundo."] if "MARKDOWN" not in text else [x+" " for x in MARKDOWN.split(" ")])
+    say(1,["RF_","OK"] if "PILOT" in text else ["Olá, ","mundo."] if "MARKDOWN" not in text else [x+" " for x in MARKDOWN.split(" ")])
     out({"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1900000000,"rateLimitType":"five_hour","utilization":0.42},**base})
     if "SLOW" in text:
         for _ in range(600):time.sleep(0.1)
@@ -69,6 +69,7 @@ def claude():
         out({"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":i,"is_error":not ok,"content":"ok" if ok else "denied"}]},**base})
     if "WRITE" in text:
         for n in range(2):tool("Write",{"file_path":str(Path.cwd()/f"note{n}.txt"),"content":"hi"},lambda n=n:Path(f"note{n}.txt").write_text("hi"))
+    if "PILOTFILE" in text:tool("Write",{"file_path":str(Path.cwd()/"rf-note.txt"),"content":"hello"},lambda:Path("rf-note.txt").write_text("hello"))
     if "OUTSIDE" in text:tool("Write",{"file_path":str(Path.cwd().parent/"out.txt"),"content":"hi"},lambda:Path("../out.txt").write_text("hi"))
     if "SHELL" in text:tool("Bash",{"command":"echo hi","description":"say hi"},lambda:Path("shell.txt").write_text("hi"))
     for word,n in (("LONG",3000),("HUGE",60000)):
@@ -129,16 +130,16 @@ def codex():
             done=lambda status="completed",error=None:out({"method":"turn/completed","params":{"threadId":t,"turn":{"id":"T1","status":status,"items":[],"error":error}}})
             helper(text)
             if "BREAK" in text:return 3
-            for x in ("Olá, ","mundo."):out({"method":"item/agentMessage/delta","params":{**base,"itemId":"i1","delta":x}})
-            out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i1","text":"Olá, mundo."}}})
+            for x in ("RF_","OK") if "PILOT" in text else ("Olá, ","mundo."):out({"method":"item/agentMessage/delta","params":{**base,"itemId":"i1","delta":x}})
+            out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i1","text":"RF_OK" if "PILOT" in text else "Olá, mundo."}}})
             if "SLOW" in text:
                 got=quiet(60)
                 if got and got[0]["method"]=="turn/interrupt":assert got[0]["params"]=={"threadId":t,"turnId":"T1"};out({"id":got[0]["id"],"result":{}});done("interrupted")
                 continue
-            if "WRITE" in text:
-                for x in range(2):
-                    item={"type":"fileChange","id":f"f{x}","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/f"note{x}.txt"),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=s["sandbox"]=="workspace-write" or ask("item/fileChange/requestApproval",**base,itemId=f"f{x}",startedAtMs=0)["decision"]=="accept"
-                    if ok:(Path(s["cwd"])/f"note{x}.txt").write_text("hi")
+            if "WRITE" in text or "PILOTFILE" in text:
+                for x in ("note0.txt","note1.txt") if "WRITE" in text else ("rf-note.txt",):
+                    item={"type":"fileChange","id":f"f{x}","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/x),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=s["sandbox"]=="workspace-write" or ask("item/fileChange/requestApproval",**base,itemId=f"f{x}",startedAtMs=0)["decision"]=="accept"
+                    if ok:(Path(s["cwd"])/x).write_text("hello" if x=="rf-note.txt" else "hi")
                     out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
             if "OUTSIDE" in text:
                 f=Path(s["cwd"]).parent/"out.txt";item={"type":"fileChange","id":"o1","status":"inProgress","changes":[{"path":str(f),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/fileChange/requestApproval",**base,itemId="o1",startedAtMs=0)["decision"]=="accept"
