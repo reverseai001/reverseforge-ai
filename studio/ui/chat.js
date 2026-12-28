@@ -107,12 +107,18 @@ Pages.chat = { title: "Chat com IA", mount() {
     const v = list.chats.filter(c => c.archived === archived), more = list.chats.filter(c => c.archived).length;
     return [v.length ? h("div.rows.threads", {}, v.map(c => { const [t, tone] = CHAT_STATES[c.state]; return h("button.job", { type: "button", "aria-current": c.id === open ? "true" : null, data: { key: c.id }, onclick: () => select(c.id) }, h("div.job-icon", { class: c.asks ? "amber" : tone }, icon("message-square")), h("div", {}, h("div.job-title", {}, c.title || "Nova conversa"), h("div.job-meta", {}, `${PROVIDERS[c.provider]} · ${ago(Math.max(0, Date.now() / 1000 - c.updated))}`)), h("div.status", {}, h("span", { class: c.asks ? "amber" : tone }, c.asks ? "Esperando você" : c.state === "done" || c.state === "new" ? "" : t))); })) : h("p.note.pad", {}, archived ? "Nenhuma conversa arquivada." : "As conversas deste projeto aparecem aqui."), (more > 0 || archived) && h("div.pad", {}, button(archived ? "Voltar às conversas" : `Arquivadas (${more})`, null, () => { archived = !archived; drawList(); }, "ghost"))];
   });
-  const save = async change => { if (!chat) { Object.assign(draft.settings, change); drawSetup(true); drawTop(); return; } try { chat = await rf.change("chats.update", { project: S.current, chat: open, settings: change }); } catch (e) { oops(e); } drawSetup(true); drawTop(); };
+  // Changes go to the engine one after the other, and a message waits for them: it must never run with older permissions than the window shows.
+  let saving = Promise.resolve(), pending = 0, failed = false, kept = null, sending = false;
+  const update = (what, guess) => {
+    const id = open, pid = S.current; if (!pending++ || kept.id !== id) { kept = chat; failed = false; } if (guess) { chat = { ...chat, ...guess }; drawSetup(true); drawTop(); }
+    return saving = saving.then(async () => { try { const r = await rf.change("chats.update", { project: pid, chat: id, ...what }); if (kept.id === id) kept = r; } catch (e) { if (kept.id === id) failed = true; oops(e); } if (!--pending && chat && chat.id === kept.id) { chat = kept; drawSetup(true); drawTop(); } });
+  };
+  const save = change => { if (chat) return update({ settings: change }, { settings: { ...chat.settings, ...change } }); if (open) return; Object.assign(draft.settings, change); drawSetup(true); drawTop(); };
   const select_ = (id, label, rows, value, onchange, more = {}) => [h("label", { htmlFor: id }, label), h("select", { id, onchange: e => onchange(e.target.value), ...more }, rows.map(([v, t, off]) => h("option", { value: v, selected: v === value, disabled: !!off }, t)))];
   const tick = (id, label, note, value, onchange, off) => h("label.check-row", { htmlFor: id }, h("input", { type: "checkbox", id, checked: value, disabled: off, onchange: e => onchange(e.target.checked) }), h("span", {}, label, h("small", {}, note)));
   const drawSetup = force => {
     if (!accounts) { setup.replaceChildren(waiting()); return; }
-    const s = settings(), a = acc(), o = a && options[a.id], run = !!live, given = !!(a && list && list.consent[a.provider]), key = JSON.stringify([open, s, accounts, o, run, chat && chat.started, given]); if (!force && setup._key === key) return; setup._key = key;
+    const s = settings(), a = acc(), o = a && options[a.id], run = !!live || sending, given = !!(a && list && list.consent[a.provider]), key = JSON.stringify([open, s, accounts, o, run, chat && chat.started, given]); if (!force && setup._key === key) return; setup._key = key;
     const models = o && o.models || [], m = models.find(x => x.id === s.model), efforts = (m || models.find(x => x.default) || models[0] || { efforts: [] }).efforts, focus = document.activeElement && setup.contains(document.activeElement) ? document.activeElement.id : null;
     setup.replaceChildren(...[
       select_("c-acc", "Conta", accounts.map(x => [x.id, `${x.name} · ${ACCOUNT_STATES[x.state][0]}`]), a && a.id, pickAccount, { disabled: run || !!(chat && chat.started) }), chat && chat.started && h("p.note", {}, "Cada conversa fica com a conta em que começou."),
@@ -122,12 +128,12 @@ Pages.chat = { title: "Chat com IA", mount() {
       tick("c-engine", "Consultar o motor", "Perguntas sobre o índice deste projeto, só leitura.", s.engine, v => save({ engine: v }), run),
       s.mode !== "chat" && tick("c-cmd", "Pode pedir comandos", a && a.provider === "codex" ? "Roda na área isolada do Codex, que pode ler outros arquivos deste computador. Sair dela pede sua aprovação." : "Cada comando espera a sua aprovação.", s.commands, v => save({ commands: v }), run),
       s.mode !== "chat" && h("div.half.tight", {}, h("div", {}, select_("c-min", "Tempo máximo", [10, 30, 60, 120, 240].map(n => [String(n), n < 60 ? n + " min" : n / 60 + " h"]), String(s.minutes), v => save({ minutes: +v }), { disabled: run })), h("div", {}, select_("c-steps", "Passos", [20, 60, 150, 400].map(n => [String(n), String(n)]), String(s.steps), v => save({ steps: +v }), { disabled: run }))),
-      given && h("div.pair", {}, h("span", {}, `Envio para a ${MAKERS[a.provider]} permitido neste projeto`), button("Retirar", null, async e => { if (await busy(e.currentTarget, () => rf.change("chats.consent", { project: S.current, provider: a.provider, allow: false }))) { toast("Permissão retirada. O que já foi enviado continua com o provedor."); loadList(); } }, "small", { disabled: run })),
+      given && h("div.pair", {}, h("span", {}, `Envio para a ${MAKERS[a.provider]} permitido neste projeto`), button("Retirar", null, async e => { sending = true; try { if (await busy(e.currentTarget, () => rf.change("chats.consent", { project: S.current, provider: a.provider, allow: false }))) { toast("Permissão retirada. O que já foi enviado continua com o provedor."); await loadList(); } } finally { sending = false; } }, "small", { disabled: run })),
     ].flat().filter(Boolean)); if (focus && $("#" + focus)) $("#" + focus).focus({ preventScroll: true });
   };
   const loadOptions = async () => { const a = acc(); if (!a || a.state !== "subscription" || options[a.id]) return; options[a.id] = { models: [] }; try { options[a.id] = await rf.call("agents.options", { profile: a.id }); } catch { delete options[a.id]; } if (!closed) drawSetup(); };
   const loadAccounts = async again => { const r = await rf.call("agents.list", { again: !!again }); accounts = r.accounts; if (!chat && !(draft && again)) { draft = null; newDraft(); } drawSetup(true); drawTop(); drawWelcome(); loadOptions(); return r; };
-  const pickAccount = async v => { if (!chat) { draft.profile = v; Object.assign(draft.settings, { model: null, effort: null }); } else try { chat = await rf.change("chats.update", { project: S.current, chat: open, profile: v }); } catch (e) { oops(e); } drawSetup(true); drawTop(); drawWelcome(); loadOptions(); };
+  const pickAccount = async v => { if (!chat) { draft.profile = v; Object.assign(draft.settings, { model: null, effort: null }); } else await update({ profile: v }); drawSetup(true); drawTop(); drawWelcome(); loadOptions(); };
   const login = async (a, el) => {
     if (!await busy(el, () => rf.change("agents.login", { profile: a.id }))) return; let over = false;
     const m = modal("", close => [h("h2", {}, "Termine o login no navegador"), h("p", {}, `A página da ${MAKERS[a.provider]} abriu no seu navegador. Entre com a conta da sua assinatura. Esta janela percebe sozinha quando terminar.`), h("div.working", {}, h("span.pulse", {}, h("i"), h("i"), h("i")), "Aguardando o login…"), h("div.dialog-actions", {}, button("Cancelar", null, () => close(false)))]); m.answer.then(() => { over = true; });
@@ -149,13 +155,14 @@ Pages.chat = { title: "Chat com IA", mount() {
     const p = current(), yes = await ask(`Enviar conteúdo deste projeto para a ${MAKERS[provider]}?`, `Suas mensagens, os anexos e tudo o que o agente ler em ${p.title} vão para o serviço do ${PROVIDERS[provider]}, com a sua conta. ${p.storage === "local-only" ? "Este projeto fica só neste computador: esta permissão não muda isso para o Google Drive nem para workers na nuvem. " : ""}Vale para este projeto e este agente, até você retirar em Esta conversa.`, "Permitir envio"); return yes && busy(null, () => rf.change("chats.consent", { project: S.current, provider, allow: true }));
   };
   const submit = async () => {
-    const t = text.value.trim(); if (!t || live || send.disabled) return; send.disabled = true;
+    const t = text.value.trim(); if (!t || live || sending || send.disabled) return; sending = send.disabled = true; drawSetup(true);
     try {
+      if (pending) { await saving; if (failed) return; }
       const pid = S.current; if (!chat) { chat = await rf.change("chats.create", { project: pid, profile: draft.profile, settings: draft.settings }); open = chat.id; remember(open); }
       const go = () => rf.change("chats.send", { project: pid, chat: open, text: t, files: files.map(f => f.id) }); let r = await go();
       if (r.status === "needs_consent") { if (!await consent(r.provider)) return; r = await go(); }
       text.value = ""; grow(); files = []; drawChips(); stick = true; watch(); loadList();
-    } catch (e) { oops(e); } finally { drawTop(); }
+    } catch (e) { oops(e); } finally { sending = false; drawTop(); drawSetup(true); }
   };
   const drawFiles = async () => { const id = open; if (!id) { changesCard.hidden = true; return; } try { const r = await rf.call("chats.files", { project: S.current, chat: id }); if (id !== open) return; changesCard.hidden = !r.files.length; changes.replaceChildren(...r.files.slice(0, 40).map(f => h("div.store-row", {}, h("div", {}, h("b.mono", {}, f.path), h("small", {}, bytes(f.size))), button("Guardar no projeto", "download", async e => { if (await busy(e.currentTarget, () => rf.change("chats.keep", { project: S.current, chat: id, path: f.path }))) { toast("Cópia guardada nos arquivos do projeto."); App.tick(); } }, "small")))); } catch { changesCard.hidden = true; } };
 

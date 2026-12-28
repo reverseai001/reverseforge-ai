@@ -99,6 +99,11 @@ class ChatTests(Case):
     def test_accounts_without_an_address(self):
         r=self.call("agents.list")["accounts"];self.assertEqual([(x["id"],x["state"]) for x in r],[("claude","subscription"),("codex","subscription")]);self.assertNotIn("@",json.dumps(r));(self.states["claude"]/"account").write_text("none");self.assertEqual(self.call("agents.list",again=True)["accounts"][0]["state"],"signed_out")
         with patch.object(agents,"find",lambda p:None):self.assertEqual([x["state"] for x in self.call("agents.list",again=True)["accounts"]],["missing","missing"])
+    def test_never_runs_with_older_permissions(self):
+        c=self.chat(mode="autonomous");attach=self.s.chats._attach
+        def late(*a):self.call("chats.update",project=self.p,chat=c,settings={"mode":"assisted"});return attach(*a)
+        with patch.object(self.s.chats,"_attach",late),self.assertRaisesRegex(ValueError,"changed just now"):self.say(c,"WRITE")
+        self.assertEqual(self.call("chats.show",project=self.p,chat=c)["events"],[]);self.say(c,"oi");self.follow(c)
     def test_closing_the_window_ends_the_program(self):
         c=self.chat();self.say(c,"SLOW")
         self.until_text(c)
