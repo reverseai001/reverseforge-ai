@@ -498,7 +498,7 @@
       "area": "reverse",
       "priority": 1,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.5",
       "note": "Plan D1. One private SQLite file per project and binary, from Ghidra and Android runs."
@@ -511,10 +511,10 @@
       "depends": [
         "knowledge-index"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.5",
-      "note": "Plan D1. Packs are normal evidence packets, built from checked run files."
+      "note": "Merged in PR #28 after a review that led to checked cache reuse."
     },
     {
       "id": "knowledge-benchmark",
@@ -524,10 +524,10 @@
       "depends": [
         "knowledge-query"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.5",
-      "note": "Plan D1. One small program: complete with symbols, 25 of 34 needed functions without them."
+      "note": "Merged in PR #28 and passed in Actions run 52219434379. Extended in v2.6 to a second program and to Windows builds."
     },
     {
       "id": "desktop-spec",
@@ -537,10 +537,10 @@
       "depends": [
         "mobile-spec"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.6",
-      "note": "Plan D3."
+      "note": "Plan D3. Shares the requirement rules of the Android format."
     },
     {
       "id": "format-routing",
@@ -548,10 +548,10 @@
       "area": "reverse",
       "priority": 2,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.6",
-      "note": "Plan D2. Electron, Qt, Go and Rust by metadata only."
+      "note": "Plan D2. Headers and fixed markers only. Lists ASAR files; no JavaScript adapter."
     },
     {
       "id": "desktop-pilot",
@@ -563,10 +563,10 @@
         "desktop-spec",
         "behavior-oracle"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.6",
-      "note": "Plan D3. With and without symbols. Running the original needs an authorized isolated environment; see oracle-vm."
+      "note": "Plan D3. Passed for Linux and Windows builds in Actions run 52223197653. One author wrote both programs."
     },
     {
       "id": "library-functions",
@@ -579,7 +579,7 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan D2."
+      "note": "Plan D2. Windows programs carry about 500 library functions, so this matters more than expected."
     },
     {
       "id": "version-diff",
@@ -800,10 +800,10 @@
       "area": "cloud",
       "priority": 2,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.6",
-      "note": "Plan C1. Local by default. Extends the current inventory and receipts."
+      "note": "Plan C1. A register by hash with origin, date and sensitivity. Never deletes."
     },
     {
       "id": "transfer-plan",
@@ -813,10 +813,10 @@
       "depends": [
         "artifact-manifest"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.6",
-      "note": "Plan C1. Plans only. An unknown price or quota stops the transfer. Refuses private files going to public places."
+      "note": "Plan C1. Private local folders only; remote addresses are refused."
     },
     {
       "id": "transfer-local",
@@ -826,10 +826,10 @@
       "depends": [
         "transfer-plan"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.6",
-      "note": "Plan C1. Offline tests with interruptions, changed files and wrong projects. No account needed."
+      "note": "Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes."
     },
     {
       "id": "transfer-s3",
@@ -925,16 +925,55 @@
     },
     {
       "id": "knowledge-more-sources",
-      "title": "Index ILSpy, JADX and javap reports, string tables and data references",
+      "title": "Strings, callbacks and tables in the knowledge index",
       "area": "reverse",
       "priority": 2,
       "depends": [
         "knowledge-index"
       ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.6",
+      "note": "Main of stripped Linux programs is exported now. Other tools moved to knowledge-adapters."
+    },
+    {
+      "id": "knowledge-adapters",
+      "title": "Index ILSpy, JADX and javap reports and shared data",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "knowledge-more-sources"
+      ],
       "status": "todo",
       "owner": null,
-      "target": "2.6",
-      "note": "Found while measuring v2.5. Programs without symbols depend on strings and references most."
+      "target": "2.7",
+      "note": "Split from knowledge-more-sources."
+    },
+    {
+      "id": "desktop-files",
+      "title": "Desktop cases with input and output files",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "desktop-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "The kit and the containers handle only arguments and standard streams today."
+    },
+    {
+      "id": "desktop-independent",
+      "title": "Repeat the desktop pilot with an open-source program and a second author",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "desktop-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "Another agent writes the new program from the brief only."
     }
   ]
 }

@@ -29,7 +29,7 @@ The run must be inside the project's `runs/` folder. Ghidra runs and Android run
 
 ## Context packs
 
-A pack starts with the functions you name with `--id`, or with the best search matches. It adds their callees, nearest first, up to `--depth` (3 by default). Whole functions are left out when `packet.json` would exceed `--max-bytes`; only the first one may be shortened. `selection.omitted` names up to 30 functions left out and why: `size`, `depth`, `library_stub`, `no_code` or `function_cap`.
+A pack starts with the functions you name with `--id`, or with the best search matches. It adds their callees, nearest first, up to `--depth` (3 by default). Then it adds who calls the starting functions, and what those callers use directly, unless a starting function has more than four callers. `--direction callees`, `callers` or `both` choose otherwise. Whole functions are left out when `packet.json` would exceed `--max-bytes`; only the first one may be shortened. `selection.omitted` names up to 30 functions left out and why: `size`, `depth`, `library_stub`, `no_code` or `function_cap`.
 
 A pack is a normal evidence packet with the usual evidence IDs, so sessions, proposals and reviews work on it. It is stored in `runs/packs/`. The same request returns the same pack and packet ID, so an agent that already has it does not need to read it again.
 
@@ -49,27 +49,33 @@ A pack is a normal evidence packet with the usual evidence IDs, so sessions, pro
 
 ## Measured
 
-`scripts/verify-knowledge.py` compiles an original program of about 80 functions, runs Ghidra 12.2 on it, and asks eight questions that were written before the first measurement. For each question it is known which functions a reader needs.
+`scripts/verify-knowledge.py` builds two original programs, runs Ghidra 12.2 on them and asks eight questions about each. The questions were written before the first measurement of that program. For each question it is known which functions a reader needs.
 
-| Build | Evidence | Needed functions included | Questions complete | Average size |
-|---|---|---|---|---|
-| with symbols | current packet, 30 functions | 16 of 34 | 2 of 8 | 25.7 kB |
-| with symbols | current packet, all functions | 34 of 34 | 8 of 8 | 88.2 kB |
-| with symbols | context pack, depth 3 | 34 of 34 | 8 of 8 | 4.4 kB |
-| without symbols | current packet, 30 functions | 16 of 34 | 2 of 8 | 25.1 kB |
-| without symbols | current packet, all functions | 34 of 34 | 8 of 8 | 85.9 kB |
-| without symbols | context pack, depth 3 | 25 of 34 | 4 of 8 | 13.0 kB |
+Needed functions included, questions complete, and average packet size:
 
-Part of the saving is only formatting: the current packets are indented, and without that the four sizes would be 19.1, 65.9, 18.8 and 64.4 kB. Packs also leave out references to stack slots.
+| Program | All functions (up to 100) | Pack, v2.5 | Pack, v2.6 |
+|---|---|---|---|
+| greenhouse, Linux | 34 of 34, 8 of 8, 88.2 kB | 34 of 34, 8 of 8, 4.4 kB | 34 of 34, 8 of 8, 8.8 kB |
+| greenhouse, no symbols | 34 of 34, 8 of 8, 87.9 kB | 25 of 34, 4 of 8, 13.0 kB | 25 of 34, 4 of 8, 20.8 kB |
+| timesheet, Linux | 38 of 38, 8 of 8, 59.4 kB | 29 of 38, 3 of 8, 3.8 kB | 38 of 38, 8 of 8, 9.0 kB |
+| timesheet, Linux, no symbols | 38 of 38, 8 of 8, 58.5 kB | 19 of 38, 3 of 8, 3.0 kB | 32 of 38, 6 of 8, 7.9 kB |
+| timesheet, Windows | 38 of 38, 8 of 8, 147.4 kB | 29 of 38, 3 of 8, 4.7 kB | 38 of 38, 8 of 8, 12.8 kB |
+| timesheet, Windows, no symbols | 38 of 38, 8 of 8, 148.4 kB | 28 of 38, 4 of 8, 9.0 kB | 36 of 38, 7 of 8, 17.5 kB |
 
-The default depth was changed from 2 to 3 after the first measurement, so the table is not an independent test of that choice. It covers one small program with one search for each question. It does not predict savings for other programs.
+- The packs of v2.6 are larger, because `around` adds callers. On greenhouse that brought nothing. Use `--direction callees` for the smaller pack.
+- The questions for timesheet came first, but its output was used to improve the tool: tables of strings and functions, `main` in stripped Linux programs, and searching 540 and 0x21c as one number. The timesheet numbers of v2.6 are therefore not an independent test.
+- The Windows rows use a build made with Zig. With GCC in [Actions run 52223197653](https://github.com/reverseai001/reverseforge-ai/actions/runs/52223197653) v2.6 included 38 of 38 with symbols and 32 of 38 without them, in 14.7 and 15.9 kB.
+- "All functions" packets are indented, which makes up about a quarter of their size. On Windows even 30 functions covered every question, because the program's own code comes first in the file.
+- These are two small programs with one search for each question. They do not predict results for other programs.
 
 ## Limits
 
 - Without symbols, only strings, numbers and library calls can be searched. One search often starts too far from the answer; follow `knowledge-neighbors` and make a second pack by ID.
 - The index cannot find what the decompiler lost. In the test program Ghidra dropped the checksum constant from its output, so searching for that number finds nothing.
-- Strings and imports are found only where they appear in exported code or calls. There is no separate string table, and references to data are not followed.
-- Ghidra exports at most 500 functions for each run, and packs hold at most 100.
+- Strings are found when they appear in the code, or when a function reaches them through data: directly or through a table of up to 24 pointers or offsets. Finding a table is a guess from its shape. Variables that two functions share are not followed.
+- A compiler can change a number: `> 540` may be stored as `>= 541`, and then 540 is not found.
+- Ghidra exports up to 5,000 functions for each run (`--max-functions`), and packs hold at most 100.
+- Indexes made with v2.5 need `knowledge-rebuild`. Decompile again to get strings and functions from tables.
 - Android runs have no call references, so their packs contain only the chosen classes.
 - ILSpy, JADX and javap reports from `tool-inspect` cannot be imported yet.
 - The cache saves reading, not computing: a repeated request does the same work. In a test with 5,000 made-up functions it took 0.2 seconds by ID and 0.8 seconds by search.

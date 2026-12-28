@@ -11,20 +11,23 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **desktop-pilot**: Rebuild an original command-line tool from its specification and compare held-out cases | todo | 2 | - | 2.6 | knowledge-query, desktop-spec, behavior-oracle | Plan D3. With and without symbols. Running the original needs an authorized isolated environment; see oracle-vm. |
-| **desktop-spec**: Functional specification for desktop programs, sharing the Android format | todo | 2 | - | 2.6 | mobile-spec | Plan D3. |
-| **format-routing**: Explain which existing adapter fits a file, and which tool is missing | todo | 2 | - | 2.6 | - | Plan D2. Electron, Qt, Go and Rust by metadata only. |
-| **knowledge-more-sources**: Index ILSpy, JADX and javap reports, string tables and data references | todo | 2 | - | 2.6 | knowledge-index | Found while measuring v2.5. Programs without symbols depend on strings and references most. |
+| **desktop-files**: Desktop cases with input and output files | todo | 2 | - | 2.7 | desktop-pilot | The kit and the containers handle only arguments and standard streams today. |
+| **desktop-independent**: Repeat the desktop pilot with an open-source program and a second author | todo | 2 | - | 2.7 | desktop-pilot | Another agent writes the new program from the brief only. |
+| **knowledge-adapters**: Index ILSpy, JADX and javap reports and shared data | todo | 2 | - | 2.7 | knowledge-more-sources | Split from knowledge-more-sources. |
 | **class-inference**: Infer C++ classes from RTTI and virtual tables without symbols | todo | 4 | - | later | dwarf-classes | Plan D4. |
-| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | 4 | - | later | knowledge-index | Plan D2. |
+| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | 4 | - | later | knowledge-index | Plan D2. Windows programs carry about 500 library functions, so this matters more than expected. |
 | **version-diff**: Compare two versions of a program and reuse verified matches | todo | 4 | - | later | knowledge-index | Plans D3 and M4. |
 | **model-research**: Evaluate decompilation models and semantic search on original functions | todo | 5 | - | later | knowledge-benchmark | Plan D4. Optional; may need a GPU. |
-| **knowledge-benchmark**: Measure size, recall and omissions of context packs against current packets | review | 1 | claude | 2.5 | knowledge-query | Plan D1. One small program: complete with symbols, 25 of 34 needed functions without them. |
-| **knowledge-index**: Local SQLite index per project and binary, filled from existing evidence | review | 1 | claude | 2.5 | - | Plan D1. One private SQLite file per project and binary, from Ghidra and Android runs. |
-| **knowledge-query**: Search, neighborhood queries and context packs with a size budget | review | 1 | claude | 2.5 | knowledge-index | Plan D1. Packs are normal evidence packets, built from checked run files. |
+| **desktop-pilot**: Rebuild an original command-line tool from its specification and compare held-out cases | review | 2 | claude | 2.6 | knowledge-query, desktop-spec, behavior-oracle | Plan D3. Passed for Linux and Windows builds in Actions run 52223197653. One author wrote both programs. |
+| **desktop-spec**: Functional specification for desktop programs, sharing the Android format | review | 2 | claude | 2.6 | mobile-spec | Plan D3. Shares the requirement rules of the Android format. |
+| **format-routing**: Explain which existing adapter fits a file, and which tool is missing | review | 2 | claude | 2.6 | - | Plan D2. Headers and fixed markers only. Lists ASAR files; no JavaScript adapter. |
+| **knowledge-more-sources**: Strings, callbacks and tables in the knowledge index | review | 2 | claude | 2.6 | knowledge-index | Main of stripped Linux programs is exported now. Other tools moved to knowledge-adapters. |
 | **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
 | **dwarf-classes**: DWARF classes, base classes, unions and nested members | done | 1 | claude | 2.1 | layout-evidence | Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered. |
 | **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | done | 1 | gpt | 2.1 | layout-ghidra-types | Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats. |
+| **knowledge-benchmark**: Measure size, recall and omissions of context packs against current packets | done | 1 | claude | 2.5 | knowledge-query | Merged in PR #28 and passed in Actions run 52219434379. Extended in v2.6 to a second program and to Windows builds. |
+| **knowledge-index**: Local SQLite index per project and binary, filled from existing evidence | done | 1 | claude | 2.5 | - | Plan D1. One private SQLite file per project and binary, from Ghidra and Android runs. |
+| **knowledge-query**: Search, neighborhood queries and context packs with a size budget | done | 1 | claude | 2.5 | knowledge-index | Merged in PR #28 after a review that led to checked cache reuse. |
 | **layout-evidence**: Structure layouts in evidence packets and compile-time layout checks | done | 1 | claude | 1.9 | - | Real DWARF fixture checked in cloud: seven assertions; reordered header rejected. Docker pending. |
 | **source-form-comparison**: Compare proposals by tokens, renaming and function | done | 1 | claude | 1.9 | - | Synthetic tests passed; form only, not behavior. |
 | **behavior-oracle**: Import expected results from an authorized run of the original in a separate VM | done | 2 | claude | 2.2 | behavior-comparison | Cloud original kit import and real Docker comparison passed; actual isolated Windows VM still pending. |
@@ -88,15 +91,15 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **artifact-manifest**: Private artifact manifest per project: hashes, origin, retention and sensitivity | todo | 2 | - | 2.6 | - | Plan C1. Local by default. Extends the current inventory and receipts. |
-| **transfer-local**: Resumable, verified transfer to a private local folder | todo | 2 | - | 2.6 | transfer-plan | Plan C1. Offline tests with interruptions, changed files and wrong projects. No account needed. |
-| **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | todo | 2 | - | 2.6 | artifact-manifest | Plan C1. Plans only. An unknown price or quota stops the transfer. Refuses private files going to public places. |
 | **ci-profiles**: Manual checks of original fixtures on free runners, including Windows | todo | 3 | - | 2.7 | - | Plan C2. Extends the existing manual workflows. No private files, secrets or automatic triggers. |
 | **context-export**: Export and import redacted context packs with receipts | todo | 3 | - | 2.7 | knowledge-query, artifact-manifest | Plan C3. Handed over by hand. No signed links or private content. |
 | **transfer-s3**: Resumable multipart transfer to S3-compatible storage, tested with a fake server | todo | 3 | - | 2.8 | transfer-local | Plan C1. Saves the upload ID and part checksums, and cleans up abandoned uploads. No real provider. |
 | **job-spec**: Job description for optional workers, with a dry run and limits for time, bytes and cost | todo | 4 | - | 2.9 | transfer-plan | Plan C2. The cost limit is zero unless the owner approves another. |
 | **knowledge-snapshots**: Share the knowledge index as fixed snapshots, not as a live database | todo | 4 | - | later | knowledge-index, artifact-manifest | Plan C2. SQLite WAL works on one computer only. |
 | **gpu-worker**: Optional GPU worker for textures: leases, cancel, resume and checked results | todo | 5 | - | 2.9 | job-spec, texture-jobs | Plan C2. Tested on a CPU with a local stand-in. Real GPU runs belong to texture-gpu. |
+| **artifact-manifest**: Private artifact manifest per project: hashes, origin, retention and sensitivity | review | 2 | claude | 2.6 | - | Plan C1. A register by hash with origin, date and sensitivity. Never deletes. |
+| **transfer-local**: Resumable, verified transfer to a private local folder | review | 2 | claude | 2.6 | transfer-plan | Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes. |
+| **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | review | 2 | claude | 2.6 | artifact-manifest | Plan C1. Private local folders only; remote addresses are refused. |
 | **storage-live**: Try private storage with a real provider, Cloudflare R2 first | blocked | 4 | - | later | transfer-s3 | Plan C1. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically. |
 
 ## collaboration

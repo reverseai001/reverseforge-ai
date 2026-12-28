@@ -302,4 +302,24 @@ Fixed after the first review (PR #28):
 Not tested: a large or third-party program, the new workflow, and whether an agent answers better with a pack.
 
 Planned only: everything else in docs/ROADMAP.md. No paid service was enabled.
-- Next: review, run `v25-knowledge-smoke.yml` once it is on main, then the desktop flow of v2.6.
+
+## v2.5 — review completed
+- PR #28 was reviewed by GPT and merged into main as 5750f88. GPT reproduced both cache problems, confirmed the fixes and ran the suite: 330 tests, 314 passed, 16 optional skips, no failures. GPT did not rerun the Ghidra measurement.
+- `v25-knowledge-smoke.yml` on main passed: [run 52219434379](https://github.com/reverseai001/reverseforge-ai/actions/runs/52219434379), 24 tests and the measurement with Ghidra 12.2. Without symbols it included 24 of 34 needed functions, one fewer than locally, with another compiler version.
+
+## 2.6.0 — desktop flow and private artifacts (awaiting review)
+Implemented:
+- `desktop-route`, `desktop-cases-split`, `desktop-spec-init`, `-spec-check`, `desktop-brief`, `desktop-verify` and `desktop-tasks`. See docs/DESKTOP.md.
+- Ghidra export: up to 5,000 functions instead of 500, strings and functions in tables, and functions that are only used through their address. Before this, `main` of a stripped Linux program was missing from the evidence.
+- Context packs also add direct callers by default. This makes packs larger; `--direction callees` gives the old selection. One v2.5 test now asks for it explicitly.
+- `artifact-add`, `artifact-list`, `transfer-plan`, `transfer-run` and `transfer-fetch`: a private register and resumable copies to a private folder. No network code. See docs/ARTIFACTS.md.
+
+Tested:
+- 353 tests on Python 3.11, 3.12 and 3.13, offline.
+- [Run 52223197653](https://github.com/reverseai001/reverseforge-ai/actions/runs/52223197653) on the v2.6 branch: four builds of one original program went through the whole flow. The originals ran on Linux and on a hosted Windows runner, the new program ran in containers. All 34 cases matched, and a deliberately wrong rule was found each time.
+- Context packs on a second program: 38 of 38 needed functions with symbols, 32 of 38 without them on Linux. The table and its limits are in docs/KNOWLEDGE.md.
+
+Not tested: third-party or large programs, programs with windows or files, a new program written by someone who had not seen the original, transfers of many gigabytes, and `desktop-route` on real Go, Rust, Qt, Electron or installer files. Its tests use small handmade files.
+
+Planned only: remote storage, cloud workers and everything else in docs/ROADMAP.md. No paid service was enabled.
+- Next: review, then `desktop-independent`, `desktop-files` and `knowledge-adapters`.

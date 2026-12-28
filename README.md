@@ -178,3 +178,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v2.5 — Knowledge index and context packs
 [Knowledge](docs/KNOWLEDGE.md) keeps exported evidence in a private index for each project, so an agent can search first and read only the functions a question needs. Context packs are normal evidence packets with a size limit, built from checked run files and reused when the same question comes again.
+
+### v2.6 — Desktop flow and private artifacts
+[Desktop](docs/DESKTOP.md) covers the way from an authorized Windows or Linux program to an independent new one: which adapter fits, evidence, a written specification, held-out cases and an automatic comparison. [Artifacts](docs/ARTIFACTS.md) records large private files and copies them to a private folder, with resume and checks. Context packs now also find callers, strings in tables and functions that are only used through their address.
