@@ -32,10 +32,10 @@ Preencher só com o que rodou de verdade.
 | Janela em um navegador, com o motor real; agentes simulados | 41 testes, `UI_OK` |
 | Visual | 14 páginas, `VISUAL_OK`, depois que o dono aprovou a página de Mods & jogos |
 | Sites reais, sem chave | Nexus, Thunderstore, Modrinth, GameBanana e GitHub: tudo passou; Nexus 322 de 322 mods de HUD, sem repetir |
-| Linux e Windows no GitHub, com o instalador | [execução 52393926736](https://github.com/reverseai001/reverseforge-ai/actions/runs/52393926736), commit `8f70786`: 8 de 10 tarefas passaram. As duas `studio` falham só na imagem `mods`. O instalador foi gerado, instalado e aberto no Windows (`WINDOW_OK`) |
+| Linux e Windows no GitHub, com o instalador | [execução 52395758342](https://github.com/reverseai001/reverseforge-ai/actions/runs/52395758342), commit `db953a1`: 10 de 10 tarefas passaram, com o visual nos dois sistemas. O instalador foi gerado, instalado e aberto no Windows (`WINDOW_OK`) |
 | Studio instalado no computador do dono | **não testado** |
 
-Depois desse commit só mudaram documentos. **Instalador 3.9.0:** `studio-installer-windows` na mesma execução, até 04/01/2027, SHA-256 `b06a2dff8f2b34a6baddd2a567c1bed7c79c308882603d24b18c0aab43037304`.
+**Instalador 3.9.0:** `studio-installer-windows` na mesma execução, até 04/01/2027, SHA-256 `397c27e6c016aed6f91e55423ac83c482fb1d014a15d7c923b9f8c44d42eda58`.
 
 ## Esperando o dono
 1. Integrar os PRs na `main`.
