@@ -371,8 +371,8 @@ Implemented:
 - `cache-clean` removes fetched copies and job results after the stored copy was checked. `transfer-fetch` can pause and has a default place.
 - Steps for the owner in docs/CONFIGURACAO.md, and a pilot with random data in `scripts/drive-pilot.py`.
 
-Tested on real computers ([run 52239344851](https://github.com/reverseai001/reverseforge-ai/actions/runs/52239344851), started by hand):
-- 453 tests on hosted Linux and hosted Windows Server; 15 and 29 were skipped, mostly because a compiler or tool is missing. Also on Python 3.11, 3.12 and 3.13 locally.
+Tested on real computers ([run 52241058388](https://github.com/reverseai001/reverseforge-ai/actions/runs/52241058388), started by hand):
+- 464 tests on hosted Linux and hosted Windows Server; 15 and 29 were skipped, mostly because a compiler or tool is missing. Also on Python 3.11, 3.12 and 3.13 locally.
 - Saving, reading and deleting a test value in the real Windows Credential Manager and in a real GNOME keyring (`scripts/verify-keyring.sh`).
 - An encrypted request to the real Drive API without a sign-in, which was refused as expected (401).
 - The job pilot with real Ghidra on both systems, and the desktop flow of v2.6 with the same results ([run 52236490077](https://github.com/reverseai001/reverseforge-ai/actions/runs/52236490077)).
@@ -382,7 +382,7 @@ Fixed after the first review (PR #32):
 - The last look and the removal now happen inside the transaction of the queue, and a job is queued or repeated only if its files are here.
 - Manifests and receipts are versions that are never replaced. After a failed check, only a file with the random mark of that same upload is removed.
 - An unfinished upload counts only for the same store and folder, and a finished one only if the file is still in its place. Google cannot have more than was sent.
-- Twelve tests were added.
+- Eleven tests were added.
 
 Simulated only: everything about Google. `tests/fake_google.py` stands in for the sign-in and the Drive API and was written from Google's documentation. It cannot show how the real service behaves.
 Needs the owner's sign-in: whether `drive.file` on the picked folder allows subfolders there, real speed, real limits, and the pilot.
