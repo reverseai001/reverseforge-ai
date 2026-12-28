@@ -13,7 +13,7 @@ def _api():
     from ctypes import wintypes as w
     k=ctypes.WinDLL("kernel32",use_last_error=True)
     for name,args,back in (("CreateJobObjectW",(w.LPVOID,w.LPCWSTR),w.HANDLE),("SetInformationJobObject",(w.HANDLE,ctypes.c_int,w.LPVOID,w.DWORD),w.BOOL),("QueryInformationJobObject",(w.HANDLE,ctypes.c_int,w.LPVOID,w.DWORD,w.LPVOID),w.BOOL),
-        ("AssignProcessToJobObject",(w.HANDLE,w.HANDLE),w.BOOL),("TerminateJobObject",(w.HANDLE,w.UINT),w.BOOL),("CloseHandle",(w.HANDLE,),w.BOOL),("CreateToolhelp32Snapshot",(w.DWORD,w.DWORD),w.HANDLE),
+        ("AssignProcessToJobObject",(w.HANDLE,w.HANDLE),w.BOOL),("TerminateJobObject",(w.HANDLE,w.UINT),w.BOOL),("OpenProcess",(w.DWORD,w.BOOL,w.DWORD),w.HANDLE),("IsProcessInJob",(w.HANDLE,w.HANDLE,w.LPVOID),w.BOOL),("WaitForSingleObject",(w.HANDLE,w.DWORD),w.DWORD),("CloseHandle",(w.HANDLE,),w.BOOL),("CreateToolhelp32Snapshot",(w.DWORD,w.DWORD),w.HANDLE),
         ("Thread32First",(w.HANDLE,w.LPVOID),w.BOOL),("Thread32Next",(w.HANDLE,w.LPVOID),w.BOOL),("OpenThread",(w.DWORD,w.BOOL,w.DWORD),w.HANDLE),("ResumeThread",(w.HANDLE,),w.DWORD)):
         f=getattr(k,name);f.argtypes=args;f.restype=back
     class Limits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
@@ -23,12 +23,14 @@ def _api():
         _fields_=[("Times",ctypes.c_int64*4),("PageFaults",w.DWORD),("Total",w.DWORD),("Active",w.DWORD),("Terminated",w.DWORD)]
     class Thread(ctypes.Structure):  # THREADENTRY32
         _fields_=[("Size",w.DWORD),("Usage",w.DWORD),("Id",w.DWORD),("Owner",w.DWORD),("BasePriority",w.LONG),("DeltaPriority",w.LONG),("Flags",w.DWORD)]
-    return ctypes,k,Limits,Count,Thread
+    class Ids(ctypes.Structure):  # JOBOBJECT_BASIC_PROCESS_ID_LIST
+        _fields_=[("Assigned",w.DWORD),("InList",w.DWORD),("List",ctypes.c_size_t*1024)]
+    return ctypes,k,Limits,Count,Thread,Ids
 
 class Job:
     """If the Studio itself ends, Windows closes the job and ends what is in it."""
     def __init__(self):
-        self.lock=threading.Lock();self.ctypes,self.k,limits,self.Count,self.Thread=_api();self.handle=self._ok(self.k.CreateJobObjectW(None,None))
+        self.lock=threading.Lock();self.ctypes,self.k,limits,self.Count,self.Thread,self.Ids=_api();self.handle=self._ok(self.k.CreateJobObjectW(None,None))
         v=limits(LimitFlags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         try:self._ok(self.k.SetInformationJobObject(self.handle,9,self.ctypes.byref(v),self.ctypes.sizeof(v)))
         except OSError:self.close();raise
@@ -68,10 +70,25 @@ class Job:
         with self.lock:  # the handle is not closed meanwhile
             if self.handle is not None:self.k.TerminateJobObject(self.handle,1)
     def end(self):
-        """All of them have ended when this returns."""
-        self.kill()
-        while self.active():time.sleep(0.02)
+        """All of them have ended when this returns. The count can be 0 a moment before the last one has ended, so each is waited for."""
+        held=self._members()
+        try:
+            self.kill()
+            while self.active():held+=self._members();time.sleep(0.02)
+            for h in held:self.k.WaitForSingleObject(h,0xFFFFFFFF)
+        finally:
+            for h in held:self.k.CloseHandle(h)
         self.close()
+    def _members(self):
+        """Handles to wait for. A number can belong to another program by now, so each is asked if it is in this job."""
+        if self.handle is None:return []
+        c,k=self.ctypes,self.k;v=self.Ids();inside=c.c_int();out=[]
+        if not k.QueryInformationJobObject(self.handle,3,c.byref(v),c.sizeof(v),None) and c.get_last_error()!=234:raise c.WinError(c.get_last_error())  # 234: there are more
+        for pid in v.List[:v.InList]:
+            if not (h:=k.OpenProcess(0x101000,False,pid)):continue  # SYNCHRONIZE, PROCESS_QUERY_LIMITED_INFORMATION
+            if k.IsProcessInJob(h,self.handle,c.byref(inside)) and inside.value:out.append(h)
+            else:k.CloseHandle(h)
+        return out
     def close(self):
         with self.lock:
             h,self.handle=self.handle,None
