@@ -435,6 +435,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - A Tauri window in Brazilian Portuguese over the engine, see [STUDIO.md](STUDIO.md): decision between Tauri and PySide6 with measurements, state of each page and the parts. New commands: `studio-engine`, `studio-projects`, `monitor`, `artifact-import`.
 - The setup assistant for Windows uses `scripts/setup-worker.py` and shows its plan first.
 - **Tested:** 13 checks of the interface in a browser with the real engine and with a stand-in: six window sizes and scales, contrast, keyboard, lost engine, empty and failed answers, text that looks like HTML. The window itself on Linux.
+- **Tested on hosted Windows Server** ([run 52263351522](https://github.com/reverseai001/reverseforge-ai/actions/runs/52263351522)): the installer (22 MB, 101 MB installed), and the installed window with its own Python. Its first start took 8 seconds there.
 - **Simulated only:** everything about an NVIDIA graphics card in the interface, and Google Drive.
 - **Not tested:** a normal Windows 11 computer, an OLED screen, screen readers.
 - Found by the hosted Windows run and fixed in 2.9.0: loading NumPy could hang forever while a thread waited on the standard input. All eight jobs of 2.9.0 ([run 52259102184](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259102184)) and 2.9.2 with 2.9.1 ([run 52259104791](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259104791)) then passed on Linux and Windows.
