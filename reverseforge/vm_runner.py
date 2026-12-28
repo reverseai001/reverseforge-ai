@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,29 @@ import threading
 import time
 
 CAP=65536
+
+def validate_request(r):
+    """Validate the kit before running anything; a checksum is not authentication."""
+    keys={"schema_version","kind","packet_id","target_sha256","repeats","timeout_seconds","cases","request_id"}
+    if not isinstance(r,dict) or set(r)!=keys or r["schema_version"]!=1 or r["kind"]!="oracle-request":
+        raise ValueError("Invalid oracle request")
+    if any(not isinstance(r[k],str) or not re.fullmatch(r"[0-9a-f]{64}",r[k]) for k in ("packet_id","target_sha256","request_id")):
+        raise ValueError("Invalid request identity")
+    if type(r["repeats"]) is not int or not 2<=r["repeats"]<=10 or type(r["timeout_seconds"]) is not int or not 1<=r["timeout_seconds"]<=120:
+        raise ValueError("Invalid request limits")
+    rows=r["cases"]
+    if not isinstance(rows,list) or not 1<=len(rows)<=50:raise ValueError("Invalid case count")
+    seen=set()
+    for row in rows:
+        if not isinstance(row,dict) or set(row)!={"id","args","stdin"} or not isinstance(row["id"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}",row["id"]) or row["id"] in seen:
+            raise ValueError("Invalid or duplicate case")
+        seen.add(row["id"])
+        if not isinstance(row["args"],list) or len(row["args"])>20 or any(not isinstance(a,str) or len(a)>256 or "\0" in a for a in row["args"]) or not isinstance(row["stdin"],str) or len(row["stdin"])>65536:
+            raise ValueError("Invalid case input")
+    try:raw=json.dumps({k:v for k,v in r.items() if k!="request_id"},sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")
+    except UnicodeError:raise ValueError("Invalid UTF-8 request") from None
+    if hashlib.sha256(raw).hexdigest()!=r["request_id"]:raise ValueError("Request checksum mismatch")
+    return r
 
 def file_hash(path):
     h=hashlib.sha256()
@@ -54,7 +78,11 @@ def main():
     if not a.confirm_isolated_vm:p.exit(2,"Run this only in a VM with a snapshot and no network, on a program you may analyze. Then add --confirm-isolated-vm\n")
     if not 1<=len(a.label)<=80:p.exit(2,"Use a label of 1 to 80 characters\n")
     if os.path.exists(a.out):p.exit(2,"Choose a new output file\n")
-    with open(a.request,encoding="utf-8") as f:request=json.load(f)
+    try:
+        with open(a.request,"rb") as f:raw=f.read(4*1024*1024+1)
+        if len(raw)>4*1024*1024:raise ValueError("Request exceeds size cap")
+        request=validate_request(json.loads(raw.decode("utf-8")))
+    except (OSError,ValueError) as e:p.exit(2,"Invalid request: "+str(e)+"\n")
     program=os.path.abspath(a.program);digest=file_hash(program)
     if digest!=request["target_sha256"]:p.exit(2,"This program is not the one in the request\n")
     rows=[]

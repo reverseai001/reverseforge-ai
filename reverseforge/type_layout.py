@@ -197,6 +197,8 @@ class Types:
                 bases.append({"type":self.scope(base) if base is not None else None,"offset_bytes":None if virtual else self.place(c),"virtual":virtual,"access":self.access(c,e),"_entry":base})
             elif c.tag=="member" or c.tag=="variable":
                 if c.tag=="variable" or c.get("external") or c.get("declaration"):
+                    # Clang 21 and later describe the virtual table as a static member, "_vtable$". The compiler made it, not the source.
+                    if c.get("artificial"):continue
                     static.append({"name":c.name,"type":self.label(target),"access":self.access(c,e)});continue
                 size=self.size(target);width,bit=self.bits(c,size);at=self.place(c)
                 if at is None and width is None:at=0 if e.tag=="union" else None

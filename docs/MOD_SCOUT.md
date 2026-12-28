@@ -20,6 +20,8 @@ Replace example IDs with verified actual game IDs. GitHub is keyword metadata on
 
 ## Compare and obtain
 
+For the default personal, non-commercial workflow, follow [Personal use and proportionate review](PERSONAL_USE.md). A short record of candidate URL, version, requirements, chosen approach and any known restrictions is enough for research or an independent original implementation. Unknown license metadata does not block researching features or writing original code. It does not authorize copying or distributing third-party files. Use the formal review record below when adapting or acquiring third-party source; keep repository and release checks when distributing.
+
 Record candidates with evidence URLs and actual supported game builds. Prefer, in order: an existing suitable mod as separately installed dependency; an extension with a documented API; adaptation of licensed/authorized source with notices; original implementation when needed. Never infer rights from public availability or a repository's license metadata alone. Do not merge/copy protected game assets, source without permission, or distribute third-party files without verified permission. If a license is unknown/denied, do not copy; obtain permission or implement an original solution. No mod archive or binary is automatically downloaded. Selected authorized text files from a public GitHub repository may be fetched using the explicit source command below. Follow the official mod page/download process with the user's authorized account and any required manual confirmation; a file may need the user to provide it. Do not share tokens, bypass access gates, or upload mods into the public engine repo.
 
 Create a JSON review record local to the project:
@@ -62,7 +64,7 @@ The command requests at most eight selected UTF-8 source/config/license files, m
 
 ## Multi-AI handoff
 
-First assigned agent researches candidates and official version; second validates license, source, version and requirements; third reviews the minimum change plan and test matrix. No implementation task starts until the research outcome is recorded (including no suitable candidate or inability to search). Human approves reuse or original implementation and distribution. Open-source/license metadata is a hint, not authorization. The user's mod release should list dependencies, attribution and credits.
+The assigned agent researches candidates and official versions, records a short outcome (including no suitable candidate or inability to search), and proceeds with an authorized original implementation without a separate license-approval round. ChatGPT and Claude share implementation/review work; a third agent is optional. For actual third-party source adaptation or distribution, review the applicable permission, relevant files, compatibility and attribution, and obtain required approval before proceeding. Open-source/license metadata is a hint, not authorization. A public mod release should list dependencies, attribution and credits.
 
 Verified GitHub Actions run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52146680463 — all 119 tests passed, and real GitHub, Modrinth and GameBanana metadata requests returned 3 results each (test limit). Nexus and pinned source acquisition are mock-tested; the other four sources remain manual search plans. No actual third-party source or mod archive was downloaded.
 

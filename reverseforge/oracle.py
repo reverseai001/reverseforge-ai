@@ -7,6 +7,7 @@ from pathlib import Path
 from .behavior import MAX_OUTPUT,load_cases
 from .evidence import digest_object,load_object,load_packet
 from .session import write_new
+from .vm_runner import validate_request
 
 STATES=("ok","timeout","output_limit","start_failed")
 _HASH=re.compile(r"[0-9a-f]{64}")
@@ -55,7 +56,7 @@ def _runs(row,repeats):
 def load_result(request_path,observations_path,*,newlines="exact"):
     """Cases with expected results, plus the ones that cannot serve as an expectation and why."""
     if newlines not in ("exact","lf"):raise ValueError("Unknown newline mode")
-    r=_check(load_object(Path(request_path),4*1024*1024),"request_id");o=load_object(Path(observations_path),64*1024*1024)
+    r=validate_request(load_object(Path(request_path),4*1024*1024));o=load_object(Path(observations_path),64*1024*1024)
     if r.get("schema_version")!=1 or r.get("kind")!="oracle-request" or o.get("schema_version")!=1 or o.get("kind")!="oracle-observations":raise ValueError("Unsupported oracle files")
     if o.get("request_id")!=r["request_id"] or o.get("target_sha256")!=r["target_sha256"]:raise ValueError("Observations belong to a different request or program")
     env=o.get("environment")

@@ -183,10 +183,10 @@
       "depends": [
         "dwarf-classes"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.2",
-      "note": "Local GCC, Clang and PDB checks on original fixtures. Packs and member templates not covered. Awaiting review."
+      "note": "Cloud Clang 21 regression fixed; original C++ and template tests pass. Parameter packs and member templates remain out of scope."
     },
     {
       "id": "pdb-types",
@@ -196,10 +196,10 @@
       "depends": [
         "dwarf-classes"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.2",
-      "note": "Matched llvm-pdbutil on original fixtures and three public MSVC PDBs. No game PDB tested. Awaiting review."
+      "note": "Cloud original fixtures for x64, x86 and ARM64 passed; Claude reports public PDB oracle comparison. No game PDB tested."
     },
     {
       "id": "behavior-oracle",
@@ -209,10 +209,10 @@
       "depends": [
         "behavior-comparison"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.2",
-      "note": "Kit, import and verdict checked with an original program and real Docker. No real VM run. Awaiting review."
+      "note": "Cloud original kit import and real Docker comparison passed; actual isolated Windows VM still pending."
     },
     {
       "id": "bepinex-review",
@@ -220,10 +220,10 @@
       "area": "mods",
       "priority": 2,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.2",
-      "note": "Original plugins compiled with the .NET SDK. Loader, Unity and published plugins not tested."
+      "note": "Cloud original .NET plugins/starter tests passed; real loaders and published plugins not tested."
     },
     {
       "id": "ue4ss-folders",
@@ -233,10 +233,10 @@
       "depends": [
         "ue4ss-layout"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.2",
-      "note": "Follows the UE4SS guide; duplicate mods stay undecided. No runtime."
+      "note": "Static original fixture checks passed; duplicates remain undecided; no runtime."
     },
     {
       "id": "oracle-vm",
