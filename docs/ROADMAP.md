@@ -128,10 +128,10 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **studio-core**: Studio with projects, queue, logs and capabilities over the same engine | todo | 3 | - | 3.0 | studio-prototype | A test checks that no feature exists only in the app. |
-| **studio-prototype**: Small prototypes to choose the interface technology of ReverseForge Studio | todo | 3 | - | 3.0 | job-queue | Step G. PySide6 against Tauri: size, start time, image comparison, packaging. |
-| **studio-control**: Mode, workers, credentials, tools and Google Drive in the Studio | todo | 4 | - | 3.0 | studio-core, drive-cache, worker-setup | Pinned tools with hashes; downloads only on request. |
-| **studio-workflows**: Analysis, Android, mods, textures with comparison view, builds and releases in the Studio | todo | 4 | - | later | studio-control | Follows the state of each front in the engine. |
+| **studio-workflows**: Analysis, Android, mods, textures with comparison view, builds and releases in the Studio | in_progress | 4 | claude | later | studio-control | Texture lab with comparison, static inspection, APK identity and one frame report work. Mods, builds, releases and frame comparison show their commands. |
+| **studio-core**: Studio with projects, queue, logs and capabilities over the same engine | review | 3 | claude | 3.0 | studio-prototype | Every method of the engine has a command; a test checks it. |
+| **studio-prototype**: Small prototypes to choose the interface technology of ReverseForge Studio | review | 3 | claude | 3.0 | job-queue | Step G. Measured on Linux: Tauri 3.6 MB with the web view of the system, PySide6 with its own browser 668 MB. Tauri chosen, see docs/STUDIO.md. |
+| **studio-control**: Mode, workers, credentials, tools and Google Drive in the Studio | review | 4 | claude | 3.0 | studio-core, drive-cache, worker-setup | Mode, workers, credential state, tools, setup and Drive state. Signing in to Drive and saving keys stay in the command line for now. |
 
 ## collaboration
 

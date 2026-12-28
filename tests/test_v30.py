@@ -1,0 +1,137 @@
+"""v3.0: the engine service of the Studio, the monitor and the import of files."""
+import base64
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+HERE=Path(__file__).parent
+sys.path.insert(0,str(HERE))
+from reverseforge import artifacts,cli,jobs,monitor,projects,studio
+from reverseforge.stdio import take_input
+IMAGING=all(importlib.util.find_spec(x) for x in ("PIL","numpy"))
+
+class Studio(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve();p=patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.root/"home")});p.start();self.addCleanup(p.stop);self.s=studio.Service()
+    def ask(self,method,confirmed=False,**params):return studio.answer(self.s,json.dumps({"id":7,"method":method,"params":{**params,**({"confirmed":True} if confirmed else {})}}))
+    def ok(self,*a,**kw):r=self.ask(*a,**kw);self.assertNotIn("error",r);return r["result"]
+    def bad(self,code,*a,**kw):r=self.ask(*a,**kw);self.assertEqual(r.get("error",{}).get("code"),code,r);return r["error"]["message"]
+    def project(self,slug="demo",title="Demo"):return self.ok("projects.create",True,parent=str(self.root),slug=slug,title=title)["id"]
+    def file(self,pid,name="a.bin",data=b"MZ"+bytes(200)):p=self.root/"away";p.mkdir(exist_ok=True);(p/name).write_bytes(data);return self.ok("files.import",True,project=pid,path=str(p/name))["id"]
+
+class ServiceTests(Studio):
+    def test_projects(self):
+        self.assertEqual(self.ok("projects.list"),{"projects":[]});a=self.project();b=self.project("other","Outro projeto com ç");self.assertEqual([p["id"] for p in self.ok("projects.list")["projects"]],[b,a])
+        r=self.ok("projects.show",project=a);self.assertEqual((r["title"],r["mode"],r["files"],r["worker"]),("Demo","local",0,False));self.assertEqual(self.ok("projects.forget",True,project=b)["status"],"forgotten");self.assertTrue((self.root/"other/project.json").is_file());self.bad("not_found","projects.show",project=b)
+        self.assertEqual(self.ok("projects.open",True,folder=str(self.root/"other"))["id"],b);self.assertEqual(self.ok("projects.mode",True,project=a,mode="hybrid")["mode"],"hybrid")
+        # A folder that went away or holds another project is shown as a problem and does not hide the others.
+        (self.root/"other").rename(self.root/"moved");rows={p["id"]:p["state"] for p in self.ok("projects.list")["projects"]};self.assertEqual(rows,{a:"ok",b:"missing"});projects.init(self.root/"other","other","New",authorized=True);self.bad("not_found","projects.show",project=b);self.assertEqual(len(self.ok("jobs.list")["problems"]),1)
+    def test_the_command_line_is_the_one_of_this_engine(self):
+        here=Path(sys.executable).parent
+        for found,own in ((str(here/"reverseforge"),True),(str(here/"Scripts"/"reverseforge.exe"),True),(str(self.root/"reverseforge"),False),(None,False)):
+            with patch.object(studio.shutil,"which",return_value=found):c=self.ok("hello")["command"]
+            self.assertEqual(c=="reverseforge",own);self.assertTrue(own or sys.executable in c and c.endswith("-m reverseforge.cli"))
+    def test_changes_need_confirmation(self):
+        pid=self.project();f=self.file(pid);job="J-"+"0"*24
+        given={"projects.create":{"parent":str(self.root),"slug":"x","title":"x"},"projects.open":{"folder":str(self.root)},"projects.forget":{"project":pid},"projects.mode":{"project":pid,"mode":"cloud"},"files.import":{"project":pid,"path":str(self.root/"away/a.bin")},"jobs.start":{"project":pid,"type":"inspect","files":[f]},"jobs.cancel":{"project":pid,"job":job},"jobs.retry":{"project":pid,"job":job},"workers.start":{"project":pid},"setup.start":{"ghidra":False,"upscale":"none"}}
+        self.assertEqual(set(given),{k for k,m in studio.METHODS.items() if m.changes})
+        for k,v in given.items():
+            for c in ({},{"confirmed":1},{"confirmed":"true"}):
+                with self.subTest(k,c=c):self.assertEqual(studio.answer(self.s,json.dumps({"id":1,"method":k,"params":{**v,**c}}))["error"]["code"],"needs_confirmation")
+        self.assertEqual(self.ok("jobs.list")["total"],0);self.assertEqual(self.ok("projects.show",project=pid)["mode"],"local")
+    def test_bad_requests(self):
+        pid=self.project()
+        for line in (b"",b"x",b"[]",b"{}",b'{"id":true,"method":"hello"}',b'{"id":1,"method":["hello"]}',b'{"id":1,"method":"hello","more":1}',b"["*100000,b'{"id":1,"method":"hello","params":[1]}',b'{"id":1,"method":"__init__"}',b'{"id":1,"method":"hello","params":{"x":1}}',b"\xff\xfe"):
+            with self.subTest(line[:30]):self.assertEqual(studio.answer(self.s,line)["error"]["code"],"invalid")
+        for m,p in (("projects.show",{}),("projects.show",{"project":"../x"}),("projects.create",{"parent":"relative","slug":"a","title":"a"}),("projects.create",{"parent":str(self.root),"slug":"../a","title":"a"}),("projects.mode",{"project":pid,"mode":"free"}),("jobs.start",{"project":pid,"type":"shell","files":["A-"+"0"*16]}),("jobs.start",{"project":pid,"type":"inspect","files":[]}),("jobs.show",{"project":pid,"job":"J-../../x"}),
+                    ("images.show",{"project":pid,"job":"J-"+"0"*24}),("images.show",{"project":pid,"file":"A-"+"0"*16,"side":99999}),("images.show",{"project":pid,"file":"A-"+"0"*16,"region":[0,0,2,1]}),("jobs.start",{"project":pid,"type":"inspect","files":["A-"+"0"*16],"params":{"command":"calc"}}),("jobs.list",{"state":"x"}),("setup.plan",{"ghidra":1,"upscale":"none"}),("setup.plan",{"ghidra":False,"upscale":"--into"})):
+            with self.subTest(m,**p):self.bad("invalid",m,True,**p) if studio.METHODS[m].changes else self.bad("invalid",m,**p)
+        self.bad("not_found","images.show",project=pid,file="A-"+"0"*16);self.bad("not_found","projects.show",project="0"*32)
+    def test_fault_in_the_engine_is_an_answer(self):
+        with patch.object(studio.Service,"hello",side_effect=RuntimeError("secret detail")),contextlib.redirect_stderr(io.StringIO()):self.assertEqual(studio.answer(self.s,b'{"id":1,"method":"hello"}'),{"id":1,"error":{"code":"internal","message":"RuntimeError"}})
+    def test_files_jobs_and_a_worker_that_outlives_the_window(self):
+        pid=self.project();f=self.file(pid);r=self.ok("files.list",project=pid);self.assertEqual([(x["id"],x["image"],x["local"]) for x in r["files"]],[(f,False,"present")]);self.assertEqual(self.ok("files.inspect",project=pid,file=f)["size"],202)
+        plan=self.ok("jobs.plan",project=pid,type="inspect",files=[f]);self.assertTrue(plan["this_computer"]["fits"]);self.assertEqual(self.ok("jobs.list")["total"],0)
+        job=self.ok("jobs.start",True,project=pid,type="inspect",files=[f])["job_id"];self.assertEqual(self.ok("jobs.cancel",True,project=pid,job=job)["state"],"cancelled");self.assertEqual(self.ok("jobs.retry",True,project=pid,job=job)["state"],"queued")
+        code="import sys\nsys.path.insert(0,sys.argv[1])\nfrom reverseforge import studio\nstudio.WORKER_IDLE=3\nraise SystemExit(studio.main(sys.argv[2:]))"
+        real=subprocess.Popen
+        def quick(args,**kw):return real([args[0],"-c",code,str(HERE.parent),*args[3:]],**kw) if "--worker" in args else real(args,**kw)
+        with patch.object(subprocess,"Popen",quick):self.assertEqual(self.ok("workers.start",True,project=pid)["status"],"started")
+        self.assertTrue(self.ok("projects.show",project=pid)["worker"]);self.assertEqual(self.ok("workers.start",True,project=pid)["status"],"running");end=time.monotonic()+60
+        while (s:=self.ok("jobs.show",project=pid,job=job))["state"]!="done" and time.monotonic()<end:time.sleep(.1)
+        self.assertEqual(s["state"],"done",s);self.assertGreater(s["output_count"],0);self.assertIn("attempt 1",s["log"]);self.assertEqual(self.ok("jobs.list",project=pid,state="done")["counts"],{"done":1});self.assertEqual(self.ok("workers.list")["projects"][0]["history"][0]["location"],"local")
+        while self.ok("projects.show",project=pid)["worker"] and time.monotonic()<end:time.sleep(.1)
+        self.assertFalse(studio.worker_running(self.root/"demo"));self.ok("projects.mode",True,project=pid,mode="cloud");self.assertIn("cloud mode",self.bad("invalid","workers.start",True,project=pid))
+    @unittest.skipUnless(IMAGING,"needs Pillow and NumPy")
+    def test_pictures(self):
+        from PIL import Image
+        im=Image.new("RGBA",(300,200),(10,20,30,255));im.paste((200,100,50,0),(150,0,300,200));b=io.BytesIO();im.save(b,"PNG");pid=self.project();f=self.file(pid,"a.png",b.getvalue())
+        def show(**kw):r=self.ok("images.show",project=pid,file=f,**kw);return r,Image.open(io.BytesIO(base64.b64decode(r["png"])))
+        r,p=show(side=100);self.assertEqual((r["width"],r["height"],p.size,p.mode),(300,200,(100,67),"RGBA"));r,p=show(region=[.5,0,.5,.5]);self.assertEqual((r["box"],p.size,p.getpixel((5,5))),([150,0,300,100],(150,100),(200,100,50,0)));_,p=show(channel="a");self.assertEqual((p.mode,p.getpixel((0,0)),p.getpixel((299,0))),("L",255,0))
+        broken=self.file(pid,"b.png",b"\x89PNG\r\n\x1a\n"+bytes(50));self.assertIn("cannot be shown",self.bad("invalid","images.show",project=pid,file=broken));self.bad("invalid","images.show",project=pid,file=f,job="J-"+"0"*24,output="x")
+    def test_setup_plan_changes_nothing(self):
+        r=self.ask("setup.plan",ghidra=True,upscale="gpu")
+        if "error" in r:self.assertRegex(r["error"]["message"],"x64|3.11|ASCII|letters");return
+        self.assertIn("Nothing was changed",r["result"]["text"]);self.assertIn("SHA-256",r["result"]["text"]);self.assertFalse((self.root/"home").exists());self.assertEqual(self.ok("setup.status"),{"running":False,"result":None,"log":""})
+    def test_setup_runs_apart_and_reports_its_end(self):
+        script=self.root/"setup.py";script.write_text("import sys;print(sys.argv[1:]);sys.exit(3 if 'cpu' in sys.argv else 0)\n",encoding="utf-8");code="import sys;from pathlib import Path;from reverseforge import studio;studio.SETUP=Path(sys.argv[1]);raise SystemExit(studio.main(sys.argv[2:]))";real=subprocess.Popen
+        for kind,want in (("none","ok"),("cpu","failed")):
+            with patch.object(subprocess,"Popen",lambda args,**kw:real([args[0],"-c",code,str(script),*args[3:]],**kw)):
+                try:self.ok("setup.start",True,ghidra=False,upscale=kind)
+                except AssertionError:self.assertEqual(kind,"cpu")  # it can fail before the first look
+            end=time.monotonic()+30
+            while self.ok("setup.status")["result"] is None and time.monotonic()<end:time.sleep(.05)
+            r=self.ok("setup.status");self.assertEqual(r["result"],want,r);self.assertIn("--authorized",r["log"])
+
+class ProcessTests(Studio):
+    def test_lines_of_the_real_process(self):
+        self.project();p=subprocess.Popen([sys.executable,"-m","reverseforge.studio"],cwd=HERE.parent,stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        try:
+            for i,m in enumerate(("hello","projects.list","hardware.sample","tools.list","textures.models")):p.stdin.write(json.dumps({"id":i,"method":m}).encode()+b"\n")
+            p.stdin.write(b"x"*(studio.MAX_LINE+50)+b"\n"+b'{"id":9,"method":"hello"}\n');p.stdin.flush();got={}
+            while len(got)<7:r=json.loads(p.stdout.readline());got[r["id"]]=r
+            self.assertEqual(set(got),{0,1,2,3,4,9,None});self.assertEqual(got[None]["error"]["code"],"invalid");self.assertEqual(got[0]["result"]["engine"],jobs.__version__);self.assertEqual(got[1]["result"]["projects"][0]["title"],"Demo");self.assertGreater(got[2]["result"]["ram_used_bytes"],0);self.assertIn("packages",got[3]["result"])
+            p.stdin.close();self.assertEqual(p.wait(30),0);self.assertEqual(p.stdout.read(),b"")
+        finally:p.kill();p.wait();p.stdout.close()
+
+class MonitorTests(unittest.TestCase):
+    def test_nvidia_rows(self):
+        r=monitor.parse_gpu("NVIDIA GeForce RTX 5070, 78, 8400, 12227, 61, 187.5\nOther, [N/A], [N/A], 4096, 999, [Not Supported]\nbroken\n");self.assertEqual(len(r),2);self.assertEqual((r[0]["load_percent"],r[0]["vram_used_bytes"],r[0]["temperature_c"],r[0]["power_w"]),(78,8400<<20,61,187.5));self.assertEqual([r[1][k] for k in ("load_percent","vram_used_bytes","vram_bytes","temperature_c","power_w")],[None,None,4096<<20,None,None])
+    def test_this_computer(self):
+        m=monitor.Monitor();sum(range(3000000));time.sleep(.1);r=m.sample();self.assertTrue(0<=r["cpu_percent"]<=100);self.assertTrue(0<r["ram_used_bytes"]);self.assertTrue(0<=r["disk_free_bytes"]<=r["disk_bytes"])
+
+class ImportTests(Studio):
+    def test_names_and_copies(self):
+        pid=self.project();root=self.root/"demo";a=self.file(pid,"a.bin",b"one");self.assertEqual((root/"inputs/a.bin").read_bytes(),b"one");self.assertEqual(self.file(pid,"b.bin",b"one"),a);self.file(pid,"a.bin",b"two");names=sorted(p.name for p in (root/"inputs").iterdir());self.assertEqual(len(names),2);self.assertTrue(any(n.endswith("-a.bin") for n in names))
+        with self.assertRaises(ValueError):artifacts.bring(root,self.root/"away/a.bin",authorized=False)
+        with self.assertRaises(ValueError):artifacts.bring(root,self.root/"away",authorized=True)
+        if os.name!="nt":
+            odd=self.root/"away/x:y?.bin";odd.write_bytes(b"three");self.assertEqual(artifacts.bring(root,odd,authorized=True)["path"],"inputs/x_y_.bin");(self.root/"link").symlink_to(odd)
+            with self.assertRaises(ValueError):artifacts.bring(root,self.root/"link",authorized=True)
+        (root/"inputs/a.bin").unlink();self.assertEqual(self.file(pid,"a.bin",b"one"),a);self.assertEqual((root/"inputs/a.bin").read_bytes(),b"one")
+    def test_commands_do_the_same(self):
+        pid=self.project();f=self.root/"f.txt";f.write_bytes(b"x")
+        def run(*a):
+            o=io.StringIO()
+            with contextlib.redirect_stdout(o):self.assertEqual(cli.main(list(map(str,a))),0)
+            return json.loads(o.getvalue())
+        self.assertEqual(run("studio-projects")["projects"][0]["id"],pid);self.assertEqual(run("artifact-import",self.root/"demo",f,"--authorized")["path"],"inputs/f.txt");self.assertIn("disk_free_bytes",run("monitor"));self.assertEqual(run("studio-projects","--forget",pid)["projects"],[])
+        # Every method of the window has a command, so nothing exists only in the app.
+        have=set(re_commands());same={"hello":"studio-engine","hardware.sample":"monitor","tools.list":"capabilities","credentials.status":"credential-list","drive.status":"drive-status","projects.list":"studio-projects","projects.show":"project-overview","projects.create":"project-init","projects.open":"studio-projects","projects.forget":"studio-projects","projects.mode":"project-mode","files.list":"artifact-list","files.import":"artifact-import","files.inspect":"analyze","files.apk":"apk-intake","files.frames":"frame-report","images.show":None,"jobs.list":"job-list","jobs.show":"job-show","jobs.plan":"job-submit","jobs.start":"job-start","jobs.cancel":"job-cancel","jobs.retry":"job-retry","setup.plan":None,"setup.start":None,"setup.status":None,"workers.list":"job-list","workers.start":"work-here","knowledge.overview":"knowledge-status","knowledge.search":"knowledge-search","knowledge.show":"knowledge-show","textures.models":"texture-models"}
+        self.assertEqual(set(same),set(studio.METHODS));self.assertEqual({v for v in same.values() if v}-have,set())  # images are files, and the setup is scripts/setup-worker.py
+
+def re_commands():
+    import re
+    o=io.StringIO()
+    with contextlib.redirect_stdout(o),contextlib.suppress(SystemExit):cli.main(["--help"])
+    return re.search(r"\{([^}]*)\}",o.getvalue())[1].replace("\n","").replace(" ","").split(",")
+
+if __name__=="__main__":unittest.main()

@@ -6,6 +6,20 @@ Passos para o dono do projeto. Nada aqui exige pagamento. Não faça upgrade da 
 
 No Windows, abra o PowerShell na pasta do ReverseForge. `python -m reverseforge.cli credential-list` mostra o que já está salvo, sem os valores.
 
+## 0. ReverseForge Studio (a janela)
+**Ainda em revisão:** o instalador só foi testado em um Windows de servidor na nuvem, não em um Windows 11 comum. Ele ainda não está publicado; por enquanto é gerado a partir do código:
+1. Instale [Python 3.13](https://www.python.org/downloads/), [Node.js](https://nodejs.org/) e [Rust](https://rustup.rs/). O Rust pede as ferramentas de C++ da Microsoft; aceite.
+2. No PowerShell, na pasta do ReverseForge:
+```powershell
+python studio/build-engine.py
+cd studio
+npx @tauri-apps/cli@2 build
+```
+3. Abra o arquivo que termina em `-setup.exe` em `studio\src-tauri\target\release\bundle\nsis`. Ele instala só para o seu usuário, sem administrador. O programa não tem assinatura digital, então o SmartScreen avisa; continue só com um arquivo que você mesmo gerou.
+4. Em **Configurações → Preparar este computador**, escolha Ghidra e a ampliação com IA. O assistente mostra tudo o que vai baixar antes de instalar.
+
+O Studio traz o próprio Python. Para remover, use **Aplicativos instalados** no Windows; seus projetos não são apagados.
+
 ## Preparação
 Você precisa do Windows com Python 3.11 ou mais novo e do Git. O Drive e as credenciais não exigem nenhum outro pacote.
 ```powershell

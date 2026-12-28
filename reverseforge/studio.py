@@ -1,0 +1,422 @@
+"""The engine as a service for ReverseForge Studio: one JSON object per line on standard input and output.
+
+There is no network port. Every method is listed in METHODS with the type of each parameter; there is none that runs a
+command. Methods that change something need confirmed=true, which the window sends only after the user pressed a button.
+The window names projects by ID. Only folders that the user opened in the Studio are known.
+"""
+import base64
+import inspect
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from . import __version__,artifacts,capabilities,credentials,flow,jobs,knowledge,projects,stores,worker
+from .artifacts import _inside,_load
+from .evidence import is_link,load_object
+from .largefiles import MIB
+from .stdio import take_input
+
+PROTOCOL=1
+MAX_LINE=MIB
+MAX_PROJECTS=200
+WORKER_IDLE=600
+IMAGES={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}
+
+class NeedsConfirmation(ValueError):pass
+class NotFound(ValueError):pass
+
+# ---- projects of this computer
+
+def home():return Path(os.environ.get("REVERSEFORGE_HOME") or Path.home()/"ReverseForge")
+
+class Register:
+    """Folders of the projects that were opened here."""
+    def __init__(self,folder=None):self.path=Path(folder or home())/"studio.json";self.lock=threading.RLock()
+    def _read(self):
+        if not self.path.exists():return []
+        d=load_object(self.path,MIB)
+        if set(d)!={"schema_version","projects"} or d["schema_version"]!=1 or not isinstance(d["projects"],list) or len(d["projects"])>MAX_PROJECTS or any(not isinstance(x,dict) or set(x)!={"id","root"} or not isinstance(x["id"],str) or not isinstance(x["root"],str) for x in d["projects"]):raise ValueError(f"Invalid list of projects: {self.path}")
+        return d["projects"]
+    def rows(self):
+        with self.lock:return self._read()
+    def _change(self,ident,first):
+        self.path.parent.mkdir(parents=True,exist_ok=True);base=self.path.parent.resolve()
+        with self.lock,projects._lock(base):  # two windows can be open
+            rows=[*first,*(x for x in self._read() if x["id"]!=ident)]
+            if len(rows)>MAX_PROJECTS:raise ValueError("Too many projects in the Studio")
+            stores._write(base,base/self.path.name,{"schema_version":1,"projects":rows})
+    def add(self,root):
+        root=projects._root(root);ident=projects.status(root)["project_id"];self._change(ident,[{"id":ident,"root":str(root)}]);return ident
+    def forget(self,ident):self._change(ident,[])
+    def root(self,ident):
+        row=next((x for x in self.rows() if x["id"]==ident),None)
+        if row is None:raise NotFound("This project is not open in the Studio")
+        root=projects._root(row["root"])
+        if projects.status(root)["project_id"]!=ident:raise NotFound("The folder now holds a different project")
+        return root
+
+# ---- parameter types: each returns the value or raises ValueError
+
+def _match(pattern,what):
+    def check(v):
+        if not isinstance(v,str) or not re.fullmatch(pattern,v):raise ValueError("Invalid "+what)
+        return v
+    return check
+def _text(limit,what="text"):
+    def check(v):
+        if not isinstance(v,str) or not 0<len(v.strip())<=limit or not v.isprintable():raise ValueError("Invalid "+what)
+        return v.strip()
+    return check
+def _whole(low,high):
+    def check(v):
+        if type(v) is not int or not low<=v<=high:raise ValueError(f"Expected a whole number from {low} to {high}")
+        return v
+    return check
+def _one(*options):
+    def check(v):
+        if v not in options or isinstance(v,bool):raise ValueError("Expected one of: "+", ".join(map(str,options)))
+        return v
+    return check
+def _flag(v):
+    if type(v) is not bool:raise ValueError("Expected true or false")
+    return v
+def _path(v):
+    if not isinstance(v,str) or not 0<len(v)<=4000 or "\0" in v or not os.path.isabs(v):raise ValueError("Expected the full path of a file or folder")
+    return v
+def _ids(v):
+    if not isinstance(v,list) or not 1<=len(v)<=1000:raise ValueError("Choose 1 to 1000 files")
+    return [ARTIFACT(x) for x in v]
+def _options(v):
+    if not isinstance(v,dict) or len(v)>40 or any(not isinstance(k,str) or type(x) not in (str,int) or isinstance(x,str) and len(x)>200 for k,x in v.items()):raise ValueError("Invalid job parameters")
+    return v  # worker.TYPES checks names and values
+def _region(v):
+    if not isinstance(v,list) or len(v)!=4 or any(type(x) not in (int,float) or not 0<=x<=1 for x in v) or v[2]<=0 or v[3]<=0 or v[0]+v[2]>1.000001 or v[1]+v[3]>1.000001:raise ValueError("Invalid region")
+    return v
+PROJECT=_match("[0-9a-f]{32}","project ID");JOB=_match("J-[0-9a-f]{24}","job ID");ARTIFACT=_match("A-[0-9a-f]{16}","file ID")
+
+# ---- service
+
+def _command():
+    """How a person starts the command line of this engine. The installed app has no command on the PATH."""
+    found=shutil.which("reverseforge");here=Path(sys.executable).parent
+    if found and Path(found).parent in (here,here/"Scripts"):return "reverseforge"  # another one on the PATH can have another version
+    return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
+
+class Service:
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None
+
+    # -- general
+    def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
+    def hardware(self):
+        from .monitor import Monitor
+        with self.watched:
+            if self.watch is None:self.watch=Monitor();time.sleep(0.2)
+            return self.watch.sample(Path.home())
+    def tools(self,again=False,probe=False):
+        """What a worker of this computer can do. It can use another Python than this service, see worker_python."""
+        if again or probe or self.caps is None:
+            python=worker_python()
+            if python==sys.executable:self.caps=capabilities.discover(Path.home(),probe=probe)
+            else:
+                p=subprocess.run([python,"-m","reverseforge.cli","capabilities",*(["--probe-gpu"] if probe else [])],cwd=Path(__file__).resolve().parents[1],env=_worker_env(),stdin=subprocess.DEVNULL,capture_output=True,timeout=180)
+                if p.returncode:raise ValueError("The Python of the worker does not start: "+p.stderr.decode(errors="replace")[-300:])
+                self.caps=json.loads(p.stdout)
+        return self.caps
+    def credential_status(self):return credentials.overview()
+    def drive(self,online=False):
+        if not flow.connected():return {"connected":False}
+        if not online:return {"connected":True}
+        from . import drive
+        return {"connected":True,**drive.status()}
+
+    # -- projects
+    def _summary(self,row):
+        try:
+            root=self.projects.root(row["id"]);o=flow.overview(root);items=_load(root)["items"];p=projects.status(root)
+            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"files":o["files"],"bytes":o["bytes"],"stored_bytes":sum(x["size"] for x in items if x["stored"]),"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root)}
+        except (ValueError,OSError,KeyError,TypeError) as e:return {"id":row["id"],"folder":row["root"],"state":"missing" if not Path(row["root"]).is_dir() else "error","title":Path(row["root"]).name,"problem":str(e)[:300]}
+    def project_list(self):return {"projects":[self._summary(x) for x in self.projects.rows()]}
+    def project_create(self,parent,slug,title):
+        root=Path(parent)/slug;projects.init(root,slug,title,authorized=True);return {"id":self.projects.add(root)}
+    def project_open(self,folder):return {"id":self.projects.add(folder)}
+    def project_forget(self,project):self.projects.forget(project);return {"status":"forgotten","note":"No file was changed."}
+    def project_show(self,project):
+        root=self.projects.root(project);p=projects.status(root);keys=("id","title","status","priority","depends","owner","round")
+        return {**self._summary({"id":project,"root":str(root)}),"settings":flow.settings(root),"revision":p["revision"],"next_available":p["next_available"],"ledger":[{k:t[k] for k in keys} for t in p["tasks"]][:500]}
+    def project_mode(self,project,mode,share_private=None):
+        with self.write:return flow.configure(self.projects.root(project),mode=mode,**({} if share_private is None else {"share_private":share_private}))
+
+    # -- files
+    def files(self,project):
+        o=artifacts.overview(self.projects.root(project));rows=o["artifacts"]
+        return {"files":[{**r,"image":Path(r["path"]).suffix.lower() in IMAGES} for r in rows[-1000:][::-1]],"total":len(rows),"total_bytes":o["total_bytes"],"counts":o["counts"]}
+    def file_import(self,project,path):
+        with self.write:return artifacts.bring(self.projects.root(project),path,authorized=True)
+    def file_inspect(self,project,file):
+        from .identify import identify
+        root=self.projects.root(project);return identify(self._artifact(root,file)[1])
+    def apk(self,project,file):
+        from .android_apk import intake
+        return intake(self._artifact(self.projects.root(project),file)[1],authorized=True)
+    def frames(self,project,file):
+        from .presentmon import report
+        r=report(self._artifact(self.projects.root(project),file)[1]);return {k:v for k,v in r.items() if k!="definitions"}
+    def _artifact(self,root,ident):
+        row=next((r for r in _load(root)["items"] if r["id"]==ident),None)
+        if row is None:raise NotFound("Unknown file")
+        p=_inside(root,row["path"])[1]
+        if not p.is_file():raise NotFound("This file is not on this computer now")
+        return row,p
+    def image(self,project,file=None,job=None,output=None,side=1024,region=None,channel=None):
+        """A PNG of a recorded image or of one output of a finished job."""
+        root=self.projects.root(project)
+        if (file is None)==(job is None) or (job is None)!=(output is None):raise ValueError("Name a file, or a job with one of its outputs")
+        if file is not None:p=self._artifact(root,file)[1]
+        else:
+            if output not in {f["path"] for f in self._outputs(root,job)}:raise NotFound("Unknown output of this job")
+            p=_inside(root,f"runs/jobs/{job}/out/{output}")[1]
+        return picture(p,side,region,channel)
+    def _outputs(self,root,job):
+        p=_inside(root,f"runs/jobs/{job}/job.json")[1]
+        return worker.check_record(load_object(p,64*MIB),job) if p.is_file() else []
+
+    # -- queue
+    def job_list(self,project=None,state=None):
+        out=[];problems=[]
+        for x in self.projects.rows():
+            if project not in (None,x["id"]):continue
+            try:
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];q=jobs.Queue(root);running=worker_running(root)
+                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running} for r in q.list(state)]
+            except (ValueError,OSError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
+        rank={"running":0,"cancelling":0,"queued":1};out.sort(key=lambda r:rank.get(r["state"],2));n={}
+        for r in out:n[r["state"]]=n.get(r["state"],0)+1
+        return {"jobs":out[:500],"total":len(out),"counts":n,"problems":problems}
+    def job_show(self,project,job):
+        root=self.projects.root(project);r=jobs.Queue(root).show(job);names={x["id"]:x["path"] for x in _load(root)["items"]};log=jobs.folder(root,job)/"log.txt";text=""
+        if log.is_file() and not is_link(log):
+            with log.open("rb") as f:f.seek(max(0,log.stat().st_size-20000));text=f.read().decode(errors="replace")
+        spec=r.pop("spec");outputs=self._outputs(root,job)
+        return {**r,"params":spec["params"],"limits":spec["limits"],"inputs":[{"id":x["id"],"path":names.get(x["id"],x["path"]),"size":x["size"]} for x in spec["inputs"][:200]],"input_count":len(spec["inputs"]),"outputs":[{**f,"image":Path(f["path"]).suffix.lower() in IMAGES} for f in outputs[:1000]],"output_count":len(outputs),"log":text}
+    def job_plan(self,project,type,files,params=None):
+        """What would be queued, and which known workers fit. Nothing is queued."""
+        root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
+        return {"needs":spec["needs"],"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why}}
+    def job_start(self,project,type,files,params=None,priority=3):
+        with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,authorized=True)
+    def job_cancel(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).cancel(job)}
+    def job_retry(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).retry(job)}
+
+    # -- workers
+    def worker_list(self):
+        out=[]
+        for x in self.projects.rows():
+            try:
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root)
+                known=[{"id":w["id"],"location":w["location"],"seen_seconds":round(max(0,time.time()-w["seen"])),**{k:w["caps"].get(k) for k in ("engine","os","cpus","ram_bytes","tools","packages")},"gpus":[g["name"] for g in w["caps"].get("gpus",[])]} for w in jobs.Queue(root).workers()[:5]]
+                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"history":known})
+            except (ValueError,OSError,KeyError) as e:out.append({"project":x["id"],"title":Path(x["root"]).name,"running":False,"history":[],"problem":str(e)[:300]})
+        return {"projects":out}
+    def worker_start(self,project):
+        with self.write:return start_worker(self.projects.root(project))
+
+    # -- setup
+    def setup_plan(self,ghidra,upscale):
+        """What the setup would download, from where, with sizes. Nothing is changed."""
+        p=subprocess.run(_setup_command(ghidra,upscale),stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60)
+        if p.returncode:raise ValueError(p.stderr.strip()[-500:] or "The setup cannot run here")
+        return {"folder":str(home()),"text":p.stdout[-5000:]}
+    def setup_start(self,ghidra,upscale):
+        with self.write:
+            if setup_running():return {"status":"running"}
+            home().mkdir(parents=True,exist_ok=True)
+            _detached(["--setup","ghidra" if ghidra else "no-ghidra",upscale],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+    def setup_status(self):
+        log=home()/"setup.log";text="";running=setup_running()
+        if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
+        m=re.search(r"SETUP_ENDED (-?\d+)\s*$",text);return {"running":running,"result":None if running or not text else "ok" if m and m[1]=="0" else "failed","log":text}
+
+    # -- knowledge
+    def knowledge(self,project):return knowledge.overview(self.projects.root(project))
+    def search(self,project,text,offset=0):
+        root=self.projects.root(project);return knowledge.search(root,text,limit=30,offset=offset)
+    def entry(self,project,id):return knowledge.show(self.projects.root(project),id,max_chars=20000)
+
+    # -- textures
+    def texture_models(self):
+        from . import upscale
+        m=upscale.models();return {"models":[{k:x[k] for k in ("id","scale","name","present","size","license")} for x in m["models"]],"classes":upscale.CLASSES}
+
+def picture(path,side,region=None,channel=None):
+    try:from PIL import Image
+    except ImportError:raise ValueError("Pillow is not installed for this engine") from None
+    with Path(path).open("rb") as f:
+        try:im=Image.open(f);width,height=im.size
+        except (OSError,ValueError,SyntaxError):raise ValueError("This image cannot be shown") from None
+        if width*height>16384*16384//2:raise ValueError("This image is too large for a preview")
+        mode=im.mode;form=im.format
+        try:im=im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+        except (OSError,ValueError,SyntaxError,NotImplementedError):raise ValueError("This image cannot be shown") from None
+    if channel:
+        names=dict(zip("rgba",im.split()));im=names.get(channel) or Image.new("L",im.size,255)  # no alpha means opaque
+    box=(0,0,width,height)
+    if region:
+        x,y,w,h=region;box=(min(width-1,int(x*width)),min(height-1,int(y*height)),0,0);box=(box[0],box[1],min(width,max(box[0]+1,round((x+w)*width))),min(height,max(box[1]+1,round((y+h)*height))));im=im.crop(box)
+    im.thumbnail((side,side),Image.Resampling.LANCZOS);out=io.BytesIO();im.save(out,"PNG",compress_level=1)
+    return {"width":width,"height":height,"mode":mode,"format":form,"shown":list(im.size),"box":list(box),"png":base64.b64encode(out.getvalue()).decode()}
+
+# ---- a worker that outlives the window
+
+LOCK="private/studio-worker.lock"
+
+def worker_running(root):
+    """A worker that the Studio started holds this lock. It is free again even after a crash."""
+    p=_inside(root,LOCK)[1]
+    if not p.exists():return False
+    fd=projects.open_lock(p)
+    try:return not projects.lock_file(fd,wait=False)
+    finally:os.close(fd)
+
+def worker_python():
+    """The Python of scripts/setup-worker.py if it is there, because it has the packages for textures; else this one."""
+    p=home()/"venv"/("Scripts/python.exe" if os.name=="nt" else "bin/python");return str(p) if p.is_file() else sys.executable
+
+def _worker_env():
+    env=dict(os.environ);env.update(PYTHONPATH=str(Path(__file__).resolve().parents[1]),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1");tools=home()/"tools"
+    for name,need in (("JAVA_HOME","bin/java.exe" if os.name=="nt" else "bin/java"),("GHIDRA_HOME","support/"+("analyzeHeadless.bat" if os.name=="nt" else "analyzeHeadless"))):
+        if name not in env and tools.is_dir():
+            for d in sorted(tools.iterdir(),reverse=True):
+                if (d/need).is_file():
+                    env[name]=str(d)
+                    if name=="JAVA_HOME":env["PATH"]=str(d/"bin")+os.pathsep+env.get("PATH","")
+                    break
+    return env
+
+def start_worker(root):
+    if worker_running(root):return {"status":"running"}
+    if flow.settings(root)["mode"]=="cloud":raise ValueError("In cloud mode, jobs run only on cloud workers. Change the mode to hybrid or local to work on this computer")
+    log=_inside(root,"private/studio-worker.log")[1];log.parent.mkdir(mode=0o700,exist_ok=True)
+    _detached(["--worker",str(root)],log,lambda:worker_running(root),"worker",worker_python(),_worker_env());return {"status":"started"}
+
+def _detached(args,log,running,what,python=None,env=None):
+    """Start this module as a process that outlives the window, and wait until it holds its lock."""
+    code=Path(__file__).resolve().parents[1]
+    extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
+    with log.open("wb") as f:p=subprocess.Popen([python or sys.executable,"-m","reverseforge.studio",*args],cwd=code,env=env or {**os.environ,"PYTHONPATH":str(code),"PYTHONUTF8":"1","PYTHONUNBUFFERED":"1"},stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,close_fds=True,**extra)
+    threading.Thread(target=p.wait,daemon=True).start();end=time.monotonic()+20
+    while time.monotonic()<end:
+        if running():return
+        if p.poll() is not None:
+            if p.returncode==0:return  # it had nothing to do
+            raise ValueError(f"The {what} ended at once: "+log.read_text(encoding="utf-8",errors="replace")[-500:])
+        time.sleep(0.05)
+    raise ValueError(f"The {what} did not start in time")
+
+def run_worker(root):
+    """Entry of the separate process. It ends by itself after ten minutes without work."""
+    root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
+    if not projects.lock_file(fd,wait=False):print("Another worker of the Studio is running");return 0
+    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,log=lambda m:print(m,flush=True))));return 0
+    finally:os.close(fd)
+
+# ---- setup of this computer, with the reviewed script of the repository
+
+SETUP=Path(__file__).resolve().parents[1]/"scripts/setup-worker.py"
+SETUP_LOCK=".studio-setup.lock"
+
+def _setup_command(ghidra,upscale):
+    if not SETUP.is_file():raise ValueError("This installation has no setup script")
+    return [sys.executable,str(SETUP),"--into",str(home()),*([] if ghidra else ["--no-ghidra"]),*(["--upscale",upscale] if upscale!="none" else [])]
+
+def setup_running():
+    p=home()/SETUP_LOCK
+    if not p.exists():return False
+    fd=projects.open_lock(p)
+    try:return not projects.lock_file(fd,wait=False)
+    finally:os.close(fd)
+
+def run_setup(ghidra,upscale):
+    """Entry of the separate process. The last line of the log says how it ended."""
+    home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
+    if not projects.lock_file(fd,wait=False):return 0
+    try:
+        code=subprocess.run([*_setup_command(ghidra=="ghidra",upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
+    finally:os.close(fd)
+
+# ---- methods
+
+class Method:
+    def __init__(self,name,changes=False,**params):
+        self.name=name;self.changes=changes;self.params=params;self.needed={k for k,p in inspect.signature(getattr(Service,name)).parameters.items() if k!="self" and p.default is p.empty}
+        assert set(params)==set(inspect.signature(getattr(Service,name)).parameters)-{"self"}
+    def call(self,service,given):
+        if not isinstance(given,dict):raise ValueError("Parameters must be an object")
+        given=dict(given);confirmed=given.pop("confirmed",False)
+        if set(given)-set(self.params):raise ValueError("Unknown parameter: "+str(sorted(set(given)-set(self.params))[0])[:40])
+        if self.needed-set(given):raise ValueError("Missing parameter: "+sorted(self.needed-set(given))[0])
+        args={k:self.params[k](v) for k,v in given.items() if v is not None or k in self.needed}
+        if self.changes and confirmed is not True:raise NeedsConfirmation("This changes something and needs a confirmation")
+        return getattr(service,self.name)(**args)
+
+def _state(v):return _one(*jobs.STATES)(v)
+_types=lambda v:_one(*worker.TYPES)(v)
+METHODS={
+    "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
+    "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag),
+    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
+    "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5)),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
+    "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
+    "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
+    "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
+    "textures.models":Method("texture_models"),
+}
+
+def answer(service,line):
+    """One answer for one line. Never raises for bad input."""
+    ident=None
+    try:
+        try:d=json.loads(line)
+        except (ValueError,RecursionError):raise ValueError("Expected one JSON object per line") from None
+        if not isinstance(d,dict) or set(d)-{"id","method","params"} or type(d.get("id")) is not int:raise ValueError("Expected id, method and params")
+        ident=d["id"];m=METHODS.get(d.get("method")) if isinstance(d.get("method"),str) else None
+        if m is None:raise ValueError("Unknown method")
+        return {"id":ident,"result":m.call(service,d.get("params") or {})}
+    except NeedsConfirmation as e:code,text="needs_confirmation",e
+    except NotFound as e:code,text="not_found",e
+    except credentials.NoStore as e:code,text="no_store",e
+    except ValueError as e:code,text="invalid",e
+    except (OSError,subprocess.SubprocessError) as e:code,text="system",f"{type(e).__name__}: {getattr(e,'strerror',None) or e}"
+    except Exception as e:  # a fault in the engine must not end the window
+        print(f"studio: {type(e).__name__}: {e}",file=sys.stderr,flush=True);code,text="internal",type(e).__name__
+    return {"id":ident,"error":{"code":code,"message":str(text)[:1000]}}
+
+def serve(source,target,service=None):
+    """Answer until the input ends. Answers can come in another order than the questions."""
+    service=service or Service();lock=threading.Lock();pool=ThreadPoolExecutor(6)
+    def work(line):
+        data=(json.dumps(answer(service,line),ensure_ascii=True)+"\n").encode()
+        with lock:
+            try:target.write(data);target.flush()
+            except (OSError,ValueError):pass  # the window is gone
+    while line:=source.readline(MAX_LINE+1):
+        if len(line)>MAX_LINE:
+            while line and not line.endswith(b"\n"):line=source.readline(MAX_LINE+1)
+            work(b"");continue
+        if line.strip():pool.submit(work,line)
+    pool.shutdown(wait=True,cancel_futures=True)
+
+def main(args):
+    if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
+    if len(args)==3 and args[0]=="--setup" and args[1] in ("ghidra","no-ghidra") and args[2] in ("none","cpu","gpu"):return run_setup(*args[1:])
+    if args:print("Use reverseforge studio-engine",file=sys.stderr);return 2
+    out=sys.stdout.buffer;sys.stdout=sys.stderr  # nothing else may write between the answers
+    serve(os.fdopen(take_input(),"rb"),out);return 0
+
+if __name__=="__main__":raise SystemExit(main(sys.argv[1:]))

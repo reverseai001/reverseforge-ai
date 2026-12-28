@@ -1,10 +1,15 @@
 name: ReverseForge checks
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Run one job by its name, or all when empty
+        default: ''
 permissions:
   contents: read
 jobs:
   test:
+    if: inputs.only == '' || inputs.only == 'test'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -40,6 +45,7 @@ jobs:
       - run: bash scripts/verify-large-workflow.sh
 
   windows:
+    if: inputs.only == '' || inputs.only == 'windows'
     runs-on: windows-latest
     timeout-minutes: 15
     env:
@@ -54,6 +60,7 @@ jobs:
 
   # Jobs and workers with real Ghidra. The hosted Windows computer stands in for a local worker.
   jobs:
+    if: inputs.only == '' || inputs.only == 'jobs'
     strategy:
       fail-fast: false
       matrix:
@@ -80,6 +87,7 @@ jobs:
       - run: bash scripts/install-ghidra.sh
       - run: python scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$HOME/.local/opt/ghidra_12.2_PUBLIC"
   worker-setup:
+    if: inputs.only == '' || inputs.only == 'worker-setup'
     strategy:
       fail-fast: false
       matrix:
@@ -114,6 +122,7 @@ jobs:
         run: bash scripts/verify-container.sh
   # Real Real-ESRGAN models with an original image, on the CPU. Hosted runners have no GPU.
   upscale:
+    if: inputs.only == '' || inputs.only == 'upscale'
     strategy:
       fail-fast: false
       matrix:
@@ -136,3 +145,65 @@ jobs:
           python="$RUNNER_TEMP/rf/venv/bin/python"; [ -x "$python" ] || python="$RUNNER_TEMP/rf/venv/Scripts/python.exe"
           "$python" scripts/verify-upscale.py --device cpu --authorized
           "$python" scripts/verify-dds.py --need-texconv
+
+  # The interface in a browser on both systems; on Windows also the installer and the installed window.
+  studio:
+    if: inputs.only == '' || inputs.only == 'studio'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHON: python
+      BROWSER_CHANNEL: chrome # part of the hosted images
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[textures,bc7]'
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --no-package-lock playwright@1.56.1 @tauri-apps/cli@2
+      - run: node studio/tests/ui.test.js --shots "$RUNNER_TEMP/shots"
+      - if: runner.os == 'Windows'
+        id: rust
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            studio/src-tauri/target/release/build
+            studio/src-tauri/target/release/deps
+            studio/src-tauri/target/release/.fingerprint
+          key: studio-${{ runner.os }}-${{ hashFiles('studio/src-tauri/Cargo.lock') }}
+      - if: runner.os == 'Windows'
+        run: python studio/build-engine.py
+      - if: runner.os == 'Windows'
+        run: cd studio && npx tauri build
+      - if: runner.os == 'Windows' && steps.rust.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            studio/src-tauri/target/release/build
+            studio/src-tauri/target/release/deps
+            studio/src-tauri/target/release/.fingerprint
+          key: ${{ steps.rust.outputs.cache-primary-key }}
+      - if: runner.os == 'Windows'
+        run: |
+          setup=$(ls studio/src-tauri/target/release/bundle/nsis/*-setup.exe); ls -l "$setup"; sha256sum "$setup"
+          MSYS2_ARG_CONV_EXCL='*' "$setup" /S
+          dir="$LOCALAPPDATA/ReverseForge Studio"; ls "$dir"; du -sm "$dir"
+          # WebView2 ignores the environment variable in an elevated process, and hosted runners are elevated.
+          MSYS2_ARG_CONV_EXCL='*' reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v reverseforge-studio.exe /t REG_SZ /d '--remote-debugging-port=9333' /f
+          node studio/tests/window.test.js "$(cygpath -w "$dir/reverseforge-studio.exe")" "$RUNNER_TEMP/shots/janela-windows.png"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 7

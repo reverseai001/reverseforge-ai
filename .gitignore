@@ -24,3 +24,8 @@ private/
 
 # OAuth client files
 client_secret*.json
+studio/engine/*
+!studio/engine/README.txt
+studio/src-tauri/target/
+studio/src-tauri/gen/
+node_modules/
