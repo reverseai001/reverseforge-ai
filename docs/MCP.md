@@ -1,10 +1,11 @@
 # Questions from agents through MCP
 
-`mcp-serve` lets an agent such as Claude Code or Codex ask narrow questions about the [knowledge index](KNOWLEDGE.md) of a project and, only if the owner allows it, queue known jobs. It starts no program, takes no path and opens no port: the client starts it and speaks on standard input and output.
+`mcp-serve` lets an agent such as Claude Code or Codex ask narrow questions about the [knowledge index](KNOWLEDGE.md) of a project and, only if the owner allows it, about the project itself (files, jobs, results, logs, workers), and queue known jobs. It starts no program, takes no path and opens no port: the client starts it and speaks on standard input and output.
 
 1. Allow one project. Nothing is allowed before that:
 ```bash
 $rf mcp-allow PROJECT_FOLDER --authorized
+$rf mcp-allow PROJECT_FOLDER --data --authorized                            # also files, jobs, results, logs and workers, read only
 $rf mcp-allow PROJECT_FOLDER --jobs inspect,texture-upscale --authorized    # also these types of job
 $rf mcp-list
 $rf mcp-deny PROJECT_ID          # works at once, also for a server that is running
@@ -20,7 +21,22 @@ $rf mcp-deny PROJECT_ID          # works at once, also for a server that is runn
 | `show` | one entry, up to 12,000 characters at a time, with callers and callees |
 | `neighbors` | up to 100 functions around one function, without code |
 
-With at least one allowed job type, three more tools appear:
+The index is only about analyzed programs. With `--data`, or "Dados do projeto" in the Studio, these tools answer about the project itself. They need no index, no attachment and no command, start nothing and write nothing:
+
+| Tool | Answer |
+|---|---|
+| `state` | counts of files, results and jobs, mode, storage, free disk space, whether a worker runs, which programs are indexed |
+| `files` | imported files: id, name, kind, bytes; format and pixels of pictures from their headers; filters; everything about one file |
+| `jobs` | queue and history; for one job what was asked, what was really used, time and error |
+| `results` | files that jobs made: name, format, pixels before and after, bytes, source, method, device |
+| `log` | the last lines of the log of a job |
+| `workers` | system, memory, GPU, tools and packages that each worker recorded when it last ran |
+
+- They never give the content of a file. Folders of this computer and the name of its user are taken out of logs and errors.
+- `workers` tells what was recorded; it does not test the computer again.
+- `--no-index` allows the data without the index.
+
+With at least one allowed job type and without `--data`, three more tools appear:
 
 | Tool | Answer |
 |---|---|
@@ -31,7 +47,8 @@ With at least one allowed job type, three more tools appear:
 - `job_submit` takes a type, file ids and checked parameters, never a command. The job waits until the owner starts a worker. It never uses Google Drive or a cloud worker: a project in cloud mode is refused, and one in hybrid mode gets a local job. At most 20 jobs can wait. An agent cannot cancel, repeat or delete one.
 - `mcp-allow` replaces what was allowed for the project before, so without `--jobs` it takes the job types back.
 - The permission is in `ReverseForge/mcp.json` in the home folder, or below `REVERSEFORGE_HOME`, not in the project. A project cannot allow itself. A folder that now holds another project is not served.
-- Unknown arguments are refused. An answer has at most 48 KB.
+- Unknown arguments are refused. An answer has at most 48 KB, a list of the project data about 12 KB; `next_offset` leads to the rest.
+- **Context.** An agent pays for the list of tools in every step. For a conversation of the Studio, the server serves one project, so the tools take no project name, and the tools for programs are left out while nothing is indexed. Measured as JSON characters: 3,312 for the six data tools, 3,060 for the index tools before this change, 6,043 for both. Project with 502 files: `state` 263, `files` 3,249 for the first 30, one search 127.
 - Text from an analyzed program can contain instructions for an agent. The server says that such text is data, but this cannot stop every agent. Use a client that asks before it changes anything.
 - Protocol revisions 2026-07-28, 2025-11-25 and 2025-06-18. `scripts/verify-mcp.py` checks the server with the official Python client 2.4.1 in both kinds of connection. The server itself needs no package.
 
