@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 from .evidence import load_object
 
-AREAS=("reverse","mods","mobile","collaboration")
+AREAS=("reverse","mods","mobile","cloud","collaboration")
 STATES=("todo","in_progress","review","done","blocked")
 _KEYS={"id","title","area","priority","depends","status","owner","target","note"}
 

@@ -45,7 +45,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **mod-conflicts**: Find conflicting fields inside structured mod files and preview a merge | todo | 4 | - | 2.8 | - | Plan M4. Extends the existing stack rehearsal, which compares whole files. |
 | **modscout-providers**: Extend ModScout: Thunderstore metadata, paging, rate limits and version evidence | todo | 4 | - | 2.8 | - | Plan M2. The corrected Nexus search still needs a live retest with the owner's key. |
 | **release-formats**: Thunderstore and FOMOD release drafts | todo | 4 | - | later | - | Plan M4. The common and Nexus ZIP stays the default. |
-| **asset-delivery**: Private staging and modular delivery of large texture packs | todo | 5 | - | later | texture-dds, engine-data | Plans M5 and G5. Uses the existing multipart ZIP. Never publishes by itself. |
+| **asset-delivery**: Private staging and modular delivery of large texture packs | todo | 5 | - | later | texture-dds, engine-data, transfer-local | Plans M5, G5 and C3. Uses the existing multipart ZIP and the shared transfer code. Never publishes by itself. |
 | **frame-metrics**: Import and compare PresentMon captures | todo | 5 | - | 2.9 | - | Plan G2. Offline with synthetic files. A real capture needs Windows and a GPU. |
 | **graphics-advice**: Graphics profile and recommendations with their missing requirements | todo | 5 | - | later | game-profile, frame-metrics | Plans G2 and G3. Drafts only; nothing is injected into a game. |
 | **texture-classes**: Texture inventory with explicit classes and channel conventions | todo | 5 | - | 2.9 | - | Plan G1. Ambiguous files need a chosen profile or are skipped. |
@@ -61,7 +61,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **ue4ss-folders**: Extra UE4SS Mods folders and controlling list | done | 3 | claude | 2.2 | ue4ss-layout | Static original fixture checks passed; duplicates remain undecided; no runtime. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
-| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-quality | Plans G4 and M5. Needs a supported GPU; the CPU path stays. |
+| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-quality | Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays. |
 
 ## mobile
 
@@ -81,7 +81,22 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **mobile-intake**: Static APK intake: contents, manifest, classes and framework clues | review | 1 | claude | 2.4 | - | 64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only. |
 | **mobile-pilot**: Whole path on two original apps | review | 1 | claude | 2.4 | mobile-build | Passed locally with a filled Gradle cache. With an empty one Maven Central refused downloads (HTTP 429). The manual GitHub Actions run can start once the workflow is on main. |
 | **mobile-spec**: App specification tied to evidence, with testable examples | review | 1 | claude | 2.4 | mobile-evidence | - |
-| **mobile-emulator**: Emulator tests in a disposable environment | blocked | 3 | - | later | mobile-robolectric | Plan Mobile 2.6. Needs a machine with hardware virtualization. |
+| **mobile-emulator**: Emulator tests in a disposable environment | blocked | 3 | - | later | mobile-robolectric | Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it. |
+
+## cloud
+
+| Task | Status | Priority | Owner | Target | Depends on | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **artifact-manifest**: Private artifact manifest per project: hashes, origin, retention and sensitivity | todo | 2 | - | 2.6 | - | Plan C1. Local by default. Extends the current inventory and receipts. |
+| **transfer-local**: Resumable, verified transfer to a private local folder | todo | 2 | - | 2.6 | transfer-plan | Plan C1. Offline tests with interruptions, changed files and wrong projects. No account needed. |
+| **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | todo | 2 | - | 2.6 | artifact-manifest | Plan C1. Plans only. An unknown price or quota stops the transfer. Refuses private files going to public places. |
+| **ci-profiles**: Manual checks of original fixtures on free runners, including Windows | todo | 3 | - | 2.7 | - | Plan C2. Extends the existing manual workflows. No private files, secrets or automatic triggers. |
+| **context-export**: Export and import redacted context packs with receipts | todo | 3 | - | 2.7 | knowledge-query, artifact-manifest | Plan C3. Handed over by hand. No signed links or private content. |
+| **transfer-s3**: Resumable multipart transfer to S3-compatible storage, tested with a fake server | todo | 3 | - | 2.8 | transfer-local | Plan C1. Saves the upload ID and part checksums, and cleans up abandoned uploads. No real provider. |
+| **job-spec**: Job description for optional workers, with a dry run and limits for time, bytes and cost | todo | 4 | - | 2.9 | transfer-plan | Plan C2. The cost limit is zero unless the owner approves another. |
+| **knowledge-snapshots**: Share the knowledge index as fixed snapshots, not as a live database | todo | 4 | - | later | knowledge-index, artifact-manifest | Plan C2. SQLite WAL works on one computer only. |
+| **gpu-worker**: Optional GPU worker for textures: leases, cancel, resume and checked results | todo | 5 | - | 2.9 | job-spec, texture-jobs | Plan C2. Tested on a CPU with a local stand-in. Real GPU runs belong to texture-gpu. |
+| **storage-live**: Try private storage with a real provider, Cloudflare R2 first | blocked | 4 | - | later | transfer-s3 | Plan C1. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically. |
 
 ## collaboration
 

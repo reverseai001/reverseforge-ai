@@ -303,8 +303,8 @@ class CliTests(Android):
         with self.assertRaises(SystemExit):v19.cli("app-tasks",self.root/"prj","--authorized")
 
 class RoadmapTests(unittest.TestCase):
-    def test_mobile_area(self):
+    def test_mobile_area(self):  # and the cloud area, added later
         from reverseforge.roadmap import load
-        areas={t["area"] for t in load(Path(__file__).parents[1]/"docs/roadmap.json")["tasks"]};self.assertEqual(areas,{"reverse","mods","mobile","collaboration"})
+        areas={t["area"] for t in load(Path(__file__).parents[1]/"docs/roadmap.json")["tasks"]};self.assertEqual(areas,{"reverse","mods","mobile","cloud","collaboration"})
 
 if __name__=="__main__":unittest.main()
