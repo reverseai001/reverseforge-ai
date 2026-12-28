@@ -58,4 +58,4 @@ def main():
         root=Path(t)/"p";projects.init(root,"upscale","Upscale check",authorized=True);image.crop((0,0,64,64)).save(root/"inputs/a.png");i=artifacts.add(root,"inputs/a.png",authorized=True,origin="original test image")["id"];s=jobs.describe(root,"texture-upscale",[i],params={"class":"color","scale":4,"backend":"realesrgan","device":a.device},mode="local");q=jobs.Queue(root);q.submit(s)
         r=worker.work(root,location="local",authorized=True,keep_free=0,probe=gpu);assert r["status"]=="ok" and r["jobs"],(r,q.show(s["job_id"]));worker.check_result(root,s["job_id"]);print("job with the model: done and checked")
     print(f"UPSCALE_OK ({a.device})")
-main()
+if __name__=="__main__":main()

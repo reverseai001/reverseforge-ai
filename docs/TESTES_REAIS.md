@@ -14,7 +14,7 @@ Para o dono do projeto, no computador com a RTX 5070. Exceto o cálculo básico 
 | 2. Studio, pelo instalador pronto | 130 MB | 100 MB |
 | 3 e 4. Pilotos do Claude Code e do Codex | alguns MB | nada |
 | 6. Google Drive | cerca de 200 MB | nada no computador; 40 MB no Drive |
-| 7. RTX 5070, com o ambiente que já está pronto | nada | nada |
+| 7. RTX 5070, com o ambiente que já está pronto | 13 MB | nada a mais |
 
 - Os tamanhos do Claude Code, do Codex, do Python e do Git não estão na tabela. Instale só o que ainda não tem.
 - Não instale Rust, Node.js nem as ferramentas de C++ da Microsoft para este roteiro. Elas só servem para gerar o instalador, que já vem pronto. O Ghidra também não é necessário aqui.
@@ -32,7 +32,7 @@ cd reverseforge-ai
 python --version
 python -m reverseforge.cli capabilities
 ```
-Antes da integração dos PRs #48 a #50 na `main`, use também `git switch claude/v312-agent-accounts`.
+Se a pasta já existe, use `git switch main` e `git pull` dentro dela.
 
 ## 2. ReverseForge Studio
 1. No GitHub, abra **Actions → ReverseForge checks**, a execução indicada para o teste, e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível por 7 dias.
@@ -95,11 +95,16 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 ## 7. RTX 5070
 **Já validado em 28/12/2026 no computador do dono:** `capabilities --probe-gpu`, com ReverseForge 2.8.0, Python 3.11.9, PyTorch 2.9.1+cu128 e driver 621.47. A placa fez os cálculos de teste e o resultado bateu com o do processador. Não baixe o PyTorch de novo.
 
-**Também validado no mesmo dia:** o ambiente `venv-texturas` está pronto, e o modelo `x2plus` ampliou de 512 para 1024 pixels em 0,4 s. O teste parou depois disso por um limite mal calibrado no próprio script, que já foi corrigido. Não instale nada de novo.
+**Também validado no mesmo dia:** o ambiente `venv-texturas` está pronto, e o modelo `x2plus` ampliou de 512 para 1024 pixels em 0,4 s. O teste parou depois disso por um limite mal calibrado no próprio script, que já foi corrigido.
+
+**NumPy:** o ambiente ficou com o 2.3.5, e o OpenCV que já existe no seu Python pede um menor que 2.3. A versão certa ali é a 2.2.6, a mesma do seu Python. Os modelos dão os mesmos números com ela. Só o ambiente `venv-texturas` muda; o PyTorch e o seu Python ficam como estão.
 
 **Falta** repetir o teste até o fim. Na pasta do projeto:
 ```powershell
+git switch main
 git pull
+& "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" -m pip install --no-cache-dir numpy==2.2.6
+& "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" -m pip check
 & "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
 ```
 Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação.
