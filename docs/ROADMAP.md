@@ -138,6 +138,6 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | **cli-split**: Split cli.py into one registration per module | todo | 3 | - | 2.2 | - | Continued: v2.1 and v2.2 commands live in cli_types.py. The older ones still share cli.py. |
-| **mcp-jobs**: Submit known job types through MCP, with permission per project | todo | 4 | - | 3.0 | mcp-queries, queue-shared | Step H. No tool for free commands. |
 | **mcp-queries**: MCP server with read-only questions over the knowledge index | review | 3 | claude | 3.0 | knowledge-query | Step H and issue #29. Four reading tools, permission per project, bounded answers. Comparison with GhidrAssistMCP and REA by their documentation in docs/MCP.md. |
+| **mcp-jobs**: Submit known job types through MCP, with permission per project | review | 4 | claude | 3.0 | mcp-queries, queue-shared | Step H. Permission per project and job type, only the local queue, no tool for free commands. The shared queue stays with the owner. |
 | **two-agent-flow**: Two-agent sessions by default, shared roadmap and short start prompts | done | 1 | claude | 1.9 | - | Two-agent default and roadmap tests passed. |
