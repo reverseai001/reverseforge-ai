@@ -102,7 +102,7 @@ class ChatTests(Case):
         with self.assertRaises(ValueError):self.say(c,"veja",files=["A-"+"0"*16])
     def test_the_permission_for_jobs_belongs_to_one_conversation(self):
         c=self.chat(jobs=["inspect"]);self.say(c,"JOB");e,_,_=self.follow(c,lambda q:{"allow":False});self.assertEqual([x["what"] for x in e if x["kind"]=="ask"],["job"]);d=json.loads((self.root/f"private/agents/{c}/mcp.json").read_text());self.assertEqual(d["projects"][0]["allow"],["queries","data","job:inspect"]);self.assertFalse((self.base/"home/mcp.json").exists())
-        c=self.chat(engine=False);self.say(c,"oi");self.follow(c);self.assertFalse((self.root/f"private/agents/{c}/mcp.json").exists());self.assertNotIn("mcp__reverseforge",str(self.log("claude")[-1]["args"]))
+        c=self.chat(engine=False,data=False);self.say(c,"oi");self.follow(c);self.assertFalse((self.root/f"private/agents/{c}/mcp.json").exists());self.assertNotIn("mcp__reverseforge",str(self.log("claude")[-1]["args"]))
         c=self.chat(mode="autonomous",jobs=["inspect"],ask_jobs=False);self.say(c,"JOB");e,_,_=self.follow(c);self.assertNotIn("ask",self.kinds(e))
     def test_the_account_stays_with_the_conversation(self):
         c=self.chat("claude",model="opus");r=self.call("chats.update",project=self.p,chat=c,profile="codex");self.assertEqual((r["provider"],r["settings"]["model"]),("codex",None));self.call("chats.consent",project=self.p,provider="codex",allow=True);self.say(c,"oi");self.follow(c)

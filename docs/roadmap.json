@@ -1758,7 +1758,7 @@
     },
     {
       "id": "studio-drive-setup",
-      "title": "Assistant to connect Google Drive",
+      "title": "Google Drive fully in the Studio: sign-in, folder, transfers, restore, space",
       "area": "studio",
       "priority": 1,
       "depends": [
@@ -1767,7 +1767,7 @@
       "status": "todo",
       "owner": null,
       "target": "4.0",
-      "note": "Asked by the owner. The same steps as drive-connect, with the client file chosen in a window. Uploads stay approved one by one."
+      "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
     },
     {
       "id": "studio-scale",
