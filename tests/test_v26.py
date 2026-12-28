@@ -177,8 +177,77 @@ class ArtifactTests(v25.Knowledge):
         with self.assertRaisesRegex(ValueError,"plan was changed"):self.run_(plan)
         (self.p/plan).unlink();self.run_(self.plan());other=self.root/"other";init(other,"other","Other",authorized=True);(other/"inputs").mkdir(exist_ok=True);(other/"inputs/x").write_text("x");i=a.add(other,"inputs/x",authorized=True,origin="x")["id"]
         with self.assertRaisesRegex(ValueError,"different project"):a.plan(other,self.dest,[i],authorized=True)
-        partial=self.dest/"partial";partial.rmdir();partial.symlink_to(self.root);(self.p/"inputs/y").write_text("y");y=a.add(self.p,"inputs/y",authorized=True,origin="y")["id"];rel=a.plan(self.p,self.dest,[y],authorized=True)["plan"]
+        (self.p/"inputs/y").write_text("y");y=a.add(self.p,"inputs/y",authorized=True,origin="y")["id"];rel=a.plan(self.p,self.dest,[y],authorized=True)["plan"];partial=self.dest/"partial";partial.rmdir();partial.symlink_to(self.root)
         with self.assertRaisesRegex(ValueError,"Symlinks"):self.run_(rel)
+    def tree(self,*roots):return {str(p):(p.is_symlink(),p.read_bytes() if p.is_file() else None) for r in roots for p in sorted(r.rglob("*"))}
+    def second(self,name="inputs/second.bin",data=b"second"*3000):
+        (self.p/name).write_bytes(data);return a.add(self.p,name,authorized=True,origin="made for this test")["id"]
+    def reseal(self,rel,change):
+        """Edit a plan and store it under its new, valid hash, as anyone who can write to the folder could."""
+        d=json.loads((self.p/rel).read_text());change(d);d.pop("plan_id");d["plan_id"]=digest_object(d);out=f"private/transfers/{d['plan_id'][:16]}.json";(self.p/out).write_text(json.dumps(d));return out
+    def test_links_in_a_store_are_refused_before_any_write(self):
+        plan=self.plan();self.run_(plan,max_parts=1);outside=self.root/"outside";outside.mkdir();(outside/"keep").write_text("x");sha=self.sha();part=self.dest/"partial"/(sha+".part")
+        ways={"receipts":outside,"receipts ":self.root/"nowhere","objects":outside,"objects ":self.root/"nowhere","objects/"+sha[:2]:outside,"objects/"+sha[:2]+"/"+sha:outside/"keep","objects/zz":outside,"receipts/x.json":outside/"keep","partial/other.part":outside/"new","extra":outside}
+        for name,target in ways.items():
+            link=self.dest/name.strip();parent=link.parent
+            if parent!=self.dest:parent.mkdir(parents=True,exist_ok=True)
+            link.symlink_to(target);before=self.tree(self.dest,outside,self.p/"private")
+            for go in (lambda:self.run_(plan),lambda:self.plan(),lambda:a.fetch(self.p,self.dest,self.id,"inputs/new/back.bin",authorized=True)):
+                with self.subTest(name),self.assertRaisesRegex(ValueError,"Symlinks|Unexpected"):go()
+            self.assertEqual(self.tree(self.dest,outside,self.p/"private"),before);self.assertFalse((self.root/"nowhere").exists() or (self.p/"inputs/new").exists());link.unlink()
+            for p in (parent,parent.parent):
+                if p!=self.dest and self.dest in p.parents and not any(p.iterdir()):p.rmdir()
+        for name in ("receipts","objects"):
+            (self.dest/name).write_text("not a folder")
+            with self.assertRaisesRegex(ValueError,"Unexpected"):self.run_(plan)
+            (self.dest/name).unlink()
+        os.link(part,outside/"twin")
+        with self.assertRaisesRegex(ValueError,"link"):self.run_(plan)
+        (outside/"twin").unlink();self.assertEqual(self.run_(plan)["status"],"complete")
+    def test_links_on_the_project_side_are_refused(self):
+        self.run_(self.plan());outside=self.root/"outside";outside.mkdir();(self.p/"inputs/sub").mkdir()
+        for rel,target in (("private/partial",outside),("private/partial",self.root/"nowhere"),("inputs/sub/deep",outside)):
+            link=self.p/rel;link.symlink_to(target)
+            with self.subTest(rel),self.assertRaisesRegex(ValueError,"Symlinks"):a.fetch(self.p,self.dest,self.id,"inputs/sub/deep/back.bin",authorized=True)
+            link.unlink();self.assertEqual(list(outside.iterdir()),[]);self.assertFalse((self.root/"nowhere").exists())
+    def test_a_plan_never_grows(self):
+        self.run_(self.plan());small=self.plan(max_bytes=1);self.assertEqual(self.run_(small)["parts_copied"],0);stored=self.dest/"objects"/self.sha()[:2]/self.sha();stored.unlink();before=self.tree(self.dest)
+        with self.assertRaisesRegex(ValueError,"new plan"):self.run_(small)
+        self.assertEqual(self.tree(self.dest),before)
+        # One planned file and one that was already stored when the plan was made.
+        self.run_(self.plan());i=self.second();rel=a.plan(self.p,self.dest,[self.id,i],authorized=True)["plan"];stored.unlink()
+        with self.assertRaisesRegex(ValueError,"new plan"):self.run_(rel)
+        self.assertEqual(self.run_(a.plan(self.p,self.dest,[self.id,i],authorized=True)["plan"])["status"],"complete")
+    def test_space_is_checked_again(self):
+        plan=self.plan();real=shutil.disk_usage(self.dest)
+        def free(n):return patch.object(a.shutil,"disk_usage",return_value=real._replace(free=n))
+        with free(64*a.MIB+51199),self.assertRaisesRegex(ValueError,"free space"):self.run_(plan)
+        self.assertEqual([p.name for p in self.dest.iterdir() if p.name!=".rf.lock"],[])
+        self.run_(plan,max_parts=2)
+        # Two parts of 10,000 bytes are there already, so less space is enough.
+        with free(64*a.MIB+31199),self.assertRaisesRegex(ValueError,"free space"):self.run_(plan)
+        with free(64*a.MIB+31200):self.assertEqual(self.run_(plan)["status"],"complete")
+        with free(0):self.assertEqual(self.run_(plan)["parts_copied"],0)
+    def test_rehashed_plans_are_checked(self):
+        rel=self.plan();i=self.second()
+        def cost(d):d["cost"]["estimate"]=False
+        changes=(lambda d:d.update(max_bytes=1,bytes_to_copy=0),lambda d:d.update(max_bytes=1),lambda d:d.update(bytes_to_copy=0),lambda d:d.update(to_copy=[]),lambda d:d.update(to_copy=[],bytes_to_copy=0,parts=0,already_stored=1),lambda d:d.update(to_copy=[i]),lambda d:d.update(parts=1),lambda d:d.update(already_stored=1),lambda d:d.update(max_bytes=True),lambda d:d.update(max_bytes=1<<60),lambda d:d.update(extra=1),lambda d:d.pop("cost"),
+                 lambda d:d["cost"].update(limit=5),lambda d:d["cost"].update(basis="paid"),cost,lambda d:d.update(files=[]),lambda d:d.update(files=d["files"]*2),lambda d:d["files"][0].update(size=1),lambda d:d["files"][0].update(path="project.json"),lambda d:d["destination"].update(type="s3"),lambda d:d["destination"].update(path="store"),lambda d:d["destination"].update(path=5),lambda d:d["destination"].update(store_id="x"),lambda d:d.update(part_bytes=1),lambda d:d.update(schema_version=2))
+        for n,change in enumerate(changes):
+            with self.subTest(n),self.assertRaises(ValueError):self.run_(self.reseal(rel,change))
+            self.assertEqual([p.name for p in self.dest.iterdir() if p.name!=".rf.lock"],[])
+        (self.p/"runs").mkdir(exist_ok=True);shutil.copyfile(self.p/rel,self.p/"runs/plan.json")
+        with self.assertRaisesRegex(ValueError,"private/transfers"):self.run_("runs/plan.json")
+        self.assertEqual(self.run_(rel)["status"],"complete")
+    def test_register_paths_and_missing_files(self):
+        reg=self.p/a.REGISTER;good=reg.read_text();(self.p/"private/secret").write_text("x")
+        for path in ("private/secret","project.json","../x","inputs/../private/secret","inputs//big.bin","/etc/hostname","inputs"):
+            d=json.loads(good);d["items"][0]["path"]=path;reg.write_text(json.dumps(d))
+            with self.subTest(path),self.assertRaises(ValueError):a.overview(self.p)
+        reg.write_text(good);self.assertEqual((a.overview(self.p)["status"],a.overview(self.p,verify=True)["status"]),("listed","ok"));self.f.unlink()
+        for verify in (False,True):
+            r=a.overview(self.p,verify=verify);self.assertEqual((r["status"],r["artifacts"][0]["local"],r["counts"]["missing"],r["missing_without_stored_copy"]),("incomplete","missing",1,[self.id]))
+        self.assertEqual(v19.cli("artifact-list",self.p,"--verify")[0],1);self.f.write_bytes(bytes(range(256))*200);self.run_(self.plan());self.f.unlink();r=a.overview(self.p,verify=True);self.assertEqual((r["status"],r["missing_without_stored_copy"]),("incomplete",[]))
     def test_fetch(self):
         self.run_(self.plan());self.f.unlink();self.assertEqual(a.overview(self.p)["artifacts"][0]["local"],"missing");r=a.fetch(self.p,self.dest,self.id,"inputs/back.bin",authorized=True);self.assertEqual((r["status"],digest_bytes((self.p/"inputs/back.bin").read_bytes())),("restored",self.sha()))
         for out in ("inputs/back.bin","private/x","../x"):

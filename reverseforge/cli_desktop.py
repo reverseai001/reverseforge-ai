@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 COMMANDS=("desktop-route","desktop-cases-split","desktop-spec-init","desktop-spec-check","desktop-brief","desktop-verify","desktop-tasks","artifact-add","artifact-list","transfer-plan","transfer-run","transfer-fetch")
-_GOOD=("supported","partly_supported","ready","written","all_met","added","unchanged","ok","planned","complete","paused","restored")
+_GOOD=("supported","partly_supported","ready","written","all_met","added","unchanged","ok","listed","planned","complete","paused","restored")
 
 def register(sub):
     def add(name,help_text,*paths,authorized=True,cases=False,packets=False):

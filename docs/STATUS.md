@@ -315,9 +315,14 @@ Implemented:
 - `artifact-add`, `artifact-list`, `transfer-plan`, `transfer-run` and `transfer-fetch`: a private register and resumable copies to a private folder. No network code. See docs/ARTIFACTS.md.
 
 Tested:
-- 353 tests on Python 3.11, 3.12 and 3.13, offline.
+- 359 tests on Python 3.11, 3.12 and 3.13, offline.
 - [Run 52223197653](https://github.com/reverseai001/reverseforge-ai/actions/runs/52223197653) on the v2.6 branch: four builds of one original program went through the whole flow. The originals ran on Linux and on a hosted Windows runner, the new program ran in containers. All 34 cases matched, and a deliberately wrong rule was found each time.
 - Context packs on a second program: 38 of 38 needed functions with symbols, 32 of 38 without them on Linux. The table and its limits are in docs/KNOWLEDGE.md.
+
+Fixed after the first review (PR #30):
+- GPT found that a linked `receipts` folder let a receipt be written outside the store, and that a plan could copy more than its limit when a stored file had disappeared. Both were reproduced and fixed. The whole store is checked for links before anything is written, and files, sizes, limit and free space are checked again when the plan runs.
+- Every field of a plan and every path in the register is checked. `artifact-list` no longer reports `ok` when a file is missing or when nothing was read.
+- Six regression tests were added. All six failed before the fix.
 
 Not tested: third-party or large programs, programs with windows or files, a new program written by someone who had not seen the original, transfers of many gigabytes, and `desktop-route` on real Go, Rust, Qt, Electron or installer files. Its tests use small handmade files.
 
