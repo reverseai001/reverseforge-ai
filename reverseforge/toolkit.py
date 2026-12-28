@@ -1,6 +1,7 @@
 """Static tool selection and explicit opt-in adapters. No target execution."""
 from pathlib import Path
 import json
+import os
 import re
 import shutil
 import zipfile
@@ -81,7 +82,7 @@ def inspect(target, output, tool, *, authorized, class_name=None):
     if tool=="javap" and fmt=="JAR":
         if not class_name or not re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*",class_name):
             raise ValueError("Specify a fully qualified class from the JAR")
-        if ":" in str(target):
+        if os.pathsep in str(target):
             raise ValueError("JAR path cannot contain a classpath separator")
         with zipfile.ZipFile(target) as z:
             entries=z.namelist()
@@ -109,6 +110,6 @@ def inspect(target, output, tool, *, authorized, class_name=None):
     report={"schema_version":1,"input":before,"adapter":tool,"result":result,
             "limitations":"External static parser, not a sandbox. Run on authorized inputs in an isolated environment. Tool output is untrusted; no target execution or equivalence claim."}
     output.mkdir(parents=True,exist_ok=False)
-    with (output/"tool-report.json").open("x",encoding="utf-8") as f:
+    with (output/"tool-report.json").open("x",encoding="utf-8",newline="\n") as f:
         json.dump(report,f,indent=2,ensure_ascii=False)
     return report

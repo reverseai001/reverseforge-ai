@@ -134,7 +134,7 @@ class SpecTests(v25.Knowledge):
 
 class ArtifactTests(v25.Knowledge):
     def setUp(self):
-        super().setUp();(self.p/"inputs").mkdir(exist_ok=True);self.f=self.p/"inputs/big.bin";self.f.write_bytes(bytes(range(256))*200);self.dest=self.root/"store";self.dest.mkdir();self.patch=patch.object(a,"PART",10000);self.patch.start();self.addCleanup(self.patch.stop)
+        super().setUp();(self.p/"inputs").mkdir(exist_ok=True);self.f=self.p/"inputs/big.bin";self.f.write_bytes(bytes(range(256))*200);self.dest=self.root/"store";self.dest.mkdir();self.patch=patch.object(a.stores,"PART",10000);self.patch.start();self.addCleanup(self.patch.stop)
         self.id=a.add(self.p,"inputs/big.bin",authorized=True,origin="made for this test")["id"]
     def plan(self,**kw):return a.plan(self.p,self.dest,[self.id],authorized=True,**kw)["plan"]
     def run_(self,plan,**kw):return a.run(self.p,plan,authorized=True,**kw)
@@ -166,7 +166,7 @@ class ArtifactTests(v25.Knowledge):
         with self.assertRaisesRegex(ValueError,"damaged"):self.run_(plan)
     def sha(self):return digest_bytes(bytes(range(256))*200)
     def test_killed_process(self):
-        plan=self.plan();code=f"import os,sys;sys.path.insert(0,{str(Path(a.__file__).parents[1])!r});from reverseforge import artifacts as a;a.PART=10000;n=[0];real=os.fsync\ndef f(d):\n n[0]+=1;real(d)\n if n[0]==8:os._exit(9)\nos.fsync=f;a.run({str(self.p)!r},{plan!r},authorized=True)"
+        plan=self.plan();code=f"import os,sys;sys.path.insert(0,{str(Path(a.__file__).parents[1])!r});from reverseforge import artifacts as a;a.stores.PART=10000;n=[0];real=os.fsync\ndef f(d):\n n[0]+=1;real(d)\n if n[0]==8:os._exit(9)\nos.fsync=f;a.run({str(self.p)!r},{plan!r},authorized=True)"
         self.assertEqual(subprocess.run([sys.executable,"-c",code]).returncode,9);r=self.run_(plan);self.assertEqual(r["status"],"complete");self.assertGreater(r["parts_kept"],0);self.assertEqual(r["parts_kept"]+r["parts_copied"],6)
     def test_source_changes_between_attempts(self):
         plan=self.plan();self.run_(plan,max_parts=2);raw=bytearray(self.f.read_bytes());raw[-1]^=1;self.f.write_bytes(raw)

@@ -57,7 +57,14 @@ class Session:
 
 class Types:
     def __init__(self,path,pdb=None):
-        self.d=open_debug(path,pdb);self.pointer=self.d.abi["class"]//8;self.records={};self.aliases={};self.declared=set()
+        self.d=open_debug(path,pdb)
+        try:self._collect()
+        except BaseException:
+            # Windows cannot replace or delete a file that is still open.
+            if self.d.format=="PDB":self.d.close()
+            raise
+    def _collect(self):
+        self.pointer=self.d.abi["class"]//8;self.records={};self.aliases={};self.declared=set()
         for e in self.d.entries.values():
             if e.tag in RECORDS:
                 name=self.scope(e)

@@ -64,7 +64,7 @@ class V07Tests(unittest.TestCase):
     def test_real_native_dependencies_if_available(self):
         import shutil,subprocess
         if not shutil.which("gcc") or not shutil.which("readelf"):self.skipTest("local compiler or readelf absent")
-        p=self.root/"demo"
+        p=self.root/"demo.exe"  # gcc adds this ending on Windows
         subprocess.run(["gcc","examples/demo.c","-o",str(p)],check=True,capture_output=True)
         r=dependencies(p,self.root/"out",authorized=True)
         self.assertEqual(r["tool"]["status"],"ok")

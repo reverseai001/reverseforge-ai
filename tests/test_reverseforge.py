@@ -1,3 +1,4 @@
+import sys
 import json
 import shutil
 import struct
@@ -43,6 +44,7 @@ class StaticTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"installation not found"):
             decompile(p,self.root/"output",self.root/"none",authorized=True)
     @unittest.skipUnless(shutil.which("gcc"),"gcc not installed")
+    @unittest.skipIf(sys.platform=="win32","builds an ELF program")
     def test_original_fixture(self):
         a=self.root/"fixture";b=self.root/"candidate"
         for source, dest in (("demo.c",a),("reconstruction.c",b)):

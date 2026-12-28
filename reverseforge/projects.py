@@ -1,13 +1,14 @@
 """Local, per-project collaboration ledger. No API requests or Git writes."""
 from contextlib import contextmanager
 from pathlib import Path
-import fcntl
+import errno
 import json
 import os
 import re
 import tempfile
+import time
 import uuid
-from .evidence import load_object, digest_bytes, read_bounded
+from .evidence import is_link,load_object, digest_bytes, read_bounded
 
 AGENTS = ("gpt", "claude", "gemini")
 MAX_ROUNDS = 3
@@ -26,12 +27,24 @@ def _slug(value):
 
 def _root(root):
     root = Path(root)
-    if root.is_symlink() or not root.is_dir():
+    if is_link(root) or not root.is_dir():
         raise ValueError("Expected a real project directory")
     return root.resolve()
 
+def _below(root, path):
+    """An absolute path relative to the project, also when Windows spells the project folder differently."""
+    path = Path(os.path.normpath(path))
+    try:
+        return path.relative_to(root)
+    except ValueError:
+        # From the outside in, so that a link inside the project stays in the result and is refused later.
+        for p in reversed(path.parents):
+            if p.exists() and os.path.samefile(p, root):
+                return path.relative_to(p)
+        raise
+
 def _write(root, doc):
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, prefix=".rf-", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=root, prefix=".rf-", delete=False) as f:
         temp = Path(f.name)
         try:
             json.dump(doc, f, ensure_ascii=False, indent=2)
@@ -46,12 +59,40 @@ def _write(root, doc):
     finally:
         temp.unlink(missing_ok=True)
 
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
+
+def lock_file(fd, wait=True):
+    """Lock an open file until it is closed. Returns False if another holder has it and wait is off."""
+    while True:
+        try:
+            if fcntl:
+                fcntl.flock(fd, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            return True
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
+            if not wait:
+                return False
+            time.sleep(0.05)
+
+def open_lock(path):
+    if is_link(path):
+        raise ValueError("Symlinks are not allowed for lock files")
+    return os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+
 @contextmanager
 def _lock(root):
-    # Local Linux/Codespaces lock; never coordinates separate Git clones.
-    fd = os.open(root / ".rf.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    # Lock on one computer; never coordinates separate Git clones.
+    fd = open_lock(root / ".rf.lock")
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        lock_file(fd)
         yield
     finally:
         os.close(fd)
@@ -68,7 +109,7 @@ def init(root, slug, title, *, authorized):
     doc = {"schema_version": 1, "project_id": uuid.uuid4().hex, "slug": slug, "title": title, "events": []}
     for d in ("inputs", "runs", "private"):
         (root / d).mkdir(mode=0o700)
-    (root / ".gitignore").write_text("inputs/\nruns/\nprivate/\n.rf.lock\n.rf-*\n.env\n.env.*\n*.pyc\n__pycache__/\n", encoding="utf-8")
+    (root / ".gitignore").write_text("inputs/\nruns/\nprivate/\n.rf.lock\n.rf-*\n.env\n.env.*\n*.pyc\n__pycache__/\n", encoding="utf-8",newline="\n")
     (root / "AGENTS.md").write_text(
         "# ReverseForge project\n\n"
         "Use this project's project.json as the task ledger. Confirm its project_id and revision before every change.\n"
@@ -77,7 +118,7 @@ def init(root, slug, title, *, authorized):
         "For shared Git work, sync main, claim via PR, merge the claim before doing work, and use separate branches.\n"
         "Never resolve competing claims by blindly choosing one side; reload main and reapply valid actions.\n"
         "Independent reviewer records pass or changes; human approval closes the task. Do not claim tested results without evidence.\n",
-        encoding="utf-8")
+        encoding="utf-8",newline="\n")
     _write(root, doc)
     return summarize(doc)
 
@@ -160,7 +201,7 @@ def summarize(doc):
 
 def _read(root):
     p = root / STATE
-    if p.is_symlink():
+    if is_link(p):
         raise ValueError("Unsafe ledger symlink")
     doc = load_object(p, 8*1024*1024)
     try:
@@ -184,7 +225,7 @@ def _receipt(root, relative):
     p=root
     for component in relative.split("/"):
         p=p/component
-        if p.is_symlink():
+        if is_link(p):
             raise ValueError("Artifact symlinks not allowed")
     if not p.is_file():
         raise ValueError("Artifact must be a regular file")

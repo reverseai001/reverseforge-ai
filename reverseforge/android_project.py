@@ -151,7 +151,7 @@ def scaffold(spec_path,packet_path,out,*,authorized,logic=None):
     if out.exists() or out.is_symlink():raise ValueError("Use a fresh output directory")
     source=None if logic is None else read_bounded(Path(logic),256*1024).decode("utf-8")
     rows=files(d,source);m=describe(d,rows,logic is not None);out.mkdir(parents=True);copy(rows,out)
-    (out/MANIFEST).write_text(json.dumps(m,indent=2)+"\n",encoding="utf-8")
+    (out/MANIFEST).write_text(json.dumps(m,indent=2)+"\n",encoding="utf-8",newline="\n")
     return {"status":"written",**{k:m[k] for k in ("spec_id","package","tools","logic")},"files":len(rows),"cases":sum(len(f["cases"]) for f in d["functions"]),"scope":"Project source only. Nothing was built, and no text or asset of the analyzed app was copied."}
 
 def read(root,packet_path=None):

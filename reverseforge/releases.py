@@ -42,7 +42,7 @@ def template(path, slug, channel):
          "changelog":[],"tests":[{"name":"install/uninstall and smoke","status":"not_tested","evidence":""}],
          "ai":{"tags":["AI-Generated Content","AI Media"] if channel=="nexus" else [],"tools":[],"outputs":[],"history":""},
          "nexus":{"ai_permission":"ask-me","fork_permission":"ask-me","credits":[]},"human_review":False,"files":[]}
-    with Path(path).open("x",encoding="utf-8") as f:json.dump(doc,f,indent=2)
+    with Path(path).open("x",encoding="utf-8",newline="\n") as f:json.dump(doc,f,indent=2)
     return doc
 
 def validate(d,*,max_files=MAX_FILES):
@@ -145,16 +145,16 @@ def package(manifest, payload, output, *, authorized):
             z.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
     eligible=d["human_review"] and all(t["status"]=="passed" for t in d["tests"])
     listing=_render(d,archive,eligible)
-    (out/"INSTALL_AND_RELEASE.md").write_text(listing,encoding="utf-8")
-    (out/"CHANGELOG.md").write_text("# Changelog\n\n"+"\n".join("- "+v for v in d["changelog"])+"\n",encoding="utf-8")
+    (out/"INSTALL_AND_RELEASE.md").write_text(listing,encoding="utf-8",newline="\n")
+    (out/"CHANGELOG.md").write_text("# Changelog\n\n"+"\n".join("- "+v for v in d["changelog"])+"\n",encoding="utf-8",newline="\n")
     if d["channel"]=="nexus":
-        (out/"NEXUS_DRAFT.md").write_text(listing+"\n## Before uploading\nReview the current Nexus rules and game-specific archive layout; verify the game page, category, images, required links, permissions and AI tags. No upload performed.\n",encoding="utf-8")
+        (out/"NEXUS_DRAFT.md").write_text(listing+"\n## Before uploading\nReview the current Nexus rules and game-specific archive layout; verify the game page, category, images, required links, permissions and AI tags. No upload performed.\n",encoding="utf-8",newline="\n")
     receipt={"schema_version":1,"id":d["id"],"version":d["version"],"channel":d["channel"],"archive":archive,
              "archive_sha256":digest_bytes(read_bounded(out/archive,MAX_TOTAL+1024*1024)),
              "files":[{"path":n,"size":len(r),"sha256":digest_bytes(r)} for n,r in items],
              "status":"candidate_for_review" if eligible else "draft",
              "limitations":"Metadata/test claims are author declarations; no malware scan, game compatibility, mod-manager test or Nexus approval."}
-    (out/"release-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+    (out/"release-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
     return receipt
 
 def verify(output):

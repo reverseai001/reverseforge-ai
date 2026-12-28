@@ -307,7 +307,7 @@ Planned only: everything else in docs/ROADMAP.md. No paid service was enabled.
 - PR #28 was reviewed by GPT and merged into main as 5750f88. GPT reproduced both cache problems, confirmed the fixes and ran the suite: 330 tests, 314 passed, 16 optional skips, no failures. GPT did not rerun the Ghidra measurement.
 - `v25-knowledge-smoke.yml` on main passed: [run 52219434379](https://github.com/reverseai001/reverseforge-ai/actions/runs/52219434379), 24 tests and the measurement with Ghidra 12.2. Without symbols it included 24 of 34 needed functions, one fewer than locally, with another compiler version.
 
-## 2.6.0 — desktop flow and private artifacts (awaiting review)
+## 2.6.0 — desktop flow and private artifacts
 Implemented:
 - `desktop-route`, `desktop-cases-split`, `desktop-spec-init`, `-spec-check`, `desktop-brief`, `desktop-verify` and `desktop-tasks`. See docs/DESKTOP.md.
 - Ghidra export: up to 5,000 functions instead of 500, strings and functions in tables, and functions that are only used through their address. Before this, `main` of a stripped Linux program was missing from the evidence.
@@ -328,4 +328,36 @@ Fixed after the first review (PR #30):
 Not tested: third-party or large programs, programs with windows or files, a new program written by someone who had not seen the original, transfers of many gigabytes, and `desktop-route` on real Go, Rust, Qt, Electron or installer files. Its tests use small handmade files.
 
 Planned only: remote storage, cloud workers and everything else in docs/ROADMAP.md. No paid service was enabled.
-- Next: review, then `desktop-independent`, `desktop-files` and `knowledge-adapters`.
+
+## v2.6 — review completed
+- PR #30 was reviewed by GPT, approved at a1f10ec and merged into main as 944da77 at the owner's request. GPT checked the fixes by reading the code and confirmed the cloud run. It did not rerun the tests, Ghidra or Docker; those results remain Claude's.
+
+## 2.7.0 — hybrid foundations (awaiting review)
+The owner set a new direction: cloud, local and hybrid modes, Google Drive as permanent storage, and a desktop app later. The plan, checked limits of the Google services and the order of work are in docs/HYBRID_PLAN.md. The roadmap got 25 new tasks, including the proposals of issue #29. No task was removed. This version is step A.
+
+Implemented:
+- Jobs, a private queue and workers: `capabilities`, `job-submit`, `job-list`, `job-show`, `job-route`, `job-cancel`, `job-retry`, `worker-run`. See docs/JOBS.md.
+- One contract for storage providers. The folder store was moved behind it, without a change in behavior.
+- Windows: project commands could not start there, because the lock used a Linux module. The first run on Windows also found short folder names taken for places outside the project, files written with other line ends than the ones that were hashed, a class path check that refused every drive letter, damaged PDB files that stayed open, and the wrong Ghidra start file. All are fixed.
+
+Tested on real computers ([run 52234581993](https://github.com/reverseai001/reverseforge-ai/actions/runs/52234581993), started by hand):
+- 407 tests on hosted Linux and hosted Windows Server; 13 and 27 were skipped, mostly because a compiler or tool is missing. Also on Python 3.11, 3.12 and 3.13 locally.
+- `scripts/verify-jobs.py` on both systems with real Ghidra 12.2 and an original program. A worker was killed while Ghidra ran, and a second worker finished the same job. Its result went into the knowledge index. The Windows computer stood in for the owner's.
+- The desktop flow and the context pack measurement of v2.6 gave the same results as before ([run 52231947777](https://github.com/reverseai001/reverseforge-ai/actions/runs/52231947777)).
+
+Fixed after the first review (PR #31):
+- GPT showed that a cancelled job could still be published, that a worker could renew or use a lease that had already ended, and that an incomplete result was accepted after a crash. All three were reproduced and fixed inside the transaction of the queue or in the full check of a result.
+- A job process now runs only the job it was started for, and long final checks keep the lease and notice a cancellation.
+- Windows junctions are refused like symlinks in private folders.
+- Eleven tests were added, one of them for real Windows junctions. That one also showed that a linked job folder stopped the whole worker; now only that job fails.
+
+Tested with recorded answers or stand-ins only:
+- GPU detection and every verdict of `--probe-gpu`. No NVIDIA card was available.
+- Routing to a worker with enough GPU memory.
+
+Needs the owner's RTX 5070: any statement that PyTorch, CUDA or a texture model works on that card, and its speed.
+Needs credentials: Google Drive, Google Cloud, Gemini and the live Nexus retest.
+Not tested: Windows 10 or 11 on a personal computer, a full disk during a job, and many workers on one queue.
+
+Not done yet: Google Drive, credentials, a queue shared by cloud and local workers, GPU jobs, the Studio and MCP. No account was used, no credential was requested and nothing was provisioned.
+- Next: review, then `credentials` and `drive-provider` (steps B and C) against a fake server.

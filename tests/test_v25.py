@@ -40,7 +40,7 @@ class Knowledge(v24.Android):
 class IndexTests(Knowledge):
     def test_import_is_persistent_and_cached(self):
         r=self.add();self.assertEqual((r["status"],r["functions"],r["binary"]),("imported",7,SHA));before=self.db().read_bytes()
-        self.assertEqual(k.add(self.p,self.p/"runs/one",authorized=True)["status"],"unchanged");self.assertEqual(len(k.overview(self.p)["runs"]),1);self.assertEqual(self.db().stat().st_mode&0o77,0)
+        self.assertEqual(k.add(self.p,self.p/"runs/one",authorized=True)["status"],"unchanged");self.assertEqual(len(k.overview(self.p)["runs"]),1);self.assertEqual(self.db().stat().st_mode&0o77 if os.name!="nt" else 0,0)  # Windows has no such mode bits
         self.assertNotIn(b"/home/someone",before);shutil.rmtree(self.p/"private/knowledge");k.add(self.p,self.p/"runs/one",authorized=True)
         with k.closing(sqlite3.connect(self.db())) as a:first=list(a.iterdump())
         shutil.rmtree(self.p/"private/knowledge");k.add(self.p,self.p/"runs/one",authorized=True)
@@ -157,7 +157,7 @@ class PackTests(Knowledge):
     def test_cache_needs_its_source(self):
         self.pack(ids=["F0002"]);run=self.p/"runs/one";meta=json.loads((run/"ghidra-run.json").read_text());code=(run/"functions.jsonl").read_text()
         def rewrite(text,**kw):
-            (run/"functions.jsonl").write_text(text);(run/"ghidra-run.json").write_text(json.dumps({**meta,**kw}))
+            (run/"functions.jsonl").write_text(text,newline="\n");(run/"ghidra-run.json").write_text(json.dumps({**meta,**kw}))
         changed=code.replace("0x1234","0x9999")
         for i,(text,kw) in enumerate(((changed,{}),(changed,{"functions_sha256":digest_bytes(changed.encode())}),(code,{"tool_version":"9"}),(code,{"status":"error"}),(code,{"limit_reached":True}),(code,{"input":{"sha256":"cd"*32,"format":"ELF"}}),(code,{"input":{**meta["input"],"format":"PE"}}),(code,{"input":{**meta["input"],"architecture":"arm"}}))):
             rewrite(text,**kw)

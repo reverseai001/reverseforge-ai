@@ -15,7 +15,7 @@ class V02Tests(unittest.TestCase):
         self.target.write_bytes(b"original fixture")
         self.home=self.root/"ghidra"
         (self.home/"support").mkdir(parents=True)
-        (self.home/"support/analyzeHeadless").touch()
+        (self.home/"support/analyzeHeadless").touch();(self.home/"support/analyzeHeadless.bat").touch()
     def tearDown(self):
         self.tmp.cleanup()
     def fake(self, rows):

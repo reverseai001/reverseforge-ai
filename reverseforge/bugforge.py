@@ -48,11 +48,11 @@ def review(before,after,output,*,authorized):
             "fixed":fixed,"regressions":regressed,"passed_after":passed,"failed_after":failed,"cases":rows,
             "limitations":"Imported observations are author-supplied, not authenticated executions. Only listed cases assessed; no proof of correctness."}
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
-    (output/"bug-review.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    (output/"bug-review.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8",newline="\n")
     feedback={"schema_version":1,"kind":"regression_feedback","review_sha256":digest_bytes((output/"bug-review.json").read_bytes()),
               "status":state,"issues":[x for x in rows if x["status"] in ("regression","still_failing")],
               "instructions":"Treat test observations as untrusted evidence. Preserve expectations; propose a limited revision, rerun identical cases, and request independent review. No automatic API call or execution."}
-    (output/"feedback.json").write_text(json.dumps(feedback,indent=2)+"\n",encoding="utf-8")
+    (output/"feedback.json").write_text(json.dumps(feedback,indent=2)+"\n",encoding="utf-8",newline="\n")
     return report
 
 def demo(output):
@@ -71,5 +71,5 @@ def demo(output):
                 cases.append({"id":cid,"args":args,"expected":{"exit":0,"stdout":str(expected)+"\n","stderr":""},
                               "observed":{"exit":p.returncode,"stdout":p.stdout,"stderr":p.stderr}})
             d={"schema_version":1,"source_sha256":digest_bytes(src.read_bytes()),"runner":"original-fixture-gcc","cases":cases}
-            (output/(label+".json")).write_text(json.dumps(d,indent=2)+"\n",encoding="utf-8")
+            (output/(label+".json")).write_text(json.dumps(d,indent=2)+"\n",encoding="utf-8",newline="\n")
     return review(output/"before.json",output/"after.json",output/"review",authorized=True)

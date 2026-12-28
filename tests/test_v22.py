@@ -24,7 +24,7 @@ from reverseforge.ue4ss import review as ue4ss_review
 
 FIXTURES=Path(__file__).parent/"fixtures"
 CHECK=["-std=c++17","-fsyntax-only","-fno-access-control","-Wno-invalid-offsetof"]
-COMPILERS=[c for c in ("g++","clang++") if shutil.which(c)]
+COMPILERS=[c for c in ("g++","clang++") if shutil.which(c) and sys.platform!="win32"]  # ELF objects are expected
 WINDOWS=shutil.which("clang++") and shutil.which("lld-link")
 TARGETS=("x86_64","i686","aarch64")
 

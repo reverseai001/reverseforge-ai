@@ -14,8 +14,8 @@ from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
 from .callgraph import _xref,constants
-from .evidence import ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
-from .projects import _lock,_root,status as ledger
+from .evidence import is_link,ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
+from .projects import _below,_lock,_root,status as ledger
 
 SCHEMA=3
 PACK_FORMAT=3
@@ -65,20 +65,20 @@ def _folder(root):
     p=root
     for part in FOLDER.split("/"):
         p=p/part
-        if p.is_symlink():raise ValueError("Symlinks are not allowed in the knowledge folder")
+        if is_link(p):raise ValueError("Symlinks are not allowed in the knowledge folder")
     return p
 
 def _run_path(root,run):
     """The run folder, relative to the project. It must be a real folder below runs/."""
     p=Path(run)
     p=(p if p.is_absolute() else Path.cwd()/p)
-    try:rel=Path(os.path.normpath(p)).relative_to(root)
+    try:rel=_below(root,p)
     except ValueError:raise ValueError("The run must be inside this project's runs/ folder") from None
     if len(rel.parts)<2 or rel.parts[0]!="runs" or not re.fullmatch(r"[^\x00-\x1f\\]{1,500}",rel.as_posix()):raise ValueError("The run must be inside this project's runs/ folder")
     q=root
     for part in rel.parts:
         q=q/part
-        if q.is_symlink():raise ValueError("Symlinks are not allowed in a run path")
+        if is_link(q):raise ValueError("Symlinks are not allowed in a run path")
     if not q.is_dir():raise ValueError("Run folder is missing")
     return rel.as_posix()
 
@@ -90,7 +90,7 @@ def _indexes(root):
     folder=_folder(root)
     if not folder.is_dir():return []
     rows=sorted(folder.iterdir())
-    if any(p.is_symlink() or not p.is_file() for p in rows):raise ValueError("The knowledge folder contains a symlink or a file that is not regular; run knowledge-rebuild")
+    if any(is_link(p) or not p.is_file() for p in rows):raise ValueError("The knowledge folder contains a symlink or a file that is not regular; run knowledge-rebuild")
     return [p for p in rows if p.suffix==".sqlite" and _SHA.fullmatch(p.stem)]
 
 def _connect(path,project_id,sha,write=False):
@@ -136,7 +136,7 @@ def _read_run(folder):
     names=[n for n in RUNS if (folder/n).is_file()]
     if len(names)!=1:raise ValueError("Expected exactly one Ghidra or Android run file")
     for n in (names[0],"functions.jsonl","types.jsonl"):
-        if (folder/n).is_symlink():raise ValueError("Symlinks are not allowed in a run")
+        if is_link(folder/n):raise ValueError("Symlinks are not allowed in a run")
     meta=load_object(folder/names[0]);raw=read_bounded(folder/"functions.jsonl",MAX_EXPORT);source=meta.get("input")
     if meta.get("functions_sha256")!=digest_bytes(raw):raise ValueError("Function export hash missing or mismatched")
     if not isinstance(source,dict) or not isinstance(source.get("sha256"),str) or not _SHA.fullmatch(source["sha256"]):raise ValueError("Missing target hash")
@@ -223,7 +223,7 @@ def _same(db,run,fresh):
 
 def _import(root,folder,project,rel):
     sha,config,rows,types,facts=_read_run(root/rel);run_id=_run_id(sha,config);path=folder/(sha+".sqlite")
-    if path.is_symlink():raise ValueError("Symlinks are not allowed in the knowledge folder")
+    if is_link(path):raise ValueError("Symlinks are not allowed in the knowledge folder")
     with closing(_connect(path,project,sha,write=True)) as db:
         db.execute("BEGIN IMMEDIATE")
         try:new=_store(db,rel,run_id,config,rows,types,facts);db.execute("COMMIT")
@@ -250,7 +250,7 @@ def rebuild(root,*,authorized):
         project=ledger(root)["project_id"];folder=_folder(root);folder.parent.mkdir(mode=0o700,exist_ok=True);found=[];before={}
         # Keep the old order when it can be read, because the newest run is the default in searches.
         for p in folder.glob("*.sqlite") if folder.is_dir() else []:
-            if p.is_symlink():continue
+            if is_link(p):continue
             try:
                 with closing(_connect(p,project,p.stem)) as db:before.update(db.execute("SELECT path,run FROM runs"))
             except (ValueError,sqlite3.DatabaseError):pass
@@ -397,7 +397,7 @@ def neighbors(root,ident,*,depth=2,direction="callees",limit=100,binary=None,run
 def _check_cached(out,new,rel):
     """Accept a stored pack only if every file equals the one just built. It is never repaired silently."""
     wrong=f"Cached pack does not match its verified source; review and delete {rel}, then try again"
-    if out.is_symlink() or any(p.is_symlink() for p in (out.iterdir() if out.is_dir() else ())):raise ValueError("Symlinks are not allowed in a cached pack")
+    if is_link(out) or any(is_link(p) for p in (out.iterdir() if out.is_dir() else ())):raise ValueError("Symlinks are not allowed in a cached pack")
     if not out.is_dir() or {p.name for p in out.iterdir()}!={p.name for p in new.iterdir()}:raise ValueError(wrong)
     for p in new.iterdir():
         want=p.read_bytes()
@@ -433,7 +433,7 @@ def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="around",m
     request={"format":PACK_FORMAT,"run":r["run_id"],"functions":ids,"depth":depth,"direction":direction,"max_bytes":max_bytes,"role":role,"layouts":digests}
     key=digest_object(request);rel=f"{PACKS}/{key[:32]}";out=root/rel
     for p in (root/"runs",root/PACKS,out):
-        if p.is_symlink():raise ValueError("Symlinks are not allowed in a run path")
+        if is_link(p):raise ValueError("Symlinks are not allowed in a run path")
     (root/PACKS).mkdir(mode=0o700,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".rf-pack-",dir=root/PACKS) as t:
         new=Path(t)/"pack";packet=prepare(source,new,authorized=True,role=role,layouts=layouts,select=order,max_bytes=max_bytes,selection={"key":key,"request":request,"outside":outside,"search_was_cut":cut})

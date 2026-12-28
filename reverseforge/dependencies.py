@@ -28,5 +28,5 @@ def dependencies(target, output, *, authorized):
             "partial":result["status"]!="ok" or bool(result.get("truncated")),
             "limitations":"Direct names reported by a static parser, not transitive, delay-load completeness, or runtime resolution. No target execution. Isolate unknown files."}
     output.mkdir(parents=True,exist_ok=False)
-    (output/"dependencies.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    (output/"dependencies.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8",newline="\n")
     return report

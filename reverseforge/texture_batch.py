@@ -6,7 +6,7 @@ import tempfile
 import sys
 import os
 import subprocess
-from .evidence import digest_object,load_object
+from .evidence import is_link,digest_object,load_object
 from .largefiles import inventory,stream_hash
 from .releases import _source, _path
 from .textureforge import _read,_pillow
@@ -17,7 +17,7 @@ EXT={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}
 def init(source,out,*,backend,authorized,script=None,weights=None):
     if not authorized:raise ValueError("Explicit permission required")
     source=Path(source);out=Path(out)
-    if source.is_symlink() or not source.is_dir():raise ValueError("Expected real source directory")
+    if is_link(source) or not source.is_dir():raise ValueError("Expected real source directory")
     source=source.resolve();out=out.resolve()
     if out.exists() or out==source or source in out.parents:raise ValueError("Use fresh output outside source")
     if backend not in ("lanczos","realesrgan"):raise ValueError("Unknown backend")
@@ -32,11 +32,11 @@ def init(source,out,*,backend,authorized,script=None,weights=None):
     doc["batch_id"]=digest_object(doc)
     out.mkdir(parents=True,exist_ok=False)
     (out/"items").mkdir()
-    (out/"batch.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8")
+    (out/"batch.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8",newline="\n")
     return {"batch_id":doc["batch_id"],"files":len(rows),"bytes":inv["total_bytes"],"backend":backend}
 
 def _load(out):
-    if out.is_symlink() or (out/"batch.json").is_symlink() or (out/"items").is_symlink():raise ValueError("Unsafe batch path")
+    if is_link(out) or is_link(out/"batch.json") or is_link(out/"items"):raise ValueError("Unsafe batch path")
     d=load_object(out/"batch.json",16*1024*1024)
     if d.get("schema_version")!=1 or digest_object({k:v for k,v in d.items() if k!="batch_id"})!=d.get("batch_id"):
         raise ValueError("Batch manifest integrity mismatch")
@@ -44,7 +44,7 @@ def _load(out):
     return d
 
 def _valid_item(dir,row,doc):
-    if dir.is_symlink() or (dir/"receipt.json").is_symlink() or (dir/"image.png").is_symlink():raise ValueError("Unsafe receipt")
+    if is_link(dir) or is_link(dir/"receipt.json") or is_link(dir/"image.png"):raise ValueError("Unsafe receipt")
     r=load_object(dir/"receipt.json",65536)
     if r.get("batch_id")!=doc["batch_id"] or r.get("input")!=row or r.get("output")!=stream_hash(dir/"image.png"):raise ValueError("Existing item changed")
     return True
@@ -54,7 +54,7 @@ def status(out):
     done=0;errors=[]
     for row in d["items"]:
         p=out/"items"/row["id"]
-        if p.exists() or p.is_symlink():
+        if p.exists() or is_link(p):
             try:_valid_item(p,row,d);done+=1
             except (ValueError,OSError):errors.append(row["path"])
     return {"batch_id":d["batch_id"],"total":len(d["items"]),"completed":done,"invalid":errors,"pending":len(d["items"])-done-len(errors)}
@@ -70,14 +70,14 @@ def _esrgan(src,stage,script,weights):
         p=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=log,stderr=log,timeout=600)
         if p.returncode!=0:raise ValueError("Real-ESRGAN process failed")
     result=output/"source_rf.png"
-    if result.is_symlink() or not result.is_file():raise ValueError("Real-ESRGAN output absent")
+    if is_link(result) or not result.is_file():raise ValueError("Real-ESRGAN output absent")
     return result
 
 def run(source,out,*,authorized,limit=20,script=None,weights=None):
     if not authorized:raise ValueError("Explicit permission required")
     if not 1<=limit<=100:raise ValueError("Limit 1–100 per invocation")
     source=Path(source);out=Path(out)
-    if source.is_symlink() or out.is_symlink() or not source.is_dir() or not out.is_dir() or (out/"items").is_symlink():raise ValueError("Unsafe paths")
+    if is_link(source) or is_link(out) or not source.is_dir() or not out.is_dir() or is_link(out/"items"):raise ValueError("Unsafe paths")
     if source.resolve()==out.resolve() or source.resolve() in out.resolve().parents:raise ValueError("Output must remain separate")
     Image,version=_pillow()
     with _lock(out):
@@ -87,7 +87,7 @@ def run(source,out,*,authorized,limit=20,script=None,weights=None):
         processed=0
         for row in doc["items"]:
             dest=out/"items"/row["id"]
-            if dest.exists() or dest.is_symlink():_valid_item(dest,row,doc);continue
+            if dest.exists() or is_link(dest):_valid_item(dest,row,doc);continue
             if processed>=limit:break
             src=_source(source.resolve(),row["path"])
             image,meta=_read(src)
@@ -107,7 +107,7 @@ def run(source,out,*,authorized,limit=20,script=None,weights=None):
                 if (check["width"],check["height"])!=(image.width*2,image.height*2):raise ValueError("Upscale dimension mismatch")
                 if meta["transparent_pixels"] and not check["transparent_pixels"]:raise ValueError("Upscale lost transparency")
                 receipt={"batch_id":doc["batch_id"],"input":row,"output":stream_hash(p),"backend":cfg["backend"],"pillow":version}
-                (record/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+                (record/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
                 if dest.exists():raise ValueError("Item appeared during processing")
                 record.rename(dest)
             processed+=1

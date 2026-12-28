@@ -111,7 +111,7 @@ def build(project,out,*,sdk,gradle="gradle",authorized,trusted=False,allow_netwo
            "scope":"A local receipt, not authenticated proof: anyone who can edit this folder can edit it, and project code ran in the process that wrote the test results. The build was not isolated from this machine. Unit tests run Logic.kt on a Java VM. The app itself was not started on a device or emulator."}
         out.mkdir(parents=True)
         if ok:shutil.copyfile(base/"built.apk",out/"app-debug.apk")
-        (out/"build-report.json").write_text(json.dumps(r,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+        (out/"build-report.json").write_text(json.dumps(r,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
     return r
 
 def verify(folder,project,*,sdk,authorized,packet=None):

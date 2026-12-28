@@ -13,7 +13,7 @@ class ToolkitTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()
         self.jar=self.root/"fixture.jar"
         with zipfile.ZipFile(self.jar,"w") as z:z.writestr("demo/Fixture.class",b"original mock class")
         self.wasm=self.root/"fixture.wasm"

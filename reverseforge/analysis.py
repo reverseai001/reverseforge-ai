@@ -71,7 +71,7 @@ def analyze(target: Path, output: Path, *, authorized: bool, external_tools: boo
                            "No reconstruction or equivalence claim is made."],
             "next_step":route(evidence)}
     output.mkdir(parents=True,exist_ok=True)
-    (output/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    (output/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
     return report
 
 def route(evidence:dict)->str:

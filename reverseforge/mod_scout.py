@@ -312,7 +312,7 @@ def fetch_source(record,commit,paths,out,*,authorized,allow_network):
             rows.append({"path":p,"git_blob":result["sha"],"sha256":hashlib.sha256(data).hexdigest(),"size":len(data)})
         receipt={"schema_version":1,"repo":d["mod_url"],"commit":commit,"review_id":assessment["review_id"],"files":rows,
                  "scope":"Reviewer-authorized selected text sources at requested commit; never executed or silently reused. Verify license/notice and test compatibility before applying."}
-        (stage/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+        (stage/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
         if out.exists():raise ValueError("Output path already exists")
         stage.rename(out)
     return receipt

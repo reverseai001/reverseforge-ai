@@ -537,7 +537,7 @@
       "depends": [
         "mobile-spec"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Plan D3. Shares the requirement rules of the Android format."
@@ -548,7 +548,7 @@
       "area": "reverse",
       "priority": 2,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Plan D2. Headers and fixed markers only. Lists ASAR files; no JavaScript adapter."
@@ -563,7 +563,7 @@
         "desktop-spec",
         "behavior-oracle"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Plan D3. Passed for Linux and Windows builds in Actions run 52223197653. One author wrote both programs."
@@ -572,27 +572,27 @@
       "id": "library-functions",
       "title": "Label known library functions, and keep ambiguous matches visible",
       "area": "reverse",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "knowledge-index"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan D2. Windows programs carry about 500 library functions, so this matters more than expected."
+      "note": "Plan D2 and issue #29. Evaluate Ghidra BSim with its H2 database, one process at a time. Measure wrong labels. Windows programs carry about 500 library functions."
     },
     {
       "id": "version-diff",
       "title": "Compare two versions of a program and reuse verified matches",
       "area": "reverse",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "knowledge-index"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plans D3 and M4."
+      "note": "Plans D3 and M4, issue #29. Evaluate BinDiff with BinExport. A high score is a hint, not proof; nothing is carried over by score alone."
     },
     {
       "id": "class-inference",
@@ -618,7 +618,7 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan D4. Optional; may need a GPU."
+      "note": "Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU."
     },
     {
       "id": "game-profile",
@@ -777,7 +777,7 @@
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays."
+      "note": "Needs the owner's RTX 5070 and a PyTorch build for it. Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays."
     },
     {
       "id": "asset-delivery",
@@ -800,7 +800,7 @@
       "area": "cloud",
       "priority": 2,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Plan C1. A register by hash with origin, date and sensitivity. Never deletes."
@@ -813,7 +813,7 @@
       "depends": [
         "artifact-manifest"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Plan C1. Private local folders only; remote addresses are refused."
@@ -826,7 +826,7 @@
       "depends": [
         "transfer-plan"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes."
@@ -848,14 +848,14 @@
       "id": "storage-live",
       "title": "Try private storage with a real provider, Cloudflare R2 first",
       "area": "cloud",
-      "priority": 4,
+      "priority": 5,
       "depends": [
         "transfer-s3"
       ],
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Plan C1. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically."
+      "note": "Plan C1, now an alternative to Google Drive. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically."
     },
     {
       "id": "ci-profiles",
@@ -886,14 +886,14 @@
       "id": "job-spec",
       "title": "Job description for optional workers, with a dry run and limits for time, bytes and cost",
       "area": "cloud",
-      "priority": 4,
+      "priority": 1,
       "depends": [
         "transfer-plan"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.9",
-      "note": "Plan C2. The cost limit is zero unless the owner approves another."
+      "status": "review",
+      "owner": "claude",
+      "target": "2.7",
+      "note": "Brought forward. Known job types only, dry run, limits for time, bytes and attempts, cost always zero. See docs/JOBS.md."
     },
     {
       "id": "gpu-worker",
@@ -907,7 +907,7 @@
       "status": "todo",
       "owner": null,
       "target": "2.9",
-      "note": "Plan C2. Tested on a CPU with a local stand-in. Real GPU runs belong to texture-gpu."
+      "note": "Plan C2. The worker with leases, cancel and resume exists since 2.7.0. Missing: a GPU job type and its limits. Real GPU runs belong to texture-gpu."
     },
     {
       "id": "knowledge-snapshots",
@@ -931,7 +931,7 @@
       "depends": [
         "knowledge-index"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.6",
       "note": "Main of stripped Linux programs is exported now. Other tools moved to knowledge-adapters."
@@ -966,14 +966,340 @@
       "id": "desktop-independent",
       "title": "Repeat the desktop pilot with an open-source program and a second author",
       "area": "reverse",
-      "priority": 2,
+      "priority": 1,
       "depends": [
         "desktop-pilot"
       ],
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Another agent writes the new program from the brief only."
+      "note": "Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons."
+    },
+    {
+      "id": "windows-core",
+      "title": "Private projects, artifacts and knowledge index on Windows",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.7",
+      "note": "The ledger could not start on Windows before. Whole test suite passes on a hosted Windows computer."
+    },
+    {
+      "id": "job-queue",
+      "title": "Private queue and worker with leases, checkpoints, cancel, retry, logs and routing",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "job-spec"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.7",
+      "note": "Step A. Same worker for cloud and local. One computer per queue so far."
+    },
+    {
+      "id": "capabilities",
+      "title": "Find system, tools and GPU, with a real calculation as GPU check",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.7",
+      "note": "Step A. GPU verdicts tested with recorded answers only."
+    },
+    {
+      "id": "storage-contract",
+      "title": "One contract and one set of checks for all storage providers",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "transfer-local"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.7",
+      "note": "Step A. The folder store was moved behind it without a change in behavior."
+    },
+    {
+      "id": "drive-provider",
+      "title": "Google Drive provider with resumable, checked uploads",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "storage-contract",
+        "credentials"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "Step B. Scope drive.file only, picker for the existing folder, project folders with manifests, tested against a fake server."
+    },
+    {
+      "id": "credentials",
+      "title": "Credentials in the store of the operating system or cloud environment",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "Step C. Never in a project, job, log or Git. No plain text fallback."
+    },
+    {
+      "id": "drive-cache",
+      "title": "Local cache with a size limit, and cleanup of job files after a checked upload",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "drive-provider"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "Never removes files from inputs/."
+    },
+    {
+      "id": "drive-live",
+      "title": "First real upload and download with the owner's Google Drive",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "drive-provider"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "2.7",
+      "note": "Needs the owner's sign-in. The owner chose the existing folder, selected in Google's picker; an own folder is the fallback."
+    },
+    {
+      "id": "worker-setup",
+      "title": "Worker setup for Windows and for a cloud environment",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "job-queue",
+        "drive-provider"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Step D. Scripted and portable; no service without a request."
+    },
+    {
+      "id": "queue-shared",
+      "title": "Queue that cloud and local workers share, with outgoing connections only",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "job-queue",
+        "drive-provider"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Step E. Compare Firestore with a queue in Drive. Export and import as JSON."
+    },
+    {
+      "id": "gcp-pilot",
+      "title": "Linux worker in the Google Cloud trial",
+      "area": "cloud",
+      "priority": 3,
+      "depends": [
+        "worker-setup",
+        "queue-shared"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "2.8",
+      "note": "Needs approval of an exact resource list. The trial has no GPUs and no Windows Server. No upgrade of the account."
+    },
+    {
+      "id": "gcp-exit",
+      "title": "Leave Google Cloud before day 90, with exported data and settings",
+      "area": "cloud",
+      "priority": 3,
+      "depends": [
+        "queue-shared"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Dates and steps in docs/HYBRID_PLAN.md."
+    },
+    {
+      "id": "texture-tiles",
+      "title": "Tiles and batches sized by free GPU memory, with recovery after out-of-memory errors",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "job-queue"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Step F. Logic testable on a CPU with a simulated limit."
+    },
+    {
+      "id": "texture-adapters",
+      "title": "Optional chaiNNer and ComfyUI adapters with fixed workflows",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "texture-jobs"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Step F. Pinned versions; no workflow from untrusted sources."
+    },
+    {
+      "id": "capture-import",
+      "title": "Read RenderDoc captures of original or authorized scenes",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "frame-metrics"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plan G2. Import only."
+    },
+    {
+      "id": "studio-prototype",
+      "title": "Small prototypes to choose the interface technology of ReverseForge Studio",
+      "area": "studio",
+      "priority": 3,
+      "depends": [
+        "job-queue"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Step G. PySide6 against Tauri: size, start time, image comparison, packaging."
+    },
+    {
+      "id": "studio-core",
+      "title": "Studio with projects, queue, logs and capabilities over the same engine",
+      "area": "studio",
+      "priority": 3,
+      "depends": [
+        "studio-prototype"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "A test checks that no feature exists only in the app."
+    },
+    {
+      "id": "studio-control",
+      "title": "Mode, workers, credentials, tools and Google Drive in the Studio",
+      "area": "studio",
+      "priority": 4,
+      "depends": [
+        "studio-core",
+        "drive-cache",
+        "worker-setup"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Pinned tools with hashes; downloads only on request."
+    },
+    {
+      "id": "studio-workflows",
+      "title": "Analysis, Android, mods, textures with comparison view, builds and releases in the Studio",
+      "area": "studio",
+      "priority": 4,
+      "depends": [
+        "studio-control"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Follows the state of each front in the engine."
+    },
+    {
+      "id": "mcp-queries",
+      "title": "MCP server with read-only questions over the knowledge index",
+      "area": "collaboration",
+      "priority": 3,
+      "depends": [
+        "knowledge-query"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Step H and issue #29. Permission per project, bounded answers. Compare with GhidrAssistMCP and REA first."
+    },
+    {
+      "id": "mcp-jobs",
+      "title": "Submit known job types through MCP, with permission per project",
+      "area": "collaboration",
+      "priority": 4,
+      "depends": [
+        "mcp-queries",
+        "queue-shared"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.0",
+      "note": "Step H. No tool for free commands."
+    },
+    {
+      "id": "benchmark-suite",
+      "title": "Repeatable benchmark on original and open-source programs",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "desktop-independent"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "Issue #29, after the method of DecompileBench: compilation, behavior on held-out cases, recall, size, time and memory."
+    },
+    {
+      "id": "ghidra-bridge",
+      "title": "Compare Ghidra Bridge as an optional evidence source with the current export",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "knowledge-adapters"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Issue #29. Pinned version, read-only, small pilot before any adoption."
+    },
+    {
+      "id": "reagent-pilot",
+      "title": "Try ReAgent against the current sessions on original programs",
+      "area": "reverse",
+      "priority": 4,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Issue #29. Its overlay is not a sandbox. No paid provider."
+    },
+    {
+      "id": "angr-cases",
+      "title": "Generate harmless test cases for original functions with angr",
+      "area": "reverse",
+      "priority": 5,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Issue #29. Limits for states, time and memory."
     }
   ]
 }

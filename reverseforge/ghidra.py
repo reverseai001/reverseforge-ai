@@ -1,6 +1,7 @@
 """Optional Ghidra headless adapter. Requires a separately installed Ghidra."""
 from pathlib import Path
 import json
+import os
 import tempfile
 from .analysis import run_tool
 from .identify import identify
@@ -30,7 +31,9 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
         raise ValueError("Invalid input or output")
     identity=identify(target)
     home=Path(ghidra_home).resolve()
-    exe=home/"support"/"analyzeHeadless"
+    exe=home/"support"/("analyzeHeadless.bat" if os.name=="nt" else "analyzeHeadless")
+    if os.name=="nt" and set('"&|<>^%!')&set(f"{target}{output}{home}{tempfile.gettempdir()}"):
+        raise ValueError("Ghidra starts through a batch file on Windows, so paths must not contain \" & | < > ^ % or !")
     if not exe.is_file():
         raise ValueError("Ghidra installation not found: support/analyzeHeadless")
     scripts=Path(__file__).parent/"ghidra_scripts"
@@ -61,7 +64,7 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
             except (ValueError,OSError) as e:
                 result["export_error"]=str(e)
             else:
-                dest.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
+                dest.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8",newline="\n")
                 result["functions_sha256"]=digest_bytes(dest.read_bytes())
                 result["functions_exported"]=len(rows)
                 result["functions_ok"]=sum(r.get("status")=="ok" and bool(r.get("pseudo_c","").strip()) for r in rows)
@@ -81,5 +84,5 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
         result["input"]=identity
         result["tool_version"]=ghidra_version(home)
         result["limitations"]="Pseudo-C is evidence, not recovered original source. Export can be partial."
-        (output/"ghidra-run.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
+        (output/"ghidra-run.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8",newline="\n")
     return result

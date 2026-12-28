@@ -93,7 +93,7 @@ class Pdb:
         if not is_pdb(path):raise ValueError("Expected a PDB 7.0 file")
         with path.open("rb") as f:self._map=mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ)
         try:self._open()
-        except BaseException:self.close();raise
+        except BaseException:self._raw=b"";self.close();raise
     def close(self):self._map.close()
     def _open(self):
         self.block,_,self.blocks,size,_,where=_get("6I",self._map,32)

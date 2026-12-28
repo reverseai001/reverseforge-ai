@@ -69,5 +69,5 @@ def collect(path,output,names,*,authorized,tool="apkanalyzer",sdk=None,jadx="jad
     omitted,facts=_facts(r);raw=b"".join(json.dumps(x,ensure_ascii=False).encode()+b"\n" for x in rows);failed=[x["name"] for x in rows if x["status"]!="ok"]
     meta={"schema_version":1,"kind":"android-run","status":"ok" if not failed else "partial" if len(failed)<len(rows) else "error","input":{**r["input"],"format":"APK","architecture":",".join(sorted(r["native_libraries"])) or "dex"},"functions_sha256":digest_bytes(raw),
           "tool":tool,"tool_version":version,"classes":names,"failed_classes":failed,"android":facts,"facts_omitted":omitted,"scope":"Selected classes only, read by a static tool. Decompiled text is untrusted and is not the original source. No code was run."}
-    output.mkdir(parents=True);(output/"functions.jsonl").write_bytes(raw);(output/RUN).write_text(json.dumps(meta,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    output.mkdir(parents=True);(output/"functions.jsonl").write_bytes(raw);(output/RUN).write_text(json.dumps(meta,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
     return {k:v for k,v in meta.items() if k!="android"}|{"facts":len(meta["android"])}

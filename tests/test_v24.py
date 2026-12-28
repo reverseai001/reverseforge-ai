@@ -162,7 +162,7 @@ class ProjectTests(Android):
         for f in m["files"]:f["sha256"]=__import__("hashlib").sha256((p/f["path"]).read_bytes()).hexdigest()
         (p/"android-project.json").write_text(json.dumps(m))
         with self.assertRaises(ValueError):android_project.read(p)
-        (p/"android-project.json").write_text(json.dumps(clean));gradle.write_text(text);android_project.read(p);(p/"app/extra.gradle").write_text("")
+        (p/"android-project.json").write_text(json.dumps(clean));gradle.write_text(text,newline="\n");android_project.read(p);(p/"app/extra.gradle").write_text("")
         with self.assertRaises(ValueError):android_project.read(p)
         with self.assertRaises(ValueError):self.make(self.packet_path,name="wrong")
     def forge(self,change,name):
@@ -303,8 +303,8 @@ class CliTests(Android):
         with self.assertRaises(SystemExit):v19.cli("app-tasks",self.root/"prj","--authorized")
 
 class RoadmapTests(unittest.TestCase):
-    def test_mobile_area(self):  # and the cloud area, added later
+    def test_mobile_area(self):  # and the cloud and studio areas, added later
         from reverseforge.roadmap import load
-        areas={t["area"] for t in load(Path(__file__).parents[1]/"docs/roadmap.json")["tasks"]};self.assertEqual(areas,{"reverse","mods","mobile","cloud","collaboration"})
+        areas={t["area"] for t in load(Path(__file__).parents[1]/"docs/roadmap.json")["tasks"]};self.assertEqual(areas,{"reverse","mods","mobile","cloud","studio","collaboration"})
 
 if __name__=="__main__":unittest.main()

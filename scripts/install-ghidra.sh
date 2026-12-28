@@ -7,7 +7,7 @@ sha=2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
 url="https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_${version}_build/${archive}"
 root="${GHIDRA_INSTALL_ROOT:-$HOME/.local/opt}"
 dest="$root/ghidra_${version}_PUBLIC"
-for tool in java javac curl sha256sum unzip; do
+for tool in java javac curl sha256sum; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 java_major="$(javac -version 2>&1 | awk '{print $2}' | cut -d. -f1)"
@@ -28,7 +28,13 @@ temp="$(mktemp -d "$root/.ghidra-install.XXXXXX")"
 trap 'rm -rf -- "$temp"' EXIT
 curl --fail --location --retry 2 --connect-timeout 15 --max-time 600 --proto '=https' --output "$temp/$archive" "$url"
 printf '%s  %s\n' "$sha" "$temp/$archive" | sha256sum --check --strict -
-unzip -q "$temp/$archive" -d "$temp"
+if command -v unzip >/dev/null; then
+  unzip -q "$temp/$archive" -d "$temp"
+else
+  # Git Bash on Windows has no unzip. The JDK can extract, but does not keep the executable mark.
+  (cd "$temp" && jar xf "$archive")
+  chmod +x "$temp/ghidra_${version}_PUBLIC/support/analyzeHeadless"
+fi
 test -x "$temp/ghidra_${version}_PUBLIC/support/analyzeHeadless"
 mv -- "$temp/ghidra_${version}_PUBLIC" "$dest"
 echo "Installed and verified: $dest"

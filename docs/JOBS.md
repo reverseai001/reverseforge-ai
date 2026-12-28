@@ -1,0 +1,42 @@
+# Jobs and workers
+
+A job describes work on recorded files of a private project. A worker takes jobs that fit the computer it runs on. Both work on Linux and Windows. There is no service, no network code and no cost.
+
+```bash
+$rf artifact-add $P inputs/tool.exe --origin "my program" --authorized    # prints the ID
+$rf capabilities                                                          # what this computer can do
+$rf job-submit $P decompile --id A-0123456789abcdef --param max_functions=1500 --dry-run --authorized
+$rf job-submit $P decompile --id A-0123456789abcdef --param max_functions=1500 --authorized
+$rf worker-run $P --location local --authorized                           # runs until nothing fits
+$rf job-list $P
+$rf job-show $P J-...                                                     # events, log and checked result
+```
+
+`job-route` explains which workers fit, `job-cancel` stops a job and `job-retry` continues it. Set `GHIDRA_HOME` for `decompile` jobs.
+
+| Type | Work | After an interruption |
+| --- | --- | --- |
+| `inspect` | Format, headers and next step | continues with the next file |
+| `decompile` | Ghidra export, ready for `knowledge-import` | starts over |
+| `texture-2x` | Color textures at twice the size with Lanczos, on the CPU | continues with the next image |
+
+## Rules
+- **No commands.** A job has a known type and checked parameters. Before a job runs, it is built again from the register and compared, so an edited queue cannot widen it.
+- **Mode.** `--mode local` is the default. `cloud` and `hybrid` let a cloud worker read the files, so private files also need `--share-private`.
+- **Same work, same ID.** The ID covers files, parameters, limits and engine version. Submitting a job again returns the existing one.
+- **Lease.** A worker holds a job for 60 seconds and renews it. If the worker disappears, another one continues from the checkpoint. A worker whose lease has ended cannot renew it, publish or close the job, even if nobody else has taken it.
+- **Cancel.** If a job is cancelled before its result is published, nothing is published and the checkpoint stays for `job-retry`. This holds until the last step.
+- **Result.** It appears in `runs/jobs/ID/` in one step, with a hash for each file. `job-show`, and a worker that finds a result after a crash, check the job, the record, the exact set of files, sizes and hashes. A job that leaves no files fails.
+- **Limits.** Time, output size and number of attempts are enforced. Memory and disk space are checked before the start; `--keep-free` keeps 5 GiB of the disk free. Logs stop at 1 MiB per attempt. The cost limit is always zero.
+- **Credentials.** The job process gets a short list of environment variables. Keys and tokens are not on it.
+
+## GPU check
+`capabilities` lists NVIDIA cards. That does not prove that a program can use them. `--probe-gpu` starts the installed PyTorch and compares a matrix product and a convolution with the CPU. It also finds PyTorch builds without code for the card, which is the usual problem with RTX 50 cards: they need a build with CUDA 12.8 or newer.
+
+## Limits
+- The queue is one file for workers on one computer. Do not put it on a network or cloud drive. A queue shared by cloud and local workers is planned.
+- The job process is a separate process, not a sandbox. It runs engine code on untrusted files, as the CLI does.
+- Memory use is not limited while a job runs.
+- The GPU check was tested with recorded answers only, not with a real card.
+- The ID of a job finds damage and mix-ups. It is not a permission: someone who can write to the project folder can queue any known job for recorded files.
+- Links are refused in project, store, job and knowledge folders. On Windows this includes junctions. Commands that only read a single file or a mod folder still check for symlinks only.

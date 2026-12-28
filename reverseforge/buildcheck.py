@@ -51,7 +51,7 @@ def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_heade
         folder=Path(td);folder.chmod(0o755)
         for f in data["files"]:
             dst=folder/f["path"];dst.parent.mkdir(parents=True,exist_ok=True)
-            dst.write_text(f["content"],encoding="utf-8");dst.chmod(0o644)
+            dst.write_text(f["content"],encoding="utf-8",newline="\n");dst.chmod(0o644)
         for source in sources:
             name="rf-syntax-"+uuid.uuid4().hex
             try:

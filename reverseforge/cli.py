@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from .analysis import analyze
-from . import cli_android,cli_desktop,cli_knowledge,cli_types
+from . import cli_android,cli_desktop,cli_jobs,cli_knowledge,cli_types
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="reverseforge")
@@ -151,7 +151,7 @@ def main(argv=None):
     rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
     ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
     ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
-    cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub)
+    cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub)
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -165,6 +165,7 @@ def main(argv=None):
     if args.command in cli_android.COMMANDS:return cli_android.run(args,parser)
     if args.command in cli_knowledge.COMMANDS:return cli_knowledge.run(args,parser)
     if args.command in cli_desktop.COMMANDS:return cli_desktop.run(args,parser)
+    if args.command in cli_jobs.COMMANDS:return cli_jobs.run(args,parser)
     if args.command in ("roadmap","agent-prompt"):
         from .roadmap import status,markdown,prompt
         try:
@@ -189,7 +190,7 @@ def main(argv=None):
         from .layout_evidence import assertions
         try:
             r=assertions(load_packet(args.packet),args.header,args.language,include_inferred=args.include_inferred)
-            with args.out.open("x",encoding="utf-8") as f:f.write(r.pop("source"))
+            with args.out.open("x",encoding="utf-8",newline="\n") as f:f.write(r.pop("source"))
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
@@ -199,7 +200,7 @@ def main(argv=None):
             fabric=args.command=="mod-fabric-catalog"
             r=catalog(args.intake,args.jars if fabric else args.files,loader="fabric" if fabric else args.loader,authorized=args.authorized)
             if args.out and r["stack_spec"] is not None:
-                with args.out.open("x",encoding="utf-8") as f:json.dump(r["stack_spec"],f,indent=2,ensure_ascii=False)
+                with args.out.open("x",encoding="utf-8",newline="\n") as f:json.dump(r["stack_spec"],f,indent=2,ensure_ascii=False)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if r["status"]=="blocked" else 0
         except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")
@@ -269,7 +270,7 @@ def main(argv=None):
                 r=inventory(args.root,authorized=args.authorized,max_entries=args.max_entries)
                 if args.out:
                     if args.root.resolve() in args.out.resolve().parents:raise ValueError("Store inventory outside input root")
-                    with args.out.open("x",encoding="utf-8") as f:json.dump(r,f,indent=2,ensure_ascii=False)
+                    with args.out.open("x",encoding="utf-8",newline="\n") as f:json.dump(r,f,indent=2,ensure_ascii=False)
                     r={"files":len(r["files"]),"total_bytes":r["total_bytes"],"partial":r["partial"],"inventory":str(args.out)}
             elif args.command=="mod-package-parts":r=package_parts(args.manifest,args.payload,args.out,authorized=args.authorized,part_mib=args.part_mib)
             elif args.command=="mod-verify-parts":r=verify_parts(args.out)
