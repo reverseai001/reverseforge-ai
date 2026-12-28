@@ -2282,10 +2282,10 @@
       "area": "studio",
       "priority": 1,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.3",
-      "note": "Asked by the owner. Local only, no telemetry. INFO, WARNING, ERROR, DEBUG, TRACE; size limits the person can set; detailed mode for a limited time. Today the stderr of the engine is thrown away by the window."
+      "note": "4.3.0. One file for each process below HOME/logs, levels, operations, rotation, limit, hiding of secrets. Local only."
     },
     {
       "id": "diagnostics-sources",
@@ -2295,10 +2295,10 @@
       "depends": [
         "diagnostics-core"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.3",
-      "note": "Asked by the owner. Duration and result of operations, exit codes, stack traces. No contents of files, prompts or answers."
+      "note": "4.3.0. Window, engine, workers, agents, MCP, network, Drive, cloud, hardware. The log of a worker on another computer stays there."
     },
     {
       "id": "diagnostics-crash",
@@ -2308,10 +2308,10 @@
       "depends": [
         "diagnostics-core"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.3",
-      "note": "Asked by the owner. Window, engine and worker; the records of before stay."
+      "note": "4.3.0. A lock tells who lives. Engine, worker, setup, cloud; a window that dies leaves only its log."
     },
     {
       "id": "diagnostics-page",
@@ -2322,10 +2322,10 @@
         "diagnostics-core",
         "diagnostics-sources"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.3",
-      "note": "Asked by the owner. Also open the folder, copy, limits and the detailed mode. Extends the approved look."
+      "note": "4.3.0. Search, filters, one error with the steps before it, limits, detailed mode for 30 minutes."
     },
     {
       "id": "diagnostics-export",
@@ -2335,10 +2335,10 @@
       "depends": [
         "diagnostics-core"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.3",
-      "note": "Asked by the owner. Versions, settings, stack traces, steps before the error, performance. Secrets and private paths hidden, the person picks the parts."
+      "note": "4.3.0. The parts are shown first, and the ZIP holds the same bytes."
     },
     {
       "id": "diagnostics-rescue",
@@ -2349,10 +2349,10 @@
         "diagnostics-export",
         "diagnostics-crash"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.3",
-      "note": "Asked by the owner. Must not import the engine nor need the window."
+      "note": "4.3.0. Written in Rust inside the window; also as reverseforge-studio --diagnostics FOLDER."
     },
     {
       "id": "run-state",

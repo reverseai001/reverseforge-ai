@@ -1,6 +1,6 @@
 "use strict";
 const App = {
-  version: "4.2.0", name: null, page: null, lab: null, team: null, detail: null,
+  version: "4.3.0", name: null, page: null, lab: null, team: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === name; b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
@@ -13,8 +13,8 @@ const App = {
     const sel = $("#project"); live(sel, list.map(p => [p.id, p.title]), v => v.length ? v.map(([i, t]) => h("option", { value: i }, t)) : h("option", { value: "" }, "Nenhum")); sel.value = S.current || ""; sel.disabled = !list.length;
     const p = current(); $$("#mode button").forEach(b => { b.disabled = !p || p.state !== "ok"; b.setAttribute("aria-pressed", String(!!p && p.mode === b.dataset.mode)); });
     if (S.jobs) { const n = (S.jobs.counts.running || 0) + (S.jobs.counts.cancelling || 0), b = $('.nav[data-page="queue"]'); let c = $(".count", b); if (!c) b.append(c = h("span.count")); c.textContent = n ? n : ""; c.title = n ? `${n} em execução` : ""; }
-    live($("#engine"), [rf.online, S.hello && S.hello.engine], ([on, v]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? `Versão ${v} · só neste computador` : " ")]);
-    if (this.page) try { this.page.refresh(); } catch (e) { console.error(e); }
+    live($("#engine"), [rf.online, S.hello && S.hello.engine], ([on, v]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? `Versão ${v} · local` : " ")]);
+    if (this.page) try { this.page.refresh(); } catch (e) { console.error(e); rf.fault("refresh", e); }
   },
   async tick() {
     try { const [p, j] = await Promise.all([rf.call("projects.list"), rf.call("jobs.list")]); S.projects = p.projects; S.jobs = j; } catch (e) { if (e.code !== "offline") oops(e); }
@@ -25,7 +25,10 @@ const App = {
     try { S.hello = await rf.call("hello"); } catch { /* the banner says it */ }
     await this.tick(); const extra = (k, m, p) => rf.call(m, p).then(v => { S[k] = v; this.refresh(); }, () => {});
     extra("drive", "drive.status"); extra("tools", "tools.list");
+    // A part that ended by itself is told, also when nobody was looking.
+    rf.call("diagnostics.overview", { hours: 1 }).then(v => this.dead(v.crashes.filter(c => !c.seen).length), () => {});
   },
+  dead(n) { const b = $('.nav[data-page="diagnostics"]'); let c = $(".count", b); if (!c && n) b.append(c = h("span.count")); if (c) { c.textContent = n || ""; c.title = n ? plural(n, "encerramento inesperado", "encerramentos inesperados") : ""; } },
   async setMode(mode) {
     const p = current(); if (!p || p.mode === mode) return;
     const text = { local: "As tarefas deste projeto rodam só neste computador.", cloud: "As tarefas deste projeto vão só para workers na nuvem, pela sua pasta privada no Google Drive. Nenhum recurso pago é criado por esta mudança.", hybrid: "As tarefas podem rodar aqui ou na nuvem. Arquivos marcados como privados ficam neste computador." }[mode];
@@ -41,6 +44,7 @@ $$("#mode button").forEach(b => { b.onclick = () => App.setMode(b.dataset.mode);
 $(".skip").onclick = e => { e.preventDefault(); $("#content").focus(); };
 rf.onOnline(on => { $("#offline").hidden = on; App.refresh(); });
 $("#reconnect").onclick = e => busy(e.currentTarget, async () => { await rf.restart(); await App.start(); if (rf.online) toast("Motor reconectado."); });
+$("#rescue").onclick = e => busy(e.currentTarget, async () => { const p = await rf.rescue(); if (p) toast(`Diagnóstico salvo em ${p}. Nada foi enviado.`); });
 (async () => {
   App.go("overview"); await App.start(); let n = 0;
   const loop = async () => {

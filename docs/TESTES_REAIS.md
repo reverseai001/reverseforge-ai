@@ -136,6 +136,20 @@ Esta etapa só pode ser confirmada no seu computador: os testes automáticos usa
 
 **Passou se** os jogos certos apareceram, nenhuma versão foi inventada, e o jogo continua abrindo como antes.
 
+## 5g. Diagnóstico (versão 4.3.0 ou mais nova)
+1. Abra **Diagnóstico**, no fim do menu. Confira se as ações que você acabou de fazer aparecem, e se os filtros funcionam.
+2. No Gerenciador de Tarefas, finalize o `python.exe` que está abaixo do ReverseForge Studio. Deve aparecer o aviso de motor parado.
+3. No aviso, clique em **Salvar diagnóstico** e escolha uma pasta. Abra o ZIP e leia `SUMMARY.md`. Isso funciona sem o motor.
+4. Clique em **Reconectar**. O menu deve mostrar **1** em **Diagnóstico**, e a página, o relatório do encerramento.
+5. Clique em um erro, depois em **Exportar este erro**. Veja cada parte antes de salvar. Procure no pacote o seu nome de usuário, seu e-mail e qualquer chave: nada disso pode aparecer. Se aparecer, não envie o pacote e avise.
+6. Em **Diagnóstico detalhado**, ligue **Detalhado**. Ele deve desligar sozinho depois de 30 minutos.
+7. Com o Studio fechado, rode no PowerShell (ajuste a pasta):
+```powershell
+& "$env:LOCALAPPDATA\ReverseForge Studio\reverseforge-studio.exe" --diagnostics "$env:USERPROFILE\Desktop"
+```
+
+**Passou se** o ZIP foi criado nas três formas e não tem segredos nem dados pessoais.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell

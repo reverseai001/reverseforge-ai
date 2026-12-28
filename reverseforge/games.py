@@ -17,7 +17,7 @@ import time
 import uuid
 from contextlib import closing
 from pathlib import Path,PurePosixPath
-from . import engine_profile,gamefind,projects,stores,survey
+from . import diagnostics,engine_profile,gamefind,projects,stores,survey
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -266,9 +266,11 @@ class Games:
             fd=projects.open_lock(_path(root,ident,"index.lock"))
             if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("Another window is indexing this game")
             run={"stop":threading.Event(),"state":{"phase":"names","done":0,"total":None}};self.active[key]=run
+            op=diagnostics.current()
             def work():
                 problem=None
-                try:index(root,ident,run["stop"],lambda **k:run["state"].update(k))
+                try:
+                    with diagnostics.operation("game.index",part="games",task=ident,op=op,expected=(ValueError,OSError)) as seen:index(root,ident,run["stop"],lambda **k:run["state"].update(k));seen.update(files=run["state"].get("done"))
                 except (OSError,ValueError,sqlite3.Error) as e:problem=str(e)[:300] if isinstance(e,ValueError) else type(e).__name__
                 finally:
                     with self.lock:self.active.pop(key,None);self.failed[key]=problem

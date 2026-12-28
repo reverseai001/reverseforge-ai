@@ -13,7 +13,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 import zipfile
 from .evidence import is_link,load_object, digest_object
-from . import __version__
+from . import __version__,diagnostics
 from .largefiles import stream_hash
 
 SOURCES={
@@ -79,8 +79,8 @@ def _get(provider,path,params,headers=None):
     req=Request(url,headers={"User-Agent":f"ReverseForge-AI/{__version__} (manual mod metadata research)",
                             "Accept":"application/json",**(headers or {})})
     try:
-        with build_opener(_NoRedirect()).open(req,timeout=12) as response:
-            b=response.read(2*1024*1024+1)
+        with diagnostics.web(API[provider].split("/")[0]) as seen,build_opener(_NoRedirect()).open(req,timeout=12) as response:
+            b=response.read(2*1024*1024+1);seen["bytes"]=len(b)
             if len(b)>2*1024*1024:raise ValueError("Response exceeds 2 MiB")
             return json.loads(b)
     except HTTPError as e:

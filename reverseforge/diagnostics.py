@@ -185,18 +185,27 @@ def log(level,event,text=None,*,part=None,project=None,task=None,ms=None,op=None
 def failure(event,e,text=None,*,level="ERROR",stack=True,**kw):
     log(level,event,text,error={"type":type(e).__name__,"text":str(e),"stack":"".join(traceback.format_exception(type(e),e,e.__traceback__)) if stack else None},**kw)
 @contextlib.contextmanager
-def operation(event,*,level="INFO",slow=None,expected=(ValueError,),**kw):
+def operation(event,*,level="INFO",slow=None,expected=(ValueError,),task=None,data=None,**kw):
     """One piece of work with its duration. An expected error is a warning without a stack trace, any other one an error with it.
-    slow: tell it with at least INFO when it took more seconds than that."""
-    op=current() or uuid.uuid4().hex[:12];t=_op.set(op);start=time.monotonic();more={};log("DEBUG",event+".start",**kw)
+    slow: tell it with at least INFO when it took more seconds than that. The caller may add facts to what it gets, and a task."""
+    op=current() or uuid.uuid4().hex[:12];t=_op.set(op);start=time.monotonic();more={**(data or {})};log("TRACE",event+".start",task=task,data=data,**kw)
     try:yield more
     except BaseException as e:
-        ms=1000*(time.monotonic()-start);known=isinstance(e,expected)
-        if isinstance(e,Exception):failure(event,e,level="WARNING" if known else "ERROR",stack=not known,ms=ms,data=more or None,**kw)
+        ms=1000*(time.monotonic()-start);task=more.pop("task",None) or task;known=isinstance(e,expected)
+        if isinstance(e,Exception):failure(event,e,level="WARNING" if known else "ERROR",stack=not known,ms=ms,task=task,data=more or None,**kw)
         raise
     else:
-        ms=1000*(time.monotonic()-start);late=slow is not None and ms>1000*slow;log("INFO" if late and level in ("TRACE","DEBUG") else level,event,"Slow" if late else None,ms=ms,data=more or None,**kw)
+        ms=1000*(time.monotonic()-start);task=more.pop("task",None) or task;late=slow is not None and ms>1000*slow;log("INFO" if late and level in ("TRACE","DEBUG") else level,event,"Slow" if late else None,ms=ms,task=task,data=more or None,**kw)
     finally:_op.reset(t)
+
+def web(host,method="GET",**data):
+    """A request to another computer: host, status, size and time, never the address or what was said."""
+    return operation("request",level="DEBUG",slow=10,expected=(ValueError,OSError),part="drive" if host.endswith("googleapis.com") else "network",data={"host":host,"method":method,**data})
+def tail(p,most=4000):
+    """The end of a plain text file, or an empty text."""
+    try:
+        with Path(p).open("rb") as f:f.seek(0,2);f.seek(max(0,f.tell()-most));return f.read(most).decode("utf-8","replace")
+    except OSError:return ""
 
 # ---- files: rotation, what died, what goes
 
@@ -301,8 +310,8 @@ def engine_errors():
 
 # ---- reading
 
-def search(*,level="INFO",part=None,project=None,task=None,op=None,text=None,since=None,until=None,before=None,limit=100,exactly=False):
-    """Newest first. before: the ref of the last row of the page before. A ref is SESSION:number."""
+def search(*,level="INFO",part=None,project=None,task=None,op=None,text=None,since=None,until=None,before=None,limit=100,exactly=False,general=False):
+    """Newest first. general: with a project, also what belongs to no project, such as the engine itself. before: the ref of the last row of the page before. A ref is SESSION:number."""
     ok={level} if exactly else {k for k in LEVELS if RANK[k]>=RANK[level]};want=[f'"l":"{k}"'.encode() for k in ok] if len(ok)<4 else None;words=[w.casefold() for w in (text or "").split()][:8];found=[]
     edge=None
     if before:
@@ -316,7 +325,7 @@ def search(*,level="INFO",part=None,project=None,task=None,op=None,text=None,sin
                     if since and p.stat().st_mtime<since-1:continue
                 except OSError:continue
                 for r in _rows(p,want):
-                    if since and r["t"]<since or until and r["t"]>until or part and r["p"]!=part or project and r.get("project")!=project or task and r.get("task")!=task or op and r.get("op")!=op:continue
+                    if since and r["t"]<since or until and r["t"]>until or part and r["p"]!=part or project and r.get("project")!=project and not (general and not r.get("project")) or task and r.get("task")!=task or op and r.get("op")!=op:continue
                     key=(r["t"],name,r["n"])
                     if edge and key>=edge:continue
                     if words:
@@ -361,7 +370,7 @@ _LEVEL={"ERROR":"ERRO","WARNING":"AVISO","INFO":"INFO","DEBUG":"DEBUG","TRACE":"
 _WHY={"computer_off":"o computador foi desligado ou reiniciado durante a execução","fault":"o programa terminou por uma falha","unknown":"o processo terminou sem registrar o motivo"}
 def _at(t):return time.strftime("%Y-%m-%d %H:%M:%S",time.localtime(t))
 def _line(r):
-    e=r.get("error") or {};return " ".join(x for x in (_at(r["t"]),_LEVEL[r["l"]],f"{r['p']}/{r['e']}",r.get("text") or "",f"[{e['type']}: {e['text'][:300]}]" if e else "",f"{r['ms']} ms" if "ms" in r else "",f"op={r['op']}" if r.get("op") else "",f"tarefa={r['task']}" if r.get("task") else "") if x)
+    e=r.get("error") or {};return " ".join(x for x in (_at(r["t"]),_LEVEL[r["l"]],f"{r['p']}/{r['e']}",r.get("text") or "",f"[{e['type']}: {e['text'][:300]}]" if e else "",f"(código {r['data']['code']})" if isinstance((r.get("data") or {}).get("code"),int) else "",f"{r['ms']} ms" if "ms" in r else "",f"op={r['op']}" if r.get("op") else "",f"tarefa={r['task']}" if r.get("task") else "") if x)
 def _table(head,rows):
     cell=lambda v:str(v).replace("|","\\|").replace("\n"," ")[:300]
     return "\n".join(["| "+" | ".join(head)+" |","|"+" --- |"*len(head),*("| "+" | ".join(map(cell,r))+" |" for r in rows)]) if rows else "Nada registrado."
@@ -384,7 +393,7 @@ def prepare(*,ref=None,hours=24,project=None,system=None,config=None,extra=()):
     """Write the parts of a package next to the logs, so that the person sees exactly what would leave. extra: [(name, about, text, on)]."""
     chosen=around(ref) if ref else None;now=time.time();since=now-hours*3600
     if chosen:since=min(since,chosen["row"]["t"]-3600)
-    data=summary(since);dead=[r for r in crashes(True) if r["last"]>=since-7*86400];page=search(level="TRACE",since=since,project=project,limit=MOST_EVENTS)
+    data=summary(since);dead=[r for r in crashes(True) if r["last"]>=since-7*86400];page=search(level="TRACE",since=since,project=project,general=True,limit=MOST_EVENTS)
     # A row can hold what an older version of the rules did not know yet, so everything is cleaned again.
     rows=[_again(r) for r in reversed(page["rows"])];text=lambda v:json.dumps(v,ensure_ascii=False,indent=1)
     parts=[("SUMMARY.md","Resumo para pessoas e IAs",_write_summary(chosen,data,dead,system or {},config or {},since,project),True),("events.jsonl",f"Registros do período: {len(rows)}"+(", só os mais novos" if "next" in page else ""),"".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),True)]

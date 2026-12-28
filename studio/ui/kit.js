@@ -44,8 +44,8 @@ const empty = (ic, title, text, action) => h("div.empty", {}, icon(ic), h("b", {
 const waiting = (n = 3) => h("div", { "aria-busy": "true", "aria-label": "Carregando" }, Array.from({ length: n }, () => h("div.skeleton")));
 function problem(e) { const x = explain(e); return h("div.problem", { role: "alert" }, icon("circle-alert"), h("div", {}, x.text, x.detail && h("small", {}, "Detalhe do motor: " + x.detail))); }
 let toastTimer;
-function toast(text, bad) { const t = $("#toast"); t.textContent = text; t.classList.toggle("bad", !!bad); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 3500); }
-const oops = e => { const x = explain(e); toast(x.text + (x.detail && !MESSAGES.some(([r]) => r.test(x.detail)) ? " " + x.detail : ""), true); };
+function toast(text, bad, op) { const t = $("#toast"); t.replaceChildren(text); if (op) t.append(" ", button("Ver no Diagnóstico", "activity", () => { t.hidden = true; App.op = op; App.go("diagnostics"); }, "small")); t.classList.toggle("bad", !!bad); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 3500); }
+const oops = e => { const x = explain(e); toast(x.text + (x.detail && !MESSAGES.some(([r]) => r.test(x.detail)) ? " " + x.detail : ""), true, e && e.op); };
 // Runs an action of a button once: the button waits for the answer of the engine.
 async function busy(el, work) { if (el) el.disabled = true; try { return await work(); } catch (e) { oops(e); return undefined; } finally { if (el) el.disabled = false; } }
 // Replaces the content only when its data changed, and keeps the keyboard focus on the same item.

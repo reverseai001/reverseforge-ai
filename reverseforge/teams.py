@@ -15,7 +15,7 @@ import re
 import threading
 import time
 import uuid
-from . import agents,notes,projects,stores
+from . import agents,diagnostics,notes,projects,stores
 from .artifacts import _inside
 from .chats import FOLDER,Chats,_whole_lines
 from .evidence import is_link,load_object
@@ -66,7 +66,7 @@ class Teams:
     def _log(self,root,ident,by,what,**more):
         p=self._path(root,ident,"log.jsonl")
         if is_link(p):raise ValueError("Symlinks are not allowed in a team task")
-        _whole_lines(p);Chats._write(p.parent,[{"at":int(time.time()),"by":by,"what":what,**more}],p.name)
+        _whole_lines(p);Chats._write(p.parent,[{"at":int(time.time()),"by":by,"what":what,**more}],p.name);diagnostics.log("INFO","team."+what,part="agents",task=ident,data={"by":by})
     def _rows(self,root,ident):
         p=self._path(root,ident,"log.jsonl");out=[]
         if p.is_file() and not is_link(p):
@@ -235,6 +235,7 @@ class Teams:
                 self._save(root,d)
         except Exception as e:  # also a fault of the engine must not leave a task that looks busy
             d.update(state="paused",reason="failed",problem=f"{type(e).__name__}: {e}"[:500] if not isinstance(e,ValueError) else str(e)[:500])
+            diagnostics.failure("team.stopped",e,part="agents",task=d["id"])
             with contextlib.suppress(OSError,ValueError):self._log(root,d["id"],"engine","failed",text=d["problem"]);self._save(root,d)
         finally:
             with self.lock:self.active.pop(key,None)

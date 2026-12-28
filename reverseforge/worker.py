@@ -3,6 +3,7 @@
 The same worker runs on the user's computer and in a cloud environment. It opens no port. The job process gets no
 credentials: only a short list of environment variables is passed on.
 """
+import contextlib
 import _thread
 import json
 import os
@@ -15,7 +16,7 @@ import threading
 import time
 import uuid
 from pathlib import Path,PurePosixPath
-from . import capabilities,jobs
+from . import capabilities,diagnostics,jobs
 from .artifacts import _inside
 from .evidence import canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -262,6 +263,20 @@ def check_result(root,job,spec=None,tick=None,place=None):
 class _Cancelled(Exception):pass
 
 def _run(q,claimed,location,log=print):
+    """One attempt, told in the log."""
+    spec=claimed["spec"];job=spec["job_id"];start=time.monotonic();who={"part":"worker","task":job,"op":diagnostics.current() or uuid.uuid4().hex[:12]}
+    diagnostics.log("INFO","job.start",data={"type":spec["type"],"location":location,"attempt":claimed["attempt"],"files":len(spec.get("inputs") or ())},**who)
+    with diagnostics.within(who["op"]):
+        try:state=_attempt(q,claimed,location,log)
+        except BaseException as e:diagnostics.failure("job.end",e,level="WARNING" if isinstance(e,KeyboardInterrupt) else "ERROR",stack=isinstance(e,Exception),ms=1000*(time.monotonic()-start),**who);raise
+    # What a failed job said, and its last lines when the fault was in the engine itself.
+    why=None
+    if state!="done":
+        e={};end=""
+        with contextlib.suppress(ValueError,OSError):base=jobs.folder(q.root,job);e=_get(base/"error.json") or {};end=diagnostics.tail(base/"log.txt")
+        why={"type":"job","text":e.get("error") or str(state),**({"stack":end[end.rfind("Traceback (most"):]} if "Traceback (most" in end else {})}
+    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state},**who);return state
+def _attempt(q,claimed,location,log=print):
     """One attempt. Returns the state the job has afterwards, or None if the lease was lost."""
     spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=None;start=last=time.monotonic()
     def alive():

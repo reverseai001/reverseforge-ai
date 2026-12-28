@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.error import HTTPError,URLError
 from urllib.parse import urlsplit
 from urllib.request import Request,build_opener
-from . import __version__,mod_scout as ms
+from . import __version__,diagnostics,mod_scout as ms
 from .evidence import load_object
 from .largefiles import MIB
 
@@ -39,7 +39,7 @@ def _post(query,variables):
     req=Request("https://api.nexusmods.com/v2/graphql",data=json.dumps({"query":query,"variables":variables}).encode(),method="POST",
         headers={"Content-Type":"application/json","Accept":"application/json","Application-Name":"ReverseForge AI","Application-Version":__version__,"User-Agent":f"ReverseForge-AI/{__version__} (manual mod metadata research)"})
     try:
-        with build_opener(ms._NoRedirect()).open(req,timeout=20) as f:b=f.read(4*MIB+1)
+        with diagnostics.web("api.nexusmods.com","POST") as seen,build_opener(ms._NoRedirect()).open(req,timeout=20) as f:b=f.read(4*MIB+1);seen["bytes"]=len(b)
     except HTTPError as e:
         if e.code==429:raise ms.RateLimited(ms._pause(e.headers)) from None
         raise ValueError(f"HTTP {e.code}; no automatic retries or access bypass") from None

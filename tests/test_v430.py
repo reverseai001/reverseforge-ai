@@ -122,4 +122,38 @@ class PackageTests(Base):
         self.assertEqual(list(out.iterdir()),[]);self.assertEqual(d.save(k["id"],[],out)["files"],["SUMMARY.md"])
         with self.assertRaises(ValueError):d.save(d.prepare()["id"],["x"],self.base/"nowhere")
 
+class EngineTests(Base):
+    """The engine of the window, answered line by line as the window asks."""
+    def setUp(self):
+        super().setUp();from reverseforge import studio
+        self.studio=studio;self.s=studio.Service();self.addCleanup(self.s.close);d.begin("engine");self.pid=self.ok("projects.create",parent=str(self.base),slug="p",title="P")["id"]
+    def ask(self,m,**p):return self.studio.answer(self.s,json.dumps({"id":1,"method":m,"params":{**p,**({"confirmed":True} if self.studio.METHODS[m].changes else {})}}))
+    def ok(self,m,**p):
+        r=self.ask(m,**p);self.assertIn("result",r,r.get("error"));return r["result"]
+    def test_requests_are_told_without_their_parameters(self):
+        self.assertEqual(self.ask("notes.add",project=self.pid,kind="fact",text="a private sentence")["id"],1);self.ask("projects.show",project="0"*32)
+        with patch.object(self.studio.Service,"tools",side_effect=RuntimeError("token=abc")),open(os.devnull,"w") as out,patch("sys.stderr",out):e=self.ask("tools.list")["error"]
+        r={x["e"]:x for x in self.rows()};self.assertNotIn("private sentence",json.dumps(r));self.assertEqual((r["projects.create"]["l"],r["notes.add"]["p"],r["notes.add"]["project"]),("INFO","agents",self.pid));self.assertEqual(r["projects.show"]["l"],"WARNING")
+        x=r["tools.list"];self.assertEqual((x["l"],x["p"],x["op"],x["error"]["text"]),("ERROR","tools",e["op"],"token=<oculto>"));self.assertIn("RuntimeError",x["error"]["stack"]);self.assertEqual([y["e"] for y in self.ok("diagnostics.search",op=e["op"])["rows"]],["tools.list"])
+        v=self.ok("diagnostics.overview");self.assertEqual(v["summary"]["levels"]["ERROR"],1);self.assertEqual(v["summary"]["errors"][0]["ref"],x["ref"]);self.assertGreater(v["bytes"],100);self.assertEqual(self.ok("diagnostics.around",ref=x["ref"])["row"]["e"],"tools.list")
+    def test_a_job_and_its_failure_in_another_process(self):
+        a=self.base/"a.png";a.write_bytes(b"\x89PNG\r\n\x1a\nnot a picture");f=self.ok("files.import",project=self.pid,path=str(a))["id"]
+        from reverseforge import jobs,worker
+        root=self.s.projects.root(self.pid);j=self.queue(root,f);worker.work(root,location="local",authorized=True,log=lambda *_:None)
+        r=[x for x in self.rows(task=j)];self.assertEqual([x["e"] for x in r],["job.end","job.start"]*3);self.assertEqual((r[0]["p"],r[0]["l"],r[0]["data"]["state"],r[0]["op"]),("worker","ERROR","failed",r[1]["op"]));self.assertTrue(r[0]["error"]["text"])
+        k=self.ok("diagnostics.prepare",ref=r[0]["ref"],project=self.pid);have={x["name"]:x["on"] for x in k["files"]};e=[json.loads(x)["e"] for x in self.ok("diagnostics.look",pack=k["id"],part="events.jsonl")["text"].splitlines()];self.assertIn("start",e);self.assertIn("projects.create",e);self.assertTrue(have[f"jobs/{j}.log"]);t=self.ok("diagnostics.look",pack=k["id"],part="SUMMARY.md")["text"]
+        for x in ("Versão do Studio e do motor","Sistema",'"python"','"hardware"','"mode": "local"',"job.start"):self.assertIn(x,t)
+        self.assertNotIn(str(Path.home())+os.sep,t);out=self.base/"out";out.mkdir();self.assertTrue(Path(self.ok("diagnostics.save",pack=k["id"],parts=["events.jsonl"],folder=str(out))["path"]).is_file())
+    def queue(self,root,f):
+        from reverseforge import jobs
+        s=jobs.describe(root,"texture-2x",[f],params={},mode="local",limits=None,share_private=False);jobs.Queue(root).submit(s);return s["job_id"]
+    def test_faults_of_the_page_and_shortages(self):
+        for i in range(40):s=self.ok("diagnostics.report",error={"type":"TypeError","text":"x is null","stack":"at chat.js:1","where":"click","page":"chat"})["status"]
+        self.assertEqual(s,"too_many");r=self.rows(part="window",level="ERROR");self.assertEqual((len(r),r[0]["error"]["type"],r[0]["data"]["page"]),(30,"TypeError","chat"))
+        g={"load_percent":1,"vram_used_bytes":99,"vram_bytes":100,"temperature_c":50};h={"cpu_percent":1,"ram_used_bytes":1,"ram_bytes":100,"disk_free_bytes":10,"gpus":[g]}
+        for _ in range(3):self.s._watch(h)
+        self.assertEqual([x["e"] for x in self.rows(part="hardware")],["gpu.memory.full","disk.low","sample"])
+    def test_the_engine_as_a_process(self):
+        p=subprocess.run([sys.executable,"-m","reverseforge.studio"],input='{"id":1,"method":"hello"}\n',cwd=REPO,env=dict(os.environ),capture_output=True,text=True,timeout=30);self.assertEqual(json.loads(p.stdout)["id"],1);self.assertEqual([x["e"] for x in self.rows() if x["ref"].split("-")[4]!=str(os.getpid())],["end","start"]);self.assertEqual(d.notice(),[])
+
 if __name__=="__main__":unittest.main()

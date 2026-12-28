@@ -659,4 +659,15 @@ Started in `claude/v390-mod-search` by a session that ended at its limit; finish
 - **Workshop:** a work can be about a linked game, and the engine picks the files that its areas need.
 - **Compatibility:** declared, inferred, unknown, tested. A test of the person counts for the game as it was then. `reverseforge/compat.py`.
 - **Tested:** `tests/test_v420.py` (19 tests) with folders of all four stores made by `tests/gamesfake.py`, and one test of the window through the whole flow. **Not tested:** real installations of the stores; that needs the owner's Windows, step 5f of [TESTES_REAIS.md](TESTES_REAIS.md).
-- **New permanent requirements** of the owner, 7 to 12 in [VISION.md](VISION.md): diagnostics (4.3) and development that belongs to the project (4.4). Registered, not built.
+- **New permanent requirements** of the owner, 7 to 12 in [VISION.md](VISION.md): diagnostics (4.3) and development that belongs to the project (4.4).
+
+## 4.3.0 — one local log, and help when something fails (awaiting review, on top of 4.2.0)
+- **Asked by the owner** as permanent requirement 7.
+- **Log:** every process writes its own file below `HOME/logs`: window, engine, workers, setup, cloud, MCP server. A row has time, level, part, event, operation, project, task, duration, error with stack trace, and small facts. Files are cut at 2 MB, the oldest go when all exceed the limit (50 MB, 10 to 1000). Details can be switched on for a while. `reverseforge/diagnostics.py`.
+- **Never in it:** parameters, contents of files, prompts and answers. Keys, passwords, tokens, e-mail addresses, the query of an address and the name of the user are hidden before a row is written, and again before it leaves. Python and Rust have the same rules, tested with the same file, `tests/data/redaction.json`.
+- **Unexpected ends:** a process holds a lock as long as it lives. A log without an end and with a free lock is a crash, and the next engine keeps a report with the last steps and what Python wrote when it died.
+- **Page Diagnóstico:** search, filters, one error with the steps before it, repeated problems, slow operations, limits, folder, copy. An error message of the engine leads to its place in the log.
+- **Package:** the parts are made and shown first; the ZIP holds the same bytes. `SUMMARY.md` is for people and agents.
+- **Without the engine:** the window keeps its own log and the error output of the engine, which was thrown away until now. The banner, and `reverseforge-studio --diagnostics FOLDER`, make a package with neither Python nor the page. `studio/src-tauri/src/rescue.rs`.
+- **Limits:** the hiding uses rules and can miss something, so every part is shown before it is saved. The log of a worker on another computer stays there; here only the outcome of its jobs is seen. A window that dies leaves its log, but no report. GPU, memory and disk are sampled only while the window is open.
+- **Tested:** `tests/test_v430.py` (18 tests; processes really die), four Rust tests, one test of the window through the whole flow. The real window on Linux had its engine killed and made the package.

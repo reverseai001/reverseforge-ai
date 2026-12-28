@@ -1,7 +1,7 @@
 // The installed window on Windows, driven through the debugging port of WebView2. The port exists only in this test.
 // node studio/tests/window.test.js PATH_OF_EXE SCREENSHOT
 "use strict";
-const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), assert = require("assert");
+const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
 (async () => {
   const [exe, shot] = process.argv.slice(2), t = Date.now(), p = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9333" }, stdio: ["ignore", "inherit", "inherit"] }); let b;
   try {
@@ -10,7 +10,12 @@ const { chromium } = require("playwright"), { spawn, execFileSync } = require("c
     assert.match(await page.innerText("#engine"), /Motor conectado/); const r = await page.evaluate(async () => { const x = await rf.call("tools.list"), h = S.hw.at(-1); return { hello: S.hello, os: x.os, packages: x.packages, ram: h.ram_used_bytes, plan: await rf.call("setup.plan", { ghidra: false, upscale: "gpu" }), blocked: await fetch("https://example.com").then(() => false, () => true) }; });
     console.log(JSON.stringify({ ...r, hello: r.hello.engine, plan: r.plan.text })); assert.strictEqual(r.os, "windows"); for (const n of ["numpy", "pillow", "etcpak"]) assert.ok(r.packages.includes(n), n); assert.ok(r.ram > 0 && r.blocked); assert.match(r.plan.text, /Nothing was changed/);
     const line = await page.evaluate(() => S.hello.command); console.log(line); assert.ok(line.includes("engine"), "the installed Python"); assert.match(execFileSync("powershell", ["-NoProfile", "-Command", line + " capabilities"], { encoding: "utf8", cwd: process.env.TEMP }), /etcpak/);
-    await page.screenshot({ path: shot }); console.log("WINDOW_OK");
+    await page.screenshot({ path: shot });
+    // The engine is ended from outside. The installed program makes the package without it, and the next engine finds the crash.
+    const ps = c => execFileSync("powershell", ["-NoProfile", "-Command", c], { encoding: "utf8" }), out = fs.mkdtempSync(path.join(os.tmpdir(), "rf-rescue-"));
+    ps(`Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -eq ${p.pid} -and $_.Name -eq 'python.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`); await page.waitForSelector("#offline:not([hidden])", { timeout: 30000 });
+    execFileSync(exe, ["--diagnostics", out]); const [zip] = fs.readdirSync(out); assert.match(zip, /^reverseforge-recuperacao-.*\.zip$/); ps(`Expand-Archive -LiteralPath '${path.join(out, zip)}' -DestinationPath '${path.join(out, "x")}'`); const text = fs.readFileSync(path.join(out, "x/SUMMARY.md"), "utf8"); console.log(text.slice(0, 1500)); assert.match(text, /window\/engine\.lost/); assert.match(text, /engine\/start/); assert.ok(!text.includes(os.userInfo().username + "\\")); fs.rmSync(out, { recursive: true });
+    await page.click("#reconnect"); await page.waitForSelector("#offline", { state: "hidden", timeout: 60000 }); await page.waitForSelector('.nav[data-page="diagnostics"] .count:has-text("1")', { timeout: 30000 }); await page.click('.nav[data-page="diagnostics"]'); await page.waitForSelector("text=Encerramentos inesperados"); await page.waitForTimeout(500); await page.screenshot({ path: shot.replace(".png", "-diagnostico.png") }); console.log("RESCUE_OK"); console.log("WINDOW_OK");
   } catch (e) { console.log("WINDOW_FAILED", e.stack); process.exitCode = 1;
     try { console.log("exit code", p.exitCode); console.log(execFileSync("powershell", ["-NoProfile", "-Command", `
       Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'webview2|reverseforge|python' } | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)".Substring(0, [Math]::Min(700, "$($_.ProcessId) $($_.ParentProcessId) $($_.CommandLine)".Length)) }

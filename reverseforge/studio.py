@@ -16,9 +16,10 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker,workshop
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -111,7 +112,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.games.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -122,7 +123,15 @@ class Service:
         from .monitor import Monitor
         with self.watched:
             if self.watch is None:self.watch=Monitor();time.sleep(0.2)
-            return self.watch.sample(Path.home())
+            r=self.watch.sample(Path.home())
+        self._watch(r);return r
+    def _watch(self,r):
+        """Every sample at TRACE, one in five minutes at INFO, and a warning for each kind of shortage at most once in an hour."""
+        now=time.monotonic();old=self.told_hw;full=lambda a,b:bool(a and b and a/b>0.96);facts={"cpu_percent":r["cpu_percent"],"ram_used_mb":(r["ram_used_bytes"] or 0)//MIB,"disk_free_mb":r["disk_free_bytes"]//MIB,"gpus":[{k:g[k] for k in ("load_percent","vram_used_bytes","vram_bytes","temperature_c")} for g in r["gpus"]]}
+        usual=now-old.get("sample",-1e9)>300;diagnostics.log("INFO" if usual else "TRACE","sample",part="hardware",data=facts)
+        if usual:old["sample"]=now
+        for what,bad in (("disk.low",r["disk_free_bytes"]<5*1024*MIB),("memory.full",full(r["ram_used_bytes"],r["ram_bytes"])),("gpu.memory.full",any(full(g["vram_used_bytes"],g["vram_bytes"]) for g in r["gpus"]))):
+            if bad and now-old.get(what,-1e9)>3600:old[what]=now;diagnostics.log("WARNING",what,part="hardware",data=facts)
     def tools(self,again=False,probe=False):
         """What a worker of this computer can do. It can use another Python than this service, see needs.worker_python."""
         if again or probe or self.caps is None:
@@ -519,6 +528,43 @@ class Service:
         if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
         m=re.search(r"SETUP_ENDED (-?\d+)\s*$",text);return {"running":running,"result":None if running or not text else "ok" if m and m[1]=="0" else "failed","log":text}
 
+    # -- diagnostics
+    def diagnostics_overview(self,hours=24):
+        since=time.time()-hours*3600;return {**diagnostics.usage(),"settings":diagnostics.settings(),"limits":list(diagnostics.LIMITS),"parts":list(diagnostics.PARTS),"levels":list(diagnostics.LEVELS),"crashes":diagnostics.crashes()[:20],"summary":diagnostics.summary(since)}
+    def diagnostics_search(self,level="INFO",part=None,project=None,task=None,op=None,text=None,hours=None,before=None,limit=100):return diagnostics.search(level=level,part=part,project=project,task=task,op=op,text=text,since=time.time()-hours*3600 if hours else None,before=before,limit=limit)
+    def diagnostics_around(self,ref):return diagnostics.around(ref)
+    def diagnostics_crash(self,crash):
+        r=next((r for r in diagnostics.crashes(True) if r["id"]==crash),None)
+        if r is None:raise NotFound("This report is not here any more")
+        return r
+    def diagnostics_change(self,limit_mb=None,level=None,minutes=None):return diagnostics.change(limit_mb=limit_mb,level=level,minutes=minutes)
+    def diagnostics_seen(self):diagnostics.seen();return {"status":"seen"}
+    def diagnostics_open(self):p=diagnostics.folder();p.mkdir(parents=True,exist_ok=True);filecare.show(p);return {"path":str(p)}
+    def diagnostics_report(self,error):
+        """A fault in the page of the window. A page that fails again and again must not fill the log."""
+        now=time.monotonic();self.reports=[t for t in self.reports if now-t<60]
+        if len(self.reports)>=30:return {"status":"too_many"}
+        self.reports.append(now);diagnostics.log("ERROR","page",error.get("where"),part="window",error={k:str(error.get(k) or "") for k in ("type","text","stack")},data={"page":str(error.get("page") or "")[:40]});return {"status":"kept"}
+    def diagnostics_prepare(self,ref=None,hours=24,project=None):
+        """The parts of a package for the person to look at. Logs of jobs and of the worker are offered, but only chosen by the person."""
+        import importlib.metadata as md
+        import platform
+        root=self.projects.root(project) if project else None;row=diagnostics.around(ref)["row"] if ref else {};extra=[];have={}
+        for n in ("Pillow","numpy","torch","capstone","pefile"):
+            try:have[n]=md.version(n)
+            except md.PackageNotFoundError:pass
+        def may(f):
+            try:return f()
+            except (OSError,ValueError,KeyError,subprocess.SubprocessError) as e:return f"{type(e).__name__}: {e}"
+        system={"Versão do Studio e do motor":__version__,"Python":platform.python_version(),"Sistema":platform.platform(),"dependencies":{"python":have,"tools":may(lambda:self.tools())},"hardware":may(self.hardware)}
+        config={"diagnostics":diagnostics.settings(),"google_drive_connected":may(lambda:self.drive()["connected"]),"worker_running":None,"project":None}
+        if root:config.update(project=may(lambda:flow.settings(root)),worker_running=may(lambda:worker_running(root)));extra.append(("worker.log","Últimas linhas do worker deste projeto",diagnostics.tail(_inside(root,"private/studio-worker.log")[1],MIB),False))
+        if root and re.fullmatch("J-[0-9a-f]{24}",job:=str(row.get("task"))):extra.append((f"jobs/{job}.log","Log da tarefa do erro",diagnostics.tail(jobs.folder(root,job)/"log.txt",MIB),True))
+        for n,about in (("setup","Instalação de ferramentas"),("cloud","Recursos na nuvem")):extra.append((n+".log",about,diagnostics.tail(home()/(n+".log"),MIB),False))
+        return diagnostics.prepare(ref=ref,hours=hours,project=project,system=system,config=config,extra=extra)
+    def diagnostics_look(self,pack,part,offset=0):return diagnostics.look(pack,part,offset=offset)
+    def diagnostics_save(self,pack,parts,folder):return diagnostics.save(pack,parts,folder)
+
     # -- knowledge
     def knowledge(self,project):return knowledge.overview(self.projects.root(project))
     def search(self,project,text,offset=0):
@@ -670,6 +716,7 @@ def _members(v):
 def _kinds(v):
     if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
     return v
+REF=_match(r"[A-Za-z0-9-]{8,80}:[0-9]{1,9}","row of the log");PACK=_match(diagnostics.PACK.pattern,"package")
 GAME=_match("G-[0-9a-f]{16}","game");WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana):[^\x00-\x20]{1,200}","mod")
 def _several(check,most):
     def f(v):
@@ -720,18 +767,32 @@ METHODS={
     "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
     "textures.models":Method("texture_models"),
+    "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
+    "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),
+    "diagnostics.change":Method("diagnostics_change",True,limit_mb=_whole(*diagnostics.LIMITS),level=_one("INFO","DEBUG","TRACE"),minutes=_whole(1,1440)),"diagnostics.seen":Method("diagnostics_seen",True),
+    "diagnostics.prepare":Method("diagnostics_prepare",True,ref=REF,hours=_whole(1,8760),project=PROJECT),"diagnostics.look":Method("diagnostics_look",pack=PACK,part=_text(120,"part"),offset=_whole(0,10**8)),"diagnostics.save":Method("diagnostics_save",True,pack=PACK,parts=_several(_text(120,"part"),20),folder=_path),
 }
 
+_PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
+_OFTEN={"hardware.sample","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+def _told(name,m,service,params):
+    """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
+    p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}
+    with diagnostics.operation(name,level="INFO" if m.changes else "TRACE" if name in _OFTEN else "DEBUG",slow=None if name=="chats.show" else 3,task=task,**who) as seen:
+        r=m.call(service,params)
+        if isinstance(r,dict):seen.update({k:r[k] for k in ("status","total") if isinstance(r.get(k),(str,int))});new=r.get("job_id") or r.get("chat") or r.get("id");seen.update({"task":new} if task is None and isinstance(new,str) and re.fullmatch("[A-Z]-[0-9a-f]{16,24}",new) else {})
+        return r
 def answer(service,line):
     """One answer for one line. Never raises for bad input."""
-    ident=None
+    ident=None;op=[]
     try:
         try:d=json.loads(line)
         except (ValueError,RecursionError):raise ValueError("Expected one JSON object per line") from None
         if not isinstance(d,dict) or set(d)-{"id","method","params"} or type(d.get("id")) is not int:raise ValueError("Expected id, method and params")
         ident=d["id"];m=METHODS.get(d.get("method")) if isinstance(d.get("method"),str) else None
         if m is None:raise ValueError("Unknown method")
-        return {"id":ident,"result":m.call(service,d.get("params") or {})}
+        op.append(uuid.uuid4().hex[:12])
+        with diagnostics.within(op[0]):return {"id":ident,"result":_told(d["method"],m,service,d.get("params") or {})}
     except NeedsConfirmation as e:code,text="needs_confirmation",e
     except NotFound as e:code,text="not_found",e
     except credentials.NoStore as e:code,text="no_store",e
@@ -739,7 +800,8 @@ def answer(service,line):
     except (OSError,subprocess.SubprocessError) as e:code,text="system",f"{type(e).__name__}: {getattr(e,'strerror',None) or e}"
     except Exception as e:  # a fault in the engine must not end the window
         print(f"studio: {type(e).__name__}: {e}",file=sys.stderr,flush=True);code,text="internal",type(e).__name__
-    return {"id":ident,"error":{"code":code,"message":str(text)[:1000]}}
+    # The window offers the way to the log for what is not the fault of the person.
+    return {"id":ident,"error":{"code":code,"message":str(text)[:1000],**({"op":op[0]} if op and code in ("system","internal") and diagnostics.session() else {})}}
 
 def serve(source,target,service=None):
     """Answer until the input ends. Answers can come in another order than the questions."""
@@ -758,6 +820,14 @@ def serve(source,target,service=None):
     pool.shutdown(wait=True,cancel_futures=True)
 
 def main(args):
+    part={"--worker":"worker","--cloud":"cloud","--install":"setup","--setup":"setup"}.get(args[0]) if args else "engine";code=None
+    if part:diagnostics.begin(part)
+    try:
+        if part=="engine":threading.Thread(target=diagnostics.notice,daemon=True).start()
+        code=_main(args);return code
+    finally:
+        if code is not None:diagnostics.end(code)  # after an exception, the missing end is the crash
+def _main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
     if len(args)==5 and args[0]=="--cloud" and args[1] in ("create","remove"):return run_cloud(*args[1:])
     if len(args)==4 and args[0]=="--install" and args[1] in needs.TASKS and args[2] in ("auto","gpu","cpu"):return run_install(*args[1:])

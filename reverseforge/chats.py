@@ -19,7 +19,7 @@ import time
 import unicodedata
 import uuid
 from pathlib import Path
-from . import agents,artifacts,budget,notes,policy,projects,stores
+from . import agents,artifacts,budget,diagnostics,notes,policy,projects,stores
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -369,7 +369,7 @@ class Chats:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],index=s["engine"],data=s["data"],take=not s["reader"],authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else [])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.held=held
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.held=held;run.op=settings["op"]=diagnostics.current();run.began=time.monotonic();run.tools=0;run.used=None
             except BaseException:self.profiles.release(held);os.close(fd);raise
             self.runs[key]=run
         try:
@@ -382,6 +382,7 @@ class Chats:
                 try:self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.thread.start()
                 except BaseException:os.truncate(log,size);raise  # nothing was sent, so nothing may look like it
                 run.rev+=1;run.change.notify_all()
+            diagnostics.log("INFO","answer.start",part="agents",project=inside["project_id"],task=ident,data={"provider":provider,"account":profile["id"],"model":s["model"],"mode":s["mode"],"files":len(files),"bytes":sum(sent[k] for k in ("studio","message","files"))})
         except BaseException:
             with run.change:
                 with self.lock:self.runs.pop(key,None);self.profiles.release(held);os.close(fd)
@@ -400,9 +401,11 @@ class Chats:
                     try:self._change(root,ident,session=data["id"])
                     except (OSError,ValueError) as e:raise _not_saved(e) from None
                 self._add(folder,run,"session",{"model":data.get("model")})
-            elif kind=="retry":run.retry=data
+            elif kind=="retry":run.retry=data;diagnostics.log("WARNING","answer.retry",part="agents",task=ident,op=run.op)
             else:
                 if kind=="message":run.text.clear();run.retry=None
+                if kind=="tool":run.tools+=1
+                if kind=="tokens":run.used=data
                 if kind=="ask":run.asks[data["id"]]=True
                 if kind=="asked":run.asks.pop(data["id"],None)
                 run.thinking=kind in ("tool_end","asked");self._add(folder,run,kind,data)
@@ -431,6 +434,7 @@ class Chats:
                     new["state"]="failed";left["new"]=new
                 for r in rows:run.rows.append({**r,"n":run.first+len(run.rows)})
             finally:
+                bad=data["state"] in ("failed","limit");diagnostics.log("INFO" if not bad else "ERROR" if data["state"]=="failed" else "WARNING","answer.end",data.get("text") if bad else None,part="agents",task=ident,op=run.op,ms=1000*(time.monotonic()-run.began),data={"state":data["state"],"code":data.get("code"),"tools":run.tools,"account":run.profile,"tokens":run.used})
                 run.over=True;run.rev+=1;run.change.notify_all()  # who waits goes on when this lock is free
                 with self.lock:
                     self.runs.pop(key,None)

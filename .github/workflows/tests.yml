@@ -185,6 +185,8 @@ jobs:
         run: python studio/build-engine.py
       - if: runner.os == 'Windows'
         run: cd studio && npx tauri build
+      - if: runner.os == 'Windows'
+        run: cd studio/src-tauri && cargo test --release --features tauri/custom-protocol
       - if: runner.os == 'Windows' && steps.rust.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:

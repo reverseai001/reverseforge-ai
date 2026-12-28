@@ -522,7 +522,7 @@ class Turn:
         """How the agent starts our MCP server for this project only, or nothing."""
         if not self.s.get("project"):return {}
         from .studio import home
-        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_ANSWER":str(self.context["answer"])} if self.context["answer"] else {}),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
+        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_OP":self.s["op"]} if self.s.get("op") else {}),**({"REVERSEFORGE_ANSWER":str(self.context["answer"])} if self.context["answer"] else {}),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
     def run(self,text,pictures=()):
         clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start();over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
         try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)

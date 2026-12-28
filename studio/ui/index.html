@@ -84,6 +84,7 @@
     <button class="nav" data-page="accounts"><svg class="icon" aria-hidden="true"><use href="#key-round"/></svg><span>Contas de IA</span></button>
     <button class="nav" data-page="storage"><svg class="icon" aria-hidden="true"><use href="#hard-drive"/></svg><span>Armazenamento</span></button>
     <button class="nav" data-page="settings"><svg class="icon" aria-hidden="true"><use href="#settings"/></svg><span>Configurações</span></button>
+    <button class="nav" data-page="diagnostics"><svg class="icon" aria-hidden="true"><use href="#activity"/></svg><span>Diagnóstico</span></button>
     <div class="side-foot" id="engine" role="status"></div>
   </nav>
   <div class="main">
@@ -94,7 +95,7 @@
         <div class="mode" id="mode" role="group" aria-label="Modo de execução do projeto atual"><button data-mode="local" aria-pressed="false">Local</button><button data-mode="cloud" aria-pressed="false">Cloud</button><button data-mode="hybrid" aria-pressed="false">Hybrid</button></div>
       </div>
     </header>
-    <div class="banner" id="offline" role="alert" hidden><svg class="icon" aria-hidden="true"><use href="#unplug"/></svg><span>O motor do ReverseForge parou de responder. Workers que já estavam trabalhando continuam.</span><button class="small" id="reconnect"><svg class="icon" aria-hidden="true"><use href="#refresh-cw"/></svg>Reconectar</button></div>
+    <div class="banner" id="offline" role="alert" hidden><svg class="icon" aria-hidden="true"><use href="#unplug"/></svg><span>O motor do ReverseForge parou de responder. Workers que já estavam trabalhando continuam.</span><button class="small" id="reconnect"><svg class="icon" aria-hidden="true"><use href="#refresh-cw"/></svg>Reconectar</button><button class="small" id="rescue"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Salvar diagnóstico</button></div>
     <div class="scroll" id="scroll"><main class="content" id="content" tabindex="-1"></main></div>
   </div>
 </div>
@@ -111,6 +112,7 @@
 <script src="mods.js"></script>
 <script src="games.js"></script>
 <script src="workshop.js"></script>
+<script src="diagnostics.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

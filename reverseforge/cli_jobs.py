@@ -38,6 +38,13 @@ def _params(rows):
     return out
 
 def run(args,parser):
+    from . import diagnostics
+    if args.command not in ("worker-run","work-here"):return _run(args,parser)
+    diagnostics.begin("worker");code=1
+    try:code=_run(args,parser);return code
+    except SystemExit as e:code=e.code;raise
+    finally:diagnostics.end(code)
+def _run(args,parser):
     from . import capabilities,jobs,worker
     try:
         c=args.command;bad=False

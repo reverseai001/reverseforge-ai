@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 28/12/2026, na versão 4.2.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 28/12/2026, na versão 4.3.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -79,11 +79,11 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Consumo por mensagem, conversa, agente, tarefa e projeto | Aguarda validação | 4.1.0; só o que cada programa informa |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
 | Cache de pesquisas e análises entre agentes | Parcial | Índice, inspeções e resultados são reutilizados; pesquisas de mods e pastas ainda não |
-| Log central, estruturado, com níveis e correlação | Ausente | Hoje há logs separados do worker, da instalação e da nuvem, e a saída de erro do motor é descartada pela janela; `diagnostics-core`, `diagnostics-sources` |
-| Página Diagnóstico com filtro e pesquisa | Ausente | `diagnostics-page` |
-| Detecção de encerramento inesperado e relatório | Ausente | Tarefas, conversas e equipes já se recuperam, mas nada é relatado; `diagnostics-crash` |
-| Pacote ZIP com SUMMARY.md, sem segredos, com prévia | Ausente | `diagnostics-export` |
-| Exportar com o motor parado | Ausente | `diagnostics-rescue` |
+| Log central, estruturado, com níveis e correlação | Aguarda validação | 4.3.0; janela, motor, workers, agentes, MCP, internet, Google Drive, nuvem e hardware. O log de um worker em outro computador fica naquele computador; aqui aparece só o resultado da tarefa |
+| Página Diagnóstico com filtro e pesquisa | Aguarda validação | 4.3.0; texto, parte, projeto, período, gravidade e operação; limite de espaço e modo detalhado por 30 minutos |
+| Detecção de encerramento inesperado e relatório | Aguarda validação | 4.3.0; motor, worker, instalação e nuvem. O fim inesperado da própria janela fica no log dela, mas não gera relatório |
+| Pacote ZIP com SUMMARY.md, sem segredos, com prévia | Aguarda validação | 4.3.0; a ocultação usa regras e pode falhar, por isso cada parte é mostrada antes |
+| Exportar com o motor parado | Aguarda validação | 4.3.0; botão no aviso de motor parado e `"ReverseForge Studio" --diagnostics PASTA`, sem Python nem janela |
 | Desenvolvimento persistente, com etapas e dependências | Parcial | A equipe de IA guarda plano, passos, rodadas e registro no projeto; não tem subtarefas nem dependências; `run-state` |
 | Checkpoints, diferenças e restauração | Ausente | `run-checkpoints` |
 | Iniciar, pausar, continuar, parar, encerrar | Parcial | A equipe inicia, para, continua e encerra; pausa segura, repetir etapa e restaurar faltam; `run-control` |

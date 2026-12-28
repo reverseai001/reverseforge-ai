@@ -230,6 +230,9 @@ fn line(r: &Value) -> String {
     if r["error"].is_object() {
         t += &format!(" [{}: {}]", s(&r["error"]["type"]), s(&r["error"]["text"]));
     }
+    if let Some(code) = r["data"]["code"].as_i64() {
+        t += &format!(" (código {code})");
+    }
     t.replace("```", "'''")
 }
 
@@ -352,7 +355,7 @@ mod tests {
         fs::write(base.join("logs/other.txt"), "not ours").unwrap();
         let p = package("9.9.9", &out).unwrap();
         let raw = String::from_utf8_lossy(&fs::read(&p).unwrap()).into_owned();
-        for x in ["SUMMARY.md", "ModuleNotFoundError", "window/engine.start", "[io: not found]", "\"op\":\"abc\"", "at x"] {
+        for x in ["SUMMARY.md", "ModuleNotFoundError", "window/engine.start", "[io: not found]", "(código 3)", "\"op\":\"abc\"", "at x"] {
             assert!(raw.contains(x), "{x}");
         }
         assert!(!raw.contains("hunter2") && !raw.contains("not ours"));

@@ -17,7 +17,7 @@ import time
 import uuid
 import xml.etree.ElementTree
 from pathlib import Path
-from . import artifacts,engine_profile,filecare,flow,games,jobs,mod_scout,modding,modsearch,notes,projects,stores,survey
+from . import artifacts,diagnostics,engine_profile,filecare,flow,games,jobs,mod_scout,modding,modsearch,notes,projects,stores,survey
 from .artifacts import _inside
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -261,7 +261,9 @@ class Workshop:
         """One step with its beginning and end written down. A step that fails does not hide what the others found."""
         if run["stop"].is_set():raise self._Stopped
         row={"name":name,"state":"running","at":int(time.time()),"note":None};d["steps"].append(row);self._save(root,d)
-        try:row["note"]=work();row["state"]="done";return True
+        try:
+            with diagnostics.operation("work."+name,part="workshop",task=d["id"],expected=(ValueError,OSError,self._Stopped)):row["note"]=work()
+            row["state"]="done";return True
         except self._Stopped:row["state"]="stopped";raise
         except Exception as e:row.update(state="failed",note=(str(e) if isinstance(e,(ValueError,OSError)) else type(e).__name__)[:300]);return False
         finally:self._save(root,d)
@@ -276,7 +278,7 @@ class Workshop:
             self._step(root,d,run,"advice",lambda:self._advise(root,d,run))
             d["state"]="advised" if d["advice"] else "draft"
         except self._Stopped:d.update(state="draft",problem="stopped")
-        except Exception as e:d.update(state="draft",problem=f"{type(e).__name__}: {e}"[:300])
+        except Exception as e:d.update(state="draft",problem=f"{type(e).__name__}: {e}"[:300]);diagnostics.failure("work.stopped",e,part="workshop",task=d["id"])
         finally:
             with contextlib.suppress(OSError,ValueError):self._save(root,d)
             with self.lock:self.active.pop((str(root),d["id"]),None)

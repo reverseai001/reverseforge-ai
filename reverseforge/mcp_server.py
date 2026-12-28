@@ -11,7 +11,7 @@ import re
 import sys
 import threading
 from pathlib import Path
-from . import __version__,jobs,knowledge,projects,projectview as view,stores
+from . import __version__,diagnostics,jobs,knowledge,projects,projectview as view,stores
 from .artifacts import _load
 from .evidence import load_object
 from .largefiles import MIB
@@ -229,6 +229,12 @@ def _most():
     """What one answer may hold: the limit of the server, or the smaller one of a conversation that saves tokens."""
     v=os.environ.get("REVERSEFORGE_ANSWER","");return min(MAX_ANSWER,max(2000,int(v))) if re.fullmatch("[0-9]{1,7}",v) else MAX_ANSWER
 def _call(grants,params):
+    """One tool, told in the log by its name alone."""
+    with diagnostics.operation("tool",level="DEBUG",slow=5,part="mcp",data={"tool":str(params.get("name"))[:40]}) as seen:
+        r=_answer(grants,params);seen["bytes"]=len(r["content"][0]["text"])
+        if r["isError"]:diagnostics.log("WARNING","tool.refused",r["content"][0]["text"][:300],part="mcp",data={"tool":str(params.get("name"))[:40]})
+        return r
+def _answer(grants,params):
     name=params.get("name");tool=TOOLS.get(name) if isinstance(name,str) else None
     if tool is None:raise Refused(-32602,"Unknown tool")
     try:
@@ -276,7 +282,7 @@ class Session:
             return {"jsonrpc":"2.0","id":ident,"result":self._result(d["method"],params)}
         except Refused as e:error={"code":e.code,"message":str(e),**({"data":e.data} if e.data else {})}
         except Exception as e:
-            print(f"mcp: {type(e).__name__}: {e}",file=sys.stderr,flush=True);error={"code":-32603,"message":"Internal error"}
+            diagnostics.failure("fault",e,part="mcp");print(f"mcp: {type(e).__name__}: {e}",file=sys.stderr,flush=True);error={"code":-32603,"message":"Internal error"}
         return {"jsonrpc":"2.0","id":ident,"error":error}
 
 def serve(source,target,session=None):
@@ -293,5 +299,6 @@ def serve(source,target,session=None):
         except (OSError,ValueError):return
 
 def main(only=None,folder=None):
-    out=sys.stdout.buffer;sys.stdout=sys.stderr
-    serve(os.fdopen(take_input(),"rb"),out,Session(Grants(folder,only)));return 0
+    out=sys.stdout.buffer;sys.stdout=sys.stderr;diagnostics.begin("mcp",project=only)
+    try:serve(os.fdopen(take_input(),"rb"),out,Session(Grants(folder,only)));return 0
+    finally:diagnostics.end()

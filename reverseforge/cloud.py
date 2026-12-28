@@ -16,7 +16,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime,timezone
 from pathlib import Path
-from . import __version__,credentials,net,policy,projects,stores
+from . import __version__,credentials,diagnostics,net,policy,projects,stores
 from .evidence import load_object
 from .largefiles import MIB
 
@@ -142,7 +142,8 @@ def _program():
 def gcloud(argv,*,value=None,folder=None,timeout=600):
     """Run one fixed command. Every argument was built above from checked parts."""
     env={**os.environ,"CLOUDSDK_CORE_DISABLE_PROMPTS":"1","CLOUDSDK_CORE_DISABLE_USAGE_REPORTING":"1"};extra={"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}
-    try:p=subprocess.run([_program(),*argv,"--quiet"],input=b"" if value is None else value.encode(),capture_output=True,cwd=folder,env=env,timeout=timeout,**extra)
+    try:
+        with diagnostics.operation("gcloud",part="cloud",expected=(ValueError,subprocess.TimeoutExpired),data={"command":" ".join(argv[:2])}) as seen:p=subprocess.run([_program(),*argv,"--quiet"],input=b"" if value is None else value.encode(),capture_output=True,cwd=folder,env=env,timeout=timeout,**extra);seen["code"]=p.returncode
     except subprocess.TimeoutExpired:raise Failed("gcloud did not answer in time. Look with cloud-status before you try again") from None
     return p.returncode,p.stdout.decode(errors="replace"),_clean(p.stderr.decode(errors="replace"))
 _MISSING=re.compile(r"was not found|NOT_FOUND|notFound|does not exist|could not be found|Unknown service account",re.I)
