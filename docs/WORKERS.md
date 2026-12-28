@@ -49,6 +49,7 @@ $rf project-overview $P --online
 In `hybrid`, private files stay on this computer unless `project-mode --share-private` allows cloud workers to read them. While Drive is not connected, `hybrid` uses the local queue and says so, and `cloud` refuses.
 
 ## Results and disk space
+**Owner correction, not yet implemented:** the current automatic behaviour described below is superseded by [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md). Do not enable automatic result saving or cleanup on real user data. A project's default must be local-only, and upload/retention choices are independent of execution location. No automatic deletion from Drive or project files. The new policy is a release gate for real use.
 - With a store (`--store gdrive:` or a private folder), finished results are recorded and copied there before the next job starts. Then the oldest fetched files and results are removed until the cache limit is met. Only checked copies count, and `inputs/` is never touched.
 - `results-save` does the same by hand; `--fetch` first brings finished shared jobs here. `results-restore PROJECT JOB` brings removed files back and checks the whole result.
 - If Drive cannot be reached, results stay here and are saved next time. A changed result is not saved.
