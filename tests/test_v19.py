@@ -240,6 +240,14 @@ class RoadmapTests(Base):
     def test_availability(self):
         def change(d):
             tasks={t["id"]:t for t in d["tasks"]};tasks["layout-evidence"].update(status="done");tasks["dwarf-classes"].update(status="todo",owner=None)
+            # Reopen only descendants in the synthetic test scenario; otherwise a
+            # later roadmap completion makes the scenario itself invalid.
+            changed=True
+            while changed:
+                changed=False
+                for task in tasks.values():
+                    if task["status"]=="done" and any(tasks[dep]["status"]!="done" for dep in task["depends"]):
+                        task["status"]="todo";changed=True
         p=self.variant(change)
         ids=lambda a:[t["id"] for t in status(p,a)["available"]];self.assertIn("dwarf-classes",ids("claude"));self.assertNotIn("jarjar-metadata",ids("claude"))
         self.assertIn("graphics-sdk",[t["id"] for t in status(p)["blocked"]])
