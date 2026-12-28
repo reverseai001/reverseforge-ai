@@ -259,10 +259,10 @@
       "depends": [
         "bepinex-review"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.3",
-      "note": "Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Awaiting review."
+      "note": "Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Merged in PR #26; the comparison was not rerun by the reviewer."
     },
     {
       "id": "bepinex-5-oracle",
@@ -305,7 +305,7 @@
       "area": "mobile",
       "priority": 1,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.4",
       "note": "64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only."
@@ -318,7 +318,7 @@
       "depends": [
         "mobile-intake"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.4",
       "note": ""
@@ -331,7 +331,7 @@
       "depends": [
         "mobile-evidence"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.4",
       "note": ""
@@ -344,7 +344,7 @@
       "depends": [
         "mobile-spec"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.4",
       "note": "Debug APK only. Tests run on a Java VM, not on a device."
@@ -357,10 +357,10 @@
       "depends": [
         "mobile-build"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.4",
-      "note": "Passed locally with a filled Gradle cache. With an empty one Maven Central refused downloads (HTTP 429). The manual GitHub Actions run can start once the workflow is on main."
+      "note": "Passed locally and in GitHub Actions run 52217144755 with an empty cache and Java 17. No device or emulator."
     },
     {
       "id": "mobile-splits",
@@ -498,10 +498,10 @@
       "area": "reverse",
       "priority": 1,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.5",
-      "note": "Plan D1. Functions, references, types and strings, with evidence IDs and certainty kept. No new parser or service."
+      "note": "Plan D1. One private SQLite file per project and binary, from Ghidra and Android runs."
     },
     {
       "id": "knowledge-query",
@@ -511,10 +511,10 @@
       "depends": [
         "knowledge-index"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.5",
-      "note": "Plan D1. Call graphs can contain cycles. Omitted and truncated parts stay visible."
+      "note": "Plan D1. Packs are normal evidence packets, built from checked run files."
     },
     {
       "id": "knowledge-benchmark",
@@ -524,10 +524,10 @@
       "depends": [
         "knowledge-query"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.5",
-      "note": "Plan D1. Report measured values and token estimates only, no promised savings."
+      "note": "Plan D1. One small program: complete with symbols, 25 of 34 needed functions without them."
     },
     {
       "id": "desktop-spec",
@@ -922,6 +922,19 @@
       "owner": null,
       "target": "later",
       "note": "Plan C2. SQLite WAL works on one computer only."
+    },
+    {
+      "id": "knowledge-more-sources",
+      "title": "Index ILSpy, JADX and javap reports, string tables and data references",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "knowledge-index"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": "Found while measuring v2.5. Programs without symbols depend on strings and references most."
     }
   ]
 }

@@ -11,16 +11,17 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **knowledge-benchmark**: Measure size, recall and omissions of context packs against current packets | todo | 1 | - | 2.5 | knowledge-query | Plan D1. Report measured values and token estimates only, no promised savings. |
-| **knowledge-index**: Local SQLite index per project and binary, filled from existing evidence | todo | 1 | - | 2.5 | - | Plan D1. Functions, references, types and strings, with evidence IDs and certainty kept. No new parser or service. |
-| **knowledge-query**: Search, neighborhood queries and context packs with a size budget | todo | 1 | - | 2.5 | knowledge-index | Plan D1. Call graphs can contain cycles. Omitted and truncated parts stay visible. |
 | **desktop-pilot**: Rebuild an original command-line tool from its specification and compare held-out cases | todo | 2 | - | 2.6 | knowledge-query, desktop-spec, behavior-oracle | Plan D3. With and without symbols. Running the original needs an authorized isolated environment; see oracle-vm. |
 | **desktop-spec**: Functional specification for desktop programs, sharing the Android format | todo | 2 | - | 2.6 | mobile-spec | Plan D3. |
 | **format-routing**: Explain which existing adapter fits a file, and which tool is missing | todo | 2 | - | 2.6 | - | Plan D2. Electron, Qt, Go and Rust by metadata only. |
+| **knowledge-more-sources**: Index ILSpy, JADX and javap reports, string tables and data references | todo | 2 | - | 2.6 | knowledge-index | Found while measuring v2.5. Programs without symbols depend on strings and references most. |
 | **class-inference**: Infer C++ classes from RTTI and virtual tables without symbols | todo | 4 | - | later | dwarf-classes | Plan D4. |
 | **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | 4 | - | later | knowledge-index | Plan D2. |
 | **version-diff**: Compare two versions of a program and reuse verified matches | todo | 4 | - | later | knowledge-index | Plans D3 and M4. |
 | **model-research**: Evaluate decompilation models and semantic search on original functions | todo | 5 | - | later | knowledge-benchmark | Plan D4. Optional; may need a GPU. |
+| **knowledge-benchmark**: Measure size, recall and omissions of context packs against current packets | review | 1 | claude | 2.5 | knowledge-query | Plan D1. One small program: complete with symbols, 25 of 34 needed functions without them. |
+| **knowledge-index**: Local SQLite index per project and binary, filled from existing evidence | review | 1 | claude | 2.5 | - | Plan D1. One private SQLite file per project and binary, from Ghidra and Android runs. |
+| **knowledge-query**: Search, neighborhood queries and context packs with a size budget | review | 1 | claude | 2.5 | knowledge-index | Plan D1. Packs are normal evidence packets, built from checked run files. |
 | **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
 | **dwarf-classes**: DWARF classes, base classes, unions and nested members | done | 1 | claude | 2.1 | layout-evidence | Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered. |
 | **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | done | 1 | gpt | 2.1 | layout-ghidra-types | Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats. |
@@ -52,12 +53,12 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **texture-dds**: DDS files with embedded mipmaps, BC5 and BC7 through an optional adapter | todo | 5 | - | 2.9 | texture-quality | Plan G1. Checked with an independent reader. BC7 only for targets that support it. |
 | **texture-jobs**: Resumable jobs with several stages and a cache keyed by every input | todo | 5 | - | 2.9 | texture-classes | Plan G1. Extends the current receipts, with limits for pixels, bytes and time. |
 | **texture-quality**: Linear-light mipmaps, alpha coverage, normal vectors and tiled inference | todo | 5 | - | 2.9 | texture-classes | Plan G1. Runs on a CPU with original fixtures and a Lanczos reference. |
-| **bepinex-6**: Decide BepInEx 6 load rules and compare them with the real loader | review | 3 | claude | 2.3 | bepinex-review | Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Awaiting review. |
 | **loader-catalog**: Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata | done | 1 | claude | 1.9 | - | Offline fixtures passed; official Quilt/NeoForge API comparisons and real runtime pending. |
 | **bepinex-review**: Review BepInEx 5 plugin folders and write a plugin starter | done | 2 | claude | 2.2 | - | Cloud original .NET plugins/starter tests passed; real loaders and published plugins not tested. |
 | **jarjar-metadata**: Read Forge and NeoForge jarjar bundles | done | 2 | claude | 2.0 | loader-catalog | Static original fixtures passed; loader/runtime comparison pending. |
 | **mod-starters**: UE4SS Lua and SKSE64 starters checked by the existing readers | done | 2 | claude | 2.1 | skse-metadata, ue4ss-layout | Static scaffold checks passed; Claude reports a local SKSE linker test; cloud linker tests skipped. No runtime. |
 | **skse-metadata**: Static SKSE plugin version data from PE exports | done | 2 | claude | 2.0 | - | Synthetic PE fixtures passed; real linker test skipped on cloud runner; actual SKSE runtime pending. |
+| **bepinex-6**: Decide BepInEx 6 load rules and compare them with the real loader | done | 3 | claude | 2.3 | bepinex-review | Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Merged in PR #26; the comparison was not rerun by the reviewer. |
 | **ue4ss-folders**: Extra UE4SS Mods folders and controlling list | done | 3 | claude | 2.2 | ue4ss-layout | Static original fixture checks passed; duplicates remain undecided; no runtime. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
@@ -76,11 +77,11 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **mobile-splits**: Read AAB, APKS and XAPK packages as complete apps | todo | 4 | - | later | mobile-intake | Plan Mobile 2.5. |
 | **mobile-unity**: Unity Android profile, Mono and IL2CPP | todo | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
 | **mobile-query**: Read-only query service over the knowledge index, possibly MCP | todo | 5 | - | later | knowledge-query | Plans Mobile and D4 ask for the same service, so this is one task. |
-| **mobile-build**: Generate, build and verify an original Kotlin app | review | 1 | claude | 2.4 | mobile-spec | Debug APK only. Tests run on a Java VM, not on a device. |
-| **mobile-evidence**: Evidence runs from apkanalyzer or JADX for selected classes | review | 1 | claude | 2.4 | mobile-intake | - |
-| **mobile-intake**: Static APK intake: contents, manifest, classes and framework clues | review | 1 | claude | 2.4 | - | 64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only. |
-| **mobile-pilot**: Whole path on two original apps | review | 1 | claude | 2.4 | mobile-build | Passed locally with a filled Gradle cache. With an empty one Maven Central refused downloads (HTTP 429). The manual GitHub Actions run can start once the workflow is on main. |
-| **mobile-spec**: App specification tied to evidence, with testable examples | review | 1 | claude | 2.4 | mobile-evidence | - |
+| **mobile-build**: Generate, build and verify an original Kotlin app | done | 1 | claude | 2.4 | mobile-spec | Debug APK only. Tests run on a Java VM, not on a device. |
+| **mobile-evidence**: Evidence runs from apkanalyzer or JADX for selected classes | done | 1 | claude | 2.4 | mobile-intake | - |
+| **mobile-intake**: Static APK intake: contents, manifest, classes and framework clues | done | 1 | claude | 2.4 | - | 64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only. |
+| **mobile-pilot**: Whole path on two original apps | done | 1 | claude | 2.4 | mobile-build | Passed locally and in GitHub Actions run 52217144755 with an empty cache and Java 17. No device or emulator. |
+| **mobile-spec**: App specification tied to evidence, with testable examples | done | 1 | claude | 2.4 | mobile-evidence | - |
 | **mobile-emulator**: Emulator tests in a disposable environment | blocked | 3 | - | later | mobile-robolectric | Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it. |
 
 ## cloud

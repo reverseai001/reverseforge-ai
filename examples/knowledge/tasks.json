@@ -1,0 +1,13 @@
+{
+  "about": "Questions about greenhouse.c, written before any measurement. needed lists the functions that a person must read to answer. text is for the build with symbols, plain_text for the stripped build, where only strings, numbers and library calls can be found.",
+  "tasks": [
+    {"id": "log-checksum", "question": "How is the checksum of a log entry computed?", "text": "event check", "plain_text": "0xedb88320", "needed": ["event_check", "crc_bytes", "crc_step"]},
+    {"id": "log-damage", "question": "How does the program detect damaged log entries?", "text": "verify log", "plain_text": "damaged log entries", "needed": ["verify_log", "event_check", "crc_bytes", "crc_step"]},
+    {"id": "sale", "question": "How is the value of a sold harvest computed?", "text": "sale value", "plain_text": "sold for", "needed": ["sale_value", "unit_price", "bulk_discount", "season_of"]},
+    {"id": "frost", "question": "When does the program warn about frost?", "text": "frost risk", "plain_text": "frost warning", "needed": ["frost_risk", "temperature_on", "base_temperature", "season_of"]},
+    {"id": "water", "question": "How much water does one bed receive?", "text": "water bed", "plain_text": "used", "needed": ["water_bed", "water_need", "draw_tank", "evaporation", "crop_factor", "temperature_on", "frost_risk", "clamp"]},
+    {"id": "date", "question": "How does a date become a day number?", "text": "day number", "plain_text": "usage: date", "needed": ["day_number", "month_days", "leap_year"]},
+    {"id": "plan", "question": "How are working days counted?", "text": "plan work", "plain_text": "working days", "needed": ["plan_work", "plan_rest", "frost_risk", "season_of"]},
+    {"id": "add", "question": "What happens when a bed is added?", "text": "add bed", "plain_text": "cannot add bed", "needed": ["add_bed", "find_bed", "same_text", "clamp"]}
+  ]
+}
