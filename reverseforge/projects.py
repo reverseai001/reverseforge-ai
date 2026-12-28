@@ -1,11 +1,12 @@
 """Local, per-project collaboration ledger. No API requests or Git writes."""
 from contextlib import contextmanager
 from pathlib import Path
-import fcntl
+import errno
 import json
 import os
 import re
 import tempfile
+import time
 import uuid
 from .evidence import load_object, digest_bytes, read_bounded
 
@@ -46,12 +47,40 @@ def _write(root, doc):
     finally:
         temp.unlink(missing_ok=True)
 
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
+
+def lock_file(fd, wait=True):
+    """Lock an open file until it is closed. Returns False if another holder has it and wait is off."""
+    while True:
+        try:
+            if fcntl:
+                fcntl.flock(fd, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            return True
+        except OSError as e:
+            if e.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
+            if not wait:
+                return False
+            time.sleep(0.05)
+
+def open_lock(path):
+    if path.is_symlink():
+        raise ValueError("Symlinks are not allowed for lock files")
+    return os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+
 @contextmanager
 def _lock(root):
-    # Local Linux/Codespaces lock; never coordinates separate Git clones.
-    fd = os.open(root / ".rf.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    # Lock on one computer; never coordinates separate Git clones.
+    fd = open_lock(root / ".rf.lock")
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        lock_file(fd)
         yield
     finally:
         os.close(fd)
