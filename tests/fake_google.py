@@ -9,7 +9,9 @@ import json
 import re
 import threading
 import urllib.parse
-from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingMixIn
+from reverseforge.drive import Loopback
 
 FOLDER="application/vnd.google-apps.folder"
 SCOPE="https://www.googleapis.com/auth/drive.file"
@@ -24,7 +26,7 @@ class Google:
             def log_message(self,*a):pass
             def handle_one(self):fake.handle(self)
             do_GET=do_POST=do_PUT=do_PATCH=do_DELETE=handle_one
-        class Quiet(ThreadingHTTPServer):
+        class Quiet(ThreadingMixIn,Loopback):
             daemon_threads=True
             def handle_error(self,*a):pass
         self.server=Quiet(("127.0.0.1",0),H);self.url=f"http://127.0.0.1:{self.server.server_port}";threading.Thread(target=self.server.serve_forever,args=(0.02,),daemon=True).start()

@@ -16,6 +16,7 @@ import urllib.parse
 import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler,HTTPServer
+from socketserver import TCPServer
 from pathlib import Path
 from . import credentials,net,stores
 from .evidence import digest_bytes,digest_object,load_object
@@ -136,6 +137,11 @@ def _record():
 def connected():return _record()["folder"]
 
 # ---- sign-in
+class Loopback(HTTPServer):
+    def server_bind(self):
+        # HTTPServer would look up the name of this computer, which can take seconds on Windows.
+        TCPServer.server_bind(self);self.server_name,self.server_port=self.server_address[:2]
+
 def client(path):
     """The OAuth client for desktop apps, as Google Cloud offers it for download. Addresses in the file are ignored."""
     d=load_object(path,65536).get("installed")
@@ -153,7 +159,7 @@ def authorize(app,*,pick,folder=None,show,timeout=300):
             body=b"You can close this page and return to ReverseForge." if ok else b"Not found"
             self.send_response(200 if ok else 404);self.send_header("Content-Type","text/plain");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
         def log_message(self,*a):pass  # the address contains the code
-    with HTTPServer(("127.0.0.1",0),Page) as server:
+    with Loopback(("127.0.0.1",0),Page) as server:
         back=f"http://127.0.0.1:{server.server_port}/";server.timeout=1
         q={"client_id":app["client_id"],"redirect_uri":back,"response_type":"code","scope":SCOPE,"access_type":"offline","prompt":"consent","state":state,"code_challenge":base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode(),"code_challenge_method":"S256"}
         if pick:q.update(trigger_onepick="true",allow_folder_selection="true",mimetypes=FOLDER,**({"file_ids":folder} if folder else {}))
