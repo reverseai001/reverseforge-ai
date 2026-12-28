@@ -178,7 +178,7 @@ class PortabilityTests(Jobs):
         # On Windows, a short folder name such as RUNNER~1 leads to the same place. A link stands in for it here.
         other=self.root/"other";other.symlink_to(self.p,target_is_directory=True);self.assertEqual(artifacts.add(self.p,other/"inputs/a.bin",authorized=True,origin="x")["status"],"unchanged")
         (self.p/"inputs/loop").symlink_to(self.p,target_is_directory=True)
-        for bad in (self.root/"outside.bin",other/"../outside.bin",self.p/"inputs/loop/inputs/a.bin"):
+        for bad in (other/"inputs/loop/inputs/a.bin",self.root/"outside.bin",other/"../outside.bin",self.p/"inputs/loop/inputs/a.bin"):
             with self.assertRaises(ValueError):artifacts.add(self.p,bad,authorized=True,origin="x")
     def test_text_files_have_the_same_line_ends_everywhere(self):
         for p in (HERE.parent/"reverseforge").glob("*.py"):

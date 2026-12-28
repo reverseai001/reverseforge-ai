@@ -37,7 +37,8 @@ def _below(root, path):
     try:
         return path.relative_to(root)
     except ValueError:
-        for p in path.parents:
+        # From the outside in, so that a link inside the project stays in the result and is refused later.
+        for p in reversed(path.parents):
             if p.exists() and os.path.samefile(p, root):
                 return path.relative_to(p)
         raise
