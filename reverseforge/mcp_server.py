@@ -107,9 +107,8 @@ def _submit(root,types,type,files,params=None):
     if type not in types:raise ValueError("The owner allows here only: "+", ".join(types))
     from . import flow
     if flow.settings(root)["mode"]=="cloud":raise ValueError("This project is in cloud mode. Only the owner starts jobs there")
-    spec=jobs.describe(root,type,files,params=params,mode="local");q=jobs.Queue(root);waiting=q.list("queued")
-    if len(waiting)>=MAX_WAITING and all(r["job_id"]!=spec["job_id"] for r in waiting):raise ValueError(f"{len(waiting)} jobs are waiting already. The owner has to work on them first")
-    return {**q.submit(spec,priority=5),"params":spec["params"],"note":"The job waits until the owner starts a worker on this computer."}
+    spec=jobs.describe(root,type,files,params=params,mode="local");
+    return {**jobs.Queue(root).submit(spec,priority=5,most_waiting=MAX_WAITING),"params":spec["params"],"note":"The job waits until the owner starts a worker on this computer."}
 
 TOOLS={
     "projects":_tool("Projects","Projects that the owner allows here, with their indexed binaries and runs.",_projects),
