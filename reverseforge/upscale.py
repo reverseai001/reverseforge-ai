@@ -41,13 +41,14 @@ def weights(name):
     if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(f"{m['file']} does not have the pinned SHA-256; delete it and download it again")
     return p
 
-def download(*,authorized):
+def download(*,authorized,only=None):
     """Fetch missing models, and texconv on Windows, from their fixed addresses. Only a file with the pinned hash gets its name."""
     if not authorized:raise ValueError("Explicit authorization required")
     import urllib.request
     home=models_home();home.mkdir(parents=True,exist_ok=True)
     from .dds import TEXCONV,texconv_here
     for m in (*MODELS.values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())):
+        if only is not None and m.get("id","texconv") not in only:continue
         if m.get("id") in found() or "id" not in m and texconv_here():continue
         with tempfile.TemporaryDirectory(dir=home,prefix=".new-") as t:
             p=Path(t)/m["file"];left=m["size"]
