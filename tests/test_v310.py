@@ -75,6 +75,37 @@ class TurnTests(Agents):
                 try:t.answer(d["id"],True,True)
                 except ValueError as e:seen.append(str(e));threading.Thread(target=t.cancel).start()
         self.turn("claude","SHELL",commands=True,late=late);self.assertIn("Only changes",seen[0]);self.assertEqual(self.files(),[])
+    def test_a_question_holds_everything_or_is_refused(self):
+        for p in self.both():
+            with self.subTest(p):
+                e=self.turn(p,"LONG",lambda d:(True,False),commands=True);a,b=self.of(e,"ask");text=a["detail"].get("after") or a["detail"]["diff"];self.assertTrue(text.endswith("THE END"));self.assertEqual(text.count("line"),3000);self.assertTrue(b["title"].endswith("; touch THE_END"));self.assertEqual(self.files(),["THE_END","long.txt"])
+        for p in self.both():
+            with self.subTest(p):
+                e=self.turn(p,"HUGE",lambda d:(True,False),commands=True);self.assertEqual((self.of(e,"ask"),self.files()),([],[]));r=self.of(e,"asked");self.assertEqual([(x["allow"],x["why"],x["size"]>200000) for x in r],[(False,"too_long",True)]*2)
+                self.assertTrue(all(x["detail"]["cut"]>0 for x in self.of(e,"tool")),"the list says how much it leaves out")
+    def test_unusual_requests_are_shown_or_refused(self):
+        e=self.turn("claude","ODD",lambda d:(True,False),commands=True);a,b=self.of(e,"ask");self.assertEqual(json.loads(a["detail"]["more"]),{"replace_all":True});self.assertEqual((b["title"],json.loads(b["detail"]["more"])),("echo hi \\u{202e}",{"run_in_background":True}));self.assertEqual([x["why"] for x in self.of(e,"asked") if "why" in x],["unclear"]);self.assertEqual(self.files(),[])
+        e=self.turn("codex","ODD",lambda d:(True,False),commands=True);a,b,c=self.of(e,"ask");self.assertEqual((a["what"],Path(a["detail"]["files"][0]["to"]).name),("outside","out.txt"))
+        self.assertEqual(b["detail"]["diff"],"*** a.txt\n--- old\n*** b.txt\n+++ new");self.assertEqual([f["kind"] for f in b["detail"]["files"]],["delete","add"]);self.assertIn("additionalPermissions",c["detail"]["more"]);self.assertEqual(next(x["odd"] for x in self.log("codex") if "odd" in x),["accept","accept","decline","decline","decline","decline","accept"])
+    def test_a_wrong_answer_does_not_use_up_the_question(self):
+        got=[]
+        def late(t,kind,d):
+            if kind!="ask":return
+            for bad in ((True,True),("yes",False),(True,1),(None,False)):
+                with self.assertRaises(ValueError):t.answer(d["id"],*bad)
+            got.append(d["id"] in t.questions);threading.Thread(target=t.answer,args=(d["id"],True)).start()
+        self.turn("claude","SHELL",commands=True,late=late);self.assertEqual((got,self.files()),([True],["shell.txt"]))
+    def test_no_yes_after_a_stop(self):
+        t=agents.Turn(self.profiles.get("claude"),{"mode":"autonomous"},self.cwd,self.root/"private",None,lambda *_:None);got=[];act=lambda ok,why=None:got.append(ok);t.ask("a","outside","x",{},act);t.stop.set();t.answer("a",True);t.ask("b","edit","x",{},act);self.assertEqual(got,[False,False])
+        for p in self.both():
+            events=[];t=agents.Turn(self.profiles.get(p),{"mode":"chat","minutes":1,"steps":5},self.cwd,self.root/"private",None,lambda k,d:events.append((k,d)));t.cancel("revoked");t.run("secret text");self.assertEqual([(k,d["state"]) for k,d in events],[("end","revoked")]);self.assertNotIn("secret text",json.dumps(self.log(p)))
+    def test_jobs_without_a_question_are_the_same_for_both(self):
+        for p in self.both():
+            with self.subTest(p):
+                e=self.turn(p,"JOB",lambda d:(True,False),project="a"*32);self.assertEqual([(x["what"],x["title"],json.loads(x["detail"]["input"])["type"]) for x in self.of(e,"ask")],[("job","job_submit","inspect")])
+                e=self.turn(p,"JOB SHELL WRITE",lambda d:(False,False),project="a"*32,jobs=("job_submit",),commands=True);self.assertEqual([x["what"] for x in self.of(e,"ask")],["edit","edit","command"]);self.assertEqual(self.files(),[])
+        self.assertEqual(self.log("codex")[-1]["job"]["action"],"accept")
+        e=self.turn("codex","JOB TWOJOBS",lambda d:(True,False),project="a"*32,jobs=("job_submit",));self.assertEqual((self.log("codex")[-1]["job"]["action"],self.of(e,"asked")[0]["why"]),("decline","unclear"))
     def test_stop_and_go_on(self):
         for p in self.both():
             t0=time.monotonic();e=self.turn(p,"SLOW",late=lambda t,k,d:threading.Thread(target=t.cancel).start() if k=="message" else None);self.assertEqual(self.end(e)["state"],"stopped");self.assertLess(time.monotonic()-t0,15);self.assertEqual(self.end(self.turn(p,"oi",session=self.of(e,"session")[0]["id"]))["state"],"done")
