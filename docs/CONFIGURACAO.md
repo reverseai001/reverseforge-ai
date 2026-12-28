@@ -127,7 +127,7 @@ No nível gratuito, [o Google usa o conteúdo enviado e pessoas podem lê-lo](ht
 1. Copie a chave pessoal na página de API da sua conta no Nexus.
 2. Use `credential-set nexus` e `credential-check nexus --allow-network`.
 
-O `mod-scout` passa a usar essa chave quando a variável `NEXUS_API_KEY` não existe.
+A pesquisa de mods **não precisa da chave** desde a versão 3.9.0: ela usa a busca pública do próprio site, e a chave não é enviada. A chave guardada fica para funções futuras que a exijam.
 
 ## 4. GitHub
 1. Em **Settings > Developer settings > Fine-grained tokens**, crie um token só para o repositório `reverseforge-ai`, com validade curta.

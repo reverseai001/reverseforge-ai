@@ -90,6 +90,18 @@ Faça depois da etapa 5, em um projeto de teste sem arquivos privados.
 
 Anote o que apareceu se a tarefa pausar com "veredito claro".
 
+## 5c. Pesquisa de mods (versão 3.9.0 ou mais nova)
+Não precisa de chave nem baixa mods.
+1. Confira em **Configurações** se Studio e Motor mostram a mesma versão, 3.9.0 ou maior.
+2. Em **Mods & jogos**, escreva `Skyrim Special Edition` e clique em **Reconhecer jogo**. Nexus Mods deve ficar marcado, com mais de 100 mil mods.
+3. Procure `hud`. O Nexus deve informar cerca de 300 no site, com miniaturas.
+4. Vá até a página 3: nenhum mod da página 1 deve aparecer de novo.
+5. Em **Mais filtros**, exclua uma categoria e ponha um mínimo de downloads. O total deve cair.
+6. Salve a pesquisa, feche o Studio, abra de novo e use-a em **Pesquisas salvas**.
+7. **Página** deve abrir o site certo no navegador.
+
+**Passou se** os totais mudam com os filtros e nada se repete. Repita com um jogo seu e anote o que faltou.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell

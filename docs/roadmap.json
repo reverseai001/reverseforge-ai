@@ -640,7 +640,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.8",
-      "note": "Plan M2. Thunderstore, pages, rate limits and mod-versions. The corrected Nexus search still needs a live retest with the owner's key."
+      "note": "Plan M2. Thunderstore, pages, rate limits and mod-versions. The Nexus search was replaced in 3.9.0 by the one of the site itself, which needs no key; checked live."
     },
     {
       "id": "loader-runtime",
@@ -1766,7 +1766,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.0",
+      "target": "4.1",
       "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
     },
     {
@@ -1896,7 +1896,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "3.9",
+      "target": "4.6",
       "note": "Asked by the owner. Only official documents, sign-in and limits. Chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps as far as officially supported. Look at Gemini CLI for business users."
     },
     {
@@ -1914,16 +1914,17 @@
     },
     {
       "id": "mod-search-sources",
-      "title": "Search of mods in many sources at the same time",
+      "title": "CurseForge, mod.io and Steam Workshop in the search of mods",
       "area": "studio",
       "priority": 1,
       "depends": [
-        "studio-integrations"
+        "studio-integrations",
+        "mod-search-window"
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.2",
-      "note": "Asked by the owner. Nexus in the window; official ways for CurseForge, Steam Workshop, ModDB, mod.io; game ids for each site; filters, order, duplicates; full, partial and browser search told apart. Nothing is downloaded or installed alone."
+      "target": "4.1",
+      "note": "Asked by the owner. The first five sites are done, see mod-search-window. These need a key of the owner, saved on the page for integrations. ModDB has no public interface and stays a link."
     },
     {
       "id": "mod-tools-window",
@@ -1931,12 +1932,174 @@
       "area": "studio",
       "priority": 1,
       "depends": [
-        "mod-search-sources"
+        "mod-search-window"
       ],
       "status": "todo",
       "owner": null,
       "target": "4.2",
       "note": "Asked by the owner. The existing commands of the engine become actions of Mods & jogos."
+    },
+    {
+      "id": "mod-search-window",
+      "title": "Search of mods in five sites with filters, in the window",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "modscout-providers"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "3.9",
+      "note": "3.9.0: Nexus, Thunderstore, Modrinth, GameBanana, GitHub. Says what each site filtered. Live check of all five passed. The new look of the page waits for the owner. Not tested in the installed window."
+    },
+    {
+      "id": "mod-search-agents",
+      "title": "Agents search existing mods before they build something new",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "mod-search-window",
+        "agent-project-data"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.0",
+      "note": "VISION: the second purpose of the search. MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
+    },
+    {
+      "id": "mod-research-report",
+      "title": "Findings and a recommendation A to E with evidence, shared in the project",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "mod-search-agents",
+        "agent-shared-context"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.0",
+      "note": "Use, adapt, fix, combine or build new. Queries, sources, license, age, known problems and reasons are kept in the project and shown in the window. An empty partial search is no proof."
+    },
+    {
+      "id": "mod-workshop",
+      "title": "Mods & jogos as a workshop: create, import, analyze, areas and goal in plain words",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "mod-tools-window"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.2",
+      "note": "VISION. Areas sort the work and never limit a request. Import of game folders, programs, mods and assets that the owner may use. The approved look is extended."
+    },
+    {
+      "id": "game-detection",
+      "title": "Installed games with version, edition, engine and technologies, or set by hand",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "game-profile"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Reads the lists of the stores on this computer and the folder. Unknown is a valid answer. Nothing in a game folder is changed."
+    },
+    {
+      "id": "mod-compatibility",
+      "title": "Compatibility of a mod in four states: declared, inferred, unknown, proven by a test",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-search-window",
+        "game-detection"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Game version, loaders, required and optional dependencies, file conflicts, load order, license, integrity. Extends mod-stack-plan and mod-versions."
+    },
+    {
+      "id": "mod-downloads",
+      "title": "Download of mods where the site allows it, after approval, with checks",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "studio-integrations"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Official ways only; else the page opens. Shows the file and size first. Keeps hash and origin. Nothing is run or installed by itself."
+    },
+    {
+      "id": "mod-library",
+      "title": "Library of mods for each project with history, export, import and backup",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-downloads",
+        "mod-compatibility"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Trials in a copy, as in mod-stack-rehearse. Originals stay."
+    },
+    {
+      "id": "studio-knowledge-import",
+      "title": "A finished decompilation enters the index from the window",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "The job already starts in the window, but its result needs the command knowledge-import. After that, agents can read it."
+    },
+    {
+      "id": "tool-registry",
+      "title": "Registry of tools: real abilities, version, license, permissions and the check that passed",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "tool-needs"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "VISION. Joins toolkit.py, capabilities.py and needs.py. Then one tool at a time as a job: JADX and ILSpy first, Rizin, AssetRipper, Blender and others later. No claim for all games."
+    },
+    {
+      "id": "modernization-advice",
+      "title": "What can be modernized in one program, with evidence and limits",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "game-profile",
+        "tool-registry"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.5",
+      "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Says what is possible, what is unknown and what is not, before any promise."
+    },
+    {
+      "id": "central-flow",
+      "title": "From a goal in plain words to a tested and packed result, in one guided flow",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "mod-workshop",
+        "mod-research-report",
+        "mod-compatibility",
+        "tool-registry"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "5.0",
+      "note": "The flow of docs/VISION.md with the parts that exist by then. The person approves the plan and every step that downloads, runs, deletes or sends."
     }
   ]
 }

@@ -613,3 +613,22 @@ Found by the owner with the real Claude Code 2.1.358 on Windows: the chat works,
 - **Deleting:** list with sizes first, then approval of exactly this list. Only the history and the attached copies go. Under the lock of the conversation, `thread.json` is renamed first, so no window can start an answer in it. Links are not followed.
 - **Names:** every account, also Claude Code and Codex themselves. Sign-in, ID, history, permissions and usage are not touched; a test compares all other files byte by byte.
 - **Tested:** `tests/test_v380.py` (12 tests) and two tests of the window with the real engine and stand-ins for both agents, on Linux. **Not tested:** the installed window on Windows and the real agents.
+
+## Later real tests of the owner, with the installed engine 3.1.2 and Studio 3.0.0 (reported 2026-12-28)
+Reported by the owner, not repeated by an agent. Everything after 3.1.2 is not yet tested installed on that computer.
+- **Works:** local project, import of pictures, local worker, Lanczos from 512 to 1024 pixels, texture comparison, everything still there after a restart, the monitor with the RTX 5070, real answers of Claude Code (two Claude Pro accounts) and Codex with subscriptions, sign-in to Google Drive and its free space, the Nexus key in the Windows store with `credential-check nexus` accepted.
+- **Did not work:** Claude saw the project, but no files, jobs or results (answered by 3.6.0), and the Nexus search found nothing although mods exist (answered by 3.9.0).
+- **Still open for the owner:** Real-ESRGAN on the RTX 5070 through the current Studio (the check of PR #52 was the models alone), decompilation through the Studio, real transfers with Google Drive, real agents working together, and the new page of mods.
+
+## 3.9.0 — search of mods with filters (awaiting review, on top of 3.8.0)
+Started in `claude/v390-mod-search` by a session that ended at its limit; finished in `claude/wonderful-galileo-402xrb`, which contains it.
+- **Cause of the empty Nexus answers:** the old way read only the list of recently updated mods. Now the search of the site itself looks through all mods of the game, without a key. See [MOD_SCOUT.md](MOD_SCOUT.md).
+- Five sites at once with filters, orders, pages, pictures, list or cards, kept searches and history. For each site the window says what the site filtered, what only this page saw, and what the site does not tell. CurseForge, mod.io, Steam Workshop and ModDB open in the browser.
+- **Found by the live check and fixed:** by relevance, Nexus answers equal questions in two different orders. Page 2 repeated mods, and only 288 of 322 could be reached. Now 322 of 322, each once.
+- **One version:** the window and the installer were 3.0.0 in all versions, so Windows and Configurações could not tell them apart. They now carry the version of the engine, and a test keeps it so.
+- Tests of the old Nexus way in `test_v14`, `test_v15` and `test_v17` went away with that code; `tests/test_v390.py` covers the new one.
+- The hosted job compares the look last, so an open approval no longer hides the installer.
+- **Tested:** see [HANDOFF.md](HANDOFF.md) for numbers and runs. **Real:** `scripts/verify-nexus-live.py --others` against all five sites, and the page with the real engine and real answers, on Linux.
+- **Not tested:** the page in the installed window on the owner's Windows.
+- **Waits for the owner:** the reference picture `mods` differs by 11.7% because the page is new. It was not replaced, so `visual.test.js` fails for this one page until the owner agrees.
+- New permanent pages: [VISION.md](VISION.md), [FUNCIONALIDADES.md](FUNCIONALIDADES.md), [HANDOFF.md](HANDOFF.md).

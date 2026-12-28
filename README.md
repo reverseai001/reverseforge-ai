@@ -2,7 +2,9 @@
 
 Reverse AI programs and games with mods.
 
-Fundação de uma plataforma de engenharia reversa e modding assistida por IA, focada em software próprio ou autorizado e validação baseada em evidências.
+Plataforma integrada de engenharia reversa, modding, modernização e desenvolvimento com agentes de IA, focada em software próprio ou autorizado e validação baseada em evidências.
+
+**Comece por aqui:** [visão](docs/VISION.md) · [o que existe e o que falta](docs/FUNCIONALIDADES.md) · [roadmap](docs/ROADMAP.md) · [continuidade entre sessões](docs/HANDOFF.md)
 
 ## Começar agora (Linux / Codespaces)
 

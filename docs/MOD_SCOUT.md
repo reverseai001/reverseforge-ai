@@ -17,9 +17,24 @@ Optional small network calls, user-initiated, public metadata only:
     reverseforge mod-scout "Game Name" "feature" --provider nexus --nexus-domain game-slug --allow-network
     reverseforge mod-scout "Lethal Company" "shotgun" --provider thunderstore --thunderstore-community lethal-company --pages 2 --allow-network
 
-Replace example IDs with verified actual game IDs. GitHub is keyword metadata only; GameBanana is one game-scoped page using the web API, which may change or block access; Modrinth is currently Minecraft-only, filtered by the supplied version. Nexus requires a locally configured personal API key for permitted personal/test use, never commit it or send it to another host. It checks only the latest-updated list, locally filtered by feature, not a comprehensive search. For full Nexus research, use the search links and review the mod's Files, Posts, Changelog, Requirements and permissions. Respect Nexus [API AUP](https://help.nexusmods.com/article/114-api-acceptable-use-policy), registration and rate limits. No scraping or retries on access denial. CurseForge, Steam Workshop, ModDB and mod.io are manual web queries, not yet API integrations.
+Replace example IDs with verified actual game IDs. GitHub is keyword metadata only; GameBanana is one game-scoped page using the web API, which may change or block access; Modrinth is currently Minecraft-only, filtered by the supplied version. Nexus uses the public search of the site over all mods of the game and needs no key since 3.9.0. It is in development and may change. Respect the Nexus [API AUP](https://help.nexusmods.com/article/114-api-acceptable-use-policy) and rate limits. No scraping or retries on access denial. CurseForge, Steam Workshop, ModDB and mod.io are manual web queries, not yet API integrations.
 
-`--pages` asks for up to three pages per source and stops when nothing follows; `more` in the status says that the source has more. Nexus has no search here, so it stays at one list. If a source answers with a rate limit, the status is `rate_limited` with the pause it named; nothing is tried again. Thunderstore uses the listing of the site itself, which is not in its published API and may change.
+`--pages` asks for up to three pages per source and stops when nothing follows; `more` in the status says that the source has more. If a source answers with a rate limit, the status is `rate_limited` with the pause it named; nothing is tried again. Thunderstore uses the listing of the site itself, which is not in its published API and may change.
+
+### Search with filters (3.9.0)
+The page **Mods & jogos** and these commands use `reverseforge/modsearch.py`:
+
+    reverseforge mod-games "Skyrim Special Edition" --allow-network
+    reverseforge mod-options nexus=skyrimspecialedition --allow-network
+    reverseforge mod-search hud --in nexus=skyrimspecialedition --category "nexus=User Interface" --sort downloads --days 365 --allow-network
+    reverseforge mod-search hud --in nexus=lethalcompany --in thunderstore=lethal-company --allow-network
+
+- Each source answers with `filters`: `server` (the site looked through all its mods), `local` (only the mods of this page were checked here) or `none` (the site does not tell this, so nothing was filtered). `coverage` is `page` while a local filter has not seen everything.
+- `total` is the number at the site, before local filters. Facts that a site does not give are `null`.
+- **Nexus by relevance:** equal questions come back in two different orders, so pages asked one by one repeated mods and lost others (288 of 322 were reachable). The first 80 are now one answer, and the others follow by downloads. `relevant` says so.
+- Equal titles in two sites are marked as a hint, not as the same mod.
+- Kept searches, the last 30 searches and the mods marked as "Já tenho" are in `mod-searches.json` in the ReverseForge folder. No results are kept there. Nothing looks into a game folder.
+- CurseForge, mod.io and Steam Workshop need a key and are not included yet. ModDB has no public interface. These four open in the browser.
 
 ### Which releases exist, and for which game version
 
@@ -79,8 +94,8 @@ The assigned agent researches candidates and official versions, records a short 
 
 Verified GitHub Actions run: https://github.com/reverseai001/reverseforge-ai/actions/runs/52146680463 — all 119 tests passed, and real GitHub, Modrinth and GameBanana metadata requests returned 3 results each (test limit). Nexus and pinned source acquisition are mock-tested; the other four sources remain manual search plans. No actual third-party source or mod archive was downloaded.
 
-### Nexus v1.5
+### Nexus v1.5 (history; replaced in 3.9.0)
 A live authenticated Codespaces check returned ten recent update records, but their first entries had no name. The adapter now resolves ID-only records through the individual mod metadata endpoint, with at most five detail requests per invocation, no automatic retries, and partial status if a detail request fails. Search remains limited to a recent sample, not the complete catalog. Store NEXUS_API_KEY only in a private environment secret; do not include the value in command arguments or logs.
 
-### Nexus v1.7 live diagnosis
+### Nexus v1.7 live diagnosis (history; replaced in 3.9.0)
 Authenticated Codespaces retest on Skyrim Special Edition: original hydration returned partial because recent records included explicitly unavailable/not_published items. Direct detail for an unavailable entry had the correct ID/domain but no name; known public mod 12604 returned published, available and name present. The adapter now skips explicitly unavailable/non-published recent entries before hydration, and skips details that become unavailable. New offline regression tests cover both cases. Corrected end-to-end discovery not yet rerun live. Codespace stopped after diagnosis to preserve usage.
