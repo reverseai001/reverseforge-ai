@@ -1,10 +1,12 @@
 """Original fixtures through the real isolated runner. Usage: verify-behavior.py IMAGE (a local image with gcc, sh and cat)."""
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from reverseforge.behavior import compare
 from reverseforge.evidence import digest_bytes,prepare
+from reverseforge.oracle import import_result,request
 from reverseforge.session import import_proposal,init_session
 
 HEAD="#include <stdio.h>\n#include <stdlib.h>\n"
@@ -34,15 +36,15 @@ CASES=[{"id":i,"args":[a],"expected":{"exit":0,"stdout":o+"\n","stderr":""}} for
 
 def main(image):
     with tempfile.TemporaryDirectory() as t:
-        base=Path(t);run=base/"run";run.mkdir();raw=json.dumps({"name":"fixture","address":"1000","status":"ok","pseudo_c":"int fixture(void);"}).encode()+b"\n"
-        (run/"functions.jsonl").write_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps({"status":"ok","functions_sha256":digest_bytes(raw),"input":{"sha256":"a"*64}}))
+        base=Path(t);(base/"original.c").write_text(GOOD);subprocess.run(["gcc","-O1",str(base/"original.c"),"-o",str(base/"original")],check=True);run=base/"run";run.mkdir();raw=json.dumps({"name":"fixture","address":"1000","status":"ok","pseudo_c":"int fixture(void);"}).encode()+b"\n"
+        (run/"functions.jsonl").write_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps({"status":"ok","functions_sha256":digest_bytes(raw),"input":{"sha256":digest_bytes((base/"original").read_bytes())}}))
         packet=prepare(run,base/"packet",authorized=True)
-        def go(label,first,second,cases=CASES,**kw):
+        def go(label,first,second,cases=CASES,spec=None,**kw):
             root=base/label;init_session(base/"packet/packet.json",root)
             for agent,code in (("gpt",first),("claude",second)):
                 p=base/f"{label}-{agent}.json";p.write_text(json.dumps({"schema_version":1,"packet_id":packet["packet_id"],"agent":agent,"files":[{"path":"main.c","content":code}],"claims":[{"id":"c","classification":"observed","statement":"Original fixture.","evidence_ids":["F0001"]}]}))
                 assert import_proposal(root,agent,p)["status"]=="ready_for_human_review"
-            (base/f"{label}-cases.json").write_text(json.dumps({"schema_version":1,"cases":cases}))
+            (base/f"{label}-cases.json").write_text(json.dumps(spec or {"schema_version":1,"cases":cases}))
             r=compare(root,"gpt","claude",base/f"{label}-cases.json",image,base/f"{label}-report.json",authorized=True,allow_execution=True,**kw);print(label,r["status"],r["counts"],flush=True);return r
         one=[{"id":"only"}]
         r=go("same",GOOD,SAME);assert r["status"]=="observed_match" and all(o["meets_expected"] for c in r["cases"] for o in c["observations"].values()),r
@@ -51,6 +53,12 @@ def main(image):
         assert go("unstable",UNSTABLE,GOOD,one)["cases"][0]["status"]=="unstable"
         r=go("limits",SLOW,FLOOD,one,timeout=3);assert {k:v["state"] for k,v in r["cases"][0]["observations"].items()}=={"gpt":"timeout","claude":"output_limit"} and r["status"]=="inconclusive",r
         assert go("broken",BROKEN,GOOD,one)["status"]=="build_failed"
+        # This fixture is our own program, so the kit may run here. A program under analysis needs the separate VM.
+        (base/"ask.json").write_text(json.dumps({"schema_version":1,"cases":[{k:c[k] for k in ("id","args")} for c in CASES]}));kit=base/"kit";request(base/"packet/packet.json",base/"ask.json",kit,authorized=True)
+        subprocess.run([sys.executable,str(kit/"vm_runner.py"),"--program",str(base/"original"),"--label","original fixture","--confirm-isolated-vm"],check=True,stdout=subprocess.DEVNULL)
+        assert import_result(kit/"request.json",kit/"observations.json",base/"imported.json",authorized=True)["status"]=="imported"
+        spec=json.loads((base/"imported.json").read_text());r=go("oracle",SAME,WRONG,**{"spec":spec});o=r["oracle"];print("oracle",o["status"],o["agents"],flush=True)
+        assert o["status"]=="some_meet" and o["agents"]["gpt"]["met"]==3 and o["agents"]["claude"]["missed"]==["negative"],o
     print("BEHAVIOR_ISOLATION_OK image",r["image_id"],"docker",r["environment"]["docker"])
 
 if __name__=="__main__":main(sys.argv[1])

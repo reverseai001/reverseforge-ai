@@ -77,7 +77,7 @@ def main(argv=None):
     ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx","rabin2"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
-    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","ue4ss-lua","skse"),default="godot")
+    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","ue4ss-lua","skse","bepinex"),default="godot")
     md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
     md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
     ep=sub.add_parser("engine-profile",help="Inventory engine/backend filename clues")
@@ -144,7 +144,7 @@ def main(argv=None):
     sk.add_argument("plugin",type=Path);sk.add_argument("--runtime",help="Game version, such as 1.6.1170");sk.add_argument("--store",choices=("steam","gog","epic"),default="steam")
     sk.add_argument("--skse",help="Installed SKSE64 version, such as 2.2.6");sk.add_argument("--address-library",choices=("present","absent","unknown"),default="unknown");sk.add_argument("--authorized",action="store_true")
     ue=sub.add_parser("ue4ss-review",help="Review which UE4SS mods an authorized Mods folder would start")
-    ue.add_argument("mods",type=Path);ue.add_argument("--authorized",action="store_true")
+    ue.add_argument("mods",type=Path);ue.add_argument("--extra-mods",type=Path,action="append",default=[],metavar="DIR",help="Another Mods folder, lowest priority first; repeatable");ue.add_argument("--controlling-list",type=Path,metavar="FILE",help="The file that ControllingModsTxt names");ue.add_argument("--authorized",action="store_true")
     la=sub.add_parser("layout-assertions",help="Generate compile-time checks from packet layout evidence")
     la.add_argument("packet",type=Path);la.add_argument("--header",required=True);la.add_argument("--language",choices=("c","cpp"),default="c");la.add_argument("--include-inferred",action="store_true",help="Also check Ghidra's inferred layouts");la.add_argument("--out",type=Path,required=True)
     rm=sub.add_parser("roadmap",help="Show the shared engine roadmap")
@@ -177,7 +177,7 @@ def main(argv=None):
                 r=inspect(args.plugin,authorized=args.authorized,runtime=args.runtime,store=args.store,skse=args.skse,address_library=args.address_library)
             else:
                 from .ue4ss import review
-                r=review(args.mods,authorized=args.authorized)
+                r=review(args.mods,authorized=args.authorized,extra=args.extra_mods,controlling=args.controlling_list)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0 if r["status"] in ("inspected","declared_compatible","consistent") else 1
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
@@ -307,12 +307,12 @@ def main(argv=None):
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
         from .toolkit import plan,inspect
-        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold,ue4ss_scaffold,skse_scaffold
+        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold,ue4ss_scaffold,skse_scaffold,bepinex_scaffold
         try:
             if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
             elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
             elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
-            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
+            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
