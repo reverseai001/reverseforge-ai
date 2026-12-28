@@ -20,7 +20,7 @@ import uuid
 from pathlib import Path
 from queue import Empty,Queue as Inbox
 from . import __version__,agent_gate,projects,stores,winjob
-from .evidence import load_object
+from .evidence import load_object,patient
 from .largefiles import MIB
 
 PROVIDERS={"claude":"Claude Code","codex":"Codex"}
@@ -187,20 +187,11 @@ class Profiles:
     # A mark on the disk that changes whenever somebody may have signed in or out in the Studio, so that every window sees it.
     def mark(self,ident):
         p=self.base/"marks"/ident
-        for n in range(50):  # on Windows, a file that is just being replaced can be busy for a moment
-            try:return p.read_text(encoding="ascii")[:64]
-            except FileNotFoundError:return ""
-            except (OSError,ValueError):
-                if n==49:raise
-                time.sleep(0.02)
+        try:return patient(p.read_text,"ascii")[:64]
+        except FileNotFoundError:return ""
     def new_mark(self,ident):
         """Only for who holds the account for a change."""
-        folder=self.base/"marks";folder.mkdir(parents=True,exist_ok=True);folder=folder.resolve()
-        for n in range(50):  # the same: a window may just be reading it
-            try:stores._write(folder,folder/ident,uuid.uuid4().hex);return
-            except PermissionError:
-                if n==49:raise
-                time.sleep(0.02)
+        folder=self.base/"marks";folder.mkdir(parents=True,exist_ok=True);folder=folder.resolve();stores._write(folder,folder/ident,uuid.uuid4().hex)
     @staticmethod
     def release(held):
         while held:os.close(held.pop())
