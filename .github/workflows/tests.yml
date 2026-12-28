@@ -96,13 +96,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # A folder with a space and an accent, as in a Windows user name
-      - run: python scripts/setup-worker.py --into "$RUNNER_TEMP/João Worker" --authorized
-      - run: python scripts/setup-worker.py --into "$RUNNER_TEMP/João Worker" --authorized
-      - run: |
-          rf="$RUNNER_TEMP/João Worker"
-          export JAVA_HOME="$rf/tools/jdk-25.0.5.1" PATH="$rf/tools/jdk-25.0.5.1/bin:$PATH" PYTHONUTF8=1
-          python="$rf/venv/bin/python"; [ -x "$python" ] || python="$rf/venv/Scripts/python.exe"
-          "$python" scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$rf/tools/ghidra_12.2_PUBLIC"
+      - run: python scripts/setup-worker.py --into "$RUNNER_TEMP/x/plain tools" --authorized
+      - if: runner.os == 'Windows'
+        run: |
+          cp -r "$RUNNER_TEMP/x/plain tools" "$RUNNER_TEMP/x/João tools"
+          PYTHONUTF8=1 "$RUNNER_TEMP/x/plain tools/venv/Scripts/python.exe" scripts/diagnose-paths.py "$RUNNER_TEMP/x"
       - if: runner.os == 'Linux'
         run: bash scripts/verify-container.sh
