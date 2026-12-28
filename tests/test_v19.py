@@ -238,7 +238,9 @@ class RoadmapTests(Base):
     def variant(self,change):
         d=json.loads(self.FILE.read_text());change(d);p=self.root/"r.json";p.write_text(json.dumps(d));return p
     def test_availability(self):
-        p=self.variant(lambda d:next(t for t in d["tasks"] if t["id"]=="layout-evidence").update(status="done"))
+        def change(d):
+            tasks={t["id"]:t for t in d["tasks"]};tasks["layout-evidence"].update(status="done");tasks["dwarf-classes"].update(status="todo",owner=None)
+        p=self.variant(change)
         ids=lambda a:[t["id"] for t in status(p,a)["available"]];self.assertIn("dwarf-classes",ids("claude"));self.assertNotIn("jarjar-metadata",ids("claude"))
         self.assertIn("graphics-sdk",[t["id"] for t in status(p)["blocked"]])
     def test_invalid(self):

@@ -14,7 +14,7 @@ reverseforge session-syntax runs/session claude --image gcc:14 --layout-header t
 ```
 The first command writes C11 or C++17 static assertions for the size of each structure and the offset and size of each named member. The second adds that file to the existing isolated Docker syntax check, so a wrong layout fails to compile with the evidence ID in the message. Nothing is linked or run.
 
-Limits: the structure and member names in the header must match the evidence. Bit-fields, anonymous members and unknown offsets are listed as skipped. Pointer width is asserted; machine and byte order are not, so use an image for the evidence ABI. Field types and signedness are not checked. `dwarf-layout` reads C-style structures only; classes, base classes and unions are on the roadmap.
+Limits: the structure and member names in the header must match the evidence. Bit-fields, anonymous members and unknown offsets are listed as skipped. Pointer width is asserted; machine and byte order are not, so use an image for the evidence ABI. Field types and signedness are not checked. `dwarf-layout` reads C-style structures only; for classes, base classes, unions and nested members see [type layouts](TYPE_LAYOUTS.md).
 
 ## Comparing proposals beyond text
 `session-compare` keeps its existing fields and adds `pairs` for each file:
@@ -27,7 +27,7 @@ Limits: the structure and member names in the header must match the evidence. Bi
 | different_structure | Anything else |
 | not_compared | Not C/C++, or raw string literals |
 
-Top-level functions are also compared one by one, so a reviewer sees which ones differ. This describes form, not behavior: a renamed call can reach a different function, and different code can behave the same. Use `symbolic-compare` or reviewed test observations for behavior.
+Top-level functions are also compared one by one, so a reviewer sees which ones differ. This describes form, not behavior: a renamed call can reach a different function, and different code can behave the same. Use `symbolic-compare`, reviewed test observations or the [isolated comparison](BEHAVIOR_COMPARISON.md) for behavior.
 
 ## Tool versions
 Reports from readelf, objdump, javap, ILSpy, JADX, rabin2 and wasm-objdump include `tool_version`, the first line the installed tool reports. Ghidra's comes from its `application.properties`. The value is null when the tool does not report one.

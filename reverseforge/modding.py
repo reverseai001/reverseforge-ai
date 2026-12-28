@@ -99,3 +99,55 @@ def unreal_scaffold(output,slug,*,authorized):
         "files":[{"path":k,"sha256":digest_bytes(v.encode())} for k,v in sorted(files.items())]}
     (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     return manifest
+
+def _write_scaffold(output,slug,kind,files):
+    output=Path(output);output.mkdir(parents=True,exist_ok=False)
+    for rel,content in files.items():
+        p=output/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(content,encoding="utf-8")
+    manifest={"schema_version":1,"kind":kind,"slug":slug,"runtime_tested":False,
+        "files":[{"path":k,"sha256":digest_bytes(v.encode())} for k,v in sorted(files.items())]}
+    (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
+    return manifest
+
+def ue4ss_scaffold(output,slug,*,authorized):
+    """Original UE4SS Lua mod folder. Stays off until the user lists it in mods.txt."""
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError("Use a lowercase mod identifier")
+    return _write_scaffold(output,slug,"ue4ss-lua-mod",{
+        f"Mods/{slug}/scripts/main.lua":f'-- Original ReverseForge starter. Uses only documented UE4SS functions.\nlocal NAME = "{slug}"\n\nprint(string.format("[%s] loaded\\n", NAME))\n\nRegisterKeyBind(Key.F8, {{ModifierKey.CONTROL}}, function()\n    print(string.format("[%s] key pressed\\n", NAME))\nend)\n',
+        "README.md":f"# Original UE4SS Lua mod\n\nFor an offline game that you may mod, with UE4SS already installed. Copy `Mods/{slug}` into the UE4SS `Mods` folder and add the line `{slug} : 1` to `mods.txt`. Ctrl+F8 prints a message. Run `reverseforge ue4ss-review` on the Mods folder to check that it would start. Set the line to 0 or delete the folder to remove the mod. Not tested in a game.\n"})
+
+def skse_scaffold(output,slug,*,authorized):
+    """Original SKSE64 plugin source. The builder must state the game version; none is assumed."""
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError("Use a lowercase plugin identifier")
+    return _write_scaffold(output,slug,"skse64-plugin-source",{
+        "CMakeLists.txt":f'cmake_minimum_required(VERSION 3.21)\nproject({slug} LANGUAGES CXX)\nset(GAME_RUNTIME "" CACHE STRING "Exact Skyrim version you tested, such as 1.6.1170")\nif(NOT GAME_RUNTIME MATCHES "^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$")\n  message(FATAL_ERROR "Set -DGAME_RUNTIME to the exact game version you tested")\nendif()\nstring(REPLACE "." "," RF_RUNTIME "${{GAME_RUNTIME}}")\nadd_library({slug} SHARED src/plugin.cpp)\ntarget_compile_features({slug} PRIVATE cxx_std_17)\ntarget_compile_definitions({slug} PRIVATE "RF_RUNTIME=${{RF_RUNTIME}}")\n',
+        "src/plugin.cpp":f'''// Original starter. Declares its data in the layout that the public SKSE64 PluginAPI.h documents.
+#ifndef RF_RUNTIME
+#error Define RF_RUNTIME as the game version you tested, for example 1,6,1170
+#endif
+using U32 = unsigned int;
+constexpr U32 pack(U32 major, U32 minor, U32 build) {{ return major << 24 | minor << 16 | build << 4; }}
+
+struct VersionData {{
+    U32 dataVersion;
+    U32 pluginVersion;
+    char name[256];
+    char author[256];
+    char supportEmail[252];
+    U32 versionIndependenceEx;
+    U32 versionIndependence;
+    U32 compatibleVersions[16];
+    U32 seVersionRequired;
+}};
+static_assert(sizeof(U32) == 4 && sizeof(VersionData) == 848, "SKSE64 version data layout");
+
+extern "C" {{
+__declspec(dllexport) extern const VersionData SKSEPlugin_Version = {{1, 1, "{slug}", "Project author", "", 0, 0, {{pack(RF_RUNTIME)}}, 0}};
+
+// SKSE64 calls this once at startup. Add your own code here and return false to be unloaded.
+__declspec(dllexport) bool SKSEPlugin_Load(const void* skse) {{ return skse != nullptr; }}
+}}
+''',
+        "README.md":f"# Original SKSE64 plugin source\n\nBuild with Visual Studio's x64 tools: `cmake -S . -B build -A x64 -DGAME_RUNTIME=1.6.1170`, using the exact version that you tested. The plugin does nothing yet. Check the result with `reverseforge skse-inspect {slug}.dll --runtime 1.6.1170 --authorized`. To install, copy the DLL to `Data/SKSE/Plugins`; delete it to uninstall. Contains no SKSE code. Not tested in the game.\n"})

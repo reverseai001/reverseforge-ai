@@ -32,3 +32,6 @@ Follows the start rules in [UE4SSProgram.cpp](https://github.com/UE4SS-RE/RE-UE4
 - a space in the folder name, because `mods.txt` entries lose their spaces
 
 Lua and C++ mods start in separate passes, so the order holds within each type. Extra Mods folders and `ControllingModsTxt` are not read.
+
+## Starters (v2.1)
+`mod-scaffold --kind ue4ss-lua` writes a Lua mod folder that `ue4ss-review` accepts once you list it in `mods.txt`. `mod-scaffold --kind skse` writes plugin source with a CMake file that refuses to build until you state the exact game version; `skse-inspect` reads the built DLL. Both are original code with no SKSE or UE4SS files, and neither was loaded in a game.

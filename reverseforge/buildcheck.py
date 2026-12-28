@@ -14,7 +14,7 @@ from .providers import PROVIDERS
 from .proposals import validate
 from .evidence import load_object
 
-def docker_command(image:str,folder:Path,source:str,name:str)->list[str]:
+def docker_command(image:str,folder:Path,source:str,name:str,flags=())->list[str]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}",image):
         raise ValueError("Invalid image reference")
     compiler="gcc" if source.endswith(".c") else "g++"
@@ -23,9 +23,9 @@ def docker_command(image:str,folder:Path,source:str,name:str)->list[str]:
             "--security-opt=no-new-privileges","--pids-limit=64","--memory=256m","--cpus=1",
             "--user=65534:65534","--tmpfs","/tmp:rw,noexec,nosuid,size=64m",
             "--mount",f"type=bind,source={folder},target=/work,readonly","--workdir","/work",
-            image,compiler,std,"-fsyntax-only","-Wall","/work/"+source]
+            image,compiler,std,"-fsyntax-only","-Wall",*flags,"/work/"+source]
 
-def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_header:str|None=None)->dict:
+def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_header:str|None=None,include_inferred:bool=False)->dict:
     if not authorized:raise ValueError("Explicit authorization required")
     root=Path(root);packet=session_packet(root)
     if provider not in PROVIDERS:raise ValueError("Unknown provider")
@@ -42,7 +42,7 @@ def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_heade
         from .layout_evidence import assertions
         if layout_header not in {f["path"] for f in data["files"]}:raise ValueError("Layout header is not part of the proposal")
         language="c" if all(s.endswith(".c") for s in sources) else "cpp"
-        contract=assertions(packet,layout_header,language)
+        contract=assertions(packet,layout_header,language,include_inferred=include_inferred)
         check="rf_layout_check."+language
         if check in {f["path"] for f in data["files"]}:raise ValueError("Reserved check file name")
         data={**data,"files":[*data["files"],{"path":check,"content":contract["source"]}]};sources=[*sources,check]
@@ -55,7 +55,7 @@ def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_heade
         for source in sources:
             name="rf-syntax-"+uuid.uuid4().hex
             try:
-                p=subprocess.run(docker_command(image,folder,source,name),capture_output=True,timeout=30)
+                p=subprocess.run(docker_command(image,folder,source,name,contract["compiler_flags"] if contract and source==check else ()),capture_output=True,timeout=30)
                 matches.append({"source":source,"exit":p.returncode,"diagnostics":p.stderr[:16384].decode(errors="replace"),
                                 "truncated":len(p.stderr)>16384})
             except subprocess.TimeoutExpired:

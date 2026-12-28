@@ -41,11 +41,9 @@ def build_command(image, folder, sources, compiler, name):
             image,std,"-Wall","-Wextra","-fmax-errors=10","-fdiagnostics-color=never","-o","/tmp/candidate",
             *["/work/"+s for s in sources]]
 
-def build(root,provider,image,out,*,authorized):
-    if not authorized:raise ValueError("Explicit authorization required")
-    data,binding=proposal(root,provider)
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}",image):raise ValueError("Invalid image")
-    files=data["files"];paths=[f["path"] for f in files];lower=sorted(p.casefold() for p in paths)
+def translation_units(files):
+    """(compiler, source paths) for a single-language C or C++ file set without conflicting paths."""
+    paths=[f["path"] for f in files];lower=sorted(p.casefold() for p in paths)
     if len(set(lower))!=len(paths) or any(b.startswith(a+"/") for a in lower for b in lower if a!=b):
         raise ValueError("Conflicting paths")
     suffixes={Path(p).suffix for p in paths}
@@ -54,19 +52,37 @@ def build(root,provider,image,out,*,authorized):
     else:raise ValueError("Only single-language C/C++ source and headers supported")
     sources=[p for p in paths if p.endswith(suffix)]
     if not 1<=len(sources)<=10:raise ValueError("Expected 1–10 translation units")
-    out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh report path")
+    return compiler,sources
+
+def check_image(image):
+    if not isinstance(image,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}",image):raise ValueError("Invalid image")
+
+def pin_image(image):
+    """Immutable ID of an image that is already on this machine. Never pulls."""
     if not shutil.which("docker"):raise ValueError("Docker unavailable; no host fallback")
     try:
         pin=subprocess.run(["docker","image","inspect","--format","{{.Id}}",image],capture_output=True,text=True,timeout=10,check=True).stdout.strip()
     except (subprocess.SubprocessError,OSError):raise ValueError("Trusted local image unavailable; no automatic pull") from None
     if not re.fullmatch(r"sha256:[a-f0-9]{64}",pin):raise ValueError("Unexpected image ID")
+    return pin
+
+def write_sources(folder,files):
+    folder.chmod(0o755)
+    for f in files:
+        dest=folder/f["path"];dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_text(f["content"],encoding="utf-8");dest.chmod(0o644)
+
+def build(root,provider,image,out,*,authorized):
+    if not authorized:raise ValueError("Explicit authorization required")
+    data,binding=proposal(root,provider)
+    check_image(image)
+    files=data["files"];compiler,sources=translation_units(files)
+    out=Path(out)
+    if out.exists() or out.is_symlink():raise ValueError("Use a fresh report path")
+    pin=pin_image(image)
     name="rf-link-"+uuid.uuid4().hex
     with tempfile.TemporaryDirectory(prefix="rf-link-") as t:
-        folder=Path(t);folder.chmod(0o755)
-        for f in files:
-            dest=folder/f["path"];dest.parent.mkdir(parents=True,exist_ok=True)
-            dest.write_text(f["content"],encoding="utf-8");dest.chmod(0o644)
+        folder=Path(t);write_sources(folder,files)
         with tempfile.TemporaryFile() as log:
             try:
                 p=subprocess.run(build_command(pin,folder,sources,compiler,name),stdout=log,stderr=subprocess.STDOUT,timeout=30)

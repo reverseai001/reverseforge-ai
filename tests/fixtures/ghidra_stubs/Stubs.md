@@ -1,0 +1,1 @@
+Hand-written stand-ins for the few Ghidra interfaces RFTypes.java uses. They only let the offline test compile and run the export script on an invented program. They contain no Ghidra code and do not replace a real Ghidra run.
