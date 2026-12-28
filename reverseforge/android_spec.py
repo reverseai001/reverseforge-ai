@@ -29,6 +29,19 @@ def template(packet_path,out,*,authorized,project_id=None):
     write_new(Path(out),d)
     return {"status":"written","packet_id":p["packet_id"],"evidence_ids":[r["evidence_id"] for r in [*p["selected_functions"],*facts]],"scope":"Empty form. Describe behavior in your own words; do not paste decompiled text, names or assets of the analyzed app."}
 
+def requirement_problems(rows,known=None,guesses=frozenset()):
+    """(valid IDs, problems) of the requirement list that Android and desktop specifications share."""
+    out=[];say=out.append;ids=set()
+    if not isinstance(rows,list) or not 1<=len(rows)<=200:return ids,["Use 1–200 requirements"]
+    for i,r in enumerate(rows):
+        if not isinstance(r,dict) or set(r)!={"id","statement","classification","evidence_ids"} or not isinstance(r["id"],str) or not re.fullmatch(r"R[0-9]{1,4}",r["id"]) or r["id"] in ids or not _line(r["statement"],1000) or not isinstance(r["evidence_ids"],list) or any(not isinstance(x,str) or not re.fullmatch(r"[A-Z][0-9]{4}",x) for x in r["evidence_ids"]):say(f"Requirement {i}: invalid");continue
+        ids.add(r["id"]);refs=r["evidence_ids"]
+        if r["classification"] not in ("observed","inferred","original"):say(r["id"]+": use observed, inferred or original")
+        elif known is not None and set(refs)-known:say(r["id"]+": unknown evidence ID")
+        elif r["classification"]!="original" and not refs:say(r["id"]+": needs evidence")
+        elif known is not None and r["classification"]=="observed" and set(refs)<=guesses:say(r["id"]+": inferred facts cannot support an observed requirement")
+    return ids,out
+
 def problems(d,packet=None):
     """Reasons why a specification cannot be used. Without the packet, everything except the evidence itself is checked."""
     out=[];say=out.append
@@ -44,15 +57,8 @@ def problems(d,packet=None):
     if not isinstance(a["package"],str) or len(a["package"])>120 or not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,7}",a["package"]) or set(a["package"].split("."))&_WORDS:say("Invalid app package")
     elif a["package"]==analyzed:say("The new app needs its own package name")
     if type(a["version_code"]) is not int or not 1<=a["version_code"]<=2100000000 or not isinstance(a["version_name"],str) or not re.fullmatch(r"[0-9A-Za-z.+-]{1,40}",a["version_name"]) or type(a["min_sdk"]) is not int or not 23<=a["min_sdk"]<=36:say("Invalid app version or minimum SDK (23–36)")
-    ids=set();rows=d["requirements"]
-    if not isinstance(rows,list) or not 1<=len(rows)<=200:return out+["Use 1–200 requirements"]
-    for i,r in enumerate(rows):
-        if not isinstance(r,dict) or set(r)!={"id","statement","classification","evidence_ids"} or not isinstance(r["id"],str) or not re.fullmatch(r"R[0-9]{1,4}",r["id"]) or r["id"] in ids or not _line(r["statement"],1000) or not isinstance(r["evidence_ids"],list) or any(not isinstance(x,str) or not re.fullmatch(r"[A-Z][0-9]{4}",x) for x in r["evidence_ids"]):say(f"Requirement {i}: invalid");continue
-        ids.add(r["id"]);refs=r["evidence_ids"]
-        if r["classification"] not in ("observed","inferred","original"):say(r["id"]+": use observed, inferred or original")
-        elif known is not None and set(refs)-known:say(r["id"]+": unknown evidence ID")
-        elif r["classification"]!="original" and not refs:say(r["id"]+": needs evidence")
-        elif known is not None and r["classification"]=="observed" and set(refs)<=guesses:say(r["id"]+": inferred facts cannot support an observed requirement")
+    ids,more=requirement_problems(d["requirements"],known,guesses);out+=more
+    if not isinstance(d["requirements"],list) or not 1<=len(d["requirements"])<=200:return out
     names=set();rows=d["functions"];used=set()
     if not isinstance(rows,list) or not 1<=len(rows)<=30:return out+["Use 1–30 functions"]
     for i,f in enumerate(rows):

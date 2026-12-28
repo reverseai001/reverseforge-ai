@@ -55,6 +55,13 @@ def _item(row,number,code,compact=False):
             refs=list(once.values())
         item["xrefs"]=refs[:8]
         item["xref_partial"]=bool(row.get("xref_partial")) or len(refs)>8
+    if compact:
+        from .callgraph import constants
+        strings,code_refs=constants(row)
+        # Only what the code does not show already.
+        texts=[x["text"] for x in strings if json.dumps(x["text"],ensure_ascii=False)[1:-1] not in code]
+        if texts:item["strings"]=texts
+        if code_refs:item["code_refs"]=[{"target":x["target"],"target_name":x["target_name"]} for x in code_refs]
     return item
 
 def _size(packet):return len(json.dumps(packet,separators=(",",":"),ensure_ascii=False).encode("utf-8"))+100

@@ -1,0 +1,13 @@
+{
+  "about": "Questions about timesheet.c, written before Ghidra ran on it and before any search on it. needed lists the functions a person must read to answer. text is for builds with symbols, plain_text for builds without them.",
+  "tasks": [
+    {"id": "break-rule", "question": "Which break is subtracted from an entry?", "text": "required break", "plain_text": "540", "needed": ["required_break", "worked"]},
+    {"id": "pay", "question": "How is paid time computed?", "text": "report pay", "plain_text": "paid time", "needed": ["report_pay", "weighted", "worked", "required_break", "round_minutes", "pay_percent", "weekday", "night_minutes"]},
+    {"id": "days", "question": "What does the report for days print?", "text": "report days", "plain_text": "long day", "needed": ["report_days", "same_day", "worked", "required_break", "round_minutes", "weekday", "day_name", "print_time"]},
+    {"id": "day-names", "question": "Which names do the days of the week have, and which day comes first?", "text": "day name", "plain_text": "Wed", "needed": ["day_name", "weekday"]},
+    {"id": "reports", "question": "Which reports exist, and what does each one run?", "text": "find report", "plain_text": "projects", "needed": ["find_report", "report_days", "report_projects", "report_pay", "report_check"]},
+    {"id": "overlap", "question": "When do two entries overlap?", "text": "overlap", "plain_text": "entries overlap", "needed": ["overlap", "same_day", "report_check"]},
+    {"id": "input", "question": "Which input lines are accepted?", "text": "read row", "plain_text": "15s", "needed": ["read_row", "read_date", "read_clock", "two_digits", "days_in", "is_leap", "project_index"]},
+    {"id": "options", "question": "Which arguments are accepted, and what happens with wrong ones?", "text": "usage", "plain_text": "usage timesheet", "needed": ["usage", "main", "find_report"]}
+  ]
+}

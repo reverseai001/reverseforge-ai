@@ -20,8 +20,8 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
               max_functions: int=100, timeout: int=300, max_types: int=500) -> dict:
     if not authorized:
         raise ValueError("Authorization required")
-    if not (1<=max_functions<=500 and 30<=timeout<=1800):
-        raise ValueError("Use 1–500 functions and 30–1800 seconds")
+    if not (1<=max_functions<=5000 and 30<=timeout<=1800):
+        raise ValueError("Use 1–5000 functions and 30–1800 seconds")
     if not 0<=max_types<=5000:
         raise ValueError("Use 0–5000 types")
     target=Path(target).resolve()

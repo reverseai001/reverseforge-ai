@@ -1,0 +1,175 @@
+{
+ "about": "Specification of timesheet.c for scripts/verify-desktop.py. The script replaces functions by the evidence IDs of the analyzed build.",
+ "program": {
+  "name": "timesheet2",
+  "summary": "Reads working hours from standard input and prints one report about them.",
+  "language": "cpp"
+ },
+ "requirements": [
+  {
+   "id": "R1",
+   "statement": "Input lines look like DATE START-END PROJECT BREAK, separated by spaces or tabs; the break in minutes is optional, and text that is not a number counts as 0. DATE is YYYY-MM-DD, and START and END are HH:MM.",
+   "classification": "observed",
+   "functions": [
+    "read_row",
+    "read_date",
+    "read_clock"
+   ]
+  },
+  {
+   "id": "R2",
+   "statement": "Empty lines and lines that start with # are ignored. Every other line that cannot be read is skipped. If any were skipped, 'N lines skipped' goes to the error output after the report; the exit code does not change.",
+   "classification": "observed",
+   "functions": [
+    "read_sheet",
+    "main"
+   ]
+  },
+  {
+   "id": "R3",
+   "statement": "A date needs a year from 1970, a month from 1 to 12 and a day that exists in that month, with leap years. Times go from 00:00 to 24:00. A negative break makes the line invalid.",
+   "classification": "observed",
+   "functions": [
+    "read_date",
+    "days_in",
+    "is_leap",
+    "read_clock",
+    "read_row"
+   ]
+  },
+  {
+   "id": "R4",
+   "statement": "Only the first 15 characters of a project name are used, and what follows is then read as the break. At most 20 different projects and 200 entries are kept; lines beyond that are skipped.",
+   "classification": "observed",
+   "functions": [
+    "read_row",
+    "project_index"
+   ]
+  },
+  {
+   "id": "R5",
+   "statement": "An entry whose end is before its start ends on the next day. Equal times mean zero minutes.",
+   "classification": "observed",
+   "functions": [
+    "worked"
+   ]
+  },
+  {
+   "id": "R6",
+   "statement": "Working time is the span minus a break. The legal break is 30 minutes for spans over 360 minutes and 45 for spans over 540. The larger of the legal and the entered break counts, and the result is never negative.",
+   "classification": "observed",
+   "functions": [
+    "worked",
+    "required_break"
+   ]
+  },
+  {
+   "id": "R7",
+   "statement": "An optional second argument from 1 to 60 rounds the working time of each entry to the nearest multiple of that many minutes, with halves rounded up. Digits at its start are read and the rest is ignored.",
+   "classification": "observed",
+   "functions": [
+    "round_minutes",
+    "worked",
+    "main"
+   ]
+  },
+  {
+   "id": "R8",
+   "statement": "Report days prints one line per date in order of first appearance: weekday in three English letters, date and total as H:MM. A total over 600 minutes adds ' long day'.",
+   "classification": "observed",
+   "functions": [
+    "report_days",
+    "day_name",
+    "weekday",
+    "print_time",
+    "same_day"
+   ]
+  },
+  {
+   "id": "R9",
+   "statement": "Report projects prints one line per project in order of first appearance: the name padded to 15 characters, a space, the total as H:MM, a space and its share of all working time as a whole percentage, rounded down. Without working time the share is 0%.",
+   "classification": "observed",
+   "functions": [
+    "report_projects",
+    "print_time"
+   ]
+  },
+  {
+   "id": "R10",
+   "statement": "Report pay prints 'paid time H:MM'. Each entry counts its working time at 100 percent, 125 on Saturday or 150 on Sunday, by its start date, rounded down. One quarter of its minutes from 22:00 to 06:00 is added, rounded down, before breaks are considered.",
+   "classification": "observed",
+   "functions": [
+    "report_pay",
+    "weighted",
+    "pay_percent",
+    "night_minutes",
+    "weekday"
+   ]
+  },
+  {
+   "id": "R11",
+   "statement": "Report check compares entries of the same date and prints 'entries A and B overlap' for each pair whose times overlap, numbered from 1 in input order. It then exits with 3. Entries that only touch do not overlap. Without overlaps it prints 'no overlaps' and exits with 0.",
+   "classification": "observed",
+   "functions": [
+    "report_check",
+    "overlap",
+    "same_day"
+   ]
+  },
+  {
+   "id": "R12",
+   "statement": "Wrong or missing arguments print 'usage: timesheet days|projects|pay|check [rounding minutes]' to the error output and exit with 2, without a report.",
+   "classification": "observed",
+   "functions": [
+    "usage",
+    "main",
+    "find_report"
+   ]
+  },
+  {
+   "id": "R13",
+   "statement": "New report weeks: one line per ISO 8601 week in order of first appearance, as YYYY-Www, a space and the total working time as H:MM.",
+   "classification": "original",
+   "functions": []
+  },
+  {
+   "id": "R14",
+   "statement": "New report csv: a header line 'date,start,end,project,minutes', then one line per entry in input order, with times as HH:MM and the working time in minutes. A project name with a comma or a quote is quoted, and quotes in it are doubled.",
+   "classification": "original",
+   "functions": []
+  }
+ ],
+ "original_cases": [
+  {
+   "id": "weeks",
+   "args": [
+    "weeks"
+   ],
+   "stdin": "2026-01-01 08:00-09:00 a\n2027-01-01 08:00-09:00 a\n2026-12-28 08:00-10:00 a\n2024-12-30 08:00-09:00 a\n",
+   "expected": {
+    "exit": 0,
+    "stdout": "2026-W01 1:00\n2026-W53 3:00\n2025-W01 1:00\n",
+    "stderr": ""
+   },
+   "requirements": [
+    "R13"
+   ]
+  },
+  {
+   "id": "csv",
+   "args": [
+    "csv",
+    "15"
+   ],
+   "stdin": "2026-03-02 09:15-12:05 garden 45\nbad\n2026-03-02 22:00-01:00 a,\"b\n",
+   "expected": {
+    "exit": 0,
+    "stdout": "date,start,end,project,minutes\n2026-03-02,09:15,12:05,garden,120\n2026-03-02,22:00,01:00,\"a,\"\"b\",180\n",
+    "stderr": "1 lines skipped\n"
+   },
+   "requirements": [
+    "R14"
+   ]
+  }
+ ]
+}
