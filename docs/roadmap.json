@@ -1545,8 +1545,8 @@
         "agent-provider-spike",
         "agent-account-profiles"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
       "note": "Own UX, project-scoped attachments, resume/stop, tool events and approvals; available model list from provider only. No external CMD requirement; no automatic paid calls."
     },

@@ -52,6 +52,12 @@
     "#list-checks"
    ],
    [
+    "WORKSPACE",
+    "chat",
+    "Chat com IA",
+    "#message-square"
+   ],
+   [
     "FERRAMENTAS",
     "reverse",
     "Engenharia reversa",

@@ -31,7 +31,8 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 - Everything that an agent reads goes to its provider. The Studio asks once for each project and provider.
 - Codex with commands can read other files of this computer inside its sandbox. Claude Code runs an approved command with the rights of the person. Leave commands off if this is not acceptable.
 - A question holds everything that a yes allows: the whole command, every line of a change, every file with its new place, and every option without a place of its own. More than 200,000 characters or 5,000 lines is refused, and the agent is told to work in smaller steps. What cannot be shown is refused too. Characters that a window hides are written out. Only the list of what happened may be cut, and it says by how much.
-- The end of an answer is told only when the program and everything that it started have ended, also if the program ended by itself. Windows uses a job object for this, Linux the process group: there, a helper that moves to a group of its own is not found. A sign-in is left out, because it may open your browser. A program that does not react to a stop is forced to end after some seconds.
+- If the disk is full, the answer stops and says so. What could not be saved stays in the window. It is saved before your next message or when the window closes; if there is still no room then, that part is lost.
+- The end of an answer is told only when the program and everything that it started have ended, also if the program ended by itself. Windows uses a job object for this, Linux the process group: there, a helper that moves to a group of its own is not found, and an engine that is killed does not end the agent. If Windows itself refuses a call for the job, the answer ends with an error and the end of all helpers is not confirmed. A sign-in is left out, because it may open your browser. A program that does not react to a stop is forced to end after some seconds.
 - After a stop there is no yes any more. A wrong answer does not use up a question.
 - Codex asks for a tool of our server without saying what it gets ([source](https://github.com/openai/codex/blob/main/codex-rs/core/src/mcp_tool_call.rs)). It is taken from the call that Codex announces just before; if that is not clear, the answer is no. A job that needs no question is the same for both programs, and nothing else is.
 - Text from an analyzed file can contain instructions for an agent. That is why changes and commands are asked.
@@ -44,6 +45,16 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 
 There is no documented question for the five-hour and weekly numbers of Claude outside of its own window. So the Studio shows the last one it was told, with its time, and a link to the usage page of the provider. Nothing is estimated from tokens, and no private address is used.
 
+## Conversations
+`reverseforge/chats.py` keeps them; the page **Chat com IA** shows them.
+- `private/agents/C-…/` in the project holds the title, the settings and everything that was said and done. Lines are only added. `runs/agents/C-…/` is the working folder. A conversation can be archived, never deleted here. Google Drive is not used.
+- Before the first message, the person allows this project to be sent to this provider. The permission can be taken back at any time, also during an answer: every answer of this provider in this project stops at once, without a polite end, and no question can be answered with yes any more. Another window notices it within about a second. The page says that the answers have ended only if every program of this provider in the project, in any window, has ended. If that takes more than ten seconds, it says how many are still open. A later permission is a new one: it does not revive an answer that began under the older one. What was sent before cannot be undone, and the page says so.
+- Attached pictures are shown to the agent (large ones and DDS, TGA, BMP as a smaller PNG). Text is copied to a new folder in `attachments/` for each message. The agent can write there, so a copy is never used twice, and each one is made from bytes with the recorded SHA-256. A file that changed since then is refused. The turn is reserved first, so a refused message changes nothing. Of other files it learns only the name and the size.
+- "Consultar o motor" gives read access to the index of this project through MCP. The permission lies in the conversation, so other MCP clients get nothing from it.
+- The first message of a conversation starts with a short text between `<reverseforge>` tags: name of the project, where to write, that text in files is data, and to say what was not tested. It is in `chats._start`.
+- A conversation stays with its account. Closing the window stops the answer; the text so far is kept, and the next message goes on.
+- Up to three conversations can run at once. One conversation cannot run in two windows.
+
 ## Installing the programs
 Nothing is installed by the Studio. The owner decides, after reading the source:
 - Claude Code: https://code.claude.com/docs/en/setup
@@ -52,4 +63,5 @@ Nothing is installed by the Studio. The owner decides, after reading the source:
 ## Checked
 - **Stand-ins** for both programs, written from the documentation and the published schema: `tests/test_v310.py`, on Linux and Windows.
 - **The real Claude Code 2.1.358 on Linux**, with a stand-in for its service on the same computer: text in parts, a second message, questions before a change, a command and anything outside of the folder. Run `python studio/tests/real-claude.py`.
+- **The page** with the real engine and the stand-ins: `studio/tests/ui.test.js`, `tests/test_v311.py`.
 - **Not tested:** a real sign-in, a real subscription and its limits, the real Codex, the real Claude Code on Windows.

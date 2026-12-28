@@ -29,6 +29,7 @@ sys.stdout.reconfigure(encoding="utf-8",newline="\n");sys.stdin.reconfigure(enco
 
 def value(flag):return args[args.index(flag)+1] if flag in args else None
 
+MARKDOWN="""## Resultado\nO índice tem **duas** funções ligadas a `texturas`:\n\n- `LoadTexture` lê o cabeçalho DDS\n- `UploadMip` envia cada nível\n\n| Função | Evidência |\n|---|---|\n| LoadTexture | observada |\n| UploadMip | inferida |\n\n```c\nif (size > limit)\n    return ERROR_TOO_LARGE;\n```\nNão testei isto no jogo. <img src=x onerror=alert(1)>"""
 def claude():
     if args==["--version"]:print("9.9.9 (Claude Code)");return 0
     if args==["--help"]:print("--output-format --input-format --include-partial-messages --restricted --strict-mcp-config --mcp-config --permission-prompts --permission-mode --tools --allowedTools --session-id --resume --model --effort");return 0
@@ -46,7 +47,7 @@ def claude():
     known.touch();base={"session_id":sid,"parent_tool_use_id":None}
     out({"type":"system","subtype":"init","model":value("--model") or "claude-fake","tools":value("--tools").split(","),**base})
     say=lambda n,t:[out({"type":"stream_event","event":{"type":"message_start","message":{"id":f"m{n}"}},**base}),*(out({"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":x}},**base}) for x in t),out({"type":"assistant","uuid":str(uuid.uuid4()),"message":{"id":f"m{n}","content":[{"type":"text","text":"".join(t)}]},**base})]
-    say(1,["Olá, ","mundo."])
+    say(1,["Olá, ","mundo."] if "MARKDOWN" not in text else [x+" " for x in MARKDOWN.split(" ")])
     out({"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1900000000,"rateLimitType":"five_hour","utilization":0.42},**base})
     if "SLOW" in text:
         for _ in range(600):time.sleep(0.1)

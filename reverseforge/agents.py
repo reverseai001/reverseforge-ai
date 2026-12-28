@@ -38,7 +38,7 @@ MOST_ASKED_LINES=5_000
 _HIDDEN=re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e0fff]|\r(?!\n)")
 
 class Unavailable(ValueError):
-    """The program is not installed, too old, or not signed in as needed. code: missing, old, signed_out, not_subscription, protocol."""
+    """The program is not installed, too old, or not signed in as needed. code: missing, old, signed_out, not_subscription, protocol, or storage if the answer cannot be saved."""
     def __init__(self,code,message):super().__init__(message);self.code=code
 
 # ---- the installed programs
@@ -341,13 +341,15 @@ class Turn:
     """One message to an agent and everything until its answer is complete.
 
     settings: mode, commands (may it ask to run commands), model, effort, minutes, steps, project (ID, if our MCP server may
-    be used), jobs (tools of that server that need no question). emit(kind, data) gets the events in one common form:
+    be used), grants (folder with the permission for it), jobs (tools of that server that need no question). emit(kind, data) gets the events in one common form:
 
     session {id, model} · text {id, delta} · message {id, text} · thinking {delta} · tool {id, what, title, detail}
     tool_end {id, ok, output} · ask {id, what, title, detail, once} · asked {id, allow} · tokens {...} · limits {...}
-    end {state: done|stopped|failed|limit|time|steps, text}, once, and only when the program has ended"""
-    def __init__(self,profile,settings,cwd,private,session,emit):
-        self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.limits=[];self.gentle=3
+    end {state: done|stopped|failed|limit|time|steps|revoked, text}, once, and only when the program has ended
+
+    allowed() says whether this turn may still send to the provider. It is asked before a turn, before each yes and, whatever the turn waits for, every second."""
+    def __init__(self,profile,settings,cwd,private,session,emit,allowed=None):
+        self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.limits=[];self.gentle=3
         if settings["mode"] not in MODES:raise ValueError("Unknown mode")
         if settings.get("model") and not MODEL.fullmatch(settings["model"]):raise ValueError("Unknown model")
         if settings.get("effort") and not EFFORT.fullmatch(settings["effort"]):raise ValueError("Unknown effort")
@@ -390,6 +392,7 @@ class Turn:
         def refuse(why,text,**more):
             with self.lock:act(False,text);self.emit("asked",id=ident,allow=False,why=why,what=kind,title=_cut(title or "",4000)[0],**more)
         if not self._may(kind):refuse("settings","The person switched this off for this conversation");return
+        self._permitted()
         if title is None:refuse("unclear","The request does not say everything that it would do, so nobody can agree to it");return
         with self.lock:
             if not self.stop.is_set() and (kind in self.always or self.s["mode"]=="autonomous" and kind=="edit" or kind=="job" and title in self.s.get("jobs",())):act(True);return
@@ -401,6 +404,8 @@ class Turn:
     def _may(self,kind):return self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job"
     def answer(self,ident,allow,rest=False):
         if type(allow) is not bool or type(rest) is not bool:raise ValueError("Expected true or false")
+        if allow:self._permitted()
+        if allow and ident not in self.questions and self.stop.is_set():return  # the stop has answered it
         with self.lock:
             q=self.questions.get(ident)
             if q is None:raise ValueError("This question is not open any more")
@@ -413,8 +418,13 @@ class Turn:
                 if allow:raise
                 return
             self.emit("asked",id=ident,allow=allow)  # with the lock: the program may end at once, and nothing is written after the end
+    def _permitted(self):
+        if self.allowed and not (self.stop.is_set() and not self.gentle) and not self.allowed():self.cancel("revoked",now=True)
+    def _watch(self,over):
+        while not over.wait(1):self._permitted()
     def _stopped(self):
         """Stopped before anything was sent."""
+        self._permitted()
         if self.stop.is_set():self.emit("end",state=self.why,text=None)
         return self.stop.is_set()
     def _step(self):
@@ -424,14 +434,14 @@ class Turn:
         """How the agent starts our MCP server for this project only, or nothing."""
         if not self.s.get("project"):return {}
         from .studio import home
-        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()))}}
+        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
     def run(self,text,pictures=()):
-        clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start()
+        clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start();over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
         try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
         except Unavailable as e:self.emit("end",**({"state":self.why,"text":None} if self.stop.is_set() else {"state":"failed","code":e.code,"text":str(e)}))
         except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:self.emit("end",state=self.why if self.stop.is_set() else "failed",code="protocol",text=f"{type(e).__name__}: {e}"[:500])
         finally:
-            clock.cancel()
+            clock.cancel();over.set()
             for q in list(self.questions):
                 try:self.answer(q,False)
                 except (ValueError,OSError):pass
@@ -551,11 +561,12 @@ class Turn:
             turn=v.call("turn/start",60,threadId=self.session,input=[{"type":"text","text":text},*files],**({"effort":s["effort"]} if s.get("effort") else {}))["turn"]["id"];asked=None
             while True:
                 if self.stop.is_set():
+                    if not self.gentle:self.emit("end",state=self.why,text=None);return
                     if asked is None:
                         asked=time.monotonic()
                         try:v.post("turn/interrupt",threadId=self.session,turnId=turn)
                         except Unavailable:asked=-1e9
-                    elif time.monotonic()-asked>5:self.emit("end",state=self.why,text=None);return
+                    elif time.monotonic()-asked>self.gentle+2:self.emit("end",state=self.why,text=None);return
                 try:m=v.inbox.get(timeout=0.1)
                 except Empty:continue
                 if m is None:

@@ -17,7 +17,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,artifacts,capabilities,credentials,flow,jobs,knowledge,policy,projects,stores,worker
+from . import __version__,agents,artifacts,capabilities,chats,credentials,flow,jobs,knowledge,policy,projects,stores,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -110,7 +110,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.logins={};self.accounts={}
+    def close(self):
+        for x in self.logins.values():x.cancel()
+        self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -225,6 +228,53 @@ class Service:
     def mod_versions(self,url,version=None,loader=None):
         from . import mod_scout
         return mod_scout.versions(url,game_version=version,loader=loader,allow_network=True)
+
+    # -- agents: Claude Code and Codex with the sign-in of the person, see docs/AGENTS_STUDIO.md
+    def _account(self,p,again):
+        """What the program says, or why it cannot be used. Asking takes a moment, so the answer is kept for a minute."""
+        old=self.accounts.get(p["id"])
+        if old and not again and time.monotonic()-old[0]<60:return old[1]
+        r={"id":p["id"],"provider":p["provider"],"name":p["name"],"own":p["folder"] is None,"state":"error","plan":None,"method":None,"version":None,"problem":None}
+        try:r["version"]=agents.program(p["provider"])["version"];r.update(agents.account(p))
+        except agents.Unavailable as e:r.update(state=e.code if e.code in ("missing","old") else "error",problem=str(e)[:300])
+        except (OSError,ValueError,subprocess.SubprocessError) as e:r["problem"]=f"{type(e).__name__}: {e}"[:300]
+        self.accounts[p["id"]]=(time.monotonic(),r);return r
+    def agent_list(self,again=False):
+        rows=self.chats.profiles.list()
+        with ThreadPoolExecutor(4) as pool:found=list(pool.map(lambda p:self._account(p,again),rows))
+        return {"accounts":[{**r,"login":self.logins[r["id"]].state if r["id"] in self.logins else None} for r in found]}
+    def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
+    def agent_login(self,profile):
+        """The provider's own page opens in the browser. The answer goes to the provider's program."""
+        import webbrowser
+        p=self.chats.profiles.get(profile)
+        with self.write:
+            old=self.logins.get(profile)
+            if old and old.state=="waiting":return {"state":"waiting"}
+            def show(url):
+                if not webbrowser.open(url):raise ValueError("No browser could be opened")
+            self.logins[profile]=agents.Login(p,show);return {"state":"waiting"}
+    def agent_login_state(self,profile):
+        x=self.logins.get(profile)
+        if x is None:return {"state":None,"error":None}
+        if x.state!="waiting":self.accounts.pop(profile,None)
+        return {"state":x.state,"error":x.error}
+    def agent_login_cancel(self,profile):
+        if profile in self.logins:self.logins[profile].cancel()
+        return self.agent_login_state(profile)
+
+    # -- conversations
+    def chat_list(self,project):return self.chats.list(self.projects.root(project))
+    def chat_show(self,project,chat,since=None,before=None,rev=None,wait=0):return self.chats.show(self.projects.root(project),chat,since,before,rev,wait)
+    def chat_create(self,project,profile,settings=None):return self.chats.create(self.projects.root(project),profile,settings)
+    def chat_update(self,project,chat,title=None,archived=None,settings=None,profile=None):return self.chats.update(self.projects.root(project),chat,title,archived,settings,profile)
+    def chat_consent(self,project,provider,allow):return self.chats.allow(self.projects.root(project),provider,allow)
+    def chat_send(self,project,chat,text,files=None):return self.chats.send(self.projects.root(project),chat,text,files or [])
+    def chat_answer(self,project,chat,question,allow,rest=False):return self.chats.answer(self.projects.root(project),chat,question,allow,rest)
+    def chat_stop(self,project,chat):return self.chats.stop(self.projects.root(project),chat)
+    def chat_files(self,project,chat):return self.chats.files(self.projects.root(project),chat)
+    def chat_keep(self,project,chat,path):
+        with self.write:return self.chats.keep(self.projects.root(project),chat,path)
 
     # -- workers
     def worker_list(self):
@@ -377,6 +427,13 @@ class Method:
         if self.changes and confirmed is not True:raise NeedsConfirmation("This changes something and needs a confirmation")
         return getattr(service,self.name)(**args)
 
+def _message(v):
+    if not isinstance(v,str) or not 0<len(v.strip())<=chats.MOST_TEXT or "\0" in v:raise ValueError(f"A message has 1 to {chats.MOST_TEXT} characters")
+    return v
+def _some(v):return [] if v==[] else _ids(v)
+def _settings(v):
+    chats.check(v);return v
+PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation")
 def _state(v):return _one(*jobs.STATES)(v)
 _types=lambda v:_one(*worker.TYPES)(v)
 def _sources(v):
@@ -390,6 +447,11 @@ METHODS={
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
+    "agents.list":Method("agent_list",again=_flag),"agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
+    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
+    "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
+    "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
+    "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
     "textures.models":Method("texture_models"),
@@ -416,7 +478,7 @@ def answer(service,line):
 
 def serve(source,target,service=None):
     """Answer until the input ends. Answers can come in another order than the questions."""
-    service=service or Service();lock=threading.Lock();pool=ThreadPoolExecutor(6)
+    service=service or Service();lock=threading.Lock();pool=ThreadPoolExecutor(8)  # one can wait for the next part of an answer
     def work(line):
         data=(json.dumps(answer(service,line),ensure_ascii=True)+"\n").encode()
         with lock:
@@ -427,6 +489,7 @@ def serve(source,target,service=None):
             while line and not line.endswith(b"\n"):line=source.readline(MAX_LINE+1)
             work(b"");continue
         if line.strip():pool.submit(work,line)
+    if hasattr(service,"close"):service.close()
     pool.shutdown(wait=True,cancel_futures=True)
 
 def main(args):

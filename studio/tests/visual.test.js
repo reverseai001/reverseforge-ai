@@ -1,14 +1,15 @@
 // Keeps the look of the Studio as the owner approved it: PR #35 is the reference, PR #41 the implementation.
-// node studio/tests/visual.test.js [--accept] [--ui FOLDER] [--shots FOLDER]
+// node studio/tests/visual.test.js [--accept [PAGE]] [--ui FOLDER] [--shots FOLDER]
 //
 // Two checks. style.json holds exact values: colors, type, sizes, spacing, corners, and the order of the navigation. The
 // pictures of the pages are compared in blocks of 24 pixels. With the font of the baseline 3% may differ, with another 8%.
-// New features may add rules, pages and entries. --accept writes a new baseline: only after the owner agreed to the change.
+// New features may add rules, pages and entries. --accept writes a new baseline, or with PAGE only this
+// picture and the exact values: only after the owner agreed to the change.
 "use strict";
 const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url");
 const REPO = path.resolve(__dirname, "../.."), PY = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"), after = n => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
-const UI = after("--ui") || path.join(REPO, "studio/ui"), SHOTS = after("--shots"), ACCEPT = process.argv.includes("--accept"), BASE = path.join(__dirname, "visual"), BLOCK = 24;
-const PAGES = { overview: "Visão geral", projects: "Projetos", queue: "Fila de tarefas", reverse: "Engenharia reversa", android: "Android", mods: "Mods & jogos", textures: "Texturas IA", graphics: "Gráficos & GPU", releases: "Builds & releases", workers: "Workers", storage: "Armazenamento", settings: "Configurações" };
+const UI = after("--ui") || path.join(REPO, "studio/ui"), SHOTS = after("--shots"), ACCEPT = process.argv.includes("--accept"), ONE = ACCEPT && process.argv[process.argv.indexOf("--accept") + 1], BASE = path.join(__dirname, "visual"), BLOCK = 24;
+const PAGES = { overview: "Visão geral", projects: "Projetos", queue: "Fila de tarefas", chat: "Chat com IA", reverse: "Engenharia reversa", android: "Android", mods: "Mods & jogos", textures: "Texturas IA", graphics: "Gráficos & GPU", releases: "Builds & releases", workers: "Workers", storage: "Armazenamento", settings: "Configurações" };
 // Where to look for each part, and what must stay the same there.
 const PARTS = {
   overview: ["body", ".shell", ".side", ".brand", ".mark", ".brand b", ".brand small", ".nav-label", ".nav", ".nav.active", ".side-foot", ".dot", ".top", ".crumb", ".pick select", ".mode", ".mode button", ".mode button[aria-pressed=true]", ".content", ".heading", "h1", ".heading p", "button.primary", ".card", ".card-head", ".card-head h2", ".stats", ".stat", ".stat strong", ".cols", ".job", ".job-icon", ".job-title", ".job-meta", ".progress", ".progress i", ".metric", ".tag", ".project", ".project strong"],
@@ -40,7 +41,7 @@ async function checkTheCheck(page) {
 
 (async () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "rf-look-")), demo = JSON.parse(execFileSync(PY, [path.join(__dirname, "demo.py"), path.join(base, "d")], { encoding: "utf8" }).trim().split("\n").pop());
-  const engine = spawn(PY, ["-m", "reverseforge.studio"], { cwd: REPO, env: { ...process.env, REVERSEFORGE_HOME: path.join(demo.base, "home") }, stdio: ["pipe", "pipe", "ignore"] }), wait = new Map(); let n = 0, text = "";
+  const engine = spawn(PY, [path.join(__dirname, "engine_with_agents.py"), path.join(base, "agents")], { cwd: REPO, env: { ...process.env, REVERSEFORGE_HOME: path.join(demo.base, "home") }, stdio: ["pipe", "pipe", "ignore"] }), wait = new Map(); let n = 0, text = "";
   engine.stdout.on("data", d => { text += d; for (let i; (i = text.indexOf("\n")) >= 0; text = text.slice(i + 1)) { const r = JSON.parse(text.slice(0, i)); wait.get(r.id)(r); wait.delete(r.id); } });
   const call = (method, params) => new Promise(ok => { wait.set(++n, ok); engine.stdin.write(JSON.stringify({ id: n, method, params }) + "\n"); });
   const browser = await chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}), wrong = [];
@@ -58,7 +59,7 @@ async function checkTheCheck(page) {
     }, known), parts: {} }, shots = {}; style.text = style.frame.text; delete style.frame.text;
     for (const [name, title] of Object.entries(PAGES)) {
       await p.click(`.nav[data-page="${name}"]`); await p.mouse.move(700, 890); await p.waitForFunction(t => $("h1").textContent.trim().length && $("#crumb").textContent === t, title);
-      await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
+      await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "chat") await p.waitForSelector(".ideas"); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
       await p.waitForTimeout(150); await p.evaluate(() => document.activeElement && document.activeElement.blur());
       if (PARTS[name]) Object.assign(style.parts, await p.evaluate(([parts, props]) => Object.fromEntries(parts.map(s => { const e = $(s); if (!e) return [s, null]; const c = getComputedStyle(e); return [s, Object.fromEntries(props.filter(k => k !== "marginTop" || s !== ".side-foot").map(k => [k, c[k]]))]; })), [PARTS[name], PROPS]));
       // The sidebar is checked by values, so that a new entry there does not move every picture.
@@ -67,7 +68,7 @@ async function checkTheCheck(page) {
     const blank = await c.newPage(); await checkTheCheck(blank); const webp = png => blank.evaluate(async d => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); return c.toDataURL("image/webp", 0.72).split(",")[1]; }, "data:image/png;base64," + png.toString("base64"));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); for (const [k, v] of Object.entries(shots)) fs.writeFileSync(path.join(SHOTS, `visual-${k}.png`), v); }
     if (ACCEPT) {
-      fs.mkdirSync(BASE, { recursive: true }); fs.writeFileSync(path.join(BASE, "style.json"), JSON.stringify(style, null, 1) + "\n"); for (const [k, v] of Object.entries(shots)) fs.writeFileSync(path.join(BASE, k + ".webp"), Buffer.from(await webp(v), "base64")); console.log("New baseline written. It needs the agreement of the owner."); return;
+      fs.mkdirSync(BASE, { recursive: true }); fs.writeFileSync(path.join(BASE, "style.json"), JSON.stringify(style, null, 1) + "\n"); for (const [k, v] of Object.entries(shots)) if (!(ONE in PAGES) || k === ONE) fs.writeFileSync(path.join(BASE, k + ".webp"), Buffer.from(await webp(v), "base64")); console.log("New baseline written. It needs the agreement of the owner."); return;
     }
     const compare = (a, b, at) => { if (a && b && typeof a === "object" && typeof b === "object") { for (const k of Object.keys(a)) compare(a[k], b[k], at ? `${at} › ${k}` : k); if (Array.isArray(a) && a.length !== b.length) wrong.push(`${at}: ${b.length} instead of ${a.length}`); } else if (a !== b) wrong.push(`${at}: ${JSON.stringify(b)} instead of ${JSON.stringify(a)}`); };
     const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = same ? 0.03 : 0.08; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");

@@ -4,6 +4,8 @@ class EngineError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 const MESSAGES = [
+  [/changed after it was added to the project/, "Um arquivo anexado mudou depois de entrar no projeto. Adicione-o de novo."],
+  [/conversation could not be saved/i, "Não foi possível salvar a conversa. Confira o espaço livre no disco. Nada novo foi enviado."],
   [/not enough free disk space/i, "Não há espaço livre suficiente no disco."],
   [/this project is not open/i, "Este projeto não está aberto no Studio."],
   [/expected a real project directory|unsafe ledger|malformed project|No such file|FileNotFound/i, "Esta pasta não é um projeto do ReverseForge ou não existe mais."],
