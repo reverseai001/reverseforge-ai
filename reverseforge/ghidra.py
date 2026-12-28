@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import os
+import shutil
 import tempfile
 from .analysis import run_tool
 from .identify import identify
@@ -16,6 +17,11 @@ def ghidra_version(home):
         key,_,value=line.partition("=")
         if key.strip()=="application.version":return value.strip()[:64] or None
     return None
+
+def java_hint():
+    """The start file of Ghidra 12.2 on Windows loses letters like ã in the folder of the JDK. Other folders may have them."""
+    java=str(shutil.which("java") or os.environ.get("JAVA_HOME") or "") if os.name=="nt" else ""
+    return "" if java.isascii() else "The folder of the JDK has a letter outside A-Z, which stops Ghidra on Windows. Use a JDK in a folder like C:\\ReverseForge"
 
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
               max_functions: int=100, timeout: int=300, max_types: int=500) -> dict:
@@ -81,6 +87,8 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
                 result.update(types_sha256=digest_bytes(raw),types_exported=len(rows),types_complete=complete)
         if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
+            why=java_hint()
+            if why:result["hint"]=why
         result["input"]=identity
         result["tool_version"]=ghidra_version(home)
         result["limitations"]="Pseudo-C is evidence, not recovered original source. Export can be partial."

@@ -72,6 +72,7 @@ Faça isto só depois do `DRIVE_OK`.
 python scripts\setup-worker.py
 python scripts\setup-worker.py --authorized
 ```
+   Se o seu nome de usuário do Windows tiver acento, acrescente `--into C:\ReverseForge` aos dois comandos: o Ghidra não funciona com o Java em uma pasta com acento. Seus projetos podem ficar em qualquer pasta.
 2. Teste a fila compartilhada com um texto criado na hora. No fim aparece `SHARED_OK`, e a pasta do teste vai para a lixeira do Drive:
 ```powershell
 python scripts\shared-pilot.py --authorized

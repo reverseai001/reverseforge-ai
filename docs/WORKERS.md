@@ -12,6 +12,7 @@ python scripts/setup-worker.py --authorized    # JDK 25, Ghidra 12.2 and a Pytho
 - Windows and Linux on x64, Python 3.11 or newer. Everything goes into one folder, `ReverseForge` in the user's home; `--into` changes it. `--no-ghidra` leaves out the JDK and Ghidra.
 - JDK and Ghidra come from fixed addresses with a pinned SHA-256. Pillow and the build tool come from pypi.org.
 - No administrator, no system setting, no service, no automatic start. Delete the folder to remove it.
+- On Windows, Ghidra does not start if the folder of the JDK has a letter like ã. The setup refuses such a folder; use for example `--into C:\ReverseForge`. Projects can be in folders with accents.
 - The start command is `rf` (Linux) or `rf.cmd` (Windows).
 
 As a container, for any host: `docker build -f scripts/worker.Dockerfile -t reverseforge-worker .` The image runs as a normal user and holds no credential and no project.

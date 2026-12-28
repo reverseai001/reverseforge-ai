@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
-from reverseforge import artifacts,cache,capabilities,cli,credentials,drive,jobs,projects,shared,stores,worker
+from reverseforge import artifacts,cache,capabilities,cli,credentials,drive,ghidra,jobs,projects,shared,stores,worker
 from reverseforge.evidence import digest_bytes
 import job_child
 from test_v28 import KIB,Project
@@ -186,6 +186,11 @@ class SetupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"SHA-256"):self.tool(b.getvalue()+b"x",digest_bytes(b.getvalue()))
         self.assertEqual(list(self.root.iterdir()),[]);p=self.tool(b.getvalue(),digest_bytes(b.getvalue()));self.assertEqual({x.name for x in p.iterdir()},{"run","data"});self.assertEqual(list(self.root.iterdir()),[p])
         if os.name!="nt":self.assertTrue(os.access(p/"run",os.X_OK));self.assertFalse(os.access(p/"data",os.X_OK))
+    def test_letters_that_stop_ghidra_on_windows(self):
+        with patch.object(self.m,"WINDOWS",True):
+            for p,g in (("C:/Users/Jo\u00e3o/ReverseForge",False),("C:/Users/My Name/ReverseForge",True)):self.m.refuse(p,g)
+            with self.assertRaisesRegex(ValueError,"--into"):self.m.refuse("C:/Users/Jo\u00e3o/ReverseForge",True)
+        with patch.object(ghidra.shutil,"which",lambda n:"C:/Jo\u00e3o/bin/java.exe"):self.assertEqual(bool(ghidra.java_hint()),os.name=="nt")
     def test_start_command_has_no_fixed_path(self):
         t=self.m.start_command(self.root,True).read_text();self.assertNotIn(str(self.root),t);self.assertIn("GHIDRA_HOME",t);self.assertNotIn("GHIDRA_HOME",self.m.start_command(self.root,False).read_text())
 

@@ -91,6 +91,9 @@ def start_command(folder,ghidra):
         t=f'export JAVA_HOME="$here/tools/{JDK[0]}" GHIDRA_HOME="$here/tools/{GHIDRA[0]}"\nexport PATH="$JAVA_HOME/bin:$PATH"\n' if ghidra else "";p=folder/"rf";p.write_text(SH.replace("%TOOLS%",t),encoding="ascii",newline="\n");p.chmod(0o755)
     return p
 
+def refuse(folder,ghidra):
+    if WINDOWS and ghidra and not str(folder).isascii():raise ValueError("Ghidra does not start on Windows if the folder of the JDK has letters like \u00e3 or \u00e7. Choose another one, for example --into C:\\ReverseForge. Your projects can stay where they are")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--into",type=Path,default=Path.home()/"ReverseForge");p.add_argument("--no-ghidra",action="store_true",help="Without JDK and Ghidra: no decompile jobs");p.add_argument("--authorized",action="store_true",help="Confirms the downloads");a=p.parse_args()
     try:
@@ -98,6 +101,7 @@ def main():
         if platform.machine().lower() not in ("x86_64","amd64") or platform.system() not in ("Windows","Linux"):raise ValueError("Only Windows and Linux on x64 are supported")
         folder=a.into.expanduser().resolve();specs=[] if a.no_ghidra else [JDK,GHIDRA]
         if folder==REPO or REPO in folder.parents:raise ValueError("Choose a folder outside the repository")
+        refuse(folder,bool(specs))
         print(f"Folder: {folder}")
         for name,url,sha,mb in specs:print(f"  {name}, about {mb} MB, {url}, SHA-256 {sha}")
         print("  Python environment with this repository and Pillow, from pypi.org")

@@ -69,7 +69,7 @@ class Decompile:
         from .ghidra import decompile
         if ctx.out.exists():shutil.rmtree(ctx.out);ctx.out.mkdir()
         r=decompile(ctx.inputs[0][0],ctx.out,capabilities.ghidra_home(),authorized=True,max_functions=ctx.params["max_functions"],max_types=ctx.params["max_types"],timeout=max(30,min(1800,ctx.seconds-5)))
-        if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError("Ghidra ended with status "+str(r.get("status")))
+        if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
         ctx.save({},1,1)
 
 class Texture:
