@@ -46,7 +46,7 @@ def _identity():
     p=state_home()/"worker.json"
     try:i=json.loads(p.read_text()).get("id","")
     except (OSError,ValueError,AttributeError):i=""
-    if not isinstance(i,str) or not re.fullmatch(r"[0-9a-f]{12}",i):i=uuid.uuid4().hex[:12];p.write_text(json.dumps({"id":i}))
+    if not isinstance(i,str) or not re.fullmatch(r"[0-9a-f]{12}",i):i=uuid.uuid4().hex[:12];p.write_text(json.dumps({"id":i})+"\n",encoding="utf-8",newline="\n")
     return i
 
 def _number(v):return int(v) if isinstance(v,str) and re.fullmatch(r"[0-9]{1,12}",v) else None
