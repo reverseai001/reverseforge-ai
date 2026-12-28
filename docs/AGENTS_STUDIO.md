@@ -31,6 +31,7 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 - Everything that an agent reads goes to its provider. The Studio asks once for each project and provider.
 - Codex with commands can read other files of this computer inside its sandbox. Claude Code runs an approved command with the rights of the person. Leave commands off if this is not acceptable.
 - A question holds everything that a yes allows: the whole command, every line of a change, every file with its new place, and every option without a place of its own. More than 200,000 characters or 5,000 lines is refused, and the agent is told to work in smaller steps. What cannot be shown is refused too. Characters that a window hides are written out. Only the list of what happened may be cut, and it says by how much.
+- The end of an answer is told only when the program has ended. A program that does not react to a stop is forced to end after some seconds.
 - After a stop there is no yes any more. A wrong answer does not use up a question.
 - Codex asks for a tool of our server without saying what it gets ([source](https://github.com/openai/codex/blob/main/codex-rs/core/src/mcp_tool_call.rs)). It is taken from the call that Codex announces just before; if that is not clear, the answer is no. A job that needs no question is the same for both programs, and nothing else is.
 - Text from an analyzed file can contain instructions for an agent. That is why changes and commands are asked.

@@ -99,8 +99,35 @@ class TurnTests(Agents):
         """The program can end as soon as it has the answer."""
         got=[];t=agents.Turn(self.profiles.get("claude"),{"mode":"assisted"},self.cwd,self.root/"private",None,lambda k,d:got.append(k))
         def act(ok,why=None):x=threading.Thread(target=t.emit,args=("end",),kwargs={"state":"done"});x.start();x.join(0.2)
-        t.ask("a","edit","x",{},act);t.answer("a",True);time.sleep(0.1);self.assertEqual(got,["ask","asked","end"])
-        got.clear();t.ended=False;t.ask("b","command","x",{},act);time.sleep(0.1);self.assertEqual(got,["asked","end"])
+        over=lambda:(time.sleep(0.1),t._tell_end())
+        t.ask("a","edit","x",{},act);t.answer("a",True);over();self.assertEqual(got,["ask","asked","end"])
+        got.clear();t.ended=False;t.result=None;t.ask("b","command","x",{},act);over();self.assertEqual(got,["asked","end"])
+    def test_the_end_is_told_when_the_program_has_ended(self):
+        real=agents._end
+        for p in self.both():
+            for text,cancel in (("oi",False),("BREAK",False),("SLOW",True)):
+                with self.subTest((p,text)):
+                    hold=threading.Event();inside=threading.Event();got=[];seen=[]
+                    def end(q,*a):
+                        # Codex is one program. Of Claude Code, only the last one belongs to the answer.
+                        if q is t.p:inside.set();hold.wait(20)
+                        real(q,*a)
+                    t=agents.Turn(self.profiles.get(p),{"mode":"assisted","minutes":1,"steps":30},self.cwd,self.root/"private",None,lambda k,d:(got.append(k),seen.append(t.p.poll() if k=="end" else None)))
+                    with patch.object(agents,"_end",end):
+                        x=threading.Thread(target=t.run,args=(text,));x.start()
+                        if cancel:
+                            while "message" not in got:time.sleep(0.02)
+                            t.cancel()
+                        self.assertTrue(inside.wait(20));time.sleep(0.2);self.assertNotIn("end",got);hold.set();x.join(20)
+                    self.assertEqual(got.count("end"),1);self.assertEqual(got[-1],"end");self.assertIsNotNone(seen[-1])
+    def test_a_program_that_does_not_answer_is_ended(self):
+        for step in ("account/read","thread/start","turn/start"):
+            for now,most in ((True,3),(False,12)):
+                with self.subTest((step,now)):
+                    (self.states["codex"]/"stuck").write_text(step);got=[];n=len(self.log("codex"));t=agents.Turn(self.profiles.get("codex"),{"mode":"assisted","minutes":1,"steps":30},self.cwd,self.root/"private",None,lambda k,d:got.append((k,d)))
+                    x=threading.Thread(target=t.run,args=("oi",));x.start();end=time.monotonic()+20
+                    while not any(r.get("stuck")==step for r in self.log("codex")[n:]):self.assertLess(time.monotonic(),end);time.sleep(0.02)
+                    began=time.monotonic();t.cancel(now=now);x.join(20);self.assertLess(time.monotonic()-began,most);self.assertEqual((got[-1][0],got[-1][1]["state"]),("end","stopped"));self.assertIsNotNone(t.p.poll())
     def test_no_yes_after_a_stop(self):
         t=agents.Turn(self.profiles.get("claude"),{"mode":"autonomous"},self.cwd,self.root/"private",None,lambda *_:None);got=[];act=lambda ok,why=None:got.append(ok);t.ask("a","outside","x",{},act);t.stop.set();t.answer("a",True);t.ask("b","edit","x",{},act);self.assertEqual(got,[False,False])
         for p in self.both():

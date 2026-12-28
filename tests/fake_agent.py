@@ -98,6 +98,7 @@ def codex():
         if i is None:ready=ready or k=="initialized";continue
         if k=="initialize":assert set(p["clientInfo"])=={"name","title","version"};out({"id":i,"result":{"userAgent":"fake","codexHome":str(home),"platformFamily":"x","platformOs":"x"}});continue
         assert ready and "jsonrpc" not in m
+        if (state/"stuck").exists() and (state/"stuck").read_text()==k:log(stuck=k,pid=os.getpid());time.sleep(60)
         if k=="account/read":a=account();out({"id":i,"result":{"account":None if a=="none" else {"type":a,**({"email":"someone@example.com","planType":"plus"} if a=="chatgpt" else {})},"requiresOpenaiAuth":True}})
         elif k=="account/login/start":
             assert p=={"type":"chatgpt"};out({"id":i,"result":{"type":"chatgpt","loginId":"L1","authUrl":"https://auth.openai.com/oauth/authorize?x=1"}});time.sleep(0.2);(home/"account").write_text("chatgpt");out({"method":"account/login/completed","params":{"loginId":"L1","success":True,"error":None}})
