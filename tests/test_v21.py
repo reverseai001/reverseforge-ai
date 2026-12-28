@@ -24,7 +24,7 @@ import test_v19 as v19
 FIXTURES=Path(__file__).parent/"fixtures"
 CHECK=["-std=c++17","-fsyntax-only","-fno-access-control","-Wno-invalid-offsetof"]
 TYPES=("Entity","Player","Payload","Diamond","UsesTail","Ambiguous","Packed","Wide","Bits","Pointers","HasBox","Player::Inner")
-COMPILERS=[c for c in ("g++","clang++") if shutil.which(c)]
+COMPILERS=[c for c in ("g++","clang++") if shutil.which(c) and sys.platform!="win32"]  # ELF objects are expected
 
 def compile_object(compiler,out,*flags,source=FIXTURES/"classes.cpp"):
     subprocess.run([compiler,"-std=c++17","-O0",*(["-fstandalone-debug"] if compiler=="clang++" else []),*flags,"-c",str(source),"-o",str(out)],check=True,capture_output=True,timeout=60);return out
@@ -91,7 +91,7 @@ class ClassLayoutTests(v19.Base):
         for raw in (b"\x7fELF",b"MZ",good[:200],good[:len(good)//2],b"x"*100):
             p.write_bytes(raw);self.assertRaises(ValueError,Dwarf,p)
         link=self.root/"link";link.symlink_to(next(iter(self.objects.values())));self.assertRaises(ValueError,Dwarf,link)
-    @unittest.skipUnless(shutil.which("clang++"),"clang++")
+    @unittest.skipUnless("clang++" in COMPILERS,"clang++")
     def test_other_machines(self):
         src=self.root/"m.cpp";src.write_text("struct M { char c; void* p; long long n; unsigned b:3; } m;\n")
         for target,machine,size,at in (("i386-linux-gnu","EM_386",20,4),("aarch64-linux-gnu","EM_AARCH64",32,8)):
@@ -140,7 +140,7 @@ class GhidraTypeTests(v19.Base):
         r=compare_types(b,a);self.assertEqual((r["status"],r["names"]),("inferred_agreement",[{"item":"offset 0","target":"rank","candidate":"field0_0x0"}]))
         b["matches"][0]["fields"][-1]["offset_bytes"]=20;r=compare_types(b,a);self.assertEqual((r["status"],len(r["differences"])),("inferred_difference",2));self.assertEqual(compare_types({**b,"status":"not_found","matches":[]},a)["status"],"inconclusive")
     def test_adapter_exports_types(self):
-        home=self.root/"home";(home/"support").mkdir(parents=True);(home/"support/analyzeHeadless").write_text("");target=self.root/"t.bin";target.write_bytes(b"\x7fELF"+bytes(60));calls=[]
+        home=self.root/"home";(home/"support").mkdir(parents=True);(home/"support/analyzeHeadless").write_text("");(home/"support/analyzeHeadless.bat").write_text("");target=self.root/"t.bin";target.write_bytes(b"\x7fELF"+bytes(60));calls=[]
         def fake(raw):
             def go(args,timeout):
                 calls.append(args);Path(args[args.index("RFExport.java")+1]).write_text(json.dumps({"name":"f","status":"ok","pseudo_c":"x"})+"\n")
@@ -172,7 +172,7 @@ class BehaviorTests(v19.Base):
         """Runs the comparison with a fake container runner. Nothing is executed."""
         root=self.session(gpt="int main(void){return 0;}",claude="int main(void){return 1-1;}");seen=[]
         def fake(command,name,stdin,timeout,cap):
-            seen.append(command);agent="gpt" if "/gpt/" in " ".join(command) else "claude"
+            seen.append(command);agent="gpt" if "/gpt/" in " ".join(command).replace("\\","/") else "claude"
             if name.startswith("rf-compile-"):return ("ok",0,b"\x7fELF"+agent.encode(),b"") if outcomes[agent] else ("ok",1,b"",b"error: x")
             rows=outcomes[agent];return rows.pop(0) if len(rows)>1 else rows[0]
         with patch.object(behavior,"pin_image",return_value=self.PIN),patch.object(behavior,"_environment",return_value={"docker":"0","security_options":"seccomp"}),patch.object(behavior,"execute",side_effect=fake):
@@ -206,7 +206,7 @@ class BehaviorTests(v19.Base):
         # The bounded runner itself, on this interpreter with original one-liners instead of a container.
         go=lambda code,timeout=20,cap=1000,stdin=b"":behavior.execute([sys.executable,"-c",code],"rf-none",stdin,timeout,cap)
         with patch.object(behavior,"_remove") as remove:
-            self.assertEqual(go("import sys;print(sys.stdin.read());sys.stderr.write('e');sys.exit(3)",stdin=b"hi"),("ok",3,b"hi\n",b"e"));remove.assert_not_called()
+            self.assertEqual(go("import os,sys;os.write(1,sys.stdin.read().encode()+b'\\n');sys.stderr.write('e');sys.exit(3)",stdin=b"hi"),("ok",3,b"hi\n",b"e"));remove.assert_not_called()
             state,code,out,_=go("while True:print('x'*1000)");self.assertEqual((state,code,len(out)),("output_limit",None,1000));self.assertEqual(go("import time;time.sleep(30)",timeout=1)[0],"timeout");self.assertEqual(remove.call_count,2)
             self.assertEqual(go("import sys;sys.exit(125)")[0],"runner_error")
 

@@ -61,5 +61,5 @@ def compare_demo(output: Path, *, seed: int=DEFAULT_SEED, random_cases: int=100)
                     report["failed"]+=1
                     report["mismatches"].append({"case":index,"args":args,"original":results[0],"candidate":results[1]})
             report["status"]="passed" if report["failed"]==0 else "mismatch"
-    summary.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    summary.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8",newline="\n")
     return report

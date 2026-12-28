@@ -70,7 +70,7 @@ def write_sources(folder,files):
     folder.chmod(0o755)
     for f in files:
         dest=folder/f["path"];dest.parent.mkdir(parents=True,exist_ok=True)
-        dest.write_text(f["content"],encoding="utf-8");dest.chmod(0o644)
+        dest.write_text(f["content"],encoding="utf-8",newline="\n");dest.chmod(0o644)
 
 def build(root,provider,image,out,*,authorized):
     if not authorized:raise ValueError("Explicit authorization required")

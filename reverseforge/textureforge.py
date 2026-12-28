@@ -79,7 +79,7 @@ def _file(path,role,root):
             "size":path.stat().st_size}
 
 def _manifest(root,doc):
-    (root/"texture-manifest.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8")
+    (root/"texture-manifest.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8",newline="\n")
     return doc
 
 def _clamp(v):

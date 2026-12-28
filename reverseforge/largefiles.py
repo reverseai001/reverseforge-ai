@@ -99,12 +99,12 @@ def package_parts(manifest,payload,output,*,part_mib=1024,authorized):
         eligible=d["human_review"] and all(t["status"]=="passed" for t in d["tests"])
         listing=_render(d,", ".join(p["archive"] for p in receipts),eligible)
         listing+="\nAll archives are independent ZIPs. Install all required parts following the game's loader instructions. Do not concatenate them.\n"
-        (stage/"INSTALL_AND_RELEASE.md").write_text(listing,encoding="utf-8")
-        (stage/"CHANGELOG.md").write_text("# Changelog\n"+"\n".join("- "+x for x in d["changelog"]),encoding="utf-8")
-        if d["channel"]=="nexus":(stage/"NEXUS_DRAFT.md").write_text(listing+"\nReview game-specific setup, permissions and Nexus rules before manual upload.\n",encoding="utf-8")
+        (stage/"INSTALL_AND_RELEASE.md").write_text(listing,encoding="utf-8",newline="\n")
+        (stage/"CHANGELOG.md").write_text("# Changelog\n"+"\n".join("- "+x for x in d["changelog"]),encoding="utf-8",newline="\n")
+        if d["channel"]=="nexus":(stage/"NEXUS_DRAFT.md").write_text(listing+"\nReview game-specific setup, permissions and Nexus rules before manual upload.\n",encoding="utf-8",newline="\n")
         receipt={"schema_version":1,"kind":"independent-zip-parts","parts":receipts,"part_cap_bytes":cap,
                  "status":"candidate_for_review" if eligible else "draft","limitations":"No upload or installation; author declarations, unsigned hashes. Files are stored uncompressed."}
-        (stage/"parts-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+        (stage/"parts-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
         if out.exists():raise ValueError("Output appeared during packaging")
         stage.rename(out)
     return receipt

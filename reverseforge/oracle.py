@@ -27,7 +27,7 @@ def request(packet_path,cases_path,out,*,authorized,repeats=3,timeout=10):
     r=_seal({"schema_version":1,"kind":"oracle-request","packet_id":packet["packet_id"],"target_sha256":packet["input"]["sha256"],"repeats":repeats,"timeout_seconds":timeout,
              "cases":[{"id":c["id"],"args":c.get("args",[]),"stdin":c.get("stdin","")} for c in cases["cases"]]},"request_id")
     runner=(Path(__file__).parent/"vm_runner.py").read_text(encoding="utf-8")
-    out.mkdir(parents=True,exist_ok=False);write_new(out/"request.json",r);(out/"vm_runner.py").write_text(runner,encoding="utf-8")
+    out.mkdir(parents=True,exist_ok=False);write_new(out/"request.json",r);(out/"vm_runner.py").write_text(runner,encoding="utf-8",newline="\n")
     (out/"README.md").write_text(f"""# Oracle kit
 
 Records what the original program prints for {len(r['cases'])} inputs. Use it only for a program you own or may analyze.
@@ -39,7 +39,7 @@ Records what the original program prints for {len(r['cases'])} inputs. Use it on
 5. Run `reverseforge oracle-import request.json observations.json --out cases.json --authorized` here.
 
 Read the output before sharing it: a program can print user names or paths. `--label` is stored too.
-""",encoding="utf-8")
+""",encoding="utf-8",newline="\n")
     return {"status":"written","request_id":r["request_id"],"packet_id":r["packet_id"],"target_sha256":r["target_sha256"],"cases":len(r["cases"]),"files":["README.md","request.json","vm_runner.py"],"scope":"Inputs and a runner for a separate VM. Nothing was executed."}
 
 def _runs(row,repeats):

@@ -78,7 +78,7 @@ class V08Tests(unittest.TestCase):
     def test_rabin2_adapter(self,run):
         p=self.root/"elf";p.write_bytes(b"\x7fELF\x02\x01"+b"\x00"*12+b"\x3e\x00")
         self.assertEqual(inspect(p,self.root/"analysis","rabin2",authorized=True)["result"]["status"],"ok")
-        self.assertEqual(run.call_args.args[0],["rabin2","-ISisj",str(p)])
+        self.assertEqual(run.call_args.args[0],["rabin2","-ISisj",str(p.resolve())])
 
     def test_nexus_credits_required(self):
         self.data["files"][0]["rights"]="permission";self.write()

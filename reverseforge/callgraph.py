@@ -64,7 +64,7 @@ def graph(run,output,*,authorized):
             "partial":bool(missing or truncated or meta.get("limit_reached") or meta.get("status")!="ok"),
             "limitations":"Static references reported by Ghidra are inferred analysis, not runtime call trace. Computed calls can be incomplete. Data references do not establish types/structures. Old exports may lack xrefs."}
     output.mkdir(parents=True,exist_ok=False)
-    (output/"callgraph.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    (output/"callgraph.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
     # DOT contains stable numeric node IDs, escaped names; no external links or commands.
     ids={a:f"n{i}" for i,a in enumerate(nodes)}
     dot=["digraph ReverseForge {"]
@@ -75,5 +75,5 @@ def graph(run,output,*,authorized):
         if e["kind"] in ("call","computed_call") and e["target"] in ids:
             dot.append(f"  {ids[e['source']]} -> {ids[e['target']]} [label={json.dumps(e['kind'])}];")
     dot.append("}")
-    (output/"calls.dot").write_text("\n".join(dot)+"\n",encoding="utf-8")
+    (output/"calls.dot").write_text("\n".join(dot)+"\n",encoding="utf-8",newline="\n")
     return report

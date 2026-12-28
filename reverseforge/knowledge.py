@@ -15,7 +15,7 @@ from itertools import zip_longest
 from pathlib import Path
 from .callgraph import _xref,constants
 from .evidence import ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
-from .projects import _lock,_root,status as ledger
+from .projects import _below,_lock,_root,status as ledger
 
 SCHEMA=3
 PACK_FORMAT=3
@@ -72,7 +72,7 @@ def _run_path(root,run):
     """The run folder, relative to the project. It must be a real folder below runs/."""
     p=Path(run)
     p=(p if p.is_absolute() else Path.cwd()/p)
-    try:rel=Path(os.path.normpath(p)).relative_to(root)
+    try:rel=_below(root,p)
     except ValueError:raise ValueError("The run must be inside this project's runs/ folder") from None
     if len(rel.parts)<2 or rel.parts[0]!="runs" or not re.fullmatch(r"[^\x00-\x1f\\]{1,500}",rel.as_posix()):raise ValueError("The run must be inside this project's runs/ folder")
     q=root

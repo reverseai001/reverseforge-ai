@@ -1,0 +1,210 @@
+"""Jobs for local and cloud workers: a checked description, a private queue and routing.
+
+A job names a type that this engine knows, never a command. The queue is one SQLite file in the private folder of the
+project. It serves workers that see the same folder on one computer; it must not be put on a network or cloud drive.
+"""
+import json
+import re
+import sqlite3
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from . import __version__
+from .artifacts import _inside,_load
+from .evidence import canonical,digest_object
+from .projects import _root,status as ledger
+
+QUEUE="private/queue.db"
+MODES=("cloud","local","hybrid")
+LOCATIONS=("cloud","local")
+STATES=("queued","running","done","failed","cancelled")
+LEASE=60
+SEEN=300
+GIB=1024**3
+LIMITS={"seconds":(10,86400,1800),"output_bytes":(1,1024*GIB,5*GIB),"attempts":(1,10,3)}
+_KEYS={"schema_version","kind","project_id","engine","type","params","inputs","mode","share_private","needs","limits","job_id"}
+
+class LostLease(Exception):
+    """Another worker owns this job now, or it was closed."""
+
+def _now():return time.time()
+
+# ---- description
+
+def describe(root,kind,ids,*,params=None,mode="hybrid",limits=None,share_private=False):
+    """A checked job for recorded artifacts. Its ID depends on everything that can change the result."""
+    from .worker import TYPES
+    root=_root(root)
+    if kind not in TYPES:raise ValueError("Unknown job type. Known: "+", ".join(sorted(TYPES)))
+    if mode not in MODES:raise ValueError("Unknown mode")
+    register=_load(root);rows={r["id"]:r for r in register["items"]};ids=list(dict.fromkeys(ids))
+    if not 1<=len(ids)<=1000 or set(ids)-set(rows):raise ValueError("Choose 1 to 1000 recorded artifacts by ID")
+    params=TYPES[kind].check(params or {},[rows[i] for i in ids]);private=[i for i in ids if rows[i]["sensitivity"]=="private"]
+    if mode!="local" and private and share_private is not True:raise ValueError("These artifacts are private, and this mode lets a cloud worker read them. Use --mode local, or confirm with --share-private: "+", ".join(private[:5]))
+    chosen={k:v[2] for k,v in LIMITS.items()}
+    for k,v in (limits or {}).items():
+        if k not in LIMITS or type(v) is not int or not LIMITS[k][0]<=v<=LIMITS[k][1]:raise ValueError("Invalid limit: "+str(k)[:40])
+        chosen[k]=v
+    spec={"schema_version":1,"kind":"job","project_id":register["project_id"],"engine":__version__,"type":kind,"params":params,"inputs":[{k:rows[i][k] for k in ("id","path","size","sha256")} for i in ids],
+          "mode":mode,"share_private":bool(share_private),"needs":TYPES[kind].needs(params,[rows[i] for i in ids]),"limits":{**chosen,"cost":0}}
+    spec["job_id"]="J-"+digest_object(spec)[:24];return spec
+
+def check(root,spec):
+    """Build the job again from its choices and compare. An edited queue cannot widen a job this way."""
+    if not isinstance(spec,dict) or set(spec)!=_KEYS or not isinstance(spec["inputs"],list) or not isinstance(spec["limits"],dict) or any(not isinstance(x,dict) for x in spec["inputs"]):raise ValueError("Invalid job")
+    if spec["engine"]!=__version__:raise ValueError(f"The job was made for engine {str(spec['engine'])[:20]}")
+    again=describe(root,spec["type"],[x.get("id") for x in spec["inputs"]],params=spec["params"],mode=spec["mode"],limits={k:v for k,v in spec["limits"].items() if k!="cost"},share_private=spec["share_private"])
+    if canonical(again)!=canonical(spec):raise ValueError("The job does not match its artifacts or was changed; submit it again")
+    return spec
+
+# ---- routing
+
+def why_not(spec,caps,location,*,disk_free=None,reserve=0):
+    """Reasons why a worker cannot take a job; empty if it can."""
+    n=spec["needs"];out=[]
+    if spec["mode"]!="hybrid" and spec["mode"]!=location:out.append(f"the job is for {spec['mode']} workers only")
+    if caps["engine"]!=spec["engine"]:out.append(f"engine {caps['engine']} instead of {spec['engine']}")
+    out+=["missing "+x for x in n["tools"] if x not in caps["tools"]]+["missing Python package "+x for x in n["packages"] if x not in caps["packages"]]
+    if n["ram_bytes"] and (caps["ram_bytes"] or 0)<n["ram_bytes"]:out.append("not enough memory")
+    if n["vram_bytes"]:
+        g=caps.get("gpu_check")
+        if not g or not g["usable"]:out.append("no GPU that passed --probe-gpu")
+        elif (g["probe"].get("total_bytes") or 0)<n["vram_bytes"]:out.append("not enough GPU memory")
+    free=caps["disk_free_bytes"] if disk_free is None else disk_free
+    if free<n["disk_bytes"]+reserve:out.append("not enough free disk space")
+    return out
+
+def route(root,spec):
+    """Which known workers can take a job. The user's own computer is needed only if no cloud worker fits."""
+    q=Queue(root);rows=[]
+    for w in q.workers():rows.append({"worker":w["id"],"location":w["location"],"recent":_now()-w["seen"]<=SEEN,"reasons":why_not(spec,w["caps"],w["location"])})
+    able=[r for r in rows if not r["reasons"]];able.sort(key=lambda r:(not r["recent"],r["location"]!="cloud"))
+    return {"can_run":[{k:r[k] for k in ("worker","location","recent")} for r in able],"cannot_run":[r for r in rows if r["reasons"]],"best":able[0]["worker"] if able else None,
+            "needs_own_computer":spec["mode"]=="local" or bool(able) and all(r["location"]=="local" for r in able),"scope":"Based on workers that have run on this queue. The first free worker that fits takes the job."}
+
+# ---- queue
+
+_SCHEMA='''
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,spec TEXT NOT NULL,state TEXT NOT NULL,priority INTEGER NOT NULL,attempt INTEGER NOT NULL DEFAULT 0,lease TEXT,worker TEXT,expires REAL,cancel INTEGER NOT NULL DEFAULT 0,progress TEXT,error TEXT,created REAL NOT NULL,updated REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS workers(id TEXT PRIMARY KEY,location TEXT NOT NULL,caps TEXT NOT NULL,seen REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS events(n INTEGER PRIMARY KEY AUTOINCREMENT,job TEXT NOT NULL,at REAL NOT NULL,event TEXT NOT NULL,detail TEXT NOT NULL);
+'''
+
+class Queue:
+    """submit, claim, heartbeat, finish, fail, release, cancel, retry. A cloud queue has to offer the same methods."""
+    def __init__(self,root):
+        self.root=_root(root);self.project=ledger(self.root)["project_id"];_,self.path=_inside(self.root,QUEUE);self.path.parent.mkdir(mode=0o700,exist_ok=True)
+        with self._tx() as c:
+            row=c.execute("SELECT value FROM meta WHERE key='project'").fetchone()
+            if row is None:c.executemany("INSERT INTO meta VALUES(?,?)",(("project",self.project),("schema","1")))
+            elif row[0]!=self.project:raise ValueError("This queue belongs to a different project")
+            elif c.execute("SELECT value FROM meta WHERE key='schema'").fetchone()[0]!="1":raise ValueError("Unsupported queue version")
+    @contextmanager
+    def _tx(self):
+        c=sqlite3.connect(self.path,timeout=30,isolation_level=None);c.row_factory=sqlite3.Row
+        try:
+            if not c.execute("SELECT 1 FROM sqlite_master WHERE name='events'").fetchone():c.executescript(_SCHEMA)
+            c.execute("BEGIN IMMEDIATE")
+            try:yield c
+            except BaseException:c.execute("ROLLBACK");raise
+            c.execute("COMMIT")
+        except sqlite3.DatabaseError as e:raise ValueError("The queue cannot be used: "+str(e)) from None
+        finally:c.close()
+    def _event(self,c,job,event,detail=""):
+        c.execute("INSERT INTO events(job,at,event,detail) VALUES(?,?,?,?)",(job,_now(),event,detail[:500]))
+    def _set(self,c,job,event,detail="",**values):
+        values["updated"]=_now();c.execute("UPDATE jobs SET "+",".join(k+"=?" for k in values)+" WHERE id=?",(*values.values(),job));self._event(c,job,event,detail)
+    def submit(self,spec,*,priority=3):
+        if type(priority) is not int or not 1<=priority<=5:raise ValueError("Use a priority from 1 (first) to 5")
+        check(self.root,spec)
+        with self._tx() as c:
+            old=c.execute("SELECT state FROM jobs WHERE id=?",(spec["job_id"],)).fetchone()
+            if old:return {"status":"unchanged","job_id":spec["job_id"],"state":old[0]}
+            t=_now();c.execute("INSERT INTO jobs(id,spec,state,priority,created,updated) VALUES(?,?,'queued',?,?,?)",(spec["job_id"],json.dumps(spec,ensure_ascii=False),priority,t,t));self._event(c,spec["job_id"],"submitted")
+        return {"status":"queued","job_id":spec["job_id"],"state":"queued"}
+    def seen(self,worker,location,caps):
+        with self._tx() as c:c.execute("INSERT INTO workers VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET location=excluded.location,caps=excluded.caps,seen=excluded.seen",(worker,location,json.dumps(caps),_now()))
+    def workers(self):
+        with self._tx() as c:return [{"id":r["id"],"location":r["location"],"caps":json.loads(r["caps"]),"seen":r["seen"]} for r in c.execute("SELECT * FROM workers ORDER BY seen DESC LIMIT 100")]
+    def _expire(self,c):
+        """Jobs of workers that stopped answering go back, are closed, or fail after their last attempt."""
+        for r in c.execute("SELECT * FROM jobs WHERE state='running' AND expires<?",(_now(),)).fetchall():
+            free={"lease":None,"worker":None,"expires":None}
+            if r["cancel"]:self._set(c,r["id"],"cancelled","worker stopped answering",state="cancelled",**free)
+            elif r["attempt"]>=json.loads(r["spec"])["limits"]["attempts"]:self._set(c,r["id"],"failed","worker stopped answering",state="failed",error="The worker stopped answering in the last attempt",**free)
+            else:self._set(c,r["id"],"requeued","worker stopped answering",state="queued",**free)
+    def claim(self,worker,location,caps,*,disk_free=None,reserve=0):
+        """The next job this worker can run, with a lease, or None."""
+        with self._tx() as c:
+            self._expire(c)
+            for r in c.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY priority,created,id").fetchall():
+                spec=json.loads(r["spec"])
+                try:check(self.root,spec);bad=spec["job_id"]!=r["id"]
+                except (ValueError,KeyError,TypeError) as e:
+                    if "made for engine" in str(e):continue
+                    self._set(c,r["id"],"failed",str(e),state="failed",error=str(e)[:500]);continue
+                if bad:self._set(c,r["id"],"failed","wrong ID",state="failed",error="The stored job has another ID");continue
+                if why_not(spec,caps,location,disk_free=disk_free,reserve=reserve):continue
+                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}",state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
+                return {"spec":spec,"lease":lease,"attempt":r["attempt"]+1}
+        return None
+    def _held(self,c,job,lease):
+        r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
+        if r is None or r["state"]!="running" or r["lease"]!=lease:raise LostLease(job)
+        return r
+    def heartbeat(self,job,lease,progress=None):
+        """Keep the lease. Returns True if the job should stop because it was cancelled."""
+        with self._tx() as c:
+            r=self._held(c,job,lease);t=_now();c.execute("UPDATE jobs SET expires=?,updated=?,progress=COALESCE(?,progress) WHERE id=?",(t+LEASE,t,None if progress is None else json.dumps(progress),job))
+            c.execute("UPDATE workers SET seen=? WHERE id=?",(t,r["worker"]));return bool(r["cancel"])
+    def cancelled(self,job):
+        """A quick look without a write lock."""
+        c=sqlite3.connect(self.path,timeout=30)
+        try:r=c.execute("SELECT cancel FROM jobs WHERE id=?",(job,)).fetchone()
+        finally:c.close()
+        return bool(r and r[0])
+    def finish(self,job,lease,publish):
+        """Publish the result and close the job in one step. publish() must be quick and must not leave a partial result."""
+        with self._tx() as c:
+            self._held(c,job,lease);publish();self._set(c,job,"done",state="done",lease=None,expires=None)
+    def fail(self,job,lease,error,*,again):
+        """End an attempt. It is repeated only if that can help and attempts are left."""
+        with self._tx() as c:
+            r=self._held(c,job,lease);left=again and r["attempt"]<json.loads(r["spec"])["limits"]["attempts"];state="cancelled" if r["cancel"] else "queued" if left else "failed"
+            self._set(c,job,"cancelled" if r["cancel"] else "requeued" if left else "failed",error,state=state,error=error[:500],lease=None,worker=None,expires=None);return state
+    def release(self,job,lease):
+        """Give a job back, for example because the computer shuts down. The attempt does not count."""
+        with self._tx() as c:
+            r=self._held(c,job,lease);self._set(c,job,"released",state="cancelled" if r["cancel"] else "queued",attempt=r["attempt"]-1,lease=None,worker=None,expires=None)
+    def cancel(self,job):
+        with self._tx() as c:
+            r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
+            if r is None:raise ValueError("Unknown job")
+            if r["state"]=="queued":self._set(c,job,"cancelled",state="cancelled");return "cancelled"
+            if r["state"]=="running":self._set(c,job,"cancel requested",cancel=1);return "cancelling"
+            return r["state"]
+    def retry(self,job):
+        """Queue a failed or cancelled job again. It continues from its last checkpoint."""
+        with self._tx() as c:
+            r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
+            if r is None or r["state"] not in ("failed","cancelled"):raise ValueError("Only failed or cancelled jobs can be repeated")
+            self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None)
+        return "queued"
+    def _row(self,r):
+        spec=json.loads(r["spec"]);return {"job_id":r["id"],"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":r["error"]}
+    def list(self,state=None):
+        if state is not None and state not in STATES:raise ValueError("Unknown state")
+        with self._tx() as c:
+            self._expire(c);rows=c.execute("SELECT * FROM jobs ORDER BY created DESC,id LIMIT 1000").fetchall()
+            return [self._row(r) for r in rows if state in (None,r["state"])]
+    def show(self,job):
+        with self._tx() as c:
+            r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
+            if r is None:raise ValueError("Unknown job")
+            return {**self._row(r),"spec":json.loads(r["spec"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
+
+def folder(root,job):
+    if not isinstance(job,str) or not re.fullmatch(r"J-[0-9a-f]{24}",job):raise ValueError("Invalid job ID")
+    return _inside(root,"private/jobs/"+job)[1]

@@ -31,6 +31,17 @@ def _root(root):
         raise ValueError("Expected a real project directory")
     return root.resolve()
 
+def _below(root, path):
+    """An absolute path relative to the project, also when Windows spells the project folder differently."""
+    path = Path(os.path.normpath(path))
+    try:
+        return path.relative_to(root)
+    except ValueError:
+        for p in path.parents:
+            if p.exists() and os.path.samefile(p, root):
+                return path.relative_to(p)
+        raise
+
 def _write(root, doc):
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, prefix=".rf-", delete=False) as f:
         temp = Path(f.name)
@@ -97,7 +108,7 @@ def init(root, slug, title, *, authorized):
     doc = {"schema_version": 1, "project_id": uuid.uuid4().hex, "slug": slug, "title": title, "events": []}
     for d in ("inputs", "runs", "private"):
         (root / d).mkdir(mode=0o700)
-    (root / ".gitignore").write_text("inputs/\nruns/\nprivate/\n.rf.lock\n.rf-*\n.env\n.env.*\n*.pyc\n__pycache__/\n", encoding="utf-8")
+    (root / ".gitignore").write_text("inputs/\nruns/\nprivate/\n.rf.lock\n.rf-*\n.env\n.env.*\n*.pyc\n__pycache__/\n", encoding="utf-8",newline="\n")
     (root / "AGENTS.md").write_text(
         "# ReverseForge project\n\n"
         "Use this project's project.json as the task ledger. Confirm its project_id and revision before every change.\n"
@@ -106,7 +117,7 @@ def init(root, slug, title, *, authorized):
         "For shared Git work, sync main, claim via PR, merge the claim before doing work, and use separate branches.\n"
         "Never resolve competing claims by blindly choosing one side; reload main and reapply valid actions.\n"
         "Independent reviewer records pass or changes; human approval closes the task. Do not claim tested results without evidence.\n",
-        encoding="utf-8")
+        encoding="utf-8",newline="\n")
     _write(root, doc)
     return summarize(doc)
 

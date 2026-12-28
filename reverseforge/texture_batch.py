@@ -32,7 +32,7 @@ def init(source,out,*,backend,authorized,script=None,weights=None):
     doc["batch_id"]=digest_object(doc)
     out.mkdir(parents=True,exist_ok=False)
     (out/"items").mkdir()
-    (out/"batch.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8")
+    (out/"batch.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8",newline="\n")
     return {"batch_id":doc["batch_id"],"files":len(rows),"bytes":inv["total_bytes"],"backend":backend}
 
 def _load(out):
@@ -107,7 +107,7 @@ def run(source,out,*,authorized,limit=20,script=None,weights=None):
                 if (check["width"],check["height"])!=(image.width*2,image.height*2):raise ValueError("Upscale dimension mismatch")
                 if meta["transparent_pixels"] and not check["transparent_pixels"]:raise ValueError("Upscale lost transparency")
                 receipt={"batch_id":doc["batch_id"],"input":row,"output":stream_hash(p),"backend":cfg["backend"],"pillow":version}
-                (record/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+                (record/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
                 if dest.exists():raise ValueError("Item appeared during processing")
                 record.rename(dest)
             processed+=1
