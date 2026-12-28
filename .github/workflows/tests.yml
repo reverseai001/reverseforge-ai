@@ -50,7 +50,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e ".[textures]"
-      - run: python -m unittest discover -s tests
+      - run: python -m unittest discover -s tests --durations 12
 
   # Jobs and workers with real Ghidra. The hosted Windows computer stands in for a local worker.
   jobs:
