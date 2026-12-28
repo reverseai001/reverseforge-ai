@@ -362,7 +362,7 @@ Not tested: Windows 10 or 11 on a personal computer, a full disk during a job, a
 Not done yet: Google Drive, credentials, a queue shared by cloud and local workers, GPU jobs, the Studio and MCP. No account was used, no credential was requested and nothing was provisioned.
 - Next: review, then `credentials` and `drive-provider` (steps B and C) against a fake server.
 
-## 2.8.0 — Google Drive, credentials and cache (awaiting review)
+## 2.8.0 — Google Drive, credentials and cache (review completed, PR #32)
 Steps B and C of docs/HYBRID_PLAN.md.
 
 Implemented:
@@ -389,3 +389,10 @@ Needs the owner's sign-in: whether `drive.file` on the picked folder allows subf
 Needs the owner's keys: `credential-check` against Gemini, Nexus and GitHub. Tested with recorded answers.
 Not tested: files of many gigabytes, a full disk during a download, two computers on one project.
 - Next: review and the real pilot. Then step D, workers for Windows and cloud, and step E, the shared queue.
+
+## 2.8.1 — ready for the first real use of Google Drive (awaiting review)
+- GPT showed that a stored copy still counted as intact when it had been moved or renamed in Drive after the listing. `cache-clean` now also checks its name, folder and mark at that moment. Reproduced with a test first.
+- The pilot also checks that the project folder is inside the selected folder and that the manifest can be read. A failed cleanup no longer hides the reason of a failure.
+- docs/CONFIGURACAO.md has the preparation on Windows and what to do about each expected error.
+- Still simulated only. The sign-in and the pilot need the owner: `drive-live`.
+- Next: the pilot by the owner, then steps D and E.

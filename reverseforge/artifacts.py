@@ -136,7 +136,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
         if {f["id"] for f in todo}-set(p["to_copy"]) or sum(f["size"] for f in todo)>p["max_bytes"]:raise ValueError("More files are missing from the store than this plan allows; make a new plan")
         for f in p["files"]:
             if f not in todo:
-                if not store.verify(f["sha256"],f["size"]):raise ValueError(f"The stored copy of {f['id']} is damaged; check it and remove it by hand")
+                if not store.verify(f["sha256"],f["size"]):raise ValueError(f"The stored copy of {f['id']} is damaged or was moved; look at it in the store, and remove it by hand if it is damaged")
                 done.append(f["id"]);continue
             _,source=_inside(root,f["path"])
             if not source.is_file() or source.stat().st_size!=f["size"]:raise ValueError(f"{f['id']} is missing or changed; record it again")
