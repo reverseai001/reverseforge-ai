@@ -117,13 +117,13 @@
       "id": "loader-oracles",
       "title": "Compare Quilt and NeoForge results with the official loader APIs in the cloud",
       "area": "mods",
-      "priority": 1,
+      "priority": 4,
       "depends": [
         "loader-catalog"
       ],
       "status": "todo",
       "owner": "gpt",
-      "target": "2.1",
+      "target": "2.8",
       "note": "Same method as scripts/verify-fabric-ranges.py."
     },
     {
@@ -274,19 +274,19 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "later",
+      "target": "2.8",
       "note": "Its chainloader needs Unity assemblies from an authorized project."
     },
     {
       "id": "graphics-sdk",
       "title": "DLSS, Ray Reconstruction and Blackwell integration",
       "area": "mods",
-      "priority": 3,
+      "priority": 5,
       "depends": [],
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Needs an authorized SDK, project and supported GPU to validate."
+      "note": "Plan G4. Needs an authorized SDK, project and supported GPU to validate."
     },
     {
       "id": "cli-split",
@@ -360,137 +360,438 @@
       "status": "review",
       "owner": "claude",
       "target": "2.4",
-      "note": "Passed locally. The manual GitHub Actions run can start once the workflow is on main."
+      "note": "Passed locally with a filled Gradle cache. With an empty one Maven Central refused downloads (HTTP 429). The manual GitHub Actions run can start once the workflow is on main."
     },
     {
       "id": "mobile-splits",
       "title": "Read AAB, APKS and XAPK packages as complete apps",
       "area": "mobile",
-      "priority": 3,
+      "priority": 4,
       "depends": [
         "mobile-intake"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.5",
-      "note": ""
+      "target": "later",
+      "note": "Plan Mobile 2.5."
     },
     {
       "id": "mobile-flutter",
       "title": "Flutter evidence for compatible Dart AOT versions",
       "area": "mobile",
-      "priority": 3,
+      "priority": 4,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.5",
-      "note": ""
+      "target": "later",
+      "note": "Plan Mobile 2.5."
     },
     {
       "id": "mobile-hermes",
       "title": "React Native evidence: Hermes bytecode and plain bundles",
       "area": "mobile",
-      "priority": 3,
+      "priority": 4,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.5",
-      "note": ""
+      "target": "later",
+      "note": "Plan Mobile 2.5."
     },
     {
       "id": "mobile-native",
       "title": "Native library evidence through the existing Ghidra adapter",
       "area": "mobile",
-      "priority": 2,
+      "priority": 3,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.5",
-      "note": "Includes the ELF segment alignment check."
+      "target": "2.7",
+      "note": "Plan Mobile 2.5. Includes the ELF segment alignment check."
     },
     {
       "id": "mobile-unity",
       "title": "Unity Android profile, Mono and IL2CPP",
       "area": "mobile",
-      "priority": 3,
+      "priority": 4,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.5",
-      "note": ""
+      "target": "later",
+      "note": "Plan Mobile 2.5."
     },
     {
       "id": "mobile-ui-state",
       "title": "Generated apps with several screens and saved data",
       "area": "mobile",
-      "priority": 2,
+      "priority": 3,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.6",
-      "note": ""
+      "target": "2.7",
+      "note": "Plan Mobile 2.6."
     },
     {
       "id": "mobile-robolectric",
       "title": "Screen tests of generated apps with Robolectric",
       "area": "mobile",
-      "priority": 2,
+      "priority": 3,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.6",
-      "note": ""
+      "target": "2.7",
+      "note": "Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429)."
     },
     {
       "id": "mobile-emulator",
       "title": "Emulator tests in a disposable environment",
       "area": "mobile",
-      "priority": 2,
+      "priority": 3,
       "depends": [
         "mobile-robolectric"
       ],
       "status": "blocked",
       "owner": null,
-      "target": "2.6",
-      "note": "Needs a machine with hardware virtualization."
+      "target": "later",
+      "note": "Plan Mobile 2.6. Needs a machine with hardware virtualization."
     },
     {
       "id": "mobile-backend",
       "title": "Independent backend from a documented data contract",
       "area": "mobile",
-      "priority": 3,
+      "priority": 4,
       "depends": [
         "mobile-ui-state"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.6",
-      "note": ""
+      "target": "later",
+      "note": "Plan Mobile 2.6."
     },
     {
       "id": "mobile-query",
-      "title": "Read-only evidence queries, possibly over MCP",
+      "title": "Read-only query service over the knowledge index, possibly MCP",
       "area": "mobile",
-      "priority": 4,
+      "priority": 5,
       "depends": [
-        "mobile-native"
+        "knowledge-query"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": ""
+      "note": "Plans Mobile and D4 ask for the same service, so this is one task."
+    },
+    {
+      "id": "knowledge-index",
+      "title": "Local SQLite index per project and binary, filled from existing evidence",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": "Plan D1. Functions, references, types and strings, with evidence IDs and certainty kept. No new parser or service."
+    },
+    {
+      "id": "knowledge-query",
+      "title": "Search, neighborhood queries and context packs with a size budget",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "knowledge-index"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": "Plan D1. Call graphs can contain cycles. Omitted and truncated parts stay visible."
+    },
+    {
+      "id": "knowledge-benchmark",
+      "title": "Measure size, recall and omissions of context packs against current packets",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "knowledge-query"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": "Plan D1. Report measured values and token estimates only, no promised savings."
+    },
+    {
+      "id": "desktop-spec",
+      "title": "Functional specification for desktop programs, sharing the Android format",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "mobile-spec"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": "Plan D3."
+    },
+    {
+      "id": "format-routing",
+      "title": "Explain which existing adapter fits a file, and which tool is missing",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": "Plan D2. Electron, Qt, Go and Rust by metadata only."
+    },
+    {
+      "id": "desktop-pilot",
+      "title": "Rebuild an original command-line tool from its specification and compare held-out cases",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "knowledge-query",
+        "desktop-spec",
+        "behavior-oracle"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": "Plan D3. With and without symbols. Running the original needs an authorized isolated environment; see oracle-vm."
+    },
+    {
+      "id": "library-functions",
+      "title": "Label known library functions, and keep ambiguous matches visible",
+      "area": "reverse",
+      "priority": 4,
+      "depends": [
+        "knowledge-index"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plan D2."
+    },
+    {
+      "id": "version-diff",
+      "title": "Compare two versions of a program and reuse verified matches",
+      "area": "reverse",
+      "priority": 4,
+      "depends": [
+        "knowledge-index"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plans D3 and M4."
+    },
+    {
+      "id": "class-inference",
+      "title": "Infer C++ classes from RTTI and virtual tables without symbols",
+      "area": "reverse",
+      "priority": 4,
+      "depends": [
+        "dwarf-classes"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plan D4."
+    },
+    {
+      "id": "model-research",
+      "title": "Evaluate decompilation models and semantic search on original functions",
+      "area": "reverse",
+      "priority": 5,
+      "depends": [
+        "knowledge-benchmark"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plan D4. Optional; may need a GPU."
+    },
+    {
+      "id": "game-profile",
+      "title": "Game profile with versions, evidence, unknowns and a recommended way to mod",
+      "area": "mods",
+      "priority": 4,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Plan M1. Extends the engine inventory and mod planner. Original folder fixtures only."
+    },
+    {
+      "id": "modscout-providers",
+      "title": "Extend ModScout: Thunderstore metadata, paging, rate limits and version evidence",
+      "area": "mods",
+      "priority": 4,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Plan M2. The corrected Nexus search still needs a live retest with the owner's key."
+    },
+    {
+      "id": "loader-runtime",
+      "title": "Build, load, check and remove original mods in real loaders",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "game-profile",
+        "mod-starters"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine."
+    },
+    {
+      "id": "mod-conflicts",
+      "title": "Find conflicting fields inside structured mod files and preview a merge",
+      "area": "mods",
+      "priority": 4,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.8",
+      "note": "Plan M4. Extends the existing stack rehearsal, which compares whole files."
+    },
+    {
+      "id": "release-formats",
+      "title": "Thunderstore and FOMOD release drafts",
+      "area": "mods",
+      "priority": 4,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plan M4. The common and Nexus ZIP stays the default."
+    },
+    {
+      "id": "engine-data",
+      "title": "Data adapters for single engines, one at a time",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "game-profile"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result."
+    },
+    {
+      "id": "texture-classes",
+      "title": "Texture inventory with explicit classes and channel conventions",
+      "area": "mods",
+      "priority": 5,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Plan G1. Ambiguous files need a chosen profile or are skipped."
+    },
+    {
+      "id": "texture-quality",
+      "title": "Linear-light mipmaps, alpha coverage, normal vectors and tiled inference",
+      "area": "mods",
+      "priority": 5,
+      "depends": [
+        "texture-classes"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Plan G1. Runs on a CPU with original fixtures and a Lanczos reference."
+    },
+    {
+      "id": "texture-dds",
+      "title": "DDS files with embedded mipmaps, BC5 and BC7 through an optional adapter",
+      "area": "mods",
+      "priority": 5,
+      "depends": [
+        "texture-quality"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Plan G1. Checked with an independent reader. BC7 only for targets that support it."
+    },
+    {
+      "id": "texture-jobs",
+      "title": "Resumable jobs with several stages and a cache keyed by every input",
+      "area": "mods",
+      "priority": 5,
+      "depends": [
+        "texture-classes"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Plan G1. Extends the current receipts, with limits for pixels, bytes and time."
+    },
+    {
+      "id": "frame-metrics",
+      "title": "Import and compare PresentMon captures",
+      "area": "mods",
+      "priority": 5,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "2.9",
+      "note": "Plan G2. Offline with synthetic files. A real capture needs Windows and a GPU."
+    },
+    {
+      "id": "graphics-advice",
+      "title": "Graphics profile and recommendations with their missing requirements",
+      "area": "mods",
+      "priority": 5,
+      "depends": [
+        "game-profile",
+        "frame-metrics"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plans G2 and G3. Drafts only; nothing is injected into a game."
+    },
+    {
+      "id": "texture-gpu",
+      "title": "Measure texture inference on a GPU against the CPU result",
+      "area": "mods",
+      "priority": 5,
+      "depends": [
+        "texture-quality"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "later",
+      "note": "Plans G4 and M5. Needs a supported GPU; the CPU path stays."
+    },
+    {
+      "id": "asset-delivery",
+      "title": "Private staging and modular delivery of large texture packs",
+      "area": "mods",
+      "priority": 5,
+      "depends": [
+        "texture-dds",
+        "engine-data"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Plans M5 and G5. Uses the existing multipart ZIP. Never publishes by itself."
     }
   ]
 }

@@ -264,3 +264,17 @@ Tested:
 Blocked, not passed: the pilot with an empty Gradle cache. Maven Central answered HTTP 429, and the script reported it as blocked (exit code 3). The Robolectric check of the generated screen is blocked for the same reason.
 
 Not tested: a GitHub Actions run of the pilot, any device or emulator, Java 17, Windows or macOS.
+
+## Roadmap after the research plans (planning only)
+The tasks of MOBILE_PLAN, DESKTOP_RESEARCH_PLAN, MODDING_RESEARCH_PLAN and GRAPHICS_RESEARCH_PLAN are in docs/roadmap.json. Each note names its plan section. No task was removed, and finished work keeps its status. Nothing in this list is implemented yet.
+
+| Version | Scope | Needs hardware or access |
+|---|---|---|
+| 2.5 | Knowledge index per project, queries, context packs with a size budget | nothing |
+| 2.6 | Complete desktop flow on an original command-line tool | an isolated environment to run the original; a Windows VM for `oracle-vm` |
+| 2.7 | Android: native libraries, several screens, Robolectric | virtualization for the emulator |
+| 2.8 | Mods: game profile, real loaders, conflicts, ModScout | Unity or Unreal project; Nexus key for the live retest |
+| 2.9 | Textures and frame metrics | a GPU and Windows only for real captures and speed tests |
+
+The plan names "Mobile 2.5" and "Mobile 2.6" are sections of that plan, not versions of the engine.
+- Next: review of PR #26, then `knowledge-index`.

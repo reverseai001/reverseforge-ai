@@ -11,6 +11,16 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| **knowledge-benchmark**: Measure size, recall and omissions of context packs against current packets | todo | 1 | - | 2.5 | knowledge-query | Plan D1. Report measured values and token estimates only, no promised savings. |
+| **knowledge-index**: Local SQLite index per project and binary, filled from existing evidence | todo | 1 | - | 2.5 | - | Plan D1. Functions, references, types and strings, with evidence IDs and certainty kept. No new parser or service. |
+| **knowledge-query**: Search, neighborhood queries and context packs with a size budget | todo | 1 | - | 2.5 | knowledge-index | Plan D1. Call graphs can contain cycles. Omitted and truncated parts stay visible. |
+| **desktop-pilot**: Rebuild an original command-line tool from its specification and compare held-out cases | todo | 2 | - | 2.6 | knowledge-query, desktop-spec, behavior-oracle | Plan D3. With and without symbols. Running the original needs an authorized isolated environment; see oracle-vm. |
+| **desktop-spec**: Functional specification for desktop programs, sharing the Android format | todo | 2 | - | 2.6 | mobile-spec | Plan D3. |
+| **format-routing**: Explain which existing adapter fits a file, and which tool is missing | todo | 2 | - | 2.6 | - | Plan D2. Electron, Qt, Go and Rust by metadata only. |
+| **class-inference**: Infer C++ classes from RTTI and virtual tables without symbols | todo | 4 | - | later | dwarf-classes | Plan D4. |
+| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | 4 | - | later | knowledge-index | Plan D2. |
+| **version-diff**: Compare two versions of a program and reuse verified matches | todo | 4 | - | later | knowledge-index | Plans D3 and M4. |
+| **model-research**: Evaluate decompilation models and semantic search on original functions | todo | 5 | - | later | knowledge-benchmark | Plan D4. Optional; may need a GPU. |
 | **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
 | **dwarf-classes**: DWARF classes, base classes, unions and nested members | done | 1 | claude | 2.1 | layout-evidence | Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered. |
 | **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | done | 1 | gpt | 2.1 | layout-ghidra-types | Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats. |
@@ -27,8 +37,21 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | 1 | gpt | 2.1 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
-| **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | 4 | - | later | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
+| **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | 4 | - | 2.8 | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
+| **engine-data**: Data adapters for single engines, one at a time | todo | 4 | - | later | game-profile | Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result. |
+| **game-profile**: Game profile with versions, evidence, unknowns and a recommended way to mod | todo | 4 | - | 2.8 | - | Plan M1. Extends the engine inventory and mod planner. Original folder fixtures only. |
+| **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | 4 | gpt | 2.8 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
+| **loader-runtime**: Build, load, check and remove original mods in real loaders | todo | 4 | - | 2.8 | game-profile, mod-starters | Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine. |
+| **mod-conflicts**: Find conflicting fields inside structured mod files and preview a merge | todo | 4 | - | 2.8 | - | Plan M4. Extends the existing stack rehearsal, which compares whole files. |
+| **modscout-providers**: Extend ModScout: Thunderstore metadata, paging, rate limits and version evidence | todo | 4 | - | 2.8 | - | Plan M2. The corrected Nexus search still needs a live retest with the owner's key. |
+| **release-formats**: Thunderstore and FOMOD release drafts | todo | 4 | - | later | - | Plan M4. The common and Nexus ZIP stays the default. |
+| **asset-delivery**: Private staging and modular delivery of large texture packs | todo | 5 | - | later | texture-dds, engine-data | Plans M5 and G5. Uses the existing multipart ZIP. Never publishes by itself. |
+| **frame-metrics**: Import and compare PresentMon captures | todo | 5 | - | 2.9 | - | Plan G2. Offline with synthetic files. A real capture needs Windows and a GPU. |
+| **graphics-advice**: Graphics profile and recommendations with their missing requirements | todo | 5 | - | later | game-profile, frame-metrics | Plans G2 and G3. Drafts only; nothing is injected into a game. |
+| **texture-classes**: Texture inventory with explicit classes and channel conventions | todo | 5 | - | 2.9 | - | Plan G1. Ambiguous files need a chosen profile or are skipped. |
+| **texture-dds**: DDS files with embedded mipmaps, BC5 and BC7 through an optional adapter | todo | 5 | - | 2.9 | texture-quality | Plan G1. Checked with an independent reader. BC7 only for targets that support it. |
+| **texture-jobs**: Resumable jobs with several stages and a cache keyed by every input | todo | 5 | - | 2.9 | texture-classes | Plan G1. Extends the current receipts, with limits for pixels, bytes and time. |
+| **texture-quality**: Linear-light mipmaps, alpha coverage, normal vectors and tiled inference | todo | 5 | - | 2.9 | texture-classes | Plan G1. Runs on a CPU with original fixtures and a Lanczos reference. |
 | **bepinex-6**: Decide BepInEx 6 load rules and compare them with the real loader | review | 3 | claude | 2.3 | bepinex-review | Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Awaiting review. |
 | **loader-catalog**: Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata | done | 1 | claude | 1.9 | - | Offline fixtures passed; official Quilt/NeoForge API comparisons and real runtime pending. |
 | **bepinex-review**: Review BepInEx 5 plugin folders and write a plugin starter | done | 2 | claude | 2.2 | - | Cloud original .NET plugins/starter tests passed; real loaders and published plugins not tested. |
@@ -37,27 +60,28 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **skse-metadata**: Static SKSE plugin version data from PE exports | done | 2 | claude | 2.0 | - | Synthetic PE fixtures passed; real linker test skipped on cloud runner; actual SKSE runtime pending. |
 | **ue4ss-folders**: Extra UE4SS Mods folders and controlling list | done | 3 | claude | 2.2 | ue4ss-layout | Static original fixture checks passed; duplicates remain undecided; no runtime. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
-| **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 3 | - | later | - | Needs an authorized SDK, project and supported GPU to validate. |
+| **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
+| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-quality | Plans G4 and M5. Needs a supported GPU; the CPU path stays. |
 
 ## mobile
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **mobile-native**: Native library evidence through the existing Ghidra adapter | todo | 2 | - | 2.5 | mobile-pilot | Includes the ELF segment alignment check. |
-| **mobile-robolectric**: Screen tests of generated apps with Robolectric | todo | 2 | - | 2.6 | mobile-pilot | - |
-| **mobile-ui-state**: Generated apps with several screens and saved data | todo | 2 | - | 2.6 | mobile-pilot | - |
-| **mobile-backend**: Independent backend from a documented data contract | todo | 3 | - | 2.6 | mobile-ui-state | - |
-| **mobile-flutter**: Flutter evidence for compatible Dart AOT versions | todo | 3 | - | 2.5 | mobile-pilot | - |
-| **mobile-hermes**: React Native evidence: Hermes bytecode and plain bundles | todo | 3 | - | 2.5 | mobile-pilot | - |
-| **mobile-splits**: Read AAB, APKS and XAPK packages as complete apps | todo | 3 | - | 2.5 | mobile-intake | - |
-| **mobile-unity**: Unity Android profile, Mono and IL2CPP | todo | 3 | - | 2.5 | mobile-pilot | - |
-| **mobile-query**: Read-only evidence queries, possibly over MCP | todo | 4 | - | later | mobile-native | - |
+| **mobile-native**: Native library evidence through the existing Ghidra adapter | todo | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.5. Includes the ELF segment alignment check. |
+| **mobile-robolectric**: Screen tests of generated apps with Robolectric | todo | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429). |
+| **mobile-ui-state**: Generated apps with several screens and saved data | todo | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.6. |
+| **mobile-backend**: Independent backend from a documented data contract | todo | 4 | - | later | mobile-ui-state | Plan Mobile 2.6. |
+| **mobile-flutter**: Flutter evidence for compatible Dart AOT versions | todo | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
+| **mobile-hermes**: React Native evidence: Hermes bytecode and plain bundles | todo | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
+| **mobile-splits**: Read AAB, APKS and XAPK packages as complete apps | todo | 4 | - | later | mobile-intake | Plan Mobile 2.5. |
+| **mobile-unity**: Unity Android profile, Mono and IL2CPP | todo | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
+| **mobile-query**: Read-only query service over the knowledge index, possibly MCP | todo | 5 | - | later | knowledge-query | Plans Mobile and D4 ask for the same service, so this is one task. |
 | **mobile-build**: Generate, build and verify an original Kotlin app | review | 1 | claude | 2.4 | mobile-spec | Debug APK only. Tests run on a Java VM, not on a device. |
 | **mobile-evidence**: Evidence runs from apkanalyzer or JADX for selected classes | review | 1 | claude | 2.4 | mobile-intake | - |
 | **mobile-intake**: Static APK intake: contents, manifest, classes and framework clues | review | 1 | claude | 2.4 | - | 64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only. |
-| **mobile-pilot**: Whole path on two original apps | review | 1 | claude | 2.4 | mobile-build | Passed locally. The manual GitHub Actions run can start once the workflow is on main. |
+| **mobile-pilot**: Whole path on two original apps | review | 1 | claude | 2.4 | mobile-build | Passed locally with a filled Gradle cache. With an empty one Maven Central refused downloads (HTTP 429). The manual GitHub Actions run can start once the workflow is on main. |
 | **mobile-spec**: App specification tied to evidence, with testable examples | review | 1 | claude | 2.4 | mobile-evidence | - |
-| **mobile-emulator**: Emulator tests in a disposable environment | blocked | 2 | - | 2.6 | mobile-robolectric | Needs a machine with hardware virtualization. |
+| **mobile-emulator**: Emulator tests in a disposable environment | blocked | 3 | - | later | mobile-robolectric | Plan Mobile 2.6. Needs a machine with hardware virtualization. |
 
 ## collaboration
 
