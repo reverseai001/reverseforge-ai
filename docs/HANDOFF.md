@@ -32,7 +32,7 @@ Só o que rodou de verdade. A 3.9.0 passou inteira na [execução 52395758342](h
 | Janela em um navegador, com o motor real; agentes e sites simulados na oficina | 46 testes, `UI_OK` |
 | Visual | 14 páginas, `VISUAL_OK`, depois que o dono aprovou a central de Mods & jogos |
 | Tamanho do contexto, com o Claude Code e o Codex reais e um servidor local | ver [TOKENS.md](TOKENS.md); não mede qualidade |
-| Linux e Windows no GitHub, com o instalador | [execução 52401830537](https://github.com/reverseai001/reverseforge-ai/actions/runs/52401830537), commit `214a511`: resultado ainda não anotado |
+| Linux e Windows no GitHub, com o instalador | [execução 52402297719](https://github.com/reverseai001/reverseforge-ai/actions/runs/52402297719), commit `28054ec`: resultado ainda não anotado |
 | Studio instalado no computador do dono; oficina e perfis com agentes reais | **não testado** |
 
 ## Esperando o dono
