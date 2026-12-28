@@ -3,6 +3,9 @@
 **Read first, in this order:** [docs/VISION.md](docs/VISION.md) (what this project is; only the owner changes it), [docs/HANDOFF.md](docs/HANDOFF.md) (where the last session stopped, and which branch is the newest), [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md) (what exists, what is only simulated, what is missing), then docs/STATUS.md and docs/ROADMAP.md.
 - ReverseForge is a platform for reverse engineering, modding, modernization and development with several AI agents. Do not reduce it to one of its parts, such as the search of mods, textures or the chat. A version may deliver one part; say which step of the central flow it serves.
 - Do not build again what exists. Check docs/FUNCIONALIDADES.md and the code first, and correct that page when a state changes.
+- The section "Requisitos permanentes" of docs/VISION.md is binding: the Studio finds the game, its files and its version by itself; research is separate from development; one flow leads from a wish to a result; tokens are saved. A command, a static page or a simulated test does not make a feature done: it needs a working flow in the window, automated tests, and a real check on Windows. Until then docs/FUNCIONALIDADES.md must not say "Validada".
+- Everything that the Studio puts into a prompt costs the owner's quota. Send only what the task needs: search first, short answers with a limit and a next page, files on request, no repeated text. A new tool for agents or a longer instruction needs a reason, and docs/TOKENS.md and its test hold the size.
+- Commit and push in small steps, so that nothing is lost when a session reaches its limit.
 - Update docs/HANDOFF.md at every important step and push it, since a session can end without a warning.
 
 - Work only with software owned by the user or authorized for analysis/modding. Prefer official mod SDKs and original assets.

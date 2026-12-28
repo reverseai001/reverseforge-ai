@@ -72,6 +72,6 @@ def rehearse(root,ids,winners=None,*,authorized):
                     if digest_bytes(raw)!=f["sha256"]:raise ValueError("A mod changed while it was read")
                     to.parent.mkdir(parents=True,exist_ok=True);to.write_bytes(raw)
             catalog.append({"id":m["id"],"version":"1","game":"trial","edition":"trial","game_versions":["1"],"loaders":{},"requires":[],"conflicts":[],"files":m["files"]})
-        spec=fixture/"spec.json";spec.write_text(json.dumps({"schema_version":1,"target":{"game":"trial","edition":"trial","version":"1","loaders":{}},"requested":[{"id":m["id"],"versions":["1"]} for m in mods],"catalog":catalog,"overrides":{p:by[i] for p,i in (winners or {}).items()}}),encoding="utf-8")
+        spec=fixture/"spec.json";spec.write_text(json.dumps({"schema_version":1,"target":{"game":"trial","edition":"trial","version":"1","loaders":{}},"requested":[{"id":m["id"],"versions":["1"]} for m in mods],"catalog":catalog,"overrides":{p:by[i] for p,i in (winners or {}).items()}}),newline="\n",encoding="utf-8")
         x=mod_stack.rehearse(spec,fixture,authorized=True)
     return {"status":"passed" if x["status"]=="rehearsal_passed" else "failed","steps":[{"action":s["action"],"name":name[s["mod"]],**({"replaced":s["replaced"]} if "replaced" in s else {})} for s in x["steps"]],"restored":x["restored_file_contents"],"report_id":x["report_id"],"scope":"In an empty folder that was thrown away. No game, loader or script was run, and no game folder was touched."}

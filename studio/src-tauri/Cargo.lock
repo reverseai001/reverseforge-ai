@@ -2281,7 +2281,7 @@ dependencies = [
 
 [[package]]
 name = "reverseforge-studio"
-version = "3.9.0"
+version = "4.0.0"
 dependencies = [
  "serde_json",
  "tauri",
