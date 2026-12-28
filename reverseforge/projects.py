@@ -8,7 +8,7 @@ import re
 import tempfile
 import time
 import uuid
-from .evidence import is_link,load_object, digest_bytes, read_bounded
+from .evidence import is_link,load_object, digest_bytes, patient, read_bounded
 
 AGENTS = ("gpt", "claude", "gemini")
 MAX_ROUNDS = 3
@@ -55,7 +55,7 @@ def _write(root, doc):
             temp.unlink(missing_ok=True)
             raise
     try:
-        os.replace(temp, root / STATE)
+        patient(os.replace, temp, root / STATE)
     finally:
         temp.unlink(missing_ok=True)
 

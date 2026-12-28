@@ -9,6 +9,7 @@ import json
 import stat
 import os
 import re
+import time
 
 MAX_INPUT=40*1024*1024
 ROLES={
@@ -41,8 +42,17 @@ def read_bounded(p:Path,limit:int=MAX_INPUT)->bytes:
 def digest_object(data)->str:
     return digest_bytes(canonical(data))
 
+WINDOWS=os.name=="nt"
+def patient(f,*args):
+    """Windows refuses to replace a file that somebody reads, and to read one that is just being replaced. Both take a moment."""
+    for n in range(100):
+        try:return f(*args)
+        except PermissionError:
+            if not WINDOWS or n==99:raise
+            time.sleep(0.02)
+
 def load_object(p:Path,limit:int=MAX_INPUT)->dict:
-    value=json.loads(read_bounded(p,limit))
+    value=json.loads(patient(read_bounded,p,limit))
     if not isinstance(value,dict):
         raise ValueError(f"Expected JSON object: {p.name}")
     return value

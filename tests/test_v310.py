@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
-from reverseforge import agent_gate,agents
+from reverseforge import agent_gate,agents,evidence,stores
 
 def alive(pid):
     if os.name=="nt":
@@ -24,6 +24,33 @@ def alive(pid):
         finally:k.CloseHandle(h)
     try:return Path(f"/proc/{pid}/stat").read_text().rsplit(")",1)[1].split()[0] not in "ZX"
     except OSError:return False
+
+class SharedFiles(unittest.TestCase):
+    def test_a_file_that_others_read_can_be_replaced(self):
+        """The hosted Windows shows the real refusal. Elsewhere this only checks that readers see whole files."""
+        with tempfile.TemporaryDirectory() as t:
+            base=Path(t).resolve();p=base/"x.json";stores._write(base,p,{"n":-1});over=threading.Event();wrong=[]
+            def read():
+                while not over.wait(0.001):
+                    try:evidence.load_object(p)["n"]
+                    except Exception as e:wrong.append(repr(e));return
+            many=[threading.Thread(target=read) for _ in range(4)];[x.start() for x in many]
+            try:
+                for n in range(400):stores._write(base,p,{"n":n})
+            finally:over.set();[x.join() for x in many]
+            self.assertEqual(wrong,[]);self.assertEqual(evidence.load_object(p)["n"],399);self.assertEqual([x.name for x in base.iterdir()],["x.json"])
+    def test_only_windows_is_patient_and_not_forever(self):
+        def busy(times):
+            left=[times]
+            def f():
+                if left[0]:left[0]-=1;raise PermissionError("busy")
+                return "ok"
+            return f
+        with patch.object(evidence.time,"sleep"):
+            with patch.object(evidence,"WINDOWS",True):
+                self.assertEqual(evidence.patient(busy(3)),"ok")
+                with self.assertRaises(PermissionError):evidence.patient(busy(1000))
+            with patch.object(evidence,"WINDOWS",False),self.assertRaises(PermissionError):evidence.patient(busy(1))
 
 class Agents(unittest.TestCase):
     def setUp(self):
