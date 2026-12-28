@@ -109,8 +109,8 @@ def main():
         refuse(folder,bool(specs))
         print(f"Folder: {folder}")
         for name,url,sha,mb in specs:print(f"  {name}, about {mb} MB, {url}, SHA-256 {sha}")
-        print("  Python environment with this repository and Pillow, from pypi.org")
-        if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models with pinned SHA-256, 64 MB each, from github.com")
+        print("  Python environment with this repository, Pillow, NumPy and etcpak, from pypi.org")
+        if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models, 64 MB each, and on Windows texconv, from github.com with pinned SHA-256")
         if not a.authorized:print("Nothing was changed. Run again with --authorized.");return
         folder.mkdir(parents=True,exist_ok=True)
         if specs and any(not (folder/"tools"/s[0]).is_dir() for s in specs) and shutil.disk_usage(folder).free<ROOM:raise ValueError("At least 4 GiB of free disk space are needed")
@@ -121,10 +121,10 @@ def main():
         if not python.is_file():
             try:venv.create(folder/"venv",with_pip=True)
             except subprocess.CalledProcessError:shutil.rmtree(folder/"venv",ignore_errors=True);raise ValueError("Python cannot create environments here. On Debian and Ubuntu, install python3-venv") from None
-        subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures]"],check=True);rf=start_command(folder,bool(specs))
+        subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures,bc7]"],check=True);rf=start_command(folder,bool(specs))
         if a.upscale:
             pip=[python,"-m","pip","install","--disable-pip-version-check","--no-cache-dir","-q"];wanted=tomllib.loads((REPO/"pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]["upscale"]
-            subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,upscale]"],check=True);subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
+            subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,bc7,upscale]"],check=True);subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
         import json
         caps=json.loads(subprocess.run([rf,"capabilities"],stdout=subprocess.PIPE,check=True).stdout)
         if specs and "ghidra" not in caps["tools"] or "pillow" not in caps["packages"]:raise ValueError("The check after the setup failed")

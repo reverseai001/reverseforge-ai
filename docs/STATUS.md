@@ -421,4 +421,9 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - **Simulated only:** out-of-memory errors, choice of tiles from free GPU memory.
 - **Not tested:** the RTX 5070, `fp16`, speed. `scripts/verify-upscale.py --device gpu` is ready for the owner. No statement about GPU speed or compatibility is made.
 - Found: `x2plus` changes colors and contrast clearly, and its result depends on the tile size. `x4plus` halved was closer to the original in all four checked materials, so it is the default. On these computed materials Lanczos was closer still; the model invents details.
-- Next: DDS with embedded mipmaps, BC5 and BC7 (2.9.1), then PresentMon captures.
+
+## 2.9.1 — DDS with mipmaps (awaiting review, on top of 2.9.0)
+- `texture-dds`, `texture-dds-info` and the `format` parameter of `texture-upscale` jobs: BC1, BC3, BC4, BC5, BC7 and uncompressed, see [DDS.md](DDS.md). Mipmaps follow the kind of texture.
+- Tested with original textures and two separate decoders. BC7 with etcpak on Linux; texconv runs only on Windows and is checked by the cloud run.
+- Not tested: any game or engine, very large files.
+- Next: PresentMon captures (`frame-metrics`), then the Studio.

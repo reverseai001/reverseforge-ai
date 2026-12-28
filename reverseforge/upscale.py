@@ -42,12 +42,13 @@ def weights(name):
     return p
 
 def download(*,authorized):
-    """Fetch missing models from their fixed addresses. Only a file with the pinned hash gets its name."""
+    """Fetch missing models, and texconv on Windows, from their fixed addresses. Only a file with the pinned hash gets its name."""
     if not authorized:raise ValueError("Explicit authorization required")
     import urllib.request
     home=models_home();home.mkdir(parents=True,exist_ok=True)
-    for m in MODELS.values():
-        if m["id"] in found():continue
+    from .dds import TEXCONV,texconv_here
+    for m in (*MODELS.values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())):
+        if m.get("id") in found() or "id" not in m and texconv_here():continue
         with tempfile.TemporaryDirectory(dir=home,prefix=".new-") as t:
             p=Path(t)/m["file"];left=m["size"]
             with urllib.request.urlopen(m["url"],timeout=60) as r,p.open("wb") as f:
@@ -183,6 +184,14 @@ def _tones(out,source,k,edges):
         x=Image.fromarray(d[:H*8,:W*8,c].astype(np.float32)).resize((W,H),Image.Resampling.BOX).resize((W*8*k,H*8*k),Image.Resampling.BICUBIC);low.append(np.asarray(x)[b*k:(b+h)*k,b*k:(b+w)*k])
     return _bytes(out+np.stack(low,2))
 
+def _cover(alpha,share):
+    """Scale alpha so that about the same share of pixels reaches 128 as before."""
+    import numpy as np
+    if not 0<share<1:return alpha
+    edge=float(np.quantile(alpha,1-share,method="higher"));above=alpha[alpha>edge];options=[edge]+([float(above.min())] if above.size else [])
+    # With few different values an exact share is impossible; take the nearer one.
+    return alpha*(128/max(1,min(options,key=lambda e:abs(float((alpha>=e).mean())-share))))
+
 def _vectors(a,xy):
     """Unit vectors from bytes. Pixels without a direction become straight up."""
     import numpy as np
@@ -190,9 +199,13 @@ def _vectors(a,xy):
     if xy:v[...,2]=np.sqrt(np.clip(1-v[...,0]**2-v[...,1]**2,0,1))
     n=np.sqrt((v**2).sum(-1,keepdims=True));none=n[...,0]<0.02;v=v/np.maximum(n,1e-6);v[none]=(0,0,1);return v,int(none.sum())
 
-def check(kind,scale,backend,edges):
+def check(kind,scale,backend,edges,format="png",**dds):
     if kind not in CLASSES:raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
-    if scale not in (2,4) or type(scale) is not int:raise ValueError("Use scale 2 or 4")
+    if type(scale) is not int or scale not in (1,2,4):raise ValueError("Use scale 1, 2 or 4")
+    if scale==1 and (format=="png" or backend=="realesrgan"):raise ValueError("Scale 1 only converts to a DDS format, without the model")
+    if format!="png":
+        from .dds import check as check_dds
+        check_dds(kind,format,**dds)
     if edges not in ("mirror","wrap"):raise ValueError("Edges: mirror, or wrap for textures that repeat")
     if backend not in ("lanczos","realesrgan"):raise ValueError("Backend: lanczos or realesrgan")
     if backend=="realesrgan" and kind not in WITH_MODEL:raise ValueError("The model is only for color and cutout textures. It would invent wrong values in "+kind)
@@ -201,7 +214,9 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
     """Enlarge a Pillow image in RGB or RGBA. Returns the image and measurements. parts is a folder that keeps finished strips. tones="model" leaves the colors as the model makes them."""
     import numpy as np
     from PIL import Image
-    check(kind,scale,"realesrgan" if model else "lanczos",edges);k=scale
+    k=scale
+    if k==1:return image,{}
+    check(kind,k,"realesrgan" if model else "lanczos",edges)
     if max(image.size)*k>MAX_OUT:raise ValueError(f"The result would be larger than {MAX_OUT} pixels")
     a=np.asarray(image);has=a.shape[2]==4;rgb,alpha=a[...,:3],a[...,3:].astype(np.float32);facts={}
     if kind in ("normal","normal-xy"):
@@ -218,8 +233,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
         b=_resize(alpha,k,edges,"BICUBIC" if kind=="data" else "LANCZOS")
         if kind=="cutout":
             share=float((alpha>=128).mean())
-            if 0<share<1:
-                edge=float(np.quantile(b,1-share));b=b*(128/max(edge,1))
+            b=_cover(b,share)
             facts["covered_area"]={"before":round(share,4),"after":round(float((_bytes(b)>=128).mean()),4)}
         out=np.dstack([out,_bytes(b)])
     return Image.fromarray(out),facts
@@ -243,16 +257,21 @@ def _with_model(source,model,limit,edges,parts,tick):
         tick(end,h)
     return out
 
-def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=None,limit=None,parts=None,tick=lambda done,total:None):
-    """Read a texture, enlarge it, and write image.png and receipt.json into a new folder."""
+def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=None,limit=None,parts=None,tick=lambda done,total:None,format="png",mips=True,**dds):
+    """Read a texture, enlarge it, and write image.png or image.dds and receipt.json into a new folder."""
     from . import __version__
     from .textureforge import _pillow,_read
     import numpy
     from PIL import Image
     image,meta=_read(source)
     if meta["embedded_icc"]:raise ValueError("The file has a color profile. Convert it to plain sRGB first")
-    out,facts=enlarge(image,kind=kind,scale=scale,edges=edges,tones=tones,model=model,limit=limit,parts=parts,tick=tick);folder=Path(folder);folder.mkdir(parents=True);out.save(folder/"image.png",format="PNG")
-    with Image.open(folder/"image.png") as again:
-        if again.size!=(image.width*scale,image.height*scale) or again.tobytes()!=out.tobytes():raise ValueError("The written image differs from the result")
-    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":"realesrgan" if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,"output":{"file":"image.png","width":out.width,"height":out.height,**stream_hash(folder/"image.png")}}
+    out,facts=enlarge(image,kind=kind,scale=scale,edges=edges,tones=tones,model=model,limit=limit,parts=parts,tick=tick);folder=Path(folder);folder.mkdir(parents=True);name="image.png" if format=="png" else "image.dds";extra={}
+    if format!="png":
+        from .dds import write
+        extra={"dds":write(out,folder/name,kind=kind,format=format,mips=mips,**dds)}
+    else:
+        out.save(folder/name,format="PNG")
+        with Image.open(folder/name) as again:same= again.size==(image.width*scale,image.height*scale) and again.tobytes()==out.tobytes()
+        if not same:raise ValueError("The written image differs from the result")
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":"realesrgan" if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
     (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r
