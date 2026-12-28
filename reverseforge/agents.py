@@ -69,9 +69,9 @@ def clean_env(profile):
 def _spawn(args,env,cwd,group=True,**kw):
     """group: what the program starts belongs to it and ends with it. Not for a sign-in, which may open the browser of the person."""
     kw={"env":env,"cwd":cwd,"stdin":subprocess.PIPE,"stdout":subprocess.PIPE,"close_fds":True,**kw}
-    if os.name!="nt":return subprocess.Popen(args,start_new_session=True,**kw)
+    if os.name!="nt":p=subprocess.Popen(args,start_new_session=True,**kw);p.alone=not group;return p
     kw["creationflags"]=subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW
-    if not group:return subprocess.Popen(args,**kw)
+    if not group:p=subprocess.Popen(args,**kw);p.alone=True;return p
     job=winjob.Job()
     try:p=job.start(args,**kw)
     except BaseException:job.close();raise
@@ -82,23 +82,25 @@ def _kill(p):
     try:
         if job:=getattr(p,"job",None):job.kill()
         elif p.poll() is not None:return
+        elif getattr(p,"alone",False):p.kill()
         elif os.name=="nt":subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
         else:os.killpg(p.pid,signal.SIGKILL)
     except OSError:pass
 
 def _end(p,gentle=3):
     """End the program and everything it started, also if the program itself has ended already. All of it has ended when this returns."""
+    alone=getattr(p,"alone",False)  # then only the program itself
     if p.poll() is None and os.name!="nt" and gentle:
-        try:os.killpg(p.pid,signal.SIGINT);p.wait(gentle)
+        try:(os.kill if alone else os.killpg)(p.pid,signal.SIGINT);p.wait(gentle)
         except (OSError,subprocess.TimeoutExpired):pass
-    if os.name=="nt":_kill(p)
+    if os.name=="nt" or alone:_kill(p)
     else:
         try:os.killpg(p.pid,signal.SIGKILL)  # also what it left behind
         except OSError:pass
     try:p.wait(10)
     except subprocess.TimeoutExpired:p.kill();p.wait()
     if job:=getattr(p,"job",None):job.end()
-    if os.name!="nt":
+    if os.name!="nt" and not alone:
         for _ in range(100):  # the others got the signal too; they are gone when the group is
             try:os.killpg(p.pid,0)
             except OSError:break

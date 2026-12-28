@@ -1,6 +1,7 @@
 """v3.1.0: Claude Code and Codex as installed programs. Both are stand-ins here; see studio/tests/real-claude.py for the real one."""
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -141,6 +142,13 @@ class TurnTests(Agents):
                         if k=="message" and cancel is not None:threading.Thread(target=t.cancel,kwargs={"now":cancel}).start()
                         if k=="end":left.append([alive(r["helper"]) for r in self.log(p)[n:] if "helper" in r])
                     t=agents.Turn(self.profiles.get(p),{"mode":"assisted","minutes":1,"steps":30},self.cwd,self.root/"private",None,emit);t.run(text);self.assertEqual(left,[[False]])
+    def test_a_browser_that_a_sign_in_opened_stays(self):
+        code="import subprocess,sys,time;print(subprocess.Popen([sys.executable,'-c','import time;time.sleep(20)'],stdin=-3,stdout=-3,stderr=-3).pid,flush=True);time.sleep(float(sys.argv[1]))"
+        for wait in ("0","20"):
+            with self.subTest(ended_by_itself=wait=="0"):
+                p=agents._spawn([sys.executable,"-c",code,wait],dict(os.environ),None,group=False);pid=int(p.stdout.readline())
+                if wait=="0":p.wait(10)
+                agents._end(p);self.assertIsNotNone(p.poll());self.assertTrue(alive(pid));os.kill(pid,signal.SIGTERM)
     def test_the_engine_ends_and_so_does_the_agent(self):
         if os.name!="nt":self.skipTest("Only Windows keeps a program and its helpers in a job")
         code="import subprocess,sys,os,time;from reverseforge import agents;p=agents._spawn([sys.executable,'-c','import time;time.sleep(90)'],dict(os.environ),None);print(p.pid,flush=True);time.sleep(90)"
