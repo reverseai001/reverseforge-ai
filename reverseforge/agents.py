@@ -69,18 +69,30 @@ def _spawn(args,env,cwd,**kw):
     more={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
     return subprocess.Popen(args,env=env,cwd=cwd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,close_fds=True,**more,**kw)
 
+def _kill(p):
+    """The signal alone, also to what the program started. It does not wait, so it can free somebody who waits for the program."""
+    if p.poll() is not None:return
+    try:
+        if os.name=="nt":subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+        else:os.killpg(p.pid,signal.SIGKILL)
+    except OSError:pass
+
 def _end(p,gentle=3):
-    """End the program and everything it started."""
+    """End the program and everything it started. It has ended when this returns."""
     if p.poll() is None and os.name!="nt" and gentle:
         try:os.killpg(p.pid,signal.SIGINT);p.wait(gentle)
         except (OSError,subprocess.TimeoutExpired):pass
-    if os.name=="nt":
-        if p.poll() is None:subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+    if os.name=="nt":_kill(p)
     else:
         try:os.killpg(p.pid,signal.SIGKILL)  # also what it left behind
         except OSError:pass
     try:p.wait(10)
     except subprocess.TimeoutExpired:p.kill();p.wait()
+    if os.name!="nt":
+        for _ in range(100):  # the others got the signal too; they are gone when the group is
+            try:os.killpg(p.pid,0)
+            except OSError:break
+            time.sleep(0.02)
     for s in (p.stdin,p.stdout):
         try:s.close()
         except (OSError,ValueError):pass
@@ -142,9 +154,9 @@ class Profiles:
 
 class Server:
     """One `codex app-server` over standard input and output."""
-    def __init__(self,profile):
+    def __init__(self,profile,own=lambda p:None):
         cmd=program("codex")["command"];self.profile=profile;self.n=0;self.lock=threading.Lock();self.waiting={};self.inbox=Inbox();self.closed=False;Path(profile["folder"] or ".").mkdir(parents=True,exist_ok=True)
-        self.p=_spawn([*cmd,"app-server"],clean_env(profile),None,stderr=subprocess.DEVNULL);threading.Thread(target=self._read,daemon=True).start()
+        self.p=_spawn([*cmd,"app-server"],clean_env(profile),None,stderr=subprocess.DEVNULL);own(self.p);threading.Thread(target=self._read,daemon=True).start()
         try:self.about=self.call("initialize",clientInfo={"name":"reverseforge_studio","title":"ReverseForge Studio","version":__version__});self.tell("initialized")
         except BaseException:self.close();raise
     def __enter__(self):return self
@@ -322,25 +334,40 @@ class Turn:
 
     session {id, model} · text {id, delta} · message {id, text} · thinking {delta} · tool {id, what, title, detail}
     tool_end {id, ok, output} · ask {id, what, title, detail, once} · asked {id, allow} · tokens {...} · limits {...}
-    end {state: done|stopped|failed|limit|time|steps|revoked, text}
+    end {state: done|stopped|failed|limit|time|steps|revoked, text}, once, and only when the program has ended
 
-    allowed() says whether this project may still be sent to this provider. It is asked before a turn, before each yes and every second."""
+    allowed() says whether this turn may still send to the provider. It is asked before a turn, before each yes and, whatever the turn waits for, every second."""
     def __init__(self,profile,settings,cwd,private,session,emit,allowed=None):
-        self.allowed=allowed;self.asked=0
-        self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.why="stopped";self.p=None;self.steps=0;self.limits=[];self.gentle=3
+        self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.limits=[];self.gentle=3
         if settings["mode"] not in MODES:raise ValueError("Unknown mode")
         if settings.get("model") and not MODEL.fullmatch(settings["model"]):raise ValueError("Unknown model")
         if settings.get("effort") and not EFFORT.fullmatch(settings["effort"]):raise ValueError("Unknown effort")
     def emit(self,kind,/,**data):
         with self.lock:
-            if self.ended:return
-            if kind=="end":self.ended=True
-            self._emit(kind,data)
-    def cancel(self,why="stopped"):
+            if self.ended or self.result is not None:return
+            if kind=="end":self.result=data  # told in _tell_end: who hears it may use the account and the folder at once
+            else:self._emit(kind,data)
+    def _tell_end(self):
         with self.lock:
-            if self.stop.is_set():return
-            self.why=why;self.stop.set()
-            if why=="revoked":self.gentle=0  # nothing more goes out while a program ends politely
+            if self.ended:return
+            self.ended=True;self._emit("end",self.result or {"state":"failed","code":"protocol","text":None})
+    def _own(self,p):
+        self.p=p
+        if self.stop.is_set() and not self.gentle:_kill(p)
+    def _force(self):
+        if self.p is not None:_kill(self.p)
+    def cancel(self,why="stopped",now=False):
+        """Ask for a polite end, and force it after some seconds. With now, force it at once: nothing more goes out."""
+        got=self.lock.acquire(timeout=1)  # whoever holds it may be writing to a program that does not read
+        try:
+            if self.stop.is_set() and not (now and self.gentle):return
+            if now:self.gentle=0
+            if not self.stop.is_set():self.why=why
+            self.stop.set()
+        finally:
+            if got:self.lock.release()
+        if now:self._force()
+        else:t=threading.Timer(self.gentle+4,self._force);t.daemon=True;t.start()
         for q in list(self.questions):self.answer(q,False)
     def ask(self,ident,kind,title,detail,act):
         """Show a question. act(allow, why) passes on the answer. Only changes in the working folder can be allowed for the rest of a turn.
@@ -373,10 +400,10 @@ class Turn:
             del self.questions[ident];allow=allow and not self.stop.is_set()  # after a stop there is no yes
             if allow and rest:self.always.add("edit")
             q[1](allow);self.emit("asked",id=ident,allow=allow)  # with the lock: the program may end at once, and nothing is written after the end
-    def _permitted(self,every=0):
-        if self.allowed and not self.stop.is_set() and time.monotonic()-self.asked>=every:
-            self.asked=time.monotonic()
-            if not self.allowed():self.cancel("revoked")
+    def _permitted(self):
+        if self.allowed and not (self.stop.is_set() and not self.gentle) and not self.allowed():self.cancel("revoked",now=True)
+    def _watch(self,over):
+        while not over.wait(1):self._permitted()
     def _stopped(self):
         """Stopped before anything was sent."""
         self._permitted()
@@ -391,15 +418,16 @@ class Turn:
         from .studio import home
         return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
     def run(self,text,pictures=()):
-        clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start()
+        clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start();over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
         try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
-        except Unavailable as e:self.emit("end",state="failed",code=e.code,text=str(e))
+        except Unavailable as e:self.emit("end",**({"state":self.why,"text":None} if self.stop.is_set() else {"state":"failed","code":e.code,"text":str(e)}))
         except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:self.emit("end",state=self.why if self.stop.is_set() else "failed",code="protocol",text=f"{type(e).__name__}: {e}"[:500])
         finally:
-            clock.cancel()
+            clock.cancel();over.set()
             for q in list(self.questions):
                 try:self.answer(q,False)
                 except (ValueError,OSError):pass
+            self._tell_end()
 
     # -- Claude Code
     def _claude(self,text,pictures):
@@ -412,7 +440,7 @@ class Turn:
         allowed=[f"mcp__reverseforge__{t}" for t in (*READING,*s.get("jobs",()))] if ours else []
         args=[*cmd,"-p","--input-format","stream-json","--output-format","stream-json","--verbose","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config",str(config),"--permission-prompts","host","--permission-prompt-tool",agent_gate.TOOL,"--permission-mode","manual","--max-turns",str(s["steps"]),"--tools",",".join(tools),*(["--allowedTools",",".join(allowed)] if allowed else []),*(["--model",s["model"]] if s.get("model") else []),*(["--effort",s["effort"]] if s.get("effort") else []),*(["--resume",self.session] if self.session else ["--session-id",new])]
         body=[{"type":"text","text":text},*({"type":"image","source":{"type":"base64","media_type":kind,"data":base64.b64encode(data).decode()}} for kind,data in pictures)]
-        errors=tempfile.TemporaryFile();self.p=_spawn(args,{**clean_env(self.profile),"MCP_TOOL_TIMEOUT":str((agent_gate.WAIT+60)*1000)},self.cwd,stderr=errors);lines=Inbox()
+        errors=tempfile.TemporaryFile();self.p=_spawn(args,{**clean_env(self.profile),"MCP_TOOL_TIMEOUT":str((agent_gate.WAIT+60)*1000)},self.cwd,stderr=errors);self._own(self.p);lines=Inbox()
         def reader():
             try:
                 while line:=self.p.stdout.readline(MOST_LINE):lines.put(line)
@@ -424,8 +452,7 @@ class Turn:
             except OSError:pass  # it ended; what it says comes below
             state={"result":None,"tools":{},"text":0}
             while not self.stop.is_set():
-                self._permitted(1)
-                if not self.stop.is_set():self._questions(gate)
+                self._questions(gate)
                 try:line=lines.get(timeout=0.1)
                 except Empty:continue
                 if line is None:break
@@ -502,7 +529,7 @@ class Turn:
         s=self.s;private=self.private;private.mkdir(parents=True,exist_ok=True)
         # Codex can load settings from the working folder, and settings can start programs outside of its sandbox.
         if os.path.lexists(self.cwd/".codex"):raise Unavailable("protocol","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
-        with Server(self.profile) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
+        with Server(self.profile,self._own) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
             _need(_codex_account(v),"codex")
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
@@ -515,9 +542,8 @@ class Turn:
             if self._stopped():return
             turn=v.call("turn/start",60,threadId=self.session,input=[{"type":"text","text":text},*files],**({"effort":s["effort"]} if s.get("effort") else {}))["turn"]["id"];asked=None
             while True:
-                self._permitted(1)
                 if self.stop.is_set():
-                    if self.why=="revoked":self.emit("end",state=self.why,text=None);return
+                    if not self.gentle:self.emit("end",state=self.why,text=None);return
                     if asked is None:
                         asked=time.monotonic()
                         try:v.post("turn/interrupt",threadId=self.session,turnId=turn)

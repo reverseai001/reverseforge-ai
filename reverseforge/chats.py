@@ -6,6 +6,7 @@
     PROJECT/runs/agents/C-…/                  the working folder of the agent, the only place where it writes
 
 Nothing here deletes a conversation or a file. Google Drive is not used."""
+import contextlib
 import hashlib
 import json
 import os
@@ -95,24 +96,52 @@ class Chats:
 
     # -- which providers may see a project
     def consent(self,root):
-        p=_inside(root,FOLDER+"/consent.json")[1];d=load_object(p,MIB) if p.exists() else {}
-        return {k:d.get(k) if type(d.get(k)) is int else None for k in agents.PROVIDERS}
+        return self._consent(root)[0]
     def allow(self,root,provider,yes):
         if provider not in agents.PROVIDERS:raise ValueError("Unknown provider")
-        with self.lock:  # a message is either reserved already and stopped below, or comes later and finds the new answer
-            with projects._lock(root):d=self.consent(root);d[provider]=int(time.time()) if yes else None;stores._write(root,_inside(root,FOLDER+"/consent.json")[1],d)
-            runs=[] if yes else [r for (where,_),r in self.runs.items() if where==str(root) and r.provider==provider]
-        for r in runs:r.turn.cancel("revoked")
-        end=time.monotonic()+10
-        for r in runs:
-            with r.change:r.change.wait_for(lambda:r.over,max(0,end-time.monotonic()))
-        return {**d,"stopped":len(runs)}
-    def _allowed(self,root,provider):
-        for _ in range(50):  # on Windows, a file that is just being replaced can be busy for a moment
-            try:return self.consent(root)[provider] is not None
-            except OSError:time.sleep(0.02)
-            except ValueError:return False
-        return False
+        # A message takes the lock of its conversation first and reads this second. Here it is the other way round, so that
+        # each message finds the new answer or is found below, in every window.
+        with projects._lock(root):
+            d,ids=self._consent(root);d[provider]=int(time.time()) if yes else None
+            if not yes:ids.pop(provider,None)
+            else:ids.setdefault(provider,uuid.uuid4().hex)
+            stores._write(root,_inside(root,FOLDER+"/consent.json")[1],{**d,"ids":ids})
+        if yes:return {**d,"stopped":0,"pending":0}
+        with self.lock:runs=[r for (where,_),r in self.runs.items() if where==str(root) and r.provider==provider]
+        for r in runs:r.turn.cancel("revoked",now=True)
+        # The lock of a conversation is free when its program has ended. Other windows see the new answer within a second.
+        left=found=self._answering(root,provider);end=time.monotonic()+self.PATIENCE
+        while left and time.monotonic()<end:time.sleep(0.05);left=[i for i in left if self._locked(root,i)]
+        return {**d,"stopped":len(found)-len(left),"pending":len(left)}
+    PATIENCE=10
+    def _locked(self,root,ident):
+        p=_inside(root,f"{FOLDER}/{ident}/turn.lock")[1]
+        if not p.exists():return False
+        fd=projects.open_lock(p)
+        try:return not projects.lock_file(fd,wait=False)
+        finally:os.close(fd)
+    def _answering(self,root,provider):
+        """Conversations with this provider that hold their lock, in any window."""
+        base=_inside(root,FOLDER)[1];out=[]
+        for p in base.iterdir() if base.is_dir() else []:
+            if not IDENT.fullmatch(p.name) or is_link(p) or not self._locked(root,p.name):continue
+            try:known=self._load(root,p.name)["provider"]
+            except (OSError,ValueError,KeyError,TypeError):known=provider  # cannot be read: rather wait for one too many
+            if known==provider:out.append(p.name)
+        return out
+    def _consent(self,root):
+        """When each provider was allowed, and an ID for each time. An answer that began under another ID may not go on."""
+        for n in range(50):  # on Windows, a file that is just being replaced can be busy for a moment
+            try:p=_inside(root,FOLDER+"/consent.json")[1];d=load_object(p,MIB) if p.exists() else {};break
+            except OSError:
+                if n==49:raise
+                time.sleep(0.02)
+        ids=d.get("ids") if isinstance(d.get("ids"),dict) else {}
+        return {k:d.get(k) if type(d.get(k)) is int else None for k in agents.PROVIDERS},{k:v for k,v in ids.items() if k in agents.PROVIDERS and isinstance(v,str)}
+    def _allowed(self,root,provider,ident):
+        try:d,ids=self._consent(root)
+        except (OSError,ValueError):return False
+        return d[provider] is not None and ids.get(provider)==ident
 
     # -- conversations
     def _state(self,root,d):
@@ -138,11 +167,26 @@ class Chats:
         d={"schema_version":1,"id":ident,"title":"","created":now,"updated":now,"profile":p["id"],"provider":p["provider"],"session":None,"settings":s,"state":"new","archived":False}
         with projects._lock(root):self._save(root,d)
         return self._summary(root,d)
+    @contextlib.contextmanager
+    def _still(self,root,ident,needed):
+        """What a turn uses changes only while no turn holds the lock, whatever the state in the file says."""
+        fd=self._reserve(self._folder(root,ident)) if needed else None
+        if needed and fd is None:raise ValueError("Wait for the answer, or stop it, before changing this")
+        try:yield
+        finally:
+            if fd is not None:os.close(fd)
+    @staticmethod
+    def _reserve(folder):
+        """The lock of a conversation, or None. Looking whether it is free takes it for a moment, so one refusal is not enough."""
+        fd=projects.open_lock(folder/"turn.lock")
+        for n in range(15):
+            if projects.lock_file(fd,wait=False):return fd
+            time.sleep(0.02)
+        os.close(fd);return None
     def update(self,root,ident,title=None,archived=None,settings=None,profile=None):
         self._folder(root,ident)
-        with self.lock,projects._lock(root):
+        with self.lock,projects._lock(root),self._still(root,ident,settings is not None or profile is not None):
             d=self._load(root,ident)
-            if (settings is not None or profile is not None) and self._state(root,d) in ("running","elsewhere"):raise ValueError("Wait for the answer, or stop it, before changing this")
             if profile is not None and profile!=d["profile"]:
                 if d["session"]:raise ValueError("A conversation stays with its account. Start a new one for another account")
                 p=self.profiles.get(profile);d.update(profile=p["id"],provider=p["provider"]);d["settings"]={**d["settings"],"model":None,"effort":None}
@@ -192,20 +236,20 @@ class Chats:
         if not text or len(text)>MOST_TEXT:raise ValueError(f"A message has 1 to {MOST_TEXT} characters")
         if len(files)>20:raise ValueError("Attach at most 20 files")
         with self.lock:
-            d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];provider=profile["provider"]
-            if self.consent(root)[provider] is None:return {"status":"needs_consent","provider":provider}
             if key in self.runs:raise ValueError("The agent is still answering")
             if len(self.runs)>=AT_ONCE:raise ValueError(f"{AT_ONCE} conversations are already running. Wait for one of them")
-            fd=projects.open_lock(folder/"turn.lock")
-            if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("The agent is still answering in another window")
+            if (fd:=self._reserve(folder)) is None:raise ValueError("The agent is still answering in another window")
             try:
+                # Only now, with the lock: from here on, nobody can change the settings, and nobody misses this turn.
+                d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];provider=profile["provider"];given,ids=self._consent(root)
+                if given[provider] is None:os.close(fd);return {"status":"needs_consent","provider":provider}
                 _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,provider);work=_inside(root,f"runs/agents/{ident}")[1];stores._make(root,work)
                 inside=projects.status(root);settings={**{k:s[k] for k in ("mode","commands","model","effort","minutes","steps")},"project":None,"jobs":[]}
                 if s["engine"]:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else [])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider))
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)))
             except BaseException:os.close(fd);raise
             self.runs[key]=run
         try:
@@ -213,8 +257,8 @@ class Chats:
             with run.change:self._add(folder,run,"user",{"text":text,"files":shown});self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.rev+=1;run.change.notify_all()
         except BaseException:
             with run.change:
-                with self.lock:self.runs.pop(key,None)
-                run.over=True;run.rev+=1;run.change.notify_all();os.close(fd)
+                with self.lock:self.runs.pop(key,None);os.close(fd)
+                run.over=True;run.rev+=1;run.change.notify_all()
             raise
         whole="\n\n".join([*([_start(inside["title"],s)] if not d["session"] else []),text,*(["Attached files:\n"+"\n".join(told)] if told else [])])
         run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);run.thread.start();return {"status":"started","chat":ident}
@@ -237,8 +281,7 @@ class Chats:
                 run.over=True;run.asks.clear()
                 try:self._change(root,ident,state=data["state"])
                 finally:
-                    with self.lock:self.runs.pop((str(root),ident),None)
-                    os.close(run.lock)
+                    with self.lock:self.runs.pop((str(root),ident),None);os.close(run.lock)
             run.rev+=1;run.change.notify_all()
     def _seen(self,profile,data):
         # Each window keeps the time when it was told: a turn of Claude Code often tells only one of them.

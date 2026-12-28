@@ -137,6 +137,58 @@ class ChatTests(Case):
             def send():
                 go.wait();time.sleep(n*0.03);out.append(self.say(c,"SLOW")["status"])
             t=threading.Thread(target=send);t.start();go.wait();time.sleep(0.09);self.allow("claude",False);sent=len(self.log("claude"));t.join();self.assertIn(out[0],("started","needs_consent"));self.assertEqual(self.s.chats.runs,{});time.sleep(0.15);self.assertEqual(len(self.log("claude")),sent)
+    def test_another_window_cannot_change_a_message_that_starts(self):
+        """While the files are prepared, the state in the file still says that nothing runs."""
+        other=Service();self.addCleanup(other.close);other.project_open(str(self.root))
+        for p in ("claude","codex"):
+            c=self.chat(p,mode="autonomous");attach=self.s.chats._attach;seen=[]
+            def late(*a):
+                for more in ({"settings":{"mode":"assisted"}},{"profile":"codex" if p=="claude" else "claude"}):
+                    with self.assertRaisesRegex(ValueError,"Wait for the answer"):other.chats.update(self.root,c,**more)
+                other.chats.update(self.root,c,title="Outro nome");seen.append(1);return attach(*a)  # a title is not part of an answer
+            with patch.object(self.s.chats,"_attach",late):self.say(c,"oi")
+            s=self.follow(c)[2];self.assertEqual((seen,s["settings"]["mode"],s["profile"],s["state"]),([1],"autonomous",p,"done"));other.chats.update(self.root,c,settings={"mode":"assisted"})
+        # The other way round: a change that was saved before the message got the lock is used by it.
+        c=self.chat(mode="autonomous");real=self.s.chats._reserve
+        def first(folder):other.chats.update(self.root,c,settings={"mode":"assisted"});return real(folder)
+        with patch.object(self.s.chats,"_reserve",first):self.say(c,"WRITE")
+        e,_,_=self.follow(c,lambda q:{"allow":False});self.assertIn("ask",self.kinds(e))
+    def stuck(self,step="turn/start"):
+        """A Codex that hangs in the middle of a call."""
+        c=self.chat("codex");(self.states["codex"]/"stuck").write_text(step);n=len(self.log("codex"));self.say(c,"oi");end=time.monotonic()+20
+        while not (p:=[r["pid"] for r in self.log("codex")[n:] if r.get("stuck")==step]):self.assertLess(time.monotonic(),end);time.sleep(0.02)
+        (self.states["codex"]/"stuck").unlink();return c,p[0]
+    def gone(self,pid):
+        if os.name=="nt":return True  # the end of the answer already waited for it
+        try:os.kill(pid,0);return False
+        except ProcessLookupError:return True
+    def test_taking_it_back_ends_a_codex_that_hangs(self):
+        for step in ("account/read","thread/start","turn/start"):
+            with self.subTest(step):
+                c,pid=self.stuck(step);t=time.monotonic();r=self.allow("codex",False);self.assertLess(time.monotonic()-t,5);self.assertEqual((r["stopped"],r["pending"]),(1,0));self.assertTrue(self.gone(pid));self.assertEqual(self.follow(c)[2]["state"],"revoked")
+                c,pid=self.stuck(step);r=chats.Chats().allow(self.root,"codex",False);self.assertEqual((r["stopped"],r["pending"]),(1,0));self.assertTrue(self.gone(pid));self.assertEqual(self.follow(c)[2]["state"],"revoked")  # from another window
+    def test_an_end_that_is_not_confirmed_is_told_as_pending(self):
+        real=agents._end
+        for p in ("claude","codex"):
+            c=self.chat(p);self.say(c,"SLOW");self.until_text(c);turn=self.s.chats.runs[(str(self.root),c)].turn;hold=threading.Event()
+            def end(q,*a):
+                if q is turn.p:hold.wait(20)
+                real(q,*a)
+            other=chats.Chats()
+            with patch.object(agents,"_end",end),patch.object(chats.Chats,"PATIENCE",0.5):
+                for x in (self.s.chats,other):r=x.allow(self.root,p,False);self.assertEqual((r["stopped"],r["pending"]),(0,1))
+                self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["state"],"running");hold.set();self.assertEqual(self.follow(c)[2]["state"],"revoked")
+            r=self.allow(p,False);self.assertEqual((r["stopped"],r["pending"]),(0,0))
+    def test_a_new_permission_does_not_revive_an_older_answer(self):
+        for p in ("claude","codex"):
+            c=self.chat(p);self.say(c,"SLOW");self.until_text(c);other=chats.Chats()
+            with patch.object(other,"PATIENCE",0):other.allow(self.root,p,False)
+            other.allow(self.root,p,True);self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked");self.say(c,"oi");self.assertEqual(self.follow(c)[2]["state"],"done")
+            self.say(c,"SLOW");self.until_text(c);self.allow(p,True);time.sleep(1.5);self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["state"],"running")  # allowed twice changes nothing
+            self.call("chats.stop",project=self.p,chat=c);self.follow(c)
+        c,pid=self.stuck();other=chats.Chats()
+        with patch.object(other,"PATIENCE",0):self.assertEqual(other.allow(self.root,"codex",False)["pending"],1)
+        other.allow(self.root,"codex",True);self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked");self.assertTrue(self.gone(pid))
     def test_attachments_are_new_and_checked_for_each_message(self):
         src=self.base/"n.txt";src.write_text("o texto certo",encoding="utf-8");i=self.call("files.import",project=self.p,path=str(src))["id"];recorded=next(self.root.glob("inputs/n.txt"));c=self.chat();work=self.root/f"runs/agents/{c}/attachments"
         self.say(c,"a",files=[i]);self.follow(c);first=next(work.rglob("*.txt"));first.write_text("changed by the agent");self.say(c,"b",files=[i]);self.follow(c)
