@@ -110,7 +110,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.logins={};self.accounts={}
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.logins={};self.accounts={};self.changes={};self.switch=threading.Lock();self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.chats.close()
@@ -234,47 +234,72 @@ class Service:
         """What the program says, or why it cannot be used. Asking takes a moment, so the answer is kept for a minute."""
         old=self.accounts.get(p["id"])
         if old and not again and time.monotonic()-old[0]<60:return old[1]
+        before=self.changes.get(p["id"],0);who=None
         r={"id":p["id"],"provider":p["provider"],"name":p["name"],"own":p["folder"] is None,"state":"error","plan":None,"method":None,"version":None,"problem":None}
-        try:r["version"]=agents.program(p["provider"])["version"];r.update(agents.account(p))
+        try:r["version"]=agents.program(p["provider"])["version"];a=agents.account(p);who=a.pop("who");r.update(a)
         except agents.Unavailable as e:r.update(state=e.code if e.code in ("missing","old") else "error",problem=str(e)[:300])
         except (OSError,ValueError,subprocess.SubprocessError) as e:r["problem"]=f"{type(e).__name__}: {e}"[:300]
-        self.accounts[p["id"]]=(time.monotonic(),r);return r
+        with self.switch:
+            if self.changes.get(p["id"],0)==before:self.accounts[p["id"]]=(time.monotonic(),r,who)  # else somebody signed in or out meanwhile
+        return r
+    def _another(self,profile):
+        """Who is signed in may be different now: nothing that is known about the account counts any more."""
+        with self.switch:self.changes[profile]=self.changes.get(profile,0)+1;self.accounts.pop(profile,None)
+        try:self.chats.usage.drop(profile)
+        except (OSError,ValueError):pass  # the numbers also carry who they belong to
+    def _end_login(self,profile):
+        x=self.logins.get(profile)
+        if x is None:return
+        x.cancel()
+        if not x.done.wait(15):raise ValueError("The sign-in did not stop yet. Try again")
+        self.logins.pop(profile,None)
     def agent_list(self,again=False):
         rows=self.chats.profiles.list()
         with ThreadPoolExecutor(4) as pool:found=list(pool.map(lambda p:self._account(p,again),rows))
         return {"accounts":[{**r,"login":self.logins[r["id"]].state if r["id"] in self.logins else None} for r in found]}
     def agent_add(self,provider,title):r=self.chats.profiles.add(provider,title);return {"id":r["id"]}
     def agent_forget(self,profile):
-        self.chats.busy(profile);r=self.chats.profiles.forget(profile);self.accounts.pop(profile,None);x=self.logins.pop(profile,None)
-        if x:x.cancel()
-        return r
+        with self.changing:
+            self._end_login(profile);held=self.chats.profiles.for_change(profile)
+            try:return self.chats.profiles.forget(profile)
+            finally:self._another(profile);self.chats.profiles.release(held)
     def agent_logout(self,profile):
-        """In the program itself. For its own account, the program is also signed out outside of the Studio."""
-        self.chats.busy(profile);r=agents.logout(self.chats.profiles.get(profile));self.accounts.pop(profile,None);self.logins.pop(profile,None);return r
+        """In the program itself. For its own account, the program is also signed out outside of the Studio. A sign-in that waits is ended first."""
+        with self.changing:
+            self._end_login(profile);held=self.chats.profiles.for_change(profile)
+            try:r=agents.logout(self.chats.profiles.get(profile));r.pop("who");return r
+            finally:self._another(profile);self.chats.profiles.release(held)
     def agent_usage(self,profile,ask=False):
-        """Official numbers with their time. ask=true asks the program, if it has a documented question for it."""
+        """Official numbers with their time, only of who is signed in now. ask=true asks the program, if it has a documented question for it."""
         p=self.chats.profiles.get(profile)
         if ask and p["provider"]=="codex":
-            r=agents.usage(p)
-            try:self.chats.usage.keep(profile,{k:r[k] for k in ("windows","plan","reached","observed_at")})
+            before=self.changes.get(profile,0);r=agents.usage(p);who=r.pop("who")
+            try:
+                if self.changes.get(profile,0)==before:self.chats.usage.keep(profile,who,{k:r[k] for k in ("windows","plan","reached","observed_at")})
             except (OSError,ValueError):pass
-            return r
-        seen=self.chats.usage.read().get(profile);return {**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]}
+            return agents.current(r)
+        state=self._account(p,False)["state"];x=self.accounts.get(profile)
+        if x and self.chats.usage.read().get(profile,{}).get("who",x[2])!=x[2]:state=self._account(p,True)["state"];x=self.accounts.get(profile)  # an answer saw somebody else: ask again
+        seen=self.chats.usage.get(profile,x[2]) if x and state=="subscription" else None
+        return agents.current({**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]})
     def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
     def agent_login(self,profile):
         """The provider's own page opens in the browser. The answer goes to the provider's program."""
         import webbrowser
         p=self.chats.profiles.get(profile)
-        with self.write:
+        with self.changing:
             old=self.logins.get(profile)
             if old and old.state=="waiting":return {"state":"waiting"}
+            self._end_login(profile);held=self.chats.profiles.for_change(profile)
             def show(url):
                 if not webbrowser.open(url):raise ValueError("No browser could be opened")
-            self.logins[profile]=agents.Login(p,show);return {"state":"waiting"}
+            def over():self._another(profile);self.chats.profiles.release(held)
+            try:self._another(profile);self.logins[profile]=agents.Login(p,show,over)
+            except BaseException:over();raise
+            return {"state":"waiting"}
     def agent_login_state(self,profile):
         x=self.logins.get(profile)
         if x is None:return {"state":None,"error":None}
-        if x.state!="waiting":self.accounts.pop(profile,None)
         return {"state":x.state,"error":x.error}
     def agent_login_cancel(self,profile):
         if profile in self.logins:self.logins[profile].cancel()

@@ -504,3 +504,4 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - In a chat, the person chooses the types of job that an agent may queue through MCP. The autonomous mode can queue them without a question only if that is chosen too. Never through Google Drive or a cloud worker.
 - **Simulated:** both programs. **Not tested:** real accounts and their limits.
 - Open: `agent-autonomy` has limits, permissions and a stop, but not yet several agents that plan, build and review in turns.
+- After review: signing in, signing out, forgetting and answering now exclude each other for each account, also between two windows; usage belongs to who was signed in; a limit ends with its window; a job needs the same permission with Claude Code and Codex. Seven of the eight new tests in `tests/test_v312.py` fail with the old code; the eighth guards the change of 3.1.0.

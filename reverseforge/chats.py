@@ -46,19 +46,25 @@ def check(settings):
     s["jobs"]=sorted(set(s["jobs"]));return s
 
 class Usage:
-    """The last official numbers that a turn told, for each account."""
+    """The last official numbers that a program told, for each account together with who was signed in (a keyed hash, see agents._mark)."""
     def __init__(self,profiles):self.base=profiles.base;self.path=self.base/"usage.json"
     def read(self):
         try:d=load_object(self.path,MIB) if self.path.exists() else {}
         except (OSError,ValueError):return {}
         return {k:v for k,v in d.items() if isinstance(v,dict) and isinstance(v.get("windows"),list)}
-    def keep(self,profile,v):
+    def get(self,profile,who):
+        """Nothing if the numbers belong to somebody else who was signed in here."""
+        v=self.read().get(profile);return {k:x for k,x in v.items() if k!="who"} if v and v.get("who")==who else None
+    def _change(self,f):
         self.base.mkdir(parents=True,exist_ok=True);base=self.base.resolve()
-        with projects._lock(base):stores._write(base,base/self.path.name,{**self.read(),profile:v})
+        with projects._lock(base):stores._write(base,base/self.path.name,f(self.read()))
+    def keep(self,profile,who,v):self._change(lambda d:{**d,profile:{**v,"who":who}})
+    def drop(self,profile):
+        if profile in self.read():self._change(lambda d:{k:v for k,v in d.items() if k!=profile})
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock,profile):self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
+    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None
 
 class Chats:
     def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.lock=threading.RLock()
@@ -198,15 +204,17 @@ class Chats:
             if len(self.runs)>=AT_ONCE:raise ValueError(f"{AT_ONCE} conversations are already running. Wait for one of them")
             fd=projects.open_lock(folder/"turn.lock")
             if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("The agent is still answering in another window")
+            held=[]
             try:
+                held=self.profiles.for_turn(profile["id"])
                 _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,profile);work=_inside(root,f"runs/agents/{ident}")[1];stores._make(root,work)
                 inside=projects.status(root);settings={**{k:s[k] for k in ("mode","commands","model","effort","minutes","steps")},"project":None,"jobs":[]}
                 if s["engine"]:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else [])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider))
-            except BaseException:os.close(fd);raise
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider));run.held=held
+            except BaseException:self.profiles.release(held);os.close(fd);raise
             self.runs[key]=run
         try:
             pictures,told,shown=self._attach(root,folder,work,s["mode"]=="chat",files,f"{run.first:05d}-{uuid.uuid4().hex[:8]}")
@@ -214,7 +222,7 @@ class Chats:
         except BaseException:
             with run.change:
                 with self.lock:self.runs.pop(key,None)
-                run.over=True;run.rev+=1;run.change.notify_all();os.close(fd)
+                run.over=True;run.rev+=1;run.change.notify_all();self.profiles.release(held);os.close(fd)
             raise
         whole="\n\n".join([*([_start(inside["title"],s)] if not d["session"] else []),text,*(["Attached files:\n"+"\n".join(told)] if told else [])])
         run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);run.thread.start();return {"status":"started","chat":ident}
@@ -222,7 +230,7 @@ class Chats:
         with run.change:
             if kind=="text":run.text[data["id"]]=run.text.get(data["id"],"")+data["delta"];run.thinking=False
             elif kind=="thinking":run.thinking=True
-            elif kind=="limits":self._seen(profile["id"],data)
+            elif kind=="limits":self._seen(profile["id"],run.turn.who,data)
             elif kind=="session":
                 if data["id"]:self._change(root,ident,session=data["id"])
                 self._add(folder,run,"session",{"model":data.get("model")})
@@ -238,17 +246,13 @@ class Chats:
                 try:self._change(root,ident,state=data["state"])
                 finally:
                     with self.lock:self.runs.pop((str(root),ident),None)
-                    os.close(run.lock)
+                    self.profiles.release(run.held);os.close(run.lock)
             run.rev+=1;run.change.notify_all()
-    def _seen(self,profile,data):
+    def _seen(self,profile,who,data):
         # Each window keeps the time when it was told: a turn of Claude Code often tells only one of them.
         rows=[{**w,"observed_at":data["observed_at"]} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
-        try:self.usage.keep(profile,{**data,"windows":[*(w for w in self.usage.read().get(profile,{}).get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
+        try:self.usage.keep(profile,who,{**data,"windows":[*(w for w in (self.usage.get(profile,who) or {}).get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
         except (OSError,ValueError):pass  # numbers for the window are no reason to lose an answer
-    def busy(self,profile):
-        """An account must not change while one of its answers is being written."""
-        with self.lock:
-            if any(r.profile==profile for r in self.runs.values()):raise ValueError("This account is answering now. Stop that first")
     def show(self,root,ident,since=None,before=None,rev=None,wait=0):
         """Events after `since`, or the last page. With `rev`, waits until something is new."""
         folder=self._folder(root,ident);run=self.runs.get((str(root),ident));live=None

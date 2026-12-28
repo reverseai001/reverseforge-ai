@@ -43,12 +43,15 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 
 There is no documented question for the five-hour and weekly numbers of Claude outside of its own window. So the Studio shows the last one it was told, with its time, and a link to the usage page of the provider. Nothing is estimated from tokens, and no private address is used.
 
+The numbers belong to who was signed in when they were told. They are kept with a keyed hash of the account name, not with the name, and are not shown for anybody else. Signing in or out removes them. If the person is changed in a terminal, the Studio notices it within a minute, or at the next answer. A limit counts for its own window, and only until that window starts again.
+
 The page **Contas de IA** shows both, with the source, the time of each number and the time until the reset. A window whose reset has passed is marked and its old number is not shown. From 75% and 90% on, the color and a label change. At a limit the answer stops; the conversation goes on after the reset.
 
 ## Accounts
 - The first two are the sign-ins that the installed programs already have. Signing out there also signs out the program outside of the Studio.
 - More accounts get a folder of their own in `ReverseForge/agents/`. Taking one from the list keeps its folder, with the sign-in; sign out first to end it.
-- Only the person changes the account, for a new conversation. There is no change at a limit.
+- Only the person changes the account, for a new conversation. There is no change at a limit. More accounts are for people who really have more, such as a private one and one from work. They are not a way around the limits of a provider.
+- An account does not change during an answer. Signing in, signing out and taking an account from the list need it for themselves, and an answer needs it to stay, also between two windows of the Studio. Whoever comes second is refused. Signing out ends a sign-in that still waits. A program that is used in a terminal does not take part in this.
 
 ## Conversations
 `reverseforge/chats.py` keeps them; the page **Chat com IA** shows them.

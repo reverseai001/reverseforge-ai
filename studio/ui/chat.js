@@ -57,6 +57,7 @@ async function signIn(a, el) {
   if (state === "waiting" || state === null) await rf.change("agents.login-cancel", { profile: a.id }).catch(() => {}); return true;
 }
 // The windows of a subscription as the program told them. A number is never estimated, and an old one is marked.
+const ended_ = w => !!w.resets_at && !until(w.resets_at), atLimit = u => u.windows.some(w => w.reached && !ended_(w));
 const windowName = w => w.minutes === 300 ? "Janela de 5 horas" : w.minutes === 10080 ? "Janela semanal" : w.minutes ? `Janela de ${w.minutes < 1440 ? num(w.minutes / 60) + " h" : num(w.minutes / 1440) + " dias"}` : w.name || "Limite";
 function until(t) { const s = t - Date.now() / 1000; return s <= 0 ? null : s < 3600 ? `${Math.ceil(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`; }
 function usageRows(u) {
@@ -67,7 +68,7 @@ function usageRows(u) {
 }
 
 Pages.chat = { title: "Chat com IA", mount() {
-  let list = null, open = null, chat = null, events = [], seq = 0, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, wrote = null;
+  let list = null, open = null, chat = null, events = [], seq = 0, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, wrote = null, shown = null, told = null, minute = 0;
   const feed = h("div.feed", { tabIndex: 0, "aria-label": "Mensagens" }), log = h("div.messages"), now = h("div.messages", { role: "status", "aria-live": "off" }), chips = h("div.chips.attached"), threads = h("div", {}, waiting()), setup = h("div.controls"), title = h("h2", {}, "Nova conversa"), state = h("div.actions"), changes = h("div.pad"), changesCard = card("Arquivos do agente", null, changes), quota = h("div.pad"), quotaCard = card("Uso da assinatura", button("Ver contas", null, () => App.go("accounts"), "ghost"), quota);
   const text = h("textarea", { id: "c-text", rows: 1, placeholder: "Escreva uma mensagem", "aria-label": "Mensagem", maxLength: 100000 }), send = button("", "arrow-up", () => submit(), "primary icon-only", { "aria-label": "Enviar mensagem" }), stop = button("Parar", "square", e => busy(e.currentTarget, () => rf.change("chats.stop", { project: S.current, chat: open })), "small", { hidden: true }), clip = button("", "paperclip", e => attach(e.currentTarget), "icon-only", { "aria-label": "Anexar arquivos" }), hint = h("p.note");
   feed.append(log, now); feed.addEventListener("scroll", () => { stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60; });
@@ -158,11 +159,11 @@ Pages.chat = { title: "Chat com IA", mount() {
       given && h("div.pair", {}, h("span", {}, `Envio para a ${MAKERS[a.provider]} permitido neste projeto`), button("Retirar", null, async e => { sending = true; try { const r = await busy(e.currentTarget, () => rf.change("chats.consent", { project: S.current, provider: a.provider, allow: false })); if (r) { toast(r.stopped ? "Permissão retirada, e a resposta parou. O que já foi enviado não pode ser desfeito." : "Permissão retirada. O que já foi enviado não pode ser desfeito."); await loadList(); } } finally { sending = false; } }, "small", { disabled: sending, data: { key: "revoke" } })),
     ].flat().filter(Boolean)); if (focus && $("#" + focus)) $("#" + focus).focus({ preventScroll: true });
   };
-  const drawQuota = async () => { const a = acc(); if (!a) return; try { const u = await rf.call("agents.usage", { profile: a.id }); if (acc() !== a) return; quotaCard.hidden = !u.windows.length; quota.replaceChildren(...usageRows(u)); } catch { quotaCard.hidden = true; } };
+  const drawQuota = async () => { const a = acc(); if (!a) return; if (shown !== a.id) { shown = a.id; quotaCard.hidden = true; quota.replaceChildren(); } try { const u = await rf.call("agents.usage", { profile: a.id }); if (!acc() || acc().id !== a.id || shown !== a.id) return; quotaCard.hidden = !u.windows.length; told = u; quota.replaceChildren(...usageRows(u)); } catch { quotaCard.hidden = true; } };
   const loadOptions = async () => { drawQuota(); const a = acc(); if (!a || a.state !== "subscription" || options[a.id]) return; options[a.id] = { models: [] }; try { options[a.id] = await rf.call("agents.options", { profile: a.id }); } catch { delete options[a.id]; } if (!closed) drawSetup(); };
   const loadAccounts = async again => { const r = await rf.call("agents.list", { again: !!again }); accounts = r.accounts; if (!chat && !(draft && again)) { draft = null; newDraft(); } drawSetup(true); drawTop(); drawWelcome(); loadOptions(); return r; };
   const pickAccount = async v => { if (!chat) { draft.profile = v; Object.assign(draft.settings, { model: null, effort: null }); } else await update({ profile: v }); drawSetup(true); drawTop(); drawWelcome(); loadOptions(); };
-  const login = async (a, el) => { if (await signIn(a, el)) loadAccounts(true).catch(oops); };
+  const login = async (a, el) => { if (await signIn(a, el)) { shown = null; quotaCard.hidden = true; delete options[a.id]; loadAccounts(true).catch(oops); } };
 
   // ---- actions
   const rename = async () => { const f = h("input", { type: "text", id: "c-name", maxLength: 150, value: chat.title }); if (!await modal("", close => h("form", { onsubmit: e => { e.preventDefault(); close(true); } }, h("h2", {}, "Nome da conversa"), h("label", { htmlFor: "c-name" }, "Nome"), f, h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button("Salvar", null, () => {}, "primary", { type: "submit" })))).answer || !f.value.trim()) return; try { chat = await rf.change("chats.update", { project: S.current, chat: open, title: f.value.trim() }); } catch (e) { oops(e); } drawTop(); loadList(); };
@@ -210,6 +211,7 @@ Pages.chat = { title: "Chat com IA", mount() {
   const box = h("form.composer", { onsubmit: e => { e.preventDefault(); submit(); } }, chips, text, h("div.composer-foot", {}, clip, hint, stop, send)); chips.hidden = true; changesCard.hidden = quotaCard.hidden = true;
   const all = h("div.lab.chat", {}, h("section.card.talk", { "aria-label": "Conversa" }, h("div.card-head", {}, title, state), feed, box), h("div.stack", {}, card("Conversas", null, threads), card("Esta conversa", null, setup), quotaCard, changesCard)), none = h("section.card", { hidden: true });
   const page = { el: h("div.chat-page", {}, heading("Chat com IA", "Claude Code e Codex, com a sua assinatura e a base de conhecimento do projeto.", button("Nova conversa", "plus", () => { if (current()) select(null); }, "primary")), all, none), refresh() {
+    if (told && !quotaCard.hidden && minute !== Math.floor(Date.now() / 60000)) { minute = Math.floor(Date.now() / 60000); quota.replaceChildren(...usageRows(told)); }
     const p = current(), sig = p ? p.id + p.state : S.projects ? "none" : ""; if (sig === was || !S.projects) return; was = sig; all.hidden = !p || p.state !== "ok"; none.hidden = !all.hidden; if (none.hidden === false) { turn++; none.replaceChildren(p ? problem(new Error(p.problem)) : noProject()); return; }
     list = null; newDraft(); let id = null; try { id = sessionStorage.getItem("chat-" + p.id); } catch { /* storage can be off */ }
     drawTop(); loadList().then(() => { if (id && list && list.chats.some(c => c.id === id)) select(id); else select(null); }); loadAccounts().catch(e => { setup.replaceChildren(problem(e)); });
