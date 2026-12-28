@@ -1,6 +1,8 @@
 # ReverseForge Mobile — reviewed architecture and staged roadmap
 
-Status: planning only, not implemented. Prepared by GPT after reviewing Gemini's user-supplied Android research. The existing JADX adapter is experimental; APK intake, modern Android build, emulator validation and backend generation are not yet verified. Coordinate task IDs and dependencies with the active v2.3 roadmap change rather than creating overlapping edits in the engine roadmap JSON.
+Status: Mobile 2.4 is implemented and awaiting review; see [ANDROID.md](ANDROID.md) and the 2.4.0 entry in [STATUS.md](STATUS.md). Everything under "Later milestones" is still planning only. Task status lives in [ROADMAP.md](ROADMAP.md).
+
+Differences from the plan so far: the pilot ran locally and not yet in GitHub Actions; `apkanalyzer` and JADX are the only adapters (Apktool and Androguard were not needed); no native library is built, so ELF segment alignment is not checked.
 
 ## Scope and design decisions
 

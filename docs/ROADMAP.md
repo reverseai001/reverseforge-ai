@@ -39,6 +39,26 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 3 | - | later | - | Needs an authorized SDK, project and supported GPU to validate. |
 
+## mobile
+
+| Task | Status | Priority | Owner | Target | Depends on | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **mobile-native**: Native library evidence through the existing Ghidra adapter | todo | 2 | - | 2.5 | mobile-pilot | Includes the ELF segment alignment check. |
+| **mobile-robolectric**: Screen tests of generated apps with Robolectric | todo | 2 | - | 2.6 | mobile-pilot | - |
+| **mobile-ui-state**: Generated apps with several screens and saved data | todo | 2 | - | 2.6 | mobile-pilot | - |
+| **mobile-backend**: Independent backend from a documented data contract | todo | 3 | - | 2.6 | mobile-ui-state | - |
+| **mobile-flutter**: Flutter evidence for compatible Dart AOT versions | todo | 3 | - | 2.5 | mobile-pilot | - |
+| **mobile-hermes**: React Native evidence: Hermes bytecode and plain bundles | todo | 3 | - | 2.5 | mobile-pilot | - |
+| **mobile-splits**: Read AAB, APKS and XAPK packages as complete apps | todo | 3 | - | 2.5 | mobile-intake | - |
+| **mobile-unity**: Unity Android profile, Mono and IL2CPP | todo | 3 | - | 2.5 | mobile-pilot | - |
+| **mobile-query**: Read-only evidence queries, possibly over MCP | todo | 4 | - | later | mobile-native | - |
+| **mobile-build**: Generate, build and verify an original Kotlin app | review | 1 | claude | 2.4 | mobile-spec | Debug APK only. Tests run on a Java VM, not on a device. |
+| **mobile-evidence**: Evidence runs from apkanalyzer or JADX for selected classes | review | 1 | claude | 2.4 | mobile-intake | - |
+| **mobile-intake**: Static APK intake: contents, manifest, classes and framework clues | review | 1 | claude | 2.4 | - | 64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only. |
+| **mobile-pilot**: Whole path on two original apps | review | 1 | claude | 2.4 | mobile-build | Passed locally. The manual GitHub Actions run can start once the workflow is on main. |
+| **mobile-spec**: App specification tied to evidence, with testable examples | review | 1 | claude | 2.4 | mobile-evidence | - |
+| **mobile-emulator**: Emulator tests in a disposable environment | blocked | 2 | - | 2.6 | mobile-robolectric | Needs a machine with hardware virtualization. |
+
 ## collaboration
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |

@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from .analysis import analyze
-from . import cli_types
+from . import cli_android,cli_types
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="reverseforge")
@@ -151,7 +151,7 @@ def main(argv=None):
     rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
     ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
     ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
-    cli_types.register(sub)
+    cli_types.register(sub);cli_android.register(sub)
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -162,6 +162,7 @@ def main(argv=None):
     mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
     if args.command in cli_types.COMMANDS:return cli_types.run(args,parser)
+    if args.command in cli_android.COMMANDS:return cli_android.run(args,parser)
     if args.command in ("roadmap","agent-prompt"):
         from .roadmap import status,markdown,prompt
         try:

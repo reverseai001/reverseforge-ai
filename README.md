@@ -172,3 +172,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v2.3 — BepInEx 6
 `bepinex-review` now decides which BepInEx 6 plugins would load, including version ranges. Checked against the real BepInEx 6 chainloader. See [BepInEx](docs/BEPINEX.md).
+
+### v2.4 — Android: from an authorized APK to an original app
+[Android](docs/ANDROID.md) reads an APK, records evidence for selected classes, checks a written specification, generates an independent Kotlin app, builds it and verifies the result. The analyzed APK is never installed or run. The whole path was tested with two original apps, without a device or emulator.

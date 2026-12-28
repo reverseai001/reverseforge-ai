@@ -17,6 +17,7 @@ CATALOG = {
     "wasm-objdump": ("WABT", "adapter", "https://webassembly.github.io/wabt/doc/wasm-objdump.1.html"),
     "ilspycmd": ("ILSpy CLI", "adapter", "https://github.com/icsharpcode/ILSpy"),
     "jadx": ("JADX", "adapter", "https://github.com/skylot/jadx"),
+    "apkanalyzer": ("Android SDK apkanalyzer", "adapter", "https://developer.android.com/tools/apkanalyzer"),
     "rabin2": ("radare2 rabin2", "adapter", "https://book.rada.re/tools/rabin2/intro.html"),
     "radare2": ("radare2", "recommended", "https://github.com/radareorg/radare2"),
     "angr": ("angr", "recommended", "https://github.com/angr/angr"),
@@ -27,7 +28,7 @@ CATALOG = {
 }
 ROUTES = {"ELF": ["ghidra","readelf","objdump","rabin2","radare2","angr"],
           "PE": ["ghidra","objdump","rabin2","radare2"], "Mach-O": ["ghidra","rabin2","radare2"],
-          "JAR": ["javap","jadx"], "APK": ["jadx"], "DEX": ["jadx"], "WebAssembly": ["wasm-objdump"]}
+          "JAR": ["javap","jadx"], "APK": ["apkanalyzer","jadx"], "DEX": ["jadx"], "WebAssembly": ["wasm-objdump"]}
 ENGINE = {"godot": ["godot"], "unity": ["unity"], "unreal": ["unreal"], "fabric": ["fabric"]}
 
 def plan(target=None, *, engine=None, authorized=False):
@@ -49,6 +50,24 @@ def plan(target=None, *, engine=None, authorized=False):
               "docs":CATALOG[k][2],"on_path":bool(shutil.which(k)) if k not in ("unity","unreal","fabric","angr","ghidra") else None}
               for k in dict.fromkeys(ids)],
             "limitations":"File headers and user-declared engine only; no engine inference. Prefer officially supported mod APIs. Availability is not compatibility."}
+
+def jadx_source(exe, target, class_name):
+    """Java approximation of one class. exe is a command name or a path that the user chose."""
+    with tempfile.TemporaryDirectory(prefix="rf-jadx-") as temp:
+        src=Path(temp)/"class.java"
+        result=run_tool([exe,"--no-res","--threads-count","1","--single-class",class_name,
+                         "--single-class-output",str(src),str(target)],timeout=45)
+        if result["status"]=="ok":
+            if src.is_symlink() or not src.is_file():
+                result.update(status="error",error="JADX did not produce a source file")
+            else:
+                try:
+                    raw=read_bounded(src,256*1024)
+                    if not raw.strip():raise ValueError("Empty source")
+                    result.update(source=raw.decode("utf-8",errors="replace"),source_sha256=digest_bytes(raw))
+                except ValueError:
+                    result.update(status="error",error="JADX source empty or exceeds capture cap")
+    return result
 
 def inspect(target, output, tool, *, authorized, class_name=None):
     if not authorized:
@@ -82,20 +101,7 @@ def inspect(target, output, tool, *, authorized, class_name=None):
     else:
         raise ValueError("Tool and file format are incompatible or adapter unsupported")
     if tool=="jadx":
-        with tempfile.TemporaryDirectory(prefix="rf-jadx-") as temp:
-            src=Path(temp)/"class.java"
-            result=run_tool(["jadx","--no-res","--threads-count","1","--single-class",class_name,
-                             "--single-class-output",str(src),str(target)],timeout=45)
-            if result["status"]=="ok":
-                if src.is_symlink() or not src.is_file():
-                    result.update(status="error",error="JADX did not produce a source file")
-                else:
-                    try:
-                        raw=read_bounded(src,256*1024)
-                        if not raw.strip():raise ValueError("Empty source")
-                        result.update(source=raw.decode("utf-8",errors="replace"),source_sha256=digest_bytes(raw))
-                    except ValueError:
-                        result.update(status="error",error="JADX source empty or exceeds capture cap")
+        result=jadx_source("jadx",target,class_name)
     else:
         result=run_tool(args,timeout=45)
     if identify(target)["sha256"]!=before["sha256"]:

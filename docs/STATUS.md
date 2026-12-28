@@ -227,3 +227,24 @@ Install and test Ghidra adapter against the original C fixture, documenting its 
 - Implemented: `bepinex-review` decides folders of BepInEx 6 plugins with semantic versions and version ranges (`semver.py`). Folders that mix loaders stay undecided.
 - Tested: `scripts/verify-bepinex6.py` ran the real BepInEx 6.0.0-be.794 chainloader on 400 random folders of original plugins. Load order and dependency cycles matched in every folder (872 plugins, 83 cycles), and 576 version range answers matched its library. It ran on .NET 8 without Unity.
 - Not done: `oracle-vm` is blocked, because no disposable Windows VM is available here. BepInEx 5 was not compared with its real loader, which needs Unity. The older commands were not moved out of `cli.py`.
+
+## 2.4.0 — Android path, first complete version (local checks only, awaiting review)
+Implemented:
+- `apk-intake` and `apk-classes`: standard-library readers for the package, its binary manifest and its class tables, with framework hypotheses.
+- `apk-evidence`: up to 20 selected classes through the SDK's `apkanalyzer` or JADX. The run feeds the existing packets, sessions and proposals. Package facts have A-numbered IDs, and inferred ones cannot support an observed claim.
+- `app-spec-init` and `app-spec-check`: requirements tied to evidence, with exact examples for each function.
+- `app-scaffold`, `app-build` and `app-verify`: an original Kotlin project, a debug build in a temporary copy, and an independent check of the APK. `app-tasks` adds the steps to the private ledger.
+- The roadmap has a `mobile` area. The desktop and mod tasks are unchanged.
+
+Tested:
+- `scripts/verify-android.py` ran the whole path with two original apps (`examples/android/`): APK built, read, specified, second app built, 9 of 9 examples passed, 12 verification checks passed. A wrong `Logic.kt` failed its examples and a swapped APK failed verification. Versions: Gradle 8.14.9, Android Gradle Plugin 8.13.2, Kotlin 2.2.21, SDK 36, Java 21, JADX 1.5.3.
+- 64 open-source APKs from F-Droid, read as data and never run: identity, SDK levels, permissions, class names, method names and signature schemes agreed with `aapt2`, `dexdump` and `apksigner` (175,022 classes; at most 5,000 names and 3,000 method lists per app). The only difference is a permission that Android implies and the manifest does not declare. No APK is in the repository.
+- Framework clues matched the files of real Flutter, React Native with Hermes, Godot, libGDX, Cordova and Capacitor apps. Unity, plain-JavaScript React Native, Unreal and .NET were not checked on a real app.
+- `tests/test_v24.py` runs offline, including damaged manifests, DEX files and archives.
+
+Not tested: any device or emulator, so the generated screen was compiled but never opened. A Robolectric check of it could not start, because Maven Central refused the download (HTTP 429). Also not tested: the new workflow, Java 17, Windows or macOS, a private or commercial APK.
+
+Planned only: complete split packages, Flutter, Hermes, Unity and native library evidence, apps with several screens or saved data, Robolectric and emulator tests in the project, a backend and a query API. See docs/ROADMAP.md.
+
+- For the reviewer: AGENTS.md now names `app-build --run-tests` as a second command that runs project code. It needs an explicit flag and has no container.
+- Next: review, run `v24-android-smoke.yml` once it is on main, then choose between native library evidence and apps with several screens.

@@ -298,6 +298,199 @@
       "owner": null,
       "target": "2.2",
       "note": "Continued: v2.1 and v2.2 commands live in cli_types.py. The older ones still share cli.py."
+    },
+    {
+      "id": "mobile-intake",
+      "title": "Static APK intake: contents, manifest, classes and framework clues",
+      "area": "mobile",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.4",
+      "note": "64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only."
+    },
+    {
+      "id": "mobile-evidence",
+      "title": "Evidence runs from apkanalyzer or JADX for selected classes",
+      "area": "mobile",
+      "priority": 1,
+      "depends": [
+        "mobile-intake"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.4",
+      "note": ""
+    },
+    {
+      "id": "mobile-spec",
+      "title": "App specification tied to evidence, with testable examples",
+      "area": "mobile",
+      "priority": 1,
+      "depends": [
+        "mobile-evidence"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.4",
+      "note": ""
+    },
+    {
+      "id": "mobile-build",
+      "title": "Generate, build and verify an original Kotlin app",
+      "area": "mobile",
+      "priority": 1,
+      "depends": [
+        "mobile-spec"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.4",
+      "note": "Debug APK only. Tests run on a Java VM, not on a device."
+    },
+    {
+      "id": "mobile-pilot",
+      "title": "Whole path on two original apps",
+      "area": "mobile",
+      "priority": 1,
+      "depends": [
+        "mobile-build"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.4",
+      "note": "Passed locally. The manual GitHub Actions run can start once the workflow is on main."
+    },
+    {
+      "id": "mobile-splits",
+      "title": "Read AAB, APKS and XAPK packages as complete apps",
+      "area": "mobile",
+      "priority": 3,
+      "depends": [
+        "mobile-intake"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": ""
+    },
+    {
+      "id": "mobile-flutter",
+      "title": "Flutter evidence for compatible Dart AOT versions",
+      "area": "mobile",
+      "priority": 3,
+      "depends": [
+        "mobile-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": ""
+    },
+    {
+      "id": "mobile-hermes",
+      "title": "React Native evidence: Hermes bytecode and plain bundles",
+      "area": "mobile",
+      "priority": 3,
+      "depends": [
+        "mobile-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": ""
+    },
+    {
+      "id": "mobile-native",
+      "title": "Native library evidence through the existing Ghidra adapter",
+      "area": "mobile",
+      "priority": 2,
+      "depends": [
+        "mobile-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": "Includes the ELF segment alignment check."
+    },
+    {
+      "id": "mobile-unity",
+      "title": "Unity Android profile, Mono and IL2CPP",
+      "area": "mobile",
+      "priority": 3,
+      "depends": [
+        "mobile-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.5",
+      "note": ""
+    },
+    {
+      "id": "mobile-ui-state",
+      "title": "Generated apps with several screens and saved data",
+      "area": "mobile",
+      "priority": 2,
+      "depends": [
+        "mobile-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": ""
+    },
+    {
+      "id": "mobile-robolectric",
+      "title": "Screen tests of generated apps with Robolectric",
+      "area": "mobile",
+      "priority": 2,
+      "depends": [
+        "mobile-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": ""
+    },
+    {
+      "id": "mobile-emulator",
+      "title": "Emulator tests in a disposable environment",
+      "area": "mobile",
+      "priority": 2,
+      "depends": [
+        "mobile-robolectric"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "2.6",
+      "note": "Needs a machine with hardware virtualization."
+    },
+    {
+      "id": "mobile-backend",
+      "title": "Independent backend from a documented data contract",
+      "area": "mobile",
+      "priority": 3,
+      "depends": [
+        "mobile-ui-state"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.6",
+      "note": ""
+    },
+    {
+      "id": "mobile-query",
+      "title": "Read-only evidence queries, possibly over MCP",
+      "area": "mobile",
+      "priority": 4,
+      "depends": [
+        "mobile-native"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": ""
     }
   ]
 }
