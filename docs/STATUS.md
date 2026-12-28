@@ -481,3 +481,10 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 ## Look of the Studio is fixed (awaiting review, on top of 3.0.5)
 - The owner approved the interface of PR #41 as permanent. The rule is in AGENTS.md, and `studio/tests/visual.test.js` checks it: exact values, the navigation, and pictures of 12 pages.
 - The interface of PR #41 itself was checked against the new baseline: the same, except for the new content on two pages. Three small changes made on purpose were all found.
+
+## 3.1.0 — Claude Code and Codex as installed programs (awaiting review, on top of the visual tests)
+- `reverseforge/agents.py` starts the programs of the makers with the sign-in that they already have, see [AGENTS_STUDIO.md](AGENTS_STUDIO.md). No key or token is read, stored or passed on; a sign-in that is not a subscription is refused before a message is sent.
+- Three modes, questions before changes and commands, limits of time and steps, a clean stop, pictures, more accounts in separate folders, official usage numbers. The MCP server can be limited to one project.
+- Found with the real Claude Code and fixed: its mode `acceptEdits` also ran a command without a question. The Studio now gives every yes itself.
+- **Simulated:** both programs (27 tests). **Real:** Claude Code 2.1.358 on Linux against a stand-in for its service (`studio/tests/real-claude.py`). **Not tested:** any real sign-in, subscription, limit or Codex.
+- There is no window for it yet; that is the next change.
