@@ -1,9 +1,10 @@
-"""What BepInEx plugins declare, and which ones a plugins folder would load. Follows the public BepInEx 5 Chainloader; no DLL is loaded."""
+"""What BepInEx plugins declare, and which ones a plugins folder would load. Follows the BepInEx 5 and 6 chainloaders; no DLL is loaded."""
 import os
 import re
 from pathlib import Path
 from .dotnet_metadata import Assembly,NotManaged
 from .largefiles import stream_hash
+from .semver import parse,satisfies
 
 MAX_FILES=2000
 _GUID=re.compile(r"[a-zA-Z0-9._\-]+")
@@ -71,7 +72,7 @@ def read(path):
         elif declared is None or len(declared)!=3 or not all(x is None or isinstance(x,str) for x in declared):why="unreadable_plugin_attribute"
         elif not declared[0] or not _GUID.fullmatch(declared[0]):why="invalid_guid"
         elif declared[1] is None:why="no_name"
-        elif version(declared[2]) is None and not six:why="invalid_version"
+        elif (parse if six else version)(declared[2]) is None:why="invalid_version"
         if why:skipped.append({"class":name,"reason":why});continue
         dependencies=[];bad=False
         for n,x in rows:
@@ -125,19 +126,28 @@ def review(root,*,authorized,process=None):
         except ValueError as why:unread.append({"file":rel,"reason":str(why)});continue
         files.append({"file":rel,"sha256":r["input"]["sha256"],"plugins":[x["guid"] for x in r["plugins"]]})
         issues+=[{"kind":"class_skipped","file":rel,**s} for s in r["skipped"]]
-        if r["generation"]=="6":
-            other+=[{"guid":x["guid"],"file":rel,"base":x["base"]} for x in r["plugins"]];continue
         for x in r["plugins"]:
+            if r["generation"]=="6":other.append({**x,"file":rel,"patches":r["patches"]});continue
             if x["base"]=="unknown":unknown.append({"guid":x["guid"],"file":rel,"reason":"base_class_in_another_file"});continue
             found.append({**x,"file":rel,"patches":r["patches"]})
             if r["built_for"] and not r["built_for"].startswith("5."):issues.append({"kind":"built_for_other_bepinex","plugin":x["guid"],"version":r["built_for"]})
+    # One loader serves one kind of BepInEx 6 plugin, so a mixed folder is not decided.
+    six=not found and not unknown and len({x["base"] for x in other})==1 and other[0]["base"] in _BASES and other[0]["base"]!="BepInEx.BaseUnityPlugin"
+    if six:
+        for x in other:
+            odd=[d["minimum"] for d in x["dependencies"] if d["minimum"] is not None and satisfies("1.0.0",d["minimum"]) is None]
+            if odd:unknown.append({"guid":x["guid"],"file":x["file"],"reason":"unsupported_version_range","ranges":odd})
+            else:found.append(x)
+        other=[]
+    order_of=parse if six else version
+    enough=(lambda have,wanted:satisfies(have,wanted)) if six else (lambda have,wanted:version(have)>=version(wanted))
     skipped={};chosen={};groups={}
     for x in found:groups.setdefault(x["guid"],[]).append(x)
     clean=lambda n:n.replace(".exe","").casefold()
     for guid,rows in groups.items():
-        for x in sorted(rows,key=lambda x:version(x["version"]),reverse=True):
+        for x in sorted(rows,key=lambda x:order_of(x["version"]),reverse=True):
             if guid in chosen:
-                tie=version(chosen[guid]["version"])==version(x["version"]);issues.append({"kind":"same_guid_same_version" if tie else "older_copy_ignored","plugin":guid,"file":x["file"],"kept":chosen[guid]["file"]});continue
+                tie=order_of(chosen[guid]["version"])==order_of(x["version"]);issues.append({"kind":"same_guid_same_version" if tie else "older_copy_ignored","plugin":guid,"file":x["file"],"kept":chosen[guid]["file"]});continue
             if x["processes"] and process is not None and clean(process) not in [clean(n) for n in x["processes"]]:skipped.setdefault(guid,{"reason":"other_process","processes":x["processes"]});continue
             if x["processes"] and process is None:issues.append({"kind":"process_filter_not_checked","plugin":guid,"processes":x["processes"]})
             chosen[guid]=x;skipped.pop(guid,None)
@@ -156,11 +166,11 @@ def review(root,*,authorized,process=None):
             missing=[];broken=[]
             for d in x["dependencies"]:
                 have=seen.get(d["guid"])
-                if have is None or d["minimum"] is not None and have<version(d["minimum"]):
+                if have is None or d["minimum"] is not None and not enough(have,d["minimum"]):
                     if d["hard"]:missing.append({"guid":d["guid"],"minimum":d["minimum"],"installed":chosen[d["guid"]]["version"] if d["guid"] in chosen else None})
                     else:issues.append({"kind":"soft_dependency_absent","plugin":guid,"dependency":d["guid"]})
                 elif d["guid"] in invalid and d["hard"]:broken.append(d["guid"])
-            seen[guid]=version(x["version"])
+            seen[guid]=x["version"]
             if broken:skipped[guid]={"reason":"dependency_not_loaded","plugins":broken}
             elif missing:skipped[guid]={"reason":"missing_dependency","needs":missing};invalid.add(guid)
             else:loads.append(guid)
@@ -170,5 +180,5 @@ def review(root,*,authorized,process=None):
             if p["type"] and p["method"]:shared.setdefault((p["type"],p["method"]),{}).setdefault(guid,set()).update(p["kinds"])
     overlaps=[{"type":t,"method":m,"plugins":{g:sorted(k) for g,k in sorted(v.items())},"attention":"transpiler_involved" if any("transpiler" in k for k in v.values()) else "several_prefixes" if sum("prefix" in k for k in v.values())>1 else "usually_independent"} for (t,m),v in sorted(shared.items()) if len(v)>1]
     bad=skipped or unread or order is None or any(i["kind"] in ("class_skipped","same_guid_same_version") for i in issues)
-    return {"schema_version":1,"kind":"bepinex-review","status":"issues_found" if bad else "unknown" if unknown or other else "consistent","process":process,"load_order":loads,"not_loaded":skipped,"overlapping_patches":overlaps,"issues":issues,"undecided":unknown,"bepinex_6_plugins":other,"unreadable":unread,"files":files,
-            "scope":"Start rules of the public BepInEx 5 loader applied to declarations in one plugins folder. BepInEx 6 plugins are listed but not decided. A shared patch target is a place to look, not proof of a conflict. No DLL, loader or game was run."}
+    return {"schema_version":1,"kind":"bepinex-review","status":"issues_found" if bad else "unknown" if unknown or other else "consistent","loader":"6" if six else "5" if found else None,"process":process,"load_order":loads,"not_loaded":skipped,"overlapping_patches":overlaps,"issues":issues,"undecided":unknown,"bepinex_6_plugins":[{k:x[k] for k in ("guid","file","base")} for x in other],"unreadable":unread,"files":files,
+            "scope":"Start rules of the BepInEx 5 or 6 loader, named in loader, applied to declarations in one plugins folder. BepInEx 6 plugins mixed with other kinds are listed but not decided. A shared patch target is a place to look, not proof of a conflict. No DLL, loader or game was run."}

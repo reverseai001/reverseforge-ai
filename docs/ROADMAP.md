@@ -11,7 +11,6 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| **oracle-vm**: Run the oracle kit in a real Windows VM with an original program | todo | 2 | - | 2.3 | behavior-oracle | Needs a disposable VM with a snapshot and no network. |
 | **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
 | **dwarf-classes**: DWARF classes, base classes, unions and nested members | done | 1 | claude | 2.1 | layout-evidence | Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered. |
 | **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | done | 1 | gpt | 2.1 | layout-ghidra-types | Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats. |
@@ -22,13 +21,15 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **pdb-types**: Read class layouts from PDB files | done | 2 | claude | 2.2 | dwarf-classes | Cloud original fixtures for x64, x86 and ARM64 passed; Claude reports public PDB oracle comparison. No game PDB tested. |
 | **template-types**: Write template instances in draft headers | done | 2 | claude | 2.2 | dwarf-classes | Cloud Clang 21 regression fixed; original C++ and template tests pass. Parameter packs and member templates remain out of scope. |
 | **tool-versions**: Record analysis tool versions in reports | done | 2 | claude | 1.9 | - | Reviewed and tested; live Ghidra pending. |
+| **oracle-vm**: Run the oracle kit in a real Windows VM with an original program | blocked | 2 | - | 2.3 | behavior-oracle | Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4. |
 
 ## mods
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | 1 | gpt | 2.1 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
-| **bepinex-6**: Decide BepInEx 6 load rules and compare BepInEx 5 with the real loader | todo | 3 | - | 2.3 | bepinex-review | Version 6 plugins are only listed now. |
+| **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | 4 | - | later | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
+| **bepinex-6**: Decide BepInEx 6 load rules and compare them with the real loader | review | 3 | claude | 2.3 | bepinex-review | Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Awaiting review. |
 | **loader-catalog**: Fabric aliases and bundled JARs, plus Quilt, Forge, NeoForge and Thunderstore metadata | done | 1 | claude | 1.9 | - | Offline fixtures passed; official Quilt/NeoForge API comparisons and real runtime pending. |
 | **bepinex-review**: Review BepInEx 5 plugin folders and write a plugin starter | done | 2 | claude | 2.2 | - | Cloud original .NET plugins/starter tests passed; real loaders and published plugins not tested. |
 | **jarjar-metadata**: Read Forge and NeoForge jarjar bundles | done | 2 | claude | 2.0 | loader-catalog | Static original fixtures passed; loader/runtime comparison pending. |

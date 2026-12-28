@@ -246,23 +246,36 @@
       "depends": [
         "behavior-oracle"
       ],
-      "status": "todo",
+      "status": "blocked",
       "owner": null,
       "target": "2.3",
-      "note": "Needs a disposable VM with a snapshot and no network."
+      "note": "Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4."
     },
     {
       "id": "bepinex-6",
-      "title": "Decide BepInEx 6 load rules and compare BepInEx 5 with the real loader",
+      "title": "Decide BepInEx 6 load rules and compare them with the real loader",
       "area": "mods",
       "priority": 3,
       "depends": [
         "bepinex-review"
       ],
+      "status": "review",
+      "owner": "claude",
+      "target": "2.3",
+      "note": "Matched the real 6.0.0-be.794 chainloader on 400 random folders, without Unity. Awaiting review."
+    },
+    {
+      "id": "bepinex-5-oracle",
+      "title": "Compare the BepInEx 5 rules with its real loader",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "bepinex-review"
+      ],
       "status": "todo",
       "owner": null,
-      "target": "2.3",
-      "note": "Version 6 plugins are only listed now."
+      "target": "later",
+      "note": "Its chainloader needs Unity assemblies from an authorized project."
     },
     {
       "id": "graphics-sdk",
