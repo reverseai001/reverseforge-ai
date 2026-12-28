@@ -23,7 +23,6 @@ class Google:
         fake=self
         class H(BaseHTTPRequestHandler):
             protocol_version="HTTP/1.1"
-            disable_nagle_algorithm=True  # otherwise each answer waits about 0.2 s on Windows
             def log_message(self,*a):pass
             def handle_one(self):fake.handle(self)
             do_GET=do_POST=do_PUT=do_PATCH=do_DELETE=handle_one

@@ -3,7 +3,9 @@
 It reaches only the listed origins, never follows a redirect, limits the size of an answer, and keeps addresses and
 headers out of error messages, because they can contain secrets.
 """
+import functools
 import json
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -15,6 +17,9 @@ class Unreachable(OSError):"""No complete answer arrived. It is unknown whether 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*a,**kw):return None
+
+# Loading the certificates of the system takes a noticeable time, above all on Windows.
+_trust=functools.lru_cache(maxsize=1)(ssl.create_default_context)
 
 class Answer:
     def __init__(self,status,headers,body):self.status=status;self.headers=headers;self.body=body
@@ -31,7 +36,7 @@ def request(method,url,*,params=None,headers=None,body=None,timeout=60,cap=CAP):
     if params:url+=("&" if u.query else "?")+urllib.parse.urlencode(params)
     r=urllib.request.Request(url,data=body,method=method,headers={"User-Agent":"reverseforge",**(headers or {})})
     try:
-        try:f=urllib.request.build_opener(_NoRedirect).open(r,timeout=timeout)
+        try:f=urllib.request.build_opener(_NoRedirect,urllib.request.HTTPSHandler(context=_trust())).open(r,timeout=timeout)
         except urllib.error.HTTPError as e:f=e
         with f:
             data=f.read(cap+1);length=f.headers.get("Content-Length")

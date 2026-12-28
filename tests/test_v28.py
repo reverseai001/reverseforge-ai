@@ -270,6 +270,9 @@ class CredentialTests(unittest.TestCase):
     def test_real_linux_keyring(self):self.real()
 
 class NetTests(unittest.TestCase):
+    def test_certificates_are_checked(self):
+        import ssl
+        c=net._trust();self.assertEqual((c.verify_mode,c.check_hostname),(ssl.CERT_REQUIRED,True));self.assertIs(c,net._trust())
     def test_only_known_services(self):
         for u in ("http://www.googleapis.com/x","https://www.googleapis.com.evil.example/x","https://www.googleapis.com@evil.example/","https://evil.example/","file:///etc/passwd"):
             with self.subTest(u),self.assertRaisesRegex(ValueError,"not on the list"):net.request("GET",u)
