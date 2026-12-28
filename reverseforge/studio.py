@@ -245,6 +245,30 @@ class Service:
         from . import mod_scout
         r=mod_scout.discover(game,feature,version=version,providers=sources,thunderstore_community=community,gamebanana_id=gamebanana_id,pages=pages,allow_network=True)
         return {k:r[k] for k in ("results","provider_status","observed_at")}|{"searches":[{"provider":x["provider"],"url":x["url"]} for x in r["searches"]]}
+    def mod_games(self,game):
+        from . import modsearch
+        return modsearch.games(game,allow_network=True)
+    def mod_options(self,source,game,kind="mod"):
+        from . import modsearch
+        return modsearch.options(source,game,kind,allow_network=True)
+    def mod_find(self,game,request):
+        from . import mod_scout,modsearch
+        r=modsearch.search(request,allow_network=True);kept=self._searches()
+        if request.get("page",1)==1:kept.note(game,request)
+        # Searches in a browser are links and no results.
+        links=mod_scout.search_plan(game,request.get("text") or "mods",version=request.get("game_version"))["searches"]
+        return {**r,"browser":[{"provider":x["provider"],"url":x["url"]} for x in links],"owned":[x for x in kept.read()["owned"] if x in {f"{m['provider']}:{m['id']}" for m in r["results"]}]}
+    def mod_picture(self,url):
+        from . import modsearch
+        return modsearch.image(url)
+    def _searches(self):
+        from . import modsearch
+        return modsearch.Saved(self.projects.path.parent)
+    def mod_saved(self):return self._searches().read()
+    def mod_keep(self,title,game,request):return self._searches().add(title,game,request)
+    def mod_drop(self,search):return self._searches().remove(search)
+    def mod_history(self,keep):return self._searches().history(keep)
+    def mod_own(self,mod,owned):self._searches().own(mod,owned);return {}
     def mod_versions(self,url,version=None,loader=None):
         from . import mod_scout
         return mod_scout.versions(url,game_version=version,loader=loader,allow_network=True)
@@ -588,7 +612,9 @@ METHODS={
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
-    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
+    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
+    "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
+    "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
     "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),

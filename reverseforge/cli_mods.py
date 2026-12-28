@@ -1,0 +1,39 @@
+"""Commands that search existing mods in several sites with filters. See docs/MOD_SCOUT.md."""
+import json
+
+COMMANDS=("mod-games","mod-options","mod-search")
+
+def register(sub):
+    kinds=("mod","textures","shaders")
+    p=sub.add_parser("mod-games",help="The ID of a game in each mod site");p.add_argument("game");p.add_argument("--allow-network",action="store_true")
+    p=sub.add_parser("mod-options",help="Categories, tags, languages and loaders that one site names for a game");p.add_argument("source",metavar="SITE=GAME",help="Such as nexus=skyrimspecialedition");p.add_argument("--kind",choices=kinds,default="mod");p.add_argument("--allow-network",action="store_true")
+    p=sub.add_parser("mod-search",help="Search mods in several sites with filters; says which filter each site applied");p.add_argument("text",nargs="?");p.add_argument("--in",dest="sources",action="append",required=True,metavar="SITE=GAME",help="Such as nexus=skyrimspecialedition; more than once is possible")
+    p.add_argument("--description",action="store_true",help="Look into the descriptions too");p.add_argument("--kind",choices=kinds,default="mod");p.add_argument("--sort",choices=("relevance","downloads","unique","likes","created","updated","name"),default="relevance")
+    for k in ("category","without-category"):p.add_argument("--"+k,action="append",default=[],metavar="SITE=NAME")
+    for k in ("tag","without-tag"):p.add_argument("--"+k,action="append",default=[])
+    p.add_argument("--days",type=int,help="Only the last days");p.add_argument("--days-of",choices=("updated","created"),default="updated")
+    for k in ("author","game-version","loader","language","license"):p.add_argument("--"+k)
+    for k,t in (("min-downloads",None),("min-likes",None),("min-size","Bytes"),("max-size","Bytes")):p.add_argument("--"+k,type=int,help=t)
+    p.add_argument("--dependencies",choices=("with","without"));p.add_argument("--adult",action="store_true",help="Do not leave out adult content");p.add_argument("--deprecated",action="store_true",help="Do not leave out abandoned mods")
+    p.add_argument("--page",type=int,default=1);p.add_argument("--per-page",type=int,choices=(10,20,30,50),default=20);p.add_argument("--allow-network",action="store_true")
+
+def _pair(v):
+    site,sep,name=v.partition("=")
+    if not sep or not name:raise ValueError(f"Write SITE=NAME instead of {v[:80]}")
+    return site,name
+def _groups(rows):
+    out={}
+    for site,name in map(_pair,rows):out.setdefault(site,[]).append(name)
+    return out
+
+def run(args,parser):
+    from . import modsearch
+    try:
+        if args.command=="mod-games":r=modsearch.games(args.game,allow_network=args.allow_network)
+        elif args.command=="mod-options":r=modsearch.options(*_pair(args.source),args.kind,allow_network=args.allow_network)
+        else:
+            q={k:getattr(args,k) for k in ("text","kind","sort","author","game_version","loader","language","license","min_downloads","min_likes","min_size","max_size","dependencies","adult","deprecated","page","per_page")}
+            q.update(sources=dict(map(_pair,args.sources)),fields=["name","description"] if args.description else ["name"],tags=args.tag,without_tags=args.without_tag,categories=_groups(args.category),without_categories=_groups(args.without_category),period={"of":args.days_of,"days":args.days} if args.days else None)
+            r=modsearch.search(q,allow_network=args.allow_network)
+        print(json.dumps(r,indent=2,ensure_ascii=False));return 0
+    except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

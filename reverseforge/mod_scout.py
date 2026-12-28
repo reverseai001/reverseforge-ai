@@ -4,7 +4,6 @@ import json
 import base64
 import hashlib
 import tempfile
-import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -15,7 +14,6 @@ from urllib.error import HTTPError, URLError
 import zipfile
 from .evidence import is_link,load_object, digest_object
 from . import __version__
-from .credentials import find
 from .largefiles import stream_hash
 
 SOURCES={
@@ -187,54 +185,24 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 if pause:status["reason"]="A later page failed; stopped without retries";status.update(_retry(pause))
                 report["results"].extend(rows);report["provider_status"].append(status);continue
             else:
+                # The search of the site itself, over all its mods. It needs no key, so none is sent.
                 if not nexus_domain:raise ValueError("Supply Nexus game domain")
-                key=os.environ.get("NEXUS_API_KEY") or find("nexus")
-                if not key:raise ValueError("NEXUS_API_KEY missing, and no saved credential nexus; use manual search link")
-                headers={"apikey":key,"Application-Name":"ReverseForge AI","Application-Version":__version__}
-                base=f"/v1/games/{nexus_domain}/mods/"
-                d=_get(p,base+"latest_updated.json",{},headers)
-                if not isinstance(d,list):raise ValueError("Unexpected Nexus response")
-                words=set(re.findall(r"\w+",feature.casefold()))
-                scanned=0;details=0;skipped_unavailable=0;seen=set()
-                coverage="recently updated list filtered locally; NOT full Nexus search (up to 5 detail requests)"
-                for x in d[:15]:
-                    if not isinstance(x,dict):continue
-                    ident=x.get("mod_id")
-                    if type(ident) is not int or ident<=0 or ident in seen:continue
-                    seen.add(ident)
-                    # Recent-update metadata can include not_published records with no title.
-                    # Never hydrate records explicitly marked unavailable/non-public.
-                    if x.get("available") is False or (isinstance(x.get("status"),str) and x["status"].casefold()!="published"):
-                        skipped_unavailable+=1;continue
-                    if not _clean(x.get("name")):
-                        if details>=5:break
-                        details+=1
-                        try:
-                            item=_get(p,base+str(ident)+".json",{},headers)
-                            if not isinstance(item,dict) or item.get("mod_id")!=ident or item.get("domain_name",nexus_domain)!=nexus_domain:
-                                raise ValueError("Unexpected Nexus detail response")
-                            if item.get("available") is False or (isinstance(item.get("status"),str) and item["status"].casefold()!="published"):
-                                skipped_unavailable+=1;continue
-                            if not _clean(item.get("name")):raise ValueError("Unexpected Nexus detail response")
-                            x={**x,**item}
-                        except (ValueError,TypeError,KeyError):
-                            report["results"].extend(rows)
-                            report["provider_status"].append({"provider":p,"status":"partial","count":len(rows),"scanned":scanned,"detail_requests":details,"skipped_unavailable":skipped_unavailable,"coverage":coverage,"reason":"Detail request failed or invalid; stopped without retries"})
-                            break
-                    scanned+=1
-                    hay=(str(x.get("name",""))+" "+str(x.get("summary",""))).casefold()
-                    if not words.intersection(re.findall(r"\w+",hay)):continue
-                    rows.append(_candidate(p,ident,x.get("name"),f"https://www.nexusmods.com/{nexus_domain}/mods/{ident}",
-                       updated=x.get("updated_time"),mod_version=x.get("version"),author=x.get("author"),game_scope=nexus_domain))
-                    if len(rows)>=limit:break
-                if report["provider_status"] and report["provider_status"][-1]["provider"]==p:
-                    continue
-                report["results"].extend(rows)
-                report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"scanned":scanned,"detail_requests":details,"skipped_unavailable":skipped_unavailable,"coverage":coverage})
-                continue
+                from . import modsearch
+                total=None;more=False;seen=0;pause=None
+                for page in range(1,pages+1):
+                    q=modsearch.check({"sources":{"nexus":nexus_domain},"text":feature,"page":page})
+                    try:found,total,more=modsearch._nexus({**q,"per_page":limit},nexus_domain)
+                    except (ValueError,KeyError,TypeError,AttributeError) as e:
+                        if not seen:raise
+                        pause=e;break
+                    seen+=1;rows+=[{**_candidate(p,x["id"],x["title"],x["url"],updated=x["updated"],mod_version=x["version"],author=x["author"],game_scope=nexus_domain),"summary":x["summary"],"downloads":x["downloads"]} for x in found]
+                    if not more:break
+                status={"provider":p,"status":"partial" if pause else "ok","count":len(rows),"pages":seen,"more":more,"total":total,"coverage":"search over all public mods of the game; adult content left out; game version not stated by the site"}
+                if pause:status["reason"]="A later page failed; stopped without retries";status.update(_retry(pause))
+                report["results"].extend(rows);report["provider_status"].append(status);continue
         except (ValueError,KeyError,TypeError,AttributeError) as e:
             # Do not propagate response bodies, credentials, or arbitrary third-party errors.
-            message=str(e) if isinstance(e,ValueError) and str(e).startswith(("HTTP ","Network ","Response ","Supply ","Modrinth adapter","NEXUS_API_KEY","Unexpected ","Thunderstore ")) else "Unexpected response schema or invalid metadata"
+            message=str(e) if isinstance(e,ValueError) and str(e).startswith(("HTTP ","Network ","Response ","Supply ","Modrinth adapter","Unexpected ","Thunderstore ")) else "Unexpected response schema or invalid metadata"
             report["provider_status"].append({"provider":p,"status":"rate_limited" if isinstance(e,RateLimited) else "unavailable","reason":message,**_retry(e)})
     report["scope"]="Bounded metadata only. Empty results and errors never prove no mods exist. No download, code copying, license or compatibility conclusion."
     report["report_id"]=digest_object(report)

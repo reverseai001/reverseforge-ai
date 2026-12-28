@@ -4,6 +4,13 @@ class EngineError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 const MESSAGES = [
+  [/^HTTP 429|provider limits requests/, "O site pediu uma pausa. Tente de novo mais tarde."],
+  [/^HTTP \d+; no automatic/, "O site recusou a pesquisa. Nada foi tentado de novo."],
+  [/^Network unavailable or timed out/, "O site não respondeu. Confira a internet e tente de novo."],
+  [/^Unexpected (answer|response)|^Response exceeds/, "O site respondeu de um jeito que o Studio não conhece. Ele pode ter mudado."],
+  [/^Choose the game for each source|^Choose at least one source/, "Escolha o jogo em cada site marcado."],
+  [/^Supply at least two letters/, "Este site só procura com pelo menos duas letras no texto."],
+  [/^Too many saved searches/, "Há pesquisas salvas demais. Exclua uma antes."],
   [/signed in or out meanwhile/, "O login desta conta mudou enquanto o uso era consultado. Verifique de novo."],
   [/account is answering now/, "Esta conta está respondendo agora, ou outra janela está mudando o login. Pare a resposta antes."],
   [/account is signing in or out/, "Esta conta está entrando ou saindo agora. Espere terminar."],
