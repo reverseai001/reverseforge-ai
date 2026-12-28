@@ -54,6 +54,9 @@ def configure(root,**changes):
     """Change some settings. Nothing is uploaded or removed by this."""
     if set(changes)-set(DEFAULT):raise ValueError("Unknown setting")
     root=projects._root(root)
+    with projects._lock(root):return _configure(root,changes)  # two choices at once must not undo each other
+
+def _configure(root,changes):
     try:old=settings(root)
     except ValueError:old=dict(DEFAULT)
     s={**old,**changes}

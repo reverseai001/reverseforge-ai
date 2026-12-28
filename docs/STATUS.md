@@ -476,3 +476,4 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - **Tested, with a stand-in for Google Drive:** no request at all in `local-only`, no removal request in a whole working day of a project, stale and reused approvals, files that changed after a preview, damaged copies, pins, older settings. **Not tested:** real Google Drive.
 - The two requirements of #40 before real use (`storage-policy`, `storage-retention`) are ready for review. Please do not use 2.8.3 to 3.0.4 with real projects and a connected Drive.
 - All 10 hosted jobs passed on Linux and Windows: [run 52266109662](https://github.com/reverseai001/reverseforge-ai/actions/runs/52266109662).
+- Two changes of the settings at once no longer undo each other (`tests/test_races.py`).
