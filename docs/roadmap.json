@@ -710,10 +710,10 @@
       "depends": [
         "texture-classes"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "2.9",
-      "note": "Plan G1. Done: alpha coverage, vectors, tiles, Lanczos reference. Missing: the same rules for mipmaps (with texture-dds)."
+      "note": "Plan G1. Alpha coverage, vectors, light-correct mipmaps, tiles and a Lanczos reference."
     },
     {
       "id": "texture-dds",
@@ -723,10 +723,10 @@
       "depends": [
         "texture-quality"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Plan G1. Checked with an independent reader. BC7 only for targets that support it."
+      "note": "Plan G1. BC1, BC3, BC4, BC5, BC7. etcpak, or pinned texconv on Windows. No game tested."
     },
     {
       "id": "texture-jobs",
@@ -736,10 +736,10 @@
       "depends": [
         "texture-classes"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Plan G1. Extends the current receipts, with limits for pixels, bytes and time."
+      "note": "Plan G1. Enlarge, mipmaps and DDS in one job that continues inside an image. The job ID covers files, parameters, limits and engine, so the same work is not done twice."
     },
     {
       "id": "frame-metrics",
@@ -904,10 +904,10 @@
         "job-spec",
         "texture-jobs"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Plan C2. The worker with leases, cancel and resume exists since 2.7.0. Missing: a GPU job type and its limits. Real GPU runs belong to texture-gpu."
+      "note": "Plan C2. The texture-upscale job can need a GPU with enough memory. Real GPU runs belong to texture-gpu."
     },
     {
       "id": "knowledge-snapshots",

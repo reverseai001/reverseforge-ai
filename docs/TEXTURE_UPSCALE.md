@@ -62,6 +62,6 @@ So `x4plus` is the default for scale 2 as well. These are smooth, computed textu
 
 ## Limits
 - 8 bits per channel; up to 4096 pixels per side before and 8192 after enlarging. No HDR, arrays, cube maps or color profiles.
-- PNG output only. DDS follows in 2.9.1.
+- `format` gives DDS with mipmaps instead of PNG, see [DDS.md](DDS.md).
 - Normal maps with X in the alpha channel (DXT5nm) are not recognized.
 - Memory of the computer itself is checked before the start, not limited.

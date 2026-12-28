@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 MIB=1024*1024
-TOOLS={"java":"java","docker":"docker","jadx":"jadx","apktool":"apktool","ilspycmd":"ilspycmd","gcc":"gcc","cl":"cl","cmake":"cmake","gradle":"gradle","dotnet":"dotnet","node":"node","texconv":"texconv","git":"git"}
-PACKAGES={"pillow":"PIL","numpy":"numpy","torch":"torch","spandrel":"spandrel","pyelftools":"elftools","angr":"angr","z3":"z3"}
+TOOLS={"java":"java","docker":"docker","jadx":"jadx","apktool":"apktool","ilspycmd":"ilspycmd","gcc":"gcc","cl":"cl","cmake":"cmake","gradle":"gradle","dotnet":"dotnet","node":"node","git":"git"}
+PACKAGES={"pillow":"PIL","numpy":"numpy","torch":"torch","spandrel":"spandrel","pyelftools":"elftools","angr":"angr","z3":"z3","etcpak":"etcpak"}
 FAMILIES={5:"Maxwell",6:"Pascal",7:"Volta or Turing",8:"Ampere",9:"Hopper",10:"Blackwell (data center)",12:"Blackwell (GeForce RTX 50 and similar)"}
 
 def ghidra_home():
@@ -104,8 +104,9 @@ def discover(folder=".",*,probe=False):
     """Facts about this computer, without its name, user or paths."""
     tools=sorted(k for k,v in TOOLS.items() if shutil.which(v))
     if ghidra_home():tools.append("ghidra")
+    from .dds import texconv_here
     from .upscale import found
-    tools+=found()
+    tools+=found()+(["texconv"] if texconv_here() else [])
     packages=sorted(k for k,v in PACKAGES.items() if importlib.util.find_spec(v))
     from . import __version__
     return {"schema_version":1,"engine":__version__,"os":platform.system().lower(),"arch":platform.machine().lower(),"python":platform.python_version(),"cpus":os.cpu_count() or 1,"ram_bytes":memory(),"disk_free_bytes":shutil.disk_usage(folder).free,
