@@ -332,7 +332,7 @@ Planned only: remote storage, cloud workers and everything else in docs/ROADMAP.
 ## v2.6 — review completed
 - PR #30 was reviewed by GPT, approved at a1f10ec and merged into main as 944da77 at the owner's request. GPT checked the fixes by reading the code and confirmed the cloud run. It did not rerun the tests, Ghidra or Docker; those results remain Claude's.
 
-## 2.7.0 — hybrid foundations (awaiting review)
+## 2.7.0 — hybrid foundations (review completed, PR #31)
 The owner set a new direction: cloud, local and hybrid modes, Google Drive as permanent storage, and a desktop app later. The plan, checked limits of the Google services and the order of work are in docs/HYBRID_PLAN.md. The roadmap got 25 new tasks, including the proposals of issue #29. No task was removed. This version is step A.
 
 Implemented:
@@ -361,3 +361,20 @@ Not tested: Windows 10 or 11 on a personal computer, a full disk during a job, a
 
 Not done yet: Google Drive, credentials, a queue shared by cloud and local workers, GPU jobs, the Studio and MCP. No account was used, no credential was requested and nothing was provisioned.
 - Next: review, then `credentials` and `drive-provider` (steps B and C) against a fake server.
+
+## 2.8.0 — Google Drive, credentials and cache (awaiting review)
+Steps B and C of docs/HYBRID_PLAN.md.
+
+Implemented:
+- Google Drive as a store: `drive-connect`, `drive-status`, `drive-disconnect`, and `gdrive:` in the transfer commands. Scope `drive.file` only, one folder that the owner selects, one subfolder for each project. An own folder is used only on request. See docs/DRIVE.md.
+- Credentials: `credential-list`, `credential-set`, `credential-delete`, `credential-check` for Gemini, Nexus and GitHub. They are kept in Windows Credential Manager or the Linux keyring. `mod-scout` can use the saved Nexus key.
+- `cache-clean` removes fetched copies and job results after the stored copy was checked. `transfer-fetch` can pause and has a default place.
+- Steps for the owner in docs/CONFIGURACAO.md, and a pilot with random data in `scripts/drive-pilot.py`.
+
+RESULTS
+
+Simulated only: everything about Google. `tests/fake_google.py` stands in for the sign-in and the Drive API and was written from Google's documentation. It cannot show how the real service behaves.
+Needs the owner's sign-in: whether `drive.file` on the picked folder allows subfolders there, real speed, real limits, and the pilot.
+Needs the owner's keys: `credential-check` against Gemini, Nexus and GitHub. Tested with recorded answers.
+Not tested: files of many gigabytes, a full disk during a download, two computers on one project.
+- Next: review and the real pilot. Then step D, workers for Windows and cloud, and step E, the shared queue.

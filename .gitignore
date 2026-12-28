@@ -21,3 +21,6 @@ projects/
 private/
 .rf.lock
 .rf-*
+
+# OAuth client files
+client_secret*.json

@@ -16,7 +16,6 @@ KINDS=("original","derived")
 SENSITIVITY=("private","shareable")
 MAX_ITEMS=5000
 MAX_BYTES=1<<50
-FREE={"estimate":0,"limit":0,"basis":"A folder on this computer. No provider is used"}
 _SHA=re.compile(r"[0-9a-f]{64}")
 
 def _inside(root,relative):
@@ -85,11 +84,11 @@ def overview(root,*,verify=False):
 def plan(root,dest,ids,*,authorized,max_bytes=10*1024*MIB):
     """What would be copied, how much, and at what cost. Nothing is copied."""
     if not authorized:raise ValueError("Explicit authorization required")
-    if re.match(r"[A-Za-z][A-Za-z0-9+.-]+://",str(dest)):raise ValueError("There is no adapter for remote storage, and its price is unknown here. Nothing was planned")
+    dest=stores.place(dest)
     if type(max_bytes) is not int or not 0<max_bytes<=MAX_BYTES:raise ValueError("Invalid size limit")
     root=_root(root);d=_load(root);project=d["project_id"];rows={r["id"]:r for r in d["items"]};ids=list(dict.fromkeys(ids))
     if not ids or set(ids)-set(rows):raise ValueError("Choose recorded artifacts by ID")
-    store=open_store({"type":"folder","path":str(dest)},project,root)
+    store=open_store(dest,project,root)
     files=[{k:rows[i][k] for k in ("id","path","size","sha256")} for i in ids]
     for f in files:
         _,p=_inside(root,f["path"])
@@ -97,10 +96,10 @@ def plan(root,dest,ids,*,authorized,max_bytes=10*1024*MIB):
     todo=[f for f in files if not store.has(f["sha256"],f["size"])];total=sum(f["size"] for f in todo)
     if total>max_bytes:raise ValueError(f"The plan needs {total} bytes, more than the limit of {max_bytes}")
     store.room(total)
-    p={"schema_version":1,"kind":"transfer-plan","project_id":project,"destination":{**store.describe(),"store_id":store.id},"files":files,"to_copy":[f["id"] for f in todo],"bytes_to_copy":total,"already_stored":len(files)-len(todo),"part_bytes":stores.PART,"parts":sum(_parts(f["size"]) for f in todo),"max_bytes":max_bytes,"cost":FREE}
+    p={"schema_version":1,"kind":"transfer-plan","project_id":project,"destination":{**store.describe(),"store_id":store.id},"files":files,"to_copy":[f["id"] for f in todo],"bytes_to_copy":total,"already_stored":len(files)-len(todo),"part_bytes":stores.PART,"parts":sum(_parts(f["size"]) for f in todo),"max_bytes":max_bytes,"cost":store.cost}
     p["plan_id"]=digest_object(p);rel=f"private/transfers/{p['plan_id'][:16]}.json";_,where=_inside(root,rel)
     if not where.exists():_write(root,where,p)
-    return {"status":"planned","plan":rel,**{k:p[k] for k in ("plan_id","files","bytes_to_copy","already_stored","parts","cost")}}
+    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,**{k:p[k] for k in ("plan_id","files","bytes_to_copy","already_stored","parts","cost")}}
 
 def _check_plan(p,items):
     """Every field, also against the register and against each other. The hash only finds damage: anyone can compute a new one."""
@@ -110,8 +109,10 @@ def _check_plan(p,items):
     if p["plan_id"]!=digest_object({k:v for k,v in p.items() if k!="plan_id"}):fail("The plan was changed; make a new one")
     d=p["destination"];c=p["cost"];files=p["files"]
     if type(p["schema_version"]) is not int or p["schema_version"]!=1 or p["kind"]!="transfer-plan" or not whole(p["max_bytes"],1,MAX_BYTES) or not whole(p["part_bytes"],stores.PART,stores.PART):fail()
-    if not isinstance(c,dict) or c!=FREE or any(type(c[k]) is not int for k in ("estimate","limit")):fail()
-    if not isinstance(d,dict) or set(d)!={"type","path","store_id"} or d["type"]!="folder" or not isinstance(d["path"],str) or not 0<len(d["path"])<=4096 or not os.path.isabs(d["path"]) or not (d["store_id"] is None or isinstance(d["store_id"],str) and _ID.fullmatch(d["store_id"])):fail()
+    if not isinstance(d,dict) or set(d)!={"type","path","store_id"} or d["type"] not in ("folder","drive"):fail()
+    kind=stores.provider(d["type"])
+    if not isinstance(c,dict) or c!=kind.cost or any(type(c[k]) is not int for k in ("estimate","limit")):fail()
+    if not isinstance(d["path"],str) or not 0<len(d["path"])<=4096 or not kind.valid(d["path"]) or not (d["store_id"] is None or isinstance(d["store_id"],str) and _ID.fullmatch(d["store_id"])):fail()
     if not isinstance(files,list) or not 1<=len(files)<=MAX_ITEMS or any(not isinstance(f,dict) or set(f)!={"id","path","size","sha256"} or not isinstance(f["id"],str) for f in files):fail()
     known={r["id"]:r for r in items};ids=[f["id"] for f in files];todo=p["to_copy"]
     if any(i not in known for i in ids) or any(type(f["size"]) is not int or f!={k:known[f["id"]][k] for k in f} for f in files):fail("The artifact register changed; make a new plan")
@@ -144,6 +145,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
         for f in todo:
             ok,c,k=store.put(root/f["path"],f["sha256"],f["size"],budget);copied+=c;kept+=k;(done if ok else left).append(f["id"])
         if not left:store.receipt(p["plan_id"][:32],{"schema_version":1,"kind":"transfer-receipt","plan_id":p["plan_id"],"project_id":project,"store_id":store.id,"files":[{k:f[k] for k in ("id","size","sha256")} for f in p["files"]]})
+        if done:store.manifest({"schema_version":1,"kind":"store-manifest","project_id":project,"store_id":store.id,"files":[{k:r[k] for k in ("id","path","size","sha256","kind","origin","sensitivity")} for r in items if r["id"] in done or store.id in r["stored"]]})
     with _lock(root):
         d=_load(root)
         for r in d["items"]:
@@ -151,15 +153,18 @@ def run(root,plan_path,*,authorized,max_parts=None):
         _write(root,root/REGISTER,d)
     return {"status":"paused" if left else "complete","store_id":store.id,"stored":done,"remaining":left,"parts_copied":copied,"parts_kept":kept,"cost":0}
 
-def fetch(root,dest,ident,out,*,authorized):
-    """Bring one stored file back to a new path below inputs/ or runs/."""
+def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
+    """Bring one stored file back to a new path below inputs/ or runs/, by default into the managed cache."""
     if not authorized:raise ValueError("Explicit authorization required")
     root=_root(root);d=_load(root);r=next((r for r in d["items"] if r["id"]==ident),None)
     if r is None:raise ValueError("Unknown artifact")
+    if out is None:
+        from .cache import cached
+        out=cached(r)
     rel,final=_file(root,out)
-    store=open_store({"type":"folder","path":str(dest)},d["project_id"],None)
+    store=open_store(stores.place(dest),d["project_id"],None)
     if store.id is None or not store.has(r["sha256"],r["size"]):raise ValueError("The store does not have this artifact")
     with _lock(root):
         if final.exists():raise ValueError("Use a new path below inputs/ or runs/")
-        _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));_,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[None])
-    return {"status":"restored","id":ident,"path":rel,"size":r["size"],"sha256":r["sha256"],"parts_copied":copied,"parts_kept":kept}
+        _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts])
+    return {"status":"restored" if ok else "paused","id":ident,"path":rel,"size":r["size"],"sha256":r["sha256"],"parts_copied":copied,"parts_kept":kept}

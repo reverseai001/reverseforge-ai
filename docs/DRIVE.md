@@ -1,0 +1,53 @@
+# Google Drive, credentials and local cache
+
+Setup steps for the owner are in [CONFIGURACAO.md](CONFIGURACAO.md) (Portuguese). So far, the Drive code has only run against a local stand-in, `tests/fake_google.py`, which was written from Google's documentation. It has not been used with a real account.
+
+```bash
+rf="python -m reverseforge.cli"
+$rf drive-connect --client-file client.json --folder LINK --allow-network
+$rf transfer-plan $P gdrive: --id A-0123456789abcdef --authorized
+$rf transfer-run $P private/transfers/PLAN.json --authorized      # run again after an interruption
+$rf transfer-fetch $P gdrive: --id A-0123456789abcdef --authorized   # into runs/cache/
+$rf cache-clean $P gdrive: --max-bytes 20000000000 --authorized   # shows what would go; --apply removes it
+```
+
+`gdrive:` works wherever a store folder does. The rules of [ARTIFACTS.md](ARTIFACTS.md) stay valid.
+
+## Permission
+- The only scope is `drive.file`. If Google grants anything else, the sign-in is dropped.
+- The user selects one existing folder in Google's picker. Then the app writes, reads and removes one small file there. If that fails, nothing is saved. A folder made by the app is used only with `--own-folder`.
+- The sign-in uses the system browser, PKCE, a random state and a loopback address.
+- Only the app's own files are listed. Nothing else in the folder is read, moved or deleted.
+
+## What is in the folder
+```text
+ReverseForge AI/              selected by the user
+  my-app (1a2b3c4d)/          one for each project
+    manifest.json             names, sizes, hashes and origin of the files
+    objects/SHA-256           contents
+    receipts/                 one for each finished transfer
+```
+Names are readable, but the app finds its folders by private properties. Two folders for the same project are refused.
+
+## Transfers
+- Files go up in parts of 8 MiB. After an interruption, Google is asked how much arrived. An unfinished upload is kept for a week.
+- The last part is sent only if the whole source has the recorded hash. Then Google's own SHA-256 is compared. A copy counts as stored only if both match.
+- Downloads keep a journal of part hashes and are hashed again at the end.
+- Rate limits, server errors and lost connections are repeated up to six times with growing pauses.
+- The address of an unfinished upload would let someone complete that upload. It is kept outside the project, in the user's local application folder.
+
+## Cache
+`cache-clean` manages only `runs/cache/`, where fetched copies go, and recorded results in `runs/jobs/`. It starts with the oldest and stops at the limit. A file is removed only if it still matches the register, no waiting or running job reads it, and the store confirms an intact copy at that moment. `inputs/` is never touched. After cleaning, `job-show` reports that result files are missing until they are fetched again.
+
+## Credentials
+- Windows Credential Manager, or the Linux desktop keyring through `secret-tool`. Without one of them, nothing is saved; there is no plain text fallback.
+- A cloud environment can mount its secrets as files and set `REVERSEFORGE_SECRETS_DIR`. That folder is only read. The engine cannot check who else can read it.
+- Values are never accepted on the command line and never printed. A job process gets neither values nor that variable.
+- Requests with a credential go only to a fixed list of hosts, and redirects are not followed.
+
+## Limits
+- Programs that run under the same user account can read the same credential store. A job process is separate, but not a sandbox.
+- Files are not encrypted before upload. Google can technically read them.
+- The lock works on one computer. Two computers cannot damage a stored file, but the last one decides what the manifest lists. If both start the same project at once, Drive can end up with two folders, which are then refused.
+- A project on a second computer cannot be rebuilt from the manifest yet.
+- macOS has no credential store here.

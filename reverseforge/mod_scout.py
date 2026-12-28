@@ -15,6 +15,7 @@ from urllib.error import HTTPError, URLError
 import zipfile
 from .evidence import load_object, digest_object
 from . import __version__
+from .credentials import find
 from .largefiles import stream_hash
 
 SOURCES={
@@ -138,8 +139,8 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 coverage="one page of version-filtered project metadata; specific file/loader still must be confirmed"
             else:
                 if not nexus_domain:raise ValueError("Supply Nexus game domain")
-                key=os.environ.get("NEXUS_API_KEY")
-                if not key:raise ValueError("NEXUS_API_KEY missing; use manual search link")
+                key=os.environ.get("NEXUS_API_KEY") or find("nexus")
+                if not key:raise ValueError("NEXUS_API_KEY missing, and no saved credential nexus; use manual search link")
                 headers={"apikey":key,"Application-Name":"ReverseForge AI","Application-Version":__version__}
                 base=f"/v1/games/{nexus_domain}/mods/"
                 d=_get(p,base+"latest_updated.json",{},headers)

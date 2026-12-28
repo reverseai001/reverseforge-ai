@@ -31,9 +31,10 @@ jobs:
       - run: bash scripts/verify-mod-release.sh
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends wabt
+          sudo apt-get install -y --no-install-recommends wabt libsecret-tools gnome-keyring dbus-daemon
           wasm-objdump --version
       - run: bash scripts/verify-wasm.sh
+      - run: bash scripts/verify-keyring.sh
       - run: bash scripts/verify-textures.sh
 
       - run: bash scripts/verify-large-workflow.sh
