@@ -1032,7 +1032,7 @@
         "storage-contract",
         "credentials"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.8",
       "note": "Step B. Implemented and tested against a local stand-in only; real use is drive-live."
@@ -1043,7 +1043,7 @@
       "area": "cloud",
       "priority": 1,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.8",
       "note": "Step C. Never in a project, job, log or Git. No plain text fallback."

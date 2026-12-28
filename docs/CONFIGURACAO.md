@@ -6,6 +6,16 @@ Passos para o dono do projeto. Nada aqui exige pagamento. Não faça upgrade da 
 
 No Windows, abra o PowerShell na pasta do ReverseForge. `python -m reverseforge.cli credential-list` mostra o que já está salvo, sem os valores.
 
+## Preparação
+Você precisa do Windows com Python 3.11 ou mais novo e do Git. O Drive e as credenciais não exigem nenhum outro pacote.
+```powershell
+git clone https://github.com/reverseai001/reverseforge-ai.git
+cd reverseforge-ai
+python --version
+python -m reverseforge.cli credential-list
+```
+Se já tem a pasta, use `git pull` na `main`. O último comando deve mostrar `Windows Credential Manager`.
+
 ## 1. Google Drive
 ### No console do Google (uma vez)
 1. Em [console.cloud.google.com](https://console.cloud.google.com), escolha o projeto do ReverseForge e ative a **Google Drive API**. Se o console oferecer o "Scaled Tier" do Drive, recuse.
@@ -40,7 +50,19 @@ O piloto usa dados aleatórios, não arquivos seus. Ele confere:
 | Download | pausa, continua e compara todos os bytes |
 | Cache | apaga a cópia baixada só depois de conferir a do Drive; o original fica |
 
-No fim aparece `DRIVE_OK`, e a pasta do piloto vai para a lixeira do Drive. Para testar uma queda real, execute um `transfer-run` com um arquivo grande, desligue a rede no meio e repita o mesmo comando depois.
+Ele também confirma que a subpasta do projeto ficou dentro da pasta que você escolheu, com o manifesto. No fim aparece `DRIVE_OK`, e a pasta do piloto vai para a lixeira do Drive. A saída não contém chaves, nomes de pastas suas nem links: pode copiá-la no chat para registrar o resultado. Para testar uma queda real, execute um `transfer-run` com um arquivo grande, desligue a rede no meio e repita o mesmo comando depois.
+
+### Se algo der errado
+| Mensagem | O que fazer |
+| --- | --- |
+| `Use the JSON file of an OAuth client of the type Desktop app` | O cliente é de outro tipo. Crie um do tipo **Desktop app** |
+| O Google mostra "access denied" antes do seletor | Com "Testing", inclua sua conta em **Audience > Test users** |
+| `The Google Drive API is not enabled` | Ative a Google Drive API no mesmo projeto do cliente |
+| `Select exactly the folder` | Marque só a pasta ReverseForge AI no seletor. Nada foi salvo |
+| `Selecting the folder was not enough` | O Google não deixou gravar ali. Decida se quer repetir com `--own-folder` |
+| `No sign-in arrived in time` | Passaram 5 minutos. Repita o comando |
+| `Google no longer accepts this sign-in` | O acesso expirou ou foi removido. Repita o `drive-connect` |
+| `The service could not be reached` | Veja se um antivírus ou proxy intercepta a conexão. Não desative a verificação |
 
 ## 2. Gemini (nível gratuito)
 1. Crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem faturamento**.

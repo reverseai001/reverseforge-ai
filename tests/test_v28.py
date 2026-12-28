@@ -224,7 +224,12 @@ class TransferTests(Project):
             with self.assertRaises(ValueError):artifacts.run(self.p,q.relative_to(self.p),authorized=True)
         self.assertEqual(self.files(),[])
     def test_pilot_script(self):
-        s=importlib.util.spec_from_file_location("drive_pilot",HERE.parent/"scripts/drive-pilot.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m);r=m.pilot(4*KIB+3,log=lambda _:None);self.assertEqual(len(r["steps"]),5);self.assertTrue(all(f["trashed"] for f in self.files("store")))
+        s=importlib.util.spec_from_file_location("drive_pilot",HERE.parent/"scripts/drive-pilot.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m);r=m.pilot(4*KIB+3,log=lambda _:None);self.assertEqual(len(r["steps"]),6);self.assertTrue(all(f["trashed"] for f in self.files("store")))
+        # A failure says what went wrong, also if the cleanup fails too, and shows nothing private.
+        lines=[];self.g.damage="manifest";self.g.fault("PATCH",*[(403,"insufficientFilePermissions")]*3)
+        with self.assertRaisesRegex(ValueError,"recorded hash"):m.pilot(4*KIB+3,log=lines.append)
+        text="\n".join(lines);self.assertIn("by hand",text)
+        for x in ("secret",self.folder,"My private folder","upload_id",str(self.home)):self.assertNotIn(x,text)
 
 class CacheTests(Project):
     def setUp(self):
@@ -241,6 +246,17 @@ class CacheTests(Project):
         r=self.clean();self.assertEqual((r["status"],[x["path"] for x in r["kept"]]),("over_limit",[self.job]));self.assertIn(self.job,self.there())
         for f in self.files("object"):f["trashed"]=True
         artifacts_=self.clean();self.assertEqual(artifacts_["removed"],[])
+    def test_copy_moved_in_drive_after_listing(self):
+        # The content is still in Drive, but the store would not find it again.
+        real=drive.DriveStore.verify
+        for n,change in enumerate((lambda f:f.update(parents=[self.folder]),lambda f:f.update(name="renamed"),lambda f:f.update(appProperties={}),lambda f:f.update(trashed=True))):
+            before={f["id"]:dict(f) for f in self.files("object")}
+            def moved(s,sha,size):
+                for f in self.files("object"):change(f)
+                return real(s,sha,size)
+            with self.subTest(n),patch.object(drive.DriveStore,"verify",moved):self.assertEqual(self.clean()["removed"],[]);self.assertEqual(len(self.there()),4)
+            for i,f in before.items():self.g.files[i].update(f)
+        self.assertEqual(len(self.clean()["removed"]),2)
     def test_copy_removed_from_drive_after_listing(self):
         real=drive.DriveStore.verify
         def gone(s,sha,size):

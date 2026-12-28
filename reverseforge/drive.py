@@ -262,8 +262,9 @@ class DriveStore:
                 found=self._mine(self.home,k)
                 if found:self.places[k]=found[0]["id"]
             if "objects" in self.places:
-                for f in self.s.list(f"'{self.places['objects']}' in parents"):self.objects.setdefault(f.get("name"),[]).append(f)
+                for f in self._listed():self.objects.setdefault(f.get("name"),[]).append(f)
         return self
+    def _listed(self):return self.s.list(f"'{self.places['objects']}' in parents and appProperties has {{ key='rfKind' and value='object' }}")
     def _mine(self,parent,kind,more=""):
         rows=self.s.list(f"'{parent}' in parents and appProperties has {{ key='rfKind' and value='{kind}' }}"+more)
         if len(rows)>1:raise ValueError(f"Drive has more than one folder or file of the kind {kind} for this project. Keep one of them")
@@ -277,10 +278,11 @@ class DriveStore:
     def _good(f,sha,size):return f.get("sha256Checksum")==sha and str(f.get("size"))==str(size) and not f.get("trashed")
     def has(self,sha,size):return any(self._good(f,sha,size) for f in self.objects.get(sha,()))
     def verify(self,sha,size):
-        """Ask Google again for the checksum of the stored content."""
+        """Ask Google again: is the content whole, and is it still where a later listing finds it?"""
         for f in self.objects.get(sha,()):
             try:
-                if self._good(self.s.meta(f["id"]),sha,size):return True
+                m=self.s.meta(f["id"]);p=m.get("appProperties")
+                if self._good(m,sha,size) and m.get("name")==sha and m.get("parents")==[self.places.get("objects")] and isinstance(p,dict) and p.get("rfKind")=="object":return True
             except NotReachable:pass
         return False
     def _upload(self,sha,size):
