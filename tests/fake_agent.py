@@ -4,7 +4,8 @@
 
 STATE_FOLDER/account holds how it is "signed in"; STATE_FOLDER/log.jsonl gets what it was started with. Words in the
 message decide what happens: WRITE, SHELL, JOB, SLOW, LIMIT, BREAK, MANY. LONG and HUGE are an edit and a command with their
-effect at the end; HUGE is longer than a person can check. ODD asks for things that are not plain to see."""
+effect at the end; HUGE is longer than a person can check. ODD asks for things that are not plain to see. HELPER leaves a
+program behind."""
 import json
 import os
 import subprocess
@@ -17,6 +18,12 @@ which,state,*args=sys.argv[1:];state=Path(state);home=Path(os.environ.get("CLAUD
 def account():p=home/"account";return p.read_text() if p.is_file() else (state/"account").read_text() if home==state and (state/"account").is_file() else "none"
 def log(**kw):
     with (state/"log.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(kw)+"\n")
+def helper(text):
+    """Leaves a program behind that nobody waits for: the one that started it has ended already."""
+    if "HELPER" not in text:return
+    more={"creationflags":subprocess.DETACHED_PROCESS} if os.name=="nt" else {}
+    code=f"import subprocess,sys;print(subprocess.Popen([sys.executable,'-c','import time;time.sleep(90)'],stdin=-3,stdout=-3,stderr=-3,**{more!r}).pid)"
+    log(helper=int(subprocess.run([sys.executable,"-c",code],stdout=subprocess.PIPE,stdin=subprocess.DEVNULL,check=True).stdout))
 def out(d):sys.stdout.write(json.dumps(d,ensure_ascii=False)+"\n");sys.stdout.flush()
 sys.stdout.reconfigure(encoding="utf-8",newline="\n");sys.stdin.reconfigure(encoding="utf-8")
 
@@ -32,6 +39,7 @@ def claude():
         time.sleep(0.2);home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
     if args[:2]==["auth","logout"]:(home/"account").write_text("none");return 0
     d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd())
+    helper(text)
     if "BREAK" in text:print("something broke",file=sys.stderr);return 3
     sid=value("--resume") or value("--session-id");known=state/("session-"+sid)
     if "--resume" in args and not known.exists():print("No conversation found with session ID",file=sys.stderr);return 1
@@ -114,6 +122,7 @@ def codex():
         elif k=="turn/start":
             t=p["threadId"];s=threads[t];text=p["input"][0]["text"];log(method=k,params=p,pictures=[Path(x["path"]).is_file() for x in p["input"][1:]]);base={"threadId":t,"turnId":"T1"};out({"id":i,"result":{"turn":{"id":"T1","status":"inProgress","items":[],"error":None}}})
             done=lambda status="completed",error=None:out({"method":"turn/completed","params":{"threadId":t,"turn":{"id":"T1","status":status,"items":[],"error":error}}})
+            helper(text)
             if "BREAK" in text:return 3
             for x in ("Olá, ","mundo."):out({"method":"item/agentMessage/delta","params":{**base,"itemId":"i1","delta":x}})
             out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i1","text":"Olá, mundo."}}})
