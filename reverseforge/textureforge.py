@@ -7,7 +7,7 @@ import json
 import math
 import random
 import struct
-from .evidence import digest_bytes, read_bounded
+from .evidence import is_link,digest_bytes, read_bounded
 
 MAX_SIDE=4096
 MAX_PIXELS=16_777_216
@@ -23,7 +23,7 @@ def _pillow():
 
 def _source(path):
     p=Path(path)
-    if p.is_symlink() or not p.is_file() or p.stat().st_size>MAX_INPUT:
+    if is_link(p) or not p.is_file() or p.stat().st_size>MAX_INPUT:
         raise ValueError("Expected a bounded regular texture file")
     return p
 

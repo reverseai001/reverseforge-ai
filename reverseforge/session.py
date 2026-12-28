@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 from itertools import combinations
 from .source_compare import compare_sources
-from .evidence import load_packet,load_object,digest_object
+from .evidence import is_link,load_packet,load_object,digest_object
 from .proposals import validate
 from .providers import PROVIDERS,generate
 
@@ -35,7 +35,7 @@ def session_agents(root:Path)->list:
 
 def session_packet(root:Path)->dict:
     root=Path(root)
-    if root.is_symlink() or (root/"proposals").is_symlink():raise ValueError("Unsafe session path")
+    if is_link(root) or is_link(root/"proposals"):raise ValueError("Unsafe session path")
     manifest=load_object(root/"session.json",65536)
     packet=load_packet(root/"packet.json")
     if manifest.get("schema_version")!=1 or manifest.get("packet_id")!=packet["packet_id"] or manifest.get("jobs")!=_agents(manifest.get("jobs")):
@@ -49,7 +49,7 @@ def import_proposal(root:Path,provider:str,source:Path,*,origin:str="manual",mod
     if provider not in session_agents(root):raise ValueError("Agent is not part of this session")
     target=root/"proposals"/(provider+".json")
     receipt=root/"proposals"/(provider+".receipt.json")
-    if target.exists() or target.is_symlink() or receipt.exists() or receipt.is_symlink():raise ValueError("Proposal already exists; use a fresh session for another round")
+    if target.exists() or is_link(target) or receipt.exists() or is_link(receipt):raise ValueError("Proposal already exists; use a fresh session for another round")
     data=load_object(source,2*1024*1024)
     # Validate a stable canonical copy before importing, not a mutable external file.
     import tempfile
@@ -79,10 +79,10 @@ def compare(root:Path)->dict:
         path=root/"proposals"/(provider+".json")
         if not path.exists():
             agents.append({"provider":provider,"status":"pending"});continue
-        if path.is_symlink():raise ValueError("Unsafe proposal path")
+        if is_link(path):raise ValueError("Unsafe proposal path")
         report=validate(root/"packet.json",path)
         receipt_path=root/"proposals"/(provider+".receipt.json")
-        receipt=load_object(receipt_path,65536) if receipt_path.is_file() and not receipt_path.is_symlink() else {}
+        receipt=load_object(receipt_path,65536) if receipt_path.is_file() and not is_link(receipt_path) else {}
         receipt_valid=receipt.get("proposal_sha256")==report["proposal_sha256"] and receipt.get("provider")==provider
         row={"provider":provider,"status":report["status"],"validation":report,
              "receipt":receipt if receipt_valid else None}

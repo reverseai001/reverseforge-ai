@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from .evidence import digest_bytes,digest_object,load_object
+from .evidence import is_link,digest_bytes,digest_object,load_object
 from .proposals import VALID_SUFFIXES
 from .session import write_new
 from .validation import check_image,pin_image,proposal,seal,translation_units,write_sources
@@ -108,7 +108,7 @@ def compare(root,first,second,cases_path,image,out,*,authorized,allow_execution,
     if first==second:raise ValueError("Choose two different agents")
     if type(repeats) is not int or not 2<=repeats<=5 or type(timeout) is not int or not 1<=timeout<=60:raise ValueError("Use 2–5 repeats and 1–60 seconds")
     spec=load_cases(cases_path);check_image(image);out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh report path")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh report path")
     agents={}
     for name in (first,second):
         data,binding=proposal(root,name);files=[*data["files"],*([spec["harness"]] if "harness" in spec else [])]

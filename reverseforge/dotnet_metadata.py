@@ -1,7 +1,7 @@
 """Bounded reader for .NET assembly metadata (ECMA-335): type names, references and custom attributes. Nothing is loaded or run."""
 import struct
 from pathlib import Path
-from .evidence import read_bounded
+from .evidence import is_link,read_bounded
 
 MAX_ASSEMBLY=64*1024*1024
 MAX_ROWS=1_000_000
@@ -24,7 +24,7 @@ class NotManaged(ValueError):pass
 class Assembly:
     def __init__(self,path):
         path=Path(path)
-        if path.is_symlink() or not path.is_file():raise ValueError("Expected a regular local DLL")
+        if is_link(path) or not path.is_file():raise ValueError("Expected a regular local DLL")
         raw=self.raw=read_bounded(path,MAX_ASSEMBLY)
         if raw[:2]!=b"MZ":raise NotManaged("Not a PE file")
         pe=_get("I",raw,60)[0]

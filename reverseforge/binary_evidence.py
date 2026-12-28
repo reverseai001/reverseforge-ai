@@ -1,13 +1,14 @@
 """Bounded, static ELF evidence. Never launches the analyzed executable."""
 from pathlib import Path
 import re
+from .evidence import is_link
 from .largefiles import stream_hash
 
 def _target(path, name, authorized):
     if not authorized:
         raise ValueError("Explicit permission required")
     path = Path(path)
-    if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 64*1024*1024:
+    if is_link(path) or not path.is_file() or not 0 < path.stat().st_size <= 64*1024*1024:
         raise ValueError("Expected non-symlink ELF file up to 64 MiB")
     if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}",name):
         raise ValueError("Use an exact C identifier")

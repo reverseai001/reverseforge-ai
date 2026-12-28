@@ -2,7 +2,7 @@
 import os
 from itertools import islice
 from pathlib import Path
-from .evidence import digest_bytes, read_bounded
+from .evidence import is_link,digest_bytes, read_bounded
 
 MAX_FOLDERS=512
 MAX_LIST=1024*1024
@@ -28,15 +28,15 @@ def _entries(folder):
 def _find(entries,name,directory):
     """Windows file names ignore case, so match that way."""
     for k,e in entries.items():
-        if k.casefold()==name.casefold() and not e.is_symlink() and (e.is_dir(follow_symlinks=False) if directory else e.is_file(follow_symlinks=False)):return e
+        if k.casefold()==name.casefold() and not is_link(e) and (e.is_dir(follow_symlinks=False) if directory else e.is_file(follow_symlinks=False)):return e
     return None
 
 def _folder(root,control=None):
     """One Mods folder. With a controlling list, its own mods.txt is not read."""
     root=Path(root)
-    if root.is_symlink() or not root.is_dir():raise ValueError("Expected a real Mods directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Expected a real Mods directory")
     top=_entries(root);listing=_find(top,"mods.txt",False);issues=[];rows=[];ignored=[];digest=None
-    if any(e.is_symlink() for e in top.values()):issues.append({"kind":"symlink_ignored"})
+    if any(is_link(e) for e in top.values()):issues.append({"kind":"symlink_ignored"})
     if control is not None:digest=digest_bytes(control);rows,ignored=parse_list(control)
     elif listing:
         raw=read_bounded(Path(listing.path),MAX_LIST);digest=digest_bytes(raw);rows,ignored=parse_list(raw)
@@ -45,7 +45,7 @@ def _folder(root,control=None):
     for folder,e in sorted(top.items()):
         # UE4SS names a mod after the folder without its last ".part", and skips "shared".
         name=Path(folder).stem
-        if e.is_symlink() or not e.is_dir() or name.casefold()=="shared":continue
+        if is_link(e) or not e.is_dir() or name.casefold()=="shared":continue
         if name!=folder:issues.append({"kind":"dot_shortens_name","mod":name,"folder":folder})
         if name in mods:issues.append({"kind":"same_name_as_another_folder","mod":name,"folder":folder});continue
         inside=_entries(e.path);types=[]
@@ -85,7 +85,7 @@ def review(root,*,authorized,extra=(),controlling=None):
     paths=[Path(root),*map(Path,extra)]
     if len(paths)>16:raise ValueError("Mods folder cap")
     for p in paths:
-        if p.is_symlink() or not p.is_dir():raise ValueError("Expected a real Mods directory")
+        if is_link(p) or not p.is_dir():raise ValueError("Expected a real Mods directory")
     if len({p.resolve() for p in paths})!=len(paths):raise ValueError("The same Mods folder was given twice")
     control=None if controlling is None else read_bounded(Path(controlling),MAX_LIST)
     found=[_folder(p,control) for p in paths];where={};issues=[]

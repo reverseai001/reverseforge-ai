@@ -2,7 +2,7 @@
 import re
 import struct
 from pathlib import Path
-from .evidence import read_bounded
+from .evidence import is_link,read_bounded
 from .largefiles import stream_hash
 
 MAX_DLL=128*1024*1024
@@ -87,7 +87,7 @@ def inspect(path,*,authorized,runtime=None,store="steam",skse=None,address_libra
     if not authorized:raise ValueError("Explicit authorization required")
     if store not in STORES or address_library not in ("present","absent","unknown"):raise ValueError("Invalid store or Address Library state")
     path=Path(path)
-    if path.is_symlink() or not path.is_file() or path.suffix.casefold()!=".dll":raise ValueError("Expected a regular local DLL")
+    if is_link(path) or not path.is_file() or path.suffix.casefold()!=".dll":raise ValueError("Expected a regular local DLL")
     target=pack(runtime,STORES[store]) if runtime is not None else None;installed=pack(skse) if skse is not None else None
     if not 0<path.stat().st_size<=MAX_DLL:raise ValueError("DLL exceeds size cap")
     before=stream_hash(path);image=_Image(read_bounded(path,MAX_DLL));exports=image.exports()

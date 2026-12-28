@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from . import behavior as b
 from .desktop_spec import load
-from .evidence import digest_bytes,digest_object
+from .evidence import is_link,digest_bytes,digest_object
 from .session import write_new
 from .source_compare import tokens
 from .validation import check_image,pin_image,seal,translation_units,write_sources
@@ -18,10 +18,10 @@ WINDOW=40
 def read_sources(folder,language):
     """Source files of a real folder, checked like the files of a proposal."""
     folder=Path(folder)
-    if folder.is_symlink() or not folder.is_dir():raise ValueError("Expected a real source folder")
+    if is_link(folder) or not folder.is_dir():raise ValueError("Expected a real source folder")
     want={"c":(".c",".h"),"cpp":(".cpp",".hpp",".h")}[language];files=[];total=0
     for p in sorted(folder.rglob("*")):
-        if p.is_symlink():raise ValueError("Symlinks are not allowed in the source folder")
+        if is_link(p):raise ValueError("Symlinks are not allowed in the source folder")
         if p.is_dir() or p.suffix not in (".c",".h",".cpp",".hpp"):continue
         rel=p.relative_to(folder).as_posix();size=p.stat().st_size;total+=size
         if p.suffix not in want or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}",rel) or size>200000 or total>1000000 or len(files)>=40:raise ValueError("Unexpected source file, name or size: "+rel[:100])
@@ -60,7 +60,7 @@ def verify(spec_path,packets,examples,held_out,source,image,out,*,authorized,all
     if not allow_execution:raise ValueError("Running the new program needs --allow-execution, inside a disposable VM")
     if type(repeats) is not int or not 2<=repeats<=5 or type(timeout) is not int or not 1<=timeout<=60:raise ValueError("Use 2–5 repeats and 1–60 seconds")
     spec,known,(a,h)=load(spec_path,packets,examples,held_out);check_image(image);out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh report path")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh report path")
     files,units=read_sources(source,spec["program"]["language"]);pin=pin_image(image);environment=b._environment()
     groups={"examples":a["cases"],"held_out":h["cases"],"new_features":spec["original_cases"]};results={};binary_sha=None
     with tempfile.TemporaryDirectory(prefix="rf-desktop-") as td:

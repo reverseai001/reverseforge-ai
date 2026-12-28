@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from .android_apk import intake
 from .analysis import run_tool
-from .evidence import digest_bytes
+from .evidence import is_link,digest_bytes
 from .largefiles import stream_hash
 from .toolkit import jadx_source
 
@@ -51,7 +51,7 @@ def collect(path,output,names,*,authorized,tool="apkanalyzer",sdk=None,jadx="jad
     if tool not in ("apkanalyzer","jadx"):raise ValueError("Unknown Android tool")
     if tool=="apkanalyzer" and sdk is None:raise ValueError("apkanalyzer needs --sdk, the Android SDK folder")
     path=Path(path).resolve();output=Path(output)
-    if output.exists() or output.is_symlink():raise ValueError("Use a fresh output directory")
+    if output.exists() or is_link(output):raise ValueError("Use a fresh output directory")
     r=intake(path,authorized=True)
     if r["status"]!="read":raise ValueError("Package cannot be used as evidence: "+r["status"])
     exe=str(sdk_tool(sdk,"cmdline-tools/latest/bin/apkanalyzer","cmdline-tools/*/bin/apkanalyzer")) if tool=="apkanalyzer" else str(jadx)

@@ -457,3 +457,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Fixed: the GitHub search sorted by date and also matched READMEs, so it returned unrelated repositories. Now the best match comes first.
 - Real requests on 2026-12-28: Thunderstore, Modrinth and the GitHub search. **Mock only:** GitHub releases (this environment refused the request), rate limits. **Open:** Nexus with the owner's key.
 - The page **Mods & jogos** of the Studio has this search now. Checked with real answers of Thunderstore and GitHub.
+
+## 3.0.4 — Windows junctions (awaiting review, on top of 3.0.3)
+- Commands that read single files or mod folders now refuse Windows junctions like symlinks: 59 checks in 30 files use the one check that private project folders already used. A test keeps the weaker check out.
+- `bepinex-review` no longer walks into a junction on Python before 3.12.

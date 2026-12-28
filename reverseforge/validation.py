@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import uuid
 from pathlib import Path
-from .evidence import digest_object, load_object
+from .evidence import is_link,digest_object, load_object
 from .session import session_packet, session_agents, init_session, write_new
 from .providers import PROVIDERS
 from .proposals import validate
@@ -14,7 +14,7 @@ def proposal(root, provider):
     root=Path(root);packet=session_packet(root)
     if provider not in PROVIDERS:raise ValueError("Unknown provider")
     p=root/"proposals"/(provider+".json");receipt=root/"proposals"/(provider+".receipt.json")
-    if p.is_symlink() or receipt.is_symlink():raise ValueError("Unsafe proposal or receipt")
+    if is_link(p) or is_link(receipt):raise ValueError("Unsafe proposal or receipt")
     data=load_object(p,2*1024*1024);r=load_object(receipt,65536)
     with tempfile.TemporaryDirectory() as t:
         stable=Path(t)/"proposal.json";write_new(stable,data)
@@ -78,7 +78,7 @@ def build(root,provider,image,out,*,authorized):
     check_image(image)
     files=data["files"];compiler,sources=translation_units(files)
     out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh report path")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh report path")
     pin=pin_image(image)
     name="rf-link-"+uuid.uuid4().hex
     with tempfile.TemporaryDirectory(prefix="rf-link-") as t:
@@ -140,7 +140,7 @@ def revision(root,provider,report_path,out,*,authorized):
         round_no=p["round"]+1
     if not 1<=round_no<=3:raise ValueError("Revision limit is three per session chain")
     out=Path(out)
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh revision directory")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh revision directory")
     init_session(root/"packet.json",out,session_agents(root))
     meta={"schema_version":1,**binding,"round":round_no,"parent_report_id":r["report_id"],"scope":"Local history, not authentication. Independent human review required."}
     meta["revision_id"]=digest_object(meta)

@@ -5,7 +5,7 @@ import json
 import re
 import stat
 import zipfile
-from .evidence import load_object, digest_bytes, read_bounded
+from .evidence import is_link,load_object, digest_bytes, read_bounded
 
 MAX_FILES=128
 MAX_FILE=32*1024*1024
@@ -102,7 +102,7 @@ def _source(root, rel):
     p=root
     for part in _path(rel).split("/"):
         p=p/part
-        if p.is_symlink():raise ValueError("Payload symlinks forbidden")
+        if is_link(p):raise ValueError("Payload symlinks forbidden")
     if not p.is_file():raise ValueError("Payload must be a regular file")
     return p
 
@@ -128,7 +128,7 @@ def package(manifest, payload, output, *, authorized):
     if not authorized:raise ValueError("Explicit redistribution authorization required")
     d=validate(load_object(Path(manifest),1024*1024))
     root=Path(payload);out=Path(output)
-    if root.is_symlink() or not root.is_dir():raise ValueError("Payload root must be a real directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Payload root must be a real directory")
     root=root.resolve();out=out.resolve()
     if out.exists() or out==root or root in out.parents:raise ValueError("Use fresh output outside payload")
     items=[];total=0
@@ -162,7 +162,7 @@ def verify(output):
     archive=_path(r["archive"])
     if "/" in archive or not archive.endswith(".zip"):raise ValueError("Invalid archive name")
     p=out/archive
-    if p.is_symlink() or not p.is_file():raise ValueError("Unsafe archive")
+    if is_link(p) or not p.is_file():raise ValueError("Unsafe archive")
     if digest_bytes(read_bounded(p,MAX_TOTAL+1024*1024))!=r["archive_sha256"]:raise ValueError("Archive hash mismatch")
     expected={_path(f["path"]):f for f in r["files"]}
     if len(expected)!=len(r["files"]) or not 1<=len(expected)<=MAX_FILES:raise ValueError("Invalid receipt")

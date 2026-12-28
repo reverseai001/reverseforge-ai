@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 from . import fabric_metadata as fabric
 from . import maven_versions as maven
-from .evidence import load_object, digest_object, digest_bytes
+from .evidence import is_link,load_object, digest_object, digest_bytes
 from .largefiles import stream_hash
 from .mod_stack import _parse, _text, _token
 from .releases import _path, _source
@@ -347,7 +347,7 @@ def catalog(intake_path,root,*,loader,authorized):
     known={**{k:loaders[k] for k in environment if k in loaders}}
     if "minecraft" in environment:known["minecraft"]=clean["version"]
     names=spec.get("jars");root=Path(root)
-    if not isinstance(names,list) or not 1<=len(names)<=MAX_MODS or root.is_symlink() or not root.is_dir():raise ValueError("Expected 1-64 JAR names and a real JAR directory")
+    if not isinstance(names,list) or not 1<=len(names)<=MAX_MODS or is_link(root) or not root.is_dir():raise ValueError("Expected 1-64 JAR names and a real JAR directory")
     names=[_path(n) for n in names]
     if len({n.casefold() for n in names})!=len(names):raise ValueError("Duplicate JAR name")
     teams=spec.get("teams",{});newer=spec.get("accept_newer",False)

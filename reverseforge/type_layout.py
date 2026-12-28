@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 from .dwarf_reader import Dwarf,Block,_Cursor
-from .evidence import digest_object
+from .evidence import is_link,digest_object
 from .largefiles import stream_hash
 from .pdb_reader import PdbTypes,codeview_identity,is_pdb
 
@@ -32,7 +32,7 @@ def valid_name(name):
 def open_debug(path,pdb=None):
     """Debug entries of an ELF or PE file, of a PDB file, or of a PE file with its matching PDB."""
     path=Path(path)
-    if path.is_symlink() or not path.is_file():raise ValueError("Expected a regular file")
+    if is_link(path) or not path.is_file():raise ValueError("Expected a regular file")
     if pdb is None:return PdbTypes(path) if is_pdb(path) else Dwarf(path)
     wanted=codeview_identity(path)
     if wanted is None:raise ValueError("This PE file does not say which PDB belongs to it")

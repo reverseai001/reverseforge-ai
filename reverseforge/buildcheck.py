@@ -12,7 +12,7 @@ import uuid
 from .session import session_packet
 from .providers import PROVIDERS
 from .proposals import validate
-from .evidence import load_object
+from .evidence import is_link,load_object
 
 def docker_command(image:str,folder:Path,source:str,name:str,flags=())->list[str]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:@-]{0,255}",image):
@@ -30,7 +30,7 @@ def syntax_check(root:Path,provider:str,image:str,*,authorized:bool,layout_heade
     root=Path(root);packet=session_packet(root)
     if provider not in PROVIDERS:raise ValueError("Unknown provider")
     p=root/"proposals"/(provider+".json")
-    if p.is_symlink():raise ValueError("Unsafe proposal")
+    if is_link(p):raise ValueError("Unsafe proposal")
     review=validate(root/"packet.json",p)
     if review["status"]!="ready_for_human_review":raise ValueError("Invalid proposal")
     if not shutil.which("docker"):raise ValueError("Docker not installed; no unsafe host fallback")

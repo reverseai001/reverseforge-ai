@@ -9,7 +9,7 @@ import re
 import struct
 import zipfile
 from pathlib import Path
-from .evidence import digest_bytes
+from .evidence import is_link,digest_bytes
 from .largefiles import stream_hash
 from .mod_stack import _token
 
@@ -130,7 +130,7 @@ def _metadata(raw):
 def check_container(path,suffixes=(".jar",)):
     """Bound an ordinary ZIP container before zipfile allocates member objects."""
     path=Path(path)
-    if path.is_symlink() or not path.is_file() or path.suffix.casefold() not in suffixes:raise ValueError("Expected regular local JAR")
+    if is_link(path) or not path.is_file() or path.suffix.casefold() not in suffixes:raise ValueError("Expected regular local JAR")
     size=path.stat().st_size
     if not 0<size<=MAX_JAR:raise ValueError("JAR exceeds size cap")
     with path.open("rb") as f:

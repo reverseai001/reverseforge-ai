@@ -11,7 +11,7 @@ from pathlib import Path
 from .android_apk import classes,intake
 from .android_evidence import sdk_tool
 from .android_project import PINS,copy,read
-from .evidence import digest_object,load_object,read_bounded
+from .evidence import is_link,digest_object,load_object,read_bounded
 from .largefiles import stream_hash
 
 # Only these variables reach a build. No proxy settings, tokens, Gradle options or Java options are inherited by default.
@@ -87,7 +87,7 @@ def build(project,out,*,sdk,gradle="gradle",authorized,trusted=False,allow_netwo
     if not allow_network and gradle_home is None:raise ValueError("An offline build needs a filled Gradle home that you trust; otherwise allow network access")
     if type(timeout) is not int or not 60<=timeout<=3600:raise ValueError("Use a time limit from 60 to 3600 seconds")
     m,d,wanted=read(project,packet);out=Path(out);sdk=Path(sdk).resolve()
-    if out.exists() or out.is_symlink():raise ValueError("Use a fresh output directory")
+    if out.exists() or is_link(out):raise ValueError("Use a fresh output directory")
     exe=gradle_command(gradle)
     if not (sdk/f"platforms/android-{PINS['compile_sdk']}/android.jar").is_file():raise ValueError(f"Android platform {PINS['compile_sdk']} is not installed in this SDK")
     with tempfile.TemporaryDirectory(prefix="rf-android-") as t:

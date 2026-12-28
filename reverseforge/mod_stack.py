@@ -3,7 +3,7 @@ import re
 import os
 import tempfile
 from pathlib import Path
-from .evidence import load_object, digest_object, digest_bytes, read_bounded
+from .evidence import is_link,load_object, digest_object, digest_bytes, read_bounded
 from .releases import _path, _source, verify
 from .largefiles import verify_parts
 
@@ -191,7 +191,7 @@ def plan(spec_path,*,authorized):
 def release_files(output,*,authorized):
     if not authorized:raise ValueError("Explicit authorization required")
     root=Path(output)
-    if root.is_symlink() or not root.is_dir():raise ValueError("Expected release directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Expected release directory")
     if (root/"release-receipt.json").is_file():
         r=load_object(_source(root,"release-receipt.json"),1024*1024);verify(root);rows=r["files"]
     elif (root/"parts-receipt.json").is_file():
@@ -201,11 +201,11 @@ def release_files(output,*,authorized):
 
 def _snapshot(root):
     files={};count=0;total=0
-    if root.is_symlink() or not root.is_dir():raise ValueError("Expected real fixture directory")
+    if is_link(root) or not root.is_dir():raise ValueError("Expected real fixture directory")
     for folder,ds,fs in os.walk(root,followlinks=False):
         for name in ds+fs:
             count+=1
-            if count>512 or (Path(folder)/name).is_symlink():raise ValueError("Unsafe or oversized fixture tree")
+            if count>512 or is_link(Path(folder)/name):raise ValueError("Unsafe or oversized fixture tree")
         for name in fs:
             p=Path(folder)/name
             if not p.is_file():raise ValueError("Unsafe fixture member")
@@ -220,9 +220,9 @@ def rehearse(spec_path,fixture,*,authorized):
     p=plan(spec_path,authorized=True)
     if p["status"]!="plan_ready":raise ValueError("Stack must have a resolved plan")
     fixture=Path(fixture)
-    if fixture.is_symlink() or not fixture.is_dir():raise ValueError("Expected local fixture")
+    if is_link(fixture) or not fixture.is_dir():raise ValueError("Expected local fixture")
     baseline=_snapshot(fixture/"base");payloads=fixture/"payloads"
-    if payloads.is_symlink() or not payloads.is_dir():raise ValueError("Expected fixture payloads")
+    if is_link(payloads) or not payloads.is_dir():raise ValueError("Expected fixture payloads")
     contents={};total=sum(map(len,baseline.values()))
     # All payloads are checked before any disposable filesystem writes.
     for m in p["selected"]:
