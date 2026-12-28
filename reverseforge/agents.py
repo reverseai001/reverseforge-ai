@@ -324,7 +324,10 @@ class Turn:
             self.why=why;self.stop.set()
         for q in list(self.questions):self.answer(q,False)
     def ask(self,ident,kind,title,detail,act):
-        """Show a question. act(allow) passes on the answer. Only changes of files can be allowed for the rest of a turn."""
+        """Show a question. act(allow) passes on the answer. Only changes in the working folder can be allowed for the rest of a turn.
+
+        Every yes without a person is given here. The programs' own modes for this are not used: acceptEdits of Claude Code
+        also runs some commands without a question (seen with 2.1.358)."""
         if not self._may(kind):act(False);self.emit("asked",id=ident,allow=False,why="settings",what=kind,title=title);return
         if kind in self.always or self.s["mode"]=="autonomous" and kind=="edit":act(True);return
         with self.lock:self.questions[ident]=(kind,act)
@@ -364,7 +367,7 @@ class Turn:
         ours=self._mcp();servers={**ours,agent_gate.NAME:_ours("gate",str(gate))}
         config=gate/"mcp.json";config.write_text(json.dumps({"mcpServers":servers}),encoding="utf-8",newline="\n");new=str(uuid.uuid4())
         allowed=[f"mcp__reverseforge__{t}" for t in (*READING,*s.get("jobs",()))] if ours else []
-        args=[*cmd,"-p","--input-format","stream-json","--output-format","stream-json","--verbose","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config",str(config),"--permission-prompts","host","--permission-prompt-tool",agent_gate.TOOL,"--permission-mode","acceptEdits" if s["mode"]=="autonomous" else "manual","--max-turns",str(s["steps"]),"--tools",",".join(tools),*(["--allowedTools",",".join(allowed)] if allowed else []),*(["--model",s["model"]] if s.get("model") else []),*(["--effort",s["effort"]] if s.get("effort") else []),*(["--resume",self.session] if self.session else ["--session-id",new])]
+        args=[*cmd,"-p","--input-format","stream-json","--output-format","stream-json","--verbose","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config",str(config),"--permission-prompts","host","--permission-prompt-tool",agent_gate.TOOL,"--permission-mode","manual","--max-turns",str(s["steps"]),"--tools",",".join(tools),*(["--allowedTools",",".join(allowed)] if allowed else []),*(["--model",s["model"]] if s.get("model") else []),*(["--effort",s["effort"]] if s.get("effort") else []),*(["--resume",self.session] if self.session else ["--session-id",new])]
         body=[{"type":"text","text":text},*({"type":"image","source":{"type":"base64","media_type":kind,"data":base64.b64encode(data).decode()}} for kind,data in pictures)]
         errors=tempfile.TemporaryFile();self.p=_spawn(args,{**clean_env(self.profile),"MCP_TOOL_TIMEOUT":str((agent_gate.WAIT+60)*1000)},self.cwd,stderr=errors);lines=Inbox()
         def reader():
@@ -399,9 +402,14 @@ class Turn:
         for f in sorted(gate.glob("ask-*.json")):
             try:q=agent_gate.read(f);f.unlink()
             except (OSError,ValueError):continue
-            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind="edit" if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else "job" if tool=="mcp__reverseforge__job_submit" else "other"
+            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind=self._where([given.get("file_path") or given.get("notebook_path")]) if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else "job" if tool=="mcp__reverseforge__job_submit" else "other"
             act=lambda ok,i=q["id"]:agent_gate.write(gate/f"answer-{i}.json",{"id":i,"allow":True} if ok else {"id":i,"allow":False,"why":"The person did not allow this"})
             self.ask(q["id"],kind,*self._describe(tool,given),act)
+    def _where(self,paths):
+        """edit if everything is in the working folder, links followed; else outside, which is always asked."""
+        base=self.cwd.resolve()
+        try:return "edit" if paths and all(isinstance(p,str) and p and (base/p).resolve().is_relative_to(base) for p in paths) else "outside"
+        except (OSError,ValueError,RuntimeError):return "outside"
     def _describe(self,tool,given):
         if tool in ("Edit","Write","NotebookEdit","Read"):
             p=str(given.get("file_path") or given.get("notebook_path") or "")
@@ -469,7 +477,7 @@ class Turn:
                 if self._codex_event(m["method"],p,items):return
     def _codex_question(self,v,m,p,items):
         k=m["method"];i=f"c{m['id']}";item=items.get(p.get("itemId"),{});yes=lambda ok:v.reply(m["id"],{"decision":"accept" if ok else "decline"})
-        if k=="item/fileChange/requestApproval":self.ask(i,"edit" if not p.get("grantRoot") else "other",*self._changes(item),yes)
+        if k=="item/fileChange/requestApproval":self.ask(i,self._where([x.get("path") if isinstance(x,dict) else None for x in item.get("changes") or [None]]) if not p.get("grantRoot") else "other",*self._changes(item),yes)
         elif k=="item/commandExecution/requestApproval":
             net=p.get("networkApprovalContext");self.ask(i,"command",str(p.get("command") or item.get("command") or "")[:4000] or "?",{"reason":str(p.get("reason") or "")[:300],"folder":str(p.get("cwd") or "")[:500],**({"network":str(net.get("host"))[:200]} if isinstance(net,dict) else {})},yes)
         elif k=="mcpServer/elicitation/request":

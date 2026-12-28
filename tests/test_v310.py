@@ -52,6 +52,14 @@ class TurnTests(Agents):
     def test_autonomous_asks_only_for_commands(self):
         for p in self.both():
             e=self.turn(p,"WRITE SHELL",lambda d:(True,False),mode="autonomous",commands=True);self.assertEqual([x["kind"] for x in e if x["kind"]=="ask"],["ask"]);self.assertEqual(self.files(),["note0.txt","note1.txt","shell.txt"])
+    def test_a_change_outside_of_the_folder_is_always_asked(self):
+        for p in self.both():
+            e=self.turn(p,"WRITE OUTSIDE",lambda d:(d["what"]=="edit",False),mode="autonomous");self.assertEqual([(x["what"],x["once"]) for x in self.of(e,"ask")],[("outside",True)]);self.assertFalse((self.root/"out.txt").exists());self.assertEqual(len(self.files()),2)
+            e=self.turn(p,"WRITE OUTSIDE",lambda d:(d["what"]=="edit",d["what"]=="edit"));self.assertEqual([x["what"] for x in self.of(e,"ask")],["edit","outside"]);self.assertFalse((self.root/"out.txt").exists())
+        t=agents.Turn(self.profiles.get("claude"),{"mode":"chat"},self.cwd,self.root/"private",None,None);self.assertEqual([t._where(x) for x in ([],[None],["a/b"],["../work/a"],["../a"],["a",str(self.root/"b")])],["outside","outside","edit","edit","outside","outside"])
+        if os.name!="nt":(self.cwd/"link").symlink_to(self.root);self.assertEqual(t._where(["link/a"]),"outside")
+    def test_the_program_never_says_yes_by_itself(self):
+        self.turn("claude","oi",mode="autonomous");a=self.log("claude")[-1]["args"];self.assertEqual(a[a.index("--permission-mode")+1],"manual")
     def test_commands_that_are_off_are_refused_without_a_question(self):
         for p in self.both():
             e=self.turn(p,"SHELL",mode="autonomous");self.assertEqual((self.of(e,"ask"),self.files()),([],[]));self.assertEqual(self.of(e,"asked")[0]["why"],"settings")

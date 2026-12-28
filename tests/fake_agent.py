@@ -44,7 +44,7 @@ def claude():
     denied=[]
     def tool(name,given,act):
         i="toolu_"+uuid.uuid4().hex[:8];out({"type":"assistant","uuid":str(uuid.uuid4()),"message":{"id":"m2","content":[{"type":"tool_use","id":i,"name":name,"input":given}]},**base})
-        ok=name in (value("--allowedTools") or "").split(",") or value("--permission-mode")=="acceptEdits" and name in ("Write","Edit")
+        ok=name in (value("--allowedTools") or "").split(",") or value("--permission-mode")=="acceptEdits" and name in ("Write","Edit","Bash")
         if not ok:
             g=json.loads(Path(value("--mcp-config")).read_text())["mcpServers"]["rfgate"];p=subprocess.Popen([g["command"],*g["args"]],env={**os.environ,**g["env"]},stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf-8")
             def rpc(n,m,**pp):p.stdin.write(json.dumps({"jsonrpc":"2.0","id":n,"method":m,"params":pp})+"\n");p.stdin.flush();return json.loads(p.stdout.readline())["result"]
@@ -55,6 +55,7 @@ def claude():
         out({"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":i,"is_error":not ok,"content":"ok" if ok else "denied"}]},**base})
     if "WRITE" in text:
         for n in range(2):tool("Write",{"file_path":str(Path.cwd()/f"note{n}.txt"),"content":"hi"},lambda n=n:Path(f"note{n}.txt").write_text("hi"))
+    if "OUTSIDE" in text:tool("Write",{"file_path":str(Path.cwd().parent/"out.txt"),"content":"hi"},lambda:Path("../out.txt").write_text("hi"))
     if "SHELL" in text:tool("Bash",{"command":"echo hi","description":"say hi"},lambda:Path("shell.txt").write_text("hi"))
     if "JOB" in text:tool("mcp__reverseforge__job_submit",{"type":"inspect"},lambda:None)
     if "MANY" in text:
@@ -117,6 +118,10 @@ def codex():
                     item={"type":"fileChange","id":f"f{x}","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/f"note{x}.txt"),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=s["sandbox"]=="workspace-write" or ask("item/fileChange/requestApproval",**base,itemId=f"f{x}",startedAtMs=0)["decision"]=="accept"
                     if ok:(Path(s["cwd"])/f"note{x}.txt").write_text("hi")
                     out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
+            if "OUTSIDE" in text:
+                f=Path(s["cwd"]).parent/"out.txt";item={"type":"fileChange","id":"o1","status":"inProgress","changes":[{"path":str(f),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/fileChange/requestApproval",**base,itemId="o1",startedAtMs=0)["decision"]=="accept"
+                if ok:f.write_text("hi")
+                out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
             if "SHELL" in text:
                 item={"type":"commandExecution","id":"c1","command":"echo hi","cwd":s["cwd"],"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/commandExecution/requestApproval",**base,itemId="c1",command="echo hi",cwd=s["cwd"],reason="say hi",startedAtMs=0)["decision"]=="accept"
                 if ok:(Path(s["cwd"])/"shell.txt").write_text("hi")
