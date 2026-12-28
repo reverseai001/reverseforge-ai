@@ -307,7 +307,7 @@ Planned only: everything else in docs/ROADMAP.md. No paid service was enabled.
 - PR #28 was reviewed by GPT and merged into main as 5750f88. GPT reproduced both cache problems, confirmed the fixes and ran the suite: 330 tests, 314 passed, 16 optional skips, no failures. GPT did not rerun the Ghidra measurement.
 - `v25-knowledge-smoke.yml` on main passed: [run 52219434379](https://github.com/reverseai001/reverseforge-ai/actions/runs/52219434379), 24 tests and the measurement with Ghidra 12.2. Without symbols it included 24 of 34 needed functions, one fewer than locally, with another compiler version.
 
-## 2.6.0 — desktop flow and private artifacts (awaiting review)
+## 2.6.0 — desktop flow and private artifacts
 Implemented:
 - `desktop-route`, `desktop-cases-split`, `desktop-spec-init`, `-spec-check`, `desktop-brief`, `desktop-verify` and `desktop-tasks`. See docs/DESKTOP.md.
 - Ghidra export: up to 5,000 functions instead of 500, strings and functions in tables, and functions that are only used through their address. Before this, `main` of a stripped Linux program was missing from the evidence.
@@ -328,4 +328,18 @@ Fixed after the first review (PR #30):
 Not tested: third-party or large programs, programs with windows or files, a new program written by someone who had not seen the original, transfers of many gigabytes, and `desktop-route` on real Go, Rust, Qt, Electron or installer files. Its tests use small handmade files.
 
 Planned only: remote storage, cloud workers and everything else in docs/ROADMAP.md. No paid service was enabled.
-- Next: review, then `desktop-independent`, `desktop-files` and `knowledge-adapters`.
+
+## v2.6 — review completed
+- PR #30 was reviewed by GPT, approved at a1f10ec and merged into main as 944da77 at the owner's request. GPT checked the fixes by reading the code and confirmed the cloud run. It did not rerun the tests, Ghidra or Docker; those results remain Claude's.
+
+## 2.7.0 — hybrid foundations (awaiting review)
+The owner set a new direction: cloud, local and hybrid modes, Google Drive as permanent storage, and a desktop app later. The plan, checked limits of the Google services and the order of work are in docs/HYBRID_PLAN.md. The roadmap got 25 new tasks, including the proposals of issue #29. No task was removed. This version is step A.
+
+Implemented:
+- Jobs, a private queue and workers: `capabilities`, `job-submit`, `job-list`, `job-show`, `job-route`, `job-cancel`, `job-retry`, `worker-run`. See docs/JOBS.md.
+- One contract for storage providers. The folder store was moved behind it, without a change in behavior.
+- Windows: project commands could not start there, because the lock used a Linux module. The first run on Windows also found short folder names taken for places outside the project, files written with other line ends than the ones that were hashed, a class path check that refused every drive letter, damaged PDB files that stayed open, and the wrong Ghidra start file. All are fixed.
+
+Results: see the pull request until this entry is completed.
+Not done yet: Google Drive, credentials, a queue shared by cloud and local workers, GPU jobs, the Studio and MCP. No account was used, no credential was requested and nothing was provisioned.
+- Next: review, then `credentials` and `drive-provider` (steps B and C) against a fake server.

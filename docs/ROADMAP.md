@@ -11,17 +11,17 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| **desktop-independent**: Repeat the desktop pilot with an open-source program and a second author | todo | 1 | - | 2.7 | desktop-pilot | Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons. |
+| **benchmark-suite**: Repeatable benchmark on original and open-source programs | todo | 2 | - | 2.7 | desktop-independent | Issue #29, after the method of DecompileBench: compilation, behavior on held-out cases, recall, size, time and memory. |
 | **desktop-files**: Desktop cases with input and output files | todo | 2 | - | 2.7 | desktop-pilot | The kit and the containers handle only arguments and standard streams today. |
-| **desktop-independent**: Repeat the desktop pilot with an open-source program and a second author | todo | 2 | - | 2.7 | desktop-pilot | Another agent writes the new program from the brief only. |
+| **ghidra-bridge**: Compare Ghidra Bridge as an optional evidence source with the current export | todo | 2 | - | 2.8 | knowledge-adapters | Issue #29. Pinned version, read-only, small pilot before any adoption. |
 | **knowledge-adapters**: Index ILSpy, JADX and javap reports and shared data | todo | 2 | - | 2.7 | knowledge-more-sources | Split from knowledge-more-sources. |
+| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | 3 | - | later | knowledge-index | Plan D2 and issue #29. Evaluate Ghidra BSim with its H2 database, one process at a time. Measure wrong labels. Windows programs carry about 500 library functions. |
+| **version-diff**: Compare two versions of a program and reuse verified matches | todo | 3 | - | later | knowledge-index | Plans D3 and M4, issue #29. Evaluate BinDiff with BinExport. A high score is a hint, not proof; nothing is carried over by score alone. |
 | **class-inference**: Infer C++ classes from RTTI and virtual tables without symbols | todo | 4 | - | later | dwarf-classes | Plan D4. |
-| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | 4 | - | later | knowledge-index | Plan D2. Windows programs carry about 500 library functions, so this matters more than expected. |
-| **version-diff**: Compare two versions of a program and reuse verified matches | todo | 4 | - | later | knowledge-index | Plans D3 and M4. |
-| **model-research**: Evaluate decompilation models and semantic search on original functions | todo | 5 | - | later | knowledge-benchmark | Plan D4. Optional; may need a GPU. |
-| **desktop-pilot**: Rebuild an original command-line tool from its specification and compare held-out cases | review | 2 | claude | 2.6 | knowledge-query, desktop-spec, behavior-oracle | Plan D3. Passed for Linux and Windows builds in Actions run 52223197653. One author wrote both programs. |
-| **desktop-spec**: Functional specification for desktop programs, sharing the Android format | review | 2 | claude | 2.6 | mobile-spec | Plan D3. Shares the requirement rules of the Android format. |
-| **format-routing**: Explain which existing adapter fits a file, and which tool is missing | review | 2 | claude | 2.6 | - | Plan D2. Headers and fixed markers only. Lists ASAR files; no JavaScript adapter. |
-| **knowledge-more-sources**: Strings, callbacks and tables in the knowledge index | review | 2 | claude | 2.6 | knowledge-index | Main of stripped Linux programs is exported now. Other tools moved to knowledge-adapters. |
+| **reagent-pilot**: Try ReAgent against the current sessions on original programs | todo | 4 | - | later | benchmark-suite | Issue #29. Its overlay is not a sandbox. No paid provider. |
+| **angr-cases**: Generate harmless test cases for original functions with angr | todo | 5 | - | later | benchmark-suite | Issue #29. Limits for states, time and memory. |
+| **model-research**: Evaluate decompilation models and semantic search on original functions | todo | 5 | - | later | knowledge-benchmark | Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU. |
 | **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
 | **dwarf-classes**: DWARF classes, base classes, unions and nested members | done | 1 | claude | 2.1 | layout-evidence | Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered. |
 | **ghidra-types-live**: Run the type export in a real Ghidra and compare it with debug data | done | 1 | gpt | 2.1 | layout-ghidra-types | Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats. |
@@ -31,6 +31,10 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **layout-evidence**: Structure layouts in evidence packets and compile-time layout checks | done | 1 | claude | 1.9 | - | Real DWARF fixture checked in cloud: seven assertions; reordered header rejected. Docker pending. |
 | **source-form-comparison**: Compare proposals by tokens, renaming and function | done | 1 | claude | 1.9 | - | Synthetic tests passed; form only, not behavior. |
 | **behavior-oracle**: Import expected results from an authorized run of the original in a separate VM | done | 2 | claude | 2.2 | behavior-comparison | Cloud original kit import and real Docker comparison passed; actual isolated Windows VM still pending. |
+| **desktop-pilot**: Rebuild an original command-line tool from its specification and compare held-out cases | done | 2 | claude | 2.6 | knowledge-query, desktop-spec, behavior-oracle | Plan D3. Passed for Linux and Windows builds in Actions run 52223197653. One author wrote both programs. |
+| **desktop-spec**: Functional specification for desktop programs, sharing the Android format | done | 2 | claude | 2.6 | mobile-spec | Plan D3. Shares the requirement rules of the Android format. |
+| **format-routing**: Explain which existing adapter fits a file, and which tool is missing | done | 2 | claude | 2.6 | - | Plan D2. Headers and fixed markers only. Lists ASAR files; no JavaScript adapter. |
+| **knowledge-more-sources**: Strings, callbacks and tables in the knowledge index | done | 2 | claude | 2.6 | knowledge-index | Main of stripped Linux programs is exported now. Other tools moved to knowledge-adapters. |
 | **layout-ghidra-types**: Export Ghidra data types as layout evidence for binaries without DWARF | done | 2 | claude | 2.1 | layout-evidence | Ghidra 12.2 real export on original ELF: inferred agreement with DWARF. Always inferred. |
 | **pdb-types**: Read class layouts from PDB files | done | 2 | claude | 2.2 | dwarf-classes | Cloud original fixtures for x64, x86 and ARM64 passed; Claude reports public PDB oracle comparison. No game PDB tested. |
 | **template-types**: Write template instances in draft headers | done | 2 | claude | 2.2 | dwarf-classes | Cloud Clang 21 regression fixed; original C++ and template tests pass. Parameter packs and member templates remain out of scope. |
@@ -41,7 +45,9 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| **texture-tiles**: Tiles and batches sized by free GPU memory, with recovery after out-of-memory errors | todo | 3 | - | 2.9 | job-queue | Step F. Logic testable on a CPU with a simulated limit. |
 | **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | 4 | - | 2.8 | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
+| **capture-import**: Read RenderDoc captures of original or authorized scenes | todo | 4 | - | later | frame-metrics | Plan G2. Import only. |
 | **engine-data**: Data adapters for single engines, one at a time | todo | 4 | - | later | game-profile | Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result. |
 | **game-profile**: Game profile with versions, evidence, unknowns and a recommended way to mod | todo | 4 | - | 2.8 | - | Plan M1. Extends the engine inventory and mod planner. Original folder fixtures only. |
 | **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | 4 | gpt | 2.8 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
@@ -49,6 +55,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **mod-conflicts**: Find conflicting fields inside structured mod files and preview a merge | todo | 4 | - | 2.8 | - | Plan M4. Extends the existing stack rehearsal, which compares whole files. |
 | **modscout-providers**: Extend ModScout: Thunderstore metadata, paging, rate limits and version evidence | todo | 4 | - | 2.8 | - | Plan M2. The corrected Nexus search still needs a live retest with the owner's key. |
 | **release-formats**: Thunderstore and FOMOD release drafts | todo | 4 | - | later | - | Plan M4. The common and Nexus ZIP stays the default. |
+| **texture-adapters**: Optional chaiNNer and ComfyUI adapters with fixed workflows | todo | 4 | - | later | texture-jobs | Step F. Pinned versions; no workflow from untrusted sources. |
 | **asset-delivery**: Private staging and modular delivery of large texture packs | todo | 5 | - | later | texture-dds, engine-data, transfer-local | Plans M5, G5 and C3. Uses the existing multipart ZIP and the shared transfer code. Never publishes by itself. |
 | **frame-metrics**: Import and compare PresentMon captures | todo | 5 | - | 2.9 | - | Plan G2. Offline with synthetic files. A real capture needs Windows and a GPU. |
 | **graphics-advice**: Graphics profile and recommendations with their missing requirements | todo | 5 | - | later | game-profile, frame-metrics | Plans G2 and G3. Drafts only; nothing is injected into a game. |
@@ -65,7 +72,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **ue4ss-folders**: Extra UE4SS Mods folders and controlling list | done | 3 | claude | 2.2 | ue4ss-layout | Static original fixture checks passed; duplicates remain undecided; no runtime. |
 | **ue4ss-layout**: UE4SS mod folder and enablement checks | done | 3 | claude | 2.0 | - | Static fixtures passed; extra Mods folders and runtime not checked. |
 | **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
-| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-quality | Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays. |
+| **texture-gpu**: Measure texture inference on a GPU against the CPU result | blocked | 5 | - | later | texture-quality | Needs the owner's RTX 5070 and a PyTorch build for it. Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays. |
 
 ## mobile
 
@@ -91,20 +98,43 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| **credentials**: Credentials in the store of the operating system or cloud environment | todo | 1 | - | 2.7 | - | Step C. Never in a project, job, log or Git. No plain text fallback. |
+| **drive-provider**: Google Drive provider with resumable, checked uploads | todo | 1 | - | 2.7 | storage-contract, credentials | Step B. Smallest scope, project folders with manifests, tested against a fake server. |
+| **drive-cache**: Local cache with a size limit, and cleanup of job files after a checked upload | todo | 2 | - | 2.7 | drive-provider | Never removes files from inputs/. |
+| **queue-shared**: Queue that cloud and local workers share, with outgoing connections only | todo | 2 | - | 2.8 | job-queue, drive-provider | Step E. Compare Firestore with a queue in Drive. Export and import as JSON. |
+| **worker-setup**: Worker setup for Windows and for a cloud environment | todo | 2 | - | 2.8 | job-queue, drive-provider | Step D. Scripted and portable; no service without a request. |
 | **ci-profiles**: Manual checks of original fixtures on free runners, including Windows | todo | 3 | - | 2.7 | - | Plan C2. Extends the existing manual workflows. No private files, secrets or automatic triggers. |
 | **context-export**: Export and import redacted context packs with receipts | todo | 3 | - | 2.7 | knowledge-query, artifact-manifest | Plan C3. Handed over by hand. No signed links or private content. |
+| **gcp-exit**: Leave Google Cloud before day 90, with exported data and settings | todo | 3 | - | 2.8 | queue-shared | Dates and steps in docs/HYBRID_PLAN.md. |
 | **transfer-s3**: Resumable multipart transfer to S3-compatible storage, tested with a fake server | todo | 3 | - | 2.8 | transfer-local | Plan C1. Saves the upload ID and part checksums, and cleans up abandoned uploads. No real provider. |
-| **job-spec**: Job description for optional workers, with a dry run and limits for time, bytes and cost | todo | 4 | - | 2.9 | transfer-plan | Plan C2. The cost limit is zero unless the owner approves another. |
 | **knowledge-snapshots**: Share the knowledge index as fixed snapshots, not as a live database | todo | 4 | - | later | knowledge-index, artifact-manifest | Plan C2. SQLite WAL works on one computer only. |
-| **gpu-worker**: Optional GPU worker for textures: leases, cancel, resume and checked results | todo | 5 | - | 2.9 | job-spec, texture-jobs | Plan C2. Tested on a CPU with a local stand-in. Real GPU runs belong to texture-gpu. |
-| **artifact-manifest**: Private artifact manifest per project: hashes, origin, retention and sensitivity | review | 2 | claude | 2.6 | - | Plan C1. A register by hash with origin, date and sensitivity. Never deletes. |
-| **transfer-local**: Resumable, verified transfer to a private local folder | review | 2 | claude | 2.6 | transfer-plan | Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes. |
-| **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | review | 2 | claude | 2.6 | artifact-manifest | Plan C1. Private local folders only; remote addresses are refused. |
-| **storage-live**: Try private storage with a real provider, Cloudflare R2 first | blocked | 4 | - | later | transfer-s3 | Plan C1. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically. |
+| **gpu-worker**: Optional GPU worker for textures: leases, cancel, resume and checked results | todo | 5 | - | 2.9 | job-spec, texture-jobs | Plan C2. The worker with leases, cancel and resume exists since 2.7.0. Missing: a GPU job type and its limits. Real GPU runs belong to texture-gpu. |
+| **capabilities**: Find system, tools and GPU, with a real calculation as GPU check | review | 1 | claude | 2.7 | - | Step A. GPU verdicts tested with recorded answers only. |
+| **job-queue**: Private queue and worker with leases, checkpoints, cancel, retry, logs and routing | review | 1 | claude | 2.7 | job-spec | Step A. Same worker for cloud and local. One computer per queue so far. |
+| **job-spec**: Job description for optional workers, with a dry run and limits for time, bytes and cost | review | 1 | claude | 2.7 | transfer-plan | Brought forward. Known job types only, dry run, limits for time, bytes and attempts, cost always zero. See docs/JOBS.md. |
+| **storage-contract**: One contract and one set of checks for all storage providers | review | 1 | claude | 2.7 | transfer-local | Step A. The folder store was moved behind it without a change in behavior. |
+| **windows-core**: Private projects, artifacts and knowledge index on Windows | review | 1 | claude | 2.7 | - | The ledger could not start on Windows before. Whole test suite runs on a hosted Windows computer. |
+| **artifact-manifest**: Private artifact manifest per project: hashes, origin, retention and sensitivity | done | 2 | claude | 2.6 | - | Plan C1. A register by hash with origin, date and sensitivity. Never deletes. |
+| **transfer-local**: Resumable, verified transfer to a private local folder | done | 2 | claude | 2.6 | transfer-plan | Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes. |
+| **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | done | 2 | claude | 2.6 | artifact-manifest | Plan C1. Private local folders only; remote addresses are refused. |
+| **drive-live**: First real upload and download with the owner's Google Drive | blocked | 2 | - | 2.7 | drive-provider | Needs the owner's sign-in, and a choice between a new folder and picking the existing one. |
+| **gcp-pilot**: Linux worker in the Google Cloud trial | blocked | 3 | - | 2.8 | worker-setup, queue-shared | Needs approval of an exact resource list. The trial has no GPUs and no Windows Server. No upgrade of the account. |
+| **storage-live**: Try private storage with a real provider, Cloudflare R2 first | blocked | 5 | - | later | transfer-s3 | Plan C1, now an alternative to Google Drive. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically. |
+
+## studio
+
+| Task | Status | Priority | Owner | Target | Depends on | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| **studio-core**: Studio with projects, queue, logs and capabilities over the same engine | todo | 3 | - | 3.0 | studio-prototype | A test checks that no feature exists only in the app. |
+| **studio-prototype**: Small prototypes to choose the interface technology of ReverseForge Studio | todo | 3 | - | 3.0 | job-queue | Step G. PySide6 against Tauri: size, start time, image comparison, packaging. |
+| **studio-control**: Mode, workers, credentials, tools and Google Drive in the Studio | todo | 4 | - | 3.0 | studio-core, drive-cache, worker-setup | Pinned tools with hashes; downloads only on request. |
+| **studio-workflows**: Analysis, Android, mods, textures with comparison view, builds and releases in the Studio | todo | 4 | - | later | studio-control | Follows the state of each front in the engine. |
 
 ## collaboration
 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | **cli-split**: Split cli.py into one registration per module | todo | 3 | - | 2.2 | - | Continued: v2.1 and v2.2 commands live in cli_types.py. The older ones still share cli.py. |
+| **mcp-queries**: MCP server with read-only questions over the knowledge index | todo | 3 | - | 3.0 | knowledge-query | Step H and issue #29. Permission per project, bounded answers. Compare with GhidrAssistMCP and REA first. |
+| **mcp-jobs**: Submit known job types through MCP, with permission per project | todo | 4 | - | 3.0 | mcp-queries, queue-shared | Step H. No tool for free commands. |
 | **two-agent-flow**: Two-agent sessions by default, shared roadmap and short start prompts | done | 1 | claude | 1.9 | - | Two-agent default and roadmap tests passed. |

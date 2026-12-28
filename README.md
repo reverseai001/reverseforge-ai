@@ -181,3 +181,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v2.6 — Desktop flow and private artifacts
 [Desktop](docs/DESKTOP.md) covers the way from an authorized Windows or Linux program to an independent new one: which adapter fits, evidence, a written specification, held-out cases and an automatic comparison. [Artifacts](docs/ARTIFACTS.md) records large private files and copies them to a private folder, with resume and checks. Context packs now also find callers, strings in tables and functions that are only used through their address.
+
+### v2.7 — Jobs and workers for cloud and local use
+[Jobs](docs/JOBS.md) let a worker on Linux or Windows, in the cloud or on your own computer, do known work on recorded files: leases, checkpoints, cancel, retry, limits and checked results. Private projects now work on Windows. [Hybrid plan](docs/HYBRID_PLAN.md) describes what comes next: Google Drive as private storage, credentials, a shared queue, GPU textures, ReverseForge Studio and MCP. None of these is implemented yet.

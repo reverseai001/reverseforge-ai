@@ -6,6 +6,9 @@
 - Commands that run project code never run the analyzed program. `session-behavior` and `desktop-verify` run reviewed new code in isolated containers; use them inside such a VM. `app-build` has no isolation: compiling runs Gradle, its plugins and its cache as the current user, and `--run-tests` also runs the project's `Logic.kt`. Use it only on a disposable machine, with a reviewed project and a trusted SDK, Gradle and cache.
 - Never store credentials, API keys, protected game assets, user binaries or proprietary recovered code in Git. Use inputs/ and runs/ locally.
 - Every claim must distinguish observed evidence, inference and unverified hypothesis. Preserve hashes and report tool versions as the system evolves.
+- A job for a worker names a known type with checked parameters, never a command. Do not add a job type, MCP tool or import that runs text from a repository, issue, web page or model. See docs/JOBS.md and docs/HYBRID_PLAN.md.
+- The engine must keep working on Linux and Windows. Write files that are hashed with `newline="\n"`, close files before replacing them, and do not import Linux-only modules without a fallback.
+- Cloud resources are created only after the owner approves an exact list. Never upgrade the trial account, enable billing or work around a quota.
 - Maintain independent adapters and use standard-library Python where practical. Tests must run offline using original fixtures.
 - Work on a feature branch, explain changes, run tests, and create a reviewable pull request rather than overwriting unrelated work. No automated CI runs by default.
 - Task handoff: update docs/STATUS.md with verified result, unresolved blockers and the next concrete action.

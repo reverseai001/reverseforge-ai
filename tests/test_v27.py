@@ -173,6 +173,21 @@ class RealTypeTests(Jobs):
         for c in (("job-submit",self.p,"inspect","--id",self.id),("job-retry",self.p,job),("job-show",self.p,"x"),("worker-run",self.p,"--location","local")):
             with self.assertRaises(SystemExit):v19.cli(*c)
 
+class PortabilityTests(Jobs):
+    def test_another_spelling_of_the_project_folder(self):
+        # On Windows, a short folder name such as RUNNER~1 leads to the same place. A link stands in for it here.
+        other=self.root/"other";other.symlink_to(self.p,target_is_directory=True);self.assertEqual(artifacts.add(self.p,other/"inputs/a.bin",authorized=True,origin="x")["status"],"unchanged")
+        (self.p/"inputs/loop").symlink_to(self.p,target_is_directory=True)
+        for bad in (self.root/"outside.bin",other/"../outside.bin",self.p/"inputs/loop/inputs/a.bin"):
+            with self.assertRaises(ValueError):artifacts.add(self.p,bad,authorized=True,origin="x")
+    def test_text_files_have_the_same_line_ends_everywhere(self):
+        for p in (HERE.parent/"reverseforge").glob("*.py"):
+            for n,line in enumerate(p.read_text(encoding="utf-8").splitlines(),1):
+                if 'open("x"' in line:self.assertIn("newline=",line,f"{p.name}:{n}")
+            text=p.read_text(encoding="utf-8");self.assertLessEqual(text.count(".write_text("),text.count("newline="),p.name)
+    def test_lock(self):
+        a=projects.open_lock(self.root/"l");b=projects.open_lock(self.root/"l");self.assertTrue(projects.lock_file(a));self.assertFalse(projects.lock_file(b,wait=False));os.close(a);self.assertTrue(projects.lock_file(b,wait=False));os.close(b)
+
 class CapabilityTests(unittest.TestCase):
     def test_facts(self):
         r=capabilities.discover();self.assertGreater(r["ram_bytes"],1<<28);text=json.dumps(r);import getpass,platform
