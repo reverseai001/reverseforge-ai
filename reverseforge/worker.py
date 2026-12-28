@@ -210,8 +210,7 @@ class _Cancelled(Exception):pass
 
 def _run(q,claimed,location,log=print):
     """One attempt. Returns the state the job has afterwards, or None if the lease was lost."""
-    spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;base=jobs.folder(root,job);final=_result(root,job);limit=spec["limits"]
-    _make(root,base);p=None;start=last=time.monotonic()
+    spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=None;start=last=time.monotonic()
     def alive():
         """Keep the lease during long checks, and stop them when the job is cancelled."""
         nonlocal last
@@ -219,6 +218,7 @@ def _run(q,claimed,location,log=print):
             last=time.monotonic()
             if q.heartbeat(job,lease):raise _Cancelled
     try:
+        base=jobs.folder(root,job);final=_result(root,job);_make(root,base)
         if final.exists():
             # A crash after publishing: accept the result only if it is complete.
             try:check_result(root,job,spec,alive)

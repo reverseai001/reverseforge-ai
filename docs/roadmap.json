@@ -1035,7 +1035,7 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Step B. Smallest scope, project folders with manifests, tested against a fake server."
+      "note": "Step B. Scope drive.file only, picker for the existing folder, project folders with manifests, tested against a fake server."
     },
     {
       "id": "credentials",
@@ -1072,7 +1072,7 @@
       "status": "blocked",
       "owner": null,
       "target": "2.7",
-      "note": "Needs the owner's sign-in, and a choice between a new folder and picking the existing one."
+      "note": "Needs the owner's sign-in. The owner chose the existing folder, selected in Google's picker; an own folder is the fallback."
     },
     {
       "id": "worker-setup",

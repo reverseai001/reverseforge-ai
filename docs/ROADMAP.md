@@ -99,7 +99,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | Task | Status | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | **credentials**: Credentials in the store of the operating system or cloud environment | todo | 1 | - | 2.7 | - | Step C. Never in a project, job, log or Git. No plain text fallback. |
-| **drive-provider**: Google Drive provider with resumable, checked uploads | todo | 1 | - | 2.7 | storage-contract, credentials | Step B. Smallest scope, project folders with manifests, tested against a fake server. |
+| **drive-provider**: Google Drive provider with resumable, checked uploads | todo | 1 | - | 2.7 | storage-contract, credentials | Step B. Scope drive.file only, picker for the existing folder, project folders with manifests, tested against a fake server. |
 | **drive-cache**: Local cache with a size limit, and cleanup of job files after a checked upload | todo | 2 | - | 2.7 | drive-provider | Never removes files from inputs/. |
 | **queue-shared**: Queue that cloud and local workers share, with outgoing connections only | todo | 2 | - | 2.8 | job-queue, drive-provider | Step E. Compare Firestore with a queue in Drive. Export and import as JSON. |
 | **worker-setup**: Worker setup for Windows and for a cloud environment | todo | 2 | - | 2.8 | job-queue, drive-provider | Step D. Scripted and portable; no service without a request. |
@@ -117,7 +117,7 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **artifact-manifest**: Private artifact manifest per project: hashes, origin, retention and sensitivity | done | 2 | claude | 2.6 | - | Plan C1. A register by hash with origin, date and sensitivity. Never deletes. |
 | **transfer-local**: Resumable, verified transfer to a private local folder | done | 2 | claude | 2.6 | transfer-plan | Plan C1. Resume checked with a killed process. Not tested with files of many gigabytes. |
 | **transfer-plan**: Transfer plan with exact files, sizes, estimated cost and a zero-cost limit | done | 2 | claude | 2.6 | artifact-manifest | Plan C1. Private local folders only; remote addresses are refused. |
-| **drive-live**: First real upload and download with the owner's Google Drive | blocked | 2 | - | 2.7 | drive-provider | Needs the owner's sign-in, and a choice between a new folder and picking the existing one. |
+| **drive-live**: First real upload and download with the owner's Google Drive | blocked | 2 | - | 2.7 | drive-provider | Needs the owner's sign-in. The owner chose the existing folder, selected in Google's picker; an own folder is the fallback. |
 | **gcp-pilot**: Linux worker in the Google Cloud trial | blocked | 3 | - | 2.8 | worker-setup, queue-shared | Needs approval of an exact resource list. The trial has no GPUs and no Windows Server. No upgrade of the account. |
 | **storage-live**: Try private storage with a real provider, Cloudflare R2 first | blocked | 5 | - | later | transfer-s3 | Plan C1, now an alternative to Google Drive. Needs an account, credentials and a spending limit chosen by the owner. Never set up automatically. |
 

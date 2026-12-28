@@ -225,6 +225,10 @@ class LinkTests(Jobs):
         for mode,tag,link in ((0o120777,0,True),(0o40755,0xA0000003,True),(0o40755,0xA000000C,True),(0o100644,0x9000001A,False),(0o40755,0,False)):
             with self.subTest(hex(tag)),patch.object(projects.os,"lstat",return_value=N(st_mode=mode,st_reparse_tag=tag)):self.assertEqual(projects.is_link("x"),link)
         self.assertFalse(projects.is_link(self.root/"missing"))
+    def test_linked_job_folders_do_not_stop_the_worker(self):
+        outside=self.root/"outside";outside.mkdir();a,b,c=(self.add(n=n) for n in (1,2,3))
+        for at in (self.p/"private/jobs"/a,self.p/"runs/jobs"/b):at.parent.mkdir(parents=True,exist_ok=True);at.symlink_to(outside,target_is_directory=True)
+        self.assertEqual({x["job_id"]:x["state"] for x in self.work()["jobs"]},{a:"failed",b:"failed",c:"done"});self.assertEqual(list(outside.iterdir()),[]);self.assertIn("link",self.q.show(a)["error"])
     @unittest.skipUnless(os.name=="nt","Windows junctions")
     def test_junctions(self):
         import _winapi

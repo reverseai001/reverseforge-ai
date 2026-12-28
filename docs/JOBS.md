@@ -24,8 +24,9 @@ $rf job-show $P J-...                                                     # even
 - **No commands.** A job has a known type and checked parameters. Before a job runs, it is built again from the register and compared, so an edited queue cannot widen it.
 - **Mode.** `--mode local` is the default. `cloud` and `hybrid` let a cloud worker read the files, so private files also need `--share-private`.
 - **Same work, same ID.** The ID covers files, parameters, limits and engine version. Submitting a job again returns the existing one.
-- **Lease.** A worker holds a job for 60 seconds and renews it. If the worker disappears, another one continues from the checkpoint. A worker that lost its lease cannot publish.
-- **Result.** It appears in `runs/jobs/ID/` in one step, with a hash for each file. `job-show` checks the hashes.
+- **Lease.** A worker holds a job for 60 seconds and renews it. If the worker disappears, another one continues from the checkpoint. A worker whose lease has ended cannot renew it, publish or close the job, even if nobody else has taken it.
+- **Cancel.** If a job is cancelled before its result is published, nothing is published and the checkpoint stays for `job-retry`. This holds until the last step.
+- **Result.** It appears in `runs/jobs/ID/` in one step, with a hash for each file. `job-show`, and a worker that finds a result after a crash, check the job, the record, the exact set of files, sizes and hashes. A job that leaves no files fails.
 - **Limits.** Time, output size and number of attempts are enforced. Memory and disk space are checked before the start; `--keep-free` keeps 5 GiB of the disk free. Logs stop at 1 MiB per attempt. The cost limit is always zero.
 - **Credentials.** The job process gets a short list of environment variables. Keys and tokens are not on it.
 
@@ -37,4 +38,5 @@ $rf job-show $P J-...                                                     # even
 - The job process is a separate process, not a sandbox. It runs engine code on untrusted files, as the CLI does.
 - Memory use is not limited while a job runs.
 - The GPU check was tested with recorded answers only, not with a real card.
-- Workers trust everyone who can write to the project folder.
+- The ID of a job finds damage and mix-ups. It is not a permission: someone who can write to the project folder can queue any known job for recorded files.
+- Links are refused in project, store, job and knowledge folders. On Windows this includes junctions. Commands that only read a single file or a mod folder still check for symlinks only.

@@ -345,6 +345,12 @@ Tested on real computers ([run 52232719618](https://github.com/reverseai001/reve
 - `scripts/verify-jobs.py` on both systems with real Ghidra 12.2 and an original program. A worker was killed while Ghidra ran, and a second worker finished the same job. Its result went into the knowledge index. The Windows computer stood in for the owner's.
 - The desktop flow and the context pack measurement of v2.6 gave the same results as before ([run 52231947777](https://github.com/reverseai001/reverseforge-ai/actions/runs/52231947777)).
 
+Fixed after the first review (PR #31):
+- GPT showed that a cancelled job could still be published, that a worker could renew or use a lease that had already ended, and that an incomplete result was accepted after a crash. All three were reproduced and fixed inside the transaction of the queue or in the full check of a result.
+- A job process now runs only the job it was started for, and long final checks keep the lease and notice a cancellation.
+- Windows junctions are refused like symlinks in private folders.
+- Twelve tests were added, one of them for real Windows junctions. That one also showed that a linked job folder stopped the whole worker; now only that job fails.
+
 Tested with recorded answers or stand-ins only:
 - GPU detection and every verdict of `--probe-gpu`. No NVIDIA card was available.
 - Routing to a worker with enough GPU memory.

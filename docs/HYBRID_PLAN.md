@@ -29,10 +29,18 @@ Android, desktop, mods, graphics and the research from issue #29 keep their task
 
 ## Google Drive (steps B and C)
 Checked in Google's documentation on 2026-12-28:
-- The smallest scope, [`drive.file`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), reaches only files that the app created or that the user chose in Google's file picker. **The existing folder is therefore not visible to the app by itself.** The provider will create its own `ReverseForge` folder, or the user picks the existing one once. The wide `drive` scope could read all personal files and will not be the default.
+- The smallest scope, [`drive.file`](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), reaches only files that the app created or that the user chose in Google's file picker. **The existing folder is therefore not visible to the app by itself.** The wide `drive` scope could read all personal files and will not be used.
+- For desktop apps, [Google's file picker](https://developers.google.com/workspace/drive/picker/guides/overview-desktop) opens during sign-in, works with `drive.file` and can offer folders.
 - [Resumable uploads](https://developers.google.com/workspace/drive/api/guides/manage-uploads) use parts in multiples of 256 KiB, and an unfinished upload expires after a week. Drive reports a [SHA-256](https://developers.google.com/workspace/drive/api/reference/rest/v3/files) for each file, so an upload can be checked without downloading it again.
 - While the OAuth app has the status "Testing", [a refresh token ends after 7 days](https://developers.google.com/identity/protocols/oauth2). Unattended cloud work needs the status "In production".
 - The [Standard Tier of the Drive API](https://developers.google.com/workspace/drive/api/guides/limits) never creates charges. Do not enroll the project in the Scaled Tier.
+
+Decided by the owner on 2026-12-28: use the existing private ReverseForge AI folder.
+1. The sign-in opens the picker, limited to that folder. The user selects it. Its ID stays in the local settings and is not published here.
+2. The engine creates one subfolder for each project in it. It does not assume access to what is already there, and never moves or deletes it.
+3. It then creates, reads and checks a small file. If Google does not allow that inside the picked folder, the engine says so and offers to create its own folder. It does not switch without a question.
+
+Step 3 can only be confirmed with a real sign-in.
 
 Design:
 - The provider implements the contract in `stores.py` and must pass the same checks as the folder store.
@@ -47,15 +55,15 @@ Design:
 - Commercial AI interfaces stay off. Gemini uses only the free level, which has [its own data terms](https://ai.google.dev/gemini-api/terms): private files must not be sent there without a separate decision.
 
 ## Google Cloud trial
-Checked on the [official page](https://cloud.google.com/free/docs/free-cloud-features): $300 for 90 days. The trial **cannot** use GPUs, Windows Server images or a higher quota. After it ends, resources stop, and after 30 more days they are deleted. Nothing is charged unless the account is upgraded, which is ruled out.
+Checked on the [official page](https://cloud.google.com/free/docs/free-cloud-features): $300 for 90 days. The trial **cannot** use GPUs, Windows Server images or a higher quota. After it ends, resources stop, and after 30 more days they are deleted. Nothing is charged unless the account is upgraded, which is ruled out. The free amounts of the services may also need an active billing account, so the plan does not count on them after the trial.
 
 | Service | Use | Verdict |
 | --- | --- | --- |
 | Compute Engine, Linux | Worker for Ghidra and builds, started on demand | First pilot. Useful within the trial; the always free `e2-micro` has too little memory for Ghidra |
-| Cloud Run jobs | Short jobs in a container, no idle cost | Second pilot. The free monthly amount remains after the trial |
+| Cloud Run jobs | Short jobs in a container, no idle cost | Second pilot. Has a free monthly amount, which may need an active billing account after the trial |
 | Firestore | Shared queue with leases in transactions | Candidate for step E, compared with a queue in Drive |
 | Pub/Sub | Wake-up messages | Not needed at first; workers can ask the queue |
-| Secret Manager | Token for the cloud worker | Yes, up to 6 active versions are free |
+| Secret Manager | Token for the cloud worker | Yes, during the trial |
 | Cloud Build | Container images | Not needed; GitHub builds public code for free |
 
 GitHub-hosted runners stay the free place for original fixtures, including Windows. They never get private files.
@@ -101,7 +109,7 @@ A Windows desktop app over the same engine. Each action calls the same functions
 ## What needs the owner
 | Item | Needed for |
 | --- | --- |
-| Drive sign-in, once; choice between a new folder and picking the existing one | first real upload |
+| Drive sign-in, once, with the existing folder selected in the picker | first real upload |
 | OAuth app status "In production" | unattended cloud work |
 | Approval of an exact resource list | any Google Cloud resource |
 | A run on the RTX 5070 | every statement about GPU speed or compatibility |
