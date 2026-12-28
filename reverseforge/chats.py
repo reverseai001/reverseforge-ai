@@ -312,7 +312,7 @@ class Chats:
                 except Exception as e:why=e
                 if why is None and not run.unsaved:rows.append({"kind":"end","at":int(time.time()),**data})
                 else:  # it did not go well, even if there is room again by now
-                    last={"kind":"end","at":int(time.time()),**failed(why or "It could be saved only at the end")};data=failed(why or last["text"])
+                    last={"kind":"end","at":int(time.time()),**failed(why or data.get("text") or "It could be saved only at the end")};data=failed(why or last["text"])
                     if why is None:
                         try:self._write(folder,[last])
                         except Exception as e:why=e;left={"rows":[last]}

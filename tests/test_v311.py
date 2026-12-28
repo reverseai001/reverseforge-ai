@@ -182,6 +182,13 @@ class ChatTests(Case):
             with self.assertRaisesRegex(ValueError,"could not be saved"):self.say(c,"mais")
             self.assertEqual(len(self.log(p)),n);self.free(c);self.assertEqual(len(self.call("chats.show",project=self.p,chat=c)["events"]),len(e))
             full.room();self.s.close();self.assertIn("Metade da resposta",[x.get("text") for x in self.lines(c)])  # closing the window saves it too
+    def test_room_again_before_the_end(self):
+        """The answer stopped at the row that could not be saved. At the end all of it is saved, and it still counts as failed."""
+        for p in ("claude","codex"):
+            c=self.chat(p);full=Full(self,("message",));real=self.s.chats._finish
+            def late(*a):full.room();return real(*a)
+            with patch.object(self.s.chats,"_finish",late):self.say(c,"oi");e,_,s=self.follow(c)
+            self.assertEqual((s["state"],e[-1]["code"]),("failed","storage"));self.assertIn("No space left",e[-1]["text"]);self.assertEqual(self.s.chats.unsaved,{});disk=self.lines(c);self.assertEqual([x["kind"] for x in disk],[x["kind"] for x in e]);self.assertIn("Olá, mundo.",[x.get("text") for x in disk]);self.free(c)
     def test_a_message_that_cannot_be_saved_is_not_sent(self):
         for rows,thread in ((("user",),False),((),("state","running"))):
             for p in ("claude","codex"):
