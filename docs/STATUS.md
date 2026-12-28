@@ -649,3 +649,14 @@ Started in `claude/v390-mod-search` by a session that ended at its limit; finish
 - Profiles, a limit for each answer, use by conversation, account, task and project, warnings, and going on in a new conversation with an extract made here.
 - **Found by the regression and fixed:** with a full disk, the new row of tokens kept the end of an answer from being told.
 - **Tested:** `tests/test_v410.py` (11 tests), a test of the window, and the real programs against a local stand-in server on Linux. **Not tested:** quality and real tokens with an account, and Windows.
+
+## 4.2.0 — the Studio finds the game (awaiting review, on top of 4.1.0)
+- **Asked by the owner** as permanent requirements 1 and 2, and compatibility in four states.
+- **Find:** notes of Steam (`libraryfolders.vdf`, `appmanifest_*.acf`), Epic (`.item`), GOG (registry) and Xbox (`.GamingRoot`, `appxmanifest.xml`), or a folder or program that the person picks. `reverseforge/gamefind.py`.
+- **Link:** the game stays where it is. `private/games/G-…` holds its record and an index of names, sizes, times, kinds and, for programs and texts, SHA-256 and headers. Only what changed is read again. `reverseforge/games.py`.
+- **Version:** store, then program, each statement with its source. The version of the engine is never shown as the version of the game. The person can correct it, and unknown is a valid answer. A later change of build, version or program is told.
+- **Agents** search the index and ask for copies with a reason; the person sees each name. They read only texts that came this way.
+- **Workshop:** a work can be about a linked game, and the engine picks the files that its areas need.
+- **Compatibility:** declared, inferred, unknown, tested. A test of the person counts for the game as it was then. `reverseforge/compat.py`.
+- **Tested:** `tests/test_v420.py` (19 tests) with folders of all four stores made by `tests/gamesfake.py`, and one test of the window through the whole flow. **Not tested:** real installations of the stores; that needs the owner's Windows, step 5f of [TESTES_REAIS.md](TESTES_REAIS.md).
+- **New permanent requirements** of the owner, 7 to 12 in [VISION.md](VISION.md): diagnostics (4.3) and development that belongs to the project (4.4). Registered, not built.

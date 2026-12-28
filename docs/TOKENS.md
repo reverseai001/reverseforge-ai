@@ -50,7 +50,10 @@ An answer that is too long gets fewer rows and says where the next page starts; 
 - Tokens from the cache are not new input. No number is the quota of a subscription; only the provider knows how it counts.
 
 ## What repeats less
-The index, inspections and results stay in the project, so agents ask for them instead of making them again. Accepted notes are shared by all agents. The first text of the Studio is sent once for each conversation. Not there yet: a cache for searches of mods between agents (`mod-search-mcp`) and one for the analysis of folders (`folder-index`).
+The index, inspections and results stay in the project, so agents ask for them instead of making them again. Accepted notes are shared by all agents. The first text of the Studio is sent once for each conversation. Not there yet: a cache for searches of mods between agents (`mod-search-mcp`) and one for the tools of an outside client. The files of a linked game are indexed once and only changed ones are read again.
+
+## A linked game (4.2.0)
+The four tools for a game add about 3,000 bytes to the list of tools, and one line to the first text, **only** in a project with a linked game. The reason: an agent finds the files by a search of 20 short rows, instead of getting a tree of up to 400,000 names, and reads a text in parts of 4,000 characters. A test holds the size and checks that nothing is added without a game.
 
 ## Checked
 - `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.

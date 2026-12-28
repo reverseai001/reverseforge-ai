@@ -2027,10 +2027,10 @@
       "depends": [
         "game-profile"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Asked by the owner as permanent. Steam, Epic, GOG, Xbox and folders by hand. Reads the lists of the stores on this computer. Unknown is a valid answer. Nothing in a game folder is changed."
+      "note": "4.2.0. Steam, Epic, GOG, Xbox, or a folder or program. Tested with made-up notes of the stores; the owner's Windows is step 5f of TESTES_REAIS."
     },
     {
       "id": "mod-compatibility",
@@ -2041,10 +2041,10 @@
         "mod-search-window",
         "game-detection"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Game version, loaders, required and optional dependencies, file conflicts, load order, license, integrity. Extends mod-stack-plan and mod-versions."
+      "note": "4.2.0. The test of the person is bound to build, version and program, and gets old when the game changes."
     },
     {
       "id": "mod-downloads",
@@ -2145,10 +2145,10 @@
       "depends": [
         "game-detection"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Asked by the owner. The folder stays where it is and is only read. A file is copied into the project when a job needs it, after a yes."
+      "note": "4.2.0. Nothing is copied; the record and index are in private/games."
     },
     {
       "id": "folder-index",
@@ -2158,10 +2158,10 @@
       "depends": [
         "game-link"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Asked by the owner. Extends survey.py and engine-profile. Agents get short answers from it, never the whole tree."
+      "note": "4.2.0. Names, sizes, times; SHA-256 and headers for programs and texts. Large asset packs have no hash."
     },
     {
       "id": "game-version",
@@ -2171,10 +2171,10 @@
       "depends": [
         "game-detection"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Asked by the owner. Program metadata, Steam AppID and BuildID, manifests, hashes, engine. Correct by hand, detect again, unknown is fine. SteamDB only if its terms allow it; else the page opens."
+      "note": "4.2.0. Store, then program, each with its source; by hand; unknown is an answer. The newest one only if the store noted it. SteamDB allows no automatic reading, so its page opens in the browser."
     },
     {
       "id": "agent-file-request",
@@ -2184,10 +2184,10 @@
       "depends": [
         "folder-index"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Asked by the owner. Search in the index, then a request with names and sizes; the person agrees, and the engine copies only these."
+      "note": "4.2.0. game, game_files, game_take, file_text. Every request is answered by the person."
     },
     {
       "id": "tool-choice",

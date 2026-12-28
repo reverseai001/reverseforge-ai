@@ -36,6 +36,17 @@ The index is only about analyzed programs. With `--data`, or "Dados do projeto" 
 - `workers` tells what was recorded; it does not test the computer again.
 - `--no-index` allows the data without the index.
 
+If a game is linked to the project (*Mods & jogos*, 4.2.0), these tools appear with the data. Without one they are left out:
+
+| Tool | Answer |
+|---|---|
+| `game` | version with its source and certainty, engine, architecture, graphics libraries, mod loaders, plugins, kinds of files |
+| `game_files` | search in the local index by words of the path and kind; 20 at a time |
+| `game_take` | asks the person for copies of up to 40 named files, with a reason. Only in conversations of the Studio, never for one that only reads, and never answered by itself, also not in the autonomous mode |
+| `file_text` | a part of a text that came through `game_take`; no other file |
+
+- The folder of the game is never told, only paths inside it. `mcp-allow` cannot allow `game_take`, since another client may not ask the person.
+
 With at least one allowed job type and without `--data`, three more tools appear:
 
 | Tool | Answer |

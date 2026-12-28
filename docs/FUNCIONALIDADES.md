@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 28/12/2026, na versão 4.1.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 28/12/2026, na versão 4.2.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -51,7 +51,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
 | Empacotar | Aguarda validação | 3.7.0, em Builds & releases |
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |
-| Compatibilidade em quatro estados | Ausente | `mod-compatibility` |
+| Compatibilidade em quatro estados | Aguarda validação | 4.2.0; declarada, inferida, desconhecida ou comprovada pelo seu teste, que deixa de valer quando o jogo muda |
 | Biblioteca: trabalhos e mods de todos os projetos | Parcial | 4.0.0 lista os trabalhos; downloads, instalação e backup faltam (`mod-library`, `mod-downloads`, `mod-install`) |
 | Importar mod e áreas selecionáveis | Aguarda validação | 4.0.0; ZIP, arquivos e pastas; 7z e rar faltam (`mod-workshop-more`) |
 
@@ -61,13 +61,13 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Requisito | Estado | Observação |
 | --- | --- | --- |
 | Escolher a pasta de um jogo e ver engine, tecnologias e arquivos | Aguarda validação | 4.0.0 |
-| Escolher só o executável e achar o resto | Ausente | `game-link` |
-| Achar jogos da Steam, Epic, GOG, Xbox e instalações manuais | Ausente | `game-detection` |
-| Vincular a instalação sem copiar tudo | Ausente | Hoje os arquivos escolhidos são copiados; `game-link` |
-| Índice local incremental com hashes | Ausente | `folder-index` |
-| Agentes descobrem e pedem os arquivos de que precisam | Ausente | Hoje só leem o que já está no projeto; `agent-file-request` |
-| Escolha automática das ferramentas | Parcial | O plano da oficina sugere inspeção, Ghidra e texturas conforme os arquivos; `tool-choice` |
-| Versão instalada, com fonte e confiança | Ausente | Hoje a versão é escrita à mão e pode ficar vazia; `game-version` |
+| Escolher só o executável e achar o resto | Aguarda validação | 4.2.0 |
+| Achar jogos da Steam, Epic, GOG, Xbox e instalações manuais | Aguarda validação | 4.2.0; testado com registros simulados das lojas, falta o computador do dono. Um jogo fora das lojas é vinculado pela pasta ou pelo executável, não achado sozinho |
+| Vincular a instalação sem copiar tudo | Aguarda validação | 4.2.0; só os arquivos pedidos são copiados |
+| Índice local incremental com hashes | Aguarda validação | 4.2.0; SHA-256 de programas e textos. Pacotes grandes de recursos entram com tamanho e data, sem hash |
+| Agentes descobrem e pedem os arquivos de que precisam | Aguarda validação | 4.2.0; testado com agentes simulados e o servidor MCP real |
+| Escolha automática das ferramentas | Parcial | O plano da oficina sugere inspeção, Ghidra e texturas conforme os arquivos, e o motor escolhe os arquivos do jogo; `tool-choice` |
+| Versão instalada, com fonte e confiança | Aguarda validação | 4.2.0; correção à mão, nova detecção e versão desconhecida. A mais recente só aparece quando a loja a anotou; SteamDB abre no navegador, porque não permite leitura automática |
 | Pesquisa manual | Aguarda validação | 3.9.0 |
 | Pesquisa delegada aos agentes | Parcial | 4.0.0 só para mods; `research-wide` para ferramentas, bibliotecas e documentação |
 | Desenvolvimento direto, sem pesquisa | Parcial | A consulta aos sites pode ficar de fora, mas ainda não é uma escolha própria; `direct-development` |

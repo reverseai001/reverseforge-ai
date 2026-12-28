@@ -3,7 +3,8 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (28/12/2026)
-- **Versão:** 4.1.0, pronta para revisão. Inclui a oficina de mods (4.0.0) e a economia de tokens (4.1.0).
+- **Versão:** 4.2.0, pronta para revisão. Inclui a oficina de mods (4.0.0), a economia de tokens (4.1.0) e os jogos instalados (4.2.0).
+- **Em andamento:** 4.3, diagnóstico (requisito permanente 7 da visão).
 - **Branch mais nova:** `claude/wonderful-galileo-402xrb`. Ela contém `claude/v390-mod-search` (`21fbefa`), que não precisa mais ser usada.
 - **`main` está em 3.1.2.** Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
 
@@ -19,39 +20,40 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 | #58 | 3.6.0, dados do projeto para agentes | #57 |
 | #59 | 3.7.0, Builds & releases | #58 |
 | #60 | 3.8.0, conversas e contas | #59 |
-| #61 | 3.9.0 (até `c4b5c62`), 4.0.0 (até `edbc020`) e 4.1.0 | #60 |
+| #61 | 3.9.0 (até `c4b5c62`), 4.0.0 (até `edbc020`), 4.1.0 (até `874b9da`) e 4.2.0 | #60 |
 
 A branch do #61 contém todos os commits dos outros. Em 28/12/2026, nenhum tinha conflito nem comentário aberto. A integração na `main` depende do dono.
 
-## Testes da 4.1.0
+## Testes da 4.2.0
 Só o que rodou de verdade. A 3.9.0 passou inteira na [execução 52395758342](https://github.com/reverseai001/reverseforge-ai/actions/runs/52395758342).
 
 | Teste | Resultado |
 | --- | --- |
-| Motor, Linux, Python 3.13 | 876 testes, OK, 9 ignorados (dependem do Windows ou de ferramentas ausentes) |
-| Janela em um navegador, com o motor real; agentes e sites simulados na oficina | 46 testes, `UI_OK` |
-| Visual | 14 páginas, `VISUAL_OK`, depois que o dono aprovou a central de Mods & jogos |
+| Motor, Linux, Python 3.13 | 895 testes, OK, 9 ignorados (dependem do Windows ou de ferramentas ausentes) |
+| Janela em um navegador, com o motor real; agentes, sites e lojas de jogos simulados | 47 testes, `UI_OK` |
+| Visual | 14 páginas, `VISUAL_OK`, sem trocar nenhuma imagem de referência |
 | Tamanho do contexto, com o Claude Code e o Codex reais e um servidor local | ver [TOKENS.md](TOKENS.md); não mede qualidade |
-| Linux e Windows no GitHub, com o instalador | [execução 52402297719](https://github.com/reverseai001/reverseforge-ai/actions/runs/52402297719), commit `28054ec`: tudo passou, com `WINDOW_OK` e `VISUAL_OK` no Windows. Instalador 4.1.0 no artefato `studio-installer-windows` (até 2027-01-04), SHA-256 `ec76a12a866ae9879033c3463c7793a94ab99be30f51e34529768a34715cc4e6` |
-| Studio instalado no computador do dono; oficina e perfis com agentes reais | **não testado** |
+| 4.2.0 no Linux e no Windows do GitHub | em execução; anote aqui o resultado |
+| 4.1.0 no Linux e no Windows do GitHub, com o instalador | [execução 52402297719](https://github.com/reverseai001/reverseforge-ai/actions/runs/52402297719), commit `28054ec`: tudo passou, com `WINDOW_OK` e `VISUAL_OK` no Windows. Instalador 4.1.0 no artefato `studio-installer-windows` (até 2027-01-04), SHA-256 `ec76a12a866ae9879033c3463c7793a94ab99be30f51e34529768a34715cc4e6` |
+| Studio instalado no computador do dono; oficina e perfis com agentes reais; **lojas de jogos reais** | **não testado** |
 
 ## Esperando o dono
 1. Integrar os PRs na `main`.
-2. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), etapas 5c, 5d e 5e.
+2. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), etapas 5c, 5d, 5e e 5f.
 
 ## Próximo trabalho
-1. **4.2:** o Studio acha jogos instalados, vincula a pasta sem copiar, indexa, identifica a versão com fonte e confiança, e os agentes pedem os arquivos de que precisam. Compatibilidade em quatro estados.
-2. **4.3 (nova, pedida pelo dono):** diagnóstico central, página Diagnóstico, crash, pacote ZIP e ferramenta de recuperação (tarefas `diagnostics-*`).
-3. **4.4 (nova, pedida pelo dono):** desenvolvimento persistente, checkpoints, pausa, transferência, painel e cotas (tarefas `run-*` e `quota-alerts`).
-4. **4.5:** desenvolvimento direto, pesquisa delegada além de mods, cache de pesquisas, escolha de ferramentas, mais tipos de trabalho.
-5. **4.6:** instalação controlada com backup, correção e atualização guiadas; Integrações e APIs, Google Drive na janela, downloads e biblioteca.
-6. **4.7 e 4.8:** registro de ferramentas; modernização; Antigravity.
-7. **5.0:** o fluxo central inteiro.
+1. **4.3 (nova, pedida pelo dono):** diagnóstico central, página Diagnóstico, crash, pacote ZIP e ferramenta de recuperação (tarefas `diagnostics-*`).
+2. **4.4 (nova, pedida pelo dono):** desenvolvimento persistente, checkpoints, pausa, transferência, painel e cotas (tarefas `run-*` e `quota-alerts`).
+3. **4.5:** desenvolvimento direto, pesquisa delegada além de mods, cache de pesquisas, escolha de ferramentas, mais tipos de trabalho.
+4. **4.6:** instalação controlada com backup, correção e atualização guiadas; Integrações e APIs, Google Drive na janela, downloads e biblioteca.
+5. **4.7 e 4.8:** registro de ferramentas; modernização; Antigravity.
+6. **5.0:** o fluxo central inteiro.
 
 Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
 
 ## Onde está o código novo
 - Oficina: `reverseforge/workshop.py`, `survey.py`, `modcheck.py`, `studio/ui/workshop.js`, `tests/test_v400.py`.
+- Jogos: `reverseforge/gamefind.py`, `games.py`, `compat.py`, `studio/ui/games.js`, `tests/test_v420.py`, `tests/gamesfake.py`.
 - Tokens: `reverseforge/budget.py`, partes de `agents.py`, `chats.py` e `mcp_server.py`, `scripts/measure-context.py`, [TOKENS.md](TOKENS.md), `tests/test_v410.py`.
 
 ## Como verificar rápido

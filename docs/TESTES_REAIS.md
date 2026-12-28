@@ -124,6 +124,18 @@ Use só arquivos que você pode usar e alterar. Nada é instalado no jogo.
 
 **Passou se** cada etapa terminou sem comandos e os originais não mudaram.
 
+## 5f. Jogos instalados (versão 4.2.0 ou mais nova)
+Esta etapa só pode ser confirmada no seu computador: os testes automáticos usam lojas simuladas.
+1. Em **Mods & jogos**, **Analisar jogo ou programa**, clique em **Procurar neste computador**. Compare com os jogos que você tem na Steam, Epic, GOG e Xbox. Anote os que faltam ou aparecem com nome ou pasta errados.
+2. Vincule um jogo e espere o índice. Confira versão, compilação, motor e executável com o que você sabe. **Desconhecida** é uma resposta válida; uma versão errada não é.
+3. Vincule outro pela pasta, e um terceiro só pelo executável.
+4. Compare o tamanho do projeto antes e depois: o jogo não pode ser copiado.
+5. Depois de uma atualização do jogo, clique em **Detectar versão de novo**. Deve aparecer o aviso de que o jogo mudou.
+6. No **Chat com IA**, peça: `Quais arquivos de configuração este jogo tem? Leia o mais importante.` O agente deve pedir a cópia, e nada pode vir antes de você permitir.
+7. Em **Testes e compatibilidade**, compare um mod com o jogo e registre se funcionou.
+
+**Passou se** os jogos certos apareceram, nenhuma versão foi inventada, e o jogo continua abrindo como antes.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell

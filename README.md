@@ -206,6 +206,8 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 [Questions from agents](docs/MCP.md): an MCP server over the knowledge index of projects the owner allowed. Queueing known job types needs a separate permission.
 
+**Jogos instalados (4.2):** o Studio acha jogos da Steam, Epic, GOG e Xbox, ou uma pasta que você escolhe, sem copiar o jogo. Mostra a versão com a fonte, indexa os arquivos no computador e pergunta antes de um agente receber qualquer um deles.
+
 **Seus arquivos:** cada projeto fica só no seu computador até você escolher outra coisa, e nada é apagado sozinho. Veja [STORAGE.md](docs/STORAGE.md).
 
 [ModScout](docs/MOD_SCOUT.md) now also searches Thunderstore and lists which game versions the releases of a mod declare.
