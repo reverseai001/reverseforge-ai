@@ -9,7 +9,7 @@ REPO=Path(__file__).resolve().parents[1];sys.path[:0]=[str(REPO),str(REPO/"tests
 import test_v301 as t
 from mcp import Client,StdioServerParameters
 from mcp.client.stdio import stdio_client
-from reverseforge import mcp_server
+from reverseforge import mcp_server,notes
 
 async def check(mode,ident,env,want):
     server=StdioServerParameters(command=sys.executable,args=["-m","reverseforge.cli","mcp-serve"],env=env)
@@ -23,7 +23,10 @@ def main():
     case=t.McpTests("test_questions");case.setUp()
     try:
         env={**os.environ,"PYTHONPATH":str(REPO)};names=list(mcp_server.TOOLS)
-        for types,want in ((),[n for n in names if not mcp_server.TOOLS[n]["jobs"]]),(("inspect",),names):
+        # The tools for jobs and for notes are only listed if there is something to use them for.
+        for types,noted in ((),False),(("inspect",),False),(("inspect",),True):
+            want=[n for n in names if (types or not mcp_server.TOOLS[n]["jobs"]) and (noted or not mcp_server.TOOLS[n]["notes"])]
+            if noted:notes.add(case.p,"decision","Keep alpha")
             case.g.allow(case.p,types=types,authorized=True)
             for mode in ("auto","legacy"):asyncio.run(asyncio.wait_for(check(mode,case.id,env,want),60))
     finally:case.doCleanups()
