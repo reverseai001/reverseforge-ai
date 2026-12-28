@@ -1,0 +1,133 @@
+"""Stand-ins for `claude` and `codex`, written from their public documentation and schema. No network and no account.
+
+    python fake_agent.py claude|codex STATE_FOLDER ...arguments of the program
+
+STATE_FOLDER/account holds how it is "signed in"; STATE_FOLDER/log.jsonl gets what it was started with. Words in the
+message decide what happens: WRITE, SHELL, JOB, SLOW, LIMIT, BREAK, MANY."""
+import json
+import os
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+which,state,*args=sys.argv[1:];state=Path(state);home=Path(os.environ.get("CLAUDE_CONFIG_DIR" if which=="claude" else "CODEX_HOME") or state)
+def account():p=home/"account";return p.read_text() if p.is_file() else (state/"account").read_text() if home==state and (state/"account").is_file() else "none"
+def log(**kw):
+    with (state/"log.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(kw)+"\n")
+def out(d):sys.stdout.write(json.dumps(d,ensure_ascii=False)+"\n");sys.stdout.flush()
+sys.stdout.reconfigure(encoding="utf-8",newline="\n");sys.stdin.reconfigure(encoding="utf-8")
+
+def value(flag):return args[args.index(flag)+1] if flag in args else None
+
+def claude():
+    if args==["--version"]:print("9.9.9 (Claude Code)");return 0
+    if args==["--help"]:print("--output-format --input-format --include-partial-messages --restricted --strict-mcp-config --mcp-config --permission-prompts --permission-mode --tools --allowedTools --session-id --resume --model --effort");return 0
+    if args[:2]==["auth","status"]:
+        a=account();print(json.dumps({"loggedIn":a!="none","authMethod":a,"email":"someone@example.com",**({"subscriptionType":"max"} if a=="claude.ai" else {})}));return a=="none"
+    if args[:2]==["auth","login"]:
+        if "--help" in args:print("--claudeai");return 0
+        time.sleep(0.2);home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
+    if args[:2]==["auth","logout"]:(home/"account").write_text("none");return 0
+    d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd())
+    if "BREAK" in text:print("something broke",file=sys.stderr);return 3
+    sid=value("--resume") or value("--session-id");known=state/("session-"+sid)
+    if "--resume" in args and not known.exists():print("No conversation found with session ID",file=sys.stderr);return 1
+    known.touch();base={"session_id":sid,"parent_tool_use_id":None}
+    out({"type":"system","subtype":"init","model":value("--model") or "claude-fake","tools":value("--tools").split(","),**base})
+    say=lambda n,t:[out({"type":"stream_event","event":{"type":"message_start","message":{"id":f"m{n}"}},**base}),*(out({"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":x}},**base}) for x in t),out({"type":"assistant","uuid":str(uuid.uuid4()),"message":{"id":f"m{n}","content":[{"type":"text","text":"".join(t)}]},**base})]
+    say(1,["Olá, ","mundo."])
+    out({"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1900000000,"rateLimitType":"five_hour","utilization":0.42},**base})
+    if "SLOW" in text:
+        for _ in range(600):time.sleep(0.1)
+    denied=[]
+    def tool(name,given,act):
+        i="toolu_"+uuid.uuid4().hex[:8];out({"type":"assistant","uuid":str(uuid.uuid4()),"message":{"id":"m2","content":[{"type":"tool_use","id":i,"name":name,"input":given}]},**base})
+        ok=name in (value("--allowedTools") or "").split(",") or value("--permission-mode")=="acceptEdits" and name in ("Write","Edit")
+        if not ok:
+            g=json.loads(Path(value("--mcp-config")).read_text())["mcpServers"]["rfgate"];p=subprocess.Popen([g["command"],*g["args"]],env={**os.environ,**g["env"]},stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf-8")
+            def rpc(n,m,**pp):p.stdin.write(json.dumps({"jsonrpc":"2.0","id":n,"method":m,"params":pp})+"\n");p.stdin.flush();return json.loads(p.stdout.readline())["result"]
+            rpc(1,"initialize",protocolVersion="2025-06-18");assert rpc(2,"tools/list")["tools"][0]["name"]=="ask"
+            a=json.loads(rpc(3,"tools/call",name="ask",arguments={"tool_name":name,"input":given,"tool_use_id":i})["content"][0]["text"]);p.stdin.close();p.wait(10);ok=a["behavior"]=="allow"
+        if ok:act()
+        else:denied.append(name)
+        out({"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":i,"is_error":not ok,"content":"ok" if ok else "denied"}]},**base})
+    if "WRITE" in text:
+        for n in range(2):tool("Write",{"file_path":str(Path.cwd()/f"note{n}.txt"),"content":"hi"},lambda n=n:Path(f"note{n}.txt").write_text("hi"))
+    if "SHELL" in text:tool("Bash",{"command":"echo hi","description":"say hi"},lambda:Path("shell.txt").write_text("hi"))
+    if "JOB" in text:tool("mcp__reverseforge__job_submit",{"type":"inspect"},lambda:None)
+    if "MANY" in text:
+        for n in range(40):tool("Read",{"file_path":f"{n}"},lambda:None)
+    if "LIMIT" in text:out({"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1900000000,"rateLimitType":"five_hour"},**base});out({"type":"result","subtype":"success","is_error":True,"result":"You've hit your usage limit",**base});return 1
+    say(3,["Pronto."]);out({"type":"result","subtype":"success","is_error":False,"result":"Pronto.","usage":{"input_tokens":10,"cache_read_input_tokens":90,"output_tokens":7},"permission_denials":denied,**base});return 0
+
+LIMITS={"rateLimits":{"planType":"plus","primary":{"usedPercent":37,"windowDurationMins":300,"resetsAt":1900000000},"secondary":{"usedPercent":12,"windowDurationMins":10080,"resetsAt":1900500000}},"rateLimitsByLimitId":None}
+def codex():
+    if args==["--version"]:print("codex-cli 9.9.9");return 0
+    if args==["--help"]:print("Commands: exec app-server");return 0
+    assert args==["app-server"];ready=False;threads={};n=[100];busy=[1]
+    if "CODEX_HOME" in os.environ and not home.is_dir():return 5
+    log(args=args,env=sorted(os.environ))
+    def read():
+        line=sys.stdin.readline()
+        if not line:raise SystemExit(0)
+        return json.loads(line)
+    waiting=[]
+    def ask(method,**p):
+        n[0]+=1;out({"id":n[0],"method":method,"params":p})
+        while True:
+            m=read()
+            if m.get("id")==n[0] and "method" not in m:out({"method":"serverRequest/resolved","params":{"requestId":n[0]}});return m.get("result") or {}
+            waiting.append(m)
+    def quiet(seconds):
+        """Work for a while; an interrupt ends it."""
+        import select,threading
+        got=[];t=threading.Thread(target=lambda:got.append(read()),daemon=True);t.start();t.join(seconds)
+        return got
+    while True:
+        m=waiting.pop(0) if waiting else read();k=m["method"];p=m.get("params") or {};i=m.get("id")
+        if i is None:ready=ready or k=="initialized";continue
+        if k=="initialize":assert set(p["clientInfo"])=={"name","title","version"};out({"id":i,"result":{"userAgent":"fake","codexHome":str(home),"platformFamily":"x","platformOs":"x"}});continue
+        assert ready and "jsonrpc" not in m
+        if k=="account/read":a=account();out({"id":i,"result":{"account":None if a=="none" else {"type":a,**({"email":"someone@example.com","planType":"plus"} if a=="chatgpt" else {})},"requiresOpenaiAuth":True}})
+        elif k=="account/login/start":
+            assert p=={"type":"chatgpt"};out({"id":i,"result":{"type":"chatgpt","loginId":"L1","authUrl":"https://auth.openai.com/oauth/authorize?x=1"}});time.sleep(0.2);(home/"account").write_text("chatgpt");out({"method":"account/login/completed","params":{"loginId":"L1","success":True,"error":None}})
+        elif k=="account/logout":(home/"account").write_text("none");out({"id":i,"result":{}})
+        elif k=="account/rateLimits/read":
+            if busy.pop() if busy else 0:out({"id":i,"error":{"code":-32001,"message":"Server overloaded; retry later."}});continue
+            out({"id":i,"result":LIMITS})
+        elif k=="model/list":out({"id":i,"result":{"data":[{"id":"a","model":"gpt-fake","displayName":"GPT Fake","hidden":False,"isDefault":True,"supportedReasoningEfforts":[{"reasoningEffort":"low","description":""},{"reasoningEffort":"high","description":""}]},{"id":"b","model":"hidden","displayName":"x","hidden":True,"isDefault":False,"supportedReasoningEfforts":[]}],"nextCursor":None}})
+        elif k in ("thread/start","thread/resume"):
+            t=p.get("threadId") or str(uuid.uuid4());f=state/("thread-"+t);log(method=k,params=p)
+            if k=="thread/resume" and not f.exists():out({"id":i,"error":{"code":-32600,"message":"no rollout found for thread id"}});continue
+            f.touch();threads[t]=p;out({"id":i,"result":{"thread":{"id":t},"model":p.get("model") or "gpt-fake"}})
+        elif k=="turn/start":
+            t=p["threadId"];s=threads[t];text=p["input"][0]["text"];log(method=k,params=p,pictures=[Path(x["path"]).is_file() for x in p["input"][1:]]);base={"threadId":t,"turnId":"T1"};out({"id":i,"result":{"turn":{"id":"T1","status":"inProgress","items":[],"error":None}}})
+            done=lambda status="completed",error=None:out({"method":"turn/completed","params":{"threadId":t,"turn":{"id":"T1","status":status,"items":[],"error":error}}})
+            if "BREAK" in text:return 3
+            for x in ("Olá, ","mundo."):out({"method":"item/agentMessage/delta","params":{**base,"itemId":"i1","delta":x}})
+            out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i1","text":"Olá, mundo."}}})
+            if "SLOW" in text:
+                got=quiet(60)
+                if got and got[0]["method"]=="turn/interrupt":assert got[0]["params"]=={"threadId":t,"turnId":"T1"};out({"id":got[0]["id"],"result":{}});done("interrupted")
+                continue
+            if "WRITE" in text:
+                for x in range(2):
+                    item={"type":"fileChange","id":f"f{x}","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/f"note{x}.txt"),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=s["sandbox"]=="workspace-write" or ask("item/fileChange/requestApproval",**base,itemId=f"f{x}",startedAtMs=0)["decision"]=="accept"
+                    if ok:(Path(s["cwd"])/f"note{x}.txt").write_text("hi")
+                    out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
+            if "SHELL" in text:
+                item={"type":"commandExecution","id":"c1","command":"echo hi","cwd":s["cwd"],"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/commandExecution/requestApproval",**base,itemId="c1",command="echo hi",cwd=s["cwd"],reason="say hi",startedAtMs=0)["decision"]=="accept"
+                if ok:(Path(s["cwd"])/"shell.txt").write_text("hi")
+                out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined","exitCode":0 if ok else None,"aggregatedOutput":"hi" if ok else None}}})
+            if "MORE" in text:log(refused=[ask("item/permissions/requestApproval",**base,itemId="x",permissions={"network":{"enabled":True}}),ask("item/tool/requestUserInput",**base,itemId="y"),ask("mcpServer/elicitation/request",threadId=t,serverName="other",mode="url",url="https://example.com",message="m",elicitationId="e")])
+            if "JOB" in text:log(job=ask("mcpServer/elicitation/request",threadId=t,serverName="reverseforge",mode="form",message="Allow job_submit?",requestedSchema={"type":"object","properties":{}}))
+            if "MANY" in text:
+                for x in range(40):out({"method":"item/started","params":{**base,"item":{"type":"commandExecution","id":f"m{x}","command":"ls","status":"inProgress"}}})
+                got=quiet(20);out({"id":got[0]["id"],"result":{}});done("interrupted");continue
+            if "LIMIT" in text:done("failed",{"message":"You've hit your usage limit.","codexErrorInfo":"usageLimitExceeded"});continue
+            out({"method":"thread/tokenUsage/updated","params":{**base,"tokenUsage":{"last":{"inputTokens":100,"cachedInputTokens":90,"outputTokens":7,"reasoningOutputTokens":0,"totalTokens":107},"total":{}}}});out({"method":"account/rateLimits/updated","params":LIMITS});done()
+        else:out({"id":i,"error":{"code":-32601,"message":"unknown "+k}})
+
+raise SystemExit(claude() if which=="claude" else codex())

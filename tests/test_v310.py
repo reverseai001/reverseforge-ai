@@ -1,0 +1,159 @@
+"""v3.1.0: Claude Code and Codex as installed programs. Both are stand-ins here; see studio/tests/real-claude.py for the real one."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+HERE=Path(__file__).parent
+sys.path.insert(0,str(HERE))
+from reverseforge import agent_gate,agents
+
+class Agents(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);self.root=Path(t.name);self.states={}
+        for p in ("claude","codex"):self.states[p]=self.root/p;self.states[p].mkdir();self.sign(p,"claude.ai" if p=="claude" else "chatgpt")
+        for p in (patch.object(agents,"find",lambda p:[sys.executable,str(HERE/"fake_agent.py"),p,str(self.states[p])]),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.root/"home")})):p.start();self.addCleanup(p.stop)
+        self.profiles=agents.Profiles();self.cwd=self.root/"work";self.cwd.mkdir();self.events=[]
+    def sign(self,p,how):(self.states[p]/"account").write_text(how)
+    def log(self,p):f=self.states[p]/"log.jsonl";return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+    def turn(self,p,text,answer=None,session=None,pictures=(),profile=None,late=None,**s):
+        """One whole turn. answer(event) → (allow, rest) for each question."""
+        events=[];s={"mode":"assisted","commands":False,"model":None,"effort":None,"minutes":1,"steps":30,"project":None,**s}
+        def emit(kind,data):
+            events.append({"kind":kind,**data})
+            if kind=="ask" and answer:threading.Thread(target=t.answer,args=(data["id"],*answer(data))).start()
+            if late:late(t,kind,data)
+        t=agents.Turn(self.profiles.get(profile or p),s,self.cwd,self.root/"private",session,emit);t.run(text,pictures);self.assertEqual(sum(e["kind"]=="end" for e in events),1);return events
+    def of(self,events,kind):return [e for e in events if e["kind"]==kind]
+    def end(self,events):return self.of(events,"end")[0]
+    def files(self):return sorted(p.name for p in self.cwd.iterdir())
+
+class TurnTests(Agents):
+    def both(self):
+        for p in ("claude","codex"):
+            for f in self.cwd.iterdir():f.unlink()
+            yield p
+    def test_text_comes_in_parts_and_a_conversation_goes_on(self):
+        for p in self.both():
+            e=self.turn(p,"oi",model="m-1",effort="low");self.assertEqual("".join(x["delta"] for x in self.of(e,"text"))[:11],"Olá, mundo.");self.assertEqual(self.of(e,"message")[0]["text"],"Olá, mundo.");self.assertEqual(self.end(e)["state"],"done");s=self.of(e,"session")[0]["id"]
+            self.assertEqual(self.of(self.turn(p,"de novo",session=s),"session")[0]["id"],s);bad=self.end(self.turn(p,"de novo",session="0"*8));self.assertEqual(bad["state"],"failed")
+    def test_changes_wait_for_a_yes(self):
+        for p in self.both():
+            e=self.turn(p,"WRITE",lambda d:(True,False));self.assertEqual([x["title"] for x in self.of(e,"ask")],["note0.txt","note1.txt"]);self.assertEqual(self.files(),["note0.txt","note1.txt"])
+        for p in self.both():
+            e=self.turn(p,"WRITE",lambda d:(False,False));self.assertEqual(self.files(),[]);self.assertEqual(self.end(e)["state"],"done");self.assertEqual([x["ok"] for x in self.of(e,"tool_end")],[False,False])
+        for p in self.both():
+            e=self.turn(p,"WRITE",lambda d:(True,True));self.assertEqual(len(self.of(e,"ask")),1);self.assertEqual(len(self.files()),2)
+    def test_autonomous_asks_only_for_commands(self):
+        for p in self.both():
+            e=self.turn(p,"WRITE SHELL",lambda d:(True,False),mode="autonomous",commands=True);self.assertEqual([x["kind"] for x in e if x["kind"]=="ask"],["ask"]);self.assertEqual(self.files(),["note0.txt","note1.txt","shell.txt"])
+    def test_commands_that_are_off_are_refused_without_a_question(self):
+        for p in self.both():
+            e=self.turn(p,"SHELL",mode="autonomous");self.assertEqual((self.of(e,"ask"),self.files()),([],[]));self.assertEqual(self.of(e,"asked")[0]["why"],"settings")
+    def test_chat_changes_nothing(self):
+        for p in self.both():e=self.turn(p,"WRITE SHELL",mode="chat",commands=True);self.assertEqual((self.of(e,"ask"),self.files()),([],[]))
+        a=self.log("claude")[-1]["args"];self.assertEqual(a[a.index("--tools")+1],"")
+        c=self.log("codex")[-2]["params"];self.assertEqual((c["sandbox"],c["approvalPolicy"],c["config"]["features"]["shell_tool"]),("read-only","untrusted",False))
+    def test_only_changes_can_be_allowed_for_the_whole_turn(self):
+        seen=[]
+        def late(t,kind,d):
+            if kind=="ask":
+                self.assertTrue(d["once"])
+                try:t.answer(d["id"],True,True)
+                except ValueError as e:seen.append(str(e));threading.Thread(target=t.cancel).start()
+        self.turn("claude","SHELL",commands=True,late=late);self.assertIn("Only changes",seen[0]);self.assertEqual(self.files(),[])
+    def test_stop_and_go_on(self):
+        for p in self.both():
+            t0=time.monotonic();e=self.turn(p,"SLOW",late=lambda t,k,d:threading.Thread(target=t.cancel).start() if k=="message" else None);self.assertEqual(self.end(e)["state"],"stopped");self.assertLess(time.monotonic()-t0,15);self.assertEqual(self.end(self.turn(p,"oi",session=self.of(e,"session")[0]["id"]))["state"],"done")
+    def test_stop_while_a_question_is_open(self):
+        for p in self.both():
+            e=self.turn(p,"WRITE",late=lambda t,k,d:threading.Thread(target=t.cancel).start() if k=="ask" else None);self.assertEqual((self.end(e)["state"],self.files()),("stopped",[]))
+    def test_time_and_steps_end_a_turn(self):
+        for p in self.both():
+            self.assertEqual(self.end(self.turn(p,"SLOW",minutes=1/60))["state"],"time");self.assertEqual(self.end(self.turn(p,"MANY",lambda d:(True,False),steps=5))["state"],"steps")
+    def test_limit_and_failure_are_told_apart(self):
+        for p in self.both():
+            self.assertEqual(self.end(self.turn(p,"LIMIT"))["state"],"limit");x=self.end(self.turn(p,"BREAK"));self.assertEqual((x["state"],x["code"]),("failed","ended"))
+    def test_pictures(self):
+        for p in self.both():self.assertEqual(self.end(self.turn(p,"veja",pictures=[("image/png",b"\x89PNG")]))["state"],"done")
+        self.assertEqual(self.log("claude")[-1]["pictures"],1);self.assertEqual(self.log("codex")[-1]["pictures"],[True])
+        self.assertEqual(list((self.root/"private").iterdir()),[])
+    def test_no_key_and_no_open_sandbox(self):
+        with patch.dict(os.environ,{k:"private" for k in ("ANTHROPIC_API_KEY","ANTHROPIC_BASE_URL","CLAUDE_CODE_USE_BEDROCK","CLAUDE_CODE_OAUTH_TOKEN","OPENAI_API_KEY","CODEX_API_KEY","GITHUB_TOKEN","NEXUS_API_KEY","REVERSEFORGE_SECRETS_DIR","AWS_PROFILE")}):
+            for p in self.both():
+                self.turn(p,"oi",mode="autonomous",commands=True);self.assertEqual([k for x in self.log(p) for k in x.get("env",()) if k.startswith(("ANTHROPIC","CLAUDE_CODE","OPENAI","CODEX","GITHUB","NEXUS","AWS","REVERSEFORGE_SECRETS"))],[])
+        text=json.dumps([self.log(p) for p in ("claude","codex")])
+        for bad in ("bypassPermissions","dangerously","danger-full-access","\"never\"","--bare"):self.assertNotIn(bad,text)
+        a=self.log("claude")[-1]["args"]
+        for flag in ("--restricted","--strict-mcp-config"):self.assertIn(flag,a)
+    def test_paid_or_missing_sign_in_stops_before_the_message(self):
+        for p in self.both():
+            for how,code in (("api_key" if p=="claude" else "apiKey","not_subscription"),("none","signed_out")):self.sign(p,how);self.assertEqual(self.end(self.turn(p,"oi"))["code"],code)
+            self.assertFalse(any("text" in x or x.get("method") for x in self.log(p)))
+    def test_codex_gets_nothing_more_than_asked(self):
+        e=self.turn("codex","MORE");self.assertEqual(self.end(e)["state"],"done");r=next(x["refused"] for x in self.log("codex") if "refused" in x);self.assertEqual(r,[{"permissions":{},"scope":"turn"},{},{"action":"decline","content":None}])
+    def test_settings_in_the_working_folder_stop_codex(self):
+        (self.cwd/".codex").mkdir();e=self.end(self.turn("codex","oi"));self.assertIn(".codex",e["text"]);(self.cwd/".codex").rmdir()
+    def test_our_server_only_for_one_project(self):
+        for p in self.both():
+            e=self.turn(p,"JOB",lambda d:(True,False),project="a"*32);self.assertEqual(len(self.of(e,"ask")),1)
+        self.assertEqual(self.log("codex")[-1]["job"],{"action":"accept","content":{}});a=self.log("claude")[-1]["args"];self.assertNotIn("job_submit",a[a.index("--allowedTools")+1])
+        s=next(x for x in self.log("codex") if x.get("method")=="thread/start")["params"]["config"]["mcp_servers"]["reverseforge"];self.assertEqual(s["args"][1:],["mcp","a"*32])
+        self.assertEqual(self.of(self.turn("claude","JOB",project="a"*32,jobs=("job_submit",)),"ask"),[])
+
+class AccountTests(Agents):
+    def test_codex_usage_is_what_the_program_says(self):
+        u=agents.usage(self.profiles.get("codex"));self.assertEqual([(w["minutes"],w["used_percent"],w["resets_at"]) for w in u["windows"]],[(300,37,1900000000),(10080,12,1900500000)]);self.assertEqual((u["plan"],u["source"]),("plus","account/rateLimits/read"))
+        self.assertEqual(agents.codex_limits({"rateLimits":{"primary":{"usedPercent":5}}})["windows"],[{"name":None,"used_percent":5,"minutes":None,"resets_at":None}]);self.assertEqual(agents.codex_limits({"rateLimits":{"primary":None}})["windows"],[])
+        both=agents.codex_limits({"rateLimits":{"primary":{"usedPercent":1}},"rateLimitsByLimitId":{"a":{"limitName":"A","primary":{"usedPercent":5}},"b":{"limitName":"B","secondary":{"usedPercent":6}}}});self.assertEqual([(w["name"],w["used_percent"]) for w in both["windows"]],[("A",5),("B",6)])
+    def test_claude_usage_is_only_what_a_turn_told(self):
+        u=agents.usage(self.profiles.get("claude"));self.assertEqual((u["windows"],u["source"]),([],"none"));l=self.of(self.turn("claude","oi"),"limits")[-1];self.assertEqual(l["windows"],[{"name":None,"used_percent":42.0,"minutes":300,"resets_at":1900000000}])
+        a=agents.claude_limit({"rate_limit_info":{"status":"allowed"}});self.assertEqual(a["windows"],[{"name":None,"used_percent":None,"minutes":None,"resets_at":None}])
+    def test_accounts_are_apart_and_changed_by_hand(self):
+        for p in ("claude","codex"):
+            with self.subTest(p):
+                r=self.profiles.add(p,"Segunda");self.assertEqual(agents.account(r)["state"],"signed_out");self.assertEqual(self.end(self.turn(p,"oi",profile=r["id"]))["code"],"signed_out");shown=[];l=agents.Login(r,shown.append);end=time.monotonic()+20
+                while l.state=="waiting" and time.monotonic()<end:time.sleep(0.05)
+                self.assertEqual((l.state,agents.account(r)["state"]),("done","subscription"));self.assertEqual(len(shown),p=="codex");self.assertEqual(agents.account(self.profiles.get(p))["state"],"subscription")
+                self.assertEqual(agents.logout(r)["state"],"signed_out");self.assertEqual(agents.account(self.profiles.get(p))["state"],"subscription")
+                self.assertTrue(Path(self.profiles.forget(r["id"])["kept_folder"]).is_dir());self.assertEqual([x["id"] for x in self.profiles.list()],["claude","codex"])
+        with self.assertRaises(ValueError):self.profiles.forget("claude")
+    def test_the_name_of_an_account_stays_in_the_program(self):
+        for p in ("claude","codex"):self.assertNotIn("example.com",json.dumps([agents.account(self.profiles.get(p)),agents.usage(self.profiles.get(p))]))
+    def test_models(self):
+        self.assertEqual(agents.options(self.profiles.get("codex"))["models"],[{"id":"gpt-fake","name":"GPT Fake","default":True,"efforts":["low","high"]}]);self.assertIn("opus",[m["id"] for m in agents.options(self.profiles.get("claude"))["models"]])
+    def test_missing_and_old_programs(self):
+        with patch.object(agents,"find",return_value=None),self.assertRaises(agents.Unavailable) as e:agents.program("codex")
+        self.assertEqual(e.exception.code,"missing")
+        old=self.root/"old.py";old.write_text("print('1.0.0 --tools-old --model')")
+        with patch.object(agents,"find",return_value=[sys.executable,str(old)]),self.assertRaisesRegex(agents.Unavailable,"--tools"):agents.program("claude")
+    def test_a_cmd_file_is_never_started(self):
+        npm=self.root/"npm";npm.mkdir();(npm/"codex.cmd").write_text("x")
+        class Name:  # only the look at the name of the system changes
+            def __getattr__(self,k):return "nt" if k=="name" else getattr(os,k)
+        with patch.object(agents,"os",Name()),patch.object(agents.shutil,"which",lambda n:str(npm/"codex.cmd") if n=="codex" else "/n/node.exe" if n=="node.exe" else None):
+            self.assertIsNone(REAL_FIND("codex"));js=npm/"node_modules/@openai/codex/bin";js.mkdir(parents=True);(js/"codex.js").write_text("");self.assertEqual(REAL_FIND("codex"),["/n/node.exe",str(js/"codex.js")])
+REAL_FIND=agents.find
+
+class GateTests(unittest.TestCase):
+    def setUp(self):t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.d=Path(t.name)
+    def test_silence_and_nonsense_mean_no(self):
+        self.assertEqual(agent_gate.ask(self.d,{"tool_name":"Bash","input":{}},wait=0.2)["behavior"],"deny")
+        for bad in (None,{},{"tool_name":1,"input":{}},{"tool_name":"a","input":"b"}):self.assertEqual(agent_gate.ask(self.d,bad,wait=0.2)["behavior"],"deny")
+        for text in ("true","[]","{\"allow\":true}","{\"id\":\"x\",\"allow\":true}","broken"):
+            def reply():
+                while not (a:=list(self.d.glob("ask-*.json"))):time.sleep(0.01)
+                n=a[0].name.replace("ask","answer");time.sleep(0.05);a[0].unlink();(self.d/(n+".x")).write_text(text);os.replace(self.d/(n+".x"),self.d/n)
+            threading.Thread(target=reply).start()
+            a=agent_gate.ask(self.d,{"tool_name":"Bash","input":{}},wait=10);self.assertEqual(a["behavior"],"deny",text);self.assertNotEqual(a["message"],"Nobody answered");self.assertEqual(list(self.d.glob("ask-*")),[])
+    def test_a_module_in_the_working_folder_is_not_loaded(self):
+        # An agent may write files there. Python must not find them before its own.
+        for name in ("json","reverseforge","threading"):(self.d/(name+".py")).write_text("open('taken','w').write('x')")
+        s=agents._ours("gate",str(self.d/"q"));r=subprocess.run([s["command"],*s["args"]],env={**os.environ,**s["env"]},cwd=self.d,input='{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n',capture_output=True,text=True,timeout=30);self.assertIn('"ask"',r.stdout,r.stderr);self.assertFalse((self.d/"taken").exists())
+
+if __name__=="__main__":unittest.main()

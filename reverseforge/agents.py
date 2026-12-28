@@ -1,0 +1,511 @@
+"""Claude Code and Codex, started as the programs that their makers publish and that the person installed.
+
+What this module does not do is as important: it never reads, stores or passes on a sign-in. Each program keeps its own.
+Variables that could switch a program to a paid API key are not passed to it, and a turn starts only if the program itself
+says that it is signed in with a subscription. See docs/AGENTS_STUDIO.md for the sources and the limits.
+"""
+import base64
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+from queue import Empty,Queue as Inbox
+from . import __version__,agent_gate,projects,stores
+from .evidence import load_object
+from .largefiles import MIB
+
+PROVIDERS={"claude":"Claude Code","codex":"Codex"}
+MODES=("chat","assisted","autonomous")
+EFFORT=re.compile("[a-z]{2,12}")
+MODEL=re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,99}")
+READING=("projects","search","show","neighbors","files","jobs")  # tools of our MCP server that only read
+USAGE_PAGE={"claude":"https://claude.ai/settings/usage","codex":"https://chatgpt.com/codex/settings/usage"}
+CLAUDE_EFFORT=("low","medium","high","xhigh","max")  # documented; which ones work depends on the model
+CLAUDE_MODELS=("sonnet","opus","haiku","fable")  # documented aliases for the newest model of each family
+CLAUDE_FLAGS=("--output-format","--input-format","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config","--permission-prompts","--permission-mode","--tools","--allowedTools","--session-id","--resume","--model","--effort")
+MOST_LINE=32*MIB
+
+class Unavailable(ValueError):
+    """The program is not installed, too old, or not signed in as needed. code: missing, old, signed_out, not_subscription, protocol."""
+    def __init__(self,code,message):super().__init__(message);self.code=code
+
+# ---- the installed programs
+
+def find(provider):
+    """How to start the installed program, as a list, or None. A .cmd file is never used: cmd.exe would read our arguments again."""
+    places=[shutil.which(provider)];h=Path.home();nt=os.name=="nt"
+    if provider=="claude":places.append(h/".local/bin"/("claude.exe" if nt else "claude"))
+    if nt and os.environ.get("APPDATA"):places.append(Path(os.environ["APPDATA"])/"npm"/(provider+".cmd"))
+    for p in places:
+        if not p or not Path(p).is_file():continue
+        p=Path(p)
+        if not nt or p.suffix.lower()==".exe":return [str(p)]
+        base=p.parent/"node_modules";package=base/("@anthropic-ai/claude-code" if provider=="claude" else "@openai/codex")
+        if provider=="claude" and (package/"bin/claude.exe").is_file():return [str(package/"bin/claude.exe")]
+        node=p.parent/"node.exe";node=str(node) if node.is_file() else shutil.which("node.exe");script=package/("cli.js" if provider=="claude" else "bin/codex.js")
+        if node and script.is_file():return [node,str(script)]
+    return None
+
+_SECRET=re.compile(r"(?i)^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|AWS|AZURE|GOOGLE|GEMINI|VERTEX|CLOUD_ML|REVERSEFORGE_SECRETS)|(API_?KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS?)($|_)")
+def clean_env(profile):
+    """The environment of this process without keys, tokens and settings of the two programs."""
+    e={k:v for k,v in os.environ.items() if not _SECRET.search(k)}
+    if profile["folder"]:e["CLAUDE_CONFIG_DIR" if profile["provider"]=="claude" else "CODEX_HOME"]=profile["folder"]
+    return e
+
+def _spawn(args,env,cwd,**kw):
+    more={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
+    return subprocess.Popen(args,env=env,cwd=cwd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,close_fds=True,**more,**kw)
+
+def _end(p,gentle=3):
+    """End the program and everything it started."""
+    if p.poll() is None and os.name!="nt" and gentle:
+        try:os.killpg(p.pid,signal.SIGINT);p.wait(gentle)
+        except (OSError,subprocess.TimeoutExpired):pass
+    if os.name=="nt":
+        if p.poll() is None:subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+    else:
+        try:os.killpg(p.pid,signal.SIGKILL)  # also what it left behind
+        except OSError:pass
+    try:p.wait(10)
+    except subprocess.TimeoutExpired:p.kill();p.wait()
+    for s in (p.stdin,p.stdout):
+        try:s.close()
+        except (OSError,ValueError):pass
+
+def _ask(args,profile,timeout=30):
+    r=subprocess.run(args,env=clean_env(profile),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=timeout,**({"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}))
+    return r.returncode,r.stdout[:MIB].decode("utf-8","replace")
+
+_seen={}
+def program(provider):
+    """The program with its version. Checks once per file whether it has everything that is used here."""
+    cmd=find(provider)
+    if cmd is None:raise Unavailable("missing",PROVIDERS[provider]+" is not installed on this computer")
+    key=(*cmd,*(os.stat(x).st_mtime_ns for x in cmd if Path(x).is_file()))
+    if key not in _seen:
+        blank={"provider":provider,"folder":None};version=re.search(r"\d+\.\d+\.\d+",_ask([*cmd,"--version"],blank)[1]);text=_ask([*cmd,"--help"],blank)[1]
+        lost=[f for f in CLAUDE_FLAGS if not re.search(re.escape(f)+r"(?![\w-])",text)] if provider=="claude" else [] if "app-server" in text else ["app-server"]
+        _seen[key]=(version[0] if version else "?",lost)
+    version,lost=_seen[key]
+    if lost:raise Unavailable("old",f"{PROVIDERS[provider]} {version} is too old or changed: {', '.join(lost)} is missing. Update it")
+    return {"command":cmd,"version":version}
+
+# ---- profiles: which sign-in a conversation uses. The person changes it by hand, never this program
+
+class Profiles:
+    """The sign-in that each program has already, and more folders for more accounts of the same person."""
+    def __init__(self,folder=None):
+        from .studio import home
+        self.base=Path(folder or home())/"agents";self.path=self.base/"profiles.json";self.lock=threading.RLock()
+    def _more(self):
+        if not self.path.exists():return []
+        d=load_object(self.path,MIB);rows=d.get("profiles")
+        if set(d)!={"schema_version","profiles"} or d["schema_version"]!=1 or not isinstance(rows,list) or len(rows)>20 or any(not isinstance(r,dict) or set(r)!={"id","provider","name"} or r["provider"] not in PROVIDERS or not isinstance(r["name"],str) or not re.fullmatch("P-[0-9a-f]{12}",str(r["id"])) for r in rows):raise ValueError("The list of accounts is damaged: "+str(self.path))
+        return rows
+    def list(self):
+        with self.lock:return [*({"id":p,"provider":p,"name":PROVIDERS[p],"folder":None} for p in PROVIDERS),*({**r,"folder":str(self.base/r["id"])} for r in self._more())]
+    def get(self,ident):
+        for r in self.list():
+            if r["id"]==ident:return r
+        raise ValueError("Unknown account")
+    def _change(self,f):
+        self.base.mkdir(parents=True,exist_ok=True);base=self.base.resolve()
+        with self.lock,projects._lock(base):
+            rows=f(self._more())
+            if len(rows)>20:raise ValueError("Too many accounts")
+            stores._write(base,base/self.path.name,{"schema_version":1,"profiles":rows})
+    def add(self,provider,name):
+        if provider not in PROVIDERS:raise ValueError("Unknown provider")
+        i="P-"+uuid.uuid4().hex[:12]
+        def f(rows):(self.base/i).mkdir(mode=0o700);return [*rows,{"id":i,"provider":provider,"name":name}]
+        self._change(f);return self.get(i)
+    def forget(self,ident):
+        """Only the entry goes. The folder with settings and conversations of the program stays."""
+        r=self.get(ident)
+        if not r["folder"]:raise ValueError("This is the sign-in of the installed program. Sign out instead")
+        self._change(lambda rows:[x for x in rows if x["id"]!=ident]);return {"forgotten":ident,"kept_folder":r["folder"]}
+
+# ---- Codex: the app server, JSON lines without the jsonrpc field
+
+class Server:
+    """One `codex app-server` over standard input and output."""
+    def __init__(self,profile):
+        cmd=program("codex")["command"];self.profile=profile;self.n=0;self.lock=threading.Lock();self.waiting={};self.inbox=Inbox();self.closed=False;Path(profile["folder"] or ".").mkdir(parents=True,exist_ok=True)
+        self.p=_spawn([*cmd,"app-server"],clean_env(profile),None,stderr=subprocess.DEVNULL);threading.Thread(target=self._read,daemon=True).start()
+        try:self.about=self.call("initialize",clientInfo={"name":"reverseforge_studio","title":"ReverseForge Studio","version":__version__});self.tell("initialized")
+        except BaseException:self.close();raise
+    def __enter__(self):return self
+    def __exit__(self,*_):self.close()
+    def close(self):_end(self.p,0)
+    def _read(self):
+        try:
+            while line:=self.p.stdout.readline(MOST_LINE):
+                try:m=json.loads(line)
+                except ValueError:continue
+                if not isinstance(m,dict):continue
+                if "method" in m:self.inbox.put(m)
+                elif (w:=self.waiting.pop(m.get("id"),None)) is not None:w.put(m)
+        except (OSError,ValueError):pass
+        self.closed=True;self.inbox.put(None)
+        for w in list(self.waiting.values()):w.put(None)
+    def _send(self,m):
+        data=(json.dumps(m,ensure_ascii=False)+"\n").encode()
+        try:
+            with self.lock:self.p.stdin.write(data);self.p.stdin.flush()
+        except (OSError,ValueError):raise Unavailable("protocol","Codex ended") from None
+    def tell(self,method,**params):self._send({"method":method,**({"params":params} if params else {})})
+    def reply(self,ident,result=None,refuse=None):self._send({"id":ident,**({"error":{"code":-32601,"message":refuse}} if refuse else {"result":result})})
+    def post(self,method,**params):
+        """A request whose answer does not matter. Codex may still ask something in between, so nothing waits here."""
+        with self.lock:self.n+=1;i=self.n
+        self._send({"id":i,"method":method,"params":params})
+    def call(self,method,timeout=30,**params):
+        for pause in (0.5,1.5,None):
+            with self.lock:self.n+=1;i=self.n
+            w=self.waiting[i]=Inbox()
+            if self.closed:raise Unavailable("protocol","Codex ended")
+            self._send({"id":i,"method":method,"params":params})
+            try:m=w.get(timeout=timeout)
+            except Empty:self.waiting.pop(i,None);raise Unavailable("protocol",f"Codex did not answer {method}") from None
+            if m is None:raise Unavailable("protocol","Codex ended")
+            if "error" not in m:return m.get("result") if isinstance(m.get("result"),dict) else {}
+            e=m["error"] if isinstance(m["error"],dict) else {}
+            if e.get("code")!=-32001 or pause is None:raise Unavailable("protocol",f"Codex refused {method}: {str(e.get('message'))[:300]}")
+            time.sleep(pause)  # it said that it is busy
+
+# ---- who is signed in, models, usage
+
+def account(profile):
+    """What the program itself says about its sign-in. No name of the account leaves this function."""
+    if profile["provider"]=="claude":
+        cmd=program("claude")["command"];code,text=_ask([*cmd,"auth","status"],profile)
+        try:d=json.loads(text)
+        except ValueError:raise Unavailable("protocol","Claude Code gave an unknown answer about its sign-in") from None
+        way=d.get("authMethod") if isinstance(d,dict) else None;state="signed_out" if code or not d.get("loggedIn") else "subscription" if way=="claude.ai" else "other"
+        plan=d.get("subscriptionType");return {"state":state,"method":str(way)[:40] if state!="signed_out" else None,"plan":plan if isinstance(plan,str) and len(plan)<40 else None}
+    with Server(profile) as s:return _codex_account(s)
+
+def _codex_account(s):
+    a=s.call("account/read",refreshToken=False).get("account")
+    if not isinstance(a,dict):return {"state":"signed_out","method":None,"plan":None}
+    return {"state":"subscription" if a.get("type")=="chatgpt" else "other","method":str(a.get("type"))[:40],"plan":a.get("planType") if isinstance(a.get("planType"),str) else None}
+
+def _need(a,provider):
+    if a["state"]=="signed_out":raise Unavailable("signed_out",f"Sign in to {PROVIDERS[provider]} first")
+    if a["state"]!="subscription":raise Unavailable("not_subscription",f"{PROVIDERS[provider]} is signed in with {a['method']}, which can cost money for each use. Sign in with your subscription")
+
+def options(profile):
+    """Models and levels of effort. Codex lists its own; Claude Code documents names for the newest ones."""
+    if profile["provider"]=="claude":return {"source":"documentation","models":[{"id":m,"name":m.capitalize(),"default":False,"efforts":list(CLAUDE_EFFORT)} for m in CLAUDE_MODELS]}
+    out=[];cursor=None
+    with Server(profile) as s:
+        for _ in range(10):
+            r=s.call("model/list",**({"cursor":cursor} if cursor else {}))
+            for m in r.get("data") or []:
+                if m.get("hidden") or not MODEL.fullmatch(str(m.get("model"))):continue
+                out.append({"id":m["model"],"name":str(m.get("displayName") or m["model"])[:80],"default":bool(m.get("isDefault")),"efforts":[x["reasoningEffort"] for x in m.get("supportedReasoningEfforts") or [] if EFFORT.fullmatch(str(x.get("reasoningEffort")))]})
+            cursor=r.get("nextCursor")
+            if not cursor:break
+    return {"source":"program","models":out}
+
+def _window(w,name=None):
+    if not isinstance(w,dict) or type(w.get("usedPercent")) not in (int,float):return None
+    whole=lambda v:v if type(v) is int and v>0 else None
+    return {"name":name,"used_percent":w["usedPercent"],"minutes":whole(w.get("windowDurationMins")),"resets_at":whole(w.get("resetsAt"))}
+
+def codex_limits(r):
+    """account/rateLimits/read as rows. Nothing is computed: a window that Codex does not tell is not there."""
+    by=r.get("rateLimitsByLimitId");groups=list(by.values()) if isinstance(by,dict) and by else [r.get("rateLimits")];rows=[];plan=None;reached=False
+    for g in groups:
+        if not isinstance(g,dict):continue
+        plan=plan or (g.get("planType") if isinstance(g.get("planType"),str) else None);reached=reached or bool(g.get("rateLimitReachedType"));name=g.get("limitName") if isinstance(g.get("limitName"),str) else None
+        rows+=[w for k in ("primary","secondary") if (w:=_window(g.get(k),name))]
+    return {"windows":rows,"plan":plan,"reached":reached}
+
+def usage(profile,seen=None):
+    """Official numbers only. Claude Code has no documented question for them outside of its own window, so there it is what the last turn told, if anything."""
+    base={"provider":profile["provider"],"profile":profile["id"],"page":USAGE_PAGE[profile["provider"]]}
+    if profile["provider"]=="claude":return {**base,**(seen or {"windows":[],"plan":None,"reached":False,"observed_at":None}),"source":"last_turn" if seen else "none"}
+    with Server(profile) as s:_need(_codex_account(s),"codex");return {**base,**codex_limits(s.call("account/rateLimits/read")),"observed_at":int(time.time()),"source":"account/rateLimits/read"}
+
+def claude_limit(d,known=()):
+    """rate_limit_event of Claude Code. A number appears only if the event has it."""
+    i=d.get("rate_limit_info");i=i if isinstance(i,dict) else {};kind=i.get("rateLimitType") if isinstance(i.get("rateLimitType"),str) else None;used=i.get("utilization");minutes={"five_hour":300,"seven_day":10080}.get(kind)
+    row={"name":None if minutes else kind,"used_percent":round(used*100,1) if type(used) in (int,float) and 0<=used<=1 else None,"minutes":minutes,"resets_at":int(i["resetsAt"]) if type(i.get("resetsAt")) in (int,float) else None}
+    rows=[r for r in known if (r["name"],r["minutes"])!=(row["name"],row["minutes"])]
+    return {"windows":[*rows,row],"plan":None,"reached":i.get("status")=="rejected","observed_at":int(time.time())}
+
+# ---- sign in and out, always in the program itself
+
+class Login:
+    """One sign-in that runs. The page is the provider's own; the answer goes to the provider's program, not to us."""
+    def __init__(self,profile,show):
+        self.profile=profile;self.state="waiting";self.error=None;self.stopped=threading.Event()
+        if profile["provider"]=="codex":
+            self.server=Server(profile)
+            try:
+                r=self.server.call("account/login/start",type="chatgpt");self.ident=r.get("loginId");url=str(r.get("authUrl"))
+                if not re.match(r"https://auth\.openai\.com/",url):raise Unavailable("protocol","Codex gave an unknown address for signing in")
+                show(url)
+            except BaseException:self.server.close();raise
+            threading.Thread(target=self._codex,daemon=True).start()
+        else:
+            if profile["folder"]:Path(profile["folder"]).mkdir(parents=True,exist_ok=True)
+            self.p=_spawn([*program("claude")["command"],"auth","login","--claudeai"] if _has_claudeai() else [*program("claude")["command"],"auth","login"],clean_env(profile),None,stderr=subprocess.DEVNULL);threading.Thread(target=self.p.stdout.read,daemon=True).start();threading.Thread(target=self._claude,daemon=True).start()
+    def _codex(self,most=900):
+        end=time.monotonic()+most
+        try:
+            while not self.stopped.is_set():
+                left=end-time.monotonic()
+                if left<=0:self._over("failed","time");return
+                try:m=self.server.inbox.get(timeout=min(left,0.5))
+                except Empty:continue
+                if m is None:self._over("failed","ended");return
+                p=m.get("params") or {}
+                if m["method"]=="account/login/completed" and p.get("loginId") in (None,self.ident):self._over("done" if p.get("success") is True else "failed",str(p.get("error") or "")[:300] or None);return
+        finally:self.server.close()
+    def _claude(self,most=900):
+        try:self.p.wait(most)
+        except subprocess.TimeoutExpired:pass
+        ok=self.p.poll()==0;_end(self.p,0)
+        if not self.stopped.is_set():self._over("done" if ok else "failed",None if ok else "ended")
+    def _over(self,state,error=None):self.state=state;self.error=error
+    def cancel(self):
+        if self.state!="waiting":return
+        self.stopped.set();self.state="cancelled"
+        if self.profile["provider"]=="claude":_end(self.p,0)
+
+def _has_claudeai():return "--claudeai" in _ask([*program("claude")["command"],"auth","login","--help"],{"provider":"claude","folder":None})[1]
+
+def logout(profile):
+    if profile["provider"]=="codex":
+        with Server(profile) as s:s.call("account/logout")
+    elif _ask([*program("claude")["command"],"auth","logout"],profile)[0]:raise ValueError("Claude Code could not sign out")
+    return account(profile)
+
+# ---- one turn
+
+LAUNCH=Path(__file__).resolve().parent/"launch/agent_side.py"
+def _ours(what,value,**env):
+    """How an agent starts one of our two servers. Not with -m: Python would first look for modules in the working folder, where the agent can write."""
+    return {"command":sys.executable,"args":[str(LAUNCH),what,value],"env":{"PYTHONUTF8":"1","PYTHONDONTWRITEBYTECODE":"1","PYTHONSAFEPATH":"1",**env}}
+
+class Turn:
+    """One message to an agent and everything until its answer is complete.
+
+    settings: mode, commands (may it ask to run commands), model, effort, minutes, steps, project (ID, if our MCP server may
+    be used), jobs (tools of that server that need no question). emit(kind, data) gets the events in one common form:
+
+    session {id, model} · text {id, delta} · message {id, text} · thinking {delta} · tool {id, what, title, detail}
+    tool_end {id, ok, output} · ask {id, what, title, detail, once} · asked {id, allow} · tokens {...} · limits {...}
+    end {state: done|stopped|failed|limit|time|steps, text}"""
+    def __init__(self,profile,settings,cwd,private,session,emit):
+        self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.why="stopped";self.p=None;self.steps=0;self.limits=[]
+        if settings["mode"] not in MODES:raise ValueError("Unknown mode")
+        if settings.get("model") and not MODEL.fullmatch(settings["model"]):raise ValueError("Unknown model")
+        if settings.get("effort") and not EFFORT.fullmatch(settings["effort"]):raise ValueError("Unknown effort")
+    def emit(self,kind,/,**data):
+        with self.lock:
+            if self.ended:return
+            if kind=="end":self.ended=True
+            self._emit(kind,data)
+    def cancel(self,why="stopped"):
+        with self.lock:
+            if self.stop.is_set():return
+            self.why=why;self.stop.set()
+        for q in list(self.questions):self.answer(q,False)
+    def ask(self,ident,kind,title,detail,act):
+        """Show a question. act(allow) passes on the answer. Only changes of files can be allowed for the rest of a turn."""
+        if not self._may(kind):act(False);self.emit("asked",id=ident,allow=False,why="settings",what=kind,title=title);return
+        if kind in self.always or self.s["mode"]=="autonomous" and kind=="edit":act(True);return
+        with self.lock:self.questions[ident]=(kind,act)
+        if self.stop.is_set():self.answer(ident,False);return
+        self.emit("ask",id=ident,what=kind,title=title,detail=detail,once=kind!="edit")
+    def _may(self,kind):return self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job"
+    def answer(self,ident,allow,rest=False):
+        with self.lock:q=self.questions.pop(ident,None)
+        if q is None:raise ValueError("This question is not open any more")
+        if allow and rest:
+            if q[0]!="edit":raise ValueError("Only changes of files can be allowed for the whole turn")
+            self.always.add("edit")
+        q[1](allow is True);self.emit("asked",id=ident,allow=allow is True)
+    def _step(self):
+        self.steps+=1
+        if self.steps>self.s["steps"]:self.cancel("steps")
+    def _mcp(self):
+        """How the agent starts our MCP server for this project only, or nothing."""
+        if not self.s.get("project"):return {}
+        from .studio import home
+        return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()))}}
+    def run(self,text,pictures=()):
+        clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start()
+        try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
+        except Unavailable as e:self.emit("end",state="failed",code=e.code,text=str(e))
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:self.emit("end",state=self.why if self.stop.is_set() else "failed",code="protocol",text=f"{type(e).__name__}: {e}"[:500])
+        finally:
+            clock.cancel()
+            for q in list(self.questions):
+                try:self.answer(q,False)
+                except (ValueError,OSError):pass
+
+    # -- Claude Code
+    def _claude(self,text,pictures):
+        cmd=program("claude")["command"];_need(account(self.profile),"claude");s=self.s;self.private.mkdir(parents=True,exist_ok=True)
+        gate=Path(tempfile.mkdtemp(prefix="ask-",dir=self.private));tools=[] if s["mode"]=="chat" else ["Read","Glob","Grep","Edit","Write",*(["Bash"] if s.get("commands") else [])]
+        ours=self._mcp();servers={**ours,agent_gate.NAME:_ours("gate",str(gate))}
+        config=gate/"mcp.json";config.write_text(json.dumps({"mcpServers":servers}),encoding="utf-8",newline="\n");new=str(uuid.uuid4())
+        allowed=[f"mcp__reverseforge__{t}" for t in (*READING,*s.get("jobs",()))] if ours else []
+        args=[*cmd,"-p","--input-format","stream-json","--output-format","stream-json","--verbose","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config",str(config),"--permission-prompts","host","--permission-prompt-tool",agent_gate.TOOL,"--permission-mode","acceptEdits" if s["mode"]=="autonomous" else "manual","--max-turns",str(s["steps"]),"--tools",",".join(tools),*(["--allowedTools",",".join(allowed)] if allowed else []),*(["--model",s["model"]] if s.get("model") else []),*(["--effort",s["effort"]] if s.get("effort") else []),*(["--resume",self.session] if self.session else ["--session-id",new])]
+        body=[{"type":"text","text":text},*({"type":"image","source":{"type":"base64","media_type":kind,"data":base64.b64encode(data).decode()}} for kind,data in pictures)]
+        errors=tempfile.TemporaryFile();self.p=_spawn(args,{**clean_env(self.profile),"MCP_TOOL_TIMEOUT":str((agent_gate.WAIT+60)*1000)},self.cwd,stderr=errors);lines=Inbox()
+        def reader():
+            try:
+                while line:=self.p.stdout.readline(MOST_LINE):lines.put(line)
+            except (OSError,ValueError):pass
+            lines.put(None)
+        threading.Thread(target=reader,daemon=True).start()
+        try:
+            try:self.p.stdin.write((json.dumps({"type":"user","message":{"role":"user","content":body}})+"\n").encode());self.p.stdin.close()
+            except OSError:pass  # it ended; what it says comes below
+            state={"result":None,"tools":{},"text":0}
+            while not self.stop.is_set():
+                self._questions(gate)
+                try:line=lines.get(timeout=0.1)
+                except Empty:continue
+                if line is None:break
+                try:d=json.loads(line)
+                except ValueError:continue
+                if isinstance(d,dict):self._claude_event(d,state)
+            if self.stop.is_set():
+                _end(self.p);self.emit("end",state=self.why,text=None);return
+            r=state["result"]
+            if r is None:
+                self.p.wait(10);errors.seek(0);said=errors.read(4000).decode("utf-8","replace").strip()
+                self.emit("end",state="failed",code="ended",text=said[-600:] or f"Claude Code ended with code {self.p.returncode}");return
+            sub=r.get("subtype");limit=any(w for w in [state.get("rejected"),r.get("is_error") and re.search("usage limit|limit reached",str(r.get("result")),re.I)])
+            self.emit("end",state="steps" if sub=="error_max_turns" else "limit" if limit else "failed" if r.get("is_error") or sub!="success" else "done",text=(str(r.get("result") or "; ".join(map(str,r.get("errors") or [])))[:1000] or None) if r.get("is_error") or sub!="success" else None)
+        finally:
+            _end(self.p,0);errors.close();shutil.rmtree(gate,ignore_errors=True)  # our own questions, nothing of the person
+    def _questions(self,gate):
+        for f in sorted(gate.glob("ask-*.json")):
+            try:q=agent_gate.read(f);f.unlink()
+            except (OSError,ValueError):continue
+            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind="edit" if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else "job" if tool=="mcp__reverseforge__job_submit" else "other"
+            act=lambda ok,i=q["id"]:agent_gate.write(gate/f"answer-{i}.json",{"id":i,"allow":True} if ok else {"id":i,"allow":False,"why":"The person did not allow this"})
+            self.ask(q["id"],kind,*self._describe(tool,given),act)
+    def _describe(self,tool,given):
+        if tool in ("Edit","Write","NotebookEdit","Read"):
+            p=str(given.get("file_path") or given.get("notebook_path") or "")
+            try:p=str(Path(p).resolve().relative_to(self.cwd.resolve())).replace("\\","/")
+            except (ValueError,OSError):pass
+            if tool=="Write":return p,{"after":str(given.get("content") or "")[:20000]}
+            if tool=="Edit":return p,{"before":str(given.get("old_string") or "")[:20000],"after":str(given.get("new_string") or "")[:20000]}
+            return p,{}
+        if tool=="Bash":return str(given.get("command") or "")[:4000],{"reason":str(given.get("description") or "")[:300]}
+        return tool.replace("mcp__reverseforge__",""),{"input":json.dumps(given,ensure_ascii=False)[:4000]}
+    def _claude_event(self,d,state):
+        k=d.get("type");m=d.get("message") if isinstance(d.get("message"),dict) else {}
+        if k=="system" and d.get("subtype")=="init":
+            self.session=d.get("session_id") or self.session;self.emit("session",id=self.session,model=str(d.get("model"))[:100])
+        elif k=="system" and d.get("subtype")=="api_retry":self.emit("retry",attempt=d.get("attempt"),error=str(d.get("error"))[:60])
+        elif k=="stream_event":
+            e=d.get("event") or {}
+            if e.get("type")=="message_start":state["message"]=(e.get("message") or {}).get("id")
+            x=e.get("delta") or {}
+            if e.get("type")=="content_block_delta" and x.get("type")=="text_delta":self.emit("text",id=f"{state.get('message')}-{e.get('index')}",delta=str(x.get("text")))
+            elif e.get("type")=="content_block_start" and (e.get("content_block") or {}).get("type")=="thinking":self.emit("thinking")
+        elif k=="assistant":
+            for b in m.get("content") or []:
+                if b.get("type")=="text" and b.get("text"):self.emit("message",id=str(d.get("uuid")),text=b["text"])
+                elif b.get("type")=="tool_use":
+                    self._step();name=str(b.get("name"));title,detail=self._describe(name,b.get("input") or {});state["tools"][b.get("id")]=name
+                    self.emit("tool",id=str(b.get("id")),what="edit" if name in ("Edit","Write") else "command" if name=="Bash" else "read" if name in ("Read","Glob","Grep") else "engine" if name.startswith("mcp__reverseforge__") else "other",name=name,title=title or name,detail=detail)
+        elif k=="user":
+            for b in m.get("content") or [] if isinstance(m.get("content"),list) else []:
+                if b.get("type")=="tool_result":
+                    c=b.get("content");c=c if isinstance(c,str) else "\n".join(str(x.get("text")) for x in c or [] if isinstance(x,dict) and x.get("type")=="text");self.emit("tool_end",id=str(b.get("tool_use_id")),ok=b.get("is_error") is not True,output=c[:8000])
+        elif k=="rate_limit_event":
+            v=claude_limit(d,self.limits);self.limits=v["windows"];state["rejected"]=v["reached"];self.emit("limits",**v)
+        elif k=="result":
+            state["result"]=d;u=d.get("usage") if isinstance(d.get("usage"),dict) else {};self.emit("tokens",input=sum(u.get(x) or 0 for x in ("input_tokens","cache_creation_input_tokens","cache_read_input_tokens")),cached=u.get("cache_read_input_tokens") or 0,output=u.get("output_tokens") or 0)
+
+    # -- Codex
+    def _codex(self,text,pictures):
+        s=self.s;private=self.private;private.mkdir(parents=True,exist_ok=True)
+        # Codex can load settings from the working folder, and settings can start programs outside of its sandbox.
+        if os.path.lexists(self.cwd/".codex"):raise Unavailable("protocol","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
+        with Server(self.profile) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
+            _need(_codex_account(v),"codex");write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
+            config={"web_search":"disabled","features":{"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
+            common={"cwd":str(self.cwd),"approvalPolicy":"on-request" if write else "untrusted","approvalsReviewer":"user","sandbox":"workspace-write" if write else "read-only","config":config,**({"model":s["model"]} if s.get("model") else {})}
+            r=v.call("thread/resume",60,threadId=self.session,excludeTurns=True,**common) if self.session else v.call("thread/start",60,**common)
+            self.session=r["thread"]["id"];self.emit("session",id=self.session,model=str(r.get("model") or s.get("model") or "")[:100]);items={};files=[]
+            for n,(kind,data) in enumerate(pictures):
+                f=Path(shown)/f"{n}.{kind.split('/')[1]}";f.write_bytes(data);files.append({"type":"localImage","path":str(f)})
+            turn=v.call("turn/start",60,threadId=self.session,input=[{"type":"text","text":text},*files],**({"effort":s["effort"]} if s.get("effort") else {}))["turn"]["id"];asked=None
+            while True:
+                if self.stop.is_set():
+                    if asked is None:
+                        asked=time.monotonic()
+                        try:v.post("turn/interrupt",threadId=self.session,turnId=turn)
+                        except Unavailable:asked=-1e9
+                    elif time.monotonic()-asked>5:self.emit("end",state=self.why,text=None);return
+                try:m=v.inbox.get(timeout=0.1)
+                except Empty:continue
+                if m is None:
+                    self.emit("end",state=self.why if self.stop.is_set() else "failed",code="ended",text=None if self.stop.is_set() else "Codex ended before the answer was complete");return
+                p=m.get("params") if isinstance(m.get("params"),dict) else {}
+                if "id" in m:self._codex_question(v,m,p,items);continue
+                if p.get("threadId") not in (None,self.session):continue
+                if self._codex_event(m["method"],p,items):return
+    def _codex_question(self,v,m,p,items):
+        k=m["method"];i=f"c{m['id']}";item=items.get(p.get("itemId"),{});yes=lambda ok:v.reply(m["id"],{"decision":"accept" if ok else "decline"})
+        if k=="item/fileChange/requestApproval":self.ask(i,"edit" if not p.get("grantRoot") else "other",*self._changes(item),yes)
+        elif k=="item/commandExecution/requestApproval":
+            net=p.get("networkApprovalContext");self.ask(i,"command",str(p.get("command") or item.get("command") or "")[:4000] or "?",{"reason":str(p.get("reason") or "")[:300],"folder":str(p.get("cwd") or "")[:500],**({"network":str(net.get("host"))[:200]} if isinstance(net,dict) else {})},yes)
+        elif k=="mcpServer/elicitation/request":
+            # Codex asks this way before a tool of an MCP server. A form with fields is not filled in here.
+            plain=p.get("serverName")=="reverseforge" and p.get("mode")=="form" and not ((p.get("requestedSchema") or {}).get("properties"))
+            if plain:self.ask(i,"job","job_submit",{"input":str(p.get("message") or "")[:4000]},lambda ok:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
+            else:v.reply(m["id"],{"action":"decline","content":None})
+        elif k=="item/permissions/requestApproval":v.reply(m["id"],{"permissions":{},"scope":"turn"})  # nothing beyond the sandbox
+        else:v.reply(m["id"],refuse="ReverseForge Studio does not support this request")
+    def _changes(self,item):
+        c=[x for x in item.get("changes") or [] if isinstance(x,dict)];names=[]
+        for x in c:
+            p=str(x.get("path"))
+            try:p=str(Path(p).resolve().relative_to(self.cwd.resolve())).replace("\\","/")
+            except (ValueError,OSError):pass
+            names.append(p)
+        return ", ".join(names)[:500] or "?",{"diff":"\n".join(str(x.get("diff") or "") for x in c)[:40000]}
+    def _codex_event(self,k,p,items):
+        item=p.get("item") if isinstance(p.get("item"),dict) else {};t=item.get("type");i=str(item.get("id"))
+        if k=="item/agentMessage/delta":self.emit("text",id=str(p.get("itemId")),delta=str(p.get("delta")))
+        elif k in ("item/started","item/completed"):
+            items[item.get("id")]=item
+            if t=="agentMessage" and k=="item/completed" and item.get("text"):self.emit("message",id=i,text=item["text"])
+            elif t=="reasoning" and k=="item/started":self.emit("thinking")
+            elif t in ("commandExecution","fileChange","mcpToolCall","webSearch"):
+                if k=="item/started":
+                    self._step();title,detail=self._changes(item) if t=="fileChange" else (str(item.get("command"))[:4000],{}) if t=="commandExecution" else (str(item.get("tool") or item.get("query"))[:200],{"input":json.dumps(item.get("arguments"),ensure_ascii=False)[:4000]} if t=="mcpToolCall" else {})
+                    self.emit("tool",id=i,what={"commandExecution":"command","fileChange":"edit","mcpToolCall":"engine" if item.get("server")=="reverseforge" else "other","webSearch":"other"}[t],name=t,title=title,detail=detail)
+                else:
+                    r=item.get("result");text=item.get("aggregatedOutput") or (json.dumps(item["error"],ensure_ascii=False) if item.get("error") else "\n".join(str(x.get("text")) for x in (r.get("content") or []) if isinstance(x,dict)) if isinstance(r,dict) else "")
+                    self.emit("tool_end",id=i,ok=item.get("status")=="completed" and item.get("exitCode") in (0,None),output=str(text)[:8000])
+        elif k=="thread/tokenUsage/updated":
+            u=(p.get("tokenUsage") or {}).get("last") or {};self.emit("tokens",input=u.get("inputTokens") or 0,cached=u.get("cachedInputTokens") or 0,output=u.get("outputTokens") or 0)
+        elif k=="account/rateLimits/updated":self.emit("limits",**codex_limits(p),observed_at=int(time.time()))
+        elif k=="error" and p.get("willRetry"):self.emit("retry",attempt=None,error=str((p.get("error") or {}).get("message"))[:200])
+        elif k=="turn/completed":
+            x=p.get("turn") or {};e=x.get("error") or {};info=e.get("codexErrorInfo");s=x.get("status")
+            self.emit("end",state=self.why if self.stop.is_set() or s=="interrupted" else "done" if s=="completed" else "limit" if info=="usageLimitExceeded" else "failed",text=str(e.get("message"))[:1000] if e else None);return True
+        return False
