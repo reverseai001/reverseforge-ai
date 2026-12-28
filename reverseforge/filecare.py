@@ -83,9 +83,11 @@ def used(root,job):
         if d["spec"]["type"]!="texture-upscale" or not re.fullmatch(r"A-[0-9a-f]{16}/receipt\.json",f["path"]):continue
         at=_inside(root,f"runs/jobs/{job}/out/{f['path']}")[1]
         if not at.is_file() or at.stat().st_size>MIB:continue
-        try:r=load_object(at,MIB);t=r["runtime"];device=t.get("device") or ("cpu" if r["backend"]=="lanczos" else None);row={"method":r["backend"],"device":None if device is None else "gpu" if device=="cuda" else "cpu","name":t.get("gpu"),"model":t.get("model"),"precision":t.get("precision")};size={"from":[r["input"]["width"],r["input"]["height"]],"to":[r["output"]["width"],r["output"]["height"]]}
+        try:r=load_object(at,MIB);t=r["runtime"];device=t.get("device") or ("cpu" if r["backend"]=="lanczos" else None);row={"method":r["backend"],"device":None if device is None else "gpu" if device=="cuda" else "cpu","name":t.get("gpu"),"model":t.get("model"),"precision":t.get("precision")}
         except (ValueError,KeyError,TypeError,AttributeError):continue
         if row not in out["runs"]:out["runs"].append(row)
+        try:size={"from":[r["input"]["width"],r["input"]["height"]],"to":[r["output"]["width"],r["output"]["height"]]}
+        except (KeyError,TypeError):continue  # a receipt without sizes still tells the method and the device
         if size not in out["sizes"] and len(out["sizes"])<50:out["sizes"].append(size)
     return out
 
