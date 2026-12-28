@@ -95,6 +95,12 @@ class TurnTests(Agents):
                 with self.assertRaises(ValueError):t.answer(d["id"],*bad)
             got.append(d["id"] in t.questions);threading.Thread(target=t.answer,args=(d["id"],True)).start()
         self.turn("claude","SHELL",commands=True,late=late);self.assertEqual((got,self.files()),([True],["shell.txt"]))
+    def test_a_decision_is_written_before_the_end(self):
+        """The program can end as soon as it has the answer."""
+        got=[];t=agents.Turn(self.profiles.get("claude"),{"mode":"assisted"},self.cwd,self.root/"private",None,lambda k,d:got.append(k))
+        def act(ok,why=None):x=threading.Thread(target=t.emit,args=("end",),kwargs={"state":"done"});x.start();x.join(0.2)
+        t.ask("a","edit","x",{},act);t.answer("a",True);time.sleep(0.1);self.assertEqual(got,["ask","asked","end"])
+        got.clear();t.ended=False;t.ask("b","command","x",{},act);time.sleep(0.1);self.assertEqual(got,["asked","end"])
     def test_no_yes_after_a_stop(self):
         t=agents.Turn(self.profiles.get("claude"),{"mode":"autonomous"},self.cwd,self.root/"private",None,lambda *_:None);got=[];act=lambda ok,why=None:got.append(ok);t.ask("a","outside","x",{},act);t.stop.set();t.answer("a",True);t.ask("b","edit","x",{},act);self.assertEqual(got,[False,False])
         for p in self.both():
