@@ -279,4 +279,27 @@ The tasks of MOBILE_PLAN, DESKTOP_RESEARCH_PLAN, MODDING_RESEARCH_PLAN, GRAPHICS
 Cloud work starts free and offline. No account, credential, paid service or upload was set up. `storage-live` and `texture-gpu` stay blocked until the owner chooses a provider and a spending limit, or has a supported GPU.
 
 The plan names "Mobile 2.5" and "Mobile 2.6" are sections of that plan, not versions of the engine.
-- Next: review of PR #26, then `knowledge-index`.
+
+## v2.3 and v2.4 — review completed
+- PR #26 was reviewed by GPT and merged into main as 1259608. GPT checked the fixes by reading the code and ran the suite independently on Python 3.12: 306 tests found, 290 passed, 16 optional skips, no failures. GPT did not rerun the Gradle pilot or the BepInEx loader comparison; those results remain Claude's.
+- Android pilot in GitHub Actions: [run 52217144755](https://github.com/reverseai001/reverseforge-ai/actions/runs/52217144755) on 1259608 passed, started by hand. It used an empty Gradle cache, Java 17 and Gradle 8.14.3: 31 Android tests, 9 of 9 examples, 13 checks, wrong logic and wrong APK rejected. This settles the empty-cache and Java 17 gaps from the local runs.
+- Still not tested: the generated screen, any device or emulator, Windows and macOS.
+
+## 2.5.0 — knowledge index and context packs (local checks only, awaiting review)
+Implemented:
+- `knowledge-import`, `-rebuild`, `-status`, `-search`, `-show`, `-neighbors` and `-pack`, with one private SQLite index for each project and binary. See docs/KNOWLEDGE.md.
+- `prepare` can take a selection of functions and a size limit. Packs reuse it, so sessions and proposals work on them. Normal packets are unchanged.
+- Repeated imports and repeated pack requests are recognized and reused.
+
+Tested:
+- `tests/test_v25.py`: project and binary mix-ups, damaged and edited indexes, interrupted imports, changed runs, cycles, size limits and cache checks, all offline.
+- `scripts/verify-knowledge.py` with real Ghidra 12.2 on one original program and eight questions written beforehand. With symbols, packs held all 34 needed functions in 4.4 kB on average; the packet with all functions needs 88.2 kB, or 65.9 kB without indentation. Without symbols they held 25 of 34 in 13.0 kB, and only 4 of 8 questions were complete.
+
+Fixed after the first review (PR #28):
+- GPT found that an edited pack with a new `packet_id`, or a pack whose run had changed, was still returned from the cache. Both were reproduced and fixed: each request rebuilds the packet from the checked run and compares every file. The selection no longer depends on the stored index, symlinks are refused, and answers from the index are labeled.
+- Eight regression tests were added. Before the fix, seven of them failed; the eighth holds the hashes of an ordinary v2.4 packet, which did not change. The measured packs kept their contents and sizes.
+
+Not tested: a large or third-party program, the new workflow, and whether an agent answers better with a pack.
+
+Planned only: everything else in docs/ROADMAP.md. No paid service was enabled.
+- Next: review, run `v25-knowledge-smoke.yml` once it is on main, then the desktop flow of v2.6.

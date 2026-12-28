@@ -1,0 +1,431 @@
+"""Persistent knowledge index of one project: small searches first, then one bounded context pack.
+
+There is one SQLite file per analyzed binary, in the project's private folder. The index only gives hints. For every pack request the
+run files are checked and read again, functions are selected from them and the packet is built from them. A stored pack is used only when
+it is byte for byte that packet, because a digest inside a file cannot prove where the file came from.
+"""
+import json
+import os
+import re
+import shutil
+import sqlite3
+import tempfile
+from contextlib import closing
+from itertools import zip_longest
+from pathlib import Path
+from .callgraph import _xref
+from .evidence import ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
+from .projects import _lock,_root,status as ledger
+
+SCHEMA=2
+PACK_FORMAT=2
+FOLDER="private/knowledge"
+PACKS="runs/packs"
+RUNS={"ghidra-run.json":"ghidra","android-run.json":"android"}
+MAX_EXPORT=64*1024*1024
+MAX_FUNCTIONS=5000
+_SHA=re.compile(r"[0-9a-f]{64}")
+_WORD=re.compile(r"0[xX][0-9a-fA-F]+|\w+")
+_PART=re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+|[^\W\dA-Za-z_]+")
+# Names that a decompiler invents. They are in almost every function, so they find nothing.
+_NOISE=re.compile(r"(?:param|local|undefined|unaff|extraout|in)_?[0-9a-f]*|[a-z]{1,4}var\d+|void|int|uint|long|ulong|char|byte|return|if|else|while|do|for|code|double|float")
+_DDL="""
+CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE TABLE runs(run INTEGER PRIMARY KEY,run_id TEXT NOT NULL UNIQUE,kind TEXT NOT NULL,path TEXT NOT NULL,functions_sha256 TEXT NOT NULL,tool TEXT,tool_version TEXT,config TEXT NOT NULL,partial INTEGER NOT NULL);
+CREATE TABLE entries(run INTEGER NOT NULL,id TEXT NOT NULL,seq INTEGER NOT NULL,kind TEXT NOT NULL,name TEXT NOT NULL,address TEXT NOT NULL,certainty TEXT NOT NULL,usable INTEGER NOT NULL,partial INTEGER NOT NULL,refs TEXT NOT NULL,stub INTEGER NOT NULL,text TEXT NOT NULL,text_sha256 TEXT NOT NULL,PRIMARY KEY(run,id));
+CREATE TABLE edges(run INTEGER NOT NULL,source TEXT NOT NULL,kind TEXT NOT NULL,target TEXT,target_name TEXT NOT NULL,PRIMARY KEY(run,source,kind,target,target_name));
+CREATE INDEX callers ON edges(run,target);
+CREATE TABLE terms(run INTEGER NOT NULL,term TEXT NOT NULL,id TEXT NOT NULL,named INTEGER NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(run,term,id)) WITHOUT ROWID;
+"""
+
+def words(text):
+    """Search terms: whole identifiers and numbers, plus the parts of snake_case and camelCase names."""
+    for m in _WORD.finditer(text):
+        w=m[0];whole=w.casefold()[:64];yield whole
+        if whole.startswith("0x"):
+            # Ghidra can print 0xedb88320 as -0x12477ce0. Index the unsigned forms too.
+            if text[m.start()-1:m.start()]=="-" and len(whole)<=18:yield from (hex((1<<bits)-int(whole,16)) for bits in (32,64) if 0<int(whole,16)<=1<<bits-1)
+            continue
+        parts=[p.casefold()[:64] for p in _PART.findall(w)]
+        if len(parts)>1:yield from (p for p in parts if len(p)>1)
+
+def is_stub(text):
+    """Whether a function only forwards to an imported one. A guess from the shape of Ghidra's output."""
+    body=re.sub(r"/\*.*?\*/","",text,flags=re.S);statements=body.count(";")
+    return statements<=3 and bool(re.search(r"\(\*\(code \*\)PTR_\w+\)\(",body)) and not re.search(r"\b(?:if|while|for|switch)\b",body) or statements<=1 and "halt_baddata()" in body
+
+# ---- storage
+
+def _folder(root):
+    p=root
+    for part in FOLDER.split("/"):
+        p=p/part
+        if p.is_symlink():raise ValueError("Symlinks are not allowed in the knowledge folder")
+    return p
+
+def _run_path(root,run):
+    """The run folder, relative to the project. It must be a real folder below runs/."""
+    p=Path(run)
+    p=(p if p.is_absolute() else Path.cwd()/p)
+    try:rel=Path(os.path.normpath(p)).relative_to(root)
+    except ValueError:raise ValueError("The run must be inside this project's runs/ folder") from None
+    if len(rel.parts)<2 or rel.parts[0]!="runs" or not re.fullmatch(r"[^\x00-\x1f\\]{1,500}",rel.as_posix()):raise ValueError("The run must be inside this project's runs/ folder")
+    q=root
+    for part in rel.parts:
+        q=q/part
+        if q.is_symlink():raise ValueError("Symlinks are not allowed in a run path")
+    if not q.is_dir():raise ValueError("Run folder is missing")
+    return rel.as_posix()
+
+def _create(db,project_id,sha):
+    db.executescript("BEGIN;"+_DDL+f"PRAGMA user_version={SCHEMA};COMMIT;");db.executemany("INSERT INTO meta VALUES(?,?)",[("project_id",project_id),("binary_sha256",sha)])
+
+def _indexes(root):
+    """Index files of the project. A link could lead to another project's data, so none is accepted."""
+    folder=_folder(root)
+    if not folder.is_dir():return []
+    rows=sorted(folder.iterdir())
+    if any(p.is_symlink() or not p.is_file() for p in rows):raise ValueError("The knowledge folder contains a symlink or a file that is not regular; run knowledge-rebuild")
+    return [p for p in rows if p.suffix==".sqlite" and _SHA.fullmatch(p.stem)]
+
+def _connect(path,project_id,sha,write=False):
+    try:
+        db=sqlite3.connect(path if write else path.resolve().as_uri()+"?mode=ro",uri=not write,isolation_level=None,timeout=30)
+        try:
+            db.execute("PRAGMA trusted_schema=OFF")
+            if write and db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]==0:_create(db,project_id,sha)
+            if db.execute("PRAGMA user_version").fetchone()[0]!=SCHEMA:raise ValueError("This knowledge index has another format version; run knowledge-rebuild")
+            meta=dict(db.execute("SELECT key,value FROM meta"))
+            if meta.get("project_id")!=project_id:raise ValueError("This knowledge index belongs to a different project")
+            if meta.get("binary_sha256")!=sha:raise ValueError("This knowledge index belongs to a different binary")
+            return db
+        except BaseException:db.close();raise
+    except sqlite3.DatabaseError as why:raise ValueError("Knowledge index is damaged; run knowledge-rebuild") from why
+
+def _open(root,binary=None,run=None):
+    """Read-only connection, project ID, binary hash and one run row. The newest run is the default."""
+    root=_root(root);project=ledger(root)["project_id"];found=_indexes(root)
+    if binary is not None:found=[p for p in found if isinstance(binary,str) and re.fullmatch(r"[0-9a-f]{4,64}",binary) and p.stem.startswith(binary)]
+    if not found:raise ValueError("Nothing is indexed for this project or binary; use knowledge-import first")
+    if len(found)>1:raise ValueError("Several binaries are indexed; choose one with --binary: "+", ".join(p.stem[:12] for p in found[:10]))
+    db=_connect(found[0],project,found[0].stem)
+    try:
+        rows=db.execute("SELECT run,run_id,kind,path,functions_sha256,partial FROM runs ORDER BY run DESC").fetchall()
+        if run is not None:rows=[r for r in rows if isinstance(run,str) and len(run)>=4 and r[1].startswith(run)]
+        if not rows:raise ValueError("No such run in this index")
+        if run is not None and len(rows)>1:raise ValueError("Several runs start with this ID")
+        return root,db,found[0].stem,dict(zip(("run","run_id","kind","path","functions_sha256","partial"),rows[0]))
+    except BaseException:db.close();raise
+
+def _query(function):
+    """Turn a database error in a read command into one clear message."""
+    def wrapped(*a,**k):
+        try:return function(*a,**k)
+        except sqlite3.DatabaseError as why:raise ValueError("Knowledge index is damaged; run knowledge-rebuild") from why
+    wrapped.__name__=function.__name__;wrapped.__doc__=function.__doc__;return wrapped
+
+# ---- import
+
+def _read_run(folder):
+    """Checked run metadata, function rows and type rows."""
+    names=[n for n in RUNS if (folder/n).is_file()]
+    if len(names)!=1:raise ValueError("Expected exactly one Ghidra or Android run file")
+    for n in (names[0],"functions.jsonl","types.jsonl"):
+        if (folder/n).is_symlink():raise ValueError("Symlinks are not allowed in a run")
+    meta=load_object(folder/names[0]);raw=read_bounded(folder/"functions.jsonl",MAX_EXPORT);source=meta.get("input")
+    if meta.get("functions_sha256")!=digest_bytes(raw):raise ValueError("Function export hash missing or mismatched")
+    if not isinstance(source,dict) or not isinstance(source.get("sha256"),str) or not _SHA.fullmatch(source["sha256"]):raise ValueError("Missing target hash")
+    rows=[]
+    for line in raw.splitlines():
+        if not line.strip():continue
+        row=json.loads(line)
+        if not isinstance(row,dict) or not all(isinstance(row.get(k),str) for k in ("name","address","status","pseudo_c")):raise ValueError("Malformed function export")
+        rows.append(row)
+        if len(rows)>MAX_FUNCTIONS:raise ValueError("Function count cap")
+    if not rows:raise ValueError("Empty function export")
+    types={}
+    if meta.get("types_sha256") is not None:
+        from .ghidra_types import MAX_EXPORT as cap,parse
+        data=read_bounded(folder/"types.jsonl",cap)
+        if digest_bytes(data)!=meta["types_sha256"]:raise ValueError("Type export hash mismatch")
+        types=parse(data)[1]
+    facts=[]
+    if names[0]=="android-run.json":
+        from .android_evidence import check_facts
+        facts=check_facts(meta.get("android"))
+    kind=RUNS[names[0]];tool="Ghidra" if kind=="ghidra" else str(meta.get("tool"))[:64]
+    config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"format":str(source.get("format"))[:100],"architecture":str(source.get("architecture"))[:200],"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached"))}
+    return source["sha256"],config,rows,types,facts
+
+def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
+    known=db.execute("SELECT run FROM runs WHERE run_id=?",(run_id,)).fetchone()
+    if known:
+        db.execute("UPDATE runs SET path=? WHERE run=?",(rel,known[0]));return False
+    entries=[];edges=set();terms={};at={}
+    for i,r in enumerate(rows,1):
+        ident=f"F{i:04d}";address=r["address"][:128]
+        if config["kind"]=="ghidra":
+            if address in at:raise ValueError("Duplicate entry address")
+            at[address]=ident
+    partial=config["status"]!="ok" or config["limit_reached"]
+    def index(ident,name,text):
+        if not terms_too:return
+        count={}
+        for named,part in ((1,name),(0,text)):
+            for w in words(part):
+                if not named and _NOISE.fullmatch(w):continue
+                n=count.setdefault(w,[0,0]);n[0]|=named;n[1]+=1
+        for w,(named,n) in count.items():terms[w,ident]=(named,n)
+    for i,r in enumerate(rows,1):
+        ident=f"F{i:04d}";text=r["pseudo_c"];usable=r["status"]=="ok" and bool(text.strip());refs="missing"
+        if "xrefs" in r:
+            if not isinstance(r["xrefs"],list) or len(r["xrefs"])>64 or type(r.get("xref_partial")) is not bool:raise ValueError("Invalid xref export")
+            refs="partial" if r["xref_partial"] else "available"
+            for x in map(_xref,r["xrefs"]):
+                if x["kind"]=="data":continue
+                edges.add((ident,x["kind"],at.get(x["target"]) if x["target"] is not None else None,x["target_name"] or x["target"] or ""))
+        cut=bool(r.get("truncated")) or refs!="available" or not usable;partial|=cut
+        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"observed" if usable else "unknown",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text)
+    for i,(path,t) in enumerate(sorted(types.items()),1):
+        text=t["record"]+f" size {t['size']}: "+"; ".join(f"+{f['offset']} {f['type'][:80]} {f['name'] or '?'}" for f in t["fields"][:200]);ident=f"T{i:04d}"
+        entries.append((ident,i,"type",t["name"][:512],path[:512],"inferred",True,t["fields_total"]>200,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(ident,t["name"][:512],text)
+    for i,f in enumerate(facts,1):
+        text=json.dumps(f["value"],ensure_ascii=False,sort_keys=True);entries.append((f["evidence_id"],i,"fact",f["fact"][:512],"package",f["classification"],True,False,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(f["evidence_id"],f["fact"][:512],text)
+    run=db.execute("INSERT INTO runs(run_id,kind,path,functions_sha256,tool,tool_version,config,partial) VALUES(?,?,?,?,?,?,?,?)",(run_id,config["kind"],rel,config["functions_sha256"],config["tool"],config["tool_version"],json.dumps(config,sort_keys=True),partial)).lastrowid
+    db.executemany("INSERT INTO entries VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",[(run,*(v.encode("utf-8","replace").decode() if isinstance(v,str) else v for v in e)) for e in entries])
+    db.executemany("INSERT INTO edges VALUES(?,?,?,?,?)",[(run,*(v.encode("utf-8","replace").decode() if isinstance(v,str) else v for v in e)) for e in sorted(edges,key=str)])
+    db.executemany("INSERT INTO terms VALUES(?,?,?,?,?)",[(run,w.encode("utf-8","replace").decode(),i,named,n) for (w,i),(named,n) in sorted(terms.items())])
+    return True
+
+def _run_id(sha,config):return digest_object({"schema":SCHEMA,"binary":sha,**config})
+
+def _fresh(sha,config,rows,types,facts,terms_too=True):
+    """The same index in memory, made from run data that was just checked. Its run number is 1."""
+    db=sqlite3.connect(":memory:",isolation_level=None);_create(db,"",sha);_store(db,"",_run_id(sha,config),config,rows,types,facts,terms_too);return db
+
+def _same(db,run,fresh):
+    """Whether a stored run holds exactly what its files give."""
+    for table,columns in (("runs","run_id,kind,functions_sha256,tool,tool_version,config,partial"),("entries","id,seq,kind,name,address,certainty,usable,partial,refs,stub,text,text_sha256"),("edges","source,kind,target,target_name"),("terms","term,id,named,n")):
+        sql=f"SELECT {columns} FROM {table} WHERE run=? ORDER BY {columns}"
+        if any(a!=b for a,b in zip_longest(db.execute(sql,(run,)),fresh.execute(sql,(1,)))):return False
+    return True
+
+def _import(root,folder,project,rel):
+    sha,config,rows,types,facts=_read_run(root/rel);run_id=_run_id(sha,config);path=folder/(sha+".sqlite")
+    if path.is_symlink():raise ValueError("Symlinks are not allowed in the knowledge folder")
+    with closing(_connect(path,project,sha,write=True)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        try:new=_store(db,rel,run_id,config,rows,types,facts);db.execute("COMMIT")
+        except BaseException:db.execute("ROLLBACK");raise
+        if not new:
+            with closing(_fresh(sha,config,rows,types,facts)) as fresh:
+                if not _same(db,db.execute("SELECT run FROM runs WHERE run_id=?",(run_id,)).fetchone()[0],fresh):raise ValueError("Knowledge index does not match its run; run knowledge-rebuild")
+    path.chmod(0o600)
+    return {"status":"imported" if new else "unchanged","binary":sha,"run":run_id[:16],"path":rel,"functions":len(rows),"types":len(types),"facts":len(facts)}
+
+@_query
+def add(root,run,*,authorized):
+    """Index one run. The same run and settings are recognized and not indexed twice."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);rel=_run_path(root,run)
+    with _lock(root):
+        project=ledger(root)["project_id"];folder=_folder(root);folder.mkdir(mode=0o700,parents=True,exist_ok=True);_indexes(root);return _import(root,folder,project,rel)
+
+def rebuild(root,*,authorized):
+    """Build all indexes again from the runs in the project, then replace the old ones."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);done=[];skipped=[]
+    with _lock(root):
+        project=ledger(root)["project_id"];folder=_folder(root);folder.parent.mkdir(mode=0o700,exist_ok=True);found=[];before={}
+        # Keep the old order when it can be read, because the newest run is the default in searches.
+        for p in folder.glob("*.sqlite") if folder.is_dir() else []:
+            if p.is_symlink():continue
+            try:
+                with closing(_connect(p,project,p.stem)) as db:before.update(db.execute("SELECT path,run FROM runs"))
+            except (ValueError,sqlite3.DatabaseError):pass
+        for at,dirs,files in os.walk(root/"runs"):
+            rel=Path(at).relative_to(root).as_posix();dirs[:]=sorted(d for d in dirs if rel+"/"+d!=PACKS)
+            if any(n in RUNS for n in files):found.append(rel)
+            if len(found)>1000:raise ValueError("Run count cap")
+        with tempfile.TemporaryDirectory(prefix=".rf-knowledge-",dir=folder.parent) as t:
+            fresh=Path(t)/"new";fresh.mkdir(mode=0o700)
+            for rel in sorted(found,key=lambda x:(before.get(x,10**9),x)):
+                try:done.append(_import(root,fresh,project,_run_path(root,root/rel)))
+                except (ValueError,TypeError,KeyError,OSError,sqlite3.DatabaseError) as why:skipped.append({"path":rel,"reason":str(why)[:200]})
+            if not done:raise ValueError("No usable run was found; the current index was kept")
+            old=Path(t)/"old"
+            if folder.exists():os.replace(folder,old)
+            try:os.replace(fresh,folder)
+            except OSError:
+                if old.exists():os.replace(old,folder)
+                raise
+    return {"status":"rebuilt" if not skipped else "partial","runs":done,"skipped":skipped}
+
+# ---- queries
+
+@_query
+def overview(root,verify=False):
+    """Indexed binaries and runs. verify compares every run and entry with the files again."""
+    root=_root(root);project=ledger(root)["project_id"];out=[];ok=True
+    for p in _indexes(root):
+        with closing(_connect(p,project,p.stem)) as db:
+            for run,ident,kind,rel,sha,tool,version,partial in db.execute("SELECT run,run_id,kind,path,functions_sha256,tool,tool_version,partial FROM runs ORDER BY run").fetchall():
+                row={"binary":p.stem,"run":ident[:16],"kind":kind,"path":rel,"tool":tool,"tool_version":version,"partial":bool(partial),"entries":dict(db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind ORDER BY kind",(run,)).fetchall())}
+                if verify:
+                    try:
+                        found=_read_run(root/_run_path(root,root/rel))
+                        with closing(_fresh(*found)) as fresh:same=_run_id(*found[:2])==ident and _same(db,run,fresh)
+                        row["evidence"]="match" if same else "changed"
+                    except (ValueError,OSError,KeyError,TypeError):row["evidence"]="missing_or_changed"
+                    ok&=row["evidence"]=="match"
+                out.append(row)
+    return {"status":"ok" if ok else "stale","project_id":project,"runs":out}
+
+def _hits(db,run,text,kind=None):
+    if not isinstance(text,str) or not 0<len(text)<=200:raise ValueError("Use a search text of 1–200 characters")
+    asked=list(dict.fromkeys(w.casefold()[:64] for w in _WORD.findall(text)))
+    if not asked:raise ValueError("Use at least one word or number")
+    # These words are not indexed in code, so asking for them would hide every match.
+    asked=[w for w in asked if not _NOISE.fullmatch(w)]
+    if not asked:raise ValueError("Use a more specific word; decompiler names and C keywords are not indexed")
+    if len(asked)>10:raise ValueError("Use up to 10 words")
+    both=None
+    for w in asked:
+        got={i:(named,exact,n) for i,named,exact,n in db.execute("SELECT id,max(named),max(term=?),sum(n) FROM terms WHERE run=? AND term>=? AND term<? GROUP BY id",(w,run,w,w+"\U0010ffff"))}
+        both=got if both is None else {i:(both[i][0]&got[i][0],both[i][1]&got[i][1],both[i][2]+got[i][2]) for i in both.keys()&got.keys()}
+    rows=[]
+    for i,(named,exact,n) in both.items():
+        seq,k,name,address,certainty,usable,partial,size=db.execute("SELECT seq,kind,name,address,certainty,usable,partial,length(text) FROM entries WHERE run=? AND id=?",(run,i)).fetchone()
+        if kind is None or k==kind:
+            whole=name.casefold() in ("_".join(asked),"".join(asked));rows.append(((not whole,not named,not exact,-n,k,seq),{"id":i,"kind":k,"name":name,"address":address,"certainty":certainty,"chars":size,**({"partial":True} if partial else {}),"in":"name" if named else "text"}))
+    return asked,[r for _,r in sorted(rows,key=lambda x:x[0])]
+
+def _entry(db,run,ident):
+    r=db.execute("SELECT id,kind,name,address,certainty,usable,partial,refs,stub,text,text_sha256 FROM entries WHERE run=? AND id=?",(run,str(ident))).fetchone()
+    if r is None:raise ValueError("No such entry in this run: "+str(ident)[:40])
+    r=dict(zip(("id","kind","name","address","certainty","usable","partial","refs","stub","text","text_sha256"),r))
+    if digest_bytes(r["text"].encode())!=r["text_sha256"]:raise ValueError("Knowledge index is damaged; run knowledge-rebuild")
+    return r
+
+@_query
+def search(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
+    """Entries that contain every word, best matches first. Words also match as prefixes."""
+    if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=100000 or kind not in (None,"function","type","fact"):raise ValueError("Invalid search options")
+    _,db,sha,r=_open(root,binary,run)
+    with closing(db):
+        asked,rows=_hits(db,r["run"],text,kind);page=rows[offset:offset+limit]
+        for x in page:
+            if x["in"]=="text":
+                line=next((l.strip() for l in _entry(db,r["run"],x["id"])["text"].splitlines() if any(w in l.casefold() for w in asked)),"");x["line"]=line[:120]
+    return {"status":"found" if rows else "no_match","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"total":len(rows),"results":page,**({"next_offset":offset+limit} if offset+limit<len(rows) else {})}
+
+@_query
+def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
+    """One entry with its direct callers and callees."""
+    if type(max_chars) is not int or not 100<=max_chars<=100000 or type(offset) is not int or offset<0:raise ValueError("Invalid size options")
+    _,db,sha,r=_open(root,binary,run)
+    with closing(db):
+        e=_entry(db,r["run"],ident);text=e["text"][offset:offset+max_chars];end=offset+len(text)
+        out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","kind","name","address","certainty")},"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
+        if e["kind"]=="function":
+            near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
+            calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
+            out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))
+    return out
+
+def _walk(db,run,seeds,depth,direction,limit):
+    """Breadth-first and bounded, so cycles end by themselves. Returns {id: distance} in visiting order and whether it was cut."""
+    seen={i:0 for i in seeds};layer=list(seeds)
+    sql={"callees":"SELECT DISTINCT target FROM edges WHERE run=? AND source=? AND target IS NOT NULL ORDER BY target","callers":"SELECT DISTINCT source FROM edges WHERE run=? AND target=? ORDER BY source"}
+    for d in range(1,depth+1):
+        after=[]
+        for i in layer:
+            for way in ("callees","callers") if direction=="both" else (direction,):
+                for t, in db.execute(sql[way],(run,i)).fetchall():
+                    if t in seen:continue
+                    if len(seen)>=limit:return seen,True
+                    seen[t]=d;after.append(t)
+        layer=after
+    return seen,False
+
+def _direction(depth,direction):
+    if type(depth) is not int or not 0<=depth<=8 or direction not in ("callees","callers","both"):raise ValueError("Use a depth from 0 to 8 and callees, callers or both")
+
+@_query
+def neighbors(root,ident,*,depth=2,direction="callees",limit=100,binary=None,run=None):
+    """Functions around one function, without their text."""
+    _direction(depth,direction)
+    if type(limit) is not int or not 1<=limit<=1000:raise ValueError("Use a limit from 1 to 1000")
+    _,db,sha,r=_open(root,binary,run)
+    with closing(db):
+        if _entry(db,r["run"],ident)["kind"]!="function":raise ValueError("Only functions have neighbors")
+        seen,cut=_walk(db,r["run"],[ident],depth,direction,limit);rows=[];outside=set();unresolved=0
+        for i,d in seen.items():
+            name,refs,stub,size=db.execute("SELECT name,refs,stub,length(text) FROM entries WHERE run=? AND id=?",(r["run"],i)).fetchone();rows.append({"id":i,"name":name,"distance":d,"chars":size,**({"references":refs} if refs!="available" else {}),**({"library_stub":True} if stub else {})})
+            for kind,name in db.execute("SELECT kind,target_name FROM edges WHERE run=? AND source=? AND target IS NULL",(r["run"],i)):
+                if kind=="unresolved_call":unresolved+=1
+                else:outside.add(name)
+        edges=[[a,b] for a,b in db.execute("SELECT DISTINCT source,target FROM edges WHERE run=? AND target IS NOT NULL ORDER BY source,target",(r["run"],)) if a in seen and b in seen]
+    return {"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"certainty":"inferred","functions":rows,"calls":edges[:2000],"outside_export":sorted(outside)[:50],"functions_with_unresolved_calls":unresolved,"cut":cut or len(edges)>2000 or len(outside)>50}
+
+# ---- context packs
+
+def _check_cached(out,new,rel):
+    """Accept a stored pack only if every file equals the one just built. It is never repaired silently."""
+    wrong=f"Cached pack does not match its verified source; review and delete {rel}, then try again"
+    if out.is_symlink() or any(p.is_symlink() for p in (out.iterdir() if out.is_dir() else ())):raise ValueError("Symlinks are not allowed in a cached pack")
+    if not out.is_dir() or {p.name for p in out.iterdir()}!={p.name for p in new.iterdir()}:raise ValueError(wrong)
+    for p in new.iterdir():
+        want=p.read_bytes()
+        try:same=(out/p.name).is_file() and read_bounded(out/p.name,len(want))==want
+        except ValueError:same=False
+        if not same:raise ValueError(wrong)
+
+@_query
+def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="callees",max_bytes=32000,role="reconstruct",layouts=(),binary=None,run=None):
+    """Evidence packet for one question: the chosen functions, then their neighbors, nearest first, within a size limit."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    _direction(depth,direction);ids=list(dict.fromkeys(ids))
+    if bool(ids)==(text is not None):raise ValueError("Choose functions by ID or by one search text")
+    if len(ids)>20 or type(seeds) is not int or not 1<=seeds<=20 or type(max_bytes) is not int or not 4000<=max_bytes<=1000000 or role not in ROLES:raise ValueError("Invalid pack options")
+    root,db,sha,r=_open(root,binary,run);db.close();source=root/_run_path(root,root/r["path"]);found=_read_run(source)
+    if found[0]!=sha or _run_id(*found[:2])!=r["run_id"]:raise ValueError("The run changed after it was indexed; import it again")
+    # Select from the checked run, not from the stored index: the choice and the names left out are part of the evidence.
+    with closing(_fresh(*found,terms_too=text is not None)) as db:
+        if text is not None:
+            _,hits=_hits(db,1,text,"function");ids=[h["id"] for h in hits if db.execute("SELECT usable FROM entries WHERE run=1 AND id=?",(h["id"],)).fetchone()[0]][:seeds]
+            if not ids:return {"status":"no_match","binary":sha[:16],"run":r["run_id"][:16],"text":text}
+        for i in ids:
+            e=_entry(db,1,i)
+            if e["kind"]!="function" or not e["usable"]:raise ValueError("Not a usable function: "+i)
+        # One step further than asked, so the pack can name what lies just outside.
+        seen,cut=_walk(db,1,ids,min(depth+1,9),direction,1000);order=[];outside=[]
+        for i,d in seen.items():
+            name,usable,stub=db.execute("SELECT name,usable,stub FROM entries WHERE run=1 AND id=?",(i,)).fetchone()
+            reason=None if i in ids else "depth" if d>depth else "no_code" if not usable else "library_stub" if stub else None
+            if reason:outside.append({"id":i,"name":name[:120],"reason":reason})
+            else:order.append(i)
+    digests=[digest_object(load_object(Path(p),4*1024*1024)) for p in layouts]
+    request={"format":PACK_FORMAT,"run":r["run_id"],"functions":ids,"depth":depth,"direction":direction,"max_bytes":max_bytes,"role":role,"layouts":digests}
+    key=digest_object(request);rel=f"{PACKS}/{key[:32]}";out=root/rel
+    for p in (root/"runs",root/PACKS,out):
+        if p.is_symlink():raise ValueError("Symlinks are not allowed in a run path")
+    (root/PACKS).mkdir(mode=0o700,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".rf-pack-",dir=root/PACKS) as t:
+        new=Path(t)/"pack";packet=prepare(source,new,authorized=True,role=role,layouts=layouts,select=order,max_bytes=max_bytes,selection={"key":key,"request":request,"outside":outside,"search_was_cut":cut})
+        # prepare read the files again, so make sure that it saw the same run and layouts.
+        facts=packet.get("android",[])
+        if packet["input"]["sha256"]!=sha or packet["functions_sha256"]!=r["functions_sha256"] or facts!=found[4][:len(facts)] or [x["report_sha256"] for x in packet.get("layouts",[])]!=digests or _run_id(*_read_run(source)[:2])!=r["run_id"]:raise ValueError("The run or a layout changed while it was read; try again")
+        size=(new/"packet.json").stat().st_size
+        if size>max_bytes:raise ValueError("Size limit is too small for this evidence")
+        cached=out.exists()
+        if not cached:
+            # A finished pack appears in one step. If another process made the same pack first, that one is compared.
+            try:os.rename(new,out)
+            except OSError:
+                if not out.exists():raise
+                cached=True
+        if cached:_check_cached(out,new,rel)
+    s=packet["selection"]
+    return {"status":"ready","cached":cached,"packet":f"{rel}/packet.json","packet_id":packet["packet_id"],"functions":[{"id":x["evidence_id"],"name":x["name"],**({"truncated":True} if x["truncated"] else {})} for x in packet["selected_functions"]],
+            "omitted":s["omitted"],"omitted_total":s["omitted_total"],"bytes":size,"estimated_tokens":(size+2)//3,"scope":"The token count is a rough estimate of one token for each three bytes. Omitted functions are named in the pack; ask for them by ID."}

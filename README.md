@@ -175,3 +175,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v2.4 — Android: from an authorized APK to an original app
 [Android](docs/ANDROID.md) reads an APK, records evidence for selected classes, checks a written specification, generates an independent Kotlin app, builds it and verifies the result. The analyzed APK is never installed or run. The whole path was tested with two original apps, without a device or emulator.
+
+### v2.5 — Knowledge index and context packs
+[Knowledge](docs/KNOWLEDGE.md) keeps exported evidence in a private index for each project, so an agent can search first and read only the functions a question needs. Context packs are normal evidence packets with a size limit, built from checked run files and reused when the same question comes again.
