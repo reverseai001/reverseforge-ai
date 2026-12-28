@@ -90,6 +90,10 @@ class ServiceTests(Studio):
             end=time.monotonic()+30
             while self.ok("setup.status")["result"] is None and time.monotonic()<end:time.sleep(.05)
             r=self.ok("setup.status");self.assertEqual(r["result"],want,r);self.assertIn("--authorized",r["log"])
+            log=self.root/"home/setup.log"
+            while True:  # it writes the last line and ends a moment later; until then, Windows keeps the file for it
+                try:log.rename(log.with_suffix(".done"));log.with_suffix(".done").unlink();break
+                except PermissionError:self.assertLess(time.monotonic(),end);time.sleep(.05)
 
 class ProcessTests(Studio):
     def test_lines_of_the_real_process(self):
