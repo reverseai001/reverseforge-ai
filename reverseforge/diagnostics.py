@@ -292,6 +292,11 @@ def notice():
             with contextlib.suppress(OSError):x.unlink()
         new.append(report);log("WARNING","crash.noticed",f"{m[2]} ended without saying so",part=m[2],data={"session":name,"why":report["why"],"last":report["last"]})
     return new
+looked=threading.Event();looked.set()
+def first_look():
+    """notice(), when the engine starts. Who asks about crashes meanwhile waits for it."""
+    try:notice()
+    finally:looked.set()
 def crashes(full=False):
     out=[];d=folder()
     for p in d.glob("crash-S-*.json") if d.is_dir() else []:

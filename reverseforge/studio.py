@@ -545,6 +545,7 @@ class Service:
 
     # -- diagnostics
     def diagnostics_overview(self,hours=24):
+        diagnostics.looked.wait(5)  # the first page asks while the engine still looks for what ended before
         since=time.time()-hours*3600;return {**diagnostics.usage(),"settings":diagnostics.settings(),"limits":list(diagnostics.LIMITS),"parts":list(diagnostics.PARTS),"levels":list(diagnostics.LEVELS),"crashes":diagnostics.crashes()[:20],"summary":diagnostics.summary(since)}
     def diagnostics_search(self,level="INFO",part=None,project=None,task=None,op=None,text=None,hours=None,before=None,limit=100):return diagnostics.search(level=level,part=part,project=project,task=task,op=op,text=text,since=time.time()-hours*3600 if hours else None,before=before,limit=limit)
     def diagnostics_around(self,ref):return diagnostics.around(ref)
@@ -853,7 +854,7 @@ def main(args):
     part={"--worker":"worker","--cloud":"cloud","--install":"setup","--setup":"setup"}.get(args[0]) if args else "engine";code=None
     if part:diagnostics.begin(part)
     try:
-        if part=="engine":threading.Thread(target=diagnostics.notice,daemon=True).start()
+        if part=="engine":diagnostics.looked.clear();threading.Thread(target=diagnostics.first_look,daemon=True).start()
         code=_main(args);return code
     finally:
         if code is not None:diagnostics.end(code)  # after an exception, the missing end is the crash

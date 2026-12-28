@@ -93,8 +93,14 @@ class CrashTests(Base):
         d.begin("engine");new=d.notice();self.assertEqual([(r["part"],r["why"],r["rows"][-1]["e"]) for r in new],[("worker","unknown","job.start")]);self.assertEqual(d.notice(),[]);c=d.crashes();self.assertEqual((len(c),c[0]["seen"],c[0]["step"]),(1,False,"job.start: J-1"));d.seen();self.assertTrue(d.crashes()[0]["seen"])
         self.assertIn("job.start",[x["e"] for x in self.rows()])  # the records of before are still there
     def test_a_fault_in_native_code_and_an_exception(self):
-        self.assertNotEqual(self.run_("d.begin('engine')\nimport faulthandler;faulthandler._sigsegv()")[0],0);self.assertNotEqual(self.run_("d.begin('worker')\nthreading.Thread(target=lambda:{}['key']).start();time.sleep(0.3)\nraise RuntimeError('token=abc')")[0],0);r={x["part"]:x for x in d.notice()};self.assertEqual({k:v["why"] for k,v in r.items()},{"engine":"fault","worker":"fault"});self.assertIn("Segmentation" if os.name!="nt" else "fatal",r["engine"]["fault"])
+        self.assertNotEqual(self.run_("d.begin('engine')\nimport faulthandler;faulthandler._sigsegv()")[0],0);self.assertNotEqual(self.run_("d.begin('worker')\nthreading.Thread(target=lambda:{}['key']).start();time.sleep(0.3)\nraise RuntimeError('token=abc')")[0],0);r={x["part"]:x for x in d.notice()};self.assertEqual({k:v["why"] for k,v in r.items()},{"engine":"fault","worker":"fault"});self.assertRegex(r["engine"]["fault"],"(?i)segmentation|access violation")
         e=self.rows(level="ERROR");self.assertEqual({x["error"]["type"] for x in e},{"KeyError","RuntimeError"});self.assertNotIn("abc",json.dumps(e))
+    def test_the_first_page_waits_until_the_engine_has_looked(self):
+        from reverseforge import studio
+        self.run_("d.begin('engine');os._exit(1)");real=d.notice
+        def slow():time.sleep(0.4);return real()
+        d.looked.clear()
+        with patch.object(d,"notice",slow):threading.Thread(target=d.first_look).start();r=studio.Service().diagnostics_overview();self.assertEqual(len(r["crashes"]),1)
     def test_a_living_process_is_no_crash_and_a_restart_is_told(self):
         p=self.run_("d.begin('worker');print('on',flush=True);time.sleep(30)",wait=False);self.assertEqual(p.stdout.readline(),"on\n");self.assertEqual(d.notice(),[]);p.kill();p.communicate()
         with patch.object(d,"_booted",lambda:time.time()+5):self.assertEqual([r["why"] for r in d.notice()],["computer_off"])
