@@ -33,7 +33,7 @@ def _allowed(v):return isinstance(v,list) and v[:1]==["queries"] and all(isinsta
 # ---- permission: a list outside of the projects, so a project cannot allow itself
 
 class Grants:
-    def __init__(self,folder=None):self.path=Path(folder or home())/"mcp.json";self.lock=threading.RLock()
+    def __init__(self,folder=None,only=None):self.path=Path(folder or home())/"mcp.json";self.lock=threading.RLock();self.only=only  # only: serve one project
     def rows(self):
         if not self.path.exists():return []
         d=load_object(self.path,MIB);rows=d.get("projects")
@@ -57,6 +57,7 @@ class Grants:
         """The allowed projects that are really there: [(folder, status, job types)]."""
         out=[]
         for x in self.rows():
+            if self.only not in (None,x["id"]):continue
             try:root=projects._root(x["root"]);s=projects.status(root)
             except (ValueError,OSError,KeyError,TypeError):continue
             if s["project_id"]==x["id"]:out.append((root,s,[a[4:] for a in x["allow"][1:]]))
@@ -208,6 +209,6 @@ def serve(source,target,session=None):
         try:target.write((json.dumps(r,ensure_ascii=True,separators=(",",":"))+"\n").encode());target.flush()
         except (OSError,ValueError):return
 
-def main():
+def main(only=None):
     out=sys.stdout.buffer;sys.stdout=sys.stderr
-    serve(os.fdopen(take_input(),"rb"),out);return 0
+    serve(os.fdopen(take_input(),"rb"),out,Session(Grants(only=only)));return 0

@@ -1502,8 +1502,8 @@
       "depends": [
         "two-agent-flow"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
       "note": "Codex App Server and published Claude Code/Agent SDK. Verify capabilities, auth and billing against current provider docs; mock fixtures first. No credentials copied or paid API fallback."
     },
@@ -1516,8 +1516,8 @@
         "agent-provider-spike",
         "credentials"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
       "note": "User selects a legitimate profile manually; preserve account/session ownership and provider limits. No automatic profile rotation, quota evasion, pooled quotas or session-token extraction."
     },
@@ -1530,8 +1530,8 @@
         "agent-provider-spike",
         "agent-account-profiles"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "3.0",
       "note": "Use official usage APIs/CLI status if exposed, actual window/reset timestamps; show unavailable/stale where needed. Alerts and pause at limit; never assume every plan has 5h/week windows."
     },

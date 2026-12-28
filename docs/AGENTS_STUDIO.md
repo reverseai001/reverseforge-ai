@@ -1,0 +1,55 @@
+# Claude Code and Codex inside the Studio
+
+The Studio starts the programs that Anthropic and OpenAI publish, with the sign-in that they already have. `reverseforge/agents.py` is this layer. It extends [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md). Sources were read on 2026-12-28.
+
+## Decisions
+| Question | Decision | Why |
+|---|---|---|
+| Claude | The installed, unchanged `claude` program with `-p` and JSON lines | Third parties may not offer a Claude.ai sign-in or handle its tokens, but a person may sign in to the unchanged program ([legal](https://code.claude.com/docs/en/legal-and-compliance), [headless](https://code.claude.com/docs/en/headless)) |
+| Codex | The installed `codex app-server` | It is the documented interface for own windows ([app server](https://learn.chatgpt.com/docs/app-server)) |
+| Cost | Only a subscription sign-in is accepted. Keys, tokens and provider settings in the environment are not passed on | An API key in the environment would win over the subscription and cost money for each use |
+| Sign-in | The provider's program opens the provider's page. We never read, store or pass on a password, token or e-mail address | |
+| More accounts | One folder of settings per account (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`). The person changes the account by hand | No change by itself, also not at a limit |
+| Working folder | One folder per conversation inside the private project, never the project folder itself | An agent cannot overwrite inputs, records or results |
+
+**Terms.** OpenAI says that sign-in through the app server has never been permitted for commercial or hosted services ([README](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)). This integration is for the owner's own use on the owner's own computer. Before the Studio is given to others as a product, both terms need a new look.
+
+## What an agent may do
+| Mode | Files in the working folder | Commands |
+|---|---|---|
+| `chat` | none | none |
+| `assisted` | each change is asked, with the text before and after; "yes to all" holds until the turn ends | off by default; if on, each one is asked |
+| `autonomous` | changes without a question. One outside of the folder is refused by Claude Code itself; from Codex it is always asked | off by default; if on, Claude Code asks for each one, Codex for each one that must leave its sandbox |
+
+- The Studio gives every yes itself. The mode `acceptEdits` of Claude Code is not used: a test with the real program showed that it also runs some commands without a question.
+- No answer means no. A question closes after one hour, or when the turn ends.
+- Limits of time and steps end a turn. Stopping also ends every program that the agent started.
+- Jobs: only through our MCP server ([MCP.md](MCP.md)), for one project, with the types that the owner allowed. It never uses the cloud, so `LOCAL`, `CLOUD` and `HYBRID` keep their meaning.
+- Claude Code starts without the settings, plugins, hooks and other MCP servers of the person (`--restricted`, `--strict-mcp-config`). Codex refuses a working folder that holds `.codex`.
+
+**Limits of this protection**
+- Everything that an agent reads goes to its provider. The Studio asks once for each project and provider.
+- Codex with commands can read other files of this computer inside its sandbox. Claude Code runs an approved command with the rights of the person. Leave commands off if this is not acceptable.
+- A question holds everything that a yes allows: the whole command, every line of a change, every file with its new place, and every option without a place of its own. More than 200,000 characters or 5,000 lines is refused, and the agent is told to work in smaller steps. What cannot be shown is refused too. Characters that a window hides are written out. Only the list of what happened may be cut, and it says by how much.
+- The end of an answer is told only when the program and everything that it started have ended, also if the program ended by itself. Windows uses a job object for this, Linux the process group: there, a helper that moves to a group of its own is not found. A sign-in is left out, because it may open your browser. A program that does not react to a stop is forced to end after some seconds.
+- After a stop there is no yes any more. A wrong answer does not use up a question.
+- Codex asks for a tool of our server without saying what it gets ([source](https://github.com/openai/codex/blob/main/codex-rs/core/src/mcp_tool_call.rs)). It is taken from the call that Codex announces just before; if that is not clear, the answer is no. A job that needs no question is the same for both programs, and nothing else is.
+- Text from an analyzed file can contain instructions for an agent. That is why changes and commands are asked.
+
+## Usage of the subscription
+| Program | Source | What it gives |
+|---|---|---|
+| Codex | `account/rateLimits/read` | used percent, length of each window, time of the reset |
+| Claude Code | `rate_limit_event` during a turn ([types](https://code.claude.com/docs/en/agent-sdk/typescript)) | the window that the event is about; a percentage only if the event has one |
+
+There is no documented question for the five-hour and weekly numbers of Claude outside of its own window. So the Studio shows the last one it was told, with its time, and a link to the usage page of the provider. Nothing is estimated from tokens, and no private address is used.
+
+## Installing the programs
+Nothing is installed by the Studio. The owner decides, after reading the source:
+- Claude Code: https://code.claude.com/docs/en/setup
+- Codex: https://github.com/openai/codex
+
+## Checked
+- **Stand-ins** for both programs, written from the documentation and the published schema: `tests/test_v310.py`, on Linux and Windows.
+- **The real Claude Code 2.1.358 on Linux**, with a stand-in for its service on the same computer: text in parts, a second message, questions before a change, a command and anything outside of the folder. Run `python studio/tests/real-claude.py`.
+- **Not tested:** a real sign-in, a real subscription and its limits, the real Codex, the real Claude Code on Windows.
