@@ -15,19 +15,20 @@ import uuid
 from pathlib import Path
 from . import capabilities,jobs
 from .artifacts import _inside
-from .evidence import load_object
+from .evidence import canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _root,lock_file,open_lock
 from .stores import _make
 
 GIB=1024**3
 LOG_CAP=MIB
+MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
 _ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","GHIDRA_HOME","GHIDRA_INSTALL_DIR","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
-# ---- job types
+# ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
 def _needs(tools=(),packages=(),ram=0,vram=0,disk=0):return {"tools":list(tools),"packages":list(packages),"ram_bytes":ram,"vram_bytes":vram,"disk_bytes":disk}
 def _options(params,rules):
@@ -41,6 +42,7 @@ def _whole(low,high):return lambda v:type(v) is int and low<=v<=high
 
 class Inspect:
     """Format, headers and suggested next step for each file."""
+    may_be_empty=False
     @staticmethod
     def check(params,inputs):return _options(params,{})
     @staticmethod
@@ -54,6 +56,7 @@ class Inspect:
 
 class Decompile:
     """Ghidra export of one program, as with the decompile command. It starts over after an interruption."""
+    may_be_empty=False
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1:raise ValueError("Use one program for each decompile job")
@@ -70,6 +73,7 @@ class Decompile:
 
 class Texture:
     """Color textures at twice the size with the existing resumable batch, on the CPU."""
+    may_be_empty=False
     @staticmethod
     def check(params,inputs):
         from .texture_batch import EXT
@@ -143,7 +147,9 @@ def child(root,job):
         time.sleep(0.2)
     code=0
     try:
-        spec=jobs.check(root,load_object(base/"spec.json",16*MIB));ctx=Context(root,base,spec);TYPES[spec["type"]].run(ctx)
+        spec=jobs.check(root,load_object(base/"spec.json",16*MIB))
+        if spec["job_id"]!=job:raise ValueError("spec.json describes another job")
+        ctx=Context(root,base,spec);TYPES[spec["type"]].run(ctx)
     except (ValueError,OSError,KeyError,TypeError) as e:
         _put(base/"error.json",{"error":f"{e}"[:500],"again":isinstance(e,OSError)});print("Error:",e);code=1
     except BaseException:
@@ -158,7 +164,7 @@ def _measure(folder):
     rows=[];total=0
     for d,dirs,files in os.walk(folder):
         for n in (*dirs,*files):
-            if Path(d,n).is_symlink():raise ValueError("The result contains a link")
+            if is_link(Path(d,n)):raise ValueError("The result contains a link")
         for n in files:
             p=Path(d,n)
             try:size=p.stat().st_size
@@ -180,23 +186,44 @@ def _log(pipe,path):
 
 def _result(root,job):return _inside(root,f"runs/jobs/{job}")[1]
 
-def check_result(root,job):
-    """Read a finished job and compare every file with its record."""
-    root=_root(root);jobs.folder(root,job);place=_result(root,job);d=load_object(place/"job.json",64*MIB);rows,_=_measure(place/"out")
-    found={p.relative_to(place/"out").as_posix():stream_hash(p) for p in rows}
-    if d.get("job_id")!=job or found!={f["path"]:{k:f[k] for k in ("size","sha256")} for f in d.get("files",[])}:raise ValueError("The result was changed")
+def check_result(root,job,spec=None,tick=None):
+    """Read a finished job and compare all of it with its record. spec is the job as the queue has it."""
+    def fail(why):raise ValueError("Invalid result: "+why)
+    root=_root(root);jobs.folder(root,job);place=_result(root,job);out=place/"out"
+    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}!={"out","job.json"}:fail("expected exactly job.json and out")
+    if is_link(out) or not out.is_dir() or is_link(place/"job.json"):fail("out must be a real folder and job.json a real file")
+    d=load_object(place/"job.json",64*MIB);whole=lambda v,low:type(v) is int and v>=low
+    if set(d)!={"schema_version","kind","job_id","spec","location","attempt","seconds","files","bytes"} or not whole(d["schema_version"],1) or d["schema_version"]!=1 or d["kind"]!="job-result":fail("unknown record")
+    own=d["spec"]
+    if d["job_id"]!=job or not isinstance(own,dict) or own.get("job_id")!=job or "J-"+digest_object({k:v for k,v in own.items() if k!="job_id"})[:24]!=job or spec is not None and canonical(own)!=canonical(spec):fail("it belongs to another job")
+    if own.get("type") not in TYPES or d["location"] not in jobs.LOCATIONS or not whole(d["attempt"],1) or type(d["seconds"]) not in (int,float) or not 0<=d["seconds"]<1e9 or not whole(d["bytes"],0):fail("damaged record")
+    files=d["files"]
+    if not isinstance(files,list) or len(files)>MAX_FILES or any(not isinstance(f,dict) or set(f)!={"path","size","sha256"} or not isinstance(f["path"],str) or not isinstance(f["sha256"],str) or not whole(f["size"],0) for f in files):fail("damaged file list")
+    if not files and not TYPES[own["type"]].may_be_empty:fail("no files")
+    listed={f["path"]:f for f in files};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
+    if len(listed)!=len(files) or set(found)!=set(listed) or total!=d["bytes"] or sum(f["size"] for f in files)!=total:fail("other files than recorded")
+    for k,p in found.items():
+        if stream_hash(p,tick)!={x:listed[k][x] for x in ("size","sha256")}:fail("a file was changed")
     return d
+
+class _Cancelled(Exception):pass
 
 def _run(q,claimed,location,log=print):
     """One attempt. Returns the state the job has afterwards, or None if the lease was lost."""
     spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;base=jobs.folder(root,job);final=_result(root,job);limit=spec["limits"]
-    _make(root,base);p=None;start=time.monotonic()
+    _make(root,base);p=None;start=last=time.monotonic()
+    def alive():
+        """Keep the lease during long checks, and stop them when the job is cancelled."""
+        nonlocal last
+        if time.monotonic()-last>=BEAT:
+            last=time.monotonic()
+            if q.heartbeat(job,lease):raise _Cancelled
     try:
         if final.exists():
             # A crash after publishing: accept the result only if it is complete.
-            try:check_result(root,job)
+            try:check_result(root,job,spec,alive)
             except (ValueError,OSError,KeyError,TypeError):return q.fail(job,lease,f"runs/jobs/{job} exists and is not a valid result; look at it and move it away",again=False)
-            q.finish(job,lease,lambda:None);return "done"
+            return q.finish(job,lease,lambda:None)
         for n in ("error.json","progress.json"):(base/n).unlink(missing_ok=True)
         _put(base/"spec.json",spec);env={k:v for k,v in os.environ.items() if k.upper() in _ENV};env.update(PYTHONPATH=os.pathsep.join(x for x in sys.path if x),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1")
         with (base/"log.txt").open("ab") as f:f.write(f"--- attempt {claimed['attempt']}, {location}\n".encode())
@@ -215,18 +242,25 @@ def _run(q,claimed,location,log=print):
                 if _measure(base/"work")[1]>limit["output_bytes"]:stop=(f"Output limit of {limit['output_bytes']} bytes reached",False)
         if stop:
             _end_tree(p.pid);p.wait();reader.join(5);return q.fail(job,lease,*stop[:1],again=stop[1])
-        reader.join(5);q.heartbeat(job,lease,_get(base/"progress.json"))
+        reader.join(5);last=time.monotonic()
+        if q.heartbeat(job,lease,_get(base/"progress.json")):raise _Cancelled
         if p.returncode:
             e=_get(base/"error.json") or {"error":f"The job process ended with code {p.returncode}","again":True};return q.fail(job,lease,str(e.get("error")),again=e.get("again") is True)
         rows,total=_measure(base/"work"/"out")
         if total>limit["output_bytes"]:return q.fail(job,lease,f"Output limit of {limit['output_bytes']} bytes reached",again=False)
-        files=sorted(({"path":x.relative_to(base/"work"/"out").as_posix(),**stream_hash(x)} for x in rows),key=lambda r:r["path"]);q.heartbeat(job,lease)
+        if not rows and not TYPES[spec["type"]].may_be_empty or len(rows)>MAX_FILES:return q.fail(job,lease,"The job left no files" if not rows else "The job left too many files",again=False)
+        files=sorted(({"path":x.relative_to(base/"work"/"out").as_posix(),**stream_hash(x,alive)} for x in rows),key=lambda r:r["path"])
         _put(base/"work"/"job.json",{"schema_version":1,"kind":"job-result","job_id":job,"spec":spec,"location":location,"attempt":claimed["attempt"],"seconds":round(time.monotonic()-start,1),"files":files,"bytes":total})
         for x in (base/"work").iterdir():
             if x.name not in ("out","job.json"):raise ValueError("The job left an unexpected file: "+x.name[:80])
-        _make(root,final.parent);q.finish(job,lease,lambda:os.replace(base/"work",final));(base/"checkpoint.json").unlink(missing_ok=True);return "done"
+        _make(root,final.parent);state=q.finish(job,lease,lambda:os.replace(base/"work",final))
+        if state=="done":(base/"checkpoint.json").unlink(missing_ok=True)
+        return state
+    except _Cancelled:
+        try:return q.fail(job,lease,"Cancelled",again=False)
+        except jobs.LostLease:return None
     except jobs.LostLease:
-        log(f"{job}: another worker has this job now, or it was closed");return None
+        log(f"{job}: the lease has ended or the job was closed");return None
     except KeyboardInterrupt:
         if p is not None and p.poll() is None:_end_tree(p.pid);p.wait()
         try:q.release(job,lease)

@@ -39,7 +39,7 @@ def run(args,parser):
             q=jobs.Queue(args.root);r=q.show(args.job);log=jobs.folder(q.root,args.job)/"log.txt"
             if log.is_file():
                 with log.open("rb") as f:f.seek(max(0,log.stat().st_size-4096));r["log_end"]=f.read().decode(errors="replace")
-            if r["state"]=="done":r["result"]={k:v for k,v in worker.check_result(q.root,args.job).items() if k in ("files","bytes","seconds","location")}
+            if r["state"]=="done":r["result"]={k:v for k,v in worker.check_result(q.root,args.job,r["spec"]).items() if k in ("files","bytes","seconds","location")}
         elif c=="job-route":q=jobs.Queue(args.root);r=jobs.route(args.root,q.show(args.job)["spec"])
         elif c=="job-cancel":r={"job_id":args.job,"state":jobs.Queue(args.root).cancel(args.job)}
         elif c=="job-retry":r={"job_id":args.job,"state":jobs.Queue(args.root).retry(args.job)}

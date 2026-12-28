@@ -6,6 +6,8 @@ execution, or generated-source execution are performed here.
 from pathlib import Path
 import hashlib
 import json
+import stat
+import os
 import re
 
 MAX_INPUT=40*1024*1024
@@ -14,6 +16,14 @@ ROLES={
     "review": "Independently review a reconstruction proposal against the packet. Identify contradictory evidence, unknowns and tests needed.",
     "test": "Design bounded tests for the authorized behavior. Identify coverage and reproducible counterexamples. Do not execute unknown programs.",
 }
+
+def is_link(path)->bool:
+    """True for a symlink and, on Windows, for a junction or any other entry that stands for another place.
+
+    Files that OneDrive keeps online also have a reparse tag, but stand for themselves."""
+    try:st=os.lstat(path)
+    except OSError:return False
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st,"st_reparse_tag",0)&0x20000000)
 
 def digest_bytes(data: bytes)->str:
     return hashlib.sha256(data).hexdigest()

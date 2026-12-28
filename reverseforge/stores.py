@@ -21,7 +21,7 @@ import shutil
 import tempfile
 import uuid
 from pathlib import Path
-from .evidence import digest_bytes,load_object
+from .evidence import is_link,digest_bytes,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _lock
 
@@ -35,7 +35,7 @@ def _make(base,folder):
     q=base
     for part in folder.relative_to(base).parts:
         q=q/part
-        if q.is_symlink():raise ValueError("Symlinks are not allowed in a transfer or store")
+        if is_link(q):raise ValueError("Symlinks are not allowed in a transfer or store")
         if not q.exists():q.mkdir(mode=0o700)
         elif not q.is_dir():raise ValueError("Unexpected file in place of a folder: "+part)
 
@@ -53,7 +53,7 @@ def _layout(dest):
     """Look at every place of a store that is read or written, before anything is written there."""
     def rows(folder):
         out=sorted(folder.iterdir())
-        if any(p.is_symlink() for p in out):raise ValueError("Symlinks are not allowed in a store")
+        if any(is_link(p) for p in out):raise ValueError("Symlinks are not allowed in a store")
         return out
     for p in rows(dest):
         if p.name in FOLDERS:
@@ -76,7 +76,7 @@ def _room(folder,need):
 def _store(dest,project):
     """A checked destination: a real folder that is empty or already belongs to this project."""
     dest=Path(os.path.abspath(dest))
-    if dest.is_symlink() or not dest.is_dir():raise ValueError("The destination must be an existing real folder")
+    if is_link(dest) or not dest.is_dir():raise ValueError("The destination must be an existing real folder")
     dest=dest.resolve()
     if any((p/".git").exists() for p in (dest,*dest.parents)):raise ValueError("The destination is inside a Git repository, where private files could be published")
     _layout(dest);marker=dest/"store.json"
@@ -92,7 +92,7 @@ def _object(store,sha):
     p=store
     for part in ("objects",sha[:2],sha):
         p=p/part
-        if p.is_symlink():raise ValueError("Symlinks are not allowed in a store")
+        if is_link(p):raise ValueError("Symlinks are not allowed in a store")
     return p
 
 def _read_part(f,n):
@@ -107,7 +107,7 @@ def _partial(folder,sha):
     """Data and journal of an unfinished copy. A second hard link would let a write reach a file outside."""
     found=folder/(sha+".part"),folder/(sha+".json")
     for p in (folder,*found):
-        if p.is_symlink():raise ValueError("Symlinks are not allowed in a transfer")
+        if is_link(p):raise ValueError("Symlinks are not allowed in a transfer")
     for p in found:
         if p.exists() and (not p.is_file() or p.stat().st_nlink!=1):raise ValueError("An unfinished copy is not a plain file, or has a second link")
     return found

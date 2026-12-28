@@ -152,7 +152,8 @@ class Queue:
         return None
     def _held(self,c,job,lease):
         r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
-        if r is None or r["state"]!="running" or r["lease"]!=lease:raise LostLease(job)
+        # An expired lease is over even if nobody else has claimed the job yet.
+        if r is None or r["state"]!="running" or r["lease"]!=lease or r["expires"]<_now():raise LostLease(job)
         return r
     def heartbeat(self,job,lease,progress=None):
         """Keep the lease. Returns True if the job should stop because it was cancelled."""
@@ -166,9 +167,13 @@ class Queue:
         finally:c.close()
         return bool(r and r[0])
     def finish(self,job,lease,publish):
-        """Publish the result and close the job in one step. publish() must be quick and must not leave a partial result."""
+        """Publish the result and close the job in one step; returns the new state. If the job was cancelled first, nothing is published.
+
+        publish() must be quick and must not leave a partial result."""
         with self._tx() as c:
-            self._held(c,job,lease);publish();self._set(c,job,"done",state="done",lease=None,expires=None)
+            if self._held(c,job,lease)["cancel"]:
+                self._set(c,job,"cancelled","before publishing",state="cancelled",lease=None,worker=None,expires=None);return "cancelled"
+            publish();self._set(c,job,"done",state="done",lease=None,expires=None);return "done"
     def fail(self,job,lease,error,*,again):
         """End an attempt. It is repeated only if that can help and attempts are left."""
         with self._tx() as c:
@@ -180,6 +185,7 @@ class Queue:
             r=self._held(c,job,lease);self._set(c,job,"released",state="cancelled" if r["cancel"] else "queued",attempt=r["attempt"]-1,lease=None,worker=None,expires=None)
     def cancel(self,job):
         with self._tx() as c:
+            self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None:raise ValueError("Unknown job")
             if r["state"]=="queued":self._set(c,job,"cancelled",state="cancelled");return "cancelled"
@@ -188,6 +194,7 @@ class Queue:
     def retry(self,job):
         """Queue a failed or cancelled job again. It continues from its last checkpoint."""
         with self._tx() as c:
+            self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None or r["state"] not in ("failed","cancelled"):raise ValueError("Only failed or cancelled jobs can be repeated")
             self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None)
@@ -201,6 +208,7 @@ class Queue:
             return [self._row(r) for r in rows if state in (None,r["state"])]
     def show(self,job):
         with self._tx() as c:
+            self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None:raise ValueError("Unknown job")
             return {**self._row(r),"spec":json.loads(r["spec"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}

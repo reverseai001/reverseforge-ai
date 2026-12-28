@@ -154,6 +154,91 @@ class WorkerTests(Jobs):
     def test_disk_reserve(self):
         self.add();r=worker.work(self.p,location="local",authorized=True,keep_free=1<<62);self.assertEqual(r["jobs"],[]);self.assertIn("disk",r["not_for_this_worker"][0]["reasons"][0])
 
+class ReviewTests(Jobs):
+    """The cases of the first review of PR #31."""
+    def claim(self,job):c=self.q.claim("w","local",CAPS);self.assertEqual(c["spec"]["job_id"],job);return c
+    def final(self,job):return self.p/"runs/jobs"/job
+    def test_cancel_wins_over_publishing(self):
+        job=self.add();c=self.claim(job);self.assertEqual(self.q.cancel(job),"cancelling");published=[];self.assertEqual(self.q.finish(job,c["lease"],lambda:published.append(1)),"cancelled");self.assertEqual((published,self.state(job)),([],"cancelled"))
+        self.assertEqual(self.q.retry(job),"queued");c=self.claim(job);self.assertEqual(self.q.finish(job,c["lease"],lambda:published.append(1)),"done");self.assertEqual((published,self.q.cancel(job)),([1],"done"))
+    def test_cancel_during_the_final_steps(self):
+        # Cancelled while the result is hashed, and in the last moment before publishing.
+        real_hash,real_finish=worker.stream_hash,jobs.Queue.finish
+        for n,where in enumerate(("hash","finish")):
+            job=self.add(n=2+n)
+            def hashing(p,*a,**kw):
+                if where=="hash" and "out" in Path(p).parts:self.q.cancel(job)
+                return real_hash(p,*a,**kw)
+            def finishing(q,*a):
+                if where=="finish":self.q.cancel(job)
+                return real_finish(q,*a)
+            with self.subTest(where):
+                with patch.object(worker,"stream_hash",hashing),patch.object(jobs.Queue,"finish",finishing):self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"cancelled"}])
+                self.assertFalse(self.final(job).exists());self.assertTrue((jobs.folder(self.p,job)/"checkpoint.json").exists());first=(jobs.folder(self.p,job)/"work/out/0.txt").read_text()
+                self.q.retry(job);self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"done"}]);self.assertEqual((self.final(job)/"out/0.txt").read_text(),first)
+    def test_cancel_during_recovery(self):
+        job=self.add(n=1);self.work();self.edit("UPDATE jobs SET state='queued' WHERE id=?",job);real=worker.check_result
+        def checking(*a,**kw):self.q.cancel(job);return real(*a,**kw)
+        with patch.object(worker,"check_result",checking):self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"cancelled"}])
+        self.assertTrue(self.final(job).exists());self.q.retry(job);self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"done"}])
+    def test_expired_lease_is_over(self):
+        now=[1000.0]
+        with patch.object(jobs,"_now",side_effect=lambda:now[0]):
+            for n,f in enumerate((lambda j,l,p:self.q.heartbeat(j,l),lambda j,l,p:self.q.finish(j,l,lambda:p.append(1)),lambda j,l,p:self.q.fail(j,l,"x",again=False),lambda j,l,p:self.q.release(j,l))):
+                now[0]=1000.0;job=self.add(n=n);c=self.claim(job);published=[];now[0]=1061.0
+                with self.subTest(n):
+                    with self.assertRaises(jobs.LostLease):f(job,c["lease"],published)
+                    self.assertEqual((published,self.state(job)),([],"queued"));again=self.claim(job);self.assertEqual(again["attempt"],2);self.assertEqual(self.q.finish(job,again["lease"],lambda:None),"done")
+            now[0]=1000.0;job=self.add(n=9);c=self.claim(job);now[0]=1060.0;self.assertFalse(self.q.heartbeat(job,c["lease"]));now[0]=1120.0;self.assertEqual(self.q.finish(job,c["lease"],lambda:None),"done")
+            now[0]=1000.0;job=self.add(n=10,limits={"attempts":1});self.claim(job);now[0]=1061.0;self.assertEqual(self.state(job),"failed");job=self.add(n=11);self.claim(job);now[0]=1200.0;self.assertEqual(self.q.cancel(job),"cancelled")
+    def test_long_final_check_keeps_the_lease(self):
+        job=self.add(n=3);clock=[0.0];real_now,real_mono,real_hash=jobs._now,time.monotonic,worker.stream_hash
+        def slow(p,*a,**kw):
+            if "out" in Path(p).parts:clock[0]+=40
+            return real_hash(p,*a,**kw)
+        with patch.object(worker,"stream_hash",slow),patch.object(jobs,"_now",lambda:real_now()+clock[0]),patch.object(worker.time,"monotonic",lambda:real_mono()+clock[0]):self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"done"}])
+        self.assertEqual(self.q.show(job)["attempt"],1)
+    def test_results_are_checked_completely(self):
+        job=self.add(n=2);self.work();other=self.add(n=3);self.work();place=self.final(job);good=(place/"job.json").read_bytes();worker.check_result(self.p,job,self.q.show(job)["spec"]);foreign=(self.final(other)/"job.json").read_bytes()
+        def edit(f):d=json.loads(good);f(d);return json.dumps(d).encode()
+        def refused(name):
+            self.edit("UPDATE jobs SET state='queued',attempt=0,error=NULL WHERE id=?",job)
+            with self.subTest(name):
+                with self.assertRaises((ValueError,OSError)):worker.check_result(self.p,job)
+                self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"failed"}])
+        bad={"minimal":json.dumps({"job_id":job,"files":[]}).encode(),"foreign":foreign,"foreign spec":edit(lambda d:d.update(spec=json.loads(foreign)["spec"])),"renamed foreign":json.dumps({**json.loads(foreign),"job_id":job}).encode(),"list":b"[]","damaged":good[:-9]}
+        for k,f in {"schema":lambda d:d.update(schema_version=True),"kind":lambda d:d.update(kind="x"),"extra":lambda d:d.update(x=1),"no spec":lambda d:d.pop("spec"),"empty":lambda d:d.update(files=[],bytes=0),"bytes":lambda d:d.update(bytes=d["bytes"]+1),"size":lambda d:d["files"][0].update(size=1),"type":lambda d:d["files"][0].update(size="1"),"twice":lambda d:d["files"].append(d["files"][0]),"outside":lambda d:d["files"][0].update(path="../job.json"),"files":lambda d:d.update(files={"a":1}),"row":lambda d:d.update(files=[1]),"attempt":lambda d:d.update(attempt=0),"seconds":lambda d:d.update(seconds="1"),"location":lambda d:d.update(location="x")}.items():bad[k]=edit(f)
+        for name,raw in bad.items():(place/"job.json").write_bytes(raw);refused(name)
+        (place/"job.json").write_bytes(good);(place/"more.txt").write_text("x");refused("extra file");(place/"more.txt").unlink();(place/"out/more.txt").write_text("x");refused("extra output");(place/"out/more.txt").unlink()
+        (place/"out").rename(self.root/"out");refused("no out");(place/"job.json").write_bytes(bad["minimal"]);refused("minimal without out");(place/"job.json").write_bytes(good);(place/"out").symlink_to(self.root/"out",target_is_directory=True);refused("linked out");(place/"out").unlink();(place/"out").write_text("x");refused("file as out");(place/"out").unlink()
+        (self.root/"out").rename(place/"out");self.edit("UPDATE jobs SET state='queued',attempt=0 WHERE id=?",job);self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"done"}])
+    def test_no_output_is_a_failure(self):
+        job=self.add(n=0);self.work();self.assertIn("no files",self.q.show(job)["error"]);self.assertFalse(self.final(job).exists())
+    def test_job_process_runs_only_its_own_job(self):
+        a,b=self.spec(n=1),self.spec(n=2);base=jobs.folder(self.p,a["job_id"]);base.mkdir(parents=True);(base/"spec.json").write_text(json.dumps(b))
+        p=subprocess.Popen([sys.executable,str(HERE/"job_child.py"),str(self.p),a["job_id"]],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        out=p.stdout.read().decode();p.wait();p.stdin.close();p.stdout.close();self.assertEqual(p.returncode,1);self.assertIn("another job",out);self.assertFalse((base/"work").exists())
+
+class LinkTests(Jobs):
+    def test_reparse_tags(self):
+        from types import SimpleNamespace as N
+        for mode,tag,link in ((0o120777,0,True),(0o40755,0xA0000003,True),(0o40755,0xA000000C,True),(0o100644,0x9000001A,False),(0o40755,0,False)):
+            with self.subTest(hex(tag)),patch.object(projects.os,"lstat",return_value=N(st_mode=mode,st_reparse_tag=tag)):self.assertEqual(projects.is_link("x"),link)
+        self.assertFalse(projects.is_link(self.root/"missing"))
+    @unittest.skipUnless(os.name=="nt","Windows junctions")
+    def test_junctions(self):
+        import _winapi
+        outside=self.root/"outside";outside.mkdir();(outside/"a.bin").write_bytes(b"x")
+        def junction(at,target=outside):at.parent.mkdir(parents=True,exist_ok=True);_winapi.CreateJunction(str(target),str(at));self.addCleanup(lambda:os.path.lexists(at) and os.rmdir(at));return at
+        junction(self.p/"inputs/j")
+        with self.assertRaises(ValueError):artifacts.add(self.p,"inputs/j/a.bin",authorized=True,origin="x")
+        with self.assertRaises(ValueError):artifacts.overview(junction(self.root/"root",self.p))
+        store=self.root/"store";store.mkdir();j=junction(store/"receipts")
+        with self.assertRaises(ValueError):artifacts.plan(self.p,store,[self.id],authorized=True)
+        os.rmdir(j);job=self.add("junction");self.work();self.assertIn("link",self.q.show(job)["error"]);self.assertFalse((self.p/"runs/jobs"/job).exists())
+        job=self.add(n=1);self.work();place=self.p/"runs/jobs"/job;(place/"out").rename(outside/"out");junction(place/"out",outside/"out");self.edit("UPDATE jobs SET state='queued' WHERE id=?",job);self.assertEqual(self.work()["jobs"],[{"job_id":job,"state":"failed"}])
+        job=self.add(n=2);junction(self.p/"private/jobs"/job);self.work();self.assertEqual(sorted(x.name for x in outside.iterdir()),["a.bin","out"])
+
 class RealTypeTests(Jobs):
     def test_inspect(self):
         job=self.add(kind="inspect");self.assertEqual(self.work()["status"],"ok");self.assertEqual(json.loads((self.p/"runs/jobs"/job/"out"/self.id/"report.json").read_text(encoding="utf-8"))["input"]["size"],self.f.stat().st_size)

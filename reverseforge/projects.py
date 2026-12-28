@@ -8,7 +8,7 @@ import re
 import tempfile
 import time
 import uuid
-from .evidence import load_object, digest_bytes, read_bounded
+from .evidence import is_link,load_object, digest_bytes, read_bounded
 
 AGENTS = ("gpt", "claude", "gemini")
 MAX_ROUNDS = 3
@@ -27,7 +27,7 @@ def _slug(value):
 
 def _root(root):
     root = Path(root)
-    if root.is_symlink() or not root.is_dir():
+    if is_link(root) or not root.is_dir():
         raise ValueError("Expected a real project directory")
     return root.resolve()
 
@@ -83,7 +83,7 @@ def lock_file(fd, wait=True):
             time.sleep(0.05)
 
 def open_lock(path):
-    if path.is_symlink():
+    if is_link(path):
         raise ValueError("Symlinks are not allowed for lock files")
     return os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
 
@@ -201,7 +201,7 @@ def summarize(doc):
 
 def _read(root):
     p = root / STATE
-    if p.is_symlink():
+    if is_link(p):
         raise ValueError("Unsafe ledger symlink")
     doc = load_object(p, 8*1024*1024)
     try:
@@ -225,7 +225,7 @@ def _receipt(root, relative):
     p=root
     for component in relative.split("/"):
         p=p/component
-        if p.is_symlink():
+        if is_link(p):
             raise ValueError("Artifact symlinks not allowed")
     if not p.is_file():
         raise ValueError("Artifact must be a regular file")

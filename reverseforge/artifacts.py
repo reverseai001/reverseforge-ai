@@ -5,7 +5,7 @@ import re
 import shutil
 from datetime import date
 from pathlib import Path
-from .evidence import digest_object,load_object
+from .evidence import is_link,digest_object,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _below,_lock,_root,status as ledger
 from . import stores
@@ -29,7 +29,7 @@ def _inside(root,relative):
     q=root
     for part in p.parts:
         q=q/part
-        if q.is_symlink():raise ValueError("Symlinks are not allowed in an artifact path")
+        if is_link(q):raise ValueError("Symlinks are not allowed in an artifact path")
     return p.as_posix(),q
 
 def _file(root,relative):
