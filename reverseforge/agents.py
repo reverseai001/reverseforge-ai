@@ -32,6 +32,10 @@ CLAUDE_EFFORT=("low","medium","high","xhigh","max")  # documented; which ones wo
 CLAUDE_MODELS=("sonnet","opus","haiku","fable")  # documented aliases for the newest model of each family
 CLAUDE_FLAGS=("--output-format","--input-format","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config","--permission-prompts","--permission-mode","--tools","--allowedTools","--session-id","--resume","--model","--effort")
 MOST_LINE=32*MIB
+MOST_ASKED=200_000  # characters of one question; a person cannot look at more, so more is refused
+MOST_ASKED_LINES=5_000
+# Characters that a window does not show, or that change the order of what it shows. In a question they are written out.
+_HIDDEN=re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\U000e0000-\U000e0fff]|\r(?!\n)")
 
 class Unavailable(ValueError):
     """The program is not installed, too old, or not signed in as needed. code: missing, old, signed_out, not_subscription, protocol."""
@@ -294,6 +298,17 @@ def logout(profile):
 
 # ---- one turn
 
+def _visible(t):return _HIDDEN.sub(lambda m:"\\u{%x}"%ord(m[0]),t)
+def _cut(t,most):return (t,0) if len(t)<=most else (t[:most],len(t)-most)
+def _short(title,detail):
+    """For the list of what happened. `cut` is the number of characters that are left out; a question is never made with this."""
+    title,cut=_cut(title or "",4000);out={}
+    for k,v in detail.items():
+        if isinstance(v,str):v,n=_cut(v,20000);cut+=n
+        elif isinstance(v,list):cut+=sum(len(str(x)) for x in v[100:]);v=v[:100]
+        out[k]=v
+    return title,{**out,**({"cut":cut} if cut else {})}
+
 LAUNCH=Path(__file__).resolve().parent/"launch/agent_side.py"
 def _ours(what,value,**env):
     """How an agent starts one of our two servers. Not with -m: Python would first look for modules in the working folder, where the agent can write."""
@@ -324,23 +339,37 @@ class Turn:
             self.why=why;self.stop.set()
         for q in list(self.questions):self.answer(q,False)
     def ask(self,ident,kind,title,detail,act):
-        """Show a question. act(allow) passes on the answer. Only changes in the working folder can be allowed for the rest of a turn.
+        """Show a question. act(allow, why) passes on the answer. Only changes in the working folder can be allowed for the rest of a turn.
+
+        A question holds everything that a yes allows. What is too long for that, or cannot be shown (title is None), is refused and never cut.
 
         Every yes without a person is given here. The programs' own modes for this are not used: acceptEdits of Claude Code
         also runs some commands without a question (seen with 2.1.358)."""
-        if not self._may(kind):act(False);self.emit("asked",id=ident,allow=False,why="settings",what=kind,title=title);return
-        if kind in self.always or self.s["mode"]=="autonomous" and kind=="edit":act(True);return
+        def refuse(why,text,**more):act(False,text);self.emit("asked",id=ident,allow=False,why=why,what=kind,title=_cut(title or "",4000)[0],**more)
+        if not self._may(kind):refuse("settings","The person switched this off for this conversation");return
+        if title is None:refuse("unclear","The request does not say everything that it would do, so nobody can agree to it");return
+        with self.lock:
+            if not self.stop.is_set() and (kind in self.always or self.s["mode"]=="autonomous" and kind=="edit" or kind=="job" and title in self.s.get("jobs",())):act(True);return
+        title=_visible(title);detail={k:_visible(v) if isinstance(v,str) else v for k,v in detail.items()};texts=[title,*(v if isinstance(v,str) else json.dumps(v,ensure_ascii=False) for v in detail.values())];size=sum(map(len,texts));lines=sum(t.count("\n") for t in texts)
+        if size>MOST_ASKED or lines>MOST_ASKED_LINES:refuse("too_long",f"This is too long for a person to check: {size} characters, {lines} lines. Do it in smaller steps of at most {MOST_ASKED} characters and {MOST_ASKED_LINES} lines",size=size,lines=lines);return
         with self.lock:self.questions[ident]=(kind,act)
         if self.stop.is_set():self.answer(ident,False);return
         self.emit("ask",id=ident,what=kind,title=title,detail=detail,once=kind!="edit")
     def _may(self,kind):return self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job"
     def answer(self,ident,allow,rest=False):
-        with self.lock:q=self.questions.pop(ident,None)
-        if q is None:raise ValueError("This question is not open any more")
-        if allow and rest:
-            if q[0]!="edit":raise ValueError("Only changes of files can be allowed for the whole turn")
-            self.always.add("edit")
-        q[1](allow is True);self.emit("asked",id=ident,allow=allow is True)
+        if type(allow) is not bool or type(rest) is not bool:raise ValueError("Expected true or false")
+        with self.lock:
+            q=self.questions.get(ident)
+            if q is None:raise ValueError("This question is not open any more")
+            if allow and rest and q[0]!="edit":raise ValueError("Only changes of files can be allowed for the whole turn")
+            del self.questions[ident];allow=allow and not self.stop.is_set()  # after a stop there is no yes
+            if allow and rest:self.always.add("edit")
+            q[1](allow)
+        self.emit("asked",id=ident,allow=allow)
+    def _stopped(self):
+        """Stopped before anything was sent."""
+        if self.stop.is_set():self.emit("end",state=self.why,text=None)
+        return self.stop.is_set()
     def _step(self):
         self.steps+=1
         if self.steps>self.s["steps"]:self.cancel("steps")
@@ -362,7 +391,9 @@ class Turn:
 
     # -- Claude Code
     def _claude(self,text,pictures):
-        cmd=program("claude")["command"];_need(account(self.profile),"claude");s=self.s;self.private.mkdir(parents=True,exist_ok=True)
+        cmd=program("claude")["command"];_need(account(self.profile),"claude");s=self.s
+        if self._stopped():return
+        self.private.mkdir(parents=True,exist_ok=True)
         gate=Path(tempfile.mkdtemp(prefix="ask-",dir=self.private));tools=[] if s["mode"]=="chat" else ["Read","Glob","Grep","Edit","Write",*(["Bash"] if s.get("commands") else [])]
         ours=self._mcp();servers={**ours,agent_gate.NAME:_ours("gate",str(gate))}
         config=gate/"mcp.json";config.write_text(json.dumps({"mcpServers":servers}),encoding="utf-8",newline="\n");new=str(uuid.uuid4())
@@ -403,23 +434,30 @@ class Turn:
             try:q=agent_gate.read(f);f.unlink()
             except (OSError,ValueError):continue
             tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind=self._where([given.get("file_path") or given.get("notebook_path")]) if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else "job" if tool=="mcp__reverseforge__job_submit" else "other"
-            act=lambda ok,i=q["id"]:agent_gate.write(gate/f"answer-{i}.json",{"id":i,"allow":True} if ok else {"id":i,"allow":False,"why":"The person did not allow this"})
+            act=lambda ok,why=None,i=q["id"]:agent_gate.write(gate/f"answer-{i}.json",{"id":i,"allow":True} if ok else {"id":i,"allow":False,"why":why or "The person did not allow this"})
             self.ask(q["id"],kind,*self._describe(tool,given),act)
     def _where(self,paths):
         """edit if everything is in the working folder, links followed; else outside, which is always asked."""
         base=self.cwd.resolve()
         try:return "edit" if paths and all(isinstance(p,str) and p and (base/p).resolve().is_relative_to(base) for p in paths) else "outside"
         except (OSError,ValueError,RuntimeError):return "outside"
+    def _name(self,p):
+        """A path as the person knows it: below the working folder without that folder, else whole."""
+        if not isinstance(p,str) or not p:return None
+        try:return str((self.cwd/p).resolve().relative_to(self.cwd.resolve())).replace("\\","/")
+        except (ValueError,OSError,RuntimeError):return p
     def _describe(self,tool,given):
+        """Title and details with everything that the tool would do. What has no place of its own is in `more`."""
+        text=lambda k:given[k] if isinstance(given.get(k),str) else None
+        def rest(*shown):
+            v={k:x for k,x in given.items() if k not in shown and x not in (None,False,"")};return {"more":json.dumps(v,ensure_ascii=False)} if v else {}
         if tool in ("Edit","Write","NotebookEdit","Read"):
-            p=str(given.get("file_path") or given.get("notebook_path") or "")
-            try:p=str(Path(p).resolve().relative_to(self.cwd.resolve())).replace("\\","/")
-            except (ValueError,OSError):pass
-            if tool=="Write":return p,{"after":str(given.get("content") or "")[:20000]}
-            if tool=="Edit":return p,{"before":str(given.get("old_string") or "")[:20000],"after":str(given.get("new_string") or "")[:20000]}
-            return p,{}
-        if tool=="Bash":return str(given.get("command") or "")[:4000],{"reason":str(given.get("description") or "")[:300]}
-        return tool.replace("mcp__reverseforge__",""),{"input":json.dumps(given,ensure_ascii=False)[:4000]}
+            key="notebook_path" if tool=="NotebookEdit" else "file_path";p=self._name(given.get(key))
+            if tool=="Write":return p if text("content") is not None else None,{"after":text("content") or "",**({"replaces":True} if p and os.path.lexists(self.cwd/p) else {}),**rest(key,"content")}
+            if tool=="Edit":return p if None not in (text("old_string"),text("new_string")) else None,{"before":text("old_string") or "","after":text("new_string") or "",**rest(key,"old_string","new_string")}
+            return p,rest(key)
+        if tool=="Bash":return text("command") or None,{**({"reason":text("description")} if text("description") else {}),**rest("command","description")}
+        return tool.replace("mcp__reverseforge__",""),{"input":json.dumps(given,ensure_ascii=False)}
     def _claude_event(self,d,state):
         k=d.get("type");m=d.get("message") if isinstance(d.get("message"),dict) else {}
         if k=="system" and d.get("subtype")=="init":
@@ -435,7 +473,7 @@ class Turn:
             for b in m.get("content") or []:
                 if b.get("type")=="text" and b.get("text"):self.emit("message",id=str(d.get("uuid")),text=b["text"])
                 elif b.get("type")=="tool_use":
-                    self._step();name=str(b.get("name"));title,detail=self._describe(name,b.get("input") or {});state["tools"][b.get("id")]=name
+                    self._step();name=str(b.get("name"));title,detail=_short(*self._describe(name,b.get("input") if isinstance(b.get("input"),dict) else {}));state["tools"][b.get("id")]=name
                     self.emit("tool",id=str(b.get("id")),what="edit" if name in ("Edit","Write") else "command" if name=="Bash" else "read" if name in ("Read","Glob","Grep") else "engine" if name.startswith("mcp__reverseforge__") else "other",name=name,title=title or name,detail=detail)
         elif k=="user":
             for b in m.get("content") or [] if isinstance(m.get("content"),list) else []:
@@ -452,13 +490,16 @@ class Turn:
         # Codex can load settings from the working folder, and settings can start programs outside of its sandbox.
         if os.path.lexists(self.cwd/".codex"):raise Unavailable("protocol","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
         with Server(self.profile) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
-            _need(_codex_account(v),"codex");write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
+            _need(_codex_account(v),"codex")
+            if self._stopped():return
+            write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
             config={"web_search":"disabled","features":{"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
             common={"cwd":str(self.cwd),"approvalPolicy":"on-request" if write else "untrusted","approvalsReviewer":"user","sandbox":"workspace-write" if write else "read-only","config":config,**({"model":s["model"]} if s.get("model") else {})}
             r=v.call("thread/resume",60,threadId=self.session,excludeTurns=True,**common) if self.session else v.call("thread/start",60,**common)
             self.session=r["thread"]["id"];self.emit("session",id=self.session,model=str(r.get("model") or s.get("model") or "")[:100]);items={};files=[]
             for n,(kind,data) in enumerate(pictures):
                 f=Path(shown)/f"{n}.{kind.split('/')[1]}";f.write_bytes(data);files.append({"type":"localImage","path":str(f)})
+            if self._stopped():return
             turn=v.call("turn/start",60,threadId=self.session,input=[{"type":"text","text":text},*files],**({"effort":s["effort"]} if s.get("effort") else {}))["turn"]["id"];asked=None
             while True:
                 if self.stop.is_set():
@@ -476,25 +517,39 @@ class Turn:
                 if p.get("threadId") not in (None,self.session):continue
                 if self._codex_event(m["method"],p,items):return
     def _codex_question(self,v,m,p,items):
-        k=m["method"];i=f"c{m['id']}";item=items.get(p.get("itemId"),{});yes=lambda ok:v.reply(m["id"],{"decision":"accept" if ok else "decline"})
-        if k=="item/fileChange/requestApproval":self.ask(i,self._where([x.get("path") if isinstance(x,dict) else None for x in item.get("changes") or [None]]) if not p.get("grantRoot") else "other",*self._changes(item),yes)
+        k=m["method"];i=f"c{m['id']}";item=items.get(p.get("itemId"),{});yes=lambda ok,why=None:v.reply(m["id"],{"decision":"accept" if ok else "decline"})
+        if k=="item/fileChange/requestApproval":title,detail=self._changes(item);self.ask(i,self._where(self._paths(item)) if not p.get("grantRoot") else "other",title,{**detail,**({"more":json.dumps({"grantRoot":p["grantRoot"]},ensure_ascii=False)} if p.get("grantRoot") else {})},yes)
         elif k=="item/commandExecution/requestApproval":
-            net=p.get("networkApprovalContext");self.ask(i,"command",str(p.get("command") or item.get("command") or "")[:4000] or "?",{"reason":str(p.get("reason") or "")[:300],"folder":str(p.get("cwd") or "")[:500],**({"network":str(net.get("host"))[:200]} if isinstance(net,dict) else {})},yes)
+            net=p.get("networkApprovalContext");net=str(net.get("host") or json.dumps(net,ensure_ascii=False)) if isinstance(net,dict) else None;what=p.get("command") or item.get("command") or net
+            if p.get("kind") not in (None,"command") or not isinstance(what,str):what=None  # input for a program that runs already, or a kind that is not known here
+            self.ask(i,"command",what,{**({"reason":str(p["reason"])} if p.get("reason") else {}),**({"folder":str(p["cwd"])} if p.get("cwd") else {}),**({"network":net} if net else {}),**({"more":json.dumps({"additionalPermissions":p["additionalPermissions"]},ensure_ascii=False)} if p.get("additionalPermissions") else {})},yes)
         elif k=="mcpServer/elicitation/request":
             # Codex asks this way before a tool of an MCP server. A form with fields is not filled in here.
-            plain=p.get("serverName")=="reverseforge" and p.get("mode")=="form" and not ((p.get("requestedSchema") or {}).get("properties"))
-            if plain:self.ask(i,"job","job_submit",{"input":str(p.get("message") or "")[:4000]},lambda ok:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
+            meta=p.get("_meta") if isinstance(p.get("_meta"),dict) else {};plain=p.get("serverName")=="reverseforge" and p.get("mode")=="form" and not ((p.get("requestedSchema") or {}).get("properties")) and not meta.get("codex_requires_user_input")
+            if plain:
+                # The tool and what it gets are in the call that Codex started just before. With two calls at once, only the request itself can tell.
+                calls=[x for x in items.values() if x.get("type")=="mcpToolCall" and x.get("server")=="reverseforge" and x.get("status")=="inProgress"];call=calls[0] if len(calls)==1 else {}
+                tool=meta.get("tool_name") or call.get("tool");given=meta["tool_params"] if isinstance(meta.get("tool_params"),dict) else call.get("arguments")
+                self.ask(i,"job" if tool=="job_submit" else "other",tool if isinstance(tool,str) and isinstance(given,dict) else None,{"input":json.dumps(given,ensure_ascii=False)},lambda ok,why=None:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
             else:v.reply(m["id"],{"action":"decline","content":None})
         elif k=="item/permissions/requestApproval":v.reply(m["id"],{"permissions":{},"scope":"turn"})  # nothing beyond the sandbox
         else:v.reply(m["id"],refuse="ReverseForge Studio does not support this request")
+    def _paths(self,item):
+        """Every path that a change touches, also the new place of a moved file."""
+        out=[]
+        for x in item.get("changes") or [None]:
+            k=x.get("kind") if isinstance(x,dict) and isinstance(x.get("kind"),dict) else {};out.append(x.get("path") if isinstance(x,dict) else None)
+            if k.get("move_path") or k.get("movePathUri"):out.append(k.get("move_path"))
+        return out
     def _changes(self,item):
-        c=[x for x in item.get("changes") or [] if isinstance(x,dict)];names=[]
+        """All files with all lines. Codex gives the plain text for a new or deleted file, so the signs are added here."""
+        files=[];parts=[];c=item.get("changes") or [];known=bool(c)
         for x in c:
-            p=str(x.get("path"))
-            try:p=str(Path(p).resolve().relative_to(self.cwd.resolve())).replace("\\","/")
-            except (ValueError,OSError):pass
-            names.append(p)
-        return ", ".join(names)[:500] or "?",{"diff":"\n".join(str(x.get("diff") or "") for x in c)[:40000]}
+            x=x if isinstance(x,dict) else {};k=x.get("kind") if isinstance(x.get("kind"),dict) else {};kind=k.get("type");p=self._name(x.get("path"));d=x.get("diff");to=k.get("move_path")
+            if p is None or kind not in ("add","delete","update") or not isinstance(d,str) or kind=="update" and not d.strip() or k.get("movePathUri") and not to:known=False;continue
+            files.append({"path":p,"kind":kind,**({"to":self._name(to)} if to else {})});sign={"add":"+","delete":"-"}.get(kind);body="\n".join(sign+l for l in d.removesuffix("\n").split("\n")) if sign and d else d
+            parts.append((f"*** {p}\n" if len(c)>1 else "")+body)
+        return ", ".join(f["path"] for f in files) if known else None,{"diff":"\n".join(parts),"files":files}
     def _codex_event(self,k,p,items):
         item=p.get("item") if isinstance(p.get("item"),dict) else {};t=item.get("type");i=str(item.get("id"))
         if k=="item/agentMessage/delta":self.emit("text",id=str(p.get("itemId")),delta=str(p.get("delta")))
@@ -504,8 +559,8 @@ class Turn:
             elif t=="reasoning" and k=="item/started":self.emit("thinking")
             elif t in ("commandExecution","fileChange","mcpToolCall","webSearch"):
                 if k=="item/started":
-                    self._step();title,detail=self._changes(item) if t=="fileChange" else (str(item.get("command"))[:4000],{}) if t=="commandExecution" else (str(item.get("tool") or item.get("query"))[:200],{"input":json.dumps(item.get("arguments"),ensure_ascii=False)[:4000]} if t=="mcpToolCall" else {})
-                    self.emit("tool",id=i,what={"commandExecution":"command","fileChange":"edit","mcpToolCall":"engine" if item.get("server")=="reverseforge" else "other","webSearch":"other"}[t],name=t,title=title,detail=detail)
+                    self._step();title,detail=_short(*(self._changes(item) if t=="fileChange" else (str(item.get("command")),{}) if t=="commandExecution" else (str(item.get("tool") or item.get("query")),{"input":json.dumps(item.get("arguments"),ensure_ascii=False)} if t=="mcpToolCall" else {})))
+                    self.emit("tool",id=i,what={"commandExecution":"command","fileChange":"edit","mcpToolCall":"engine" if item.get("server")=="reverseforge" else "other","webSearch":"other"}[t],name=t,title=title or "?",detail=detail)
                 else:
                     r=item.get("result");text=item.get("aggregatedOutput") or (json.dumps(item["error"],ensure_ascii=False) if item.get("error") else "\n".join(str(x.get("text")) for x in (r.get("content") or []) if isinstance(x,dict)) if isinstance(r,dict) else "")
                     self.emit("tool_end",id=i,ok=item.get("status")=="completed" and item.get("exitCode") in (0,None),output=str(text)[:8000])

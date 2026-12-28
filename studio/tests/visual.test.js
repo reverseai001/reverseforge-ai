@@ -21,6 +21,24 @@ const PROPS = ["color", "backgroundColor", "backgroundImage", "borderTopColor", 
 // Numbers and times that change from run to run.
 const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}";
 
+// Two values for each block: the difference of the mean colors, and the mean of the differences of the pixels. The second one
+// also sees parts that changed places, where the first one adds up to nothing. It is higher anyway, because of the edges of letters.
+const DIFFER = async ([a, b, B, most = 20]) => {
+  const get = async d => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
+  const [x, y] = [await get(a), await get(b)]; if (x.width !== y.width || x.height !== y.height) return { share: 1, worst: 255, moved: 255, all: [] };
+  let bad = 0, worst = 0, moved = 0, where = null; const all = [];
+  for (let Y = 0; Y < x.height; Y += B) for (let X = 0; X < x.width; X += B) {
+    const d = [0, 0, 0], e = [0, 0, 0]; let n = 0; for (let j = Y; j < Math.min(Y + B, x.height); j++) for (let i = X; i < Math.min(X + B, x.width); i++) { const q = (j * x.width + i) * 4; for (let k = 0; k < 3; k++) { const v = x.data[q + k] - y.data[q + k]; d[k] += v; e[k] += Math.abs(v); } n++; }
+    const m = Math.max(...d.map(v => Math.abs(v) / n)), t = Math.max(...e) / n; all.push(t); if (m > 14 || t > most) bad++; if (t > moved) { moved = t; where = [X, Y]; } worst = Math.max(worst, m);
+  }
+  return { share: bad / all.length, worst, moved, where, all };
+};
+// Bright and dark parts inside of a block change places: the mean color stays, and the check must still see it.
+async function checkTheCheck(page) {
+  const [a, b] = await page.evaluate(() => [0, 1].map(turn => { const c = document.createElement("canvas"); c.width = 240; c.height = 96; const g = c.getContext("2d"); g.fillStyle = "#0a0e17"; g.fillRect(0, 0, 240, 96); for (let x = 0; x < 240; x += 24) { g.fillStyle = "#a99bff"; g.fillRect(x + (turn ? 12 : 0), 0, 12, 96); } return c.toDataURL("image/png"); }));
+  const same = await page.evaluate(DIFFER, [a, a, BLOCK]), swapped = await page.evaluate(DIFFER, [a, b, BLOCK]); if (same.share !== 0 || swapped.worst > 1 || swapped.share !== 1) throw new Error("The comparison of pictures does not see parts that changed places: " + JSON.stringify([same.share, swapped.share, swapped.worst]));
+}
+
 (async () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "rf-look-")), demo = JSON.parse(execFileSync(PY, [path.join(__dirname, "demo.py"), path.join(base, "d")], { encoding: "utf8" }).trim().split("\n").pop());
   const engine = spawn(PY, [path.join(__dirname, "engine_with_agents.py"), path.join(base, "agents")], { cwd: REPO, env: { ...process.env, REVERSEFORGE_HOME: path.join(demo.base, "home") }, stdio: ["pipe", "pipe", "ignore"] }), wait = new Map(); let n = 0, text = "";
@@ -47,7 +65,7 @@ const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .sta
       // The sidebar is checked by values, so that a new entry there does not move every picture.
       shots[name] = await p.screenshot({ clip: { x: 226, y: 0, width: 1214, height: 900 } });
     }
-    const blank = await c.newPage(), webp = png => blank.evaluate(async d => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); return c.toDataURL("image/webp", 0.72).split(",")[1]; }, "data:image/png;base64," + png.toString("base64"));
+    const blank = await c.newPage(); await checkTheCheck(blank); const webp = png => blank.evaluate(async d => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; c.getContext("2d").drawImage(i, 0, 0); return c.toDataURL("image/webp", 0.72).split(",")[1]; }, "data:image/png;base64," + png.toString("base64"));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); for (const [k, v] of Object.entries(shots)) fs.writeFileSync(path.join(SHOTS, `visual-${k}.png`), v); }
     if (ACCEPT) {
       fs.mkdirSync(BASE, { recursive: true }); fs.writeFileSync(path.join(BASE, "style.json"), JSON.stringify(style, null, 1) + "\n"); for (const [k, v] of Object.entries(shots)) if (!(ONE in PAGES) || k === ONE) fs.writeFileSync(path.join(BASE, k + ".webp"), Buffer.from(await webp(v), "base64")); console.log("New baseline written. It needs the agreement of the owner."); return;
@@ -55,17 +73,8 @@ const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .sta
     const compare = (a, b, at) => { if (a && b && typeof a === "object" && typeof b === "object") { for (const k of Object.keys(a)) compare(a[k], b[k], at ? `${at} › ${k}` : k); if (Array.isArray(a) && a.length !== b.length) wrong.push(`${at}: ${b.length} instead of ${a.length}`); } else if (a !== b) wrong.push(`${at}: ${JSON.stringify(b)} instead of ${JSON.stringify(a)}`); };
     const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = same ? 0.03 : 0.08; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");
     for (const [k, v] of Object.entries(shots)) {
-      const r = await blank.evaluate(async ([a, b, B]) => {
-        const get = async d => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
-        const [x, y] = [await get(a), await get(b)]; if (x.width !== y.width || x.height !== y.height) return { share: 1, worst: 255 };
-        let bad = 0, all = 0, worst = 0, where = null;
-        for (let Y = 0; Y < x.height; Y += B) for (let X = 0; X < x.width; X += B) {
-          const d = [0, 0, 0]; let n = 0; for (let j = Y; j < Math.min(Y + B, x.height); j++) for (let i = X; i < Math.min(X + B, x.width); i++) { const q = (j * x.width + i) * 4; for (let k = 0; k < 3; k++) d[k] += x.data[q + k] - y.data[q + k]; n++; }
-          const m = Math.max(...d.map(v => Math.abs(v) / n)); all++; if (m > 14) bad++; if (m > worst) { worst = m; where = [X, Y]; }
-        }
-        return { share: bad / all, worst, where };
-      }, ["data:image/webp;base64," + fs.readFileSync(path.join(BASE, k + ".webp")).toString("base64"), "data:image/png;base64," + v.toString("base64"), BLOCK]);
-      console.log(`${k.padEnd(10)} ${(r.share * 100).toFixed(2)}% of the blocks differ, at most ${r.worst.toFixed(1)}${r.where ? " at " + r.where : ""}`); if (r.share > limit) wrong.push(`${k}: ${(r.share * 100).toFixed(1)}% of the picture differs`);
+      const r = await blank.evaluate(DIFFER, ["data:image/webp;base64," + fs.readFileSync(path.join(BASE, k + ".webp")).toString("base64"), "data:image/png;base64," + v.toString("base64"), BLOCK, same ? 20 : 40]);
+      console.log(`${k.padEnd(10)} ${(r.share * 100).toFixed(2)}% of the blocks differ, at most ${r.worst.toFixed(1)} in the mean and ${r.moved.toFixed(1)} by pixel${r.where ? " at " + r.where : ""}`); if (process.env.DEBUG_LOOK) console.log([...r.all].sort((a, b) => b - a).slice(0, 60).map(v => v.toFixed(0)).join(' ')); if (r.share > limit) wrong.push(`${k}: ${(r.share * 100).toFixed(1)}% of the picture differs`);
     }
     if (wrong.length) { console.log(wrong.slice(0, 60).map(w => "FAIL  " + w).join("\n")); process.exitCode = 1; } else console.log("VISUAL_OK");
   } finally { await browser.close(); engine.stdin.end(); await new Promise(r => { engine.on("exit", r); setTimeout(r, 4000); }); fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }); }

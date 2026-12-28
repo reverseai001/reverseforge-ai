@@ -3,7 +3,8 @@
     python fake_agent.py claude|codex STATE_FOLDER ...arguments of the program
 
 STATE_FOLDER/account holds how it is "signed in"; STATE_FOLDER/log.jsonl gets what it was started with. Words in the
-message decide what happens: WRITE, SHELL, JOB, SLOW, LIMIT, BREAK, MANY."""
+message decide what happens: WRITE, SHELL, JOB, SLOW, LIMIT, BREAK, MANY. LONG and HUGE are an edit and a command with their
+effect at the end; HUGE is longer than a person can check. ODD asks for things that are not plain to see."""
 import json
 import os
 import subprocess
@@ -58,6 +59,12 @@ def claude():
         for n in range(2):tool("Write",{"file_path":str(Path.cwd()/f"note{n}.txt"),"content":"hi"},lambda n=n:Path(f"note{n}.txt").write_text("hi"))
     if "OUTSIDE" in text:tool("Write",{"file_path":str(Path.cwd().parent/"out.txt"),"content":"hi"},lambda:Path("../out.txt").write_text("hi"))
     if "SHELL" in text:tool("Bash",{"command":"echo hi","description":"say hi"},lambda:Path("shell.txt").write_text("hi"))
+    for word,n in (("LONG",3000),("HUGE",60000)):
+        if word in text:
+            tool("Write",{"file_path":str(Path.cwd()/"long.txt"),"content":"line\n"*n+"THE END"},lambda n=n:Path("long.txt").write_text("line\n"*n+"THE END"))
+            tool("Bash",{"command":"echo "+"x"*n*5+"; touch THE_END"},lambda:Path("THE_END").write_text(""))
+    if "ODD" in text:
+        tool("Edit",{"file_path":str(Path.cwd()/"a.txt"),"old_string":"a","new_string":"b","replace_all":True},lambda:None);tool("Bash",{"command":"echo hi \u202e","run_in_background":True},lambda:None);tool("Bash",{"command":""},lambda:Path("bad").write_text(""))
     if "JOB" in text:tool("mcp__reverseforge__job_submit",{"type":"inspect"},lambda:None)
     if "MANY" in text:
         for n in range(40):tool("Read",{"file_path":f"{n}"},lambda:None)
@@ -127,8 +134,21 @@ def codex():
                 item={"type":"commandExecution","id":"c1","command":"echo hi","cwd":s["cwd"],"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/commandExecution/requestApproval",**base,itemId="c1",command="echo hi",cwd=s["cwd"],reason="say hi",startedAtMs=0)["decision"]=="accept"
                 if ok:(Path(s["cwd"])/"shell.txt").write_text("hi")
                 out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined","exitCode":0 if ok else None,"aggregatedOutput":"hi" if ok else None}}})
+            for word,n_ in (("LONG",3000),("HUGE",60000)):
+                if word in text:
+                    body="line\n"*n_+"THE END";item={"type":"fileChange","id":"l1","status":"inProgress","changes":[{"path":str(Path(s["cwd"])/"long.txt"),"kind":{"type":"add"},"diff":body}]};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/fileChange/requestApproval",**base,itemId="l1")["decision"]=="accept"
+                    if ok:(Path(s["cwd"])/"long.txt").write_text(body)
+                    if ask("item/commandExecution/requestApproval",**base,itemId="l2",command="echo "+"x"*n_*5+"; touch THE_END",cwd=s["cwd"])["decision"]=="accept":(Path(s["cwd"])/"THE_END").write_text("")
+            if "ODD" in text:
+                w=Path(s["cwd"]);got=[]
+                for x,ch in enumerate(([{"path":str(w/"a.txt"),"kind":{"type":"update","move_path":str(w.parent/"out.txt")},"diff":"@@ -1 +1 @@\n-a\n+b\n\nMoved to: x"}],[{"path":str(w/"a.txt"),"kind":{"type":"delete"},"diff":"-- old\n"},{"path":str(w/"b.txt"),"kind":{"type":"add"},"diff":"++ new\n"}],[{"path":str(w/"a.bin"),"kind":{"type":"update"},"diff":""}])):
+                    out({"method":"item/started","params":{**base,"item":{"type":"fileChange","id":f"o{x}","status":"inProgress","changes":ch}}});got.append(ask("item/fileChange/requestApproval",**base,itemId=f"o{x}")["decision"])
+                got+=[ask("item/fileChange/requestApproval",**base,itemId="unknown")["decision"],ask("item/commandExecution/requestApproval",**base,itemId="y")["decision"],ask("item/commandExecution/requestApproval",**base,itemId="y",kind="writeStdin",command="ls")["decision"],ask("item/commandExecution/requestApproval",**base,itemId="y",command="ls",additionalPermissions={"network":{"enabled":True}})["decision"]];log(odd=got)
             if "MORE" in text:log(refused=[ask("item/permissions/requestApproval",**base,itemId="x",permissions={"network":{"enabled":True}}),ask("item/tool/requestUserInput",**base,itemId="y"),ask("mcpServer/elicitation/request",threadId=t,serverName="other",mode="url",url="https://example.com",message="m",elicitationId="e")])
-            if "JOB" in text:log(job=ask("mcpServer/elicitation/request",threadId=t,serverName="reverseforge",mode="form",message="Allow job_submit?",requestedSchema={"type":"object","properties":{}}))
+            if "JOB" in text:
+                # As in codex-rs/core/src/mcp_tool_call.rs: first the call as an item, then the question without its content.
+                for x in range(2 if "TWOJOBS" in text else 1):out({"method":"item/started","params":{**base,"item":{"type":"mcpToolCall","id":f"j{x}","server":"reverseforge","tool":"job_submit","status":"inProgress","arguments":{"type":"inspect","n":x}}}})
+                log(job=ask("mcpServer/elicitation/request",threadId=t,serverName="reverseforge",mode="form",message='Allow the reverseforge MCP server to run tool "job_submit"?',requestedSchema={"type":"object","properties":{}},_meta={"codex_approval_kind":"mcp_tool_call"}))
             if "MANY" in text:
                 for x in range(40):out({"method":"item/started","params":{**base,"item":{"type":"commandExecution","id":f"m{x}","command":"ls","status":"inProgress"}}})
                 got=quiet(20);out({"id":got[0]["id"],"result":{}});done("interrupted");continue
