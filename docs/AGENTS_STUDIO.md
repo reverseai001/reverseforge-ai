@@ -44,7 +44,7 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 
 There is no documented question for the five-hour and weekly numbers of Claude outside of its own window. So the Studio shows the last one it was told, with its time, and a link to the usage page of the provider. Nothing is estimated from tokens, and no private address is used.
 
-The numbers belong to who was signed in when they were told. They are kept with a keyed hash of the account name, not with the name, and are not shown for anybody else. If the program does not tell who is signed in, nothing is kept: then only a direct question to Codex shows numbers. An answer that comes after a sign-in or sign-out is thrown away. Signing in or out removes them. If the person is changed in a terminal, the Studio notices it within a minute, or at the next answer. A limit counts for its own window, and only until that window starts again.
+The numbers belong to who was signed in when they were told. They are kept with a keyed hash of the account name, not with the name, and are not shown for anybody else. If the program does not tell who is signed in, nothing is kept: then only a direct question to Codex shows numbers. An answer that comes after a sign-in or sign-out is thrown away. Each change also leaves a new mark on the disk, so another window of the Studio notices it: its engine at the next question, its open page within a few seconds. Signing in or out removes them. If the person is changed in a terminal, the Studio notices it within a minute, or at the next answer. A limit counts for its own window, and only until that window starts again.
 
 The page **Contas de IA** shows both, with the source, the time of each number and the time until the reset. A window whose reset has passed is marked and its old number is not shown. From 75% and 90% on, the color and a label change. At a limit the answer stops; the conversation goes on after the reset.
 
@@ -74,4 +74,5 @@ Nothing is installed by the Studio. The owner decides, after reading the source:
 - **Stand-ins** for both programs, written from the documentation and the published schema: `tests/test_v310.py`, on Linux and Windows.
 - **The real Claude Code 2.1.358 on Linux**, with a stand-in for its service on the same computer: text in parts, a second message, questions before a change, a command and anything outside of the folder. Run `python studio/tests/real-claude.py`.
 - **The page** with the real engine and the stand-ins: `studio/tests/ui.test.js`, `tests/test_v311.py`.
+- **For the real programs** there is `scripts/agents-pilot.py`, and the order of all real tests is in [TESTES_REAIS.md](TESTES_REAIS.md) (Portuguese).
 - **Not tested:** a real sign-in, a real subscription and its limits, the real Codex, the real Claude Code on Windows.

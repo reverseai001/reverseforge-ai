@@ -1,6 +1,6 @@
 # Configuração das credenciais e do Google Drive
 
-Passos para o dono do projeto. Nada aqui exige pagamento. Não faça upgrade da conta Google Cloud e não vincule uma conta de faturamento.
+Passos para o dono do projeto. A ordem dos testes no seu computador, com o espaço que cada um usa, está em [TESTES_REAIS.md](TESTES_REAIS.md). Nada aqui exige pagamento. Não faça upgrade da conta Google Cloud e não vincule uma conta de faturamento.
 
 **Nunca cole uma chave no chat, em uma issue, em um arquivo do projeto ou na linha de comando.** Os comandos abaixo pedem a chave sem mostrá-la e a guardam no Gerenciador de Credenciais do Windows ou no chaveiro do Linux. Sem um desses dois, nada é salvo.
 

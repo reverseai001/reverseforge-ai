@@ -203,6 +203,18 @@ jobs:
           # WebView2 ignores the environment variable in an elevated process, and hosted runners are elevated.
           MSYS2_ARG_CONV_EXCL='*' reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v reverseforge-studio.exe /t REG_SZ /d '--remote-debugging-port=9333' /f
           node studio/tests/window.test.js "$(cygpath -w "$dir/reverseforge-studio.exe")" "$RUNNER_TEMP/shots/janela-windows.png"
+      # Our own build, for a test on a normal Windows without Rust, Node.js and the C++ tools. Not a release.
+      - if: runner.os == 'Windows'
+        run: cd studio/src-tauri/target/release/bundle/nsis && sha256sum *-setup.exe | tee SHA256.txt
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-installer-windows
+          path: |
+            studio/src-tauri/target/release/bundle/nsis/*-setup.exe
+            studio/src-tauri/target/release/bundle/nsis/SHA256.txt
+          retention-days: 7
+          if-no-files-found: error
       - if: always()
         uses: actions/upload-artifact@v4
         with:
