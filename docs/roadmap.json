@@ -1858,7 +1858,7 @@
       "status": "review",
       "owner": "claude",
       "target": "3.7",
-      "note": "3.7.0: list of results with pictures, export and removal of many, packages made, checked, copied out and removed in the window, settings asked and used in Portuguese. Not tested on Windows. The visual baseline of this page waits for the owner."
+      "note": "3.7.0: list of results with pictures, export and removal of many, packages made, checked, copied out and removed in the window, settings asked and used in Portuguese. Not tested on Windows. The owner approved the look."
     },
     {
       "id": "chat-management",
