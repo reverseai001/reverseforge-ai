@@ -36,9 +36,9 @@ class SharedFiles(unittest.TestCase):
                     except Exception as e:wrong.append(repr(e));return
             many=[threading.Thread(target=read) for _ in range(4)];[x.start() for x in many]
             try:
-                for n in range(40):stores._write(base,p,{"n":n})
+                for n in range(200):stores._write(base,p,{"n":n})
             finally:over.set();[x.join() for x in many]
-            self.assertEqual(wrong,[]);self.assertEqual(evidence.load_object(p)["n"],39);self.assertEqual([x.name for x in base.iterdir()],["x.json"])
+            self.assertEqual(wrong,[]);self.assertEqual(evidence.load_object(p)["n"],199);self.assertEqual([x.name for x in base.iterdir()],["x.json"])
     def test_only_windows_is_patient_and_not_forever(self):
         def busy(times):
             left=[times]
@@ -46,10 +46,10 @@ class SharedFiles(unittest.TestCase):
                 if left[0]:left[0]-=1;raise PermissionError("busy")
                 return "ok"
             return f
-        with patch.object(evidence.time,"sleep"):
+        with patch.object(evidence.time,"sleep"),patch.object(evidence.time,"monotonic",side_effect=(n*0.01 for n in range(10**6))):
             with patch.object(evidence,"WINDOWS",True):
                 self.assertEqual(evidence.patient(busy(3)),"ok")
-                with self.assertRaises(PermissionError):evidence.patient(busy(1000))
+                with self.assertRaises(PermissionError):evidence.patient(busy(10**6))
             with patch.object(evidence,"WINDOWS",False),self.assertRaises(PermissionError):evidence.patient(busy(1))
 
 class Agents(unittest.TestCase):
