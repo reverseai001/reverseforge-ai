@@ -171,7 +171,8 @@ jobs:
       - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --no-package-lock playwright@1.56.1 @tauri-apps/cli@2
       - run: node studio/tests/ui.test.js --shots "$RUNNER_TEMP/shots"
       - if: runner.os == 'Windows'
-        uses: actions/cache@v4
+        id: rust
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -183,11 +184,22 @@ jobs:
         run: python studio/build-engine.py
       - if: runner.os == 'Windows'
         run: cd studio && npx tauri build
+      - if: runner.os == 'Windows' && steps.rust.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            studio/src-tauri/target/release/build
+            studio/src-tauri/target/release/deps
+            studio/src-tauri/target/release/.fingerprint
+          key: ${{ steps.rust.outputs.cache-primary-key }}
       - if: runner.os == 'Windows'
         run: |
           setup=$(ls studio/src-tauri/target/release/bundle/nsis/*-setup.exe); ls -l "$setup"; sha256sum "$setup"
           MSYS2_ARG_CONV_EXCL='*' "$setup" /S
           dir="$LOCALAPPDATA/ReverseForge Studio"; ls "$dir"; du -sm "$dir"
+          # WebView2 ignores the environment variable in an elevated process, and hosted runners are elevated.
+          MSYS2_ARG_CONV_EXCL='*' reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v reverseforge-studio.exe /t REG_SZ /d '--remote-debugging-port=9333' /f
           node studio/tests/window.test.js "$(cygpath -w "$dir/reverseforge-studio.exe")" "$RUNNER_TEMP/shots/janela-windows.png"
       - if: always()
         uses: actions/upload-artifact@v4
