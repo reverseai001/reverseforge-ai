@@ -55,4 +55,13 @@ class VersionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"allow-network"):m.versions("https://modrinth.com/mod/x")
             get.assert_not_called()
 
+class StudioTests(unittest.TestCase):
+    def test_the_window_asks_the_same(self):
+        from reverseforge import studio
+        call=lambda method,**p:studio.answer(studio.Service(),json.dumps({"id":1,"method":method,"params":{**p,"confirmed":True}}).encode())
+        with patch.object(m,"_get",return_value={"results":[pack(1)],"next":None}) as get:
+            r=call("mods.search",game="Game",feature="hud",sources=["thunderstore"],community="some-game")["result"];self.assertEqual((r["results"][0]["id"],len(r["searches"])),("Team-Mod_1",9));get.reset_mock()
+            for bad in ({"sources":["nexus"]},{"sources":[]},{"sources":["github","github"]},{"sources":["thunderstore"],"community":"../x"},{"sources":["github"],"pages":9}):self.assertIn("error",call("mods.search",**{"game":"Game","feature":"hud",**bad}))
+            self.assertIn("error",call("mods.versions",url="https://example.com/x"));get.assert_not_called()
+
 if __name__=="__main__":unittest.main()

@@ -454,3 +454,4 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - `mod-scout` also searches Thunderstore, reads up to three pages per source and reports rate limits. New: `mod-versions`, the releases of one mod and what they declare about a game version, see [MOD_SCOUT.md](MOD_SCOUT.md).
 - Fixed: the GitHub search sorted by date and also matched READMEs, so it returned unrelated repositories. Now the best match comes first.
 - Real requests on 2026-12-28: Thunderstore, Modrinth and the GitHub search. **Mock only:** GitHub releases (this environment refused the request), rate limits. **Open:** Nexus with the owner's key.
+- The page **Mods & jogos** of the Studio has this search now. Checked with real answers of Thunderstore and GitHub.

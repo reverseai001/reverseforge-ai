@@ -15,7 +15,8 @@ Both pictures show the real engine with projects and textures made for the tests
 | Engenharia reversa, Android | static inspection, functions in the index, identity of an APK | import of a decompilation, clean app work |
 | Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU, one PresentMon report | comparison before and after |
 | Workers, Armazenamento, Configurações | start and stop a worker, cache, state of Drive and credentials, setup assistant | sign-in to Google Drive, saving keys |
-| Mods & jogos, Builds & releases | finished results | everything else; the page shows the commands |
+| Mods & jogos | search for existing mods on Thunderstore, Modrinth, GitHub and GameBanana, and their declared game versions | review, stacks, packages |
+| Builds & releases | finished results | everything else; the page shows the commands |
 
 A command shown there is the one that works on that computer, also when only the installer was used. A value that cannot be measured is shown as unavailable.
 
@@ -31,8 +32,8 @@ The same page (the visual reference) in both, on one Linux container on 2026-12-
 Tauri was chosen for its size, because disk space is limited on the target computer. PySide6 started faster. On Windows, Tauri uses WebView2, which is part of Windows 11; these numbers were not measured there. The interface is plain HTML, CSS and JavaScript without a build step and does not know its shell, so this decision can be changed.
 
 ## Parts
-- `studio/ui/`: the interface. No framework, no request to the network; the security policy of the page blocks both.
-- `studio/src-tauri/`: a small window program. It starts the engine, passes one JSON line per call, opens the file dialogs of the system and nothing else.
+- `studio/ui/`: the interface. No framework and no request to the network; the security policy of the page blocks both. Only the engine asks the public mod sites, after a click.
+- `studio/src-tauri/`: a small window program. It starts the engine, passes one JSON line per call, opens the file dialogs of the system, opens pages of a few known mod sites in the browser, and nothing else.
 - `reverseforge/studio.py`: the engine side. A fixed table of methods with typed parameters. There is no method for a command or a free path to read: files are chosen in a system dialog and copied into a project.
 - No port is opened. The engine ends with the window; workers and the setup continue on purpose.
 - A method that changes something needs `confirmed`, which the interface sends only after a click by the person. Text from the engine is never used as HTML.
