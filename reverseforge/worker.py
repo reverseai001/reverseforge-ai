@@ -20,6 +20,7 @@ from .artifacts import _inside
 from .evidence import canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _root,lock_file,open_lock
+from .stdio import take_input
 from .stores import _make
 
 GIB=1024**3
@@ -176,9 +177,10 @@ def _end_tree(pid,own=False):
 
 def child(root,job):
     """Entry of the job process. It ends with its worker, and a lock keeps two attempts apart."""
+    source=take_input()
     def watch():
         try:
-            while os.read(0,1):pass
+            while os.read(source,1):pass
         except OSError:pass
         _end_tree(os.getpid());os._exit(9)
     threading.Thread(target=watch,daemon=True).start()
@@ -324,9 +326,10 @@ def _run(q,claimed,location,log=print):
 
 def _follow():
     """Stop this worker properly when the program that started it closes standard input. Works the same on Windows and Linux."""
+    source=take_input()
     def watch():
         try:
-            while os.read(0,1):pass
+            while os.read(source,1):pass
         except OSError:pass
         _thread.interrupt_main()
     threading.Thread(target=watch,daemon=True).start()
