@@ -69,10 +69,10 @@
       "depends": [
         "layout-evidence"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "done",
+      "owner": "claude",
       "target": "2.1",
-      "note": "dwarf-layout reads DW_TAG_structure_type only."
+      "note": "Local original C++ compiler checks; cloud reader matched pyelftools for original ForgeStats. Templates, PDB and .dwo not covered."
     },
     {
       "id": "layout-ghidra-types",
@@ -82,23 +82,23 @@
       "depends": [
         "layout-evidence"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "done",
+      "owner": "claude",
       "target": "2.1",
-      "note": "Must be marked inferred, unlike DWARF."
+      "note": "Ghidra 12.2 real export on original ELF: inferred agreement with DWARF. Always inferred."
     },
     {
       "id": "behavior-comparison",
-      "title": "Compare two proposals on the same bounded inputs in an isolated VM",
+      "title": "Compare two proposals on the same bounded inputs in isolated containers",
       "area": "reverse",
       "priority": 1,
       "depends": [
         "source-form-comparison"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "done",
+      "owner": "claude",
       "target": "2.1",
-      "note": "Needs an approved isolated environment."
+      "note": "Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals."
     },
     {
       "id": "jarjar-metadata",
@@ -149,6 +149,72 @@
       "note": "Static fixtures passed; extra Mods folders and runtime not checked."
     },
     {
+      "id": "mod-starters",
+      "title": "UE4SS Lua and SKSE64 starters checked by the existing readers",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "skse-metadata",
+        "ue4ss-layout"
+      ],
+      "status": "done",
+      "owner": "claude",
+      "target": "2.1",
+      "note": "Static scaffold checks passed; Claude reports a local SKSE linker test; cloud linker tests skipped. No runtime."
+    },
+    {
+      "id": "ghidra-types-live",
+      "title": "Run the type export in a real Ghidra and compare it with debug data",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "layout-ghidra-types"
+      ],
+      "status": "done",
+      "owner": "gpt",
+      "target": "2.1",
+      "note": "Ghidra 12.2 real export and pyelftools 0.32 comparison passed in cloud on original ForgeStats."
+    },
+    {
+      "id": "template-types",
+      "title": "Write template instances in draft headers",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "dwarf-classes"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.2",
+      "note": "Now raw bytes, and a template base is refused."
+    },
+    {
+      "id": "pdb-types",
+      "title": "Read class layouts from PDB files",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "dwarf-classes"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.2",
+      "note": "Most Windows games ship without DWARF."
+    },
+    {
+      "id": "behavior-oracle",
+      "title": "Import expected results from an authorized run of the original in a separate VM",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "behavior-comparison"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.2",
+      "note": "The engine itself must not run the analyzed program."
+    },
+    {
       "id": "graphics-sdk",
       "title": "DLSS, Ray Reconstruction and Blackwell integration",
       "area": "mods",
@@ -167,8 +233,8 @@
       "depends": [],
       "status": "todo",
       "owner": null,
-      "target": "2.1",
-      "note": "Reduces merge conflicts between agents."
+      "target": "2.2",
+      "note": "Started: v2.1 commands live in cli_types.py. The older ones still share cli.py."
     }
   ]
 }

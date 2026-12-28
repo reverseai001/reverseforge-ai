@@ -101,7 +101,8 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         "do not retrieve protected source or execute unknown programs. Do not invent missing functions. "
         "For reconstruction, return JSON matching proposal-template.json. Use evidence IDs from packet.json. "
         "Classify claims as observed, inferred, or unknown. Return proposed source as text, not executable artifacts. "
-        +("The layouts entries (L-numbered IDs) are DWARF facts about structures: match their sizes and offsets, and cite them. " if layouts else "")+
+        +("The layouts entries with L-numbered IDs are DWARF facts about structures and classes: match their sizes and offsets, and cite them. " if layouts else "")
+        +("Layouts with G-numbered IDs are guesses by Ghidra's type analysis: cite them only for inferred claims. " if any(r["evidence_id"][0]=="G" for r in packet.get("layouts",[])) else "")+
         "For unknown behavior state the uncertainty and suggest a test. A proposal is not a verified reconstruction.\n")
     with template.open("x",encoding="utf-8") as f:f.write(json.dumps({"schema_version":1,"packet_id":packet["packet_id"],
           "agent":"replace-with-agent-label","files":[],"claims":[]},indent=2)+"\n")

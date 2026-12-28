@@ -163,3 +163,6 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 ### v2.0 — SKSE, UE4SS and Forge bundles
 [SKSE and UE4SS](docs/SKSE_UE4SS.md) reads the compatibility an SKSE64 plugin declares and reviews which UE4SS mods a folder would start. The [loader catalog](docs/LOADER_CATALOG.md) now reads JARs bundled by Forge and NeoForge. No DLL, mod or game is run.
+
+### v2.1 — C++ classes, Ghidra types and isolated behavior comparison
+[Type layouts](docs/TYPE_LAYOUTS.md) reads classes, base classes, unions and nested members from debug information, drafts a checked C++ header and accepts Ghidra's types as inferred evidence. [Behavior comparison](docs/BEHAVIOR_COMPARISON.md) runs two reviewed proposals on the same inputs in locked-down containers, only when you opt in. New UE4SS Lua and SKSE64 starters. The analyzed program is never run.

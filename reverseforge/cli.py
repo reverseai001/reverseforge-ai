@@ -2,6 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from .analysis import analyze
+from . import cli_types
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="reverseforge")
@@ -17,6 +18,7 @@ def main(argv=None):
     g.add_argument("--ghidra-home",type=Path,required=True)
     g.add_argument("--max-functions",type=int,default=100)
     g.add_argument("--timeout",type=int,default=300)
+    g.add_argument("--max-types",type=int,default=500,help="Structures and unions to export; 0 skips them")
     g.add_argument("--authorized",action="store_true")
     v=sub.add_parser("verify-demo",help="Compare original checked-in C fixtures")
     v.add_argument("--out",type=Path,required=True)
@@ -28,7 +30,7 @@ def main(argv=None):
     e.add_argument("--authorized",action="store_true")
     e.add_argument("--max-functions",type=int,default=30)
     e.add_argument("--max-chars",type=int,default=120000)
-    e.add_argument("--layout",type=Path,action="append",default=[],help="dwarf-layout JSON report of the same binary; repeatable")
+    e.add_argument("--layout",type=Path,action="append",default=[],help="dwarf-layout, type-layout or ghidra-type JSON report of the same binary; repeatable")
     e.add_argument("--role",choices=("reconstruct","review","test"),default="reconstruct")
     q=sub.add_parser("validate-proposal",help="Check proposal structure and evidence references")
     q.add_argument("packet",type=Path)
@@ -48,6 +50,7 @@ def main(argv=None):
     check=sub.add_parser("session-syntax",help="Opt-in isolated C/C++ syntax check; no execution")
     check.add_argument("session",type=Path);check.add_argument("provider",choices=("gpt","claude","gemini"))
     check.add_argument("--layout-header",help="Proposed header to check against the packet layout evidence")
+    check.add_argument("--include-inferred",action="store_true",help="Also check Ghidra's inferred layouts")
     check.add_argument("--image",required=True);check.add_argument("--authorized",action="store_true")
     for name in ("session-build","session-semantic-review","session-revision"):
         x=sub.add_parser(name);x.add_argument("session",type=Path);x.add_argument("provider",choices=("gpt","claude","gemini"))
@@ -74,7 +77,7 @@ def main(argv=None):
     ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx","rabin2"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
-    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal"),default="godot")
+    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","ue4ss-lua","skse"),default="godot")
     md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
     md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
     ep=sub.add_parser("engine-profile",help="Inventory engine/backend filename clues")
@@ -143,11 +146,12 @@ def main(argv=None):
     ue=sub.add_parser("ue4ss-review",help="Review which UE4SS mods an authorized Mods folder would start")
     ue.add_argument("mods",type=Path);ue.add_argument("--authorized",action="store_true")
     la=sub.add_parser("layout-assertions",help="Generate compile-time checks from packet layout evidence")
-    la.add_argument("packet",type=Path);la.add_argument("--header",required=True);la.add_argument("--language",choices=("c","cpp"),default="c");la.add_argument("--out",type=Path,required=True)
+    la.add_argument("packet",type=Path);la.add_argument("--header",required=True);la.add_argument("--language",choices=("c","cpp"),default="c");la.add_argument("--include-inferred",action="store_true",help="Also check Ghidra's inferred layouts");la.add_argument("--out",type=Path,required=True)
     rm=sub.add_parser("roadmap",help="Show the shared engine roadmap")
     rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
     ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
     ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
+    cli_types.register(sub)
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth"),default=[])
@@ -157,6 +161,7 @@ def main(argv=None):
     mf=sub.add_parser("mod-source-fetch",help="Fetch selected reviewed public GitHub text files at a pinned commit")
     mf.add_argument("record",type=Path);mf.add_argument("--commit",required=True);mf.add_argument("--file",action="append",required=True);mf.add_argument("--out",type=Path,required=True);mf.add_argument("--authorized",action="store_true");mf.add_argument("--allow-network",action="store_true")
     args=parser.parse_args(argv)
+    if args.command in cli_types.COMMANDS:return cli_types.run(args,parser)
     if args.command in ("roadmap","agent-prompt"):
         from .roadmap import status,markdown,prompt
         try:
@@ -180,7 +185,7 @@ def main(argv=None):
         from .evidence import load_packet
         from .layout_evidence import assertions
         try:
-            r=assertions(load_packet(args.packet),args.header,args.language)
+            r=assertions(load_packet(args.packet),args.header,args.language,include_inferred=args.include_inferred)
             with args.out.open("x",encoding="utf-8") as f:f.write(r.pop("source"))
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0
@@ -302,12 +307,12 @@ def main(argv=None):
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
         from .toolkit import plan,inspect
-        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold
+        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold,ue4ss_scaffold,skse_scaffold
         try:
             if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
             elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
             elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
-            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
+            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
@@ -342,7 +347,7 @@ def main(argv=None):
                 r=revision(args.session,args.provider,args.feedback,args.out,authorized=args.authorized)
             else:
                 from .buildcheck import syntax_check
-                r=syntax_check(args.session,args.provider,args.image,authorized=args.authorized,layout_header=args.layout_header)
+                r=syntax_check(args.session,args.provider,args.image,authorized=args.authorized,layout_header=args.layout_header,include_inferred=args.include_inferred)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if r.get("status") in ("invalid","syntax_failed","build_failed","runner_error","needs_revision") else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
@@ -373,7 +378,7 @@ def main(argv=None):
         from .ghidra import decompile
         try:
             result=decompile(args.input,args.out,args.ghidra_home,authorized=args.authorized,
-                             max_functions=args.max_functions,timeout=args.timeout)
+                             max_functions=args.max_functions,timeout=args.timeout,max_types=args.max_types)
         except (ValueError,OSError) as e:
             parser.exit(2,f"Error: {e}\n")
         print(json.dumps({k:v for k,v in result.items() if k not in ("stdout","stderr")},indent=2))

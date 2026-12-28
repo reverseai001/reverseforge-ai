@@ -10,6 +10,7 @@ def validate(packet_path:Path,proposal_path:Path)->dict:
     proposal=load_object(proposal_path,2*1024*1024)
     issues=[]
     known={r["evidence_id"] for r in [*packet["selected_functions"],*packet.get("layouts",[])]}
+    guesses={r["evidence_id"] for r in packet.get("layouts",[]) if r.get("classification")=="inferred"}
     if proposal.get("schema_version")!=1:issues.append("Unsupported proposal schema")
     if proposal.get("packet_id")!=packet["packet_id"]:issues.append("Wrong evidence packet ID")
     agent=proposal.get("agent")
@@ -44,6 +45,7 @@ def validate(packet_path:Path,proposal_path:Path)->dict:
         if not isinstance(refs,list) or len(refs)>100 or any(not isinstance(x,str) or x not in known for x in refs):
             issues.append(f"Claim {i}: unknown or malformed evidence IDs")
         elif kind in ("observed","inferred") and not refs:issues.append(f"Claim {i}: evidence IDs required")
+        elif kind=="observed" and all(x in guesses for x in refs):issues.append(f"Claim {i}: inferred layouts cannot support an observed claim")
         else:used.update(refs)
     return {"schema_version":1,"packet_id":packet["packet_id"],"proposal_sha256":digest_object(proposal),
             "agent":agent if isinstance(agent,str) else None,"status":"ready_for_human_review" if not issues else "invalid",

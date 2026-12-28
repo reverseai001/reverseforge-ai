@@ -4,7 +4,8 @@ import json
 import tempfile
 from .analysis import run_tool
 from .identify import identify
-from .evidence import digest_bytes
+from .evidence import digest_bytes, read_bounded
+from .ghidra_types import MAX_EXPORT, parse
 
 def ghidra_version(home):
     """application.version from the installation's own properties file, or None."""
@@ -16,11 +17,13 @@ def ghidra_version(home):
     return None
 
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
-              max_functions: int=100, timeout: int=300) -> dict:
+              max_functions: int=100, timeout: int=300, max_types: int=500) -> dict:
     if not authorized:
         raise ValueError("Authorization required")
     if not (1<=max_functions<=500 and 30<=timeout<=1800):
         raise ValueError("Use 1–500 functions and 30–1800 seconds")
+    if not 0<=max_types<=5000:
+        raise ValueError("Use 0–5000 types")
     target=Path(target).resolve()
     output=Path(output).resolve()
     if not target.is_file() or target==output or output in target.parents:
@@ -38,10 +41,12 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
     with tempfile.TemporaryDirectory(prefix="reverseforge-ghidra-") as td:
         tmp=Path(td)
         export=tmp/"functions.jsonl"
+        types=tmp/"types.jsonl"
         # A distinct disposable Ghidra project prevents contamination across analyses.
         result=run_tool([str(exe),str(tmp),"RFProject","-import",str(target),
                          "-scriptPath",str(scripts),"-postScript","RFExport.java",
-                         str(export),str(max_functions),"-analysisTimeoutPerFile",str(timeout-20),
+                         str(export),str(max_functions),
+                         *(["-postScript","RFTypes.java",str(types),str(max_types)] if max_types else []),"-analysisTimeoutPerFile",str(timeout-20),
                          "-deleteProject"],timeout=timeout)
         if export.is_file():
             rows=[]
@@ -62,6 +67,15 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
                 result["functions_ok"]=sum(r.get("status")=="ok" and bool(r.get("pseudo_c","").strip()) for r in rows)
                 result["functions_failed"]=len(rows)-result["functions_ok"]
                 result["limit_reached"]=len(rows)>=max_functions
+        if max_types and types.is_file():
+            # Types are extra evidence: a damaged export is reported and never blocks the functions.
+            try:
+                raw=read_bounded(types,MAX_EXPORT);_,rows,complete=parse(raw)
+            except (ValueError,OSError,TypeError,KeyError) as e:
+                result["types_error"]=str(e)[:300]
+            else:
+                (output/"types.jsonl").write_bytes(raw)
+                result.update(types_sha256=digest_bytes(raw),types_exported=len(rows),types_complete=complete)
         if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
         result["input"]=identity
