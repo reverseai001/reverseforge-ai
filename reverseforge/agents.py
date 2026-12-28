@@ -219,9 +219,9 @@ class Profiles:
 
 class Server:
     """One `codex app-server` over standard input and output."""
-    def __init__(self,profile,own=lambda p:None):
+    def __init__(self,profile,own=lambda p:None,**kw):
         cmd=program("codex")["command"];self.profile=profile;self.n=0;self.lock=threading.Lock();self.waiting={};self.inbox=Inbox();self.closed=False;Path(profile["folder"] or ".").mkdir(parents=True,exist_ok=True)
-        self.p=_spawn([*cmd,"app-server"],clean_env(profile),None,stderr=subprocess.DEVNULL);own(self.p);threading.Thread(target=self._read,daemon=True).start()
+        self.p=_spawn([*cmd,"app-server"],clean_env(profile),None,stderr=subprocess.DEVNULL,**kw);own(self.p);threading.Thread(target=self._read,daemon=True).start()
         try:self.about=self.call("initialize",clientInfo={"name":"reverseforge_studio","title":"ReverseForge Studio","version":__version__});self.tell("initialized")
         except BaseException:self.close();raise
     def __enter__(self):return self
@@ -429,6 +429,8 @@ class Turn:
     end {state: done|stopped|failed|limit|time|steps|budget|revoked, text}, once, and only when the program has ended
 
     allowed() says whether this turn may still send to the provider. It is asked before a turn, before each yes and, whatever the turn waits for, every second."""
+    hold=None  # the open lock of the conversation. If the engine is killed, a program that goes on alone still has it, and nobody else writes in its folder
+    def _held(self):return {"pass_fds":(self.hold,)} if self.hold is not None and os.name!="nt" else {}  # on Windows, the job object ends the program together with the engine
     def __init__(self,profile,settings,cwd,private,session,emit,allowed=None):
         self.allowed=allowed;self.profile=profile;self.s=settings;self.cwd=Path(cwd);self.private=Path(private);self.session=session;self._emit=emit;self.stop=threading.Event();self.questions={};self.always=set();self.lock=threading.RLock();self.ended=False;self.result=None;self.why="stopped";self.p=None;self.steps=0;self.who=None;self.limits=[];self.gentle=3;self.meter=budget.Meter();self.context=budget.PROFILES[settings.get("context") or "balanced"]
         if settings["mode"] not in MODES:raise ValueError("Unknown mode")
@@ -546,7 +548,7 @@ class Turn:
         allowed=[f"mcp__reverseforge__{t}" for t in (*READING,*s.get("jobs",()))] if ours else []
         args=[*cmd,"-p","--input-format","stream-json","--output-format","stream-json","--verbose","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config",str(config),"--permission-prompts","host","--permission-prompt-tool",agent_gate.TOOL,"--permission-mode","manual","--max-turns",str(s["steps"]),"--tools",",".join(tools),*(["--allowedTools",",".join(allowed)] if allowed else []),*(["--model",s["model"]] if s.get("model") else []),*(["--effort",s["effort"]] if s.get("effort") else []),*(["--resume",self.session] if self.session else ["--session-id",new])]
         body=[{"type":"text","text":text},*({"type":"image","source":{"type":"base64","media_type":kind,"data":base64.b64encode(data).decode()}} for kind,data in pictures)]
-        errors=tempfile.TemporaryFile();self.p=_spawn(args,{**clean_env(self.profile),"MCP_TOOL_TIMEOUT":str((agent_gate.WAIT+60)*1000)},self.cwd,stderr=errors);self._own(self.p);lines=Inbox()
+        errors=tempfile.TemporaryFile();self.p=_spawn(args,{**clean_env(self.profile),"MCP_TOOL_TIMEOUT":str((agent_gate.WAIT+60)*1000)},self.cwd,stderr=errors,**self._held());self._own(self.p);lines=Inbox()
         def reader():
             try:
                 while line:=self.p.stdout.readline(MOST_LINE):lines.put(line)
@@ -638,7 +640,7 @@ class Turn:
         s=self.s;private=self.private;private.mkdir(parents=True,exist_ok=True)
         # Codex can load settings from the working folder, and settings can start programs outside of its sandbox.
         if os.path.lexists(self.cwd/".codex"):raise Unavailable("protocol","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
-        with Server(self.profile,self._own) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
+        with Server(self.profile,self._own,**self._held()) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
             a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"

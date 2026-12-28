@@ -56,7 +56,7 @@ def claude():
         if "--help" in args:print("--claudeai");return 0
         time.sleep(0.2);slow();home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
     if args[:2]==["auth","logout"]:(home/"account").write_text("none");return 0
-    d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd())
+    d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd(),pid=os.getpid())
     helper(text)
     if "BREAK" in text:print("something broke",file=sys.stderr);return 3
     sid=value("--resume") or value("--session-id");known=state/("session-"+sid)

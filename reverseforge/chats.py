@@ -369,7 +369,7 @@ class Chats:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],index=s["engine"],data=s["data"],take=not s["reader"],authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else [])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.held=held;run.op=settings["op"]=diagnostics.current();run.began=time.monotonic();run.tools=0;run.used=None
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.turn.hold=fd;run.held=held;run.op=settings["op"]=diagnostics.current();run.began=time.monotonic();run.tools=0;run.used=None
             except BaseException:self.profiles.release(held);os.close(fd);raise
             self.runs[key]=run
         try:
@@ -385,7 +385,7 @@ class Chats:
             diagnostics.log("INFO","answer.start",part="agents",project=inside["project_id"],task=ident,data={"provider":provider,"account":profile["id"],"model":s["model"],"mode":s["mode"],"files":len(files),"bytes":sum(sent[k] for k in ("studio","message","files"))})
         except BaseException:
             with run.change:
-                with self.lock:self.runs.pop(key,None);self.profiles.release(held);os.close(fd)
+                with self.lock:self.runs.pop(key,None);self.profiles.release(held);projects.unlock_file(fd);os.close(fd)
                 run.over=True;run.rev+=1;run.change.notify_all()
             raise
         return {"status":"started","chat":ident,"first":run.first}
@@ -440,7 +440,7 @@ class Chats:
                     self.runs.pop(key,None)
                     if left:self.unsaved[key]=left
                     try:self.profiles.release(run.held)
-                    finally:os.close(run.lock)
+                    finally:projects.unlock_file(run.lock);os.close(run.lock)
     def _save_rest(self,root,ident,folder):
         """Only for who holds the lock of the conversation: save what an earlier answer could not."""
         if (left:=self.unsaved.get((str(root),ident))) is None:return

@@ -82,6 +82,11 @@ def lock_file(fd, wait=True):
                 return False
             time.sleep(0.05)
 
+def unlock_file(fd):
+    """Give it back now, also for a program that got the same open file."""
+    if fcntl:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
 def open_lock(path):
     if is_link(path):
         raise ValueError("Symlinks are not allowed for lock files")
