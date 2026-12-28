@@ -1,0 +1,258 @@
+"""Enlarge textures 2 or 4 times, with rules for each kind of texture.
+
+Colors can use a pinned Real-ESRGAN model. Normal maps and data never do: a model for photos invents details that are
+wrong there. Needs Pillow and NumPy; the model also needs PyTorch and spandrel.
+"""
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+from . import tiles
+from .evidence import is_link
+from .largefiles import stream_hash
+
+MAX_OUT=8192
+CLASSES={"color":"colors; alpha is enlarged on its own","cutout":"colors with holes such as leaves or fences; the covered area is kept","data":"roughness, height, masks and other values for each channel",
+         "normal":"normal map with X, Y and Z","normal-xy":"normal map with only X and Y in red and green","ui":"text and symbols"}
+WITH_MODEL=("color","cutout")
+_URL="https://github.com/xinntao/Real-ESRGAN/releases/download/"
+# License of code and weights: BSD-3-Clause, https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE
+MODELS={"x2plus":{"id":"x2plus","scale":2,"name":"RealESRGAN_x2plus","file":"RealESRGAN_x2plus.pth","url":_URL+"v0.2.1/RealESRGAN_x2plus.pth","sha256":"49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb","size":67061725},
+        "x4plus":{"id":"x4plus","scale":4,"name":"RealESRGAN_x4plus","file":"RealESRGAN_x4plus.pth","url":_URL+"v0.1.0/RealESRGAN_x4plus.pth","sha256":"4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1","size":67040989}}
+
+# ---- models
+
+def models_home():return Path(os.environ.get("REVERSEFORGE_MODELS") or Path.home()/"ReverseForge"/"models")
+
+def found():
+    """IDs of the models that are here. The hash is checked when a model is loaded."""
+    out=[]
+    for m in MODELS.values():
+        p=models_home()/m["file"]
+        try:
+            if not is_link(p) and p.is_file() and p.stat().st_size==m["size"]:out.append(m["id"])
+        except OSError:pass
+    return out
+
+def weights(name):
+    m=MODELS[name];p=models_home()/m["file"]
+    if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized")
+    if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(f"{m['file']} does not have the pinned SHA-256; delete it and download it again")
+    return p
+
+def download(*,authorized):
+    """Fetch missing models from their fixed addresses. Only a file with the pinned hash gets its name."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    import urllib.request
+    home=models_home();home.mkdir(parents=True,exist_ok=True)
+    for m in MODELS.values():
+        if m["id"] in found():continue
+        with tempfile.TemporaryDirectory(dir=home,prefix=".new-") as t:
+            p=Path(t)/m["file"];left=m["size"]
+            with urllib.request.urlopen(m["url"],timeout=60) as r,p.open("wb") as f:
+                if not r.geturl().startswith("https://"):raise ValueError("The download left HTTPS")
+                while left>=0 and (b:=r.read(1<<20)):left-=len(b);f.write(b)
+            if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(m["file"]+": the download does not have the pinned SHA-256")
+            os.replace(p,home/m["file"])
+    return models()
+
+def models():
+    have=found();return {"folder":str(models_home()),"models":[{"id":s,"scale":m["scale"],"name":m["name"],"present":m["id"] in have,"size":m["size"],"sha256":m["sha256"],"url":m["url"],"license":"BSD-3-Clause"} for s,m in MODELS.items()]}
+
+def match(name,scale):
+    """The own scale of a model, if it can produce this scale."""
+    if name not in MODELS or type(scale) is not int or scale not in (2,4) or MODELS[name]["scale"]<scale:raise ValueError("Use x4plus for scale 2 or 4, or x2plus for scale 2")
+    return MODELS[name]["scale"]
+
+class Model:
+    """A pinned Real-ESRGAN model in PyTorch, as a backend for tiles.py.
+
+    x4plus can also make a texture twice as large: its result is halved. That was closer to the original than x2plus in
+    all checked materials, but takes about 3 to 4 times as long."""
+    def __init__(self,name,scale,*,device="auto",precision="fp32"):
+        native=match(name,scale);path=weights(name)
+        try:
+            import torch
+            from spandrel import ImageModelDescriptor,ModelLoader
+        except ImportError:raise ValueError("The model needs PyTorch and spandrel; see docs/TEXTURE_UPSCALE.md") from None
+        gpu=torch.cuda.is_available()
+        if device=="gpu" and not gpu:raise ValueError("PyTorch finds no usable NVIDIA GPU")
+        self.torch=torch;self.scale=scale;self.shrink=native//scale;self.device="cuda" if gpu and device!="cpu" else "cpu"
+        if precision=="fp16" and self.device=="cpu":raise ValueError("fp16 needs a GPU")
+        self.type=torch.float16 if precision=="fp16" else torch.float32
+        # weights_only: the file is data and cannot run code while it is read.
+        state=torch.load(path,map_location="cpu",weights_only=True);m=ModelLoader().load_from_state_dict(state["params_ema"] if "params_ema" in state else state["params"])
+        if not isinstance(m,ImageModelDescriptor) or m.scale!=native:raise ValueError("The file holds another kind of model")
+        self.net=m.model.to(self.device,self.type).eval()
+        self.about={"model":MODELS[name]["name"],"halved":native!=scale,"weights_sha256":MODELS[name]["sha256"],"torch":torch.__version__,"device":self.device,"precision":precision,"gpu":torch.cuda.get_device_name(0) if self.device=="cuda" else None}
+    def infer(self,patches):
+        torch=self.torch;lost=False
+        try:
+            with torch.inference_mode():
+                x=torch.from_numpy(patches).to(self.device).permute(0,3,1,2).to(self.type)/255;y=self.net(x).float()
+                if not bool(torch.isfinite(y).all()):raise ValueError("The model returned invalid numbers. Use --param precision=fp32")
+                y=y.clamp(0,1)
+                if self.shrink>1:y=torch.nn.functional.avg_pool2d(y,self.shrink)
+                return (y*255).round().to(torch.uint8).permute(0,2,3,1).contiguous().cpu().numpy()
+        except torch.OutOfMemoryError:lost=True
+        except RuntimeError as e:
+            if not re.search("out of memory|not enough memory|can't allocate memory",str(e)):raise ValueError("PyTorch stopped: "+str(e)[:300]) from None
+            lost=True
+        # Outside of the handler, so that the error no longer holds the tensors.
+        if lost:
+            x=y=None
+            if self.device=="cuda":torch.cuda.empty_cache()
+            raise tiles.OutOfMemory
+    def free(self):
+        if self.device=="cpu":return None
+        c=self.torch.cuda;return c.mem_get_info()[0]+c.memory_reserved()-c.memory_allocated()
+    def cost(self,side):
+        """Peak of one patch beyond the model itself."""
+        import numpy as np
+        c=self.torch.cuda;blank=np.zeros((1,side,side,3),np.uint8);self.infer(blank);c.reset_peak_memory_stats();before=c.memory_allocated();self.infer(blank);return c.max_memory_allocated()-before
+    def peak(self):return None if self.device=="cpu" else self.torch.cuda.max_memory_reserved()
+
+# ---- which kind of texture
+
+_NAMES={"normal":{"n","nrm","norm","normal","normals","nmap","nml","normalmap"},"color":{"albedo","diffuse","diff","dif","d","basecolor","base","color","colour","col"},
+        "data":{"rough","roughness","metal","metallic","metalness","ao","occlusion","height","disp","displacement","gloss","mask","orm","rma","arm","specular","spec"},"ui":{"ui","hud","icon","icons","font","logo","cursor"}}
+
+def suggest(path):
+    """A suggestion for the kind of a texture, only if its name and its pixels agree. Everything else is for a person to decide."""
+    import numpy as np
+    from .textureforge import _read
+    image,meta=_read(path);a=np.asarray(image.convert("RGBA")).reshape(-1,4);a=a[::max(1,len(a)//65536)];v=a[:,:3]/127.5-1;length=np.sqrt((v**2).sum(1));spread=(a[:,:3].max(1).astype(int)-a[:,:3].min(1)).max()
+    full=float((abs(length-1)<0.1).mean())>0.9 and float((v[:,2]>0).mean())>0.95
+    flat=a[:,2].min()==a[:,2].max() and int(a[0,2]) in (0,255) and float((v[:,0]**2+v[:,1]**2<=1.05).mean())>0.99 and abs(v[:,:2].mean(0)).max()<0.25
+    words=[w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",Path(path).stem)]
+    named=[k for k,s in _NAMES.items() if any(w in s and (len(w)>1 or i==len(words)-1) for i,w in enumerate(words))];kind=None
+    if len(named)!=1:why="the name does not say what it is" if not named else "the name fits several kinds"
+    elif named==["normal"]:
+        kind="normal" if full else "normal-xy" if flat else None;why="name and vectors agree" if kind else "named like a normal map, but the pixels are not unit vectors"
+    elif full or flat:why="the pixels look like a normal map, the name does not"
+    else:
+        kind=named[0];why="by name"
+        if kind=="color" and meta["transparent_pixels"] and float(((a[:,3]<=8)|(a[:,3]>=247)).mean())>0.98:kind="cutout";why="by name; alpha is almost only on or off"
+    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=2}
+
+def classify(folder,*,authorized):
+    from .largefiles import inventory
+    from .texture_batch import EXT
+    inv=inventory(folder,authorized=authorized,extensions=EXT);rows=[]
+    for f in inv["files"]:
+        try:r=suggest(Path(folder)/f["path"])
+        except (ValueError,OSError,SyntaxError) as e:r={"class":None,"reason":str(e)[:200]}
+        rows.append({"path":f["path"],**r})
+    return {"partial":inv["partial"],"classes":CLASSES,"files":rows,"undecided":sum(r["class"] is None for r in rows),"scope":"Suggestions from names and pixels. Files without a class need your decision."}
+
+# ---- pixels
+
+def _resize(a,k,edges,method):
+    """Enlarge float channels without a model. A border avoids seams on textures that repeat."""
+    import numpy as np
+    from PIL import Image
+    b=8;big=tiles.extend(a,b,b,edges);h,w=big.shape[:2]
+    out=[np.asarray(Image.fromarray(big[...,c].astype(np.float32)).resize((w*k,h*k),getattr(Image.Resampling,method))) for c in range(a.shape[2])]
+    return np.stack(out,2)[b*k:-b*k,b*k:-b*k]
+def _bytes(a):
+    import numpy as np
+    return np.clip(np.rint(a),0,255).astype(np.uint8)
+def _shrink(a,k):
+    h,w=a.shape[:2];return a.reshape(h//k,k,w//k,k,-1).mean((1,3))
+
+def _fill(rgb,alpha):
+    """Give invisible pixels the colors of their visible neighbors, so that enlarging draws no dark borders around holes."""
+    import numpy as np
+    from PIL import Image
+    if not alpha.any() or alpha.all():return rgb
+    seen=(alpha>0).astype(np.float32);planes=[Image.fromarray(x) for x in (*np.moveaxis(rgb*seen[...,None],-1,0),seen)];size=full=planes[0].size;out=np.zeros(rgb.shape,np.float32);empty=np.ones(alpha.shape,bool)
+    # Averages of visible pixels only, over larger and larger areas, until every pixel has one.
+    while empty.any():
+        size=tuple(max(1,x//2) for x in size);planes=[x.resize(size,Image.Resampling.BOX) for x in planes];r,g,b,n=(np.asarray(x) for x in planes);mean=np.dstack([r,g,b])/np.maximum(n,1e-9)[...,None]
+        near=[np.asarray(Image.fromarray(x).resize(full,Image.Resampling.NEAREST)) for x in (*np.moveaxis(mean,-1,0),n)];new=empty&(near[3]>0);out[new]=np.dstack(near[:3])[new];empty&=~new
+        if size==(1,1):break
+    return np.where((alpha>0)[...,None],rgb,_bytes(out))
+
+def _tones(out,source,k,edges):
+    """Bring back the colors of the source, averaged over areas of 8 pixels. The model alone makes many textures more colorful and darker."""
+    import numpy as np
+    from PIL import Image
+    h,w=source.shape[:2];b=16;d=tiles.extend(source-_shrink(out.astype(np.float32),k),b,b+7,edges);H,W=(h+2*b+7)//8,(w+2*b+7)//8;low=[]
+    for c in range(3):
+        x=Image.fromarray(d[:H*8,:W*8,c].astype(np.float32)).resize((W,H),Image.Resampling.BOX).resize((W*8*k,H*8*k),Image.Resampling.BICUBIC);low.append(np.asarray(x)[b*k:(b+h)*k,b*k:(b+w)*k])
+    return _bytes(out+np.stack(low,2))
+
+def _vectors(a,xy):
+    """Unit vectors from bytes. Pixels without a direction become straight up."""
+    import numpy as np
+    v=a[...,:3].astype(np.float32)/127.5-1
+    if xy:v[...,2]=np.sqrt(np.clip(1-v[...,0]**2-v[...,1]**2,0,1))
+    n=np.sqrt((v**2).sum(-1,keepdims=True));none=n[...,0]<0.02;v=v/np.maximum(n,1e-6);v[none]=(0,0,1);return v,int(none.sum())
+
+def check(kind,scale,backend,edges):
+    if kind not in CLASSES:raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
+    if scale not in (2,4) or type(scale) is not int:raise ValueError("Use scale 2 or 4")
+    if edges not in ("mirror","wrap"):raise ValueError("Edges: mirror, or wrap for textures that repeat")
+    if backend not in ("lanczos","realesrgan"):raise ValueError("Backend: lanczos or realesrgan")
+    if backend=="realesrgan" and kind not in WITH_MODEL:raise ValueError("The model is only for color and cutout textures. It would invent wrong values in "+kind)
+
+def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=None,parts=None,tick=lambda done,total:None):
+    """Enlarge a Pillow image in RGB or RGBA. Returns the image and measurements. parts is a folder that keeps finished strips. tones="model" leaves the colors as the model makes them."""
+    import numpy as np
+    from PIL import Image
+    check(kind,scale,"realesrgan" if model else "lanczos",edges);k=scale
+    if max(image.size)*k>MAX_OUT:raise ValueError(f"The result would be larger than {MAX_OUT} pixels")
+    a=np.asarray(image);has=a.shape[2]==4;rgb,alpha=a[...,:3],a[...,3:].astype(np.float32);facts={}
+    if kind in ("normal","normal-xy"):
+        xy=kind=="normal-xy";v,none=_vectors(a,xy);big,_=_vectors((_resize(v,k,edges,"BICUBIC")+1)*127.5,False);out=_bytes((big+1)*127.5)
+        if xy:out[...,2:]=_bytes(_resize(a[...,2:3].astype(np.float32),k,edges,"BICUBIC"))
+        s=_shrink(big,k);s/=np.maximum(np.sqrt((s**2).sum(-1,keepdims=True)),1e-6);angle=np.degrees(np.arccos(np.clip((s*v).sum(-1),-1,1)));facts={"angle_after_shrinking_degrees":{"mean":round(float(angle.mean()),3),"max":round(float(angle.max()),3)},"pixels_without_direction":none}
+    else:
+        source=_fill(rgb,a[...,3]) if kind=="cutout" and has else rgb
+        if model:out=_with_model(source,model,limit,edges,parts,tick)
+        else:out=_bytes(_resize(source.astype(np.float32),k,edges,"BICUBIC" if kind=="data" else "LANCZOS"))
+        off=lambda:round(float(abs(_shrink(out.astype(np.float32),k)-source).mean()),3);facts={"mean_difference_after_shrinking":off()}
+        if model and tones=="source":out=_tones(out,source,k,edges);facts={"mean_difference_after_shrinking":off(),"before_tones":facts["mean_difference_after_shrinking"]}
+    if has:
+        b=_resize(alpha,k,edges,"BICUBIC" if kind=="data" else "LANCZOS")
+        if kind=="cutout":
+            share=float((alpha>=128).mean())
+            if 0<share<1:
+                edge=float(np.quantile(b,1-share));b=b*(128/max(edge,1))
+            facts["covered_area"]={"before":round(share,4),"after":round(float((_bytes(b)>=128).mean()),4)}
+        out=np.dstack([out,_bytes(b)])
+    return Image.fromarray(out),facts
+
+def _with_model(source,model,limit,edges,parts,tick):
+    import numpy as np
+    h,w=source.shape[:2];k=model.scale;out=np.empty((h*k,w*k,3),np.uint8);y=0
+    if parts is not None:
+        parts.mkdir(exist_ok=True)
+        for p in sorted(parts.glob("*.npy")):
+            try:first,end=map(int,p.stem.split("-"));b=np.load(p,allow_pickle=False)
+            except (ValueError,OSError,EOFError):break
+            if first!=y or not y<end<=h or b.shape!=((end-first)*k,w*k,3) or b.dtype!=np.uint8:break
+            out[first*k:end*k]=b;y=end
+    for first,end,rows in tiles.strips(source,model,limit,edges=edges,start=y):
+        out[first*k:end*k]=rows
+        if parts is not None:
+            # os.replace makes a strip appear only when it is complete.
+            with (parts/"new").open("wb") as f:np.save(f,rows,allow_pickle=False)
+            os.replace(parts/"new",parts/f"{first:05d}-{end:05d}.npy")
+        tick(end,h)
+    return out
+
+def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=None,limit=None,parts=None,tick=lambda done,total:None):
+    """Read a texture, enlarge it, and write image.png and receipt.json into a new folder."""
+    from . import __version__
+    from .textureforge import _pillow,_read
+    import numpy
+    from PIL import Image
+    image,meta=_read(source)
+    if meta["embedded_icc"]:raise ValueError("The file has a color profile. Convert it to plain sRGB first")
+    out,facts=enlarge(image,kind=kind,scale=scale,edges=edges,tones=tones,model=model,limit=limit,parts=parts,tick=tick);folder=Path(folder);folder.mkdir(parents=True);out.save(folder/"image.png",format="PNG")
+    with Image.open(folder/"image.png") as again:
+        if again.size!=(image.width*scale,image.height*scale) or again.tobytes()!=out.tobytes():raise ValueError("The written image differs from the result")
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":"realesrgan" if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,"output":{"file":"image.png","width":out.width,"height":out.height,**stream_hash(folder/"image.png")}}
+    (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r

@@ -1,0 +1,67 @@
+# Enlarging textures 2 or 4 times
+
+Works on own or authorized textures, on Windows and Linux. Colors can use the Real-ESRGAN model on an NVIDIA card or on the CPU; everything else uses exact resampling.
+
+**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. **Nothing ran on the RTX 5070 yet**, so there is no statement about its speed.
+
+## Set up
+```bash
+pip install -e ".[textures]"                                       # without the model
+python scripts/setup-worker.py --no-ghidra --upscale gpu           # shows PyTorch for RTX cards and both models, about 7 GB
+python scripts/setup-worker.py --no-ghidra --upscale gpu --authorized
+rf texture-models                                                  # where the models are, with hashes and license
+```
+The models come from the [Real-ESRGAN releases](https://github.com/xinntao/Real-ESRGAN/releases) (BSD-3-Clause) with pinned SHA-256. Another file is refused. `REVERSEFORGE_MODELS` changes the folder.
+
+## Use
+```bash
+$rf texture-classify inputs/textures --authorized                  # suggests a class for each file
+$rf texture-upscale stone_albedo.png --out runs/stone --class color --scale 4 --backend realesrgan --edges wrap --authorized
+$rf job-start $P texture-upscale --id A-... --id A-... --param class=color --param scale=2 --param backend=realesrgan --param device=gpu --authorized
+$rf work-here $P --probe-gpu --authorized                          # --probe-gpu is needed for device=gpu
+```
+Use the job for many files: it can be cancelled and continued, and with a store its result goes to Google Drive before the local cache is reduced ([WORKERS.md](WORKERS.md)). Each image gets a folder with `image.png` and `receipt.json`.
+
+| Class | Method | Kept |
+| --- | --- | --- |
+| `color` | model or Lanczos; alpha on its own with Lanczos | alpha as an independent value |
+| `cutout` | the same, after filling invisible pixels | covered area at alpha 128; no dark borders around holes |
+| `normal`, `normal-xy` | vectors, bicubic, unit length again | directions; `normal-xy` leaves blue as a separate value |
+| `data` | bicubic for each channel | independence of packed masks |
+| `ui` | Lanczos | |
+
+The model is refused for everything except `color` and `cutout`, because it invents details that are wrong in normal maps and masks. `texture-classify` gives a class only if name and pixels agree; you decide the rest.
+
+| Parameter | Values |
+| --- | --- |
+| `scale` | `2` (default), `4` |
+| `backend` | `lanczos` (default), `realesrgan` |
+| `model` | `x4plus` (default; halved for scale 2), `x2plus` (faster, only scale 2) |
+| `tones` | `source` (default) brings back the original colors over areas of 8 pixels; `model` leaves them |
+| `edges` | `mirror` (default), `wrap` for textures that repeat |
+| `device`, `precision` | `auto`, `cpu`, `gpu`; `fp32`, or `fp16` with `gpu` for less memory |
+| `memory_percent`, `tile` | share of the free GPU memory (80); largest tile |
+
+## Is the result better?
+Look at it before you use it. The model draws plausible details, not recovered ones. Four original materials were halved and enlarged again on a CPU; higher is closer to the original (PSNR in dB):
+
+| Material | Lanczos | `x4plus` halved | `x2plus` |
+| --- | --- | --- | --- |
+| Stone | 51.1 | 37.5 | 34.6 |
+| Wood | 51.0 | 38.8 | 38.1 |
+| Brushed metal | 46.8 | 12.9 | 10.7 |
+| Shapes with noise | 27.3 | 23.9 | 20.7 |
+
+So `x4plus` is the default for scale 2 as well. These are smooth, computed textures, where exact resampling has an advantage; photographs and compressed game textures were not compared. Fine regular stripes, as in the metal, are a bad case for the model.
+
+## Memory
+- One small patch is measured first. Tile and batch size start from that and from the free memory of the card.
+- After an out-of-memory error the batch is halved, then the tile gets smaller, down to 32 pixels. The lower values stay for the rest of the job, also after a restart.
+- Finished strips are kept, so an interrupted image continues where it stopped.
+- Tiles overlap by 32 pixels, and no step was measurable at their borders. The result still depends slightly on the tile size, mostly with `x2plus`. The receipt records it.
+
+## Limits
+- 8 bits per channel; up to 4096 pixels per side before and 8192 after enlarging. No HDR, arrays, cube maps or color profiles.
+- PNG output only. DDS follows in 2.9.1.
+- Normal maps with X in the alpha channel (DXT5nm) are not recognized.
+- Memory of the computer itself is checked before the start, not limited.

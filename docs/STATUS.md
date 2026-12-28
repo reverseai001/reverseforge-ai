@@ -413,3 +413,12 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Workers of the shared queue announce what they can do, so both sides see each other.
 - The manifest in Drive keeps files that another computer stored.
 - **Pending:** the first real test with Google Drive. On 2026-12-28 the owner finished the settings in Google Cloud (Drive API, desktop client, `drive.file`, test user), but is away from the computer. All Drive tests are still simulated.
+- [Run 52251269252](https://github.com/reverseai001/reverseforge-ai/actions/runs/52251269252) on `f7e97b0`: all six jobs passed on hosted Linux and Windows. In review as PR #36, on top of #34 and #33.
+
+## 2.9.0 — enlarging textures (awaiting review, on top of 2.8.3)
+- New job type `texture-upscale` and the commands `texture-upscale`, `texture-classify` and `texture-models`, see [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md). Real-ESRGAN only for colors; own rules for alpha, holes, normal maps and data.
+- **Implemented and tested with the real models, on a CPU:** 2 and 4 times, tiles, halved `x4plus`, a job, pinned weights.
+- **Simulated only:** out-of-memory errors, choice of tiles from free GPU memory.
+- **Not tested:** the RTX 5070, `fp16`, speed. `scripts/verify-upscale.py --device gpu` is ready for the owner. No statement about GPU speed or compatibility is made.
+- Found: `x2plus` changes colors and contrast clearly, and its result depends on the tile size. `x4plus` halved was closer to the original in all four checked materials, so it is the default. On these computed materials Lanczos was closer still; the model invents details.
+- Next: DDS with embedded mipmaps, BC5 and BC7 (2.9.1), then PresentMon captures.

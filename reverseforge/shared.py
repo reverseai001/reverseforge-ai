@@ -26,7 +26,7 @@ from .largefiles import MIB
 LEASE=600
 BEAT=60
 MARGIN=120  # without any answer from Google, a worker gives up this long before its lease ends
-HAS=("ghidra","java","jadx","apktool","ilspycmd","texconv","gcc","cmake","dotnet","pillow","torch","spandrel")  # what a worker tells about itself
+HAS=("ghidra","java","jadx","apktool","ilspycmd","texconv","gcc","cmake","dotnet","pillow","torch","spandrel","numpy","x2plus","x4plus")  # what a worker tells about itself
 SEEN=300
 SPARE=10    # attempts that were given back do not count, but use an ID
 POLL=30

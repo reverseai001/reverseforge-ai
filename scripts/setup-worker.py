@@ -21,6 +21,7 @@ import urllib.request
 import venv
 import zipfile
 from pathlib import Path
+if sys.version_info>=(3,11):import tomllib
 REPO=Path(__file__).resolve().parents[1]
 WINDOWS=os.name=="nt"
 _JDK="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/"
@@ -28,6 +29,8 @@ _JDK="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.
 JDK=("jdk-25.0.5.1",_JDK+"OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip","849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b",142) if WINDOWS else ("jdk-25.0.5.1",_JDK+"OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz","760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",142)
 GHIDRA=("ghidra_12.2_PUBLIC","https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip","2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67",550)
 ROOM=4*1024**3
+# PyTorch for enlarging textures: package index, space in GB. cu128 is needed for RTX 50 cards. The versions are in pyproject.toml.
+TORCH={"gpu":("https://download.pytorch.org/whl/cu128",7),"cpu":("https://download.pytorch.org/whl/cpu",2)}
 CAP=2*1024**3
 
 def long(p):
@@ -77,11 +80,13 @@ def tool(folder,spec):
 CMD='''@echo off
 setlocal
 set "PYTHONUTF8=1"
+set "REVERSEFORGE_MODELS=%~dp0models"
 %TOOLS%"%~dp0venv\\Scripts\\python.exe" -m reverseforge.cli %*
 exit /b %errorlevel%
 '''
 SH='''#!/bin/sh
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
+export REVERSEFORGE_MODELS="$here/models"
 %TOOLS%exec "$here/venv/bin/python" -m reverseforge.cli "$@"
 '''
 def start_command(folder,ghidra):
@@ -95,7 +100,7 @@ def refuse(folder,ghidra):
     if WINDOWS and ghidra and not str(folder).isascii():raise ValueError("Ghidra does not start on Windows if the folder of the JDK has letters like \u00e3 or \u00e7. Choose another one, for example --into C:\\ReverseForge. Your projects can stay where they are")
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--into",type=Path,default=Path.home()/"ReverseForge");p.add_argument("--no-ghidra",action="store_true",help="Without JDK and Ghidra: no decompile jobs");p.add_argument("--authorized",action="store_true",help="Confirms the downloads");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--into",type=Path,default=Path.home()/"ReverseForge");p.add_argument("--no-ghidra",action="store_true",help="Without JDK and Ghidra: no decompile jobs");p.add_argument("--upscale",choices=TORCH,help="Also PyTorch and the Real-ESRGAN models: gpu for NVIDIA cards, or cpu");p.add_argument("--authorized",action="store_true",help="Confirms the downloads");a=p.parse_args()
     try:
         if sys.version_info<(3,11):raise ValueError("Python 3.11 or newer is needed")
         if platform.machine().lower() not in ("x86_64","amd64") or platform.system() not in ("Windows","Linux"):raise ValueError("Only Windows and Linux on x64 are supported")
@@ -105,9 +110,11 @@ def main():
         print(f"Folder: {folder}")
         for name,url,sha,mb in specs:print(f"  {name}, about {mb} MB, {url}, SHA-256 {sha}")
         print("  Python environment with this repository and Pillow, from pypi.org")
+        if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models with pinned SHA-256, 64 MB each, from github.com")
         if not a.authorized:print("Nothing was changed. Run again with --authorized.");return
         folder.mkdir(parents=True,exist_ok=True)
         if specs and any(not (folder/"tools"/s[0]).is_dir() for s in specs) and shutil.disk_usage(folder).free<ROOM:raise ValueError("At least 4 GiB of free disk space are needed")
+        if a.upscale and shutil.disk_usage(folder).free<(TORCH[a.upscale][1]*2+2)*1024**3:raise ValueError(f"At least {TORCH[a.upscale][1]*2+2} GiB of free disk space are needed during the setup of PyTorch")
         (folder/"tools").mkdir(exist_ok=True)
         for s in specs:tool(folder/"tools",s)
         python=folder/"venv"/("Scripts/python.exe" if WINDOWS else "bin/python")
@@ -115,9 +122,13 @@ def main():
             try:venv.create(folder/"venv",with_pip=True)
             except subprocess.CalledProcessError:shutil.rmtree(folder/"venv",ignore_errors=True);raise ValueError("Python cannot create environments here. On Debian and Ubuntu, install python3-venv") from None
         subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures]"],check=True);rf=start_command(folder,bool(specs))
+        if a.upscale:
+            pip=[python,"-m","pip","install","--disable-pip-version-check","--no-cache-dir","-q"];wanted=tomllib.loads((REPO/"pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]["upscale"]
+            subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,upscale]"],check=True);subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
         import json
         caps=json.loads(subprocess.run([rf,"capabilities"],stdout=subprocess.PIPE,check=True).stdout)
         if specs and "ghidra" not in caps["tools"] or "pillow" not in caps["packages"]:raise ValueError("The check after the setup failed")
+        if a.upscale and not {"torch","spandrel"}<=set(caps["packages"]) or a.upscale and not {"x2plus","x4plus"}<=set(caps["tools"]):raise ValueError("The check of PyTorch and the models failed")
         print(f"SETUP_OK. Start command: {rf}")
     except (ValueError,OSError,subprocess.CalledProcessError) as e:p.exit(1,f"Error: {e}\n")
 if __name__=="__main__":main()

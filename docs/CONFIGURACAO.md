@@ -83,6 +83,16 @@ python scripts\gcp-plan.py --cloud-project SEU_PROJETO --project ID_DO_PROJETO -
 ```
 Detalhes em [WORKERS.md](WORKERS.md). Para uso depois de 7 dias, o app OAuth precisa estar "In production".
 
+## 1c. Teste da RTX 5070 (texturas)
+Precisa de um driver NVIDIA atual e de cerca de 16 GB livres no SSD durante a instalação; depois ficam ocupados cerca de 7 GB. O primeiro comando só mostra o que seria baixado.
+```powershell
+python scripts\setup-worker.py --no-ghidra --upscale gpu
+python scripts\setup-worker.py --no-ghidra --upscale gpu --authorized
+$env:REVERSEFORGE_MODELS = "$HOME\ReverseForge\models"
+& "$HOME\ReverseForge\venv\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
+```
+O teste usa só uma imagem criada na hora. Ele mede tempo e memória, compara a placa com o processador, testa `fp16` e força uma falta de memória para conferir a recuperação. No fim aparece `UPSCALE_OK (gpu)`. A saída não contém nomes de arquivos nem do usuário: pode copiá-la no chat.
+
 ## 2. Gemini (nível gratuito)
 1. Crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem faturamento**.
 2. Salve e confira:

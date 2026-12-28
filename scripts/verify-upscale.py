@@ -1,0 +1,51 @@
+"""Check the real Real-ESRGAN models on this computer, with an original image. Also the pilot for a graphics card.
+
+    python scripts/verify-upscale.py --device cpu --authorized
+    python scripts/verify-upscale.py --device gpu --authorized     (NVIDIA; prints speed and memory)
+
+--authorized allows the download of missing models. The output has no names of files, folders or users.
+"""
+import argparse
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from reverseforge import artifacts,capabilities,jobs,projects,tiles,upscale as u,worker
+
+def picture(size):
+    """Original test image: soft shapes, thin lines and noise, which repeats at its edges."""
+    import numpy as np
+    from PIL import Image
+    y,x=np.mgrid[:size,:size]*2*np.pi/size;a=np.stack([128+70*np.sin(3*x)*np.cos(2*y),120+60*np.cos(x+4*y),110+50*np.sin(5*x-2*y)],2);a[(x*8%6.28<.5)|(y*6%6.28<.4)]*=.5
+    return Image.fromarray(np.clip(a+np.random.default_rng(3).normal(0,9,a.shape),0,255).astype(np.uint8))
+
+def main():
+    import numpy as np
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--device",choices=("cpu","gpu"),required=True);p.add_argument("--size",type=int,help="Side of the test image");p.add_argument("--authorized",action="store_true");a=p.parse_args()
+    if not a.authorized:p.error("Add --authorized to allow the download of missing models")
+    u.download(authorized=True);gpu=a.device=="gpu";size=a.size or (512 if gpu else 96);image=picture(size);caps=capabilities.discover(probe=gpu)
+    if gpu:
+        print("GPU check:",caps["gpu_check"]["status"],"-",caps["gpu_check"]["reason"]);print("card:",json.dumps(caps["gpus"]))
+        if not caps["gpu_check"]["usable"]:raise SystemExit("The GPU cannot be used; nothing else was tested")
+    for name,scale in (("x2plus",2),("x4plus",2),("x4plus",4)):
+        m=u.Model(name,scale,device=a.device);limit=tiles.budget(m);start=time.monotonic();big,facts=u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap");seconds=time.monotonic()-start;b=np.asarray(big).astype(int)
+        src=np.asarray(image).astype(int);small=b.reshape(size,scale,size,scale,3).mean((1,3))
+        # Swapped channels or a shifted image would fail here. How much the model changes details is printed, not judged.
+        match=np.corrcoef(small.ravel(),src.ravel())[0,1];shift=abs(small.mean((0,1))-src.mean((0,1))).max();assert big.size==(size*scale,)*2 and match>.75 and shift<2,(match,shift)
+        plain=np.asarray(u.enlarge(image,kind="color",scale=scale,edges="wrap")[0]).astype(int);assert abs(plain-b).mean()>.5,"The model result equals Lanczos"
+        print(f"{name}, {scale}x: {size} -> {size*scale} in {seconds:.1f} s, {json.dumps(limit.state())}, correlation with the original {match:.3f}, {facts}, peak {(m.peak() or 0)/2**30:.2f} GiB")
+        t=64 if gpu else 32;o=np.asarray(u.enlarge(image,kind="color",scale=scale,model=m,limit=tiles.Budget(t,4 if gpu else 2),edges="wrap")[0]).astype(int)
+        jump=abs(o[:,1:]-o[:,:-1]).mean((0,2));border=[x*scale-1 for x in range(t,size,t)];ratio=jump[border].mean()/abs(b[:,1:]-b[:,:-1]).mean((0,2))[border].mean();print(f"  small tiles: mean difference {abs(o-b).mean():.2f} of 255, steps at tile borders {ratio:.2f} times those without tiles");assert .8<ratio<1.25
+        if gpu:
+            c=np.asarray(u.enlarge(image.crop((0,0,64,64)),kind="color",scale=scale,model=u.Model(name,scale,device="cpu"),limit=tiles.Budget(64,1))[0]).astype(int);g=np.asarray(u.enlarge(image.crop((0,0,64,64)),kind="color",scale=scale,model=m,limit=tiles.Budget(64,1))[0]).astype(int);print(f"  GPU against CPU: largest difference {abs(c-g).max()} of 255");assert abs(c-g).max()<=2
+            half=u.Model(name,scale,device="gpu",precision="fp16");limit=tiles.budget(half);start=time.monotonic();h=np.asarray(u.enlarge(image,kind="color",scale=scale,model=half,limit=limit,edges="wrap")[0]).astype(int);print(f"  fp16: {time.monotonic()-start:.1f} s, {json.dumps(limit.state())}, mean difference {abs(h-b).mean():.3f}");del half
+            torch=m.torch;torch.cuda.empty_cache();total=torch.cuda.mem_get_info()[1];torch.cuda.set_per_process_memory_fraction(min(1,(torch.cuda.memory_reserved()+1.2*2**30)/total));limit=tiles.Budget(512,4)
+            r=np.asarray(u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap")[0]);torch.cuda.set_per_process_memory_fraction(1.0);print(f"  with about 1.2 GiB allowed: {json.dumps(limit.state())}");assert limit.events and r.shape[0]==size*scale,"The memory limit was not reached; the recovery stays untested"
+        del m
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+        root=Path(t)/"p";projects.init(root,"upscale","Upscale check",authorized=True);image.crop((0,0,64,64)).save(root/"inputs/a.png");i=artifacts.add(root,"inputs/a.png",authorized=True,origin="original test image")["id"];s=jobs.describe(root,"texture-upscale",[i],params={"class":"color","scale":4,"backend":"realesrgan","device":a.device},mode="local");q=jobs.Queue(root);q.submit(s)
+        r=worker.work(root,location="local",authorized=True,keep_free=0,probe=gpu);assert r["status"]=="ok" and r["jobs"],(r,q.show(s["job_id"]));worker.check_result(root,s["job_id"]);print("job with the model: done and checked")
+    print(f"UPSCALE_OK ({a.device})")
+main()

@@ -697,10 +697,10 @@
       "area": "mods",
       "priority": 5,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Plan G1. Ambiguous files need a chosen profile or are skipped."
+      "note": "Plan G1. texture-classify and the class parameter of texture-upscale. A class is suggested only if name and pixels agree."
     },
     {
       "id": "texture-quality",
@@ -710,10 +710,10 @@
       "depends": [
         "texture-classes"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Plan G1. Runs on a CPU with original fixtures and a Lanczos reference."
+      "note": "Plan G1. Done: alpha coverage, vectors, tiles, Lanczos reference. Missing: the same rules for mipmaps (with texture-dds)."
     },
     {
       "id": "texture-dds",
@@ -772,12 +772,12 @@
       "area": "mods",
       "priority": 5,
       "depends": [
-        "texture-quality"
+        "texture-tiles"
       ],
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Needs the owner's RTX 5070 and a PyTorch build for it. Plans G4, M5 and C2. Needs a supported local GPU, or a worker account and spending limit approved by the owner. The CPU path stays."
+      "note": "Ready to run: scripts/verify-upscale.py --device gpu on the owner's RTX 5070 (docs/CONFIGURACAO.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays."
     },
     {
       "id": "asset-delivery",
@@ -1177,10 +1177,10 @@
       "depends": [
         "job-queue"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "2.9",
-      "note": "Step F. Logic testable on a CPU with a simulated limit."
+      "note": "Step F. Tested with a simulated memory limit and with the real models on a CPU."
     },
     {
       "id": "texture-adapters",
