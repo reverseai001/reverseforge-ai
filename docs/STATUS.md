@@ -545,3 +545,12 @@ The owner ran `scripts/verify-upscale.py --device gpu --authorized` to its end: 
 - The engine stops planning above a limit of the owner, counted from estimates. It is not a limit of the bill.
 - **Tested:** `tests/test_v320.py` with a `gcloud` stand-in that is started as a program (on Windows as `gcloud.cmd`), and the whole way in the Studio window. `scripts/verify-gcloud.py` checked all 19 commands with the static checker of Google Cloud CLI 594, without an account.
 - **Not tested:** real permissions, the deletion by the machine itself, the time of the installation there, prices on a bill.
+
+## 3.3.0 — several agents on one task (stand-ins only, awaiting review)
+**Not tested with the real Claude Code or Codex and no real account.** See docs/AGENT_TEAMS.md (Portuguese).
+- Page **Equipe de IA**: plan, build, review and check in turns, with limits of rounds and time. The person agrees to the plan and decides on the result. One agent writes; the others cannot change files, run commands or queue jobs (`reader` in `chats.py`).
+- A review counts for exact bytes: the list with SHA-256 is compared after the review and before the files enter the project. Only an exact last line is a verdict; anything else pauses.
+- At the limit of a subscription the task waits. Another account is only chosen by hand and gets the files made so far.
+- Notes of a project: agents propose, the person accepts, new conversations get the accepted ones as data. Also `note-list`, `note-add`, `note-decide` and the MCP tool `notes`.
+- Text files attached for Codex without commands are now part of the message, next to the copy in its folder: Codex then has no tool to read files (inferred from its documented tools, not seen with the real program).
+- **Tested:** `tests/test_v330.py` and one whole task in the Studio window, both with stand-ins.

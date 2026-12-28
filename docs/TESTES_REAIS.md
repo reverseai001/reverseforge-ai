@@ -81,6 +81,15 @@ Se outro Claude Code ou Codex estiver aberto, por exemplo no VS Code, ele não d
 
 **Várias contas:** só teste se você já tem mais de uma, por exemplo pessoal e do trabalho. A troca é sempre manual. O Studio não troca de conta quando um limite acaba, e ela não serve para contornar limites do provedor.
 
+## 5b. Equipe de IA (versão 3.3.0 ou mais nova)
+Faça depois da etapa 5, em um projeto de teste sem arquivos privados.
+1. Em **Equipe de IA**, crie a tarefa: `Escreva um arquivo notas.md com três dicas curtas para organizar texturas.`
+2. Planejar: Codex. Executar: Claude Code. Revisar: Codex. Modo assistido, 2 rodadas, 15 minutos.
+3. Aprove o plano, continue e responda às perguntas do agente.
+4. Confira no histórico se quem revisou deu um veredito claro. Aceite e veja o arquivo no projeto.
+
+Anote o que apareceu se a tarefa pausar com "veredito claro".
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell

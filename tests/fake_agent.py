@@ -31,6 +31,12 @@ def helper(text):
 def out(d):sys.stdout.write(json.dumps(d,ensure_ascii=False)+"\n");sys.stdout.flush()
 sys.stdout.reconfigure(encoding="utf-8",newline="\n");sys.stdin.reconfigure(encoding="utf-8")
 
+def script():
+    """The next answer that the test wrote down, or None. Used for teams, where the words of an answer decide what follows."""
+    p=state/"answers.json";rows=json.loads(p.read_text(encoding="utf-8")) if p.is_file() else []
+    if not rows:return None
+    p.write_text(json.dumps(rows[1:]),encoding="utf-8");return rows[0]
+
 def value(flag):return args[args.index(flag)+1] if flag in args else None
 
 MARKDOWN="""## Resultado\nO índice tem **duas** funções ligadas a `texturas`:\n\n- `LoadTexture` lê o cabeçalho DDS\n- `UploadMip` envia cada nível\n\n| Função | Evidência |\n|---|---|\n| LoadTexture | observada |\n| UploadMip | inferida |\n\n```c\nif (size > limit)\n    return ERROR_TOO_LARGE;\n```\nNão testei isto no jogo. <img src=x onerror=alert(1)>"""
@@ -82,7 +88,7 @@ def claude():
     if "MANY" in text:
         for n in range(40):tool("Read",{"file_path":f"{n}"},lambda:None)
     if "LIMIT" in text:out({"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1900000000,"rateLimitType":"five_hour"},**base});out({"type":"result","subtype":"success","is_error":True,"result":"You've hit your usage limit",**base});return 1
-    say(3,["Pronto."]);out({"type":"result","subtype":"success","is_error":False,"result":"Pronto.","usage":{"input_tokens":10,"cache_read_input_tokens":90,"output_tokens":7},"permission_denials":denied,**base});return 0
+    say(3,[script() or "Pronto."]);out({"type":"result","subtype":"success","is_error":False,"result":"Pronto.","usage":{"input_tokens":10,"cache_read_input_tokens":90,"output_tokens":7},"permission_denials":denied,**base});return 0
 
 LIMITS={"rateLimits":{"planType":"plus","primary":{"usedPercent":37,"windowDurationMins":300,"resetsAt":1900000000},"secondary":{"usedPercent":12,"windowDurationMins":10080,"resetsAt":1900500000}},"rateLimitsByLimitId":None}
 def codex():
@@ -168,6 +174,7 @@ def codex():
                 for x in range(40):out({"method":"item/started","params":{**base,"item":{"type":"commandExecution","id":f"m{x}","command":"ls","status":"inProgress"}}})
                 got=quiet(20);out({"id":got[0]["id"],"result":{}});done("interrupted");continue
             if "LIMIT" in text:done("failed",{"message":"You've hit your usage limit.","codexErrorInfo":"usageLimitExceeded"});continue
+            if (own:=script()):out({"method":"item/completed","params":{**base,"item":{"type":"agentMessage","id":"i9","text":own}}})
             out({"method":"thread/tokenUsage/updated","params":{**base,"tokenUsage":{"last":{"inputTokens":100,"cachedInputTokens":90,"outputTokens":7,"reasoningOutputTokens":0,"totalTokens":107},"total":{}}}});out({"method":"account/rateLimits/updated","params":LIMITS});done()
         else:out({"id":i,"error":{"code":-32601,"message":"unknown "+k}})
 

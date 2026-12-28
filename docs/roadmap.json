@@ -1658,10 +1658,10 @@
         "agent-chat-ui",
         "agent-autonomy"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.3",
-      "note": "Roles, limits of rounds and time, cross review by another provider, decisions of the owner. One writer at a time. Never changes accounts by itself."
+      "note": "3.3.0. Plan, build, review, check in turns; one writer; limits of rounds and time; a review counts for exact bytes; the person decides. Never changes accounts by itself. Tested with stand-ins only."
     },
     {
       "id": "agent-shared-context",
@@ -1671,10 +1671,10 @@
       "depends": [
         "mcp-queries"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.3",
-      "note": "Small, dated entries with author and evidence. Agents can propose, the owner decides. Continues between sessions and providers."
+      "note": "3.3.0. Notes of a project: agents propose, the person accepts, new conversations get them. Also by command and MCP. Tested with stand-ins only."
     },
     {
       "id": "tool-needs",

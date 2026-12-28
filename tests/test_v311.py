@@ -97,7 +97,7 @@ class ChatTests(Case):
         ids=[self.call("files.import",project=self.p,path=str(src/n))["id"] for n in ("a.png","b.bmp","n.txt","x.dll")]
         for p in ("claude","codex"):
             c=self.chat(p);self.say(c,"veja",files=ids);e,_,_=self.follow(c);self.assertEqual([f["as"] for f in e[0]["files"]],["image","image","text","other"]);x=self.log(p)[-1]
-            text=x.get("text") or x["params"]["input"][0]["text"];self.assertEqual(x["pictures"],2 if p=="claude" else [True,True]);self.assertIn("n.txt: attachments/",text);self.assertIn("x.dll: 4 bytes",text);self.assertNotIn("linha",text);self.assertEqual(len(list((self.root/f"runs/agents/{c}/attachments").iterdir())),1)
+            text=x.get("text") or x["params"]["input"][0]["text"];self.assertEqual(x["pictures"],2 if p=="claude" else [True,True]);self.assertIn("n.txt: attachments/",text);self.assertIn("x.dll: 4 bytes",text);self.assertEqual("linha é" in text,p=="codex");self.assertEqual(len(list((self.root/f"runs/agents/{c}/attachments").iterdir())),1)
             c=self.chat(p,mode="chat");self.say(c,"veja",files=ids[2:3]);self.follow(c);x=self.log(p)[-1];self.assertIn("linha é",x.get("text") or x["params"]["input"][0]["text"])
         with self.assertRaises(ValueError):self.say(c,"veja",files=["A-"+"0"*16])
     def test_the_permission_for_jobs_belongs_to_one_conversation(self):

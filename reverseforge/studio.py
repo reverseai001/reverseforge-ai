@@ -17,7 +17,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,flow,jobs,knowledge,policy,projects,stores,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,flow,jobs,knowledge,notes,policy,projects,stores,teams,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -110,10 +110,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.chats.close()
+        self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -338,6 +338,22 @@ class Service:
     def worker_start(self,project):
         with self.write:return start_worker(self.projects.root(project))
 
+    # -- several agents on one task, and what all of them should know
+    def team_list(self,project):return self.teams.list(self.projects.root(project))
+    def team_show(self,project,team):return self.teams.show(self.projects.root(project),team)
+    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [])
+    def team_start(self,project,team,rounds=0,minutes=0):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes)
+    def team_stop(self,project,team):return self.teams.stop(self.projects.root(project),team)
+    def team_plan(self,project,team,agree,text=""):return self.teams.plan(self.projects.root(project),team,agree,text)
+    def team_change(self,project,team,text):return self.teams.change(self.projects.root(project),team,text)
+    def team_member(self,project,team,role,profile):return self.teams.member(self.projects.root(project),team,role,profile)
+    def team_accept(self,project,team):
+        with self.write:return self.teams.accept(self.projects.root(project),team)
+    def team_finish(self,project,team):return self.teams.finish(self.projects.root(project),team)
+    def note_list(self,project):return notes.show(self.projects.root(project))
+    def note_add(self,project,kind,text):return notes.add(self.projects.root(project),kind,text)
+    def note_decide(self,project,note,state):return notes.decide(self.projects.root(project),note,state)
+
     # -- a temporary worker in the owner's Google Cloud project
     def cloud_status(self,project,online=False):
         root=self.projects.root(project);log=home()/"cloud.log";busy=cloud.working()
@@ -503,6 +519,14 @@ def _some(v):return [] if v==[] else _ids(v)
 def _settings(v):
     chats.check(v);return v
 PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
+TEAM=_match("T-[0-9a-f]{16}","team task")
+def _maybe(v):return v if v=="" else _message(v)
+def _members(v):
+    if not isinstance(v,dict) or set(v)-set(teams.ROLES):raise ValueError("Expected an account for each role")
+    return {k:PROFILE(x) for k,x in v.items()}
+def _kinds(v):
+    if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
+    return v
 def _state(v):return _one(*jobs.STATES)(v)
 _types=lambda v:_one(*worker.TYPES)(v)
 def _sources(v):
@@ -522,6 +546,8 @@ METHODS={
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
+    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480)),"teams.stop":Method("team_stop",True,project=PROJECT,team=TEAM),"teams.plan":Method("team_plan",True,project=PROJECT,team=TEAM,agree=_flag,text=_maybe),"teams.change":Method("team_change",True,project=PROJECT,team=TEAM,text=_message),"teams.member":Method("team_member",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),profile=PROFILE),"teams.accept":Method("team_accept",True,project=PROJECT,team=TEAM),"teams.finish":Method("team_finish",True,project=PROJECT,team=TEAM),
+    "notes.list":Method("note_list",project=PROJECT),"notes.add":Method("note_add",True,project=PROJECT,kind=_one(*notes.KINDS),text=_text(notes.LONG,"note")),"notes.decide":Method("note_decide",True,project=PROJECT,note=_match("N-[0-9a-f]{12}","note"),state=_one("accepted","dropped")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),

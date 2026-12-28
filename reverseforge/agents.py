@@ -27,7 +27,7 @@ PROVIDERS={"claude":"Claude Code","codex":"Codex"}
 MODES=("chat","assisted","autonomous")
 EFFORT=re.compile("[a-z]{2,12}")
 MODEL=re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,99}")
-READING=("projects","search","show","neighbors","files","jobs")  # tools of our MCP server that only read
+READING=("projects","search","show","neighbors","notes","files","jobs")  # tools of our MCP server that only read
 USAGE_PAGE={"claude":"https://claude.ai/settings/usage","codex":"https://chatgpt.com/codex/settings/usage"}
 CLAUDE_EFFORT=("low","medium","high","xhigh","max")  # documented; which ones work depends on the model
 CLAUDE_MODELS=("sonnet","opus","haiku","fable")  # documented aliases for the newest model of each family
@@ -463,7 +463,7 @@ class Turn:
         with self.lock:self.questions[ident]=(kind,act)
         if self.stop.is_set():self.answer(ident,False);return
         self.emit("ask",id=ident,what=kind,title=title,detail=detail,once=kind!="edit")
-    def _may(self,kind):return self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job"
+    def _may(self,kind):return not self.s.get("reader") and (self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind=="job")
     def answer(self,ident,allow,rest=False):
         if type(allow) is not bool or type(rest) is not bool:raise ValueError("Expected true or false")
         if allow:self._permitted()
