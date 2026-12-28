@@ -86,18 +86,19 @@ class Teams:
             if projects.lock_file(fd,wait=False):return fd
             time.sleep(0.02)
         os.close(fd);raise ValueError("The team is working on this now. Stop it first")
-    def _busy(self,root,ident):
-        p=self._path(root,ident,"team.lock")
-        if not p.exists():return False
-        fd=projects.open_lock(p)
-        try:return not projects.lock_file(fd,wait=False)
+    def _now(self,root,d):
+        """The task as it is. One that was read as running can have ended since: only with its lock in hand is that certain."""
+        if d["state"]!="running":return d
+        fd=projects.open_lock(self._path(root,d["id"],"team.lock"))
+        try:
+            if not projects.lock_file(fd,wait=False):return d
+            d=self._load(root,d["id"]);return {**d,"state":"interrupted"} if d["state"]=="running" else d
         finally:os.close(fd)
 
     # -- look
     def _provider(self,profile):return self.chats.profiles.get(profile)["provider"]
     def _view(self,root,d):
-        state=d["state"]
-        if state=="running" and not self._busy(root,d["id"]):state="interrupted"
+        d=self._now(root,d);state=d["state"]
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
         try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"])
         except ValueError:other=False  # an account was removed
