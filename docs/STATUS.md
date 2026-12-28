@@ -403,4 +403,6 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - **Step E:** `--shared` uses a queue in the connected Drive. Each attempt and each outcome has one file ID that Google creates only once, so one worker gets a job and a cancelled job gets no result. Firestore is not needed. New: `job-fetch`, `project-rebuild`, `credential-pipe`. See [WORKERS.md](WORKERS.md).
 - `scripts/gcp-plan.py` prints the exact resources, estimate and commands for a temporary Google Cloud machine. It runs nothing. **No resource was created.**
 - Existing commands keep the local queue unless `--shared` is given.
+- [Run 52245471954](https://github.com/reverseai001/reverseforge-ai/actions/runs/52245471954), started by hand: 497 tests on hosted Linux and Windows (15 and 29 skipped). The setup ran from nothing on both, and its Ghidra finished a job after a worker was killed. The container decompiled a program without network.
+- Found on hosted Windows: Ghidra 12.2 does not start if the folder of the JDK has a letter like ã. The setup refuses such a folder. Projects may be in one.
 - Simulated only: everything with Google Drive. Not tested: Google Cloud, a real Drive account, a Windows 10/11 computer, the RTX 5070.
