@@ -8,6 +8,7 @@ import hashlib
 import json
 import stat
 import os
+import random
 import re
 import time
 
@@ -44,12 +45,14 @@ def digest_object(data)->str:
 
 WINDOWS=os.name=="nt"
 def patient(f,*args):
-    """Windows refuses to replace a file that somebody reads, and to read one that is just being replaced. Both take a moment."""
-    for n in range(100):
+    """Windows refuses to replace a file that somebody reads, and to read one that is just being replaced. Both take a moment.
+    The pauses are short and uneven, so that a busy reader does not win every time."""
+    end=time.monotonic()+5
+    while True:
         try:return f(*args)
         except PermissionError:
-            if not WINDOWS or n==99:raise
-            time.sleep(0.02)
+            if not WINDOWS or time.monotonic()>=end:raise
+            time.sleep(random.uniform(0.001,0.01))
 
 def load_object(p:Path,limit:int=MAX_INPUT)->dict:
     value=json.loads(patient(read_bounded,p,limit))
