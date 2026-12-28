@@ -340,8 +340,8 @@ Implemented:
 - One contract for storage providers. The folder store was moved behind it, without a change in behavior.
 - Windows: project commands could not start there, because the lock used a Linux module. The first run on Windows also found short folder names taken for places outside the project, files written with other line ends than the ones that were hashed, a class path check that refused every drive letter, damaged PDB files that stayed open, and the wrong Ghidra start file. All are fixed.
 
-Tested on real computers ([run 52232719618](https://github.com/reverseai001/reverseforge-ai/actions/runs/52232719618), started by hand):
-- 396 tests on hosted Linux and hosted Windows Server; 12 and 27 were skipped, mostly because a compiler or tool is missing. Also on Python 3.11, 3.12 and 3.13 locally.
+Tested on real computers ([run 52234581993](https://github.com/reverseai001/reverseforge-ai/actions/runs/52234581993), started by hand):
+- 407 tests on hosted Linux and hosted Windows Server; 13 and 27 were skipped, mostly because a compiler or tool is missing. Also on Python 3.11, 3.12 and 3.13 locally.
 - `scripts/verify-jobs.py` on both systems with real Ghidra 12.2 and an original program. A worker was killed while Ghidra ran, and a second worker finished the same job. Its result went into the knowledge index. The Windows computer stood in for the owner's.
 - The desktop flow and the context pack measurement of v2.6 gave the same results as before ([run 52231947777](https://github.com/reverseai001/reverseforge-ai/actions/runs/52231947777)).
 
@@ -349,7 +349,7 @@ Fixed after the first review (PR #31):
 - GPT showed that a cancelled job could still be published, that a worker could renew or use a lease that had already ended, and that an incomplete result was accepted after a crash. All three were reproduced and fixed inside the transaction of the queue or in the full check of a result.
 - A job process now runs only the job it was started for, and long final checks keep the lease and notice a cancellation.
 - Windows junctions are refused like symlinks in private folders.
-- Twelve tests were added, one of them for real Windows junctions. That one also showed that a linked job folder stopped the whole worker; now only that job fails.
+- Eleven tests were added, one of them for real Windows junctions. That one also showed that a linked job folder stopped the whole worker; now only that job fails.
 
 Tested with recorded answers or stand-ins only:
 - GPU detection and every verdict of `--probe-gpu`. No NVIDIA card was available.
