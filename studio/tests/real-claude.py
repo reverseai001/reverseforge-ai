@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
             if kind=="ask":threading.Thread(target=turn_.answer,args=(data["id"],allow)).start()
         turn_=agents.Turn({"id":"claude","provider":"claude","folder":None},{"mode":"assisted","commands":True,"model":None,"effort":None,"minutes":2,"steps":10,"project":None,**s},work,root/"private",session,emit);turn_.run(text);return events
     of=lambda e,k:[x for x in e if x["kind"]==k]
-    with patch.object(agents,"clean_env",env),patch.object(agents,"account",lambda p:{"state":"subscription","method":"claude.ai","plan":None}):
+    with patch.object(agents,"clean_env",env),patch.object(agents,"account",lambda p:{"state":"subscription","method":"claude.ai","plan":None,"who":None}):
         a=turn("oi",mode="chat");assert of(a,"end")[0]["state"]=="done",a;assert len(of(a,"text"))>=2 and "".join(x["delta"] for x in of(a,"text"))=="Olá, mundo.",a;assert not [t for t in seen[-1]["tools"] if not t.startswith("mcp__")],seen[-1]
         n=seen[-1]["messages"];b=turn("mais uma",session=of(a,"session")[0]["id"],mode="chat");assert seen[-1]["messages"]>n and of(b,"end")[0]["state"]=="done",b;print("text in parts, chat without tools, conversation goes on")
         c=turn("WRITE",allow=False);assert of(c,"ask")[0]["title"]=="note.txt" and not (work/"note.txt").exists(),c;c=turn("WRITE");assert (work/"note.txt").read_text()=="hi",c;print("a change waits for a yes, a no stops it")
