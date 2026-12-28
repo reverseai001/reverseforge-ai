@@ -51,7 +51,7 @@ class McpTests(v25.Knowledge):
         self.assertEqual(self.ask("tools/call",name="run",arguments={})["error"]["code"],-32602);self.assertEqual(self.ask("tools/call",name=["show"])["error"]["code"],-32602)
         with patch.object(m,"MAX_ANSWER",50):self.assertIn("too large",self.tool("search",project=self.id,text="helper"))
     def test_tools_only_read(self):
-        r=self.ask("tools/list")["result"];self.assertEqual([t["name"] for t in r["tools"]],["projects","search","show","neighbors"]);self.assertEqual((r["resultType"],r["cacheScope"]),("complete","public"))
+        r=self.ask("tools/list")["result"];self.assertEqual([t["name"] for t in r["tools"]],["projects","search","show","neighbors"]);self.assertEqual((r["resultType"],r["cacheScope"]),("complete","private"))
         for t in r["tools"]:self.assertTrue(t["annotations"]["readOnlyHint"]);self.assertFalse(t["inputSchema"]["additionalProperties"]);self.assertNotIn("call",t)
         self.assertLess(len(json.dumps(r)),6000)  # an agent pays for this list in every conversation
     def test_both_kinds_of_client(self):

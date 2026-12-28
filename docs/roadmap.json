@@ -1284,10 +1284,10 @@
         "mcp-queries",
         "queue-shared"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.0",
-      "note": "Step H. No tool for free commands."
+      "note": "Step H. Permission per project and job type, only the local queue, no tool for free commands. The shared queue stays with the owner."
     },
     {
       "id": "benchmark-suite",

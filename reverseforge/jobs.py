@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS workers(id TEXT PRIMARY KEY,location TEXT NOT NULL,ca
 CREATE TABLE IF NOT EXISTS events(n INTEGER PRIMARY KEY AUTOINCREMENT,job TEXT NOT NULL,at REAL NOT NULL,event TEXT NOT NULL,detail TEXT NOT NULL);
 '''
 
+class Full(ValueError):pass  # too many jobs wait
+
 class Queue:
     """submit, claim, heartbeat, finish, fail, release, cancel, retry. shared.py has the same for several computers."""
     poll=2
@@ -117,12 +119,15 @@ class Queue:
         c.execute("INSERT INTO events(job,at,event,detail) VALUES(?,?,?,?)",(job,_now(),event,detail[:500]))
     def _set(self,c,job,event,detail="",**values):
         values["updated"]=_now();c.execute("UPDATE jobs SET "+",".join(k+"=?" for k in values)+" WHERE id=?",(*values.values(),job));self._event(c,job,event,detail)
-    def submit(self,spec,*,priority=3):
+    def submit(self,spec,*,priority=3,most_waiting=None):
+        """Add a job once. With most_waiting, a new job is refused if that many wait already; look and insert are one step."""
         if type(priority) is not int or not 1<=priority<=5:raise ValueError("Use a priority from 1 (first) to 5")
         check(self.root,spec)
         with self._tx() as c:
+            self._expire(c)
             old=c.execute("SELECT state FROM jobs WHERE id=?",(spec["job_id"],)).fetchone()
             if old:return {"status":"unchanged","job_id":spec["job_id"],"state":old[0]}
+            if most_waiting is not None and (n:=c.execute("SELECT COUNT(*) FROM jobs WHERE state='queued'").fetchone()[0])>=most_waiting:raise Full(f"{n} jobs are waiting already. The owner has to work on them first")
             self._present(spec)
             t=_now();c.execute("INSERT INTO jobs(id,spec,state,priority,created,updated) VALUES(?,?,'queued',?,?,?)",(spec["job_id"],json.dumps(spec,ensure_ascii=False),priority,t,t));self._event(c,spec["job_id"],"submitted")
         return {"status":"queued","job_id":spec["job_id"],"state":"queued"}
