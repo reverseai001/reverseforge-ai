@@ -102,6 +102,28 @@ Não precisa de chave nem baixa mods.
 
 **Passou se** os totais mudam com os filtros e nada se repete. Repita com um jogo seu e anote o que faltou.
 
+## 5d. Consumo de tokens (versão 4.1.0 ou mais nova)
+Usa um pouco da sua cota.
+1. No **Chat com IA**, abra uma conversa nova com o Codex, contexto **Aprofundado**, e envie: `Qual é a situação deste projeto?`
+2. Abra a linha de tokens abaixo da resposta e anote novos, cache, escritos e chamadas.
+3. Repita em outra conversa nova com **Equilibrado**, e depois com **Econômico**. Mesma pergunta, mesmo modelo.
+4. Faça o mesmo com o Claude Code.
+5. Em **Parar uma resposta depois de**, escolha 20.000 e peça algo longo. A resposta deve parar com o aviso de limite.
+6. Clique em **Consumo do projeto** e confira a soma.
+
+**Passou se** Equilibrado lê menos que Aprofundado no Codex e as respostas continuam úteis. Compare a qualidade: isso nenhum teste automático mede.
+
+## 5e. Oficina de mods (versão 4.0.0 ou mais nova)
+Use só arquivos que você pode usar e alterar. Nada é instalado no jogo.
+1. Em **Mods & jogos**, abra **Analisar jogo ou programa** e escolha a pasta de um jogo. Engine e bibliotecas devem aparecer, e a pasta não pode mudar.
+2. Em **Criar novo mod**, descreva o que quer, traga algumas texturas e marque a área de texturas.
+3. Deixe analisar e pesquisar. Confira se os mods achados são do jogo certo e se a recomendação diz o motivo.
+4. Aprove o plano só com a tarefa de texturas e execute. O resultado deve aparecer no trabalho e em **Builds & releases**.
+5. Repita com o Claude Code ou o Codex como pesquisador.
+6. Em **Testes e compatibilidade**, compare dois mods em ZIP e faça o ensaio.
+
+**Passou se** cada etapa terminou sem comandos e os originais não mudaram.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell

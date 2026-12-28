@@ -3,7 +3,7 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (28/12/2026)
-- **Versão:** 3.9.0, pronta para revisão.
+- **Versão:** 4.1.0, pronta para revisão. Inclui a oficina de mods (4.0.0) e a economia de tokens (4.1.0).
 - **Branch mais nova:** `claude/wonderful-galileo-402xrb`. Ela contém `claude/v390-mod-search` (`21fbefa`), que não precisa mais ser usada.
 - **`main` está em 3.1.2.** Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
 
@@ -19,38 +19,32 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 | #58 | 3.6.0, dados do projeto para agentes | #57 |
 | #59 | 3.7.0, Builds & releases | #58 |
 | #60 | 3.8.0, conversas e contas | #59 |
-| #61 | 3.9.0, pesquisa de mods, visão e este documento | #60 |
+| #61 | 3.9.0 (até `c4b5c62`), 4.0.0 (até `edbc020`) e 4.1.0 | #60 |
 
-A branch da 3.9.0 contém todos os commits dos outros. Em 28/12/2026, nenhum tinha conflito nem comentário aberto. A integração na `main` depende do dono.
+A branch do #61 contém todos os commits dos outros. Em 28/12/2026, nenhum tinha conflito nem comentário aberto. A integração na `main` depende do dono.
 
-## Testes da 3.9.0
-Preencher só com o que rodou de verdade.
+## Testes da 4.1.0
+Só o que rodou de verdade. A 3.9.0 passou inteira na [execução 52395758342](https://github.com/reverseai001/reverseforge-ai/actions/runs/52395758342).
 
-| Teste | Resultado |
-| --- | --- |
-| Motor, Linux, Python 3.13 | 848 testes, OK, 9 ignorados (dependem do Windows ou de ferramentas ausentes) |
-| Janela em um navegador, com o motor real; agentes simulados | 41 testes, `UI_OK` |
-| Visual | 14 páginas, `VISUAL_OK`, depois que o dono aprovou a página de Mods & jogos |
-| Sites reais, sem chave | Nexus, Thunderstore, Modrinth, GameBanana e GitHub: tudo passou; Nexus 322 de 322 mods de HUD, sem repetir |
-| Linux e Windows no GitHub, com o instalador | [execução 52395758342](https://github.com/reverseai001/reverseforge-ai/actions/runs/52395758342), commit `db953a1`: 10 de 10 tarefas passaram, com o visual nos dois sistemas. O instalador foi gerado, instalado e aberto no Windows (`WINDOW_OK`) |
-| Studio instalado no computador do dono | **não testado** |
-
-**Instalador 3.9.0:** `studio-installer-windows` na mesma execução, até 04/01/2027, SHA-256 `397c27e6c016aed6f91e55423ac83c482fb1d014a15d7c923b9f8c44d42eda58`.
+Em andamento; preencher com o resultado de cada execução.
 
 ## Esperando o dono
-1. Integrar os PRs na `main`.
-2. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), com a etapa 5c para a pesquisa.
+1. Aprovar o visual novo de **Mods & jogos**. Até lá, `visual.test.js` acusa só essa página, e a imagem de referência não deve ser trocada.
+2. Integrar os PRs na `main`.
+3. Testar a versão instalada: [TESTES_REAIS.md](TESTES_REAIS.md), etapas 5c, 5d e 5e.
 
 ## Próximo trabalho
-1. **4.0, em andamento nesta mesma branch:** o dono antecipou a oficina de mods. *Mods & jogos* vira uma central com oito seções, e um trabalho vai de arquivos e objetivo até análise, pesquisa, recomendação, plano aprovado, tarefa real e resultado. Código: `workshop.py`, `survey.py`, `modcheck.py`, `studio/ui/workshop.js`. A 3.9.0 terminou no commit `c4b5c62`.
-2. **4.1:** página de Integrações e APIs, Google Drive na janela, sites que pedem chave, assistente do Claude Code e do Codex.
-3. **4.2:** mais tipos de trabalho na oficina; a pesquisa de mods como ferramenta dos agentes em qualquer conversa.
-4. **4.3:** jogos instalados, compatibilidade em quatro estados, downloads, biblioteca.
-5. **4.4:** índice de decompilação na janela, registro de ferramentas e as primeiras integrações.
-6. **4.5 e 4.6:** modernização; Antigravity.
-7. **5.0:** o fluxo central inteiro.
+1. **4.2:** o Studio acha jogos instalados, vincula a pasta sem copiar, indexa, identifica a versão com fonte e confiança, e os agentes pedem os arquivos de que precisam. Compatibilidade em quatro estados.
+2. **4.3:** desenvolvimento direto, pesquisa delegada além de mods, cache de pesquisas, escolha de ferramentas, mais tipos de trabalho.
+3. **4.4:** instalação controlada com backup, correção e atualização guiadas; Integrações e APIs, Google Drive na janela, downloads e biblioteca.
+4. **4.5 e 4.6:** registro de ferramentas; modernização; Antigravity.
+5. **5.0:** o fluxo central inteiro.
 
-Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
+Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
+
+## Onde está o código novo
+- Oficina: `reverseforge/workshop.py`, `survey.py`, `modcheck.py`, `studio/ui/workshop.js`, `tests/test_v400.py`.
+- Tokens: `reverseforge/budget.py`, partes de `agents.py`, `chats.py` e `mcp_server.py`, `scripts/measure-context.py`, [TOKENS.md](TOKENS.md), `tests/test_v410.py`.
 
 ## Como verificar rápido
 ```bash

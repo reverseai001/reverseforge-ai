@@ -1753,7 +1753,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.0",
+      "target": "4.4",
       "note": "Asked by the owner. Finds existing programs, shows the official way and size before anything is installed, official sign-in only."
     },
     {
@@ -1766,7 +1766,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.1",
+      "target": "4.4",
       "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
     },
     {
@@ -1779,7 +1779,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."
     },
     {
@@ -1792,7 +1792,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."
     },
     {
@@ -1805,7 +1805,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.5",
       "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
     },
     {
@@ -1909,7 +1909,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.1",
+      "target": "4.4",
       "note": "Asked by the owner. Add, test, replace and remove keys of Nexus Mods, GitHub, Gemini API and others in the window. Official links, status, limits if the provider tells them. Secrets only in the store of the system. Sign-in of Claude Code and Codex stays. No paid call without a yes."
     },
     {
@@ -1923,7 +1923,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.1",
+      "target": "4.4",
       "note": "Asked by the owner. The first five sites are done, see mod-search-window. These need a key of the owner, saved on the page for integrations. ModDB has no public interface and stays a link."
     },
     {
@@ -1934,10 +1934,10 @@
       "depends": [
         "mod-search-window"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.0",
-      "note": "Asked by the owner. mod-review, mod-stack-plan, mod-stack-rehearse, mod-scaffold and engine-profile become actions of Mods & jogos. Packing is in Builds & releases since 3.7.0."
+      "note": "4.0. Review, stack, rehearsal, templates and engine clues are actions of Mods & jogos. Packing is in Builds & releases."
     },
     {
       "id": "mod-search-window",
@@ -1961,10 +1961,10 @@
         "mod-search-window",
         "agent-project-data"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.0",
-      "note": "VISION: the second purpose of the search. In the workshop an agent names the searches, the engine asks the sites, and the agent gets the results as data. An agent never has the network. Tools for free conversations: mod-search-mcp."
+      "note": "4.0, inside the workshop: an agent names the searches, the engine asks the sites, and the agent gets the results as data. Tested with a stand-in agent. In other conversations: mod-search-mcp."
     },
     {
       "id": "mod-research-report",
@@ -1975,10 +1975,10 @@
         "mod-search-agents",
         "agent-shared-context"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.0",
-      "note": "Use, adapt, improve, fix, combine or build new. Queries, sources, license and reasons stay in the project and are shown in the window. Without an agent a simple rule says so. An empty search is no proof."
+      "note": "4.0. Six choices with reasons, sources, license and permission, kept in the project and shown in the window. Without an agent a simple rule orders what to look at and says so."
     },
     {
       "id": "mod-workshop",
@@ -1988,10 +1988,10 @@
       "depends": [
         "mod-search-window"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.0",
-      "note": "Moved up from 4.2 by the owner. Hub with 8 sections. First whole flow with the real jobs, templates and teams of this engine. The search of 3.9.0 moves to Explorar mods unchanged. More in mod-workshop-more."
+      "note": "4.0. Hub with 8 sections and one whole flow with the real jobs, templates and teams of this engine; the search of 3.9.0 is in Explorar mods. Waits for the look and a real test on Windows. The rest is in mod-workshop-more."
     },
     {
       "id": "mod-search-mcp",
@@ -2003,7 +2003,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.2",
+      "target": "4.3",
       "note": "MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
     },
     {
@@ -2016,34 +2016,34 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.2",
+      "target": "4.3",
       "note": "The part of the former 4.2 that is not in 4.0: 7z and rar, very large folders, jobs that build or compile a mod, more templates, results of Ghidra and textures given to the team by themselves."
     },
     {
       "id": "game-detection",
       "title": "Installed games with version, edition, engine and technologies, or set by hand",
       "area": "mods",
-      "priority": 2,
+      "priority": 1,
       "depends": [
         "game-profile"
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
-      "note": "Reads the lists of the stores on this computer and the folder. Unknown is a valid answer. Nothing in a game folder is changed."
+      "target": "4.2",
+      "note": "Asked by the owner as permanent. Steam, Epic, GOG, Xbox and folders by hand. Reads the lists of the stores on this computer. Unknown is a valid answer. Nothing in a game folder is changed."
     },
     {
       "id": "mod-compatibility",
       "title": "Compatibility of a mod in four states: declared, inferred, unknown, proven by a test",
       "area": "mods",
-      "priority": 2,
+      "priority": 1,
       "depends": [
         "mod-search-window",
         "game-detection"
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.2",
       "note": "Game version, loaders, required and optional dependencies, file conflicts, load order, license, integrity. Extends mod-stack-plan and mod-versions."
     },
     {
@@ -2056,7 +2056,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.4",
       "note": "Official ways only; else the page opens. Shows the file and size first. Keeps hash and origin. Nothing is run or installed by itself."
     },
     {
@@ -2070,7 +2070,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.4",
       "note": "Trials in a copy, as in mod-stack-rehearse. Originals stay."
     },
     {
@@ -2081,7 +2081,7 @@
       "depends": [],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.3",
       "note": "The job already starts in the window, but its result needs the command knowledge-import. After that, agents can read it."
     },
     {
@@ -2094,7 +2094,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.4",
+      "target": "4.5",
       "note": "VISION. Joins toolkit.py, capabilities.py and needs.py. Then one tool at a time as a job: JADX and ILSpy first, Rizin, AssetRipper, Blender and others later. No claim for all games."
     },
     {
@@ -2108,8 +2108,154 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.5",
+      "target": "4.6",
       "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Says what is possible, what is unknown and what is not, before any promise."
+    },
+    {
+      "id": "token-measure",
+      "title": "Measure what the programs and the Studio send, direct and through the Studio",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "agent-chat-ui"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.1",
+      "note": "scripts/measure-context.py with the real programs and a local stand-in server. Results in docs/TOKENS.md. Size only; quality and tokens with an account are for the owner to compare."
+    },
+    {
+      "id": "token-budget",
+      "title": "Context profiles, a limit for each answer, use by conversation, agent, task and project, warnings",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "token-measure"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.1",
+      "note": "First request of Codex with project data 34% smaller. Going on in a new conversation uses an extract made here, not a summary by a model."
+    },
+    {
+      "id": "game-link",
+      "title": "Link an installed game or its main program to a project without copying it",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-detection"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.2",
+      "note": "Asked by the owner. The folder stays where it is and is only read. A file is copied into the project when a job needs it, after a yes."
+    },
+    {
+      "id": "folder-index",
+      "title": "Local index of a linked folder: hashes, engine, libraries, formats; only changed files are read again",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-link"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.2",
+      "note": "Asked by the owner. Extends survey.py and engine-profile. Agents get short answers from it, never the whole tree."
+    },
+    {
+      "id": "game-version",
+      "title": "Installed version with source and certainty, apart from the newest one",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-detection"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.2",
+      "note": "Asked by the owner. Program metadata, Steam AppID and BuildID, manifests, hashes, engine. Correct by hand, detect again, unknown is fine. SteamDB only if its terms allow it; else the page opens."
+    },
+    {
+      "id": "agent-file-request",
+      "title": "Agents find and ask for the files that a task needs",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "folder-index"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.2",
+      "note": "Asked by the owner. Search in the index, then a request with names and sizes; the person agrees, and the engine copies only these."
+    },
+    {
+      "id": "tool-choice",
+      "title": "The engine picks the tools for a goal and says why",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "folder-index",
+        "tool-needs"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Today the plan of the workshop picks among inspection, Ghidra and textures. Later from tool-registry."
+    },
+    {
+      "id": "direct-development",
+      "title": "Development without a search first, as a choice of its own",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "mod-workshop"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Today the search on the sites can be left out, but the flow still starts with analysis and advice. It should be a choice at the start."
+    },
+    {
+      "id": "research-wide",
+      "title": "Delegated research beyond mods: repositories, tools, libraries, documentation, community solutions",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "mod-search-agents"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.3",
+      "note": "Asked by the owner. Tells apart use as a dependency, study, change and redistribution. If a part may not be taken over, an own implementation is considered and the work goes on."
+    },
+    {
+      "id": "mod-install",
+      "title": "Controlled install into a game, with backup and restore",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-link",
+        "mod-compatibility"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Exact list first, backup with hashes, restore tested in a copy. Never without a yes, and not next to an anti-cheat program."
+    },
+    {
+      "id": "mod-repair",
+      "title": "Fix, update and tune an existing mod in one guided flow, with checks before and after",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-workshop-more",
+        "direct-development"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.4",
+      "note": "Asked by the owner. Bugs, updates, speed, graphics, conflicts. Uses teams, decompilation index, mod-stack-rehearse and frame-compare instead of new tools."
     },
     {
       "id": "central-flow",
@@ -2120,7 +2266,10 @@
         "mod-workshop",
         "mod-research-report",
         "mod-compatibility",
-        "tool-registry"
+        "tool-registry",
+        "mod-install",
+        "agent-file-request",
+        "mod-repair"
       ],
       "status": "todo",
       "owner": null,

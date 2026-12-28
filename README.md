@@ -202,6 +202,8 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 ### v3.0 — ReverseForge Studio
 [ReverseForge Studio](docs/STUDIO.md): a dark interface in Brazilian Portuguese for projects, the job queue, workers, live hardware, and textures with a comparison of original and result. A small Tauri window over the same engine, with an installer for Windows. In review.
 
+**Oficina de mods (4.0) e tokens (4.1):** *Mods & jogos* leva de arquivos e um objetivo até uma tarefa real, com pesquisa, recomendação e plano aprovado. O chat mostra para onde vão os tokens e deixa limitar o contexto. O que já foi testado de verdade está em [FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md) e [TOKENS.md](docs/TOKENS.md).
+
 [Questions from agents](docs/MCP.md): an MCP server over the knowledge index of projects the owner allowed. Queueing known job types needs a separate permission.
 
 **Seus arquivos:** cada projeto fica só no seu computador até você escolher outra coisa, e nada é apagado sozinho. Veja [STORAGE.md](docs/STORAGE.md).

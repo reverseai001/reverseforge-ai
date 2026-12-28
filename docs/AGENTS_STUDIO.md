@@ -49,6 +49,9 @@ The numbers belong to who was signed in when they were told. They are kept with 
 
 The page **Contas de IA** shows both, with the source, the time of each number and the time until the reset. A window whose reset has passed is marked and its old number is not shown. From 75% and 90% on, the color and a label change. At a limit the answer stops; the conversation goes on after the reset.
 
+## Tokens
+Each conversation has a context profile and, if the person wants, a limit of new tokens for one answer. Below each answer the window shows what the program reported. What is sent, measured, and what the numbers do not say: [TOKENS.md](TOKENS.md).
+
 ## Accounts
 - The first two are the sign-ins that the installed programs already have. Signing out there also signs out the program outside of the Studio.
 - More accounts get a folder of their own in `ReverseForge/agents/`. Taking one from the list keeps its folder, with the sign-in; sign out first to end it.

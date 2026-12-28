@@ -632,3 +632,20 @@ Started in `claude/v390-mod-search` by a session that ended at its limit; finish
 - **Not tested:** the page in the installed window on the owner's Windows.
 - **Look:** the page is new, so 11.7% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture `mods` was replaced.
 - New permanent pages: [VISION.md](VISION.md), [FUNCIONALIDADES.md](FUNCIONALIDADES.md), [HANDOFF.md](HANDOFF.md).
+
+## 4.0.0 — Mods & jogos is a workshop (awaiting review, on top of 3.9.0)
+- **Asked by the owner:** the automatic search of 4.0 and the first working workshop of 4.2 together. The search of 3.9.0 is unchanged inside *Explorar mods*.
+- **Eight sections:** new mod, import, analyse, explore, automatic search, library, tools, tests and compatibility.
+- **One flow:** files with permission, goal, analysis, search, recommendation, plan, approval of exactly that plan, a real job, results. State in `private/workshop/W-…/work.json`. See `reverseforge/workshop.py`.
+- **Agents have no network.** They name searches, the engine asks the sites, and answers go back as data. A mod may be changed only with an open license or a permission that the person wrote down.
+- **Rehearsal:** several mods are installed one after the other into a copy that is thrown away. It compares files. It does not run a game, so it proves no compatibility.
+- **Tested:** `tests/test_v400.py` (17 tests) and tests of the window with the real engine, stand-ins for the agents and for the sites. **Not tested:** the installed window on Windows, and the flow with real agents.
+- **Look:** the page is new, about 28% of its blocks differ from the picture. **The owner has not approved it yet**, so the picture was not replaced.
+
+## 4.1.0 — fewer tokens, and where they go (awaiting review, on top of 4.0.0)
+- **Asked by the owner** as a priority, with permanent requirements that are now in [VISION.md](VISION.md). Measurements and limits: [TOKENS.md](TOKENS.md).
+- **Found:** nearly all of a first message to Codex is Codex itself. The Studio showed only the last call of Codex, but all calls of Claude; both are sums now.
+- **Codex:** the first request with project data went from 38,329 to 25,241 bytes. **Claude** was already small and did not get smaller.
+- Profiles, a limit for each answer, use by conversation, account, task and project, warnings, and going on in a new conversation with an extract made here.
+- **Found by the regression and fixed:** with a full disk, the new row of tokens kept the end of an answer from being told.
+- **Tested:** `tests/test_v410.py` (11 tests), a test of the window, and the real programs against a local stand-in server on Linux. **Not tested:** quality and real tokens with an account, and Windows.
