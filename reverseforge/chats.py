@@ -176,6 +176,7 @@ class Chats:
         with self.lock:
             if key in self.runs:raise ValueError("The agent is still answering")
             if len(self.runs)>=AT_ONCE:raise ValueError(f"{AT_ONCE} conversations are already running. Wait for one of them")
+            if any(self._load(root,ident)[k]!=d[k] for k in ("settings","profile")):raise ValueError("The settings changed just now. Send the message again")
             fd=projects.open_lock(folder/"turn.lock")
             if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("The agent is still answering in another window")
             try:

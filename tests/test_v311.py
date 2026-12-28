@@ -110,6 +110,11 @@ class ChatTests(Case):
         for m in ("agents.logout",):
             with self.assertRaisesRegex(ValueError,"answering"):self.call(m,profile="claude")
         self.call("chats.stop",project=self.p,chat=c);self.follow(c);self.assertEqual(self.call("agents.logout",profile=a)["state"],"signed_out");kept=self.call("agents.forget",profile=a)["kept_folder"];self.assertTrue(Path(kept).is_dir());c=self.chat();self.say(c,"LIMIT");self.assertEqual(self.follow(c)[2]["state"],"limit");self.assertEqual(self.call("chats.show",project=self.p,chat=c)["chat"]["profile"],"claude")
+    def test_never_runs_with_older_permissions(self):
+        c=self.chat(mode="autonomous");attach=self.s.chats._attach
+        def late(*a):self.call("chats.update",project=self.p,chat=c,settings={"mode":"assisted"});return attach(*a)
+        with patch.object(self.s.chats,"_attach",late),self.assertRaisesRegex(ValueError,"changed just now"):self.say(c,"WRITE")
+        self.assertEqual(self.call("chats.show",project=self.p,chat=c)["events"],[]);self.say(c,"oi");self.follow(c)
     def test_closing_the_window_ends_the_program(self):
         c=self.chat();self.say(c,"SLOW")
         self.until_text(c)
