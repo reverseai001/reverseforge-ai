@@ -1,8 +1,8 @@
 """What a task really needs on this computer, what is already there, and getting only the rest after an approval.
 
-Nothing here runs a command from outside: a task and its parts are fixed names. Installing is done by the reviewed
-scripts/setup-worker.py and by upscale.download, both with pinned hashes or versions. Everything else is only named, with
-its official page. An environment that a person made is used, but never changed.
+Nothing here runs a command from outside: a task and its parts are fixed names. Installing is done by toolbox.py, by the reviewed
+scripts/setup-worker.py and by upscale.download, all with pinned hashes or versions. Everything else is only named, with
+its official page, and can be shown by its folder. An environment that a person made is used, but never changed.
 """
 import importlib.metadata
 import json
@@ -11,20 +11,27 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
-from . import policy
+from . import policy,toolbox
 from .evidence import is_link
 
 MB=10**6
 GIB=1024**3
 WINDOWS=os.name=="nt"
 CHOICE="tools.json"
+PLACES="tool-places.json"
+STOP="setup.stop"
 SETUP=Path(__file__).resolve().parents[1]/"scripts/setup-worker.py"
-# how: "tools" JDK and Ghidra of the setup, "python" packages of the setup, "models" pinned files, "torch" the large packages,
+def _mine(k,**other):
+    """A part that toolbox.py can install here, or one that the person installs."""
+    r=toolbox.RECIPES[k];return {"name":r["name"],"how":"tools",**dict(zip(("download","disk"),toolbox.sizes(k))),"source":r["page"]} if r["get"] else {"name":r["name"],"how":"own","download":None,"disk":None,"source":r["page"],**other}
+# how: "tools" one folder of toolbox.py, "python" packages of the setup, "models" pinned files, "torch" the large packages,
 # "own" is installed by the person. Sizes are of the pinned files for Windows, disk sizes were measured on Linux; None is unknown.
 PARTS={
-    "java":{"name":"JDK (Temurin)","how":"tools","download":142*MB,"disk":303*MB,"source":"https://adoptium.net/"},
-    "ghidra":{"name":"Ghidra","how":"tools","download":550*MB,"disk":885*MB,"source":"https://github.com/NationalSecurityAgency/ghidra"},
+    "java":_mine("java"),
+    "jdk17":_mine("jdk17"),
+    "ghidra":_mine("ghidra"),
     "pillow":{"name":"Pillow","how":"python","package":"pillow","pin":"Pillow==13.0.0","download":7*MB,"disk":25*MB,"source":"https://pypi.org/project/pillow/"},
     "numpy":{"name":"NumPy","how":"python","package":"numpy","pin":"numpy==2.3.5","download":13*MB,"disk":70*MB,"source":"https://pypi.org/project/numpy/"},
     "etcpak":{"name":"etcpak","how":"python","package":"etcpak","pin":"etcpak==0.9.15","download":3*MB,"disk":3*MB,"source":"https://pypi.org/project/etcpak/"},
@@ -34,14 +41,14 @@ PARTS={
     "x2plus":{"name":"RealESRGAN_x2plus","how":"models","download":64*MB,"disk":64*MB,"source":"https://github.com/xinntao/Real-ESRGAN"},
     "texconv":{"name":"texconv","how":"models","download":MB,"disk":MB,"source":"https://github.com/microsoft/DirectXTex"},
     "nvidia":{"name":"NVIDIA driver","how":"own","download":None,"disk":None,"source":"https://www.nvidia.com/drivers/"},
-    "jadx":{"name":"JADX","how":"own","download":None,"disk":None,"source":"https://github.com/skylot/jadx"},
+    "jadx":_mine("jadx"),
     "android-sdk":{"name":"Android SDK","how":"own","download":None,"disk":None,"source":"https://developer.android.com/studio#command-line-tools-only"},
-    "gradle":{"name":"Gradle","how":"own","download":None,"disk":None,"source":"https://gradle.org/releases/"},
-    "ilspycmd":{"name":"ILSpy (ilspycmd)","how":"own","download":None,"disk":None,"source":"https://github.com/icsharpcode/ILSpy"},
-    "csc":{"name":".NET SDK 8 or newer","how":"own","download":None,"disk":None,"source":"https://dotnet.microsoft.com/download"},
+    "gradle":_mine("gradle"),
+    "ilspycmd":_mine("ilspycmd"),
+    "csc":_mine("csc"),
     "cl":{"name":"Visual C++ Build Tools","how":"own","download":None,"disk":None,"source":"https://visualstudio.microsoft.com/visual-cpp-build-tools/"},
-    "gcc":{"name":"GCC","how":"own","download":None,"disk":None,"source":"https://gcc.gnu.org/"},
-    "cmake":{"name":"CMake","how":"own","download":None,"disk":None,"source":"https://cmake.org/download/"},
+    "gcc":_mine("gcc",name="GCC",source="https://gcc.gnu.org/"),
+    "cmake":_mine("cmake"),
     "cuda-toolkit":{"name":"CUDA Toolkit","how":"own","download":None,"disk":None,"source":"https://developer.nvidia.com/cuda-downloads"},
     "comfyui":{"name":"ComfyUI","how":"own","download":None,"disk":None,"source":"https://github.com/Comfy-Org/ComfyUI"},
     "chainner":{"name":"chaiNNer","how":"own","download":None,"disk":None,"source":"https://github.com/chaiNNer-org/chaiNNer"},
@@ -54,7 +61,7 @@ TASKS={
     "texture-bc7":{"title":"Write DDS textures in BC7","need":[["pillow"],["numpy"],["etcpak","texconv"]],"extra":["texconv"]},
     "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus","etcpak"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
     "android-read":{"title":"Read the code of Java and Android programs","need":[["java"],["jadx","android-sdk"]],"extra":[],"lighter":"inspect"},
-    "android-build":{"title":"Build Android projects","need":[["java"],["android-sdk"],["gradle"]],"extra":[],"lighter":"android-read"},
+    "android-build":{"title":"Build Android projects","need":[["jdk17"],["android-sdk"],["gradle"]],"extra":[],"lighter":"android-read"},
     "dotnet":{"title":"Read .NET programs with ILSpy","need":[["ilspycmd"]],"extra":[],"lighter":"inspect"},
     "dotnet-build":{"title":"Compile C# mods","need":[["csc"]],"extra":[]},
     "native-build":{"title":"Build C and C++ code","need":[["cl","gcc"] if WINDOWS else ["gcc"]],"extra":["cmake"]},
@@ -147,17 +154,61 @@ def worker_python():
     """The chosen Python, else the one of scripts/setup-worker.py because it has the packages for textures, else the one of the engine."""
     p=_python(chosen() or home()/"venv");return str(p) if p.is_file() else engine_python()
 
+# ---- programs: shown by the person, of the computer, or installed by toolbox.py
+
+def tools_home():return home()/"tools"
+_X=".exe" if WINDOWS else ""
+# What has to be in a folder that the person shows, and nothing is started to look at it.
+SHOWN={"java":("bin/java"+_X,),"jdk17":("bin/java"+_X,),"ghidra":("support/analyzeHeadless"+(".bat" if WINDOWS else ""),),"jadx":("bin/jadx"+(".bat" if WINDOWS else ""),),"gradle":("bin/gradle"+(".bat" if WINDOWS else ""),),
+       "ilspycmd":("ilspycmd"+_X,"bin/ilspycmd"+(".cmd" if WINDOWS else "")),"csc":("dotnet"+_X,),"cmake":("bin/cmake"+_X,"cmake"+_X),"gcc":("bin/gcc"+_X,"gcc"+_X),"android-sdk":("cmdline-tools",)}
+def places():
+    """{program: folder} that the person showed, only those that still hold it."""
+    p=home()/PLACES
+    try:v=json.loads(p.read_text(encoding="utf-8")) if p.is_file() and not is_link(p) else {}
+    except (OSError,ValueError):return {}
+    return {k:Path(f) for k,f in v.items() if k in SHOWN and isinstance(f,str) and any((Path(f)/x).exists() for x in SHOWN[k])} if isinstance(v,dict) else {}
+def show(ident,folder,*,authorized):
+    """Use a program that is already on this computer in a folder of its own. It is not copied, changed or started. None forgets it."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    if ident not in SHOWN:raise ValueError("This program cannot be shown by its folder")
+    now=places()
+    if folder is None:now.pop(ident,None)
+    else:
+        p=Path(folder).expanduser().resolve();p=next((x for x in (p,p.parent) if any((x/f).exists() for f in SHOWN[ident])),None)
+        if p is None:raise ValueError(f"This folder does not have {PARTS[ident]['name']}: {SHOWN[ident][0]} is missing")
+        n=toolbox.java_major(p) if ident in ("java","jdk17") else None
+        if ident=="java" and n and n<GHIDRA_JAVA or ident=="jdk17" and n and not n in GRADLE_JAVA:raise ValueError(f"This is Java {n}. "+(f"Ghidra needs {GHIDRA_JAVA} or newer" if ident=="java" else "Gradle 8.14 needs Java 17 to 24"))
+        now[ident]=p
+    home().mkdir(parents=True,exist_ok=True);to=home()/PLACES;new=to.with_name(PLACES+".new")
+    if is_link(to) or is_link(new):raise ValueError("Unsafe link in the folder of ReverseForge")
+    new.write_text(json.dumps({k:str(v) for k,v in now.items()},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(new,to);return {"id":ident,"folder":str(now[ident]) if ident in now else None}
+
+GHIDRA_JAVA=21;GRADLE_JAVA=range(17,25)
+def _java_of(path):
+    """The home of the Java that a PATH leads to."""
+    exe=shutil.which("java",path=path);return Path(os.path.realpath(exe)).parents[1] if exe else None
+def gradle_java(env):
+    """A JDK that Gradle 8.14 runs on, or None. One that does not say its version counts, as before."""
+    rows=[places().get("jdk17"),env.get("JAVA_HOME"),_java_of(os.environ.get("PATH")),_java_of(env.get("PATH")),toolbox.find(tools_home(),"jdk17")];rows=[Path(p) for p in rows if p and Path(p).is_dir()]
+    return next((p for p in rows if toolbox.java_major(p) in GRADLE_JAVA),None) or next((p for p in rows if toolbox.java_major(p) is None),None)
+
 def worker_env(python=None):
+    """What a worker is started with. A program that the person showed comes first, then the ones of the computer, then the ones of toolbox.py."""
     here=str(Path(__file__).resolve().parents[1]);more=os.environ.get("PYTHONPATH") if (python or worker_python())==engine_python() else None  # packages for this Python only
-    env=dict(os.environ);env.update(PYTHONPATH=here+(os.pathsep+more if more else ""),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1",REVERSEFORGE_ENGINE_PYTHON=engine_python());tools=home()/"tools"
-    for name,need in (("JAVA_HOME","bin/java.exe" if WINDOWS else "bin/java"),("GHIDRA_HOME","support/"+("analyzeHeadless.bat" if WINDOWS else "analyzeHeadless"))):
-        if name not in env and tools.is_dir():
-            for d in sorted(tools.iterdir(),reverse=True):
-                if (d/need).is_file():
-                    env[name]=str(d)
-                    if name=="JAVA_HOME":env["PATH"]=str(d/"bin")+os.pathsep+env.get("PATH","")
-                    break
-    return env
+    env=dict(os.environ);env.update(PYTHONPATH=here+(os.pathsep+more if more else ""),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1",REVERSEFORGE_ENGINE_PYTHON=engine_python());shown=places();tools=tools_home();mine=lambda k:toolbox.find(tools,k)
+    first=[];last=[]
+    own=env.get("JAVA_HOME");old=own and (toolbox.java_major(own) or GHIDRA_JAVA)<GHIDRA_JAVA
+    java=shown.get("java") or ((mine("java") or (None if own else mine("jdk17"))) if old or not own else None)
+    if java:env["JAVA_HOME"]=str(java);first.append(java/"bin")
+    ghidra=shown.get("ghidra") or (None if env.get("GHIDRA_HOME") else mine("ghidra"))
+    if ghidra:env["GHIDRA_HOME"]=str(ghidra)
+    if "android-sdk" in shown:env["ANDROID_HOME"]=str(shown["android-sdk"])
+    if "csc" in shown:env["DOTNET_ROOT"]=str(shown["csc"])
+    for k in ("jadx","gradle","ilspycmd","csc","cmake","gcc"):
+        if k in shown:first.append(next((shown[k]/x).parent for x in SHOWN[k] if (shown[k]/x).exists()))
+        elif p:=mine(k):last.append((p/toolbox.RECIPES[k]["exe"]).parent)
+    have=[x for x in env.get("PATH","").split(os.pathsep) if x];first=[str(x) for x in first];last=[str(x) for x in last if str(x) not in have]
+    env["PATH"]=os.pathsep.join([*first,*(x for x in have if x not in first),*last]);return env
 
 def _run(python,args,timeout=180):
     try:p=subprocess.run([python,*args],cwd=Path(__file__).resolve().parents[1],env=worker_env(python),stdin=subprocess.DEVNULL,capture_output=True,timeout=timeout)
@@ -208,7 +259,7 @@ def use(folder,*,authorized):
 
 def sdk():
     """Folder of the Android SDK, or None."""
-    for p in (os.environ.get("ANDROID_HOME"),os.environ.get("ANDROID_SDK_ROOT"),Path.home()/("AppData/Local/Android/Sdk" if WINDOWS else "Android/Sdk")):
+    for p in (places().get("android-sdk"),os.environ.get("ANDROID_HOME"),os.environ.get("ANDROID_SDK_ROOT"),Path.home()/("AppData/Local/Android/Sdk" if WINDOWS else "Android/Sdk")):
         if p and (Path(p)/"cmdline-tools").is_dir():return Path(p)
     return None
 
@@ -223,11 +274,14 @@ def for_job(type,params=None,tools=()):
     if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 
-def plan(task,caps,*,device=None,found=None,environments_here=None):
-    """Every part of a task with its state, the sizes of what is missing and the steps. Nothing is changed."""
-    if task not in TASKS:raise ValueError("Unknown task. Choose one of: "+", ".join(TASKS))
+def plan(task,caps,*,device=None,found=None,environments_here=None,parts=None,again=False):
+    """Every part of a task, or of a choice of parts, with its state, the sizes of what is missing and the steps. Nothing is changed.
+    again: get the chosen programs of toolbox.py and models once more, to repair or renew them."""
+    if (task is None)==(parts is None) or task is not None and task not in TASKS:raise ValueError("Unknown task. Choose one of: "+", ".join(TASKS))
     if device not in (None,"gpu","cpu"):raise ValueError("Choose gpu or cpu")
-    t=TASKS[task];ai=task=="texture-ai";own=chosen();found=versions(own or (home()/"venv" if _python(home()/"venv").is_file() else None)) if found is None else found
+    if parts is not None and (not parts or len(set(parts))!=len(parts) or set(parts)-set(PARTS)):raise ValueError("Unknown part. Choose from: "+", ".join(PARTS))
+    if again and (task is not None or any(PARTS[k]["how"] not in ("tools","models") for k in parts)):raise ValueError("Only programs and models that ReverseForge installed can be repaired")
+    t=TASKS[task] if task else {"title":None,"need":[[k] for k in parts],"extra":[]};ai=any(k in ("torch","spandrel") for g in t["need"] for k in g);own=chosen();found=versions(own or (home()/"venv" if _python(home()/"venv").is_file() else None)) if found is None else found
     if ai and device is None:device="gpu" if caps["gpus"] else "cpu"
     if not ai:device=None
     have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if sdk() else set())|({"cuda-toolkit"} if shutil.which("nvcc") else set());why={}
@@ -235,11 +289,22 @@ def plan(task,caps,*,device=None,found=None,environments_here=None):
         n=cuda(found.get("torch"));new=any((g.get("compute_capability") or "").startswith("12.") for g in caps["gpus"])
         if n==0:have.discard("torch");why["torch"]="cpu_build"
         elif n and n<128 and new:have.discard("torch");why["torch"]="too_old_for_gpu"
+    asked=[k for g in t["need"] for k in g];num=caps.get("versions") or {}
+    if "ghidra" in asked and "java" in have and num.get("java") and num["java"]<GHIDRA_JAVA:have.discard("java");why["java"]="too_old_for_ghidra"
+    if "ilspycmd" in asked and "ilspycmd" not in have and num.get("dotnet") and num["dotnet"]<10:have.discard("csc");why["csc"]="too_old_for_ilspy"
+    if num.get("dotnet") and num.get("dotnet_base") is False and {"csc"}&set(asked):have.discard("csc");why["csc"]="without_base_classes"
+    if again:have-=set(parts)
     def row(k,required):
         p=PARTS[k];size=lambda n:p[n][device or "gpu"] if isinstance(p[n],dict) else p[n]
-        return {"id":k,"name":p["name"],"required":required,"present":k in have,"version":found.get(p.get("package")) if k in have or k in why else None,"why":why.get(k),"how":p["how"],"download_bytes":size("download"),"disk_bytes":size("disk"),"source":p["source"]}
+        return {"id":k,"name":p["name"],"newest":toolbox.RECIPES[k]["version"] if p["how"]=="tools" else None,"required":required,"present":k in have,"version":found.get(p.get("package")) if k in have or k in why else None,"why":why.get(k),"how":p["how"],"download_bytes":size("download"),"disk_bytes":size("disk"),"source":p["source"]}
     rows=[];missing=[]
-    for group in [*t["need"],*([["nvidia"]] if device=="gpu" else [])]:
+    # What a missing program of toolbox.py runs on comes with it, before it.
+    before=lambda k:[*(x for d in toolbox.RECIPES[k]["needs"] for x in before(d)),*toolbox.RECIPES[k]["needs"]] if k in toolbox.RECIPES and PARTS[k]["how"]=="tools" else []
+    groups=[]
+    for g in [*t["need"],*([["nvidia"]] if device=="gpu" and (task or "torch" in asked) else [])]:
+        if len(g)==1 and g[0] not in have:groups+=[[d] for d in before(g[0]) if [d] not in groups and d not in {x for y in t["need"] for x in y}]
+        if g not in groups:groups.append(g)
+    for group in groups:
         # Of several choices, the one that is there counts, else the first one that this program can install.
         k=next((x for x in group if x in have),None) or next((x for x in group if PARTS[x]["how"]!="own" and (x!="texconv" or WINDOWS)),group[0]);r=row(k,True);r["instead"]=[PARTS[x]["name"] for x in group if x!=k and (x!="texconv" or WINDOWS)];rows.append(r)
         if not r["present"]:missing.append(k)
@@ -248,20 +313,22 @@ def plan(task,caps,*,device=None,found=None,environments_here=None):
     if own and packages:
         pins=" ".join(PARTS[k]["pin"] for k in packages);index=f" --index-url https://download.pytorch.org/whl/{'cu128' if device=='gpu' else 'cpu'} --extra-index-url https://pypi.org/simple" if "torch" in packages else ""
         steps.append({"do":"own","parts":packages,"command":f'"{_python(own)}" -m pip install{index} {pins}'})
-    if "tools" in how or packages and not own:
-        steps.append({"do":"setup","tools":"tools" in how,"python":bool(packages) and not own,"upscale":device if "torch" in how and not own else "none"})
+    if programs:=sorted((k for k in missing if PARTS[k]["how"]=="tools"),key=list(toolbox.RECIPES).index):steps.append({"do":"tools","parts":programs,**({"again":True} if again else {})})
+    if packages and not own:
+        steps.append({"do":"setup","tools":False,"python":True,"upscale":device if "torch" in how and not own else "none"})
         if "torch" in how and not own:models=[]  # the setup brings them
-    if models:steps.append({"do":"models","parts":models})
+    if models:steps.append({"do":"models","parts":models,**({"again":True} if again else {})})
     steps+=[{"do":"own","parts":[k],"command":None} for k in missing if PARTS[k]["how"]=="own"]
     # Without a card, the large packages for it would be of no use.
-    automatic=[] if "nvidia" in missing else [s for s in steps if s["do"]!="own"];brought=[r for r in rows if not r["present"] and any(r["id"] in s.get("parts",()) or s["do"]=="setup" and (r["how"]=="tools" and s["tools"] or r["how"] in ("python","torch") and s["python"] or r["how"]=="models" and s["upscale"]!="none") for s in automatic)]
-    disk=sum(r["disk_bytes"] for r in brought);space=max([0,*([4*GIB] if any(s.get("tools") for s in automatic) else []),*([(PARTS["torch"]["disk"][device]*2+2*GIB)] if any(s.get("upscale","none")!="none" for s in automatic) else []),*([disk+GIB] if automatic else [])])
+    problem="folder_letters" if WINDOWS and {"java","ghidra"}&set(programs) and not str(home()).isascii() else None
+    automatic=[] if "nvidia" in missing or problem else [s for s in steps if s["do"]!="own"];brought=[r for r in rows if not r["present"] and any(r["id"] in s.get("parts",()) or s["do"]=="setup" and (r["how"] in ("python","torch") or r["how"]=="models" and s["upscale"]!="none") for s in automatic)]
+    disk=sum(r["disk_bytes"] for r in brought);space=max([0,*([sum(PARTS[k]["download"]+PARTS[k]["disk"] for k in programs)+300*MB] if programs and automatic else []),*([(PARTS["torch"]["disk"][device]*2+2*GIB)] if any(s.get("upscale","none")!="none" for s in automatic) else []),*([disk+GIB] if automatic else [])])
     try:free=shutil.disk_usage(next(p for p in (home(),*home().parents) if p.exists())).free
     except OSError:free=0
     here=environments() if environments_here is None else environments_here
     wanted=[r["id"] for r in rows if r["required"] and r["how"] in ("python","torch")]  # all of them, also what is here already
     better=[e for e in here if not e["in_use"] and not e["too_old"] and packages and all(PARTS[k]["package"] in e["packages"] for k in wanted) and not (device=="gpu" and "torch" in packages and (n:=cuda(e["packages"].get("torch"))) is not None and n<128)]
-    return {"task":task,"title":t["title"],"device":device,"ready":not missing,"parts":rows,"missing":missing,"steps":steps,"download_bytes":sum(r["download_bytes"] for r in brought),"disk_bytes":disk,"space_needed_bytes":space,"disk_free_bytes":free,"fits":free>=space,"folder":str(home()),
+    return {"task":task,"title":t["title"],"device":device,"ready":not missing,"parts":rows,"missing":missing,"steps":steps,"download_bytes":sum(r["download_bytes"] for r in brought),"disk_bytes":disk,"space_needed_bytes":space,"disk_free_bytes":free,"fits":free>=space,"folder":str(home()),"problem":problem,"asked":parts,"again":again,
             "reuse":[{k:e[k] for k in ("folder","name","packages")} for e in better],"lighter":t.get("lighter"),"without":[row(k,False) for k in t.get("without",())],"code":policy.ticket("tools",task,device,steps,str(home())) if automatic else None}
 
 def check(task,caps,p=None):
@@ -295,24 +362,118 @@ def setup_command(step=None,*,ghidra=False,upscale="none"):
     s=step or {"tools":ghidra,"python":True,"upscale":upscale}
     return [sys.executable,str(SETUP),"--into",str(home()),*([] if s["tools"] else ["--no-ghidra"]),*([] if s["python"] else ["--no-python"]),*(["--upscale",s["upscale"]] if s["upscale"]!="none" else [])]
 
-def install(task,*,device=None,approve,authorized,log=print):
-    """Do the steps of the plan that has this code, then check the parts."""
+def _setup_step(s,stop):
+    """The setup script with its helpers. pip has no way to stop, so the whole group is ended; what it began is completed by the next try."""
+    env={**os.environ,"REVERSEFORGE_STEPS":"1","PYTHONUNBUFFERED":"1"};extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session":True}
+    p=subprocess.Popen([*setup_command(s),"--authorized"],stdin=subprocess.DEVNULL,env=env,**extra)
+    while p.poll() is None:
+        if stop():
+            from .worker import _end_tree
+            _end_tree(p.pid);p.wait();raise toolbox.Stopped()
+        time.sleep(0.3)
+    if p.returncode:raise ValueError("The setup failed, see above. Running it again goes on with what is missing")
+
+def install(task,*,device=None,approve,authorized,log=print,parts=None,again=False,stop=toolbox._never):
+    """Do the steps of the plan that has this code, then start or read every part."""
     if not authorized:raise ValueError("Explicit authorization required")
-    p=plan(task,facts(),device=device)
+    p=plan(task,facts(),device=device,parts=parts,again=again)
     if p["ready"]:return {"status":"already_there","check":check(task,facts(),p)}
+    if p["problem"]=="folder_letters":toolbox.refuse(home(),["java"])
     if not p["code"]:raise ValueError("Nothing here can be installed by this program. See the official pages of the parts")
     if approve!=p["code"]:raise ValueError("The list changed or was not approved. Look at the plan again")
     if not p["fits"]:raise ValueError(f"Not enough free disk space: {p['space_needed_bytes']//MB} MB are needed, {p['disk_free_bytes']//MB} MB are free. Nothing was changed")
+    of=sum(len(s["parts"]) if s["do"] in ("tools","models") else 1+(s["upscale"]!="none") for s in p["steps"] if s["do"]!="own");at=0;new=[]
     for s in p["steps"]:
-        if s["do"]=="setup":
-            if subprocess.run([*setup_command(s),"--authorized"],stdin=subprocess.DEVNULL).returncode:raise ValueError("The setup failed, see above. Running it again goes on with what is missing")
+        if stop():raise toolbox.Stopped()
+        if s["do"]=="tools":toolbox.install(tools_home(),s["parts"],again=s.get("again",False),stop=stop,out=log,index=at,of=of);at+=len(s["parts"]);new+=s["parts"]
+        elif s["do"]=="setup":_setup_step(s,stop);at+=1+(s["upscale"]!="none")
         elif s["do"]=="models":
-            from .upscale import download
-            log("Downloading "+", ".join(PARTS[k]["name"] for k in s["parts"]));download(authorized=True,only=s["parts"])
-    caps=facts();p=plan(task,caps,device=device);r=check(task,caps,p)
-    for x in r["parts"]:log(f"{'ok     ' if x['ok'] else 'missing'} {PARTS[x['id']]['name']} {x['note']}")
+            from . import upscale
+            if s.get("again"):
+                for k in s["parts"]:_model(k).unlink(missing_ok=True)
+            upscale.download(authorized=True,only=s["parts"],stop=stop,out=log,index=at,of=of);at+=len(s["parts"])
+    say=toolbox.Teller("check","",out=log);say("check");caps=facts();p=plan(task,caps,device=device,parts=parts);r=check(task,caps,p)
+    from . import registry
+    tools=set(caps["tools"]);r["parts"]+=[{"id":k,"required":True,"ok":k in tools,"note":"" if k in tools else "missing"} for k in new if k not in {x["id"] for x in r["parts"]}]  # what another tool brought along
+    for x in r["parts"]:
+        if x["ok"] and x["id"] in new and registry.ROWS.get(x["id"],{}).get("check"):
+            say("check",what=PARTS[x["id"]]["name"]);c=registry.check(x["id"],caps,authorized=True);x["ok"]=c["ok"];x["note"]=c["version"] or c["note"] or x["note"]
+    r["ok"]=r["ok"] and all(x["ok"] for x in r["parts"] if x["required"])
+    for x in r["parts"]:log(f"{'ok     ' if x['ok'] else 'missing' if x['note']=='missing' else 'failed '} {PARTS[x['id']]['name']} {x['note']}")
     broken=[x["id"] for x in r["parts"] if x["required"] and not x["ok"] and (PARTS[x["id"]]["how"]!="own" or x["note"]!="missing")]
     return {"status":"ready" if r["ok"] else "failed" if broken else "rest_is_yours","left":p["steps"],"check":r}
+
+# ---- what this program put here, and taking it away again
+
+def _model(k):
+    from . import dds,upscale
+    return upscale.models_home()/(upscale.MODELS[k]["file"] if k in upscale.MODELS else "texconv.exe")
+_AI=("torch","torchvision","functorch","torchgen","spandrel","nvidia")
+def _ai_files():
+    """The large packages of the environment of the setup, by their names. Never those of another environment."""
+    s=_site(home()/"venv")
+    try:return [p for p in s.iterdir() if not is_link(p) and re.split(r"[-_.]",p.name.lower())[0] in _AI]
+    except OSError:return []
+def installed():
+    """Programs, packages and models that ReverseForge got, with their real sizes, and what an interrupted download left. Projects and results are never here."""
+    out=[{**x,"how":"tools"} for x in toolbox.installed(tools_home())];v=home()/"venv"
+    if _config(v) is not None and not is_link(v):
+        ai=_ai_files();n=sum(toolbox.size(p) if p.is_dir() else p.stat().st_size for p in ai);have=versions(v);whole=toolbox.size(v)
+        out.append({"id":"venv","name":"Python environment","how":"python","folder":str(v),"version":_version(v),"packages":have,"old":False,"bytes":whole-n,"page":"https://pypi.org/","license":None})
+        if "torch" in have:out.append({"id":"torch","name":"PyTorch","how":"torch","folder":str(_site(v)),"version":have["torch"],"old":False,"bytes":n,"page":PARTS["torch"]["source"],"license":"BSD-3-Clause, parts under others"})
+    from .upscale import found
+    from .dds import texconv_here
+    for k in [*found(),*(["texconv"] if texconv_here() else [])]:p=_model(k);out.append({"id":k,"name":PARTS[k]["name"],"how":"models","folder":str(p.parent),"version":None,"old":False,"bytes":p.stat().st_size,"page":PARTS[k]["source"],"license":"MIT" if k=="texconv" else "BSD-3-Clause"})
+    left=toolbox.leftovers(tools_home())
+    if left:out.append({"id":"downloads","name":"Unfinished downloads","how":"left","folder":str(tools_home()),"version":None,"old":False,"bytes":sum(toolbox.size(p) if p.is_dir() else p.stat().st_size for p in left),"page":None,"license":None})
+    shown=places();return {"folder":str(home()),"rows":out,"bytes":sum(r["bytes"] for r in out),"shown":[{"id":k,"name":PARTS[k]["name"],"folder":str(p)} for k,p in shown.items()],"can_show":[k for k in SHOWN]}
+
+def outside(k):
+    """Where this computer has the same program without the one of toolbox.py, or None."""
+    t=tools_home();mine=lambda p:p and (Path(p)==t or t in Path(p).parents);path=os.pathsep.join(x for x in os.environ.get("PATH","").split(os.pathsep) if x and not mine(x));env={**os.environ,"PATH":path}
+    if k in (s:=places()) and not mine(s[k]):return str(s[k])
+    if k=="ghidra":v=env.get("GHIDRA_HOME") or env.get("GHIDRA_INSTALL_DIR");return v if v and not mine(v) else None
+    if k in ("java","jdk17"):
+        rows=[p for p in (env.get("JAVA_HOME"),_java_of(path)) if p and not mine(p)];ok=lambda p:(n:=toolbox.java_major(p)) is None or (n>=GHIDRA_JAVA if k=="java" else n in GRADLE_JAVA);return next((str(p) for p in rows if ok(p)),None)
+    exe=shutil.which("dotnet" if k=="csc" else k,path=path);return exe
+
+def remove_plan(ids,caps):
+    """What would go, how much space it frees, what stops working and what this computer has besides. Nothing is changed."""
+    have=installed();rows=[r for r in have["rows"] if r["id"] in ids]
+    if not ids or len(set(ids))!=len(ids) or {r["id"] for r in rows}!=set(ids):raise ValueError("This is not something that ReverseForge installed")
+    if "venv" in ids and Path(home()/"venv") in Path(engine_python()).parents:raise ValueError("ReverseForge itself runs in this Python environment")
+    if "venv" in ids:rows+=[r for r in have["rows"] if r["id"]=="torch" and "torch" not in ids]
+    other={k:outside(k) for k in ids if k in toolbox.RECIPES};gone={k for k in ids if not other.get(k)};packages=set(caps["packages"])
+    if "torch" in ids and not chosen():packages-={"torch","spandrel"}
+    if "venv" in ids and not chosen():packages&={k for k in versions(None)} if engine_python()==sys.executable else set()
+    after={**caps,"tools":[k for k in caps["tools"] if k not in gone],"packages":sorted(packages)};ready=lambda c,k:plan(k,c,device="cpu" if k=="texture-ai" else None,found={},environments_here=[])["ready"]
+    lost=[k for k in TASKS if ready(caps,k) and not ready(after,k)];needed=[r["name"] for r in have["rows"] if r["id"] in toolbox.RECIPES and r["id"] not in ids and set(toolbox.RECIPES[r["id"]]["needs"])&gone]
+    return {"rows":[{k:r[k] for k in ("id","name","version","folder","bytes")}|{"outside":other.get(r["id"])} for r in rows],"bytes":sum(r["bytes"] for r in rows),"stops":lost,"needed_by":needed,"code":policy.ticket("tools-remove",sorted((r["id"],r["folder"]) for r in rows))}
+
+def remove(ids,*,approve,authorized,log=print,stop=toolbox._never):
+    """Take away what the approved list names, and nothing else. A program of the computer, a chosen environment, projects and results stay."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    p=remove_plan(ids,facts())
+    if approve!=p["code"]:raise ValueError("The list changed or was not approved. Look at the plan again")
+    whole="venv" in ids;rows=[r for r in p["rows"] if not (whole and r["id"]=="torch")];failed=[]
+    for n,r in enumerate(rows,1):
+        if stop():raise toolbox.Stopped()
+        k=r["id"];say=toolbox.Teller(k,r["name"],n,len(rows),log);say("remove")
+        try:
+            if k in toolbox.RECIPES:toolbox.remove(tools_home(),Path(r["folder"]).name)
+            elif k=="venv":
+                tools_home().mkdir(exist_ok=True)
+                if is_link(home()/"venv"):raise ValueError("Unsafe link in the folder of ReverseForge")
+                toolbox._wipe(toolbox._aside(home()/"venv",tools_home()).parent)
+            elif k=="torch":
+                names=sorted({d.metadata["Name"] for d in importlib.metadata.distributions(path=[str(_site(home()/"venv"))]) if re.split(r"[-_.]",(d.metadata["Name"] or "").lower())[0] in _AI})
+                if subprocess.run([str(_python(home()/"venv")),"-m","pip","uninstall","-y","-q","--disable-pip-version-check",*names],stdin=subprocess.DEVNULL).returncode:raise ValueError("pip could not remove PyTorch, see above")
+            elif k=="downloads":
+                for x in toolbox.leftovers(tools_home()):toolbox._wipe(x) if x.is_dir() else x.unlink()
+            else:_model(k).unlink()
+            say("done");log(f"removed {r['name']}, {r['bytes']//MB} MB")
+        except (ValueError,OSError) as e:say("failed");log(f"Error: {r['name']}: {e}");failed.append(k)
+    return {"status":"failed" if failed else "removed","failed":failed,"bytes":sum(r["bytes"] for r in rows if r["id"] not in failed)}
 
 def device(caps,asked,ai):
     """Where a texture job would calculate on this computer, and why the GPU is not possible. The window explains the reasons."""

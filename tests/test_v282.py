@@ -181,7 +181,7 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((self.root/"new").exists());t=(HERE.parent/"scripts/install-ghidra.sh").read_text();self.assertIn(self.m.GHIDRA[2],t);self.assertIn(self.m.GHIDRA[1].rsplit("/",1)[1],t)
     def tool(self,data,sha):
         class Answer(io.BytesIO):geturl=lambda self:"https://example.invalid/x"
-        with patch.object(self.m.urllib.request,"urlopen",lambda *a,**k:Answer(data)),contextlib.redirect_stdout(io.StringIO()):return self.m.tool(self.root,("tool-1","https://example.invalid/tool.zip",sha,1))
+        with patch.object(self.m.urllib.request,"urlopen",lambda *a,**k:Answer(data)),contextlib.redirect_stdout(io.StringIO()):return self.m.tool(self.root,("tool-1","https://example.invalid/tool.zip",sha,len(data)))
     def test_only_the_pinned_file_is_installed(self):
         b=io.BytesIO()
         with zipfile.ZipFile(b,"w") as z:i=zipfile.ZipInfo("inner/run");i.external_attr=0o755<<16;z.writestr(i,"x");z.writestr("inner/data","y")

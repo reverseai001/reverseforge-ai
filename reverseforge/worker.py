@@ -30,7 +30,7 @@ MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
-_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
+_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","REVERSEFORGE_HOME","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
 # ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
@@ -253,7 +253,7 @@ class AndroidBuild:
         if not p["trusted"]:raise ValueError("Gradle, its plugins and the tests run as you, without isolation, and Gradle downloads its libraries. Confirm this first")
         return p
     @staticmethod
-    def needs(params,inputs):return _needs(tools=("java","gradle","android-sdk"),ram=3*GIB,disk=3*GIB)
+    def needs(params,inputs):return _needs(tools=("jdk17","gradle","android-sdk"),ram=3*GIB,disk=3*GIB)
     @staticmethod
     def run(ctx):
         from .android_app import make

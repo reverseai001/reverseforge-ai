@@ -32,6 +32,7 @@ ROWS={
     "jadx":_row("JADX","reverse","Java-like source of Java and Android programs","job",["source"],["JAR","APK","DEX"],"Apache-2.0",check="run"),
     "ilspycmd":_row("ILSpy","reverse","C# source of .NET programs","job",["source"],[".NET"],"MIT",check="run"),
     "java":_row("Java","reverse","runs Ghidra and JADX","job",["decompile","source"],license="GPL-2.0 with Classpath Exception",check="version"),
+    "jdk17":_row("JDK 17","build","runs Gradle, which does not run on every newer Java","job",["android-build"],license="GPL-2.0 with Classpath Exception",touches="builds"),
     "apktool":_row("Apktool","reverse","resources and Smali of APKs","none",files=["APK"],license="Apache-2.0",touches="none",source="https://apktool.org/"),
     "readelf":_row("GNU readelf","reverse","headers and symbols of ELF files","command",files=["ELF"],license="GPL-3.0-or-later",check="version",source="https://sourceware.org/binutils/"),
     "objdump":_row("GNU objdump","reverse","headers of ELF and PE files","command",files=["ELF","PE"],license="GPL-3.0-or-later",check="version",source="https://sourceware.org/binutils/"),
@@ -66,6 +67,7 @@ def _path(ident,env):
     if ident=="csc":
         from .modbuild import compiler
         c=compiler();return c["csc"] if c else None
+    if ident=="jdk17":return needs.gradle_java(env)
     if ident=="presentmon":
         from .framecapture import tool
         t=tool();return Path(t["path"]) if t and t.get("path") else None

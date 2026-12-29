@@ -21,6 +21,8 @@ def environment(base,sdk,gradle_home=None,java_options=False):
     """Variables for one build, with its own home, temporary, Android and Gradle folders below base."""
     base=Path(base).resolve();r={k:os.environ[k] for k in _ENV if k in os.environ}
     for name in ("home","tmp","android","gradle-home"):(base/name).mkdir(exist_ok=True)
+    from .needs import gradle_java
+    if java:=gradle_java(r):r["JAVA_HOME"]=str(java);r["PATH"]=str(Path(java)/"bin")+os.pathsep+r.get("PATH","")  # Gradle does not run on every Java that Ghidra needs
     home=base/"gradle-home"
     if gradle_home is not None:
         home=Path(gradle_home).resolve()

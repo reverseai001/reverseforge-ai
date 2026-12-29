@@ -112,12 +112,13 @@ def discover(folder=".",*,probe=False):
     tools=sorted(k for k,v in TOOLS.items() if shutil.which(v))
     if ghidra_home():tools.append("ghidra")
     from .dds import texconv_here
-    from .needs import sdk
+    from .needs import _java_of,gradle_java,sdk
     from .modbuild import compiler
+    from .toolbox import java_major
     from .upscale import found
-    tools+=found()+(["texconv"] if texconv_here() else [])+(["csc"] if compiler() else [])+(["android-sdk"] if sdk() else [])
+    tools+=found()+(["texconv"] if texconv_here() else [])+(["csc"] if (c:=compiler()) else [])+(["android-sdk"] if sdk() else [])+(["jdk17"] if gradle_java(os.environ) else [])
     packages=sorted(k for k,v in PACKAGES.items() if importlib.util.find_spec(v))
     from . import __version__
     return {"schema_version":1,"engine":__version__,"os":platform.system().lower(),"arch":platform.machine().lower(),"python":platform.python_version(),"cpus":os.cpu_count() or 1,"ram_bytes":memory(),"disk_free_bytes":shutil.disk_usage(folder).free,
-            "tools":sorted(tools),"packages":packages,"gpus":gpus(),"gpu_check":_tested() if probe else None,
+            "tools":sorted(tools),"versions":{"java":java_major(_java_of(os.environ.get("PATH"))) if "java" in tools else None,"dotnet":int(c["version"].split(".")[0]) if c else None,"dotnet_base":bool(c["base"]) if c else None},"packages":packages,"gpus":gpus(),"gpu_check":_tested() if probe else None,
             "scope":"Tools were only found, not started. A listed GPU is not proof that a program can use it; use --probe-gpu for a real calculation."}

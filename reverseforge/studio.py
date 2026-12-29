@@ -22,7 +22,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,trash,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -795,9 +795,9 @@ class Service:
             if setup_running():return {"status":"running"}
             home().mkdir(parents=True,exist_ok=True)
             _detached(["--setup","ghidra" if ghidra else "no-ghidra",upscale],home()/"setup.log",setup_running,"setup");return {"status":"started"}
-    def tools_plan(self,task,device=None):
-        """What a task needs, what is there and what would be downloaded. Nothing is changed."""
-        return needs.plan(task,self.tools(again=True),device=device)
+    def tools_plan(self,task=None,device=None,parts=None,again=False):
+        """What a task or a choice of tools needs, what is there and what would be downloaded. Nothing is changed. again: to repair or renew."""
+        return needs.plan(task,self.tools(again=True),device=device,parts=parts,again=again)
     def tools_choose(self,project,goal,files=None):return choice.look(self.projects.root(project),goal,files=files,caps=self.tools())
     def tools_check(self,task,device=None):caps=self.tools(again=True);return needs.check(task,caps,needs.plan(task,caps,device=device))
     def tools_registry(self):
@@ -810,13 +810,43 @@ class Service:
     def tools_use(self,folder=None):
         if setup_running():raise ValueError("The setup is running")
         r=needs.use(folder,authorized=True);self.tools(probe="torch" in r["packages"],again=True);return r
-    def tools_install(self,task,approve,device=None):
+    def tools_install(self,approve,task=None,device=None,parts=None,again=False):
         """The separate process makes the plan again and stops if it is not the approved one."""
         with self.write:
             if setup_running():return {"status":"running"}
-            if needs.plan(task,self.tools(again=True),device=device)["code"]!=approve:raise ValueError("The list changed or was not approved. Look at the plan again")
+            if needs.plan(task,self.tools(again=True),device=device,parts=parts,again=again)["code"]!=approve:raise ValueError("The list changed or was not approved. Look at the plan again")
+            if again:self._tools_free(parts)
             home().mkdir(parents=True,exist_ok=True)
-            _detached(["--install",task,device or "auto",approve],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+            _detached(["--install",json.dumps({"task":task,"device":device,"parts":parts,"again":again}),approve],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+    def tools_installed(self):
+        """What ReverseForge itself put on this computer, with real sizes."""
+        return needs.installed()
+    def _tools_free(self,ids):
+        """A program is not taken away from under a job, and a Python environment not from under a worker."""
+        for x in self.projects.rows():
+            try:root=self.projects.root(x["id"]);on=worker_running(root);busy=on and jobs.Queue(root).list("running")
+            except (OSError,ValueError,KeyError):continue
+            if busy:raise ValueError("A job is running on this computer. Wait until it has ended, or stop it")
+            if on and {"venv","torch"}&set(ids):raise ValueError("A worker still uses this Python environment. It ends by itself after ten minutes without work")
+    def tools_remove_plan(self,ids):return needs.remove_plan(ids,self.tools(again=True))
+    def tools_remove(self,ids,approve):
+        """Only what ReverseForge installed, and only what the approved list names. The separate process looks again."""
+        with self.write:
+            if setup_running():return {"status":"running"}
+            if needs.remove_plan(ids,self.tools(again=True))["code"]!=approve:raise ValueError("The list changed or was not approved. Look at the plan again")
+            self._tools_free(ids);_detached(["--uninstall",json.dumps(ids),approve],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+    def tools_place(self,tool,folder=None):
+        """Use a program that the person already has in a folder of its own. Without a folder, forget it again."""
+        if setup_running():raise ValueError("The setup is running")
+        r=needs.show(tool,folder,authorized=True);self.tools(again=True);return r
+    def tools_open(self):
+        p=home()/"tools";p=p if p.is_dir() else home()
+        if not p.is_dir():raise ValueError("Nothing was installed yet")
+        filecare.show(p,False);return {"path":str(p)}
+    def setup_stop(self):
+        """What was already downloaded stays for the next try. A program that is only half there never gets its name."""
+        if not setup_running():return {"status":"not_running"}
+        (home()/needs.STOP).write_text("stop",encoding="ascii");return {"status":"stopping"}
     def agent_setup_plan(self,provider):return agentsetup.plan(provider)
     def agent_setup(self,provider,approve):
         """The separate process looks again and stops if it is not what was approved."""
@@ -851,9 +881,12 @@ class Service:
     def notice_read(self,ids=None,read=True):return self.notices.read(ids,read)
     def notice_remove(self,ids=None,before=None):return self.notices.remove(ids,before)
     def setup_status(self):
+        """step: how far the current tool is, only with numbers that were counted. ended: what each tool came to so far."""
         log=home()/"setup.log";text="";running=setup_running()
-        if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
-        m=re.search(r"SETUP_ENDED (-?\d+)\s*$",text);return {"running":running,"result":None if running or not text else "ok" if m and m[1]=="0" else "failed","log":text}
+        if log.is_file() and not is_link(log):text=diagnostics.tail(log,2*MIB)
+        text,step,ended=toolbox.read_steps(text);m=re.search(r"SETUP_ENDED (-?\d+)\s*$",text)
+        result=None if running or not text and not step else "interrupted" if not m else {"0":"ok","77":"stopped"}.get(m[1],"failed")
+        return {"running":running,"result":result,"log":text[-5000:],"step":step,"ended":ended,"can_stop":bool(running and step),"stopping":running and (home()/needs.STOP).exists(),"since":self.setup_since()}
 
     # -- diagnostics
     def diagnostics_overview(self,hours=24):
@@ -1063,14 +1096,18 @@ def run_setup(ghidra,upscale):
     finally:os.close(fd)
 
 def run_agent(provider,approve):return _setup(lambda log:agentsetup.install(provider,approve=approve,authorized=True,log=log))
-def run_install(task,device,approve):return _setup(lambda log:needs.install(task,device=None if device=="auto" else device,approve=approve,authorized=True,log=log))
+def _stopping():return (home()/needs.STOP).exists()
+def run_install(what,approve):
+    w=json.loads(what);return _setup(lambda log:needs.install(w["task"],device=w["device"],parts=w["parts"],again=w["again"],approve=approve,authorized=True,log=log,stop=_stopping))
+def run_uninstall(what,approve):return _setup(lambda log:needs.remove(json.loads(what),approve=approve,authorized=True,log=log,stop=_stopping))
 def _setup(work):
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
     if not projects.take_lock(fd):return 0
-    os.utime(home()/SETUP_LOCK);code=1
+    os.utime(home()/SETUP_LOCK);(home()/needs.STOP).unlink(missing_ok=True);code=1
     try:code=int(work(lambda m:print(m,flush=True))["status"]=="failed")
+    except toolbox.Stopped:code=77;print("Stopped. What was already downloaded stays, and the next try goes on from it",flush=True)
     except (ValueError,OSError) as e:print("Error:",e,flush=True)
-    finally:print("SETUP_ENDED",code,flush=True);os.close(fd)
+    finally:print("SETUP_ENDED",code,flush=True);(home()/needs.STOP).unlink(missing_ok=True);os.close(fd)
     return code
 
 def run_cloud(what,root,want,approve):
@@ -1204,8 +1241,8 @@ METHODS={
     "packages.list":Method("package_list",project=PROJECT),"packages.make":Method("package_make",True,project=PROJECT,manifest=_object,files=_entries),"packages.draft":Method("package_draft",project=PROJECT,files=_entries),"packages.declare":Method("package_declare",True,project=PROJECT,package=PACKAGE,reviewed=_flag,test=_text(20,"test"),evidence=_text(3000,"evidence"),right=_text(20,"right"),why=_text(3000,"reason")),"packages.export-plan":Method("package_export_plan",project=PROJECT,package=PACKAGE,folder=_path),"packages.verify":Method("package_verify",project=PROJECT,package=PACKAGE),"packages.open":Method("package_open",project=PROJECT,package=PACKAGE,file=_text(240,"file"),reveal=_flag),"packages.export":Method("package_export",True,project=PROJECT,package=PACKAGE,folder=_path,what=_text(10,"what")),"packages.remove-plan":Method("package_remove_plan",project=PROJECT,package=PACKAGE),"packages.remove":Method("package_remove",True,project=PROJECT,package=PACKAGE,approve=_match("[0-9a-f]{12}","approval")),
     "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba"),set=TSET,path=_text(400,"name")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
-    "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
-    "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.choose":Method("tools_choose",project=PROJECT,goal=_message,files=_some),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.registry":Method("tools_registry"),"tools.try":Method("tools_try",True,tool=_one(*registry.ROWS)),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
+    "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),"setup.stop":Method("setup_stop",True),
+    "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu"),parts=_several(_one(*needs.PARTS),len(needs.PARTS)),again=_flag),"tools.choose":Method("tools_choose",project=PROJECT,goal=_message,files=_some),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.registry":Method("tools_registry"),"tools.try":Method("tools_try",True,tool=_one(*registry.ROWS)),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),parts=_several(_one(*needs.PARTS),len(needs.PARTS)),again=_flag,approve=_message),"tools.installed":Method("tools_installed"),"tools.remove-plan":Method("tools_remove_plan",ids=_several(_one(*needs.PARTS,"venv","downloads"),len(needs.PARTS))),"tools.remove":Method("tools_remove",True,ids=_several(_one(*needs.PARTS,"venv","downloads"),len(needs.PARTS)),approve=_message),"tools.place":Method("tools_place",True,tool=_one(*needs.SHOWN),folder=_path),"tools.open":Method("tools_open"),
     "research.look":Method("research_look",True,project=PROJECT,kind=_one(*research.KINDS),text=_text(200),game=_text(120,"game"),place=_one(*research.PLACES),version=_text(40,"version"),page=_whole(1,5),again=_flag),"research.read":Method("research_read",True,project=PROJECT,id=_text(300,"id"),offset=_whole(0,1000000)),"research.past":Method("research_past",project=PROJECT),"research.clear":Method("research_clear",True,project=PROJECT),
     "mods.files":Method("mod_files",True,found=_found),"mods.download":Method("mod_download",True,project=PROJECT,file=_match(r"[A-Za-z0-9_.+-]{1,100}","file"),found=_found),"mods.download-state":Method("mod_download_state"),"mods.download-stop":Method("mod_download_stop",True),
     "library.list":Method("library_list",project=PROJECT),"library.attach":Method("library_attach",True,project=PROJECT,path=_path,found=_found),"library.note":Method("library_note",True,project=PROJECT,mod=MOD,text=_note),"library.forget":Method("library_forget",True,project=PROJECT,mod=MOD),"library.updates":Method("library_updates",True,project=PROJECT,mods=_several(MOD,200)),"library.export":Method("library_export",True,project=PROJECT,folder=_path,with_files=_flag),"library.import":Method("library_import",True,project=PROJECT,path=_path),
@@ -1306,7 +1343,7 @@ def serve(source,target,service=None):
     pool.shutdown(wait=True,cancel_futures=True)
 
 def main(args):
-    part={"--worker":"worker","--cloud":"cloud","--install":"setup","--setup":"setup","--agent":"setup"}.get(args[0]) if args else "engine";code=None
+    part={"--worker":"worker","--cloud":"cloud","--install":"setup","--uninstall":"setup","--setup":"setup","--agent":"setup"}.get(args[0]) if args else "engine";code=None
     if part:diagnostics.begin(part)
     try:
         if part=="engine":diagnostics.looked.clear();threading.Thread(target=diagnostics.first_look,daemon=True).start()
@@ -1316,7 +1353,8 @@ def main(args):
 def _main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
     if len(args)==5 and args[0]=="--cloud" and args[1] in ("create","remove"):return run_cloud(*args[1:])
-    if len(args)==4 and args[0]=="--install" and args[1] in needs.TASKS and args[2] in ("auto","gpu","cpu"):return run_install(*args[1:])
+    if len(args)==3 and args[0]=="--install":return run_install(*args[1:])
+    if len(args)==3 and args[0]=="--uninstall":return run_uninstall(*args[1:])
     if len(args)==3 and args[0]=="--agent" and args[1] in agents.PROVIDERS and re.fullmatch("[0-9a-f]{12}",args[2]):return run_agent(*args[1:])
     if len(args)==3 and args[0]=="--setup" and args[1] in ("ghidra","no-ghidra") and args[2] in ("none","cpu","gpu"):return run_setup(*args[1:])
     if args:print("Use reverseforge studio-engine",file=sys.stderr);return 2
