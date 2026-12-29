@@ -117,3 +117,20 @@ for x in sys.argv[2:]:
     label=own["shapes::Label"];assert len(label["tables"])==2;kinds=[s["kind"] for s in classes.slots(m,label,label["tables"][0])[0]];assert kinds.count("replaced")>=1 and kinds.count("inherited")>=2,(x,kinds)
     print(f"Classes of a stripped program ({x}): 7 names, 5 bases, tables of Label:",[len(t["functions"]) for t in label["tables"]])
 PYDETAIL
+# Calls through a table of known functions keep their arguments, a table that starts with zero keeps its name, every file compiles, and two versions differ only where they do.
+gcc -O2 examples/hooks.c -o "$work/hooks-one"; gcc -O2 -DNEXT examples/hooks.c -o "$work/hooks-two"; nm "$work/hooks-two" | awk '$2=="T"||$2=="t"{print $1,$3}' > "$work/hooks-names.txt"; strip "$work/hooks-one" "$work/hooks-two"
+for x in one two; do python -m reverseforge.cli decompile "$work/hooks-$x" --authorized --ghidra-home "$home" --out "$work/hooks-run-$x" --max-functions 200 --timeout 300 > /dev/null; done
+python - "$work" <<'PYHOOKS'
+import json,pathlib,re,sys
+from reverseforge import changes,detail,pseudo
+w=pathlib.Path(sys.argv[1]);names={int(a,16)+0x100000:n for a,n in map(str.split,(w/"hooks-names.txt").read_text().splitlines())}
+rows={names.get(int(r["address"],16)):r for r in map(json.loads,(w/"hooks-run-two/functions.jsonl").read_text().splitlines()) if ":" not in r["address"]}
+own=("hooks_set","item_new","item_free","item_grow","step_of","weigh","main");assert set(own)<=rows.keys(),rows.keys()
+free=rows["item_free"]["pseudo_c"];assert free.count("PTR_free_")>=2 and not re.search(r"PTR_free_\w+\)\(\)",free),free
+assert re.search(r"PTR_realloc_\w+\)\([^,()]+(?:\([^()]*\))?[^,]*,",rows["item_grow"]["pseudo_c"]),rows["item_grow"]["pseudo_c"]
+assert '""[' not in rows["step_of"]["pseudo_c"] and re.search(r"DAT_[0-9a-f]+\)?\[",rows["step_of"]["pseudo_c"]),rows["step_of"]["pseudo_c"]
+p=pseudo.Program(w/"hooks-run-two");bad={n:x for n in own if (x:=pseudo.check(pseudo.unit(p,rows[n]["address"])["c"],p))["compiles"] is not True};assert not bad,bad
+r=changes.report(w/"hooks-run-one",w/"hooks-run-two",(detail.Detail(w/"hooks-run-one"),detail.Detail(w/"hooks-run-two")),authorized=True);state={x["address"]:x["state"] for x in r["rows"]};told={n:state.get(rows[n]["address"],"same") for n in own}
+assert told=={**dict.fromkeys(own,"same"),"weigh":"changed"},told
+print("Two versions: only weigh changed. Seven functions of a stripped program compile; free and realloc keep their arguments")
+PYHOOKS
