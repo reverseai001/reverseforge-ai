@@ -28,18 +28,28 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 | O que mudou entre duas análises | `changes.py`, `knowledge-show changes --since`, `show` com `since` | seção 8, `scripts/bench-changes.py` |
 | Notas que seguem para a versão nova de um programa | `guide.carry`, `notes-carry` | `tests/test_v570.py` |
 | As duas linhas acima na janela: Engenharia reversa, "O que mudou de … para …" | `studio.changes`, `studio.note_carry`, `compare` em `studio/ui/pages.js` | `tests/test_v570.py` e um teste da janela |
+| Análise que continua de outra, e tarefas em etapas | `ghidra.py` (`project`, `after`), `RFExport.java`, `detail.pack`, `Decompile` em `worker.py` | seção 11, `tests/test_v630.py`, `scripts/verify-continue.py` |
 | Pacotes e buscas para perguntas | `evidence._fit`, `knowledge.find`, `knowledge.pack` | seção 9, `tests/test_v610.py` |
 | Bibliotecas nativas de um APK | `android_native.py`, `apk-native`, `apk-native-take`, botão na página Android | `tests/test_v580.py`, `scripts/verify-android-native.sh` |
 | Mod carregado por um carregador real, no Godot | `godot.py`, modelo `godot-mod`, `modinstall.ways`, `modinventory.starts` | `tests/test_v620.py`, `scripts/verify-godot-mod.py` (Godot e Godot Mod Loader reais, jogo original) |
 | Conflitos por campo entre mods | `mod_merge.py`, `mod-merge`, campos em `modcheck.py` e na Oficina | `tests/test_v590.py`; só exemplos escritos, nenhum jogo real |
 | APKS, XAPK e AAB como um aplicativo | `android_set.py`, `apk-parts`, botão na página Android | `tests/test_v600.py`, `scripts/verify-android-set.sh` (aapt2 e bundletool reais) |
 
-**Testes no GitHub, commit `24bb473`:** todos os trabalhos passaram em [52585661526](https://github.com/reverseai001/reverseforge-ai/actions/runs/52585661526) (1406 testes do motor em Linux e Windows, e a janela nos dois) e em [52585665226](https://github.com/reverseai001/reverseforge-ai/actions/runs/52585665226) (Ghidra real e a verificação de Android).
+**Testes no GitHub:** tudo passou no commit `d939418`, em [52600228921](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600228921) (motor e janela, Linux e Windows) e [52600232065](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600232065) (Ghidra, Android e Godot reais). O commit `d160e72`, com a análise em etapas, estava rodando quando a sessão acabou: [52605923146](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605923146) e [52605926526](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605926526). **Confira os dois primeiro.**
+
+**Nesta máquina, com o código do `d160e72`:** 1439 testes em 97 módulos, 34 ignorados. Um falhou (`test_v340`), foi corrigido e repetido sozinho com sucesso; a suíte inteira não rodou de novo depois. Os 86 testes da janela passaram, e `scripts/verify-continue.py` passou com o Ghidra 12.2 real.
+
+**A sessão parou aqui em 29/12/2026, por falta de cota.** Em aberto, nesta ordem:
+1. Conferir as duas execuções do GitHub acima.
+2. Exportação padrão do `d160e72` contra a do `d939418`: 25 das 33 compilações foram comparadas; faltam 8, de lz4 e pugixml. Fora a ordem das linhas em `types.jsonl`, e sem comparar o conteúdo de `structures.json`, que mudou em algumas, só 3 compilações diferem, em uma função cada: Lua O2 e zlib O0 na assinatura de reconhecimento, e Lua O2-bare em `xrefs` e `strings` de `FUN_0012cbb0`. A causa não foi investigada: pode ser o próprio Ghidra, que varia entre execuções, ou o código novo. Para saber, rode o mesmo código duas vezes. `benchmarks/results/engine-cycle-3.json` é do código do `d939418`.
+3. Medir tempo e memória com a máquina livre (BENCHMARK, seção 9: a tabela é anterior à releitura única).
+4. Medir um programa grande em etapas (seção 11). Se for viável, subir o padrão de 1000 funções da tarefa `decompile` em `worker.py`: a janela não deixa escolher, então jogos grandes ficam só com as primeiras 1000.
+5. `match.py` aceita agora até 20000 funções, sem medida de tempo acima de 2000.
 
 **Correção de um registro antigo:** o "zlib 84/88 (95%)" da sessão anterior é o **comportamento do pseudo-C** (88 funções do zlib O2 sem símbolos alcançadas pelos casos, 84 com a mesma saída). Não é reconhecimento de bibliotecas, que só foi medido depois.
 
 **Próximos passos, nesta ordem**
-1. Velocidade do Ghidra. O índice não é o gargalo: 1246 funções entram em 0,28 s, então reaproveitar linhas entre versões não compensa. Quase todo o tempo é do Ghidra, e na Lua 15 s são releituras depois de corrigir assinaturas (BENCHMARK, seção 9). Mudar `RFExport.java` pede uma medição completa.
+1. Terminar a lista em aberto acima. O índice não é o gargalo (0,28 s para 1246 funções); o tempo é do Ghidra.
 2. Pacotes: melhoraram (65 → 82% das funções necessárias; 52 → 78% em lz4 e pugixml), mas só saem por `knowledge-pack`. Pelo MCP os agentes têm a busca nova, sem o pacote. Antes de dar essa ferramenta a eles, pese os tokens da descrição.
 3. Pseudo-C: C++ com símbolos é o ponto fraco. As falhas que restam estão em BENCHMARK.md, seção 7. As que dependem da exportação (`RFExport.java`) invalidam as análises guardadas e pedem uma medição completa.
 4. ModForge: `loader-runtime` está provado no Godot. Faltam Unity (BepInEx) e Unreal (UE4SS), que pedem um projeto e um motor autorizados pelo dono. Android: um aplicativo real autorizado pelo dono.

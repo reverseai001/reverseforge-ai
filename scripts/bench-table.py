@@ -7,7 +7,7 @@ from pathlib import Path
 
 R=Path(__file__).resolve().parents[1]/"benchmarks/results"
 load=lambda n:json.loads((R/n).read_text(encoding="utf-8"))["results"]
-OLD={**load("5.1.0.json"),**load("unseen-5.1.0.json")};NOW=load("engine-cycle-2.json");FIRST=load("pseudo-first-sight.json")
+OLD={**load("5.1.0.json"),**load("unseen-5.1.0.json")};NOW=load("engine-cycle-3.json");FIRST=load("pseudo-first-sight.json")
 ASKED=json.loads((R/"questions-2.json").read_text(encoding="utf-8"))
 ORDER=["cjson","lua","tinyxml2","zlib","lz4","pugixml"];BUILDS=["O0","O2","O2-bare","O2-stripped","O3-stripped","windows-O2-stripped","arm64-O2-stripped"]
 KEYS=sorted(NOW,key=lambda k:(ORDER.index(k.split()[0]),BUILDS.index(k.split()[1])))

@@ -202,7 +202,7 @@ Números do motor atual, em `benchmarks/results/engine-cycle-3.json`:
 | **pugixml** | 24,3 → 29,8 | 714 → 795 | 1105 → 3829 |
 
   **O motor ficou de 11 a 23% mais lento, e 60% na Lua**, e grava cerca de três vezes mais dados: encontra mais funções e guarda a evidência de cada uma. A memória quase não mudou.
-  Onde vão os 54 s do Ghidra na Lua: 5 s para iniciar e importar, 20 s na análise dele, 23 s na nossa exportação e 4 s nas assinaturas. Na exportação, a primeira leitura leva 7 s; as quatro releituras depois de corrigir assinaturas levam 15 s, em boa parte porque a mesma função enorme é lida de novo em cada uma. É o próximo ponto de velocidade.
+  Onde vão os 54 s do Ghidra na Lua: 5 s para iniciar e importar, 20 s na análise dele, 23 s na nossa exportação e 4 s nas assinaturas. Na exportação, a primeira leitura leva 7 s; as quatro releituras depois de corrigir assinaturas levam 15 s, em boa parte porque a mesma função enorme é lida de novo em cada uma. **Feito depois:** uma função com mais de 8192 bytes só é relida uma vez, no fim. Nas 48 compilações comparadas, só 6 mudaram, em 58 funções ao todo; na Lua O2 sem símbolos, `luaV_execute` ficou com os 2 parâmetros do código-fonte. Com duas análises ao mesmo tempo, essa Lua foi de 65,2 para 51,2 s em uma medição e 58,1 em outra; as outras compilações ficaram parecidas. A tabela acima é de antes disso e ainda não foi repetida.
 - **Perguntas:** com a 5.1.0 e com a seção 2, o pacote perdia funções por três motivos: uma função enorme ocupava tudo, só a primeira de várias iguais era usada, e palavras espalhadas em duas funções não achavam nada. Agora uma função longa entra só com as linhas em volta do que foi perguntado, até quatro funções começam o pacote, e o mais perto vem primeiro (`questions-2.json`).
 
 | Programas | Funções necessárias no pacote | Delas, inteiras | Sem resposta | Pacote médio |
@@ -230,7 +230,7 @@ Feito por `scripts/bench-table.py` a partir de `benchmarks/results`. "Antes" é 
 | Estas duas são a mesma função | 0 a 3% na maioria dos pares; 2 em 3 entre tinyxml2 e pugixml | seção 3 |
 | Esta função não mudou | 1 de 1813, e 11 em aberto | seção 8 |
 | Este campo existe | 0 a 24%; o pior é o zlib, pela medida automática, e depois a Lua O0 e o pugixml O2 | seção 5 |
-| Este pseudo-C não tem ressalva | 4 de 3516 mudam a saída | seção 7 |
+| Este pseudo-C não tem ressalva | 4 de 3537 mudam a saída | seção 7 |
 
 ### Funções e chamadas
 
@@ -274,25 +274,25 @@ Feito por `scripts/bench-table.py` a partir de `benchmarks/results`. "Antes" é 
 
 | Compilação | Funções | Compilam: Ghidra → primeira medida → agora | Mesma saída: primeira medida → agora | Sem ressalva (silenciosas): primeira medida → agora |
 | --- | --- | --- | --- | --- |
-| cjson O0 | 153 | 10 → 153 → 153 | 116 de 116 → 116 de 116 | 103 (0) → 114 (0) |
-| cjson O2 | 117 | 2 → 116 → 117 | 73 de 76 → 73 de 77 | 58 (0) → 58 (0) |
-| cjson O2-bare | 121 | 55 → 120 → 120 | 77 de 81 → 77 de 81 | 69 (0) → 71 (0) |
-| cjson O2-stripped | 121 | 55 → 120 → 120 | 77 de 81 → 77 de 81 | 69 (0) → 71 (0) |
-| cjson O3-stripped | 112 | 37 → 111 → 111 | 66 de 70 → 66 de 70 | 57 (0) → 59 (0) |
-| cjson windows-O2-stripped | 234 | 84 → 228 → 228 | não roda aqui | – |
+| cjson O0 | 153 | 10 → 153 → 153 | 116 de 116 → 116 de 116 | 103 (0) → 113 (0) |
+| cjson O2 | 117 | 2 → 116 → 117 | 73 de 76 → 73 de 77 | 58 (0) → 57 (0) |
+| cjson O2-bare | 121 | 55 → 120 → 121 | 77 de 81 → 77 de 81 | 69 (0) → 71 (0) |
+| cjson O2-stripped | 121 | 55 → 120 → 121 | 77 de 81 → 77 de 81 | 69 (0) → 71 (0) |
+| cjson O3-stripped | 112 | 37 → 111 → 112 | 66 de 70 → 66 de 70 | 57 (0) → 59 (0) |
+| cjson windows-O2-stripped | 234 | 84 → 228 → 231 | não roda aqui | – |
 | cjson arm64-O2-stripped | 162 | 73 → 162 → 162 | não roda aqui | – |
-| lua O0 | 1078 | 17 → 1068 → 1076 | 716 de 734 → 734 de 741 | 715 (11) → 656 (1) |
-| lua O2 | 692 | 3 → 649 → 683 | 386 de 418 → 421 de 442 | 374 (12) → 333 (0) |
+| lua O0 | 1078 | 17 → 1068 → 1078 | 716 de 734 → 736 de 743 | 715 (11) → 658 (1) |
+| lua O2 | 692 | 3 → 649 → 689 | 386 de 418 → 427 de 448 | 374 (12) → 337 (0) |
 | lua O2-bare | 693 | 472 → 691 → 691 | 434 de 452 → 436 de 452 | 368 (6) → 316 (0) |
-| lua O2-stripped | 696 | 471 → 694 → 694 | 434 de 453 → 436 de 453 | 356 (6) → 308 (0) |
+| lua O2-stripped | 696 | 472 → 694 → 694 | 434 de 453 → 436 de 453 | 356 (6) → 314 (0) |
 | lua O3-stripped | 633 | 415 → 627 → 631 | 379 de 395 → 384 de 398 | 320 (7) → 267 (0) |
-| lua windows-O2-stripped | 827 | 481 → 818 → 818 | não roda aqui | – |
+| lua windows-O2-stripped | 827 | 481 → 818 → 821 | não roda aqui | – |
 | tinyxml2 O0 | 399 | 1 → 355 → 398 | 137 de 261 → 271 de 286 | 119 (4) → 247 (0) |
-| tinyxml2 O2 | 279 | 0 → 257 → 274 | 58 de 129 → 118 de 132 | 34 (0) → 59 (0) |
+| tinyxml2 O2 | 279 | 0 → 257 → 279 | 58 de 129 → 118 de 137 | 34 (0) → 59 (0) |
 | tinyxml2 O2-stripped | 288 | 140 → 288 → 288 | 132 de 136 → 132 de 136 | 78 (0) → 72 (0) |
 | tinyxml2 O3-stripped | 292 | 114 → 292 → 292 | 122 de 131 → 122 de 131 | 63 (0) → 61 (0) |
-| zlib O0 | 155 | 5 → 130 → 130 | 90 de 92 → 90 de 92 | 89 (1) → 88 (0) |
-| zlib O2 | 133 | 3 → 129 → 129 | 79 de 81 → 79 de 81 | 69 (0) → 72 (0) |
+| zlib O0 | 155 | 5 → 130 → 155 | 90 de 92 → 101 de 103 | 89 (1) → 98 (0) |
+| zlib O2 | 133 | 3 → 129 → 133 | 79 de 81 → 81 de 84 | 69 (0) → 73 (0) |
 | zlib O2-bare | 138 | 88 → 137 → 137 | 85 de 88 → 85 de 88 | 76 (0) → 74 (0) |
 | zlib O2-stripped | 137 | 88 → 137 → 137 | 85 de 88 → 85 de 88 | 76 (0) → 74 (0) |
 | zlib O3-stripped | 131 | 76 → 129 → 131 | 73 de 76 → 75 de 78 | 67 (0) → 65 (0) |
@@ -304,44 +304,62 @@ Feito por `scripts/bench-table.py` a partir de `benchmarks/results`. "Antes" é 
 | **lz4 O3-stripped** | 153 | 95 → 145 → 147 | 25 de 29 → 25 de 31 | 20 (0) → 20 (0) |
 | **lz4 arm64-O2-stripped** | 189 | 128 → 185 → 185 | não roda aqui | – |
 | **pugixml O0** | 809 | 2 → 542 → 563 | 153 de 177 → 156 de 174 | 146 (1) → 148 (1) |
-| **pugixml O2** | 509 | 4 → 342 → 353 | 30 de 39 → 30 de 39 | 22 (0) → 22 (0) |
-| **pugixml O2-stripped** | 534 | 309 → 531 → 531 | 65 de 70 → 67 de 70 | 51 (2) → 51 (0) |
-| **pugixml O3-stripped** | 519 | 246 → 515 → 515 | 61 de 65 → 63 de 65 | 47 (3) → 47 (1) |
+| **pugixml O2** | 509 | 4 → 342 → 355 | 30 de 39 → 30 de 39 | 22 (0) → 22 (0) |
+| **pugixml O2-stripped** | 534 | 309 → 531 → 532 | 65 de 70 → 67 de 71 | 51 (2) → 51 (0) |
+| **pugixml O3-stripped** | 519 | 246 → 515 → 516 | 61 de 65 → 63 de 66 | 47 (3) → 47 (1) |
 
 ### Custo e perguntas
 
 | Compilação | Segundos | MiB | Funções necessárias no pacote, %: 5.1.0 → ciclo → agora | Inteiras, %: ciclo → agora | Pacote, kB: ciclo → agora |
 | --- | --- | --- | --- | --- | --- |
-| cjson O0 | 18,6 → 22,9 | 519 → 488 | 81,2 → 87,5 → 93,8 | 87,5 → 93,8 | 21,3 → 21,5 |
-| cjson O2 | 16,1 → 17,2 | 496 → 609 | 60,0 → 60,0 → 60,0 | 60,0 → 60,0 | 23,1 → 24,2 |
-| cjson O2-bare | 17,0 → 16,6 | 483 → 602 | 60,0 → 60,0 → 70,0 | 60,0 → 60,0 | 19,4 → 22,4 |
-| cjson O2-stripped | 11,3 → 17,5 | 540 → 539 | 60,0 → 60,0 → 70,0 | 60,0 → 60,0 | 19,4 → 22,4 |
-| cjson O3-stripped | 17,7 → 16,6 | 607 → 563 | 62,5 → 62,5 → 75,0 | 62,5 → 75,0 | 22,7 → 26,0 |
-| cjson windows-O2-stripped | 29,3 → 32,1 | 929 → 736 | 55,6 → 55,6 → 55,6 | 55,6 → 55,6 | 22,1 → 28,7 |
-| cjson arm64-O2-stripped | – → 15,5 | – → 757 | – → 60,0 → 70,0 | 60,0 → 60,0 | 20,0 → 23,3 |
-| lua O0 | 164,5 → 150,3 | 2269 → 2265 | 60,7 → 60,7 → 92,9 | 60,7 → 89,3 | 25,6 → 30,0 |
-| lua O2 | 50,3 → 52,4 | 1118 → 1121 | 70,0 → 70,0 → 100,0 | 70,0 → 90,0 | 22,1 → 31,6 |
-| lua O2-bare | 34,7 → 52,6 | 820 → 1088 | 65,0 → 80,0 → 85,0 | 80,0 → 75,0 | 29,3 → 31,8 |
-| lua O2-stripped | 42,8 → 65,2 | 1147 → 1133 | 60,0 → 75,0 → 85,0 | 75,0 → 75,0 | 30,2 → 31,7 |
-| lua O3-stripped | 54,8 → 75,2 | 1001 → 1607 | 36,8 → 52,6 → 84,2 | 52,6 → 73,7 | 26,6 → 31,7 |
-| lua windows-O2-stripped | 63,8 → 60,4 | 1373 → 1260 | 75,0 → 75,0 → 60,0 | 75,0 → 55,0 | 30,5 → 31,8 |
-| tinyxml2 O0 | 23,6 → 23,4 | 497 → 498 | 94,1 → 94,1 → 94,1 | 94,1 → 94,1 | 19,8 → 20,0 |
-| tinyxml2 O2 | 23,2 → 23,8 | 574 → 518 | 50,0 → 50,0 → 62,5 | 43,8 → 56,2 | 16,6 → 19,6 |
-| tinyxml2 O2-stripped | 17,3 → 19,9 | 480 → 589 | 43,8 → 43,8 → 68,8 | 43,8 → 62,5 | 27,3 → 27,5 |
-| tinyxml2 O3-stripped | 19,2 → 20,5 | 636 → 742 | 56,2 → 50,0 → 56,2 | 50,0 → 50,0 | 23,2 → 24,8 |
-| zlib O0 | 26,5 → 26,2 | 575 → 679 | 66,7 → 72,2 → 94,4 | 55,6 → 72,2 | 27,7 → 30,3 |
-| zlib O2 | 23,0 → 23,5 | 521 → 550 | 70,6 → 70,6 → 100,0 | 52,9 → 70,6 | 27,6 → 30,5 |
-| zlib O2-bare | 18,1 → 20,6 | 559 → 640 | 70,6 → 70,6 → 88,2 | 52,9 → 64,7 | 27,7 → 31,8 |
-| zlib O2-stripped | 18,9 → 20,5 | 540 → 626 | 70,6 → 70,6 → 94,1 | 58,8 → 64,7 | 25,6 → 31,7 |
-| zlib O3-stripped | 18,8 → 22,1 | 676 → 696 | 70,6 → 64,7 → 94,1 | 52,9 → 64,7 | 23,8 → 31,8 |
-| zlib arm64-O2-stripped | – → 19,8 | – → 682 | – → 41,2 → 88,2 | 23,5 → 64,7 | 23,3 → 31,7 |
-| **lz4 O0** | – → 194,3 | – → 1309 | – → 20,0 → 66,7 | 20,0 → 53,3 | 9,5 → 18,7 |
-| **lz4 O2** | – → 33,4 | – → 752 | – → 26,7 → 66,7 | 26,7 → 66,7 | 9,5 → 18,5 |
-| **lz4 O2-bare** | 20,5 → 37,5 | 726 → 710 | – → 73,3 → 93,3 | 73,3 → 86,7 | 19,2 → 18,6 |
-| **lz4 O2-stripped** | 18,9 → 28,1 | 755 → 722 | – → 73,3 → 93,3 | 73,3 → 86,7 | 19,2 → 18,6 |
-| **lz4 O3-stripped** | 29,8 → 45,2 | 813 → 864 | – → 64,3 → 92,9 | 64,3 → 85,7 | 21,2 → 19,1 |
-| **lz4 arm64-O2-stripped** | – → 29,9 | – → 814 | – → 66,7 → 93,3 | 66,7 → 86,7 | 14,6 → 19,6 |
-| **pugixml O0** | – → 40,5 | – → 706 | – → 68,2 → 68,2 | 68,2 → 63,6 | 29,0 → 30,8 |
-| **pugixml O2** | – → 43,2 | – → 684 | – → 33,3 → 41,7 | 16,7 → 16,7 | 23,3 → 27,4 |
-| **pugixml O2-stripped** | 23,8 → 32,6 | 734 → 824 | – → 41,7 → 91,7 | 33,3 → 58,3 | 27,4 → 31,0 |
-| **pugixml O3-stripped** | 25,6 → 35,9 | 674 → 789 | – → 33,3 → 75,0 | 33,3 → 50,0 | 30,3 → 31,7 |
+| cjson O0 | 18,6 → 20,5 | 519 → 497 | 81,2 → 87,5 → 93,8 | 87,5 → 93,8 | 21,3 → 21,5 |
+| cjson O2 | 16,1 → 17,4 | 496 → 455 | 60,0 → 60,0 → 60,0 | 60,0 → 60,0 | 23,1 → 24,2 |
+| cjson O2-bare | 17,0 → 16,0 | 483 → 551 | 60,0 → 60,0 → 70,0 | 60,0 → 60,0 | 19,4 → 22,4 |
+| cjson O2-stripped | 11,3 → 16,2 | 540 → 605 | 60,0 → 60,0 → 70,0 | 60,0 → 60,0 | 19,4 → 22,4 |
+| cjson O3-stripped | 17,7 → 16,9 | 607 → 539 | 62,5 → 62,5 → 75,0 | 62,5 → 75,0 | 22,7 → 26,0 |
+| cjson windows-O2-stripped | 29,3 → 32,9 | 929 → 796 | 55,6 → 55,6 → 55,6 | 55,6 → 55,6 | 22,1 → 28,7 |
+| cjson arm64-O2-stripped | – → 15,2 | – → 720 | – → 60,0 → 70,0 | 60,0 → 60,0 | 20,0 → 23,3 |
+| lua O0 | 164,5 → 152,0 | 2269 → 2196 | 60,7 → 60,7 → 92,9 | 60,7 → 89,3 | 25,6 → 30,0 |
+| lua O2 | 50,3 → 62,1 | 1118 → 1285 | 70,0 → 70,0 → 100,0 | 70,0 → 90,0 | 22,1 → 31,6 |
+| lua O2-bare | 34,7 → 58,8 | 820 → 1132 | 65,0 → 80,0 → 85,0 | 80,0 → 75,0 | 29,3 → 31,8 |
+| lua O2-stripped | 42,8 → 51,2 | 1147 → 1117 | 60,0 → 75,0 → 85,0 | 75,0 → 75,0 | 30,2 → 31,7 |
+| lua O3-stripped | 54,8 → 84,6 | 1001 → 1162 | 36,8 → 52,6 → 84,2 | 52,6 → 73,7 | 26,6 → 31,7 |
+| lua windows-O2-stripped | 63,8 → 76,5 | 1373 → 1181 | 75,0 → 75,0 → 60,0 | 75,0 → 55,0 | 30,5 → 31,8 |
+| tinyxml2 O0 | 23,6 → 30,3 | 497 → 573 | 94,1 → 94,1 → 94,1 | 94,1 → 94,1 | 19,8 → 20,0 |
+| tinyxml2 O2 | 23,2 → 25,8 | 574 → 666 | 50,0 → 50,0 → 62,5 | 43,8 → 56,2 | 16,6 → 19,6 |
+| tinyxml2 O2-stripped | 17,3 → 19,0 | 480 → 713 | 43,8 → 43,8 → 68,8 | 43,8 → 62,5 | 27,3 → 27,5 |
+| tinyxml2 O3-stripped | 19,2 → 31,8 | 636 → 668 | 56,2 → 50,0 → 56,2 | 50,0 → 50,0 | 23,2 → 24,8 |
+| zlib O0 | 26,5 → 39,7 | 575 → 607 | 66,7 → 72,2 → 94,4 | 55,6 → 72,2 | 27,7 → 30,3 |
+| zlib O2 | 23,0 → 33,4 | 521 → 573 | 70,6 → 70,6 → 100,0 | 52,9 → 70,6 | 27,6 → 30,5 |
+| zlib O2-bare | 18,1 → 33,4 | 559 → 690 | 70,6 → 70,6 → 88,2 | 52,9 → 64,7 | 27,7 → 31,8 |
+| zlib O2-stripped | 18,9 → 22,5 | 540 → 674 | 70,6 → 70,6 → 94,1 | 58,8 → 64,7 | 25,6 → 31,7 |
+| zlib O3-stripped | 18,8 → 29,5 | 676 → 578 | 70,6 → 64,7 → 94,1 | 52,9 → 64,7 | 23,8 → 31,8 |
+| zlib arm64-O2-stripped | – → 25,2 | – → 854 | – → 41,2 → 88,2 | 23,5 → 64,7 | 23,3 → 31,7 |
+| **lz4 O0** | – → 253,4 | – → 1170 | – → 20,0 → 66,7 | 20,0 → 53,3 | 9,5 → 18,7 |
+| **lz4 O2** | – → 70,9 | – → 769 | – → 26,7 → 66,7 | 26,7 → 66,7 | 9,5 → 18,5 |
+| **lz4 O2-bare** | 20,5 → 39,7 | 726 → 762 | – → 73,3 → 93,3 | 73,3 → 86,7 | 19,2 → 18,6 |
+| **lz4 O2-stripped** | 18,9 → 29,3 | 755 → 639 | – → 73,3 → 93,3 | 73,3 → 86,7 | 19,2 → 18,6 |
+| **lz4 O3-stripped** | 29,8 → 59,0 | 813 → 759 | – → 64,3 → 92,9 | 64,3 → 85,7 | 21,2 → 19,1 |
+| **lz4 arm64-O2-stripped** | – → 35,7 | – → 748 | – → 66,7 → 93,3 | 66,7 → 86,7 | 14,6 → 19,6 |
+| **pugixml O0** | – → 48,4 | – → 778 | – → 68,2 → 68,2 | 68,2 → 63,6 | 29,0 → 30,8 |
+| **pugixml O2** | – → 54,3 | – → 759 | – → 33,3 → 41,7 | 16,7 → 16,7 | 23,3 → 27,4 |
+| **pugixml O2-stripped** | 23,8 → 52,1 | 734 → 736 | – → 41,7 → 91,7 | 33,3 → 58,3 | 27,4 → 31,0 |
+| **pugixml O3-stripped** | 25,6 → 64,5 | 674 → 794 | – → 33,3 → 75,0 | 33,3 → 50,0 | 30,3 → 31,7 |
+
+Os segundos e a memória desta tabela foram medidos com outras medições ao lado, por isso são maiores que com a máquina livre; veja a seção 9.
+
+## 11. Analisar um programa grande em etapas
+Uma análise lê até 5000 funções. Antes, pedir mais era analisar tudo de novo. Agora `decompile --project PASTA` guarda o projeto do Ghidra, e `--after ANÁLISE` lê as próximas funções sem repetir a análise dele. A execução nova traz as antigas também, até 20000. Uma função antiga é lida de novo quando uma nova diz mais sobre a assinatura dela.
+
+Conferido com o Ghidra real: a mesma análise de uma vez e em etapas pequenas, de propósito o pior caso (`scripts/verify-continue.py` repete a ideia com um programa original, também no GitHub).
+
+| O2 sem símbolos | Etapas | Mesmas funções, referências e assembly | Pseudo-C diferente |
+| --- | --- | --- | --- |
+| cJSON | 3 de até 60 | 162 de 162 | 0 |
+| tinyxml2 | 3 de até 150 | 357 de 357 | 0 |
+| zlib | 3 de até 80 | 196 de 196 | 5 |
+| Lua | 3 de até 300 | 856 de 856 | 60 |
+
+- **O que muda:** a assinatura de algumas funções. O motor a corrige pelo que quem chama diz, e em etapas ele ouve menos vozes de uma vez. Na Lua são 7% das funções, quase sempre o tamanho de um parâmetro; algumas ficam piores. Etapas maiores mudam menos.
+- **Tempo:** com outras medições ao lado, a Lua levou 59 + 37 + 19 s em três etapas e 88 s de uma vez. O ganho é não repetir a análise, não é ser mais rápido no total. O projeto guardado ocupa de 2 a 7 MiB nesses programas.
+- **Programa grande, não concluído:** o Python 3.12 (8 MB) foi interrompido depois de uns 18 minutos, ainda na primeira etapa de 5000 funções e com a máquina ocupada. A análise do Ghidra sozinha levou uns 10 minutos, e os descompiladores em paralelo chegaram a 2,1 GB de memória cada um. Falta medir com a máquina livre e com as etapas da tarefa da janela (1000, depois 2500).
