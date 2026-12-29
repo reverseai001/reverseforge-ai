@@ -8,7 +8,7 @@ const FACT_OF = { page: "Tela", state: "Estado", status: "Estado", type: "Tipo",
 const PERIODS = [[1, "Última hora"], [24, "Últimas 24 horas"], [168, "Últimos 7 dias"], [720, "Últimos 30 dias"]];
 const took = ms => ms < 1000 ? `${num(ms, 0)} ms` : ms < 60000 ? `${num(ms / 1000)} s` : `${num(ms / 60000)} min`;
 const stampOf = t => new Date(t * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-for (const [k, t] of Object.entries(WORK_STEP)) EVENT_OF["work." + k] = "Oficina: " + t[0].toLowerCase() + t.slice(1); Object.assign(EVENT_OF, { "work.carry": "Oficina: execução do plano", "work.stopped": "Oficina: trabalho interrompido" });
+for (const [k, t] of Object.entries(WORK_STEP)) EVENT_OF["work." + k] = "Oficina: " + t[0].toLowerCase() + t.slice(1); Object.assign(EVENT_OF, { "work.carry": "Oficina: execução do plano", "work.stopped": "Oficina: trabalho interrompido", "package.open": "Abrir pacote 7z ou RAR" });
 const eventOf = r => EVENT_OF[r.e] || r.e;
 const rowText = r => [stampOf(r.t), LEVEL_OF[r.l][0], `${r.p}/${r.e}`, r.text, r.error && `${r.error.type}: ${r.error.text}`, r.ms != null && took(r.ms), r.op && "op=" + r.op, r.task && "tarefa=" + r.task].filter(Boolean).join(" · ");
 const copyText = async text => { try { await navigator.clipboard.writeText(text); toast("Copiado."); } catch { toast("Não foi possível copiar.", true); } };

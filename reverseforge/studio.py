@@ -112,7 +112,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.games.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -359,8 +359,25 @@ class Service:
         with self.write:return modbuild.start(self.projects.root(project),files,game=game,name=title,approve=approve,authorized=True)
     def archive_open(self,project,file):
         """A 7z or RAR package as a ZIP in the project. Long work, so it does not hold the lock for changes; each file has its own name."""
+        from concurrent.futures import Future
         from . import archives
-        return archives.as_zip(self.projects.root(project),file,authorized=True)
+        root=self.projects.root(project);key=(str(root),file)
+        def work(f):
+            try:f.set_result(archives.as_zip(root,file,authorized=True))
+            except Exception as e:f.set_exception(e)
+        with self.opening_lock:
+            f=self.opening.get(key)
+            if f is None:f=self.opening[key]=Future();threading.Thread(target=work,args=(f,),daemon=True).start()
+        # The window waits two minutes for an answer. A large package takes longer, so it asks again.
+        try:r=f.result(45)
+        except TimeoutError:
+            if not f.done():return {"status":"opening"}
+            r=None
+        except Exception:
+            with self.opening_lock:self.opening.pop(key,None)
+            raise
+        with self.opening_lock:self.opening.pop(key,None)
+        return r or f.result()
     def mod_compare(self,project,files,winners=None):
         from . import modcheck
         return modcheck.compare(self.projects.root(project),files,winners,authorized=True)

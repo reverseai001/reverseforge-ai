@@ -159,6 +159,7 @@ class Workshop:
                 if r["queue"]!="local":return {**out,"state":"elsewhere"}
                 j=jobs.Queue(root).show(r["job"]);made=filecare.outputs(root,r["job"]) if j["state"]=="done" else [];out.update(state=j["state"],problem=j["error"],progress=j["progress"],files=[{"path":f["path"],"size":f["size"],"here":f["here"]} for f in made[:100]],count=len(made))
                 if made:out["tests"]=[{"what":"hashes","passed":all(f["here"] for f in made),"by":"worker"}]
+                if r["type"]=="compile" and made:b=load_object(_inside(root,f"runs/jobs/{r['job']}/out/build.json")[1],MIB);out["build"]={"name":b["name"],"loader":b["loader"],"warnings":len(b["warnings"]),"base":b["base"]};out["tests"].append({"what":"compiled","passed":True,"by":"compiler"})
             elif r["kind"]=="team":
                 v=self.teams.show(root,r["team"]);t=v["team"];kept=next((x["files"] for x in reversed(v["log"]) if x["what"]=="accepted"),None);last=next((x for x in reversed(v["log"]) if x["what"]=="verdict"),None)
                 out.update(state=t["state"],problem=t["problem"],round=t["round"],asks=t["asks"],files=[{"path":f["path"],"id":f["id"],"here":True} for f in kept] if kept is not None else [{**f,"here":False} for f in t["result"]],reviewed={k:last[k] for k in ("verdict","by","role")} if last else None)
