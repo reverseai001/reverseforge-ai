@@ -76,9 +76,9 @@ def _item(row,number,code,compact=False):
           "function_sha256":digest_object(row),
           "truncated":bool(row.get("truncated")) or len(code)<len(row["pseudo_c"])}
     if "xrefs" in row:
-        from .callgraph import _xref
+        from .callgraph import _xref,MAX_REFERENCES
         refs=row["xrefs"]
-        if not isinstance(refs,list) or len(refs)>64:raise ValueError("Invalid xref export")
+        if not isinstance(refs,list) or len(refs)>MAX_REFERENCES:raise ValueError("Invalid xref export")
         refs=[_xref(x) for x in refs]
         if compact:
             # The code already shows stack slots and repeated calls. Keep each call target once.
@@ -88,13 +88,15 @@ def _item(row,number,code,compact=False):
             refs=list(once.values())
         item["xrefs"]=refs[:8]
         item["xref_partial"]=bool(row.get("xref_partial")) or len(refs)>8
+    if row.get("found_by") in ("unwind_table","data_reference","gap"):item["found_by"]=row["found_by"]
     if compact:
         from .callgraph import constants
         strings,code_refs=constants(row)
         # Only what the code does not show already.
         texts=[x["text"] for x in strings if json.dumps(x["text"],ensure_ascii=False)[1:-1] not in code]
         if texts:item["strings"]=texts
-        if code_refs:item["code_refs"]=[{"target":x["target"],"target_name":x["target_name"]} for x in code_refs]
+        if code_refs:item["code_refs"]=[{"target":x["target"],"target_name":x["target_name"]} for x in code_refs[:24]]
+        if len(code_refs)>24:item["code_refs_omitted"]=len(code_refs)-24
     return item
 
 def _size(packet):return len(json.dumps(packet,separators=(",",":"),ensure_ascii=False).encode("utf-8"))+100
