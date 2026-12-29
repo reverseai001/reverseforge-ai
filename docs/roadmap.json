@@ -2311,7 +2311,7 @@
       "status": "review",
       "owner": "claude",
       "target": "4.3",
-      "note": "4.3.0. A lock tells who lives. Engine, worker, setup, cloud; a window that dies leaves only its log."
+      "note": "4.3.0, corrected in 4.4.0: two looks at the same moment could hide a crash until the next start. A lock tells who lives. A window that dies leaves only its log."
     },
     {
       "id": "diagnostics-page",

@@ -682,3 +682,19 @@ Started in `claude/v390-mod-search` by a session that ended at its limit; finish
 - **Dashboard:** "Abrir painel" in Equipe de IA. Progress is the number of approved steps; there is no percentage. `studio/ui/develop.js`.
 - **Limits of this version:** one agent works at a time. Tests are what the agents tell. After the renewal of a subscription the person goes on by hand. The workshop has its own flow and starts a team at its end.
 - **Tested:** `tests/test_v440.py` (25 tests; an engine is really killed) and one test of the window through the whole flow, with stand-ins for the two agents. **Not tested:** the real Claude Code and Codex in a handover, and a real limit; step 5h of [TESTES_REAIS.md](TESTES_REAIS.md).
+
+### Final validation of 4.4.0 (2026-12-29)
+Commit `1d2145ec87af4f548978ae195a477d22e93e5588`, [run 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588): 10 of 10 jobs passed on Linux and Windows, with 942 engine tests on each. On Windows the installer was built, installed and opened, the engine killed, and the package made without it. Locally on Linux: 942 engine tests (9 skipped), 49 of the window, 14 pages compared.
+
+What failed on the way, and why:
+
+| Run | Failure | Cause and correction |
+| --- | --- | --- |
+| 52408797074 (`1ccf183`) | Windows: forgetting a game | Windows refuses to rename a folder while an agent reads its index. Now it waits a moment, `48f7517` |
+| 52408797074 (`1ccf183`) | Windows: text of a crash | Only the test: Windows words it differently, `6323b69` |
+| 52409913775 (`48f7517`) | Linux: number in the menu after a crash | The page asked before the engine had finished looking. Now it waits, `6323b69` |
+| 52410870335 (`6323b69`) | Both: which conversations a team still needs | Teams of older versions have no list of earlier conversations, `e05da45` |
+| 52412008213 (`e05da45`) | Both: length of the start prompt for an agent | It named every task in review, and there were too many. Now 20 and a pointer, `d3899dd` |
+| 52413453412 (`d3899dd`) | none, 10 of 10 jobs passed | |
+
+**The intermittent failure** (test of the page Diagnóstico, 1 of 77 local runs) was a real error of the engine, not of the test. To see whether a process lives, its lock is taken for an instant. At the start, the clean-up of the logs and the search for crashes did that at the same moment, so a dead engine could be taken for a living one, and its report came only one start later. A measurement lost a report in 3 of 150 runs before the correction and in none of 1200 after it. Starting a local worker, the setup and work in the cloud had the same weakness: if a page looked at just that moment, they could end without having started. No such case was seen. Both are corrected in `1d2145e`, with tests that fail without the correction. The test of the page then passed 60 of 60 times.

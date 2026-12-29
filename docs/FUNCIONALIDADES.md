@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 28/12/2026, na versão 4.4.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 29/12/2026, na versão 4.4.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |

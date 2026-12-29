@@ -1,6 +1,18 @@
 # Roteiro de testes reais no Windows
 
-Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Faça uma etapa por vez, na ordem. Você pode parar depois de qualquer uma.
+Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
+
+## Ordem para a versão 4.4.0
+| Bloco | Etapas | Usa a sua assinatura | Decide |
+| --- | --- | --- | --- |
+| A. Instalar | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
+| B. Sem agentes | 5g, 5f, 5c, 7 (uma textura) | não | Diagnóstico, jogos, pesquisa e texturas |
+| C. Agentes, um por vez | 1, 3, 4, 5, 5b | sim, pouco | Se o resto dos testes com agentes faz sentido |
+| D. Desenvolvimento e tokens | 5h, 5d | sim, mais | Pausa, transferência, checkpoints, limites e consumo |
+| E. Oficina e nuvem | 5e, 6 | só se você escolher um agente em 5e | Oficina e Google Drive |
+
+- A etapa **5g vem antes** porque, se algo falhar depois, a página **Diagnóstico** já sabe gerar o pacote para mostrar o erro.
+- Se A falhar, pare e mande o erro. Se a etapa 3 falhar, teste só o Codex, e o contrário. A etapa 5h precisa dos dois.
 
 **Regras**
 - Nada pago: não ative faturamento, créditos extras nem chaves de API pagas.
@@ -32,10 +44,15 @@ cd reverseforge-ai
 python --version
 python -m reverseforge.cli capabilities
 ```
-Se a pasta já existe, use `git switch main` e `git pull` dentro dela.
+Enquanto os PRs não estiverem integrados, a `main` é a 3.1.2. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
+```powershell
+git fetch origin claude/wonderful-galileo-402xrb
+git switch claude/wonderful-galileo-402xrb
+git pull
+```
 
 ## 2. ReverseForge Studio
-1. No GitHub, abra **Actions → ReverseForge checks**, a execução [52395758342](https://github.com/reverseai001/reverseforge-ai/actions/runs/52395758342) (versão 3.9.0), e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 4 de janeiro de 2027; depois disso, peça uma execução nova.
+1. Feche o Studio, se estiver aberto. Abra a [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588) (versão 4.4.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `c4800296a14114eab7ffef5d3598d67eb3b41ab316a709678250050cc7830f78`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -43,6 +60,8 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
+5. Em **Configurações**, Studio e Motor devem mostrar **4.4.0**.
+6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
 
@@ -194,11 +213,20 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 2. Studio | | |
 | 3. Claude Code | | |
 | 4. Codex | | |
+| 5g. Diagnóstico | | |
+| 5f. Jogos instalados | | |
+| 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |
 | 5. Duas janelas | | |
+| 5b. Equipe de IA | | |
+| 5h. Desenvolvimento persistente | | |
+| 5d. Tokens (anote os números) | | |
+| 5e. Oficina de mods | | |
 | 6. Google Drive | | |
 | 7. Uma textura sua | | |
 | GB livres no início e no fim | | |
+
+Se algo falhar no Studio, abra **Diagnóstico**, clique no erro e em **Exportar este erro**. Confira as partes antes de enviar.
 
 Uma falha não estraga o resto: pare naquela etapa, copie a mensagem e siga para a próxima que não depende dela.
 
