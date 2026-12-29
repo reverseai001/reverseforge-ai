@@ -2970,6 +2970,20 @@
       "target": "engine",
       "note": "QA RF-52. Kept on the computer, up to 400. A check that ran and did not pass is not a success. No pause and no notification of Windows.",
       "proof": "partial"
+    },
+    {
+      "id": "tool-setup",
+      "title": "Tools installed from pinned official packages, followed, repaired and removed",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "tool-registry"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-56 to RF-59. Real packages on Linux with scripts/verify-tools.py. Android SDK, Visual C++ and the NVIDIA driver stay with the person. pip tells no progress.",
+      "proof": "partial"
     }
   ]
 }

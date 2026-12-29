@@ -127,7 +127,7 @@ def look(caps,roots=()):
         j=jobs.get(k);fresh=bool(c and not c["old"]);since=_since(k,stamp,packages) if j and here else None;newer=since is not None and since<=j["at"]+1 and not (fresh and not c["ok"] and c["at"]>j["at"])
         state="missing" if not here else "works" if newer else "failed" if fresh and not c["ok"] else "found" if not fresh else "works" if c["how"] in ("run","hash") else "starts"
         out.append({"id":k,**{n:r[n] for n in ("name","group","does","use","jobs","files","license","touches")},"here":here,"state":"known" if r["use"]=="none" else state,"version":packages.get(k) or (caps["gpus"][0].get("driver") if k=="nvidia" and caps["gpus"] else None) or (_ghidra_version(env) if k=="ghidra" and here else None) or (c["version"] if fresh else None),
-            "check":c or None,"job":j,"can_check":bool(here and r["check"]),"source":part.get("source") or r["source"],"get":part.get("how")})
+            "check":c or None,"job":j,"can_check":bool(here and r["check"]),"source":part.get("source") or r["source"],"get":part.get("how") if k!="texconv" or needs.WINDOWS else None,"can_show":k in needs.SHOWN})
     return {"tools":out,"at":int(time.time())}
 
 # ---- the check

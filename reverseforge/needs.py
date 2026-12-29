@@ -296,7 +296,7 @@ def plan(task,caps,*,device=None,found=None,environments_here=None,parts=None,ag
     if again:have-=set(parts)
     def row(k,required):
         p=PARTS[k];size=lambda n:p[n][device or "gpu"] if isinstance(p[n],dict) else p[n]
-        return {"id":k,"name":p["name"],"newest":toolbox.RECIPES[k]["version"] if p["how"]=="tools" else None,"required":required,"present":k in have,"version":found.get(p.get("package")) if k in have or k in why else None,"why":why.get(k),"how":p["how"],"download_bytes":size("download"),"disk_bytes":size("disk"),"source":p["source"]}
+        return {"id":k,"name":p["name"],"newest":toolbox.RECIPES[k]["version"] if p["how"]=="tools" else None,"required":required,"present":k in have,"version":found.get(p.get("package")) if k in have or k in why else None,"why":why.get(k),"how":p["how"],"can_show":k in SHOWN,"download_bytes":size("download"),"disk_bytes":size("disk"),"source":p["source"]}
     rows=[];missing=[]
     # What a missing program of toolbox.py runs on comes with it, before it.
     before=lambda k:[*(x for d in toolbox.RECIPES[k]["needs"] for x in before(d)),*toolbox.RECIPES[k]["needs"]] if k in toolbox.RECIPES and PARTS[k]["how"]=="tools" else []

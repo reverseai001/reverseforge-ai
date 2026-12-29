@@ -396,7 +396,7 @@ class WorkerStop(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t).resolve()/"p";projects.init(root,"demo","Demo",authorized=True);r,w=os.pipe();timer=threading.Timer(.7,os.close,[w]);timer.start()
             with patch.object(worker,"take_input",lambda:r),patch.object(worker._thread,"interrupt_main") as lost:
-                start=time.monotonic();d=worker.work(root,location="local",authorized=True,idle_seconds=30,log=lambda m:None,follow_stdin=True)
-            os.close(r);lost.assert_called_once();self.assertEqual(d["ended"],"stopped");self.assertLess(time.monotonic()-start,15)
+                start=time.monotonic();d=worker.work(root,location="local",authorized=True,idle_seconds=120,log=lambda m:None,follow_stdin=True)
+            os.close(r);lost.assert_called_once();self.assertEqual(d["ended"],"stopped");self.assertLess(time.monotonic()-start,60)  # the start alone took 19 s on a busy Windows; without the interrupt it would be 120
 
 if __name__=="__main__":unittest.main()

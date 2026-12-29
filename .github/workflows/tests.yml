@@ -201,6 +201,26 @@ jobs:
           "$python" scripts/verify-jobs.py --location ${{ matrix.location }} --ghidra "$RF_TOOLS/tools/ghidra_12.2_PUBLIC"
       - if: runner.os == 'Linux'
         run: bash scripts/verify-container.sh
+  # The other tools from their official pages, with pinned SHA-256: installed, tested, stopped, repaired and removed.
+  tools:
+    if: inputs.only == '' || inputs.only == 'tools'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/verify-tools.py --into "$RUNNER_TEMP/My Tools" --authorized
   # Real Real-ESRGAN models with an original image, on the CPU. Hosted runners have no GPU.
   upscale:
     if: inputs.only == '' || inputs.only == 'upscale'

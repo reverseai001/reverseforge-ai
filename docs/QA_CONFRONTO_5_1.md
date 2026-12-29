@@ -23,9 +23,9 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 5 (P1) | 6.36, plano de mod | O "plano" só gerava um modelo. **Programado em 29/12/2026**, com 6.35, 6.37, 6.38 e 6.39; falta o dono |
 | 6 (P1) | RF-43, RF-44 e RF-45, resultados de texturas | |
 | 7 (P1) | RF-52, central de atividades | Pronto, aguarda o dono |
-| 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | |
+| 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | Pronto, aguarda o dono |
 | 9 (P1) | RF-61 e RF-60, resultados legíveis | |
-| Depois | RF-47, 49, 50, 54, 46, 09, 08; P2: RF-51, 53, 55, 59 | |
+| Depois | RF-47, 49, 50, 54, 46, 09, 08; P2: RF-51, 53, 55 | |
 
 Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequeno.
 
@@ -82,10 +82,10 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-53 animações | Parcial | Botão ocupado gira, e `prefers-reduced-motion` é respeitado (`studio.css:321,339`). O resto é visual e espera a diretriz 6.20 |
 | RF-54 atualizador | Falta | Nada em `studio/ui` nem em `studio/src-tauri` |
 | RF-55 estados e mensagens | Parcial | Último teste com data existe em ferramentas e GPU. Registros antigos de workers não foram conferidos |
-| RF-56 instalar tudo o que é possível | Parcial | `needs.PARTS` instala Java, Ghidra, Pillow, NumPy, PyTorch, modelos e texconv. JADX, Android SDK, Gradle, ILSpy, .NET SDK e compiladores estão como `how="own"` |
-| RF-57 desinstalar ferramentas | Falta | `registry.py` lista e testa; não desinstala, repara, localiza nem mostra tamanho |
-| RF-58 progresso da preparação | Parcial | A janela mostra o texto do registro (`pages.js:360`), sem bytes, velocidade nem previsão |
-| RF-59 catálogo com filtros | Falta | `toolsDrawer` (`pages.js:323`) é uma lista só |
+| RF-56 instalar tudo o que é possível | Pronto, aguarda o dono | `toolbox.py`: JDK 25 e 17, Ghidra, JADX, Gradle, .NET SDK, ILSpy, CMake e, no Windows, GCC, da página oficial, com versão e SHA-256 fixados. Várias de uma vez, com as dependências. Android SDK, Visual C++ e driver NVIDIA continuam manuais, por licença ou instalador próprio, com página oficial e “Já tenho em uma pasta”. **Defeito achado no teste real:** o .NET SDK 10 não traz mais as classes que os mods em C# usam; o pacote oficial delas vem junto |
+| RF-57 desinstalar ferramentas | Pronto, aguarda o dono | Instalar, testar, reparar, atualizar, remover, mostrar a pasta, página oficial, versão, tamanho, licença e última prova. Antes de remover, diz o que deixa de funcionar e quem ainda precisa. Só sai o que o ReverseForge instalou (`tests/test_v652.py`) |
+| RF-58 progresso da preparação | Pronto, aguarda o dono | Ferramenta, etapa, bytes, velocidade, tempo que falta e tempo total; parar e retomar; registro técnico recolhido; motivo da falha em português. Na etapa do `pip` não há porcentagem, porque ele não informa |
+| RF-59 catálogo com filtros | Pronto, aguarda o dono | Busca, filtros por situação, seleção múltipla (`studio/ui/tools.js`) |
 | RF-60 JSON interno entre os programas | Falta corrigir | **Confirmado:** `filePane` em Engenharia reversa filtra só `!r.image && r.kind === "original"` (`pages.js`) |
 | RF-61 resultados legíveis | Falta | `report.json`, escrito por `analysis.py`, não tem visualizador. O detalhe do índice não acompanha a rolagem |
 | RF-62 "No such entry in this run" | Corrigido depois desta conferência, aguarda o dono | A análise acompanha cada item da lista, das referências e das evidências, e as análises anteriores abrem sozinhas (`tests/test_v642.py` e um teste da janela). **Causa que havia:** os números das entradas só valem dentro de uma análise, e a janela abre com `id` e `binary`, sem `run` (`Pages.reverse`). `knowledge.show` já aceita `run`. A ação exata do dono não foi reproduzida |
@@ -135,7 +135,7 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #64 fontes e evidências | Já existe; o MO2 (6.40) foi corrigido depois desta conferência |
 | #65 worker com Python 3.11 | Já existe (`test_v464.py`) |
 | #66 reteste das integrações | Depende do dono |
-| #67 retorno das operações | Parcial: falta RF-58 (RF-52 pronto, aguarda o dono) |
+| #67 retorno das operações | RF-52 e RF-58 prontos, aguardam o dono |
 | #68 pacotes | RF-42 corrigido depois desta conferência |
 | #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
 | #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |

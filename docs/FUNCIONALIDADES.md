@@ -115,6 +115,9 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Chat sem projeto | Aguarda validação | 4.8.0; pasta própria, sem acesso aos projetos; agentes simulados |
 | Tamanho da interface e largura em monitores grandes | Aguarda validação | 4.8.0; falta ver o zoom na janela real do Windows |
 | Lista de ferramentas, com licença, permissões e a prova de que funcionam | Aguarda validação | 4.9.0; JADX, ILSpy e compilador C# reais testados no Linux. Falta no Windows |
+| Instalar várias ferramentas de uma vez, com pacotes oficiais conferidos | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Pacotes reais instalados e testados no Linux; Android SDK e Visual C++ continuam manuais |
+| Andamento real da instalação, parar e retomar de onde parou | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Downloads reais no Linux. Na etapa de pacotes do Python não há porcentagem, porque o `pip` não informa |
+| Reparar, atualizar, remover e mostrar a pasta de uma ferramenta | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Só o que o ReverseForge instalou pode ser removido |
 | Quais mods o BepInEx, o UE4SS ou o SKSE do jogo iniciaria, e por que não | Aguarda validação | 4.9.0; testado com DLLs e pastas próprias. Falta um jogo real. Mods que o Mod Organizer 2 só junta ao iniciar o jogo não aparecem |
 | Engenharia reversa passo a passo: o que é o arquivo, qual análise serve e por quê, índice em páginas, evidências ligadas ao trecho, relatório | Aguarda validação | 4.9.0; testado com arquivos próprios e um worker real no Linux. Falta o uso com um programa do proprietário |
 | Android passo a passo: separar um conjunto de APKs, evidências, requisitos, funções com exemplos, lógica, projeto e compilação | Aguarda validação | 4.9.0; APK próprio e respostas do agente escritas pelo teste. Não há teste em aparelho nem emulador |

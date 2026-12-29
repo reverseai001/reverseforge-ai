@@ -38,7 +38,7 @@ class Base(unittest.TestCase):
 class Files(Base):
     def unit(self,text,more={},**others):
         p=pseudo.Program(run_of(self.root/f"r{len(list(self.root.iterdir()))}",FUN_a=(text,more),**others));u=pseudo.unit(p,"00101000")
-        if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p),{"compiles":True},u["c"])
+        if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p,timeout=120),{"compiles":True},u["c"])
         return u
     def test_everything_a_function_names_is_declared(self):
         u=self.unit("\nundefined4 SELF(long param_1)\n\n{\n  int iVar1;\n  \n  iVar1 = FUN_b(*(undefined8 *)(param_1 + 8));\n  DAT_00104010 = DAT_00104010 + iVar1;\n  return iVar1;\n}\n\n",FUN_b=("\nint SELF(undefined8 param_1)\n\n{\n  return (int)param_1;\n}\n",{}))
@@ -68,12 +68,12 @@ class Files(Base):
             raw="".join(json.dumps({"record":k,"name":n,**({"of":of} if k=="typedef" else {})})+"\n" for k in rows for n,of in (("PHOOK","PHOOK *"),*([("HOOK","PHOOK")] if k=="typedef" else []))).encode();(run/"types.jsonl").write_bytes(raw)
             meta=json.loads((run/"ghidra-run.json").read_text());meta["types_sha256"]=digest_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps(meta));p=pseudo.Program(run);u=pseudo.unit(p,"00101000");self.assertIn("typedef long (*PHOOK)();",u["c"])
             self.assertIn("extern code *DAT_00104010;",u["c"]);self.assertEqual(u["doubts"],[])
-            if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p),{"compiles":True},u["c"])
+            if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p,timeout=120),{"compiles":True},u["c"])
     def types(self,run,*rows):
         raw="".join(json.dumps(x)+"\n" for x in rows).encode();(run/"types.jsonl").write_bytes(raw);meta=json.loads((run/"ghidra-run.json").read_text());meta["types_sha256"]=digest_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps(meta));return pseudo.Program(run)
     def read(self,program,address="00101000"):
         u=pseudo.unit(program,address)
-        if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],program),{"compiles":True},u["c"])
+        if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],program,timeout=120),{"compiles":True},u["c"])
         return u
     def test_other_names_of_numbers_and_members_keep_their_kind(self):
         # Seen in Lua: lua_Number is a double, and a union holds the same bits as a whole number.

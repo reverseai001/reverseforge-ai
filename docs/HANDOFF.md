@@ -22,8 +22,8 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 5 | 6.35 a 6.39, plano do mod | Pronto (`226b466`), aguarda o dono | `tests/test_v643.py` e um teste da janela; as regras não entendem o pedido |
 | 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono; RF-45 em parte | `tests/test_v650.py` e dois testes da janela, com imagens geradas. Faltam em RF-45: memória e placa por método, e medir normal e transparência |
 | 7 | RF-52, central de atividade | Pronto, aguarda o dono | `notices.py`, `tests/test_v651.py` e três testes da janela. Corrigido junto: em janela estreita o botão da navegação não abria nada |
-| 8 | RF-56, RF-57 e RF-58, instalar e remover ferramentas | Próximo | `needs.py`, `registry.py`, `Pages` em `pages.js` |
-| 9 | RF-61 e RF-60, resultados legíveis | A fazer | `report.json` não tem tela |
+| 8 | RF-56, RF-57, RF-58 e RF-59, instalar, acompanhar, reparar e remover ferramentas | Pronto, aguarda o dono | `toolbox.py`, `needs.py`, `studio/ui/tools.js`, `tests/test_v652.py`, um teste da janela e `scripts/verify-tools.py` com pacotes oficiais reais |
+| 9 | RF-61 e RF-60, resultados legíveis | Próximo | `report.json` não tem tela |
 
 Nesta máquina, com as etapas 1 a 6: 1511 testes do motor em 102 módulos, 35 ignorados, nenhuma falha; 92 testes da janela e o visual aprovados (um deles falhou na rodada inteira por um erro do próprio teste, foi corrigido e passou sozinho). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t, 5u, 5v, 5w e 5x.
 

@@ -86,10 +86,10 @@ def read_steps(text):
         try:r=json.loads(line[len(STEP):])
         except ValueError:continue
         if type(r) is not dict or not isinstance(r.get("tool"),str):continue
+        k=r["tool"];ended.pop(k,None)
+        if r.get("stage") in ("done","failed"):ended[k]={"tool":k,"name":str(r.get("name") or k),"stage":"removed" if r["stage"]=="done" and last and last["tool"]==k and last.get("stage")=="remove" else r["stage"]}
         last=r
-        if r.get("stage") in ("done","failed"):ended[r["tool"]]=r["stage"]
-        else:ended.pop(r["tool"],None)
-    return "\n".join(rows)+("\n" if rows else ""),last,ended
+    return "\n".join(rows)+("\n" if rows else ""),last,list(ended.values())
 
 # ---- getting a package
 
@@ -107,6 +107,7 @@ def download(url,sha,target,*,size=None,say=_quiet,stop=_never,part=None):
         with part.open("rb") as f:
             while b:=f.read(1<<20):h.update(b);have+=len(b)
     if have>(size or CAP):part.unlink();h=hashlib.sha256();have=0
+    if have:say("download",have,size)
     while size is None or have<size:
         before=have
         try:
@@ -192,7 +193,7 @@ def put(tools,name,url,sha,size=None,*,ident=None,top=True,again=False,say=_quie
     if dest.is_dir() and not again:return dest
     part=_part(tools,sha)
     with tempfile.TemporaryDirectory(prefix=".new-",dir=tools,ignore_cleanup_errors=True) as t:
-        t=Path(t);a=t/("a.tar.gz" if url.endswith(".tar.gz") else "a.zip");say("download",0,size);download(url,sha,a,size=size,say=say,stop=stop,part=part);out=long(t)/"x";out.mkdir();say("unpack",0,None);extract(a,out,say,stop);a.unlink();inner=list(out.iterdir())
+        t=Path(t);a=t/("a.tar.gz" if url.endswith(".tar.gz") else "a.zip");part.exists() or say("download",0,size);download(url,sha,a,size=size,say=say,stop=stop,part=part);out=long(t)/"x";out.mkdir();say("unpack",0,None);extract(a,out,say,stop);a.unlink();inner=list(out.iterdir())
         if top and (len(inner)!=1 or not inner[0].is_dir()) or not inner:raise ValueError("Unexpected content of "+name)
         new=inner[0] if top else out
         for u,s,n,_,into in RECIPES[ident]["more"] if ident else ():a=t/"b.zip";say("download",0,n);download(u,s,a,size=n,say=say,stop=stop,part=_part(tools,s));extract(a,new/into,stop=stop);a.unlink()

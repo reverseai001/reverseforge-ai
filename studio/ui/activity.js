@@ -17,7 +17,7 @@ const NOTICE_SAYS = {
   index: x => ["Índice do jogo", x.level === "ok" ? "Os arquivos foram lidos" : "A leitura falhou"],
   textures: x => ["Pasta de texturas", x.what === "export" ? x.level === "ok" ? "A cópia terminou" : "A cópia falhou" : x.level === "ok" ? "As texturas foram lidas" : "A leitura falhou"],
   drive: x => ["Google Drive", { connect: "Conexão", send: "Envio", fetch: "Recebimento" }[x.what] || "Operação no Drive"], backup: x => ["Backup", { plan: "Comparação com a cópia", save: "Cópia do projeto", check: "Conferência de uma versão", restore: "Restauração de um projeto" }[x.what] || "Operação no backup"],
-  download: () => ["Mod", "Operação com o mod"], capture: () => ["Tempos de quadro", "Gravação"], login: x => ["Login do " + (PROVIDERS[x.title] || x.title), { done: "Concluído", cancelled: "Cancelado" }[x.what] || "Não terminou"], setup: x => ["Ferramentas deste computador", x.level === "ok" ? "Instaladas e verificadas" : "A instalação falhou. O registro está em Configurações, em Preparar este computador"],
+  download: () => ["Mod", "Operação com o mod"], capture: () => ["Tempos de quadro", "Gravação"], login: x => ["Login do " + (PROVIDERS[x.title] || x.title), { done: "Concluído", cancelled: "Cancelado" }[x.what] || "Não terminou"], setup: x => ["Ferramentas deste computador", { ok: "Tudo terminou e foi verificado", info: "Você parou. O que já foi baixado continua guardado", warning: "Foi interrompido. Tente de novo: continua de onde parou" }[x.level] || "Algo falhou. O registro está em Configurações, em Preparar este computador"],
 };
 const RAN = ["drive", "backup", "download", "capture"], RAN_AS = { ok: "terminou", info: "você parou", warning: "terminou com ressalvas", error: "falhou" }, ENDS_AT = { team: "teams", work: "mods", index: "mods", textures: "textures", drive: "storage", backup: "storage", download: "mods", capture: "graphics", login: "accounts", setup: "settings" };
 const Act = (() => {
@@ -40,7 +40,7 @@ const Act = (() => {
     if (r.kind === "download") return ["Mod" + quoted(r.title), "baixando", () => open(r, "mods")];
     if (r.kind === "capture") return ["Tempos de quadro de " + (r.title || "um programa"), r.state === "stopping" ? "terminando" : r.what === "wait" ? "esperando para começar" : r.what === "read" ? "lendo a gravação" : "gravando", () => open(r, "graphics")];
     if (r.kind === "login") return [`Login do ${PROVIDERS[r.provider]}`, "espera você terminar no navegador", () => App.go("accounts")];
-    if (r.kind === "setup") return ["Ferramentas deste computador", "instalando", () => App.go("settings")];
+    if (r.kind === "setup") return ["Ferramentas deste computador", "trabalhando", () => setupRun()];
     return [r.title || r.kind, "em andamento", null];
   }
   const count = r => r.total ? r.unit === "bytes" ? `${bytes(r.done || 0)} de ${bytes(r.total)}` : r.unit === "seconds" ? `${num(r.done || 0)} de ${num(r.total)} s` : `${num(r.done || 0)} de ${num(r.total)}` : r.done ? r.unit === "bytes" ? bytes(r.done) : num(r.done) : "";

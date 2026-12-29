@@ -315,12 +315,22 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 
 ## 5x. Sino de atividades (versão depois da 5.1.0; ainda sem instalador)
 1. Abra o Studio sem nada rodando. **Esperado:** o sino aparece no alto, sem número. Clique nele: a gaveta diz que nada espera você e que nada trabalha agora.
-2. Em **Configurações**, teste as ferramentas com alguma faltando. **Esperado:** a linha do histórico diz "A operação terminou. Resultado: reprovado" e quais não responderam; não fica verde.
+2. Em **Configurações**, teste as ferramentas com alguma faltando. **Esperado:** a linha do histórico diz "A operação terminou. Resultado: reprovado" e o que não respondeu ou ainda não está instalado; não fica verde.
 3. Rode uma tarefa rápida (Inspeção estática) e uma decompilação. **Esperado:** as duas aparecem no histórico com a duração, mesmo que terminem antes de você olhar. Se o Ghidra parou no limite de funções, a linha é um alerta e diz quantas de quantas.
 4. Clique em **Abrir** na linha. **Esperado:** a tarefa abre por cima da lista; ao fechar, você volta à lista e a linha está lida.
 5. Feche o Studio e abra de novo. **Esperado:** o histórico continua lá.
 6. **Limpar histórico**. **Esperado:** pede confirmação; a lista fica vazia, e a Fila de tarefas e os resultados continuam iguais.
 7. Estreite a janela até a navegação lateral sumir e clique no botão do canto. **Esperado:** a navegação abre.
+
+## 5y. Instalar e remover ferramentas (versão depois da 5.1.0; ainda sem instalador)
+1. **Workers → Ver ferramentas → Faltam**. Marque duas pequenas, por exemplo **JADX** (117 MB) e **CMake**, e clique em **Instalar 2 escolhidas**. **Esperado:** a lista diz quanto baixa e quanto ocupa, e nada começa antes de **Instalar o que falta**.
+2. Durante o download, veja a ferramenta, a etapa, os MB, a velocidade e o tempo que falta. Clique em **Parar** no meio. **Esperado:** "Você parou. O que já foi baixado continua guardado".
+3. Instale de novo. **Esperado:** continua de onde parou, não do zero, e termina com "Instalação concluída e verificada".
+4. Feche a janela no meio de uma instalação e clique no aviso no alto do Studio. **Esperado:** o andamento volta a aparecer.
+5. Em **Detalhes** do JADX: **Testar agora** e depois **Reparar**. **Esperado:** os dois terminam bem.
+6. Filtro **Instaladas pelo ReverseForge → Remover** no CMake. **Esperado:** antes de remover, a janela diz o tamanho e a pasta. Depois ele aparece em **Faltam** de novo. O CMake que já estava no computador, se havia, continua.
+7. Se você já tem o JADX ou o Ghidra em outra pasta: **Detalhes → Já tenho em uma pasta**. **Esperado:** aceita a pasta certa e recusa uma errada, dizendo o que falta.
+8. Anote o que ficou confuso. Não precisa entender o **Registro técnico**.
 
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
@@ -381,6 +391,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5t. Perguntas sem IA e Drive (anote tokens e tempo) | | |
 | 5u. Mod Organizer 2 e pacotes | | |
 | 5v. Plano de um mod | | |
+| 5y. Instalar e remover ferramentas | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

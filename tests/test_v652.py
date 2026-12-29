@@ -97,7 +97,7 @@ class ToolTests(Case):
             for i in range(21):say("download",i*500,20000);now[0]+=.5
             say("unpack");say("done")
         rows=[json.loads(x[len(toolbox.STEP):]) for x in out];self.assertEqual(len(rows),13);self.assertEqual((rows[0]["speed"],rows[0]["left"]),(None,None));last=rows[10];self.assertEqual((last["speed"],last["done"],last["left"],last["index"],last["of"]),(1000,10000,11,2,3));self.assertNotIn("done",rows[11])
-        text,step,ended=toolbox.read_steps("hello\n"+"\n".join(out)+"\nRF_STEP {broken\nend\n");self.assertEqual((text,step["stage"],ended),("hello\nend\n","done",{"jadx":"done"}))
+        text,step,ended=toolbox.read_steps("hello\n"+"\n".join(out)+"\nRF_STEP {broken\nend\n");self.assertEqual((text,step["stage"],ended),("hello\nend\n","done",[{"tool":"jadx","name":"JADX","stage":"done"}]))
     def test_repair_renew_and_remove(self):
         self.recipe("jadx","1.0");self.get("jadx");old=toolbox.find(self.tools,"jadx");self.assertEqual(old.name,"jadx-1.0");(old/"data/big.bin").unlink();(old/"mine.txt").write_text("x")
         self.get("jadx");self.assertFalse((old/"data/big.bin").exists());self.get("jadx",again=True);self.assertTrue((old/"data/big.bin").exists());self.assertFalse((old/"mine.txt").exists())

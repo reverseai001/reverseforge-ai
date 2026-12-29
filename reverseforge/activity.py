@@ -46,7 +46,7 @@ class Activity:
         if kind=="textures":
             x=s.sets.work(root,ident) or {};bad=x.get("phase")=="failed";return "error" if bad else "ok",x.get("what") or ("export" if x.get("phase")=="exported" else "read"),x.get("problem") if bad else None
         if kind=="login":x=s.logins.get(ident);return ({"done":"ok","failed":"error"}.get(x.state,"info"),x.state,x.error) if x and x.state!="waiting" else None
-        if kind=="setup":x=s.setup_status();return None if x["running"] else ("ok" if x["result"]=="ok" else "error",None,None)
+        if kind=="setup":x=s.setup_status();return None if x["running"] else ({"ok":"ok","stopped":"info","interrupted":"warning"}.get(x["result"],"error"),x["result"],None)
     def _tell(self,rows):
         """What worked at the last look and does not any more goes to the list of notices, with how it ended."""
         s=self.s;key=lambda r:(r["kind"],r.get("project"),r.get("id"));now={key(r):r for r in rows if r["kind"] in ("chat","work","index","textures","login","setup") or r["kind"]=="team" and "chat" in r}
