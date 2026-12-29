@@ -1185,7 +1185,7 @@
     },
     {
       "id": "texture-adapters",
-      "title": "Optional chaiNNer and ComfyUI adapters with fixed workflows",
+      "title": "Optional adapters: a material seen in Blender first, then chaiNNer and ComfyUI with fixed workflows",
       "area": "mods",
       "priority": 4,
       "depends": [
@@ -2737,16 +2737,16 @@
     },
     {
       "id": "texture-tool-adapters",
-      "title": "Study of the automation of chaiNNer, ComfyUI, Blender and texconv, then optional adapters",
+      "title": "Study of the automation of chaiNNer, ComfyUI, Blender and texconv",
       "area": "mods",
       "priority": 3,
       "depends": [
         "texture-batch"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "5.0",
-      "note": "Issue 72. First the proof that the tool runs without its window, its version and license. No heavy part is required."
+      "note": "docs/TEXTURE_TOOLS.md. texconv is in use; Blender (bpy 5.2.6) drew a material without a window here and kept a script inside a file from running. chaiNNer and ComfyUI are known from their documents only. The adapters are texture-adapters."
     }
   ]
 }
