@@ -1,0 +1,69 @@
+"""What everybody who works on a project should know: decisions, facts with their kind of evidence, and open points.
+
+    PROJECT/private/agents/notes.json
+
+An agent can only propose. A person accepts, and only accepted notes go to agents, as data. Nothing is deleted: a note that
+is not valid any more is marked as dropped.
+"""
+import re
+import time
+import uuid
+from . import projects,stores
+from .artifacts import _inside
+from .evidence import load_object
+from .largefiles import MIB
+
+FILE="private/agents/notes.json"
+KINDS=("decision","observed","inferred","hypothesis","todo")  # observed, inferred, hypothesis: as in AGENTS.md
+STATES=("proposed","accepted","dropped")
+MOST=1000;LONG=500;TOLD=6000
+_LINE=re.compile(r"^\s*(?:[-*]\s*)?NOTE \((%s)\):\s*(\S.*)$"%"|".join(KINDS),re.M)
+
+def _read(root):
+    p=_inside(root,FILE)[1];d=load_object(p,8*MIB) if p.exists() else {"schema_version":1,"notes":[]}
+    if set(d)!={"schema_version","notes"} or d["schema_version"]!=1 or not isinstance(d["notes"],list) or any(not isinstance(n,dict) or n.get("kind") not in KINDS or n.get("state") not in STATES or not isinstance(n.get("text"),str) for n in d["notes"]):raise ValueError("The notes of this project are damaged")
+    return d["notes"]
+def _clean(text):
+    if not isinstance(text,str) or not (t:=re.sub(r"\s+"," ",text).strip()) or len(t)>LONG or not t.isprintable():raise ValueError(f"A note has 1 to {LONG} characters")
+    return t
+def _change(root,f):
+    with projects._lock(root):
+        rows=_read(root);r=f(rows);p=_inside(root,FILE)[1];stores._make(root,p.parent);stores._write(root,p,{"schema_version":1,"notes":rows});return r
+
+def show(root,state=None):return {"notes":[n for n in _read(root) if state is None or n["state"]==state][::-1],"kinds":list(KINDS)}
+def add(root,kind,text,*,by="person",source=None):
+    """A note of a person counts at once. One of an agent waits, and the same text is not proposed twice, also if it was dropped."""
+    if kind not in KINDS:raise ValueError("Unknown kind of note: "+", ".join(KINDS))
+    text=_clean(text)
+    def f(rows):
+        old=next((n for n in rows if n["text"]==text and n["kind"]==kind),None)
+        if old:
+            if by=="person":old.update(state="accepted",decided_at=int(time.time()))
+            return dict(old)
+        if len(rows)>=MOST:raise ValueError(f"A project has at most {MOST} notes")
+        now=int(time.time());n={"id":"N-"+uuid.uuid4().hex[:12],"kind":kind,"text":text,"by":by,"source":source,"state":"accepted" if by=="person" else "proposed","at":now,"decided_at":now if by=="person" else None};rows.append(n);return dict(n)
+    return _change(root,f)
+def decide(root,ident,state):
+    if state not in ("accepted","dropped"):raise ValueError("Accept or drop a note")
+    def f(rows):
+        n=next((n for n in rows if n["id"]==ident),None)
+        if n is None:raise ValueError("Unknown note")
+        n.update(state=state,decided_at=int(time.time()));return dict(n)
+    return _change(root,f)
+def propose(root,text,*,by,source):
+    """Take the lines `NOTE (kind): text` from an answer of an agent. At most ten for one answer."""
+    out=[]
+    for kind,t in _LINE.findall(text)[:10]:
+        try:out.append(add(root,kind,t,by=by,source=source)["id"])
+        except ValueError:pass  # too long or strange: it stays in the conversation
+    return out
+def told(root):
+    """The newest accepted notes that fit, as text for an agent. Empty if there are none."""
+    try:rows=_read(root)
+    except (OSError,ValueError):return ""
+    lines=[];size=0
+    for n in reversed([n for n in rows if n["state"]=="accepted"]):
+        t=f"- {n['kind']}: {n['text']}"
+        if size+len(t)>TOLD:break
+        size+=len(t)+1;lines.append(t)
+    return "\n".join(lines)

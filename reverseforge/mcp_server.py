@@ -81,8 +81,8 @@ def _projects(grants):
 _NUMBER=lambda low,high,default,text="":{"type":"integer","minimum":low,"maximum":high,"default":default,**({"description":text} if text else {})}
 _WORD=lambda text,pattern=None,most=200:{"type":"string","minLength":1,"maxLength":most,"description":text,**({"pattern":pattern} if pattern else {})}
 _PICK={"project":_WORD("id or slug from projects",most=100),"binary":_WORD("first characters, if several are indexed","^[0-9a-f]{4,64}$",64),"run":_WORD("first characters of an older run","^[0-9a-f]{4,64}$",64)}
-def _tool(title,text,call,need=(),/,writes=False,jobs=False,**more):
-    return {"writes":writes,"jobs":jobs,"title":title,"description":text,"call":call,"inputSchema":{"type":"object","properties":{**({k:_PICK[k] for k in (("project",) if jobs else _PICK)} if "project" in need else {}),**more},**({"required":list(need)} if need else {}),"additionalProperties":False}}
+def _tool(title,text,call,need=(),/,writes=False,jobs=False,notes=False,**more):
+    return {"notes":notes,"writes":writes,"jobs":jobs,"title":title,"description":text,"call":call,"inputSchema":{"type":"object","properties":{**({k:_PICK[k] for k in (("project",) if jobs or notes else _PICK)} if "project" in need else {}),**more},**({"required":list(need)} if need else {}),"additionalProperties":False}}
 def _on(function):return lambda grants,project,**a:function(grants.find(project)[0],**a)
 
 # Jobs. Only for projects where the owner allowed at least one type.
@@ -93,6 +93,12 @@ def _with_jobs(function):
         if not types:raise ValueError("The owner has not allowed jobs in this project")
         return function(root,types,**a)
     return call
+def _notes(root):
+    from . import notes
+    return notes.show(root,"accepted")["notes"]
+def _has_notes(root):
+    try:return bool(_notes(root))
+    except (OSError,ValueError):return False
 def _queue(root):return jobs.Queue(root) if (root/jobs.QUEUE).is_file() else None
 def _files(root,types,limit,offset):
     rows=_load(root)["items"];page=rows[offset:offset+limit]
@@ -119,6 +125,7 @@ TOOLS={
         ident=_WORD("id from search"),max_chars=_NUMBER(100,12000,4000),offset=_NUMBER(0,100000000,0,"next_offset of the last answer")),
     "neighbors":_tool("Neighbors","Functions around one function in the call graph, without their code.",_on(knowledge.neighbors),("project","ident"),
         ident=_WORD("id of a function"),depth=_NUMBER(1,4,1),direction={"type":"string","enum":["callees","callers","both"],"default":"both"},limit=_NUMBER(1,100,40)),
+    "notes":_tool("Notes of the project","Decisions, facts with their kind of evidence and open points that the owner accepted.",_on(lambda root:{"notes":[{k:n[k] for k in ("kind","text")} for n in _notes(root)[:100]]}),("project",),notes=True),
     "files":_tool("Files for jobs","Recorded files of a project with their ids, for job_submit.",_with_jobs(_files),("project",),jobs=True,limit=_NUMBER(1,100,50),offset=_NUMBER(0,100000,0)),
     "jobs":_tool("Jobs","The newest jobs of a project and their state, or one job.",_with_jobs(_jobs),("project",),jobs=True,job=_WORD("id of one job","^J-[0-9a-f]{24}$",26),limit=_NUMBER(1,50,20)),
     "job_submit":_tool("Queue a job","Put one job of an allowed type (see projects) in the queue of the owner's computer. It does not start a worker. The same job is queued only once.",_with_jobs(_submit),("project","type","files"),writes=True,jobs=True,
@@ -127,8 +134,8 @@ TOOLS={
 
 def _listed(grants):
     """Without an allowed job type, the tools for jobs are not in the list. An agent pays for every tool it sees."""
-    with_jobs=any(types for _,_,types in grants.open())
-    return [{"name":n,**{k:t[k] for k in ("title","description","inputSchema")},"annotations":{"readOnlyHint":not t["writes"],"destructiveHint":False,"idempotentHint":True,"openWorldHint":False}} for n,t in TOOLS.items() if with_jobs or not t["jobs"]]
+    opened=grants.open();with_jobs=any(types for _,_,types in opened);with_notes=any(_has_notes(root) for root,_,_ in opened)
+    return [{"name":n,**{k:t[k] for k in ("title","description","inputSchema")},"annotations":{"readOnlyHint":not t["writes"],"destructiveHint":False,"idempotentHint":True,"openWorldHint":False}} for n,t in TOOLS.items() if (with_jobs or not t["jobs"]) and (with_notes or not t["notes"])]
 
 def _checked(schema,given):
     """The arguments with their defaults. Only the few schema words used above exist here."""
