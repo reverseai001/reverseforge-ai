@@ -118,7 +118,7 @@ Rodaram isolados, fora do repositório, só com os programas acima. Os scripts e
 | --- | --- | --- | --- |
 | GCC O2, como a referência | 151 de 220, 0 | 97 de 126, 0 | 98 de 156, 0 |
 | GCC O1 | 98 de 219, 0 | 75 de 125, 0 | 49 de 154, 1 |
-| GCC O3 | 99 de 209, 0 | 78 de 121, 0 | 66 de 148, 2 |
+| GCC O3 | 99 de 209, 0 | 78 de 121, 0 | 69 de 148, 2 |
 | GCC Os | 82 de 219, 0 | 74 de 125, 1 | 44 de 154, 4 |
 | Clang O2 | 58 de 208, 0 | 57 de 117, 0 | 23 de 146, 2 |
 

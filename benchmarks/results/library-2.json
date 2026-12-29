@@ -1,5 +1,5 @@
 {
- "export": "c359e4e01617",
+ "export": "40c75d5395c7",
  "programs": {
   "cjson O2-stripped with zlib 1.3.1, zlib old, lua, lz4, libc": {
    "alone": 0,
@@ -228,11 +228,11 @@
     "libc glibc": true,
     "zlib 1.3.1": true
    },
-   "missed": 208,
-   "precision": 0.9972,
-   "recall": 0.8381,
-   "right": 1077,
-   "seconds": 2.2,
+   "missed": 194,
+   "precision": 0.9973,
+   "recall": 0.849,
+   "right": 1091,
+   "seconds": 2.4,
    "wrong": 3,
    "wrong_names": [
     [
@@ -277,10 +277,10 @@
     "lua 5.4.7": false,
     "zlib 1.3.1": true
    },
-   "missed": 88,
+   "missed": 74,
    "precision": 1.0,
-   "recall": 0.6,
-   "right": 132,
+   "recall": 0.6636,
+   "right": 146,
    "seconds": 1.2,
    "wrong": 0,
    "wrong_names": []
@@ -297,7 +297,7 @@
    "precision": 1.0,
    "recall": 0.7302,
    "right": 92,
-   "seconds": 0.5,
+   "seconds": 0.6,
    "wrong": 0,
    "wrong_names": []
   },
@@ -316,7 +316,7 @@
    "precision": 0.92,
    "recall": 0.1575,
    "right": 23,
-   "seconds": 0.8,
+   "seconds": 0.9,
    "wrong": 2,
    "wrong_names": [
     [
@@ -401,10 +401,10 @@
     "lz4 1.9.4": true,
     "zlib 1.3.1": false
    },
-   "missed": 82,
-   "precision": 0.9706,
-   "recall": 0.4459,
-   "right": 66,
+   "missed": 79,
+   "precision": 0.9718,
+   "recall": 0.4662,
+   "right": 69,
    "seconds": 0.8,
    "wrong": 2,
    "wrong_names": [
@@ -445,7 +445,7 @@
    "precision": 0.9167,
    "recall": 0.2857,
    "right": 44,
-   "seconds": 0.5,
+   "seconds": 0.7,
    "wrong": 4,
    "wrong_names": [
     [
@@ -526,7 +526,7 @@
    "precision": null,
    "recall": null,
    "right": 0,
-   "seconds": 1.8,
+   "seconds": 1.7,
    "wrong": 0,
    "wrong_names": []
   },
@@ -547,7 +547,7 @@
    "precision": null,
    "recall": null,
    "right": 0,
-   "seconds": 1.7,
+   "seconds": 1.4,
    "wrong": 0,
    "wrong_names": []
   },
@@ -587,7 +587,7 @@
    "precision": null,
    "recall": null,
    "right": 0,
-   "seconds": 1.2,
+   "seconds": 1.1,
    "wrong": 0,
    "wrong_names": []
   }

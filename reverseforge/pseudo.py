@@ -56,6 +56,9 @@ PART='''#define RF_PART(T,x,at) (*(T __attribute__((may_alias,aligned(1))) *)((c
 SMALL='''static inline unsigned long rf_get(const void *p,int n){unsigned long v=0;__builtin_memcpy(&v,p,n);return v;}
 static inline void rf_put(void *p,int n,unsigned long v){__builtin_memcpy(p,&v,n);}
 '''
+# Where FS points in a program for Linux on x86-64. The compilers for Windows have no word for it.
+THREAD='''static inline long rf_thread(void){long v;__asm__("mov %%fs:0,%0":"=r"(v));return v;}
+'''
 LARGE='''static inline rf_wide rf_getw(const void *p,int n){rf_wide v=0;__builtin_memcpy(&v,p,n);return v;}
 static inline void rf_putw(void *p,int n,rf_wide v){__builtin_memcpy(p,&v,n);}
 '''
@@ -379,7 +382,7 @@ class _Unit:
             if name in frame:continue
             if name in values:self.need.add("bits");lines.append(f"  rf_wide {plain(name)};");continue
             text=self.spell(b,stars,plain(name),dims,to)
-            if name=="in_FS_OFFSET":text+=" = (long)__builtin_thread_pointer()"
+            if name=="in_FS_OFFSET":text+=" = rf_thread()";self.need.add("thread")
             elif re.match(r"(?:in|unaff|extraout)_",name) and name!="in_stack_00000000":self.doubt(f"{name} is a register or a place on the stack that the analysis could not explain; its value is unknown here")
             lines.append("  "+text+";")
         return back,params,many,"\n".join([*self.turned,*self.framed,*lines]),out
@@ -993,6 +996,7 @@ def unit(program,address,placed=False):
     if "part" in u.need:parts.append(PART)
     if "small" in u.need:parts.append(SMALL)
     if "large" in u.need:parts.append(LARGE)
+    if "thread" in u.need:parts.append(THREAD)
     text=re.sub(r"\n[ \t]*\n+","\n",body);text=re.sub(r"[ \t]+\n","\n",text)
     file="".join(parts)+"\n".join([*u.macros.values(),*types,*(["extern unsigned long rf_base;"] if placed else []),*out])+"\n\n"+head+"\n{\n"+(lines+"\n" if lines else "")+text.lstrip("\n")+"\n"
     if u.calls.get(row["name"]) and any(n!=len(params) for n in u.calls[row["name"]]):file=file.replace("\n\n"+head,f"\n{head};\n#define rf_self (*({kind} (*)()){me})\n\n{head}",1);cut=file.rindex(head)+len(head);file=file[:cut]+re.sub(rf"\b{re.escape(me)}\(","rf_self(",file[cut:]);u.doubt("it calls itself with another number of arguments than its own code takes")
@@ -1004,7 +1008,7 @@ def check(text,program,timeout=20):
     """Whether a C compiler accepts the file: {"compiles": True, False or None, "error"}. Nothing is assembled, linked or run."""
     # The text comes from a program that may be hostile. Only macros of our own, and nothing that reads a file.
     ours=text
-    for part in (BASE,BITS,POINT,PART,SMALL,LARGE):ours=ours.replace(part,"",1)
+    for part in (BASE,BITS,POINT,PART,SMALL,LARGE,THREAD):ours=ours.replace(part,"",1)
     plain_text=re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'","0",ours)
     if any(not re.match(r"\s*#define ",l) for l in plain_text.splitlines() if l.lstrip()[:1]=="#") or re.search(r"\b(?:__asm__|__asm|asm|_Pragma|__attribute__\s*\(\(\s*(?!may_alias|aligned|packed))",plain_text) or "%:" in plain_text or "??" in plain_text:return {"compiles":None,"error":"not checked: the text has something else than plain C"}
     cc=compiler()
