@@ -100,7 +100,7 @@ def refuse(folder,ghidra):
     if WINDOWS and ghidra and not str(folder).isascii():raise ValueError("Ghidra does not start on Windows if the folder of the JDK has letters like \u00e3 or \u00e7. Choose another one, for example --into C:\\ReverseForge. Your projects can stay where they are")
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--into",type=Path,default=Path.home()/"ReverseForge");p.add_argument("--no-ghidra",action="store_true",help="Without JDK and Ghidra: no decompile jobs");p.add_argument("--upscale",choices=TORCH,help="Also PyTorch and the Real-ESRGAN models: gpu for NVIDIA cards, or cpu");p.add_argument("--authorized",action="store_true",help="Confirms the downloads");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--into",type=Path,default=Path.home()/"ReverseForge");p.add_argument("--no-ghidra",action="store_true",help="Without JDK and Ghidra: no decompile jobs");p.add_argument("--no-python",action="store_true",help="Only JDK and Ghidra, if another Python environment is used");p.add_argument("--upscale",choices=TORCH,help="Also PyTorch and the Real-ESRGAN models: gpu for NVIDIA cards, or cpu");p.add_argument("--authorized",action="store_true",help="Confirms the downloads");a=p.parse_args()
     try:
         if sys.version_info<(3,11):raise ValueError("Python 3.11 or newer is needed")
         if platform.machine().lower() not in ("x86_64","amd64") or platform.system() not in ("Windows","Linux"):raise ValueError("Only Windows and Linux on x64 are supported")
@@ -109,7 +109,8 @@ def main():
         refuse(folder,bool(specs))
         print(f"Folder: {folder}")
         for name,url,sha,mb in specs:print(f"  {name}, about {mb} MB, {url}, SHA-256 {sha}")
-        print("  Python environment with this repository, Pillow, NumPy and etcpak, from pypi.org")
+        if a.no_python and (a.no_ghidra or a.upscale):raise ValueError("--no-python is only for JDK and Ghidra")
+        if not a.no_python:print("  Python environment with this repository, Pillow, NumPy and etcpak, from pypi.org")
         if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models, 64 MB each, and on Windows texconv, from github.com with pinned SHA-256")
         if not a.authorized:print("Nothing was changed. Run again with --authorized.");return
         folder.mkdir(parents=True,exist_ok=True)
@@ -117,6 +118,9 @@ def main():
         if a.upscale and shutil.disk_usage(folder).free<(TORCH[a.upscale][1]*2+2)*1024**3:raise ValueError(f"At least {TORCH[a.upscale][1]*2+2} GiB of free disk space are needed during the setup of PyTorch")
         (folder/"tools").mkdir(exist_ok=True)
         for s in specs:tool(folder/"tools",s)
+        if a.no_python:
+            if not all((folder/"tools"/n).is_file() for n in (JDK[0]+("/bin/java.exe" if WINDOWS else "/bin/java"),GHIDRA[0]+"/support/"+("analyzeHeadless.bat" if WINDOWS else "analyzeHeadless"))):raise ValueError("The check after the setup failed")
+            print("SETUP_OK. The worker of the Studio finds these tools");return
         python=folder/"venv"/("Scripts/python.exe" if WINDOWS else "bin/python")
         if not python.is_file():
             try:venv.create(folder/"venv",with_pip=True)

@@ -16,7 +16,7 @@ cd studio
 npx @tauri-apps/cli@2 build
 ```
 3. Abra o arquivo que termina em `-setup.exe` em `studio\src-tauri\target\release\bundle\nsis`. Ele instala só para o seu usuário, sem administrador. O programa não tem assinatura digital, então o SmartScreen avisa; continue só com um arquivo que você mesmo gerou.
-4. Em **Configurações → Preparar este computador**, escolha Ghidra e a ampliação com IA. O assistente mostra tudo o que vai baixar antes de instalar.
+4. Em **Configurações → Preparar este computador**, escolha a tarefa. O assistente mostra o que já existe, oferece um ambiente Python que você já tenha e só baixa o resto depois da sua aprovação. Veja [FERRAMENTAS.md](FERRAMENTAS.md).
 
 O Studio traz o próprio Python. Para remover, use **Aplicativos instalados** no Windows; seus projetos não são apagados.
 

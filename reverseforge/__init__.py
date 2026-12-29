@@ -1,2 +1,2 @@
 """ReverseForge: evidence-first analysis for authorized software."""
-__version__ = "3.3.0"
+__version__ = "3.4.0"

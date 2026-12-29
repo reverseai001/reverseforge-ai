@@ -1406,10 +1406,10 @@
         "capabilities",
         "tool-needs"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "3.0",
-      "note": "Detect existing tools; show download/install source, hashes, disk cost and compatibility before approval. Optional CUDA Toolkit, Python, Ghidra, Android SDK, chaiNNer, ComfyUI and texture tools."
+      "note": "Detect existing tools; show download/install source, hashes, disk cost and compatibility before approval. Optional CUDA Toolkit, Python, Ghidra, Android SDK, chaiNNer, ComfyUI and texture tools. First parts: tool-needs, python-environments. Android SDK, Gradle: official pages."
     },
     {
       "id": "studio-installer",
@@ -1685,10 +1685,10 @@
         "tool-versions",
         "capabilities"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.4",
-      "note": "Required and optional parts, what is already there, download and disk size, lighter choices. First part of tool-manager."
+      "note": "3.4.0. Per task: needed and optional parts, what is there, sizes, lighter choices, and installing only the rest after approval of the exact list. First part of tool-manager."
     },
     {
       "id": "texture-request",
@@ -1703,6 +1703,110 @@
       "owner": null,
       "target": "later",
       "note": "Example: only the characters, twice the size, same look. Confirmed, probable and unknown files; samples first, large batches after approval. Classification is never presented as certain."
+    },
+    {
+      "id": "python-environments",
+      "title": "Find, check and use Python environments that are already on the computer",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "tool-needs"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "3.4",
+      "note": "Asked by the owner after the real test of 3.1.2: PyTorch was there, and the Studio offered 7 GB again. The engine keeps its own Python; jobs run in the chosen one. Real test on the owner's computer is open."
+    },
+    {
+      "id": "studio-file-removal",
+      "title": "Remove imported files from a project in the Studio",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "storage-policy"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.5",
+      "note": "Asked by the owner. One or several, by trash icon and right click, on every page with imported files, after a confirmation. Only the copy inside the project; never the file it came from, never Google Drive."
+    },
+    {
+      "id": "studio-device-choice",
+      "title": "Choose CPU or GPU for textures, with reasons and the device that really worked",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "python-environments"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.5",
+      "note": "Asked by the owner. Automatic, CPU, GPU. No silent change to the CPU. Results and logs name the device."
+    },
+    {
+      "id": "studio-agent-setup",
+      "title": "Assistant to install and sign in to Claude Code and Codex",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "agent-account-profiles"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.6",
+      "note": "Asked by the owner. Finds existing programs, shows the official way and size before anything is installed, official sign-in only."
+    },
+    {
+      "id": "studio-drive-setup",
+      "title": "Assistant to connect Google Drive",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "drive-provider"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.6",
+      "note": "Asked by the owner. The same steps as drive-connect, with the client file chosen in a window. Uploads stay approved one by one."
+    },
+    {
+      "id": "studio-scale",
+      "title": "Size of the interface and better use of large monitors",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-core"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.7",
+      "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."
+    },
+    {
+      "id": "agent-general-chat",
+      "title": "Chat with the agents without a project",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "agent-chat-ui"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.7",
+      "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."
+    },
+    {
+      "id": "studio-cli-parity",
+      "title": "Bring the operations that still name a command into the window, step by step",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-workflows"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.8",
+      "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
     }
   ]
 }

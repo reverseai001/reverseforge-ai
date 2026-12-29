@@ -5,6 +5,7 @@ command. Methods that change something need confirmed=true, which the window sen
 The window names projects by ID. Only folders that the user opened in the Studio are known.
 """
 import base64
+import importlib.util
 import inspect
 import io
 import json
@@ -17,7 +18,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,flow,jobs,knowledge,notes,policy,projects,stores,teams,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,flow,jobs,knowledge,needs,notes,policy,projects,stores,teams,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -34,7 +35,7 @@ class NotFound(ValueError):pass
 
 # ---- projects of this computer
 
-def home():return Path(os.environ.get("REVERSEFORGE_HOME") or Path.home()/"ReverseForge")
+home=needs.home
 
 class Register:
     """Folders of the projects that were opened here."""
@@ -123,14 +124,12 @@ class Service:
             if self.watch is None:self.watch=Monitor();time.sleep(0.2)
             return self.watch.sample(Path.home())
     def tools(self,again=False,probe=False):
-        """What a worker of this computer can do. It can use another Python than this service, see worker_python."""
+        """What a worker of this computer can do. It can use another Python than this service, see needs.worker_python."""
         if again or probe or self.caps is None:
-            python=worker_python()
-            if python==sys.executable:self.caps=capabilities.discover(Path.home(),probe=probe)
-            else:
-                p=subprocess.run([python,"-m","reverseforge.cli","capabilities",*(["--probe-gpu"] if probe else [])],cwd=Path(__file__).resolve().parents[1],env=_worker_env(),stdin=subprocess.DEVNULL,capture_output=True,timeout=180)
-                if p.returncode:raise ValueError("The Python of the worker does not start: "+p.stderr.decode(errors="replace")[-300:])
-                self.caps=json.loads(p.stdout)
+            python=needs.worker_python();caps=needs.facts(probe,python);card=lambda c:[(g["name"],g.get("driver")) for g in c["gpus"]]
+            # A calculation that this Python did on this card still counts after another look.
+            if not probe and self.caps and self.caps["gpu_check"] and self.python==python and card(self.caps)==card(caps) and self.caps["packages"]==caps["packages"]:caps["gpu_check"]=self.caps["gpu_check"]
+            self.caps=caps;self.python=python
         return self.caps
     def credential_status(self):return credentials.overview()
     def drive(self,online=False):
@@ -213,7 +212,8 @@ class Service:
     def job_plan(self,project,type,files,params=None):
         """What would be queued, and which known workers fit. Nothing is queued."""
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
-        return {"needs":spec["needs"],"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why}}
+        if why and spec["needs"].get("vram_bytes") and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
+        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why}}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
         with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
@@ -370,7 +370,7 @@ class Service:
     # -- setup
     def setup_plan(self,ghidra,upscale):
         """What the setup would download, from where, with sizes. Nothing is changed."""
-        p=subprocess.run(_setup_command(ghidra,upscale),stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60)
+        p=subprocess.run(needs.setup_command(ghidra=ghidra,upscale=upscale),stdin=subprocess.DEVNULL,capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=60)
         if p.returncode:raise ValueError(p.stderr.strip()[-500:] or "The setup cannot run here")
         return {"folder":str(home()),"text":p.stdout[-5000:]}
     def setup_start(self,ghidra,upscale):
@@ -378,6 +378,21 @@ class Service:
             if setup_running():return {"status":"running"}
             home().mkdir(parents=True,exist_ok=True)
             _detached(["--setup","ghidra" if ghidra else "no-ghidra",upscale],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+    def tools_plan(self,task,device=None):
+        """What a task needs, what is there and what would be downloaded. Nothing is changed."""
+        return needs.plan(task,self.tools(again=True),device=device)
+    def tools_check(self,task,device=None):caps=self.tools(again=True);return needs.check(task,caps,needs.plan(task,caps,device=device))
+    def tools_environments(self):return {"environments":needs.environments(),"own":needs.chosen() is None}
+    def tools_use(self,folder=None):
+        if setup_running():raise ValueError("The setup is running")
+        r=needs.use(folder,authorized=True);self.tools(probe="torch" in r["packages"],again=True);return r
+    def tools_install(self,task,approve,device=None):
+        """The separate process makes the plan again and stops if it is not the approved one."""
+        with self.write:
+            if setup_running():return {"status":"running"}
+            if needs.plan(task,self.tools(again=True),device=device)["code"]!=approve:raise ValueError("The list changed or was not approved. Look at the plan again")
+            home().mkdir(parents=True,exist_ok=True)
+            _detached(["--install",task,device or "auto",approve],home()/"setup.log",setup_running,"setup");return {"status":"started"}
     def setup_status(self):
         log=home()/"setup.log";text="";running=setup_running()
         if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
@@ -424,26 +439,11 @@ def worker_running(root):
     try:return not projects.lock_file(fd,wait=False)
     finally:os.close(fd)
 
-def worker_python():
-    """The Python of scripts/setup-worker.py if it is there, because it has the packages for textures; else this one."""
-    p=home()/"venv"/("Scripts/python.exe" if os.name=="nt" else "bin/python");return str(p) if p.is_file() else sys.executable
-
-def _worker_env():
-    env=dict(os.environ);env.update(PYTHONPATH=str(Path(__file__).resolve().parents[1]),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1");tools=home()/"tools"
-    for name,need in (("JAVA_HOME","bin/java.exe" if os.name=="nt" else "bin/java"),("GHIDRA_HOME","support/"+("analyzeHeadless.bat" if os.name=="nt" else "analyzeHeadless"))):
-        if name not in env and tools.is_dir():
-            for d in sorted(tools.iterdir(),reverse=True):
-                if (d/need).is_file():
-                    env[name]=str(d)
-                    if name=="JAVA_HOME":env["PATH"]=str(d/"bin")+os.pathsep+env.get("PATH","")
-                    break
-    return env
-
 def start_worker(root):
     if worker_running(root):return {"status":"running"}
     if flow.settings(root)["mode"]=="cloud":raise ValueError("In cloud mode, jobs run only on cloud workers. Change the mode to hybrid or local to work on this computer")
     log=_inside(root,"private/studio-worker.log")[1];log.parent.mkdir(mode=0o700,exist_ok=True)
-    _detached(["--worker",str(root)],log,lambda:worker_running(root),"worker",worker_python(),_worker_env());return {"status":"started"}
+    _detached(["--worker",str(root)],log,lambda:worker_running(root),"worker",needs.worker_python(),needs.worker_env());return {"status":"started"}
 
 def _detached(args,log,running,what,python=None,env=None):
     """Start this module as a process that outlives the window, and wait until it holds its lock."""
@@ -463,17 +463,16 @@ def run_worker(root):
     """Entry of the separate process. It ends by itself after ten minutes without work."""
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
     if not projects.lock_file(fd,wait=False):print("Another worker of the Studio is running");return 0
-    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,log=lambda m:print(m,flush=True))));return 0
+    mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine
+    # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
+    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=changed,log=lambda m:print(m,flush=True))),flush=True)
     finally:os.close(fd)
+    if changed():start_worker(root)  # the person chose another Python: go on with that one
+    return 0
 
 # ---- setup of this computer, with the reviewed script of the repository
 
-SETUP=Path(__file__).resolve().parents[1]/"scripts/setup-worker.py"
 SETUP_LOCK=".studio-setup.lock"
-
-def _setup_command(ghidra,upscale):
-    if not SETUP.is_file():raise ValueError("This installation has no setup script")
-    return [sys.executable,str(SETUP),"--into",str(home()),*([] if ghidra else ["--no-ghidra"]),*(["--upscale",upscale] if upscale!="none" else [])]
 
 def setup_running():
     p=home()/SETUP_LOCK
@@ -487,8 +486,17 @@ def run_setup(ghidra,upscale):
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
     if not projects.lock_file(fd,wait=False):return 0
     try:
-        code=subprocess.run([*_setup_command(ghidra=="ghidra",upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
+        code=subprocess.run([*needs.setup_command(ghidra=ghidra=="ghidra",upscale=upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
     finally:os.close(fd)
+
+def run_install(task,device,approve):
+    home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
+    if not projects.lock_file(fd,wait=False):return 0
+    code=1
+    try:code=int(needs.install(task,device=None if device=="auto" else device,approve=approve,authorized=True,log=lambda m:print(m,flush=True))["status"]=="failed")
+    except (ValueError,OSError) as e:print("Error:",e,flush=True)
+    finally:print("SETUP_ENDED",code,flush=True);os.close(fd)
+    return code
 
 def run_cloud(what,root,want,approve):
     """Entry of the separate process: a closed window must not leave half of the parts in the cloud. The code is checked again there."""
@@ -539,6 +547,7 @@ METHODS={
     "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
+    "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
     "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
@@ -592,6 +601,7 @@ def serve(source,target,service=None):
 def main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
     if len(args)==5 and args[0]=="--cloud" and args[1] in ("create","remove"):return run_cloud(*args[1:])
+    if len(args)==4 and args[0]=="--install" and args[1] in needs.TASKS and args[2] in ("auto","gpu","cpu"):return run_install(*args[1:])
     if len(args)==3 and args[0]=="--setup" and args[1] in ("ghidra","no-ghidra") and args[2] in ("none","cpu","gpu"):return run_setup(*args[1:])
     if args:print("Use reverseforge studio-engine",file=sys.stderr);return 2
     out=sys.stdout.buffer;sys.stdout=sys.stderr  # nothing else may write between the answers

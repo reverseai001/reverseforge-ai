@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from .analysis import analyze
-from . import cli_android,cli_cloud,cli_desktop,cli_jobs,cli_knowledge,cli_mcp,cli_storage,cli_studio,cli_textures,cli_types
+from . import cli_android,cli_cloud,cli_desktop,cli_jobs,cli_knowledge,cli_mcp,cli_storage,cli_studio,cli_textures,cli_tools,cli_types
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="reverseforge")
@@ -151,7 +151,7 @@ def main(argv=None):
     rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
     ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
     ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
-    cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub);cli_storage.register(sub);cli_textures.register(sub);cli_studio.register(sub);cli_mcp.register(sub);cli_cloud.register(sub)
+    cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub);cli_storage.register(sub);cli_textures.register(sub);cli_studio.register(sub);cli_mcp.register(sub);cli_cloud.register(sub);cli_tools.register(sub)
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth","thunderstore"),default=[])
@@ -172,6 +172,7 @@ def main(argv=None):
     if args.command in cli_studio.COMMANDS:return cli_studio.run(args,parser)
     if args.command in cli_mcp.COMMANDS:return cli_mcp.run(args,parser)
     if args.command in cli_cloud.COMMANDS:return cli_cloud.run(args,parser)
+    if args.command in cli_tools.COMMANDS:return cli_tools.run(args,parser)
     if args.command in ("roadmap","agent-prompt"):
         from .roadmap import status,markdown,prompt
         try:
