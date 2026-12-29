@@ -170,7 +170,7 @@ fn pick(app: AppHandle, kind: String) -> Vec<String> {
 }
 
 /// Sites whose pages the window may open in the browser of the person.
-const SITES: [&str; 16] = ["store.steampowered.com", "steamdb.info", "thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com", "www.nuget.org", "www.npmjs.com", "central.sonatype.com", "crates.io", "pypi.org", "learn.microsoft.com", "stackoverflow.com", "reverseengineering.stackexchange.com"];
+const SITES: [&str; 21] = ["aistudio.google.com", "console.curseforge.com", "www.curseforge.com", "mod.io", "steamcommunity.com", "store.steampowered.com", "steamdb.info", "thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com", "www.nuget.org", "www.npmjs.com", "central.sonatype.com", "crates.io", "pypi.org", "learn.microsoft.com", "stackoverflow.com", "reverseengineering.stackexchange.com"];
 
 fn allowed(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
@@ -189,7 +189,7 @@ fn open_page(url: String) -> bool {
 mod tests {
     #[test]
     fn only_known_pages() {
-        for good in ["https://store.steampowered.com/app/489830/", "https://steamdb.info/app/489830/patchnotes/", "https://modrinth.com/mod/sodium", "https://www.google.com/search?q=site%3Amod.io+a", "https://www.npmjs.com/package/@types/node"] {
+        for good in ["https://store.steampowered.com/app/489830/", "https://steamdb.info/app/489830/patchnotes/", "https://modrinth.com/mod/sodium", "https://www.google.com/search?q=site%3Amod.io+a", "https://www.npmjs.com/package/@types/node", "https://steamcommunity.com/sharedfiles/filedetails/?id=1"] {
             assert!(super::allowed(good), "{good}");
         }
         for bad in ["https://steamdb.info.evil.test/app/1/", "http://modrinth.com/", "https://modrinth.com.evil.test/", "https://a@modrinth.com.evil.test/", "https://github.com@evil.test/", "https://github.com:81/", "https://github.com\\@evil.test", "https://github.com/a b", "https://github.com/\"&calc", "file:///etc/passwd", "calc.exe", ""] {

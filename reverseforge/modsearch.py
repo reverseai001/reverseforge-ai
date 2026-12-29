@@ -8,6 +8,9 @@ Every answer says for each filter that was set: "server" (the source looked thro
 were checked here, so more pages can have more) or "none" (the source does not tell this, so nothing was filtered). Facts that a source
 does not give are None. Nothing is downloaded but small pictures, and no page of a site is read, only its programming interface.
 
+CurseForge, mod.io and Steam Workshop need a key of the person, saved with credentials.py. Their parts are written after the documentation
+of each service and tested with stand-ins; nobody has tried them here with a real key.
+
 Nexus Mods: GraphQL v2, https://graphql.nexusmods.com. Public queries need no key. It is in development and may change without warning."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -23,14 +26,15 @@ from pathlib import Path
 from urllib.error import HTTPError,URLError
 from urllib.parse import urlsplit
 from urllib.request import Request,build_opener
-from . import __version__,diagnostics,mod_scout as ms
+from . import __version__,credentials,diagnostics,mod_scout as ms
 from .evidence import load_object
 from .largefiles import MIB
 
-SOURCES=("nexus","thunderstore","modrinth","github","gamebanana")
+SOURCES=("nexus","thunderstore","modrinth","github","gamebanana","curseforge","modio","steam")
+KEYED={"curseforge":"CurseForge","modio":"mod.io","steam":"Steam Workshop"}  # asked only with a key that the person saved
 SORTS=("relevance","downloads","unique","likes","created","updated","name")
 KINDS=("mod","textures","shaders")
-GAME={"nexus":r"[a-z0-9-]{1,64}","thunderstore":r"[a-z0-9-]{1,64}","modrinth":"minecraft","github":r"[^\x00-\x1f\"]{1,120}","gamebanana":r"[1-9][0-9]{0,8}"}
+GAME={"nexus":r"[a-z0-9-]{1,64}","thunderstore":r"[a-z0-9-]{1,64}","modrinth":"minecraft","github":r"[^\x00-\x1f\"]{1,120}","gamebanana":r"[1-9][0-9]{0,8}","curseforge":r"[1-9][0-9]{0,8}","modio":r"[1-9][0-9]{0,8}","steam":r"[1-9][0-9]{0,9}"}
 MOST_PAGES=50
 _cache={};_lock=threading.Lock()
 
@@ -110,9 +114,12 @@ def _image(v):
     except ValueError:return None
     return v if u and u.scheme=="https" and u.hostname in PICTURES and not u.username and u.port is None else None
 def _row(provider,ident,title,url,**kw):
-    r={"provider":provider,"id":str(ident),"title":ms._clean(title),"url":ms._safe_url(url),"author":None,"summary":None,"image":None,"categories":[],"tags":[],"downloads":None,"likes":None,"created":None,"updated":None,"version":None,"game_versions":[],"loaders":[],"license":None,"size":None,"dependencies":None,"adult":None,"deprecated":None};r.update(kw);return r
+    r={"provider":provider,"id":str(ident),"title":ms._clean(title),"url":ms._safe_url(url),"author":None,"summary":None,"image":None,"categories":[],"tags":[],"downloads":None,"likes":None,"created":None,"updated":None,"version":None,"game_versions":[],"loaders":[],"license":None,"size":None,"dependencies":None,"adult":None,"deprecated":None,"subscribers":None};r.update(kw);return r
 
 LOCAL={  # filters that can be checked here: row → keep it?
+    "loader":lambda r,q:q["loader"].casefold() in {x.casefold() for x in r["loaders"]},
+    "without_categories":lambda r,q:not {c.casefold() for c in q["without_categories"].get(r["provider"],[])}&{x.casefold() for x in r["categories"]},
+    "license":lambda r,q:q["license"].casefold() in (r["license"] or "").casefold(),
     "author":lambda r,q:q["author"].casefold() in (r["author"] or "").casefold(),
     "tags":lambda r,q:all(t.casefold() in {x.casefold() for x in r["tags"]} for t in q["tags"]),
     "without_tags":lambda r,q:not {t.casefold() for t in q["without_tags"]}&{x.casefold() for x in r["tags"]},
@@ -140,7 +147,10 @@ CAN={
     "thunderstore":{"server":("text","description","categories","without_categories","tags","without_tags","adult","deprecated"),"local":("author","period","min_downloads","min_likes","size"),"sorts":("downloads","likes","created","updated")},
     "modrinth":{"server":("text","description","author","categories","without_categories","tags","without_tags","period","game_version","loader","license","min_downloads","min_likes","kind"),"local":(),"sorts":("relevance","downloads","likes","created","updated")},
     "github":{"server":("text","description","author","tags","without_tags","period","license","min_likes","deprecated"),"local":(),"sorts":("relevance","likes","updated")},
-    "gamebanana":{"server":("text",),"local":("author","period","adult","tags","without_tags","min_likes"),"sorts":("relevance","likes","created","updated")}}
+    "gamebanana":{"server":("text",),"local":("author","period","adult","tags","without_tags","min_likes"),"sorts":("relevance","likes","created","updated")},
+    "curseforge":{"server":("text","categories","game_version"),"local":("author","period","loader","license","without_categories","min_downloads","min_likes"),"sorts":("relevance","downloads","created","updated","name")},
+    "modio":{"server":("text","period"),"local":("author","tags","without_tags","adult","min_downloads","min_likes","size"),"sorts":("downloads","likes","created","updated","name")},
+    "steam":{"server":("text","description"),"local":("tags","without_tags","period","min_likes","size"),"sorts":("relevance","likes","created","updated")}}
 
 # ---- the sources. Each gives: rows, how many there are in all, whether more follow
 
@@ -240,11 +250,64 @@ def _gamebanana(q,game):
         rows.append(_row("gamebanana",i,x.get("_sName"),f"https://gamebanana.com/mods/{i}",author=ms._clean((x.get("_aSubmitter") or {}).get("_sName")),image=_image(src),categories=_list([(x.get("_aRootCategory") or {}).get("_sName")]),tags=_list(x.get("_aTags")),likes=_int(x.get("_nLikeCount")),created=_time(x.get("_tsDateAdded")),updated=_time(x.get("_tsDateModified")),version=ms._clean(x.get("_sVersion"),60),adult=hide!="show" if hide in ("show","warn","hide") else None))
     total=_int(meta.get("_nRecordCount"));size=_int(meta.get("_nPerpage")) or 15;return rows,total,bool(rows) and total is not None and q["page"]*size<total
 
-_ASK={"nexus":_nexus,"thunderstore":_thunderstore,"modrinth":_modrinth,"github":_github,"gamebanana":_gamebanana}
-_KNOWN=("HTTP ","Network ","Response ","Supply ","Unexpected answer")
+# These three need a key. A row is built only from fields that are there and have the right type.
+
+class NeedsKey(ValueError):
+    def __init__(self,p):super().__init__(f"A key for {KEYED[p]} is needed. Save it under integrations")
+def key(p):return credentials.saved(p)
+def _keyed(p,path,params):
+    k=key(p)
+    if not k:raise NeedsKey(p)
+    return ms._get(p,path,{**params,"api_key":k} if p=="modio" else params,{} if p=="modio" else {"x-api-key" if p=="curseforge" else "x-webapi-key":k})
+def _sub(v,*path):
+    for k in path:v=v.get(k) if isinstance(v,dict) else None
+    return v
+_CF_LOADER={1:"forge",3:"liteloader",4:"fabric",5:"quilt",6:"neoforge"}
+def _cats_cf(game):return _kept(["filters","curseforge",game],3600,lambda:[{"id":c["id"],"name":ms._clean(c.get("name"),80),"class":c.get("isClass") is True} for c in _keyed("curseforge","/v1/categories",{"gameId":game})["data"][:1000] if type(c.get("id")) is int and ms._clean(c.get("name"),80)])
+def _curseforge(q,game):
+    n=q["per_page"];ask={"gameId":game,"index":(q["page"]-1)*n,"pageSize":n,"sortField":{"relevance":13 if q["text"] else 2,"downloads":6,"created":11,"updated":3,"name":4}.get(q["sort"],2),"sortOrder":"asc" if q["sort"]=="name" else "desc"}
+    if q["text"]:ask["searchFilter"]=q["text"]
+    if q["game_version"]:ask["gameVersion"]=q["game_version"]
+    if c:=q["categories"].get("curseforge"):
+        ids=[x["id"] for x in _cats_cf(game) if x["name"] in c and not x["class"]][:10]
+        if not ids:return [],0,False
+        ask["categoryIds"]=json.dumps(ids,separators=(",",":"))
+    d=_keyed("curseforge","/v1/mods/search",ask);rows=[]
+    for x in d["data"][:n]:
+        if type(x.get("id")) is not int or x.get("isAvailable") is False or not (url:=_page(_sub(x,"links","websiteUrl"))):continue
+        files=[f for f in x.get("latestFilesIndexes") or [] if isinstance(f,dict)]
+        rows.append(_row("curseforge",x["id"],x.get("name"),url,author=ms._clean(_sub(next(iter(x.get("authors") or []),None),"name")),summary=ms._clean(x.get("summary"),300),image=_image(_sub(x,"logo","thumbnailUrl")),categories=_list([_sub(c,"name") for c in x.get("categories") or []]),downloads=_int(x.get("downloadCount")),likes=_int(x.get("thumbsUpCount")),
+            created=_time(x.get("dateCreated")),updated=_time(x.get("dateModified")),game_versions=list(dict.fromkeys(_list([f.get("gameVersion") for f in files],200))),loaders=list(dict.fromkeys(_CF_LOADER[f["modLoader"]] for f in files if f.get("modLoader") in _CF_LOADER)),license=ms._clean(x.get("licenseType"),60)))
+    total=_int(_sub(d,"pagination","totalCount")) or 0;return rows,total,q["page"]*n<min(total,10000)
+def _page(v):
+    try:return ms._safe_url(v)
+    except ValueError:return None
+def _modio(q,game):
+    n=q["per_page"];ask={"_limit":n,"_offset":(q["page"]-1)*n,"_sort":{"downloads":"-downloads_total","likes":"-ratings_weighted_aggregate","created":"-date_live","updated":"-date_updated","name":"name"}.get(q["sort"],"-downloads_total")}
+    if q["text"]:ask["_q"]=q["text"]
+    if p:=q["period"]:ask.update({("date_updated" if p["of"]=="updated" else "date_live")+op:p[k] for k,op in (("from","-min"),("to","-max")) if p[k]})
+    d=_keyed("modio",f"/v1/games/{game}/mods",ask);rows=[]
+    for x in d["data"][:n]:
+        if type(x.get("id")) is not int or not (url:=_page(x.get("profile_url"))):continue
+        rows.append(_row("modio",x["id"],x.get("name"),url,author=ms._clean(_sub(x,"submitted_by","username")),summary=ms._clean(x.get("summary"),300),image=_image(_sub(x,"logo","thumb_320x180")),tags=_list([_sub(t,"name") for t in x.get("tags") or []]),downloads=_int(_sub(x,"stats","downloads_total")),likes=_int(_sub(x,"stats","ratings_positive")),subscribers=_int(_sub(x,"stats","subscribers_total")),
+            created=_time(x.get("date_live")),updated=_time(x.get("date_updated")),version=ms._clean(_sub(x,"modfile","version"),60),size=_int(_sub(x,"modfile","filesize")),dependencies=None,adult=x["maturity_option"]>0 if type(x.get("maturity_option")) is int else None))
+    total=_int(d.get("result_total")) or 0;return rows,total,q["page"]*n<total
+def _steam(q,game):
+    n=q["per_page"];ask={"appid":game,"page":q["page"],"numperpage":n,"query_type":{"relevance":12 if q["text"] else 0,"created":1,"updated":21,"likes":0}.get(q["sort"],12 if q["text"] else 0),"return_tags":"true","return_vote_data":"true","return_short_description":"true"}
+    if q["text"]:ask["search_text"]=q["text"]
+    r=_keyed("steam","/IPublishedFileService/QueryFiles/v1/",ask)["response"];rows=[];num=lambda v:int(v) if isinstance(v,str) and v.isdigit() else _int(v)
+    for x in (r.get("publishedfiledetails") or [])[:n]:
+        i=str(x.get("publishedfileid",""))
+        if not re.fullmatch(r"\d{1,20}",i) or x.get("banned") is True or not ms._clean(x.get("title")):continue
+        # Steam counts who subscribes, not downloads.
+        rows.append(_row("steam",i,x["title"],"https://steamcommunity.com/sharedfiles/filedetails/?id="+i,summary=ms._clean(x.get("short_description"),300),image=_image(x.get("preview_url")),tags=_list([_sub(t,"display_name") or _sub(t,"tag") for t in x.get("tags") or []]),subscribers=_int(x.get("subscriptions")),likes=_int(_sub(x,"vote_data","votes_up")),created=_time(x.get("time_created")),updated=_time(x.get("time_updated")),size=num(x.get("file_size"))))
+    total=_int(r.get("total")) or 0;return rows,total,q["page"]*n<total
+
+_ASK={"curseforge":_curseforge,"modio":_modio,"steam":_steam,"nexus":_nexus,"thunderstore":_thunderstore,"modrinth":_modrinth,"github":_github,"gamebanana":_gamebanana}
+_KNOWN=("HTTP ","A key ","Network ","Response ","Supply ","Unexpected answer")
 def _failed(p,e):
     said=isinstance(e,ValueError) and str(e).startswith(_KNOWN)
-    return {"provider":p,"status":"rate_limited" if isinstance(e,ms.RateLimited) else "unavailable","reason":str(e) if said else "Unexpected response schema or invalid metadata",**ms._retry(e)}
+    return {"provider":p,"status":"rate_limited" if isinstance(e,ms.RateLimited) else "needs_key" if isinstance(e,NeedsKey) else "key_refused" if isinstance(e,ms.KeyRefused) else "unavailable","reason":str(e) if said else "Unexpected response schema or invalid metadata",**ms._retry(e)}
 def _one(q,p):
     if (t:=q["period"]) and t.get("days"):q={**q,"period":{"of":t["of"],"from":int(time.time())//3600*3600-t["days"]*86400,"to":None}}
     game=q["sources"][p];ask={k:v for k,v in q.items() if k!="sources"}
@@ -275,7 +338,8 @@ def search(request,*,allow_network=False):
 
 # ---- the game in each source, and what can be chosen there
 
-def games(name,*,allow_network=False):
+def games(name,*,installed=False,allow_network=False):
+    """installed: look also through the games of Steam on this computer, for the number that the Workshop needs."""
     name=ms._text(name,120)
     if not allow_network:raise ValueError("Explicit --allow-network required for metadata requests")
     def nexus():return [{"id":g["domainName"],"name":ms._clean(g["name"]),"mods":_int(g.get("modCount"))} for g in _post("query($v:String!){games(filter:{name:[{value:$v,op:WILDCARD}]},count:8,sort:[{downloads:{direction:DESC}}]){nodes{name domainName modCount}}}",{"v":name.replace("*"," ").strip()})["games"]["nodes"]]
@@ -288,8 +352,22 @@ def games(name,*,allow_network=False):
         except (ValueError,KeyError,TypeError,AttributeError) as e:return {**_failed(p,e),"games":[],"match":None}
         # Chosen without asking only if the name is the same, or if there is just one.
         same=[g for g in rows if _plain(g["name"])==_plain(name)];return {"provider":p,"status":"ok","games":rows,"match":same[0]["id"] if len(same)==1 else rows[0]["id"] if len(rows)==1 else None}
-    jobs={"nexus":nexus,"thunderstore":thunderstore,"modrinth":modrinth,"github":github,"gamebanana":gamebanana}
-    with ThreadPoolExecutor(len(jobs)) as pool:return {"sources":list(pool.map(lambda x:one(*x),jobs.items()))}
+    def curseforge():
+        def ask():
+            out=[]
+            for page in range(20):
+                d=_keyed("curseforge","/v1/games",{"index":page*50,"pageSize":50})["data"];out+=[{"id":str(g.get("id")),"name":ms._clean(g.get("name"))} for g in d if ms._clean(g.get("name"))]
+                if len(d)<50:break
+            return out
+        want=_plain(name);return [{**g,"mods":None} for g in _kept(["games","curseforge"],86400,ask) if want and want in _plain(g["name"])][:8]
+    def modio():return [{"id":str(g.get("id")),"name":ms._clean(g.get("name")),"mods":_int(_sub(g,"stats","mods_count_total"))} for g in _keyed("modio","/v1/games",{"_q":name,"_limit":8})["data"][:8]]
+    def steam():
+        # The Workshop has no search of games. The number comes from the games of Steam on this computer; the person can also write it.
+        from . import gamefind
+        if not installed:return []
+        want=_plain(name);return [{"id":g["store_id"],"name":g["title"],"mods":None} for g in gamefind.installed(authorized=True)["games"] if g["store"]=="steam" and g["store_id"] and want and want in _plain(g["title"])][:8]
+    jobs={"nexus":nexus,"thunderstore":thunderstore,"modrinth":modrinth,"github":github,"gamebanana":gamebanana};more={"curseforge":curseforge,"modio":modio,"steam":steam};none=[p for p in KEYED if not key(p)];jobs.update({p:f for p,f in more.items() if p not in none})
+    with ThreadPoolExecutor(len(jobs)) as pool:return {"sources":list(pool.map(lambda x:one(*x),jobs.items())),"needs_key":none}
 
 def _filters_ts(game):return _kept(["filters","thunderstore",game],3600,lambda:[{"id":c["id"],"name":ms._clean(c["name"],80)} for c in ms._get("thunderstore",f"/api/cyberstorm/community/{game}/filters/",{})["package_categories"][:300] if re.fullmatch(r"\d{1,9}",str(c["id"])) and ms._clean(c["name"],80)])
 def options(source,game,kind="mod",*,allow_network=False):
@@ -302,6 +380,7 @@ def options(source,game,kind="mod",*,allow_network=False):
             d=_post("query($f:ModsFilter,$a:ModsFacet){mods(filter:$f,facets:$a,sort:[{downloads:{direction:DESC}}],count:1){facetsData}}",{"f":{"gameDomainName":[{"value":game,"op":"EQUALS"}]},"a":{"categoryName":[],"tag":[],"languageName":[]}})["mods"]["facetsData"]
             return {k:[{"name":n,"count":c} for n,c in list(d.get(f,{}).items())[:400] if ms._clean(n,120)==n and type(c) is int] for k,f in (("categories","categoryName"),("tags","tag"),("languages","languageName"))}
         out.update(_kept(["filters","nexus",game],3600,ask))
+    elif source=="curseforge":out["categories"]=[{"name":n,"count":None} for n in dict.fromkeys(c["name"] for c in _cats_cf(game) if not c["class"])][:400];out["loaders"]=[{"name":n,"count":None} for n in _CF_LOADER.values()] if game=="432" else []  # 432 is Minecraft, the only game with loaders here
     elif source=="thunderstore":out["categories"]=[{"name":c["name"],"count":None} for c in _filters_ts(game)]
     elif source=="modrinth":
         def ask():
@@ -312,7 +391,7 @@ def options(source,game,kind="mod",*,allow_network=False):
 
 # ---- small pictures
 
-PICTURES=("staticdelivery.nexusmods.com","ccdn.thunderstore.io","gcdn.thunderstore.io","cdn.modrinth.com","images.gamebanana.com")
+PICTURES=("media.forgecdn.net","thumb.modcdn.io","images.steamusercontent.com","steamuserimages-a.akamaihd.net","staticdelivery.nexusmods.com","ccdn.thunderstore.io","gcdn.thunderstore.io","cdn.modrinth.com","images.gamebanana.com")
 def image(url,side=320):
     """A small picture of a mod as PNG. Only from the servers of the sources, drawn again here, so nothing else of the file reaches the window."""
     if _image(url) is None:raise ValueError("This picture is not from a known source")

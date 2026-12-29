@@ -708,3 +708,11 @@ Six tasks of the roadmap: `studio-knowledge-import`, `research-wide`, `mod-searc
 - **Build:** the job `compile` for C# mods, against the DLLs of the linked game, with only the compiler. 7z and RAR are opened as a ZIP. Templates for BepInEx 6 (IL2CPP), MelonLoader, Fabric and ReShade. Folders up to 200,000 files. `reverseforge/modbuild.py`, `archives.py`, [MODDING_AND_TOOLS.md](MODDING_AND_TOOLS.md).
 - **Limits:** the choice of tools can misunderstand a wish. The map of a native program has no functions; those need Ghidra. Packages from NuGet are not fetched for a build. An agent cannot compile what it writes yet (`team-build`). GitHub, Stack Exchange and others limit questions without an account.
 - **Tested with real tools on Linux:** the C# compiler of SDK 8.0.428, ILSpy 9.1.0.7988, JADX 1.5.3, bsdtar 3.7.2 and 7-Zip 23.01, and the search against the real services. **With stand-ins:** the agents, and the game, whose DLLs were compiled for the test. **Not tested:** a real game, a mod running in one, the real agents, and the installed window on the owner's Windows; step 5i of [TESTES_REAIS.md](TESTES_REAIS.md).
+
+## 4.6.0 — in development, on top of 4.5.0
+Branch `claude/v460-integrations`. The version number changes when the release is complete.
+- **Page Integrações e APIs** (`studio-integrations`): add, test, replace and remove the keys of GitHub, Nexus Mods, CurseForge, mod.io, Steam and Gemini, with the official page of each and what the key is for. A key goes once from the window to the engine and into the store of the system; no answer, log or file has it. A test is one free request, only after a click. The limits of GitHub and Nexus are shown as the service tells them. `studio/ui/integrations.js`, `reverseforge/credentials.py`.
+- **Three more sources** in the search of mods (`mod-search-sources`), only with a key. `reverseforge/modsearch.py`, [MOD_SCOUT.md](MOD_SCOUT.md).
+- **The GitHub token is used now**, in the search of mods, projects and known problems, and only for public repositories.
+- **Tested:** `tests/test_v460.py` (14 tests) and two tests of the window, all with stand-ins. Real services answered to false keys: all five that need one refused them. **Not tested:** any real key, and the page on the owner's Windows.
+- The new page has no approved picture; the pages with one did not change beyond the limit.

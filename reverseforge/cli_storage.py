@@ -6,7 +6,7 @@ import webbrowser
 from pathlib import Path
 
 COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","artifact-pin","credential-pipe","project-rebuild")
-NAMES=("gemini","nexus","github")
+NAMES=("gemini","nexus","github","curseforge","modio","steam")
 
 def register(sub):
     sub.add_parser("credential-list",help="Show which credentials are saved on this computer, never their values")

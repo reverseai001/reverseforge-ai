@@ -43,7 +43,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Pesquisa com filtros em Nexus, Thunderstore, Modrinth, GameBanana e GitHub | Aguarda validação | 3.9.0; testada contra os cinco sites reais, falta a janela instalada |
 | Lista, cartões, miniaturas, páginas, pesquisas salvas, histórico | Aguarda validação | 3.9.0 |
 | Pesquisa completa, parcial, filtro local e externa separadas | Aguarda validação | 3.9.0 |
-| CurseForge, mod.io e Steam Workshop na pesquisa | Ausente | Pedem chave: `mod-search-sources`, depois da página de integrações |
+| CurseForge, mod.io e Steam Workshop na pesquisa | Aguarda validação | 4.6.0, em desenvolvimento; só com a sua chave. Testada com serviços simulados; nenhuma chave real foi usada |
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
@@ -132,5 +132,6 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Enviar, baixar, retomar e verificar arquivos | Só por comando | Só testado com um Drive simulado |
 | Drive completo na janela | Ausente | `studio-drive-setup` |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
-| Página Integrações e APIs | Ausente | `studio-integrations` |
+| Página Integrações e APIs | Aguarda validação | 4.6.0, em desenvolvimento; adicionar, testar, trocar e remover chaves de seis serviços |
+| Token do GitHub para mais pesquisas | Aguarda validação | 4.6.0; usado só para o que é público |
 | Workers temporários no Google Cloud | Bloqueada | Pronto com simulação; precisa da aprovação da lista (`gcp-pilot`) |

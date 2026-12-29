@@ -55,7 +55,12 @@ class Busy(ValueError):
     """The service asked for a pause of so many seconds."""
     def __init__(self,seconds):super().__init__("This service limits requests now. Nothing was tried again");self.seconds=min(86400,max(30,seconds))
 def _get(host,path,params=None,*,accept="application/json",cap=6*MIB,missing=False):
-    a=net.request("GET",f"https://{host}{path}",params=params,headers={"Accept":accept,"Accept-Encoding":"identity"},timeout=20,cap=cap,origins=HOSTS)
+    more={}
+    if host=="api.github.com":
+        from . import mod_scout
+        params,more=mod_scout.github(path,params)
+    a=net.request("GET",f"https://{host}{path}",params=params,headers={"Accept":accept,"Accept-Encoding":"identity",**more},timeout=20,cap=cap,origins=HOSTS)
+    if a.status==401 and more:raise ValueError("HTTP 401; the service does not accept the saved key")
     if a.status==404 and missing:return None
     if a.status==429 or a.status==403 and (a.headers.get("X-RateLimit-Remaining")=="0" or a.headers.get("Retry-After")):
         wait=a.headers.get("Retry-After") or "";reset=a.headers.get("X-RateLimit-Reset") or "";raise Busy(int(wait) if wait.isdigit() else int(reset)-int(time.time()) if reset.isdigit() else 300)
@@ -160,7 +165,10 @@ def check(kind,text,*,game=None,place=None,version=None,page=1):
 def places(kind,place=None):
     """Where a search of this kind goes, for the person who allows it."""
     names={"github":"GitHub","issue":"GitHub","nuget":"NuGet","npm":"npm","maven":"Maven Central","crates":"crates.io","pypi":"PyPI","learn":"Microsoft Learn","stackoverflow":"Stack Overflow","reverseengineering":"Reverse Engineering (Stack Exchange)"}
-    return ["Nexus Mods","Thunderstore","Modrinth","GitHub","GameBanana"] if kind=="mods" else [names[s] for s in _ASK.get(kind,{}) if place in (None,s)]
+    if kind=="mods":
+        from . import modsearch
+        return ["Nexus Mods","Thunderstore","Modrinth","GitHub","GameBanana",*(n for k,n in modsearch.KEYED.items() if modsearch.key(k))]
+    return [names[s] for s in _ASK.get(kind,{}) if place in (None,s)]
 
 def look(root,kind,text,*,game=None,place=None,version=None,page=1,by="person",again=False,allow_network=False):
     """Search, or give the kept answer of the same search. again: the person wants it asked anew."""

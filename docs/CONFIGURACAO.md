@@ -112,7 +112,19 @@ $env:REVERSEFORGE_MODELS = "$HOME\ReverseForge\models"
 ```
 O teste usa só uma imagem criada na hora. Ele mede tempo e memória, compara a placa com o processador, testa `fp16` e força uma falta de memória para conferir a recuperação. No fim aparece `UPSCALE_OK (gpu)`. A saída não contém nomes de arquivos nem do usuário: pode copiá-la no chat.
 
-## 2. Gemini (nível gratuito)
+## 2. Chaves de serviços
+**Na janela (4.6.0):** **Configurações > Integrações e APIs** mostra cada serviço, para que serve a chave e a página oficial onde ela é criada. Lá você adiciona, testa, troca e remove. Os comandos abaixo fazem o mesmo. Todas são opcionais.
+
+| Serviço | Nome no comando | Para que serve hoje |
+| --- | --- | --- |
+| GitHub | `github` | mais pesquisas por minuto, só no que é público |
+| Nexus Mods | `nexus` | mostra o limite da conta; a pesquisa não precisa dela |
+| CurseForge | `curseforge` | inclui o site na pesquisa de mods |
+| mod.io | `modio` | inclui o site na pesquisa de mods |
+| Steam Workshop | `steam` | inclui a Workshop na pesquisa de mods |
+| Gemini | `gemini` | só para programas que você inicia com `credential-pipe` |
+
+### Gemini (nível gratuito)
 1. Crie a chave no [Google AI Studio](https://aistudio.google.com/apikey) em um projeto **sem faturamento**.
 2. Salve e confira:
 ```powershell
@@ -123,18 +135,18 @@ A conferência só lista modelos e não gera texto. O programa não consegue ver
 
 No nível gratuito, [o Google usa o conteúdo enviado e pessoas podem lê-lo](https://ai.google.dev/gemini-api/terms). Não envie arquivos privados. Nenhuma função do ReverseForge usa essa chave ainda.
 
-## 3. Nexus Mods
+### Nexus Mods
 1. Copie a chave pessoal na página de API da sua conta no Nexus.
 2. Use `credential-set nexus` e `credential-check nexus --allow-network`.
 
 A pesquisa de mods **não precisa da chave** desde a versão 3.9.0: ela usa a busca pública do próprio site, e a chave não é enviada. A chave guardada fica para funções futuras que a exijam.
 
-## 4. GitHub
-1. Em **Settings > Developer settings > Fine-grained tokens**, crie um token só para o repositório `reverseforge-ai`, com validade curta.
-2. Comece só com **Contents: Read-only**. Outras permissões serão pedidas quando uma função precisar delas.
+### GitHub
+1. Em **Settings > Developer settings > Fine-grained tokens**, crie um token com acesso só a repositórios públicos (**Public repositories**) e validade curta.
+2. Não marque outras permissões.
 3. Use `credential-set github` e `credential-check github --allow-network`.
 
-Tokens clássicos (`ghp_`) são recusados, porque alcançam todos os repositórios. Nenhuma função usa esse token ainda.
+Tokens clássicos (`ghp_`) são recusados, porque alcançam todos os repositórios. O Studio usa o token só para pesquisar e ler o que é público.
 
 ## Se uma chave vazar
 Revogue primeiro no site do serviço e depois use `credential-delete NOME`. Para o Drive, remova o app em [myaccount.google.com/connections](https://myaccount.google.com/connections).

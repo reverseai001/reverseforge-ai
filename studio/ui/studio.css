@@ -62,7 +62,7 @@ code,pre,.mono{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace}
 h1{font-size:30px;font-weight:650;letter-spacing:-1.2px;line-height:1.15}
 .heading p{color:var(--muted);margin-top:7px;font-size:13px;max-width:80ch}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
-select,input[type=text],input[type=search],input[type=date]{color-scheme:dark;padding:9px 11px;background:#0b1019;border:1px solid var(--line);border-radius:8px;min-width:0}
+select,input[type=text],input[type=password],input[type=search],input[type=date]{color-scheme:dark;padding:9px 11px;background:#0b1019;border:1px solid var(--line);border-radius:8px;min-width:0}
 input::placeholder{color:#76859b}
 .card{background:linear-gradient(130deg,#131a26,#101620);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;min-height:54px}
@@ -144,6 +144,7 @@ th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padd
 .steps li>.dot{margin-top:6px;justify-self:center}
 .steps li>.tag{align-self:start}
 .steps li>button{align-self:center}
+.steps.keys .actions{margin-top:9px;flex-wrap:wrap}
 .note+button{margin-top:12px}
 .steps small{color:var(--muted);display:block;font-size:12px}
 
@@ -208,7 +209,7 @@ dialog input[type=text]+p{margin-top:10px}
 .thumb .check{position:absolute;top:10px;right:10px;background:var(--violet);color:#161127;border-radius:50%;padding:2px;width:18px;height:18px}
 .controls{padding:0 20px 20px}
 .controls label,dialog label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
-.controls select,.controls input[type=text],.controls input[type=date],dialog input[type=search],dialog select,dialog input[type=text]{width:100%}
+.controls select,.controls input[type=text],.controls input[type=date],dialog input[type=search],dialog select,dialog input[type=text],dialog input[type=password]{width:100%}
 .controls>button{width:100%;margin-top:16px}
 .fits{margin-top:14px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:var(--soft);background:#0d131d}
 

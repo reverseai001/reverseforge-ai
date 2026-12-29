@@ -34,7 +34,15 @@ The page **Mods & jogos** and these commands use `reverseforge/modsearch.py`:
 - **Nexus by relevance:** equal questions come back in two different orders, so pages asked one by one repeated mods and lost others (288 of 322 were reachable). The first 80 are now one answer, and the others follow by downloads. `relevant` says so.
 - Equal titles in two sites are marked as a hint, not as the same mod.
 - Kept searches, the last 30 searches and the mods marked as "Já tenho" are in `mod-searches.json` in the ReverseForge folder. No results are kept there. Nothing looks into a game folder.
-- CurseForge, mod.io and Steam Workshop need a key and are not included yet. ModDB has no public interface. These four open in the browser.
+- ModDB has no public interface and opens in the browser.
+
+### Sources with a key (4.6.0)
+CurseForge, mod.io and Steam Workshop join the same search when the person saved a key (page **Integrações e APIs**, or `credential-set curseforge|modio|steam`). Without a key nothing is sent to them, and they open in the browser.
+- **CurseForge:** words, categories and version of the game are filtered by the site; author, loader, date and numbers only in this page.
+- **mod.io:** words and dates by the site, the rest only in this page.
+- **Steam Workshop:** it has no search of games by name. The number comes from the games of Steam on this computer, or the person writes it. Steam counts who subscribes, and this number is not shown as downloads.
+- **Not proven:** these parts follow the documentation of each service and were tested with stand-ins. The real services were asked with false keys, which they refused as expected. Nobody has used a real key here yet.
+- **GitHub:** with a saved token more searches are allowed. It is used only for what everybody can see: a search asks for public repositories, and one repository gets the token only after GitHub said that it is public. An agent can therefore not reach a private repository in this way.
 
 ### More than mods (4.5.0)
 `reverseforge/research.py` is one search for the window, the workshop and every agent of a project:

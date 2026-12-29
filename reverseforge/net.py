@@ -12,7 +12,7 @@ import urllib.request
 
 from . import diagnostics
 
-ORIGINS={"https://www.googleapis.com","https://oauth2.googleapis.com","https://generativelanguage.googleapis.com","https://api.nexusmods.com","https://api.github.com"}
+ORIGINS={"https://www.googleapis.com","https://oauth2.googleapis.com","https://generativelanguage.googleapis.com","https://api.nexusmods.com","https://api.github.com","https://api.curseforge.com","https://api.mod.io","https://api.steampowered.com"}
 CAP=16*1024*1024
 
 class Unreachable(OSError):"""No complete answer arrived. It is unknown whether the request had an effect."""

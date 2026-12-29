@@ -141,6 +141,9 @@ class Service:
             self.caps=caps;self.python=python
         return self.caps
     def credential_status(self):return credentials.overview()
+    def credential_save(self,service,value):return {"status":"saved","saved_in":credentials.put(service,value)}
+    def credential_check(self,service):return credentials.probe(service)
+    def credential_remove(self,service):return {"status":"removed" if credentials.delete(service) else "was_not_set"}
     def drive(self,online=False):
         if not flow.connected():return {"connected":False}
         if not online:return {"connected":True}
@@ -262,7 +265,7 @@ class Service:
         return {k:r[k] for k in ("results","provider_status","observed_at")}|{"searches":[{"provider":x["provider"],"url":x["url"]} for x in r["searches"]]}
     def mod_games(self,game):
         from . import modsearch
-        return modsearch.games(game,allow_network=True)
+        return modsearch.games(game,installed=True,allow_network=True)
     def mod_options(self,source,game,kind="mod"):
         from . import modsearch
         return modsearch.options(source,game,kind,allow_network=True)
@@ -784,7 +787,8 @@ def _kinds(v):
     if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
     return v
 REF=_match(r"[A-Za-z0-9-]{8,80}:[0-9]{1,9}","row of the log");PACK=_match(diagnostics.PACK.pattern,"package")
-GAME=_match("G-[0-9a-f]{16}","game");WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana):[^\x00-\x20]{1,200}","mod")
+SERVICE=_one(*(k for k in credentials.KNOWN if k!="google-drive"))  # Google Drive has its own sign-in
+GAME=_match("G-[0-9a-f]{16}","game");WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana|curseforge|modio|steam):[^\x00-\x20]{1,200}","mod")
 def _several(check,most):
     def f(v):
         if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
@@ -800,7 +804,7 @@ def _sources(v):
     if not isinstance(v,list) or not v or any(x not in known for x in v) or len(set(v))!=len(v):raise ValueError("Choose sources: "+", ".join(known))
     return v
 METHODS={
-    "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"drive.status":Method("drive",online=_flag),
+    "hello":Method("hello"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
     "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),
     "packages.list":Method("package_list",project=PROJECT),"packages.make":Method("package_make",True,project=PROJECT,manifest=_object,files=_entries),"packages.verify":Method("package_verify",project=PROJECT,package=PACKAGE),"packages.open":Method("package_open",project=PROJECT,package=PACKAGE,file=_text(240,"file"),reveal=_flag),"packages.export":Method("package_export",True,project=PROJECT,package=PACKAGE,folder=_path),"packages.remove-plan":Method("package_remove_plan",project=PROJECT,package=PACKAGE),"packages.remove":Method("package_remove",True,project=PROJECT,package=PACKAGE,approve=_match("[0-9a-f]{12}","approval")),

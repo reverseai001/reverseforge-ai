@@ -4,7 +4,7 @@ const PARTS = {
   create: ["Criar novo mod", "plus", "Do objetivo ao resultado, com plano aprovado por você."],
   import: ["Importar mod existente", "upload", "Melhore, corrija ou adapte um mod que você pode alterar."],
   analyse: ["Analisar jogo ou programa", "microscope", "Motor, loaders e arquivos importantes, sem abrir o jogo."],
-  explore: ["Explorar mods", "search", "Pesquisa avançada em cinco sites, com filtros."],
+  explore: ["Explorar mods", "search", "Pesquisa avançada em vários sites, com filtros."],
   research: ["Pesquisa automática com IA", "bot", "O agente escolhe as buscas e recomenda com evidências."],
   library: ["Biblioteca de mods", "archive", "Trabalhos, pacotes e mods que você já tem."],
   tools: ["Ferramentas de desenvolvimento", "terminal", "Modelos de mod prontos para começar."],

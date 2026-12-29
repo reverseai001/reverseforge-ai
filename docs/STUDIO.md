@@ -14,8 +14,8 @@ Both pictures show the real engine with projects and textures made for the tests
 | Texturas IA | choose and remove files, choose GPU or CPU, check the combination and the computer, queue, compare original and result, open, copy out and remove results | DDS preview |
 | Engenharia reversa, Android | static inspection, functions in the index, identity of an APK | import of a decompilation, clean app work |
 | Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU, one PresentMon report | comparison before and after |
-| Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant | sign-in to Google Drive, saving keys, sending results, cleaning up |
-| Mods & jogos | eight sections: new mod, import, analyse, search with filters on five sites, search and advice with an agent, library, tools, tests; a plan that runs real jobs | installing into a game, `mod-stack-plan` with loaders and versions |
+| Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant, page Integrações e APIs for the keys of services | sign-in to Google Drive, sending results, cleaning up |
+| Mods & jogos | eight sections: new mod, import, analyse, search with filters on five sites, and three more with a key, search and advice with an agent, library, tools, tests; a plan that runs real jobs | installing into a game, `mod-stack-plan` with loaders and versions |
 | Builds & releases | all files that jobs made, with picture, format and size; open, find, export and remove, one or many; make a package, check it, copy it out, remove it | saving to the store of the project; packages above 2 GB; Nexus credits for files of other people |
 
 A command shown there is the one that works on that computer, also when only the installer was used. A value that cannot be measured is shown as unavailable.

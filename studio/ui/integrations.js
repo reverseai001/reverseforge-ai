@@ -1,0 +1,48 @@
+"use strict";
+// Integrações e APIs: what each key is for, where the person gets it, and its state. A key goes once to the engine, which gives it to the store of the system. Nothing here ever shows one.
+const SERVICE = {
+  github: { title: "GitHub", key: "Token de acesso", use: "Mais pesquisas por minuto no GitHub, em mods, projetos e problemas conhecidos.", without: "Sem ele, a pesquisa funciona com o limite menor, de quem não se identifica.", page: "https://github.com/settings/personal-access-tokens/new", steps: "Crie um token do tipo fine-grained, só com acesso a repositórios públicos e sem permissões extras. O Studio o usa apenas para o que é público.", form: "Começa com github_pat_" },
+  nexus: { title: "Nexus Mods", key: "Chave pessoal da API", use: "Mostra o limite da sua conta e se ela é Premium. Fica pronta para o download de mods, ainda em desenvolvimento.", without: "A pesquisa no Nexus já funciona sem a chave, e não a envia.", page: "https://www.nexusmods.com/settings/api-keys", steps: "Copie a chave pessoal, no fim da página do site. O Nexus a oferece para testes e uso próprio.", form: "" },
+  curseforge: { title: "CurseForge", key: "Chave da API", use: "Inclui o CurseForge na pesquisa de mods.", without: "Sem ela, o CurseForge só abre no navegador.", page: "https://console.curseforge.com/", steps: "Entre no console do CurseForge e crie uma chave. O serviço decide quem a recebe e os limites.", form: "", untried: true },
+  modio: { title: "mod.io", key: "Chave da API", use: "Inclui o mod.io na pesquisa de mods.", without: "Sem ela, o mod.io só abre no navegador.", page: "https://mod.io/me/access", steps: "Na página de acesso, aceite os termos e crie uma chave de API. Não é o token OAuth.", form: "32 letras e números", untried: true },
+  steam: { title: "Steam Workshop", key: "Chave da Web API", use: "Inclui o Steam Workshop na pesquisa de mods.", without: "Sem ela, a Workshop só abre no navegador.", page: "https://steamcommunity.com/dev/apikey", steps: "A página da Steam pede um domínio; para uso próprio, pode ser localhost. A Steam pede que a chave não seja mostrada a ninguém.", form: "32 letras e números", untried: true },
+  gemini: { title: "Gemini", key: "Chave da API", use: "Só para programas que você mesmo inicia pela linha de comando.", without: "Nenhuma tela do Studio usa o Gemini hoje.", page: "https://aistudio.google.com/app/apikey", steps: "Se o projeto da chave tiver faturamento ativo, o Google pode cobrar pelo uso. O Studio não consegue ver isso.", form: "" },
+};
+const KEY_STATE = { accepted: ["Aceita", "teal"], refused: ["Recusada", "red"], unknown: ["Sem resposta clara", "amber"] }, LIMIT = { search: "Pesquisas neste minuto", core: "Outras consultas nesta hora", daily: "Hoje", hourly: "Nesta hora" };
+// The results of the tests, until the window closes. A test is a request, so it never runs by itself.
+const tested = {};
+async function testKey(k) { const r = await rf.change("credentials.check", { service: k }); tested[k] = { ...r, state: KEY_STATE[r.status] ? r.status : "unknown", at: Date.now() }; return tested[k]; }
+function keyDialog(k, has, done) {
+  const s = SERVICE[k], value = h("input", { type: "password", id: "k-value", maxLength: 2400, autocomplete: "off", spellcheck: false, placeholder: s.form }), said = h("p.note", { role: "alert" }), both = button("Guardar e testar", "circle-check", e => save(e, true), "primary", { disabled: true }), only = button("Só guardar", null, e => save(e, false), "", { disabled: true });
+  value.addEventListener("input", () => { both.disabled = only.disabled = !value.value.trim(); said.textContent = ""; }); value.addEventListener("keydown", e => { if (e.key === "Enter" && !both.disabled) both.click(); });
+  const save = async (e, test) => {
+    const typed = value.value.trim(); both.disabled = only.disabled = true; said.classList.remove("amber"); said.textContent = "Guardando no cofre do sistema…";
+    try { await rf.change("credentials.save", { service: k, value: typed }); } catch (x) { said.classList.add("amber"); said.textContent = /look like|Invalid key/.test(String(x.message)) ? `Isto não parece uma chave de ${s.title}. Confira se copiou inteira.` : explain(x).text; both.disabled = only.disabled = false; return; }
+    value.value = ""; delete tested[k]; if (!test) { m.close(true); toast("Chave guardada no cofre do sistema."); return; }
+    said.textContent = "Perguntando ao serviço…"; let r = null; try { r = await testKey(k); } catch (x) { m.close(true); toast("Chave guardada, mas o teste não terminou. " + explain(x).text, true); return; }
+    m.close(true); toast(r.state === "accepted" ? `${s.title} aceitou a chave.` : r.state === "refused" ? `Chave guardada, mas ${s.title} a recusou.` : `Chave guardada. ${s.title} não deu uma resposta clara.`, r.state !== "accepted");
+  };
+  const m = modal("", close => [h("h2", {}, `${has ? "Trocar" : "Adicionar"}: ${s.key} · ${s.title}`), h("p", {}, s.steps), h("p.gap", {}, button("Abrir a página oficial", "arrow-right", () => rf.open(s.page), "small")), h("label", { htmlFor: "k-value" }, s.key), value, said, h("p.note", {}, "A chave vai para o cofre do sistema e não aparece de novo. Ela não entra em projetos, conversas, logs ou no Drive. O teste envia a chave só ao próprio serviço, em uma consulta gratuita."), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), only, both)]);
+  m.answer.then(v => { value.value = ""; if (v) done(); }); value.focus();
+}
+Pages.integrations = { title: "Integrações e APIs", under: "settings", mount() {
+  const list = h("div", {}, waiting(5)), side = h("div.pad"); let state = null, failed = null;
+  const load = async () => { try { state = await rf.call("credentials.status"); failed = null; } catch (e) { failed = e; } draw(); };
+  const when = v => typeof v === "number" ? new Date(v * 1000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null;
+  const about = t => t && [t.premium != null && h("small", {}, t.premium ? "Conta Premium" : "Conta gratuita"), ...t.limits.map(x => h("small", {}, `${LIMIT[x.what] || x.what}: restam ${num(x.left)} de ${num(x.limit)}${when(x.reset) ? ", renova às " + when(x.reset) : ""}`)), h("small", {}, "Testada " + ago(Math.floor((Date.now() - t.at) / 1000)))];
+  const row = k => {
+    const s = SERVICE[k], c = state.credentials[k] || {}, t = c.set && tested[k], mark = t ? KEY_STATE[t.state] : c.set ? ["Guardada", "violet"] : ["Não configurada", ""];
+    const test = async e => { const r = await busy(e.currentTarget, () => testKey(k)); if (r) { toast(r.state === "accepted" ? `${s.title} aceitou a chave.` : r.state === "refused" ? `${s.title} recusou a chave.` : `${s.title} não deu uma resposta clara.`, r.state !== "accepted"); draw(); } };
+    const remove = async e => { const b = e.currentTarget; if (!await ask("Remover a chave de " + s.title, "Ela sai do cofre deste computador. No site do serviço, a chave continua valendo até você revogá-la lá.", "Remover", true)) return; if (await busy(b, () => rf.change("credentials.remove", { service: k }))) { delete tested[k]; toast("Chave removida deste computador."); load(); } };
+    return h("li", {}, (() => { const i = icon(t && t.state === "accepted" ? "circle-check" : "key-round"); if (t && t.state === "accepted") i.classList.add("teal"); return i; })(), h("div", {}, h("b", {}, s.title), h("small", {}, s.use), !c.set && h("small", {}, s.without), s.untried && h("small", {}, "Feito pela documentação do serviço e ainda não testado com uma chave real."), about(t), h("div.actions", {}, c.set ? [button("Testar", "refresh-cw", test, "small", { "aria-label": "Testar a chave de " + s.title }), button("Trocar", "pencil", () => keyDialog(k, true, load), "small", { "aria-label": "Trocar a chave de " + s.title }), button("Remover", "trash-2", remove, "small", { "aria-label": "Remover a chave de " + s.title })] : button("Adicionar", "plus", () => keyDialog(k, false, load), "small", { "aria-label": "Adicionar a chave de " + s.title }))), tag(...mark));
+  };
+  const draw = () => {
+    if (failed) { list.replaceChildren(problem(failed)); return; } if (!state) return;
+    list.replaceChildren(state.store ? h("ul.steps.keys", {}, Object.keys(SERVICE).map(row)) : h("div.pad", {}, h("p.note.amber", {}, "O cofre de credenciais do sistema não está disponível, então nenhuma chave pode ser guardada."), h("p.note", {}, state.reason)));
+    side.replaceChildren(pair("Cofre", state.store ? { "Windows Credential Manager": "Credenciais do Windows" }[state.store] || state.store : "Indisponível"), h("p.note", {}, "As chaves ficam só no cofre do sistema. Depois de guardadas, elas não voltam para a janela."), h("p.note", {}, "Nada aqui é obrigatório ou pago pelo Studio. As pesquisas sem chave continuam funcionando."));
+  };
+  load(); const drive = h("div.pad"), go = (text, ic, page) => button(text, ic, () => App.go(page), "small");
+  return { el: h("div", {}, heading("Integrações e APIs", "Chaves de serviços que você já usa. Cada uma é opcional e só serve para o que está escrito.", button("Verificar de novo", "refresh-cw", e => busy(e.currentTarget, load))), h("div.cols", {}, card("Serviços com chave", null, list), h("div.stack", {}, card("Onde ficam", null, side), card("Entradas com conta", null, drive)))), refresh() {
+    live(drive, [S.drive], () => [pair("Google Drive", !S.drive ? "…" : S.drive.connected ? "Conectado" : "Não conectado"), h("p.note", {}, "O Google Drive, o Claude Code e o Codex usam a entrada oficial de cada serviço. Eles não usam estas chaves."), h("div.actions", {}, go("Armazenamento", "hard-drive", "storage"), go("Contas de IA", "key-round", "accounts"))]);
+  } };
+} };

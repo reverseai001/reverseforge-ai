@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from . import net
 from .evidence import is_link
@@ -23,6 +24,9 @@ KNOWN={
     "gemini":("Gemini API key of a project without billing",r"[A-Za-z0-9_.\-]{20,200}",("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",lambda v:{"x-goog-api-key":v})),
     "nexus":("Nexus Mods personal API key",r"[A-Za-z0-9+/=_\-]{20,400}",("https://api.nexusmods.com/v1/users/validate.json",lambda v:{"apikey":v,"Application-Name":"ReverseForge AI"})),
     "github":("GitHub fine-grained token",r"github_pat_[A-Za-z0-9_]{20,300}",("https://api.github.com/rate_limit",lambda v:{"Authorization":"Bearer "+v,"X-GitHub-Api-Version":"2022-11-28"})),
+    "curseforge":("CurseForge API key",r"[\x21-\x7e]{20,200}",("https://api.curseforge.com/v1/games?pageSize=1",lambda v:{"x-api-key":v,"Accept":"application/json"})),
+    "modio":("mod.io API key",r"[0-9a-f]{32}",("https://api.mod.io/v1/games?_limit=1",lambda v:{"Accept":"application/json"},lambda v:{"api_key":v})),
+    "steam":("Steam Web API key",r"[0-9A-F]{32}",("https://api.steampowered.com/IPublishedFileService/QueryFiles/v1/?query_type=1&appid=4000&numperpage=1&page=1",lambda v:{"x-webapi-key":v})),
 }
 
 class NoStore(ValueError):pass
@@ -98,16 +102,26 @@ def find(name):
     try:return get(name)
     except NoStore:return None
 
+_kept={}
+def saved(name):
+    """find() for requests that also work without a key: asked at most once a minute, and rarely while the store does not answer."""
+    at,value=_kept.get(name,(0.0,None))
+    if at>time.monotonic():return value
+    try:value,seconds=get(name),60
+    except (NoStore,OSError,ValueError):value,seconds=None,600
+    _kept[name]=(time.monotonic()+seconds,value);return value
+
 def put(name,value):
     """Save a value and read it back."""
     form=KNOWN[_name(name)][1]
     if not isinstance(value,str) or not 0<len(value.encode())<=MAX or not value.isprintable() or form and not re.fullmatch(form,value):raise ValueError(f"This does not look like a {KNOWN[name][0]}. Nothing was saved")
-    b=backend();b.set(name,value)
+    b=backend();_kept.pop(name,None);b.set(name,value)
     if b.get(name)!=value:raise NoStore("The credential store did not keep the value")
     return b.type
 
 def delete(name):
     b=backend();there=b.get(_name(name)) is not None
+    _kept.pop(name,None)
     if there:b.delete(name)
     return there
 
@@ -131,11 +145,23 @@ def overview():
     except NoStore as e:return {"store":None,"reason":str(e),"credentials":{}}
     return {"store":b.type,"credentials":{k:{"about":v[0],"set":b.get(k) is not None} for k,v in KNOWN.items()}}
 
-def check(name):
+def check(name):return probe(name)["status"]
+def _limits(name,a):
+    """What the service itself says about its limits: how many requests in all, how many are left, and when they come back."""
+    num=lambda v:int(v) if isinstance(v,int) and not isinstance(v,bool) or isinstance(v,str) and re.fullmatch(r"\d{1,9}",v) else None;out=[];more={}
+    if name=="github":
+        d=(json.loads(a.body).get("resources") or {});out=[{"what":k,"limit":num(d[k].get("limit")),"left":num(d[k].get("remaining")),"reset":num(str(d[k].get("reset"))) if len(str(d[k].get("reset")))<10 else d[k].get("reset")} for k in ("search","core") if isinstance(d.get(k),dict)]
+    elif name=="nexus":
+        out=[{"what":k,"limit":num(a.headers.get(f"x-rl-{k}-limit")),"left":num(a.headers.get(f"x-rl-{k}-remaining")),"reset":str(a.headers.get(f"x-rl-{k}-reset") or "")[:40] or None} for k in ("daily","hourly")];premium=json.loads(a.body).get("is_premium");more={"premium":premium} if type(premium) is bool else {}
+    return {"limits":[x for x in out if x["limit"] is not None and x["left"] is not None],**more}
+def probe(name):
     """Ask the service whether it accepts the credential, with a free request that changes nothing."""
-    probe=KNOWN[_name(name)][2]
-    if probe is None:raise ValueError("Use drive-status for the Google Drive connection")
+    ask=KNOWN[_name(name)][2]
+    if ask is None:raise ValueError("Use drive-status for the Google Drive connection")
     value=get(name)
     if value is None:raise ValueError("This credential is not set")
-    status=net.request("GET",probe[0],headers=probe[1](value)).status
-    return "accepted" if status==200 else "refused" if status in (400,401,403) else f"no clear answer (HTTP {status})"
+    a=net.request("GET",ask[0],headers=ask[1](value),params=ask[2](value) if len(ask)>2 else None);r={"status":"accepted" if a.status==200 else "refused" if a.status in (400,401,403) else f"no clear answer (HTTP {a.status})","limits":[]}
+    if a.status==200:
+        try:r.update(_limits(name,a))
+        except (ValueError,AttributeError,TypeError):pass  # the key works; only the numbers are missing
+    return r

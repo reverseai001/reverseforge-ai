@@ -1907,10 +1907,10 @@
       "depends": [
         "account-names"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Add, test, replace and remove keys of Nexus Mods, GitHub, Gemini API and others in the window. Official links, status, limits if the provider tells them. Secrets only in the store of the system. Sign-in of Claude Code and Codex stays. No paid call without a yes."
+      "note": "4.6. Six services with add, test, replace and remove, reached from Configurações and Armazenamento. Official links and the limits that GitHub and Nexus tell. Secrets only in the store of the system. Stand-ins and refused keys tested; no real key yet."
     },
     {
       "id": "mod-search-sources",
@@ -1921,10 +1921,10 @@
         "studio-integrations",
         "mod-search-window"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. The first five sites are done, see mod-search-window. These need a key of the owner, saved on the page for integrations. ModDB has no public interface and stays a link."
+      "note": "4.6. Written after the documentation of each service, tested with stand-ins; the real services were asked with false keys only. The Workshop needs the number of the game. ModDB has no public interface and stays a link."
     },
     {
       "id": "mod-tools-window",
