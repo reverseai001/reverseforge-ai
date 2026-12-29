@@ -302,6 +302,17 @@ Repete o teste do aviso de inventário, no projeto ligado ao Skyrim. Não gasta 
 
 **Passou se** você entendeu, sem ajuda, o que foi feito, o que não foi e o que falta.
 
+## 5w. Resultados de texturas, um por um (versão depois da 5.1.0; ainda sem instalador)
+Use as quatro texturas do teste da 5.1.0. Não gasta cota.
+1. **Texturas IA**: amplie a mesma textura duas vezes, com métodos ou escalas diferentes. No fim da página, ou pelo botão **2 resultados**, devem aparecer os dois, com miniatura, método, tamanho, placa ou processador e duração.
+2. Clique em cada um: a comparação deve mudar. Marque os dois e use **Comparar os dois**.
+3. No menu de um deles, **Excluir só este resultado**. O outro e a textura original devem continuar. Feche o Studio, abra e confira de novo.
+4. **Usar uma pasta inteira**, com as quatro. Em **Ver uma por uma**, tire uma do plano. O plano deve dizer três. Faça o lote.
+5. Depois do lote, o plano deve dizer que as três estão prontas, e não “para calcular”. Em **Ver uma por uma**, exclua um resultado: deve sobrar uma para calcular, e a pasta original não muda.
+6. **Testar métodos** deve mostrar antes quais métodos e texturas usa. **Copiar para uma pasta** deve explicar o destino e oferecer **Abrir a pasta** no fim. Confira se nenhum nome termina em `.png.png`.
+
+**Passou se** só sumiu o que você excluiu, e os números do plano ficaram certos.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.

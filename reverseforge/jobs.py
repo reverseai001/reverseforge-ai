@@ -149,13 +149,15 @@ class Queue:
         with self._tx() as c:
             if path in self._pins(c) or any(x["path"]==path for r in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(r["spec"])["inputs"]):return False
             action();return True
-    def drop_result(self,job,prefix,action):
-        """Move the result of a finished job away, in one step that no job can enter. Returns whether that was done."""
+    def drop_result(self,job,prefix,action,whole=True):
+        """Move the result of a finished job away, in one step that no job can enter. Returns whether that was done.
+
+        With whole=False only some of its files go, and the job stays finished."""
         with self._tx() as c:
             r=c.execute("SELECT state FROM jobs WHERE id=?",(job,)).fetchone();used=self._pins(c)|{x["path"] for s in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(s["spec"])["inputs"]}
             if r and r["state"] in ("queued","running") or any(x.startswith(prefix) for x in used):return False
             action()
-            if r and r["state"]=="done":self._set(c,job,"result removed","by the person",state="removed")
+            if r and r["state"]=="done":self._set(c,job,"result removed","by the person",state="removed") if whole else self._event(c,job,"textures removed","by the person")
             return True
     def _pins(self,c):
         c.execute("CREATE TABLE IF NOT EXISTS pins(path TEXT NOT NULL,owner TEXT NOT NULL,until REAL NOT NULL)");c.execute("DELETE FROM pins WHERE until<?",(_now(),));return {r[0] for r in c.execute("SELECT path FROM pins")}

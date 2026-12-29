@@ -48,6 +48,10 @@ $rf texture-set add $P /path/to/textures --authorized              # the folder 
 $rf texture-set scan $P T-... --authorized                         # classes with their certainty; goes on after a stop
 $rf texture-set plan $P T-...                                      # groups, and what stays out
 $rf texture-set run $P T-... --sample --device gpu --authorized    # a few of each group; then the same without --sample
+$rf texture-set files $P T-... --only ready --find wall             # one row for each texture, with its results
+$rf texture-set methods $P T-...                                   # what a test of the methods would make
+$rf texture-versions $P                                            # every result, with its original, method and time
+$rf file-remove $P --texture J-.../files/... --authorized          # one result; the original and the others stay
 $rf texture-set status $P T-...                                    # what is ready, failed or missing, and the time as a range
 ```
 The page Texturas IA does the same, and there you settle what was not recognized, change the plan, compare and copy the results. Results keep the relative places of the textures. The plan file in `inputs/texture-plans/` names only a folder that you chose; the job refuses another one, and a texture that changed since the plan.

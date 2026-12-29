@@ -176,7 +176,7 @@ def steps(d,rows,ai):
     p=d["plan"];k=p["scale"];model={"model":p.get("model","x4plus") if k==2 else "x4plus","tones":p.get("tones","source")}
     for r in rows:
         kind=r["own"] or r["kind"]
-        if r["skip"]:yield r,None,"left_out"
+        if r["skip"]:yield r,None,"left_out" if r["skip"]==1 else "hidden"
         elif r["problem"]:yield r,None,"unreadable"
         elif not r["looked"]:yield r,None,"not_looked"
         elif kind is None:yield r,None,"unknown"
@@ -191,6 +191,7 @@ def plan(root,ident,*,ai=False):
     d=load(root,ident);groups={};out={};seen=set();whole=0
     with closing(_db(root,ident)) as db:
         for r,s,why in steps(d,db.execute("SELECT * FROM files ORDER BY path"),ai):
+            if s is None and why=="hidden":continue
             if s is None:x=out.setdefault(why,{"why":why,"files":0,"examples":[]});x["files"]+=1;x["examples"]+=[r["path"]] if len(x["examples"])<3 else [];continue
             key=json.dumps(s,sort_keys=True);g=groups.setdefault(key,{**s,"files":0,"different":0,"bytes":0,"pixels":0,"sure":0,"examples":[]});g["files"]+=1;g["sure"]+=r["own"] is not None or r["why"]=="agrees";once=(r["sha"],key)
             if once not in seen:seen.add(once);g["different"]+=1;g["bytes"]+=r["size"];px=r["width"]*r["height"]*s["scale"]**2;g["pixels"]+=px;whole+=r["size"]+int(px*{"png":3,"rgba8":5.4,"bc1":.67,"bc4":.67}.get(s["format"],1.34))
@@ -199,13 +200,16 @@ def plan(root,ident,*,ai=False):
 def show(root,ident):
     d=load(root,ident)
     with closing(_db(root,ident)) as db:
-        kinds=[dict(r) for r in db.execute(f"SELECT {_KIND} kind,{_TRUST} trust,count(*) files,sum(size) bytes,sum(skip) skipped FROM files WHERE looked=1 GROUP BY 1,2 ORDER BY 3 DESC")]
+        kinds=[dict(r) for r in db.execute(f"SELECT {_KIND} kind,{_TRUST} trust,count(*) files,sum(size) bytes,sum(skip) skipped FROM files WHERE looked=1 AND skip<2 GROUP BY 1,2 ORDER BY 3 DESC")]
         total,looked,size,different=db.execute("SELECT count(*),COALESCE(sum(looked),0),COALESCE(sum(size),0),count(DISTINCT sha) FROM files").fetchone()
+        hidden=db.execute("SELECT count(*) FROM files WHERE skip=2").fetchone()[0]
         # Unknown ones that share a last word or a folder are decided together.
         ask=[dict(r) for r in db.execute(f"SELECT CASE WHEN tail<>'' THEN 'word' ELSE 'folder' END by_,CASE WHEN tail<>'' THEN tail ELSE rtrim(rtrim(path,replace(path,'/','')),'/') END value,count(*) files,min(path) first,max(path) last,sum(gray) gray,sum(alpha) alpha FROM files WHERE {_TRUST}='unknown' AND looked=1 AND skip=0 GROUP BY 1,2 ORDER BY 3 DESC LIMIT 200")]
-    return {**d,"here":Path(d["folder"]).is_dir(),"files":total,"seen":looked,"bytes":size,"different":different,"kinds":kinds,"unknown":[{"by":r["by_"],**{k:r[k] for k in ("value","files","gray","alpha")},"examples":list(dict.fromkeys((r["first"],r["last"])))} for r in ask]}
-def _where(kind=None,trust=None,by=None,value=None,paths=None):
+    return {**d,"here":Path(d["folder"]).is_dir(),"files":total,"seen":looked,"bytes":size,"different":different,"hidden":hidden,"kinds":kinds,"unknown":[{"by":r["by_"],**{k:r[k] for k in ("value","files","gray","alpha")},"examples":list(dict.fromkeys((r["first"],r["last"])))} for r in ask]}
+def _where(kind=None,trust=None,by=None,value=None,paths=None,find=None):
     v=[];s=["1=1"]
+    if find is not None:
+        for w in find.split():s.append("path LIKE ? ESCAPE '!'");v.append("%"+re.sub(r"([!%_])",r"!\1",w)+"%")
     if kind is not None:s.append(f"{_KIND} IS ?");v.append(None if kind=="unknown" else kind)
     if trust is not None:s.append(f"{_TRUST}=?");v.append(trust)
     if by=="word":s.append("tail=?");v.append(value)
@@ -220,11 +224,11 @@ def files(root,ident,*,limit=50,offset=0,**which):
         total=db.execute(f"SELECT count(*) FROM files WHERE {s}",v).fetchone()[0]
         rows=[dict(r) for r in db.execute(f"SELECT path,size,width,height,form,mips,alpha,{_KIND} kind,{_TRUST} trust,CASE WHEN own IS NOT NULL THEN 'person' ELSE why END why,skip,problem,way FROM files WHERE {s} ORDER BY path LIMIT ? OFFSET ?",(*v,limit,offset))]
     return {"total":total,"files":rows,**({"next_offset":offset+limit} if offset+limit<total else {})}
-_SAID={"skip":"skip=1","auto":"own=NULL,skip=0","classic":"way='classic'","plan":"way=NULL"}
+_SAID={"skip":"skip=1","back":"skip=0","hide":"skip=2","auto":"own=NULL,skip=0","classic":"way='classic'","plan":"way=NULL"}
 def decide(root,ident,what,**which):
-    """The person says what textures are: a class, 'skip' to leave them out, 'auto' for what the Studio found, or how single ones are made: 'classic' or 'plan'."""
+    """The person says what textures are: a class, 'skip' to leave them out, 'hide' to take them from the list too, 'back' for both, 'auto' for what the Studio found, or how single ones are made: 'classic' or 'plan'."""
     from .upscale import CLASSES
-    if what not in (*CLASSES,"skip","auto","classic","plan"):raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
+    if what not in (*CLASSES,*_SAID):raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
     if not {k:v for k,v in which.items() if v is not None}:raise ValueError("Choose textures first")
     load(root,ident);s,v=_where(**which)
     with closing(_db(root,ident)) as db:
@@ -351,9 +355,9 @@ class Sets:
 def main(args):
     """texture-set of the command line."""
     a=args.action
-    if a in ("run","status"):
+    if a in ("run","status","files","methods"):
         from . import capabilities,texture_runs
-        c=capabilities.discover(args.root);ai="x4plus" in c["tools"] and {"torch","spandrel"}<=set(c["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.state(args.root,args.what,ai=ai)
+        c=capabilities.discover(args.root);ai="x4plus" in c["tools"] and {"torch","spandrel"}<=set(c["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:

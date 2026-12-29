@@ -17,10 +17,15 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | --- | --- | --- | --- |
 | 1 | RF-48, velocidade e tempo do Google Drive | Pronto (`58a5f14`), aguarda o dono | `tests/test_v640.py`, com um Drive simulado |
 | 2 | RF-27 e issue #69, tokens em perguntas simples | Pronto (`4848baa`), aguarda o dono | `tests/test_v641.py` e um teste da janela; nenhum modelo real foi chamado |
-| 3 | RF-62 e RF-42 | Em andamento | |
-| 4 em diante | Mod Organizer 2, plano do mod, texturas, central de atividade, ferramentas, resultados legíveis | A fazer | |
+| 3 | RF-62 e RF-42, análises misturadas e resumo falso do pacote | Pronto (`ce942cc`), aguarda o dono | `tests/test_v642.py`, `tests/test_v468.py` |
+| 4 | 6.40 e 6.41, Mod Organizer 2 | Pronto (`226b466`), aguarda o dono | `tests/test_v467.py` e um teste da janela, com pastas escritas para o teste; nenhum gerenciador real |
+| 5 | 6.35 a 6.39, plano do mod | Pronto (`226b466`), aguarda o dono | `tests/test_v643.py` e um teste da janela; as regras não entendem o pedido |
+| 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono; RF-45 em parte | `tests/test_v650.py` e dois testes da janela, com imagens geradas. Faltam em RF-45: memória e placa por método, e medir normal e transparência |
+| 7 | RF-52, central de atividade | Próximo | Leitura feita: `activity.py`, `activity.js`; hoje só na memória, até 60, e some quando nada roda |
+| 8 | RF-56, RF-57 e RF-58, instalar e remover ferramentas | A fazer | `needs.py`, `registry.py`, `Pages` em `pages.js` |
+| 9 | RF-61 e RF-60, resultados legíveis | A fazer | `report.json` não tem tela |
 
-Com esses dois commits, nesta máquina: 1473 testes em 99 módulos, 34 ignorados, nenhuma falha; 87 testes da janela, dos quais um passou só na repetição (esgotou o tempo com a máquina cheia); visual dentro do limite em todas as páginas. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seção 5t.
+Nesta máquina, com as etapas 1 a 6: 1511 testes do motor em 102 módulos, 35 ignorados, nenhuma falha; 92 testes da janela e o visual aprovados (um deles falhou na rodada inteira por um erro do próprio teste, foi corrigido e passou sozinho). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t, 5u, 5v e 5w.
 
 ## Ciclo do motor (falta a lista em aberto)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
@@ -54,8 +59,8 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 
 **A sessão parou aqui em 29/12/2026, por falta de cota.** Em aberto, nesta ordem:
 1. ~~Conferir a execução 52605923146.~~ Passou.
-2. Exportação padrão do `d160e72` contra a do `d939418`: 25 das 33 compilações foram comparadas; faltam 8, de lz4 e pugixml. Fora a ordem das linhas em `types.jsonl`, e sem comparar o conteúdo de `structures.json`, que mudou em algumas, só 3 compilações diferem, em uma função cada: Lua O2 e zlib O0 na assinatura de reconhecimento, e Lua O2-bare em `xrefs` e `strings` de `FUN_0012cbb0`. **Causa, medida depois** com três execuções de cada código: em Lua O2-bare o próprio Ghidra varia, porque o mesmo código difere dele mesmo nas mesmas funções. As diferenças de Lua O2 e zlib O0 não se repetiram em nenhum dos 9 pares de cada, e a causa daquela única vez não é conhecida. `benchmarks/results/engine-cycle-3.json` é do código do `d939418`.
-3. Medir tempo e memória com a máquina livre (BENCHMARK, seção 9: a tabela é anterior à releitura única).
+2. ~~Exportação padrão do `d160e72` contra a do `d939418`.~~ Nenhuma diferença nas 10 compilações de lz4 e pugixml que faltavam repetir. Das três que diferiam, a Lua O2-bare varia por causa do próprio Ghidra, e as outras duas não diferiram de novo; a causa daquela única vez não é conhecida. BENCHMARK, seção 9.
+3. ~~Tempo e memória com a máquina livre.~~ De 14 a 29% mais lento que a 5.1.0; a Lua caiu de 60 para 29%. BENCHMARK, seção 9.
 4. Medir um programa grande em etapas (seção 11). Se for viável, subir o padrão de 1000 funções da tarefa `decompile` em `worker.py`: a janela não deixa escolher, então jogos grandes ficam só com as primeiras 1000.
 5. `match.py` aceita agora até 20000 funções, sem medida de tempo acima de 2000.
 
@@ -143,7 +148,7 @@ Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e depe
 ## Como verificar rápido
 ```bash
 python scripts/run-tests.py                  # todos os testes do motor, um módulo por processo, cerca de 2 minutos
-node studio/tests/ui.test.js                    # com Playwright, cerca de 2 minutos; ONLY="texto" roda parte
+node studio/tests/ui.test.js                    # com Playwright, cerca de 6 minutos; ONLY="texto" roda parte, PART=0/3, 1/3 e 2/3 rodam ao mesmo tempo
 node studio/tests/visual.test.js
 python scripts/verify-nexus-live.py --allow-network --others     # sites reais, 20 segundos
 ```

@@ -358,3 +358,6 @@ dialog.compare .view{margin:12px 0 8px}dialog.compare select{flex:1;min-width:0;
 .line.wish{display:flex;gap:10px;align-items:center;margin:8px 0 4px}.line.wish label{margin:0;white-space:nowrap}.line.wish input{flex:1;min-width:0;margin:0}
 .steps.road{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}@media(max-width:1100px){.steps.road{grid-template-columns:1fr}}
 .lines{margin:4px 0 14px;padding-left:18px;font-size:13px}.lines li{margin:3px 0;overflow-wrap:anywhere}
+.store-row.version{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:8px 0}.store-row.version.on{background:#141c2b}.version input{accent-color:var(--violet)}
+.version-open{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;justify-content:start;text-align:left;background:none;border:0;padding:0;height:auto;white-space:normal;color:inherit}.version-open .tag{margin-left:6px}.version-open b{overflow-wrap:anywhere}
+dialog.list .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}dialog.list .line>input{flex:1;min-width:160px;margin:0}dialog.list .line>select{width:190px;margin:0}.store-row.tex.pick{grid-template-columns:auto 52px minmax(0,1fr) 190px}.pick>input{accent-color:var(--violet)}dialog.list .line.made{justify-content:space-between;margin:6px 0}.line.made small{margin:0;flex:1;min-width:180px}

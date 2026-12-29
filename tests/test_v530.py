@@ -35,7 +35,7 @@ class RoadTests(test_v450.Build):
     def test_from_the_wish_to_the_package(self):
         before=self.tree(self.lab);v=self.begun()
         # The template compiles, but it does nothing yet. That is not called a mod.
-        self.assertEqual((state(v)["make"],v["road"]["next"],step(v,"file")["why"],v["road"]["file"]),("done","file","only_template",None));self.assertEqual({k:x for k,x in state(v).items() if k in ("install","test","package")},{"install":"todo","test":"todo","package":"optional"})
+        self.assertEqual((state(v)["make"],v["road"]["next"],step(v,"file")["why"],v["road"]["file"]),("done","file","template_built",None));self.assertEqual({k:x for k,x in state(v).items() if k in ("install","test","package")},{"install":"todo","test":"todo","package":"optional"})
         job=self.build("Meu","Speed");self.assertEqual(self.call("workshop.built",project=self.p,work=self.w,job=job),{"status":"unchanged"});self.run_jobs(self.root);v=self.show();f=v["road"]["file"]
         self.assertEqual((f["name"],f["by"],v["road"]["next"]),("Meu.dll","job","install"));self.assertNotIn("_sha",str(v));self.assertEqual(self.tree(self.lab),before)
         kept=next(r for r in self.call("files.list",project=self.p)["files"] if r["id"]==f["file"])

@@ -69,9 +69,9 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 ## RF-43 a RF-62 (testes da 5.1.0)
 | Item | Estado | Prova e o que falta |
 | --- | --- | --- |
-| RF-43 resultados por textura | Parcial | O motor já remove um resultado com segurança (`filecare.plan`, `filecare.remove`), pela fila e por Builds. Na página Texturas IA o seletor só mostra "Resultado N · id" (`pages.js:229`): sem método, data, tamanho nem excluir |
-| RF-44 escolha por arquivo no lote | Parcial | `textures.decide` aceita arquivos, e a lista "Conferir" usa isso. Faltam a lista em cada grupo, a seleção múltipla, a busca e apagar só as saídas escolhidas |
-| RF-45 plano claro | Parcial | `texture_runs.state` informa feitas e faltantes, mas o plano continua dizendo "N para calcular" depois de pronto (`texturesets.js:52`). A comparação de métodos existe |
+| RF-43 resultados por textura | Pronto, aguarda o dono | Texturas IA mostra os resultados de cada textura com miniatura, método, tamanho, formato, onde foi calculado, data e duração. Cada um pode ser comparado, aberto, exportado, refeito e excluído sozinho; dois resultados podem ser comparados entre si. `tests/test_v650.py` e um teste da janela |
+| RF-44 escolha por arquivo no lote | Pronto, aguarda o dono | “Ver uma por uma” e “Ver” em cada grupo: busca, filtro por situação, seleção múltipla. Tirar do plano, tirar da lista e excluir resultado são ações separadas; os originais nunca mudam. `tests/test_v650.py` e um teste da janela |
+| RF-45 plano claro | Parcial | O plano diz quantas estão prontas e quantas faltam. “Testar métodos” mostra antes o que vai fazer, a cópia explica a pasta de destino e abre no fim, e os nomes não ganham mais `.png.png`. Faltam: memória e placa por método, medir a preservação de normal, máscara e transparência, e o teste com as quatro texturas do dono |
 | RF-46 memória e progresso | Parcial | O uso real por tarefa existe (`usage.py`). A estimativa por modelo e tamanho não usa essas medidas |
 | RF-47 organização no Drive | Parcial | `moves.files` agrupa por tarefa, com nomes legíveis. Faltam filtros, pesquisa e separação por tipo |
 | RF-48 velocidade e previsão erradas | Corrigido depois desta conferência, aguarda o Drive real | Agora a velocidade é a dos últimos 30 s e a previsão a dos últimos 2 min, somando os arquivos; arquivos até 5 MiB vão em um pedido, pela mesma conexão (`tests/test_v640.py`, Drive simulado). **Causa que havia:** `Runner._count` (`moves.py`) apaga as amostras a cada arquivo, e `state` aplica a velocidade do arquivo atual a tudo o que resta. O envio usa ao menos três pedidos por arquivo (`DriveStore.put`), cada um com conexão nova (`net._request`) |
@@ -139,6 +139,6 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #68 pacotes | RF-42 corrigido depois desta conferência |
 | #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
 | #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |
-| #72 texturas | Parcial: RF-43 a RF-46 |
+| #72 texturas | Parcial: RF-43 e RF-44 prontos; faltam partes de RF-45 e RF-46 |
 | #73 ciclo de vida | Já existe |
 | #74 Android e engenharia reversa | Parcial: RF-60 e RF-61 |

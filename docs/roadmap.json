@@ -2944,6 +2944,20 @@
       "target": "engine",
       "note": "QA 6.35 to 6.39. Rules write behaviour, tests, questions, limits and undo; the person changes any line; the starting points say what they are not. The rules do not understand the wish.",
       "proof": "partial"
+    },
+    {
+      "id": "texture-versions",
+      "title": "The results of each texture, compared, made again and removed one by one",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-batch"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-43, RF-44 and part of RF-45. History with pictures, two results side by side, a list of the batch with search, and three separate actions: plan, list, result. Memory for each method and measures for normals and alpha are missing.",
+      "proof": "partial"
     }
   ]
 }

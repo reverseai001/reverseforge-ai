@@ -10,7 +10,7 @@ import contextlib
 import os
 import re
 import time
-from . import artifacts,cache,jobs,policy,projects,shared,stores,worker
+from . import artifacts,cache,filecare,jobs,policy,projects,shared,stores,worker
 from .artifacts import _inside,_load
 from .evidence import load_object
 from .jobs import Queue
@@ -62,7 +62,7 @@ def _record(root,job):
     """Check a finished result and record its files. Returns their IDs; job.json comes last, because only then a result is complete."""
     base=f"runs/jobs/{job}";d=worker.check_result(root,job)
     if len(d["files"])>MAX_FILES:raise ValueError(f"more than {MAX_FILES} files; copy this result by hand")
-    return list(dict.fromkeys(artifacts.add(root,p,authorized=True,kind="derived",origin=f"Result of {job}")["id"] for p in (*(f"{base}/out/{f['path']}" for f in d["files"]),base+"/job.json")))
+    return list(dict.fromkeys(artifacts.add(root,p,authorized=True,kind="derived",origin=f"Result of {job}")["id"] for p in (*(f"{base}/out/{f['path']}" for f in d["files"] if f["path"] not in filecare.gone(root,job)),base+"/job.json")))
 
 def _open(root,stored,log):
     """Results that are not recorded yet, or not stored: {job: IDs}, and problems."""
@@ -112,7 +112,7 @@ def restore(root,job,*,authorized):
     if not authorized:raise ValueError("Explicit authorization required")
     root=projects._root(root);s=settings(root);jobs.folder(root,job);base=f"runs/jobs/{job}";p=_inside(root,base+"/job.json")[1]
     if not p.is_file():raise ValueError("This result is not on this computer. For a job of the shared queue, use job-fetch")
-    files=worker.check_record(load_object(p,64*MIB),job);missing=[f for f in files if not _inside(root,f"{base}/out/{f['path']}")[1].exists()]
+    files=worker.check_record(load_object(p,64*MIB),job);away=filecare.gone(root,job);missing=[f for f in files if f["path"] not in away and not _inside(root,f"{base}/out/{f['path']}")[1].exists()]
     if missing:
         if not s["store"]:raise ValueError("Files are missing and the project has no store")
         store=stores.open_store(policy.allow(root,stores.place(s["store"])),projects.status(root)["project_id"],root);partial=_inside(root,"private/partial")[1];stores._room(root,sum(f["size"] for f in missing));stores._make(root,_inside(root,base+"/out")[1])

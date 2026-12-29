@@ -45,7 +45,7 @@ class Files(unittest.TestCase):
     def test_the_commands_of_the_readme_build_the_plugin(self):
         a=self.at/"p";modding.skse_scaffold(a,"meu_mod",authorized=True);lines=[x for x in (a/"README.md").read_text(encoding="utf-8").splitlines() if x.startswith("cmake ")];self.assertEqual(len(lines),2)
         for x in lines:r=subprocess.run(x.split(),cwd=a,capture_output=True,text=True,errors="replace",timeout=300);self.assertEqual(r.returncode,0,r.stdout[-3000:]+r.stderr[-3000:])
-        r=skse_plugin.inspect(a/"build/Release/meu_mod.dll",runtime="1.6.1170",authorized=True);self.assertEqual((r["declared"]["name"],r["declared"]["compatible_runtimes"]),("meu_mod",["1.6.1170"]))
+        r=skse_plugin.inspect(a/"build/Release/meu_mod.dll",runtime="1.6.1170",authorized=True);self.assertEqual((r["declared"]["name"],[x["version"] for x in r["declared"]["compatible_runtimes"]]),("meu_mod",["1.6.1170"]))
 
 class Plans(Work):
     def planned(self,template="skse",**kw):

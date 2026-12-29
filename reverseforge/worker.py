@@ -370,11 +370,12 @@ def check_record(d,job,spec=None):
 def check_result(root,job,spec=None,tick=None,place=None):
     """Read a finished job and compare all of it with its record. spec is the job as the queue has it."""
     def fail(why):raise ValueError("Invalid result: "+why)
-    root=_root(root);jobs.folder(root,job);place=place or _result(root,job);out=place/"out"
-    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}!={"out","job.json"}:fail("expected exactly job.json and out")
+    from .filecare import GONE,gone
+    root=_root(root);jobs.folder(root,job);away=gone(root,job) if place is None else frozenset();place=place or _result(root,job);out=place/"out"
+    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}-({GONE} if away else set())!={"out","job.json"}:fail("expected exactly job.json and out")
     if is_link(out) or not out.is_dir() or is_link(place/"job.json"):fail("out must be a real folder and job.json a real file")
-    d=load_object(place/"job.json",64*MIB);listed={f["path"]:f for f in check_record(d,job,spec)};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
-    if set(found)!=set(listed) or total!=d["bytes"]:fail("other files than recorded")
+    d=load_object(place/"job.json",64*MIB);listed={f["path"]:f for f in check_record(d,job,spec) if f["path"] not in away};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
+    if set(found)!=set(listed) or total!=sum(f["size"] for f in listed.values()):fail("other files than recorded")
     for k,p in found.items():
         if stream_hash(p,tick)!={x:listed[k][x] for x in ("size","sha256")}:fail("a file was changed")
     return d

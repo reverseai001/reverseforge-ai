@@ -1,9 +1,10 @@
 """Files of a project as a person handles them: where they are, opening, copying out, and removal.
 
-Only two kinds can be removed here: copies that were imported into inputs/, and whole results of finished jobs. The file
-that a copy came from is never known to this module, so it cannot be touched, and neither can a copy in Google Drive.
+Only three kinds can be removed here: copies that were imported into inputs/, whole results of finished jobs, and single
+textures of a texture result. The file that a copy came from is never known to this module, so it cannot be touched, and neither can a copy in Google Drive.
 A removal is first shown as an exact list with a code; only that list can be approved.
 """
+import functools
 import os
 import re
 import shutil
@@ -65,12 +66,20 @@ def _jpeg(path):
             if f.read(1)!=b"\xff":return None
     return None
 
+GONE="removed.json"  # beside job.json: single files of the result that the person removed. The record itself never changes.
+def gone(root,job):
+    p=_inside(root,f"runs/jobs/{job}/{GONE}")[1]
+    if not p.is_file() or is_link(p):return frozenset()
+    try:v=load_object(p,16*MIB).get("paths")
+    except (ValueError,OSError,AttributeError):return frozenset()
+    return frozenset(x for x in v if isinstance(x,str)) if isinstance(v,list) else frozenset()
 def outputs(root,job):
-    """Files of a finished result, as recorded, with where they are now."""
+    """Files of a finished result, as recorded, with where they are now. What the person removed is not among them."""
     root=_root(root);jobs.folder(root,job);p=_inside(root,f"runs/jobs/{job}/job.json")[1]
     if not p.is_file():return []
-    out=[]
+    out=[];away=gone(root,job)
     for f in check_record(load_object(p,64*MIB),job):
+        if f["path"] in away:continue
         at=_inside(root,f"runs/jobs/{job}/out/{f['path']}")[1];out.append({**f,"place":str(at),"here":at.is_file()})
     return out
 
@@ -90,6 +99,32 @@ def used(root,job):
         except (KeyError,TypeError):continue  # a receipt without sizes still tells the method and the device
         if size not in out["sizes"] and len(out["sizes"])<50:out["sizes"].append(size)
     return out
+
+@functools.lru_cache(maxsize=2000)
+def _receipt(path,stamp):
+    try:
+        r=load_object(Path(path),MIB);t=r["runtime"];d=t.get("device") or ("cpu" if r["backend"]=="lanczos" else None)
+        return {"method":r["backend"],"model":(t.get("model") if r["backend"]=="realesrgan" else None),"device":None if d is None else "gpu" if d=="cuda" else "cpu","card":t.get("gpu"),"from":[r["input"]["width"],r["input"]["height"]]}
+    except (ValueError,OSError,KeyError,TypeError,AttributeError):return {}
+def versions(root,*,limit=300):
+    """Every texture that single texture jobs made, newest first, with what it was made from and how. Folders of textures have their own list."""
+    root=_root(root);names={x["id"]:x["path"] for x in _load(root)["items"]};out=[];total=0
+    if not _inside(root,"private/queue.db")[1].is_file():return {"total":0,"versions":[]}
+    for q in jobs.Queue(root).list("done"):
+        if q["type"]!="texture-upscale":continue
+        job=q["job_id"];p=_whole(root,job)
+        try:d=load_object(p,64*MIB) if p.is_file() else None;files=outputs(root,job) if d else []
+        except (ValueError,OSError,KeyError,TypeError):continue
+        k=d["spec"]["params"] if d else {};source={x["id"]:x["path"] for x in d["spec"]["inputs"]} if d else {}
+        for f in files:
+            m=re.fullmatch(r"(A-[0-9a-f]{16})/image\.(png|dds)",f["path"])
+            if not m:continue
+            total+=1
+            if len(out)>=limit:continue
+            r=_inside(root,f"runs/jobs/{job}/out/{m[1]}/receipt.json")[1];made=_receipt(str(r),r.stat().st_mtime_ns) if r.is_file() else {}
+            out.append({"job":job,"output":f["path"],"file":m[1],"original":names.get(m[1],source.get(m[1],m[1])),"original_here":m[1] in names,"name":shown_name(d["spec"],job,f["path"]),"size":f["size"],"here":f["here"],"place":f["place"],"picture":picture_facts(f["place"]) if f["here"] else None,
+                "at":int(p.stat().st_mtime),"seconds":d["seconds"],"together":sum(x["path"].startswith("A-") and not x["path"].endswith(".json") for x in files),"params":{x:k.get(x) for x in ("class","scale","backend","format","edges","device")},**{"method":k.get("backend"),"model":None,"device":None,"card":None,"from":None,**made}})
+    return {"total":total,"versions":out}
 
 # ---- open
 
@@ -183,13 +218,33 @@ def _why_result(root,job,items,busy,pinned,named):
     if any(r["keep_until"] and r["keep_until"]>=date.today().isoformat() for r in rows):return "date"
     if any(x.startswith(base) for x in named):return "task"
     try:
-        known={"job.json",*("out/"+f["path"] for f in check_record(load_object(folder/"job.json",64*MIB),job))};sizes={"out/"+f["path"]:f["size"] for f in outputs(root,job)}
+        known={"job.json",GONE,*("out/"+f["path"] for f in check_record(load_object(folder/"job.json",64*MIB),job))};sizes={"out/"+f["path"]:f["size"] for f in outputs(root,job)}
         there={p.relative_to(folder).as_posix():p.stat().st_size for p in _measure(folder)[0]}
     except (ValueError,OSError,KeyError,TypeError):return "damaged"
     # A file that a person put there or changed is not a result, and could be the only one.
     return "changed" if set(there)-known or any(sizes.get(k,v)!=v for k,v in there.items()) else None
 
-def _look(root,files,results):
+def _whole(root,job):return _inside(root,f"runs/jobs/{job}/job.json")[1]
+def _single(root,job,names):
+    """Every file that belongs to these textures of a result, and whether the result would have no texture left."""
+    d=load_object(_whole(root,job),64*MIB);kind=d["spec"]["type"];have=[f for f in outputs(root,job)];paths={f["path"] for f in have}
+    if kind not in ("texture-upscale","texture-set"):raise ValueError("Only the textures of a result can be removed one by one")
+    if kind=="texture-set":
+        from .texture_runs import results as rows
+        groups=[{"files/"+t for t in r["to"]} for r in rows(root,job) if not r.get("problem")]
+    else:
+        by={}
+        for x in paths:
+            if re.match(r"A-[0-9a-f]{16}/.",x):by.setdefault(x.split("/")[0],set()).add(x)
+        groups=list(by.values())
+    if any(not any(n in g for g in groups) for n in names):raise ValueError("Unknown output of this job")
+    take=[g for g in groups if g&set(names)];return [f for f in have if any(f["path"] in g for g in take)],len(take)==len(groups)
+
+def _look(root,files,results,pictures=()):
+    results=list(results);some={}
+    for x in pictures:
+        if not isinstance(x,dict) or set(x)!={"job","output"} or not isinstance(x["output"],str):raise ValueError("Name a job and one of its outputs")
+        jobs.folder(root,x["job"]);some.setdefault(x["job"],[]).append(x["output"])
     d=_load(root);rows={r["id"]:r for r in d["items"]};busy=cache._in_use(root);pinned=cache.pins(root);named=_ledger(root);out=[];kept=[]
     for i in dict.fromkeys(files):
         if i not in rows:raise ValueError("Unknown file")
@@ -200,13 +255,21 @@ def _look(root,files,results):
         jobs.folder(root,j);why=_why_result(root,j,d["items"],busy,pinned,named);base=f"runs/jobs/{j}"
         if why:kept.append({"id":j,"path":base,"reason":why});continue
         ps,total=_measure(_inside(root,base)[1]);out.append({"id":j,"path":base,"size":total,"files":len(ps),"stored":any(r["stored"] for r in d["items"] if r["path"].startswith(base+"/"))})
-    return d,out,kept,policy.ticket("remove",d["project_id"],[[x["id"],x["path"],x["size"],x["files"]] for x in out])
+    for j,names in some.items():
+        if j in results:continue
+        why=_why_result(root,j,d["items"],busy,pinned,named);base=f"runs/jobs/{j}"
+        if why:kept.append({"id":j,"path":base,"reason":why});continue
+        fs,every=_single(root,j,names);row={"id":j,"path":base,"size":sum(f["size"] for f in fs if f["here"]),"files":sum(f["here"] for f in fs),"stored":any(r["stored"] for r in d["items"] if r["path"] in {f"{base}/out/{f['path']}" for f in fs})}
+        if every:ps,total=_measure(_inside(root,base)[1]);row.update(size=total,files=len(ps),whole=True)  # no texture would be left, so the whole result goes
+        else:row["outputs"]=sorted(f["path"] for f in fs)
+        row["names"]=sorted(set(names));out.append(row)
+    return d,out,kept,policy.ticket("remove",d["project_id"],[[x["id"],x["path"],x["size"],x["files"],*([x["outputs"]] if "outputs" in x else [])] for x in out])
 
-def plan(root,files=(),results=()):
+def plan(root,files=(),results=(),pictures=()):
     """What a removal would take away, and what stays and why. Nothing is removed."""
     root=_root(root)
-    if not files and not results:raise ValueError("Choose files or results")
-    with _lock(root):_,out,kept,code=_look(root,files,results)
+    if not files and not results and not pictures:raise ValueError("Choose files or results")
+    with _lock(root):_,out,kept,code=_look(root,files,results,pictures)
     return {"remove":out,"kept":kept,"bytes":sum(x["size"] for x in out),"approve":code if out else None}
 
 def _elsewhere(root,gone):
@@ -222,20 +285,32 @@ def _elsewhere(root,gone):
             if f["here"] and f["sha256"] in want and f["size"]==want[f["sha256"]]["size"]:found.setdefault(f["sha256"],(f"runs/jobs/{p.name}/out/{f['path']}",f"Result of {p.name}"))
     return found
 
+def _clear(places,top):
+    """Unlink files and the folders that this left empty. One that is open in another program goes with the next removal."""
+    for p in places:
+        try:p.unlink(missing_ok=True)
+        except OSError:continue
+        at=p.parent
+        while at!=top and at.is_relative_to(top):
+            try:at.rmdir()
+            except OSError:break
+            at=at.parent
 def _sweep(root):
-    """Finish removals that were stopped after the result was moved aside."""
+    """Finish removals that were stopped after the result was moved aside, or after its files were noted."""
     base=_inside(root,"runs/jobs")[1]
     for p in base.glob(".removed-*") if base.is_dir() else ():
         if re.fullmatch(r"\.removed-[0-9a-f]{32}",p.name) and not is_link(p):shutil.rmtree(p,ignore_errors=True)
+    for p in base.glob("J-*/"+GONE) if base.is_dir() else ():
+        if re.fullmatch(r"J-[0-9a-f]{24}",p.parent.name) and not is_link(p.parent):_clear([x for o in gone(root,p.parent.name) if (x:=_inside(root,f"runs/jobs/{p.parent.name}/out/{o}")[1]).is_file()],p.parent/"out")
 
-def remove(root,files=(),results=(),*,approve,authorized):
+def remove(root,files=(),results=(),*,pictures=(),approve,authorized):
     """Remove exactly the list of the plan. Each entry is checked again; what no longer fits stays."""
     if not authorized:raise ValueError("Explicit authorization required")
     root=_root(root);removed=[];q=jobs.Queue(root)
     with _lock(root):
-        d,out,kept,code=_look(root,files,results)
+        d,out,kept,code=_look(root,files,results,pictures)
         if not out or approve!=code:raise ValueError("The list changed since it was shown. Look at the new one")
-        rows={r["id"]:r for r in d["items"]};gone=[];kept=list(kept);aside=[]
+        rows={r["id"]:r for r in d["items"]};lost=[];kept=list(kept);aside=[]
         try:
             for x in out:
                 p=_inside(root,x["path"])[1]
@@ -246,17 +321,22 @@ def remove(root,files=(),results=(),*,approve,authorized):
                             if stream_hash(p)!={"size":r["size"],"sha256":r["sha256"]}:kept.append({"id":x["id"],"path":x["path"],"reason":"changed"});continue
                             if not q.unless_used(r["path"],p.unlink):kept.append({"id":x["id"],"path":x["path"],"reason":"in_use"});continue
                         mine=[r]
+                    elif "outputs" in x:
+                        away=gone(root,x["id"])|set(x["outputs"]);places=[_inside(root,f"{x['path']}/out/{o}")[1] for o in x["outputs"]]
+                        # First the note, then the files: if this stops in between, the rest is only space and goes with the next removal.
+                        if not q.drop_result(x["id"],x["path"]+"/",lambda:_write(root,p/GONE,{"schema_version":1,"paths":sorted(away)}),whole=False):kept.append({"id":x["id"],"path":x["path"],"reason":"in_use"});continue
+                        _clear(places,p/"out");mine=[r for r in d["items"] if r["path"] in {f"{x['path']}/out/{o}" for o in x["outputs"]}]
                     else:
                         to=p.with_name(".removed-"+uuid.uuid4().hex)
                         if not q.drop_result(x["id"],x["path"]+"/",lambda:os.rename(p,to)):kept.append({"id":x["id"],"path":x["path"],"reason":"in_use"});continue
                         aside.append(to);mine=[r for r in d["items"] if r["path"].startswith(x["path"]+"/")]
                 except PermissionError:kept.append({"id":x["id"],"path":x["path"],"reason":"open"});continue
-                removed.append(x);gone+=mine
+                removed.append(x);lost+=mine
         finally:
-            if gone:
+            if lost:
                 # A copy in a store is still known by its entry, so that it can be fetched. Everything else is forgotten.
-                there=_elsewhere(root,[r for r in gone if not r["stored"]]);drop=set()
-                for r in gone:
+                there=_elsewhere(root,[r for r in lost if not r["stored"]]);drop=set()
+                for r in lost:
                     if r["stored"]:r["path"]=cache.cached(r) if r["path"].startswith("runs/jobs/") else r["path"]
                     elif r["sha256"] in there:r["path"],r["origin"]=there[r["sha256"]];r["kind"]="derived"
                     else:drop.add(r["id"])
