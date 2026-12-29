@@ -408,16 +408,61 @@ def _detail(root,db,r):
     folder=Path(root)/_run_path(root,Path(root)/r["path"]);meta=load_object(folder/"ghidra-run.json") if r["kind"]=="ghidra" else {}
     if meta and json.loads(db.execute("SELECT config FROM runs WHERE run=?",(r["run"],)).fetchone()[0]).get("detail_sha256")!=meta.get("detail_sha256"):raise ValueError("The run changed after it was indexed; import it again")
     return Detail(folder,meta),dict(db.execute("SELECT address,name FROM entries WHERE run=? AND kind='function'",(r["run"],)))
+def _changes(root,db,r,sha,since):
+    """(what changed since the run of another program, connection to that program, its run). Kept next to the index; the runs are checked by their hashes."""
+    from . import changes
+    if not isinstance(since,str) or not re.fullmatch(r"[0-9a-f]{4,64}",since):raise ValueError("since is the start of the SHA-256 of an earlier program, as in the list of programs")
+    _,old,was,q=_open(root,since)
+    try:
+        if was==sha:raise ValueError("since has to be another program than the one that is asked about")
+        if (r["kind"],q["kind"])!=("ghidra","ghidra"):raise ValueError("Only two programs analyzed with Ghidra can be compared")
+        (new_detail,_),(old_detail,_)=_detail(root,db,r),_detail(root,old,q);key={"format":2,"new":[r["functions_sha256"],new_detail.meta["detail_sha256"]],"old":[q["functions_sha256"],old_detail.meta["detail_sha256"]]};kept=_folder(root)/f"{sha[:24]}-{was[:24]}.changes"
+        with contextlib.suppress(OSError,ValueError):
+            if not is_link(kept) and (d:=load_object(kept,MAX_EXPORT)).get("key")==key:return d,old,q
+        d={"key":key,**changes.report(old_detail.run,new_detail.run,(old_detail,new_detail),authorized=True)}
+        with contextlib.suppress(OSError,ValueError),_lock(root):
+            # A reader may not write here. Then the comparison is made again the next time.
+            t=kept.with_suffix(".part");t.write_text(json.dumps(d,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(t,kept)
+        return d,old,q
+    except BaseException:old.close();raise
+def _changed(root,db,r,sha,ident,since,max_chars,offset):
+    """The list of what changed, or the changed lines of one function."""
+    d,old,q=_changes(root,db,r,sha,since)
+    with closing(old):
+        new=dict(db.execute("SELECT address,id FROM entries WHERE run=? AND kind='function'",(r["run"],)));names=dict(db.execute("SELECT id,name FROM entries WHERE run=? AND kind='function'",(r["run"],)));was={a:(i,n) for a,i,n in old.execute("SELECT address,id,name FROM entries WHERE run=? AND kind='function'",(q["run"],))}
+        if ident=="changes":
+            out=[];used=0;rows=[*d["rows"],*({"address":a,"state":"removed"} for a in d["removed"])]
+            for x in rows[offset:]:
+                gone=x["state"]=="removed";i=was[x["address"]][0] if gone else new[x["address"]];row={"id":i,"name":was[x["address"]][1] if gone else names[i],"state":x["state"]}
+                if "was" in x:row.update({"was":was[x["was"]][0],"why":x["why"]},**({"old_name":was[x["was"]][1]} if was[x["was"]][1]!=row["name"] else {}))
+                if "lines" in x:row["lines"]=x["lines"]
+                used+=len(json.dumps(row))
+                if out and used>max_chars:break
+                out.append(row)
+            end=offset+len(out);return {"kind":"changes","certainty":"inferred","counts":d["counts"],"characters":d["characters"],"note":"same: the machine code is the same and leads to the same places. id of a removed function belongs to the earlier program. lines: changed lines, or all lines of a new function.","rows":out,**({"next_offset":end} if end<len(rows) else {})}
+        e=_entry(db,r["run"],ident);same=dict(map(tuple,d["same"]));row=next((x for x in d["rows"] if x["address"]==e["address"]),None)
+        if e["kind"]!="function" or row is None and e["address"] not in same:raise ValueError("Only functions of the program can be compared")
+        if row is None:return {"id":ident,"name":e["name"],"state":"same","certainty":"inferred","was":was[same[e["address"]]][0],"old_name":was[same[e["address"]]][1]}
+        if row["state"]=="new":return {"id":ident,"name":e["name"],"state":"new","certainty":"inferred"}
+        from .changes import difference
+        i,name=was[row["was"]];text=difference({"pseudo_c":_entry(old,q["run"],i)["text"]},{"pseudo_c":e["text"]},d["names"]);page=text[offset:offset+max_chars];end=offset+len(page)
+        return {"id":ident,"name":e["name"],"state":"changed","certainty":"inferred","was":i,"old_name":name,"why":row["why"],"similarity":row["similarity"],"text":page or "The pseudo-C has no other lines, only the machine code differs.",**({"next_offset":end} if end<len(text) else {})}
 @_query
-def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,binary=None,run=None):
+def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,since=None,binary=None,run=None):
     """One entry with its direct callers and callees. part: asm, cfg, flow, calls, callers or data of a function, instead of its pseudo-C; c is the pseudo-C made ready for a compiler.
 
-    ident can also be the address or name of a variable, a table or a C++ class of the program: then the answer says who uses it, or its bases and virtual functions. "classes" lists the classes and "structures" the inferred structures (S0001…); offset then counts rows."""
+    ident can also be the address or name of a variable, a table or a C++ class of the program: then the answer says who uses it, or its bases and virtual functions. "classes" lists the classes and "structures" the inferred structures (S0001…); offset then counts rows.
+
+    since: the start of the SHA-256 of an earlier program. "changes" then lists the functions that are not the same any more, and a function shows only its changed lines."""
     if type(max_chars) is not int or not 100<=max_chars<=100000 or type(offset) is not int or offset<0:raise ValueError("Invalid size options")
     from . import detail
     if part not in ("code","c",*detail.PARTS) or at is not None and not (isinstance(at,str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{1,16}",at)) or find is not None and not (isinstance(find,str) and 0<len(find)<=200):raise ValueError("Use one of these parts: code, c, "+", ".join(detail.PARTS))
     root,db,sha,r=_open(root,binary,run)
     with closing(db):
+        if ident=="changes" and since is None:raise ValueError("Say with since which earlier program to compare with")
+        if since is not None:
+            if part!="code" or at is not None or find is not None:raise ValueError("since goes with changes or with a function, and without part, at or find")
+            return {"status":"found","basis":"index","binary":sha[:16],"since":since[:16],**_changed(root,db,r,sha,ident,since,max_chars,offset)}
         known=db.execute("SELECT kind,address FROM entries WHERE run=? AND id=?",(r["run"],str(ident))).fetchone();head={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16]}
         if known is None and r["kind"]=="ghidra" and isinstance(ident,str):
             try:

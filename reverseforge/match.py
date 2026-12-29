@@ -63,6 +63,11 @@ def load(run):
                     "calls":calls,"points":[at[x["target"]] for x in code if x["target"] in at],"code":plain_code(r["pseudo_c"])})
     return meta,out
 
+def rows(run):
+    """The functions of a run as they were exported."""
+    run=Path(run).resolve();raw=read_bounded(run/"functions.jsonl",64*1024*1024)
+    if digest_bytes(raw)!=load_object(run/"ghidra-run.json").get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
+    return [json.loads(l) for l in raw.splitlines() if l.strip()]
 def _bits(sides,key):
     """How much a shared value says: the rarer in both programs, the more."""
     n=Counter(v for s in sides for f in s for v in key(f));total=sum(map(len,sides));return {v:math.log2(1+total/c) for v,c in n.items()}
