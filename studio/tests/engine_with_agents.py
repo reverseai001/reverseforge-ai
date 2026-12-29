@@ -8,7 +8,16 @@ state=Path(sys.argv[1])
 for p,how in (("claude","claude.ai"),("codex","none")):
     (state/p).mkdir(parents=True,exist_ok=True)
     if not (state/p/"account").exists():(state/p/"account").write_text(how)
-agents.find=lambda p:[sys.executable,str(REPO/"tests/fake_agent.py"),p,str(state/p)]
+agents.find=lambda p:None if (state/p/"gone").exists() else [sys.executable,str(REPO/"tests/fake_agent.py"),p,str(state/p)]
+# The makers' sites and installers too: this one only brings the stand-in back.
+from reverseforge import agentsetup
+agentsetup._windows=lambda:not (state/"not-windows").exists();agentsetup._arch=lambda:"x64"
+agentsetup._claude=agentsetup._codex=lambda arch:("9.9.9",328540832,"https://downloads.claude.ai/x.ps1",None)
+agentsetup._get=lambda url,method="GET":type("Answer",(),{"body":b"Write-Output hello"})
+def installed(self,provider,approve):
+    if approve!=agentsetup.plan(provider)["code"]:raise ValueError("The list changed or was not approved. Look at the plan again")
+    (state/provider/"gone").unlink();studio.home().mkdir(parents=True,exist_ok=True);(studio.home()/"setup.log").write_text("Setting up...\nSETUP_ENDED 0\n");return {"status":"started"}
+studio.Service.agent_setup=installed
 # Google Cloud is a stand-in too: a gcloud on the PATH that only changes a file.
 sys.path.insert(0,str(REPO/"tests"))
 import fake_gcloud

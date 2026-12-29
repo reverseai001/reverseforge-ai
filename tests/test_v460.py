@@ -2,6 +2,9 @@
 import contextlib
 import io
 import json
+import contextlib
+import hashlib
+import io
 import re
 import sys
 import tempfile
@@ -15,7 +18,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs,urlsplit
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from reverseforge import artifacts,credentials,drive,gamefind,mod_scout,modsearch as m,moves,net,projects,research,stores,studio
+from reverseforge import agentsetup,artifacts,credentials,drive,gamefind,mod_scout,modsearch as m,moves,net,projects,research,stores,studio
 import test_v28
 KEYS={"curseforge":"$2a$10$"+"Abc./def"*6,"modio":"0a"*16,"steam":"0A"*16,"nexus":"nexuskey"*8,"github":"github_pat_"+"a"*40}
 class Store:
@@ -214,5 +217,56 @@ class Drive(unittest.TestCase,test_v28.Fake):
             if at==self.PART:t=threading.Thread(target=lambda:added.append(self.file("c.bin",1)));t.start();t.join(10)
         with patch.object(stores,"_tell",tell):self.call("drive.fetch",project=self.pid,files=[a]);self.assertEqual(self.wait()["state"],"done")
         self.assertEqual(len(added),1)
+
+class AgentSetup(unittest.TestCase):
+    """The makers' sites are stand-ins; the installer is replaced at the last step."""
+    SCRIPT=b"Write-Output 1\n"
+    def setUp(self):
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.home=Path(t.name);self.sites={};self.ran=[];self.there=None
+        d=hashlib.sha256(self.SCRIPT).hexdigest();A,B=agentsetup.CLAUDE,agentsetup.CODEX
+        self.sites={A+"/latest":b"2.1.0\n",A+"/2.1.0/manifest.json":json.dumps({"platforms":{"win32-x64":{"size":300}}}).encode(),"https://claude.ai/install.ps1":(302,A+"/bootstrap.ps1"),A+"/bootstrap.ps1":self.SCRIPT,
+            B+"/channels/latest":json.dumps({"tag_name":"rust-v0.9.0","assets":[{"name":"install.ps1","digest":"sha256:"+d}]}).encode(),B+"/releases/0.9.0/codex-package-x86_64-pc-windows-msvc.tar.gz":(200,"","200"),B+"/releases/0.9.0/install.ps1":self.SCRIPT}
+        def request(method,url,*,origins,**kw):
+            self.assertIn("/".join(url.split("/")[:3]),origins);v=self.sites.get(url,(404,""))
+            return net.Answer(200,{},v) if isinstance(v,bytes) else net.Answer(v[0],{"Location":v[1],"Content-Length":v[2] if len(v)>2 else "0"},b"")
+        def run(path,env):self.ran.append((Path(path).read_bytes(),env));self.there="2.1.0";return self.ends
+        self.ends=0;program=lambda p:{"command":["claude.exe"],"version":self.there}
+        for p in (patch.object(agentsetup.net,"request",request),patch.object(agentsetup,"_windows",lambda:True),patch.object(agentsetup,"_arch",lambda:"x64"),patch.object(agentsetup,"_run",run),patch.object(agentsetup.agents,"find",lambda p:["claude.exe"] if self.there else None),patch.object(agentsetup.agents,"program",program)):p.start();self.addCleanup(p.stop)
+    def test_what_is_seen_is_what_runs(self):
+        for p,v,n,checked in (("claude","2.1.0",300,False),("codex","0.9.0",200,True)):
+            d=agentsetup.plan(p);self.assertEqual((d["version"],d["download_bytes"],d["installer"]["checked"],d["installed"],d["reason"]),(v,n,checked,None,None));self.assertEqual(self.ran,[])
+            with self.assertRaises(ValueError):agentsetup.install(p,approve=d["code"],authorized=False)
+            with self.assertRaisesRegex(ValueError,"changed or was not approved"):agentsetup.install(p,approve="0"*12,authorized=True)
+            self.assertEqual(self.ran,[]);lines=[]
+            with patch.dict("os.environ",{"ANTHROPIC_API_KEY":"secret-1","CODEX_HOME":"x","CLAUDE_CONFIG_DIR":"y","PSModulePath":"z"}):r=agentsetup.install(p,approve=d["code"],authorized=True,log=lines.append)
+            script,env=self.ran.pop();self.assertEqual((r["status"],script,env["CODEX_NON_INTERACTIVE"]),("installed",self.SCRIPT,"1"));self.assertFalse({"ANTHROPIC_API_KEY","CODEX_HOME","CLAUDE_CONFIG_DIR"}&set(env)|{k for k in env if k.upper()=="PSMODULEPATH"});self.assertNotIn("secret-1","".join(lines));self.there=None
+    def test_a_changed_or_wrong_installer_does_not_run(self):
+        c=agentsetup.plan("claude")["code"];self.sites[agentsetup.CLAUDE+"/bootstrap.ps1"]=b"other"
+        with self.assertRaisesRegex(ValueError,"changed or was not approved"):agentsetup.install("claude",approve=c,authorized=True)
+        self.sites[agentsetup.CODEX+"/releases/0.9.0/install.ps1"]=b"other"
+        with self.assertRaisesRegex(ValueError,"checksum"):agentsetup.plan("codex")
+        self.sites["https://claude.ai/install.ps1"]=(302,"https://downloads.claude.ai.example/x")
+        with self.assertRaisesRegex(ValueError,"moved"):agentsetup.plan("claude")
+        for bad in (b"<html>",b"{}",b"[1]"):
+            self.sites[agentsetup.CODEX+"/channels/latest"]=bad
+            with self.assertRaisesRegex(ValueError,"unexpected answer"):agentsetup.plan("codex")
+        self.assertEqual(self.ran,[])
+    def test_failure_space_and_other_systems(self):
+        c=agentsetup.plan("claude")["code"];self.ends=3
+        with self.assertRaisesRegex(ValueError,r"error \(3\)"):agentsetup.install("claude",approve=c,authorized=True)
+        self.ran.clear()
+        with patch.object(agentsetup.shutil,"disk_usage",lambda p:type("D",(),{"free":10**9})):
+            self.assertEqual(agentsetup.plan("claude")["reason"],"space")
+            with self.assertRaisesRegex(ValueError,"free disk"):agentsetup.install("claude",approve=c,authorized=True)
+        with patch.object(agentsetup,"_windows",lambda:False):
+            d=agentsetup.plan("codex");self.assertEqual((d["code"],d["reason"]),(None,"system"));self.assertIn("install.sh",d["command"])
+            with self.assertRaisesRegex(ValueError,"64-bit Windows"):agentsetup.install("codex",approve="0"*12,authorized=True)
+        self.assertEqual(self.ran,[])
+    def test_the_separate_process_tells_how_it_ended(self):
+        with patch.dict("os.environ",{"REVERSEFORGE_HOME":str(self.home/"h")}):
+            for code,want in ((agentsetup.plan("claude")["code"],"SETUP_ENDED 0"),("0"*12,"SETUP_ENDED 1")):
+                out=io.StringIO()
+                with contextlib.redirect_stdout(out):r=studio._main(["--agent","claude",code])
+                self.assertEqual((out.getvalue().strip().splitlines()[-1],r),(want,int(want[-1])))
 
 if __name__=="__main__":unittest.main()

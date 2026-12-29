@@ -48,6 +48,8 @@ def find(provider):
     """How to start the installed program, as a list, or None. A .cmd file is never used: cmd.exe would read our arguments again."""
     places=[shutil.which(provider)];h=Path.home();nt=os.name=="nt"
     if provider=="claude":places.append(h/".local/bin"/("claude.exe" if nt else "claude"))
+    # Where the makers install on Windows. A Studio that was open before does not have the new PATH.
+    if nt and provider=="codex" and os.environ.get("LOCALAPPDATA"):places.append(Path(os.environ["LOCALAPPDATA"])/"Programs/OpenAI/Codex/bin/codex.exe")
     if nt and os.environ.get("APPDATA"):places.append(Path(os.environ["APPDATA"])/"npm"/(provider+".cmd"))
     for p in places:
         if not p or not Path(p).is_file():continue

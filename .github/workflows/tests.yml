@@ -58,6 +58,20 @@ jobs:
       - run: python -m pip install -e ".[textures,bc7]"
       - run: python -m unittest discover -s tests --durations 12
 
+  # The official installers of Claude Code and Codex, as the button in Contas de IA runs them. Nothing signs in.
+  agent-setup:
+    if: inputs.only == '' || inputs.only == 'agent-setup'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/verify-agent-setup.py --authorized
+
   # Jobs and workers with real Ghidra. The hosted Windows computer stands in for a local worker.
   jobs:
     if: inputs.only == '' || inputs.only == 'jobs'

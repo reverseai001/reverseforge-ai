@@ -19,7 +19,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
+from . import __version__,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -588,6 +588,12 @@ class Service:
             if needs.plan(task,self.tools(again=True),device=device)["code"]!=approve:raise ValueError("The list changed or was not approved. Look at the plan again")
             home().mkdir(parents=True,exist_ok=True)
             _detached(["--install",task,device or "auto",approve],home()/"setup.log",setup_running,"setup");return {"status":"started"}
+    def agent_setup_plan(self,provider):return agentsetup.plan(provider)
+    def agent_setup(self,provider,approve):
+        """The separate process looks again and stops if it is not what was approved."""
+        with self.write:
+            if setup_running():return {"status":"running"}
+            home().mkdir(parents=True,exist_ok=True);_detached(["--agent",provider,approve],home()/"setup.log",setup_running,"setup");return {"status":"started"}
     def setup_status(self):
         log=home()/"setup.log";text="";running=setup_running()
         if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
@@ -724,11 +730,13 @@ def run_setup(ghidra,upscale):
         code=subprocess.run([*needs.setup_command(ghidra=ghidra=="ghidra",upscale=upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
     finally:os.close(fd)
 
-def run_install(task,device,approve):
+def run_agent(provider,approve):return _setup(lambda log:agentsetup.install(provider,approve=approve,authorized=True,log=log))
+def run_install(task,device,approve):return _setup(lambda log:needs.install(task,device=None if device=="auto" else device,approve=approve,authorized=True,log=log))
+def _setup(work):
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
     if not projects.take_lock(fd):return 0
     code=1
-    try:code=int(needs.install(task,device=None if device=="auto" else device,approve=approve,authorized=True,log=lambda m:print(m,flush=True))["status"]=="failed")
+    try:code=int(work(lambda m:print(m,flush=True))["status"]=="failed")
     except (ValueError,OSError) as e:print("Error:",e,flush=True)
     finally:print("SETUP_ENDED",code,flush=True);os.close(fd)
     return code
@@ -838,7 +846,7 @@ METHODS={
     "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.carry":Method("work_carry",True,project=PROJECT,work=WORK),"workshop.halt":Method("work_halt",True,project=PROJECT,work=WORK),"workshop.include":Method("work_include",True,project=PROJECT,work=WORK,search=_match("[0-9a-f]{24}","search"),result=_text(300,"result")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
     "mods.build-plan":Method("mod_build_plan",project=PROJECT,files=_ids,game=GAME),"mods.build":Method("mod_build",True,project=PROJECT,files=_ids,game=GAME,title=_match("[A-Za-z_][A-Za-z0-9_.-]{0,63}","name"),approve=_match("[0-9a-f]{12}","approval")),"files.open-package":Method("archive_open",True,project=PROJECT,file=ARTIFACT),
     "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
-    "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
+    "agents.list":Method("agent_list",again=_flag),"agents.setup-plan":Method("agent_setup_plan",provider=_one(*agents.PROVIDERS)),"agents.setup":Method("agent_setup",True,provider=_one(*agents.PROVIDERS),approve=_match("[0-9a-f]{12}","approval")),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PROJECT),
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.search":Method("chat_search",project=PROJECT,text=_text(200,"text")),"chats.archive":Method("chat_archive",True,project=PROJECT,chats=_chats,archived=_flag),"chats.remove-plan":Method("chat_remove_plan",project=PROJECT,chats=_chats),"chats.remove":Method("chat_remove",True,project=PROJECT,chats=_chats,approve=_match("[0-9a-f]{12}","approval")),
@@ -908,7 +916,7 @@ def serve(source,target,service=None):
     pool.shutdown(wait=True,cancel_futures=True)
 
 def main(args):
-    part={"--worker":"worker","--cloud":"cloud","--install":"setup","--setup":"setup"}.get(args[0]) if args else "engine";code=None
+    part={"--worker":"worker","--cloud":"cloud","--install":"setup","--setup":"setup","--agent":"setup"}.get(args[0]) if args else "engine";code=None
     if part:diagnostics.begin(part)
     try:
         if part=="engine":diagnostics.looked.clear();threading.Thread(target=diagnostics.first_look,daemon=True).start()
@@ -919,6 +927,7 @@ def _main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
     if len(args)==5 and args[0]=="--cloud" and args[1] in ("create","remove"):return run_cloud(*args[1:])
     if len(args)==4 and args[0]=="--install" and args[1] in needs.TASKS and args[2] in ("auto","gpu","cpu"):return run_install(*args[1:])
+    if len(args)==3 and args[0]=="--agent" and args[1] in agents.PROVIDERS and re.fullmatch("[0-9a-f]{12}",args[2]):return run_agent(*args[1:])
     if len(args)==3 and args[0]=="--setup" and args[1] in ("ghidra","no-ghidra") and args[2] in ("none","cpu","gpu"):return run_setup(*args[1:])
     if args:print("Use reverseforge studio-engine",file=sys.stderr);return 2
     out=sys.stdout.buffer;sys.stdout=sys.stderr  # nothing else may write between the answers

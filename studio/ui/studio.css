@@ -65,7 +65,7 @@ h1{font-size:30px;font-weight:650;letter-spacing:-1.2px;line-height:1.15}
 select,input[type=text],input[type=password],input[type=search],input[type=date]{color-scheme:dark;padding:9px 11px;background:#0b1019;border:1px solid var(--line);border-radius:8px;min-width:0}
 input::placeholder{color:#76859b}
 .card{background:linear-gradient(130deg,#131a26,#101620);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
-.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;min-height:54px}
+.card-head>button{flex:none;white-space:nowrap}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 12px;min-height:54px}
 .card-head h2{font-size:15px;font-weight:650;letter-spacing:-.2px}
 .pad{padding:0 20px 18px}
 .stack>*+*{margin-top:18px}

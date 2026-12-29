@@ -87,6 +87,7 @@ const MESSAGES = [
   [/^Google Drive (refused access|has no copy)|^The connected Drive folder is in the trash/, "O Google Drive não deixa usar a pasta ou o arquivo. Veja se ele não está na lixeira."],
   [/Google Drive limits the number|Google Drive has a problem|The upload makes no progress/, "O Google Drive não está respondendo bem agora. Continue mais tarde; o que já foi não é reenviado."],
   [/^Select(ing)? (exactly )?the folder|Selecting the folder was not enough|^The selected item is not a folder/, "A pasta escolhida não pôde ser usada. Nada foi salvo. Escolha uma só pasta, ou deixe o Studio criar uma."],
+  [/^The maker's (site|installer)|^The installer does not have the checksum/, "O site do fabricante não respondeu como esperado, ou o instalador não confere. Nada foi instalado. Tente mais tarde ou use a página oficial."],
   [/^Google Drive is busy/, "O Google Drive já está ocupado com outra tarefa do Studio. Espere, ou pause primeiro."],
   [/is missing or changed; record it again|register changed; make a new plan|make a new plan$/, "Um arquivo mudou desde a lista. Faça a lista de novo."],
   [/^A key for .+ is needed/, "Este site pede uma chave sua. Veja Integrações e APIs."],

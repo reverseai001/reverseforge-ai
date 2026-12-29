@@ -278,6 +278,12 @@ async function test(name, f) { if (only && !name.includes(only)) return; const t
     assert.ok(!(await p.content()).includes(key)); await p.setViewportSize({ width: 420, height: 800 }); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.setViewportSize({ width: 1440, height: 900 });
     await p.go("storage"); await p.click("button:has-text('Gerenciar')"); await p.waitForSelector("h1:has-text('Integrações e APIs')"); clean(p); await p.context().close();
   });
+  await test("a missing agent program is installed from the window after its version, size and address were seen", async () => {
+    const gone = path.join(engine.home, "stand-ins/codex/gone"), linux = path.join(engine.home, "stand-ins/not-windows"); await engine.call("agents.list"); fs.writeFileSync(gone, ""); const p = await open(); await p.go("accounts"); await p.click("button:has-text('Verificar de novo')"); const row = p.locator(".store-row:has-text('Não instalado')"); await row.first().waitFor();
+    fs.writeFileSync(linux, ""); await row.first().locator("button:has-text('Instalar')").click(); await p.waitForSelector("dialog .cmd:has-text('install.sh')"); await p.click("dialog button.primary"); fs.unlinkSync(linux); assert.ok(fs.existsSync(gone));
+    await row.first().locator("button:has-text('Instalar')").click(); const t = await p.innerText("dialog"); assert.ok(t.includes("9.9.9") && /31\d(,\d)? MB/.test(t) && t.includes("downloads.claude.ai") && t.includes("Nada foi baixado ainda") && !/undefined|object/.test(t), t); await shot(p, "agente-instalar"); assert.ok(fs.existsSync(gone));
+    await p.click("dialog button.primary:has-text('Instalar')"); await p.waitForSelector("dialog:has-text('instalado e respondendo')"); assert.ok(!fs.existsSync(gone)); await p.click("dialog button:has-text('Fechar')"); await p.waitForFunction(() => !$$(".store-row").some(x => x.textContent.includes("Não instalado")) && $$(".store-row").some(x => x.textContent.includes("Codex"))); clean(p); await p.context().close();
+  });
   await test("Google Drive is connected, gets only an approved list, pauses, goes on, and gives a file back", async () => {
     const home = path.join(demo.base, "drive-home"), own = path.join(demo.base, "drive"), eng = new Engine(home, { REVERSEFORGE_TEST_GOOGLE: "1" }), call = async (m, a) => { const r = await eng.call(m, a); assert.ok(!r.error, JSON.stringify(r)); return r.result; };
     try {
