@@ -65,3 +65,17 @@ Resultado esperado: 230 sem mod e 330 com o mod. A aplicação valida schema, al
 Para um alvo específico, documente versões do jogo/engine/SDK, método de extensão permitido, escopo, ambiente de teste e instruções de desinstalação. Desenvolva em branch, use ativos originais e registre testes e revisões pelo ledger.
 
 Validação na nuvem: 49 testes e [javap real](https://github.com/reverseai001/reverseforge-ai/actions/runs/52135441992) com JDK 17 e fixture original.
+
+## Compilar um mod em C# e abrir 7z ou RAR (4.5.0)
+Pela janela, em **Mods & jogos**; ou por comando:
+```sh
+reverseforge mod-build PROJETO ID... --game G-ID                     # o que seria usado e o que falta
+reverseforge mod-build PROJETO ID... --game G-ID --name Meu.Mod --authorized
+reverseforge package-open PROJETO ID --authorized
+```
+- `mod-build` cria a tarefa `compile`, que roda só o compilador de C# de um SDK do .NET já instalado. MSBuild, NuGet, analisadores e geradores de código ficam de fora, porque um arquivo de projeto ou um pacote pode executar comandos durante a compilação. De um `.csproj` são lidos o nome, `unsafe`, `Nullable`, `ImplicitUsings` e as constantes; o resto aparece como ignorado.
+- As DLLs vêm do jogo vinculado: as dele (`Managed`, ou `interop` em IL2CPP) e as do BepInEx ou do MelonLoader. Elas vão para um único ZIP no projeto. A pasta do jogo só é lida, e esse ZIP não pode ser publicado.
+- Ainda não dá: pacotes do NuGet, vários projetos em uma compilação e agentes que compilam sozinhos.
+- Uma DLL que compila não prova que o mod funciona no jogo.
+- `package-open` usa o `tar.exe` do Windows, o bsdtar ou o 7-Zip que já existir, não instala nada e grava um ZIP no projeto; o original fica como está. Limites: 10.000 arquivos, 8 GB e 15 minutos. Atalhos e caminhos que saem da pasta são recusados. Pacotes com senha não abrem.
+- Modelos novos de `mod-scaffold`: `bepinex6-il2cpp`, `melonloader`, `fabric` e `reshade`.

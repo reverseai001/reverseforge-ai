@@ -2001,10 +2001,10 @@
       "depends": [
         "mod-search-agents"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.5",
-      "note": "MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
+      "note": "4.5.0. The tool research for every conversation and other MCP clients, with a permission of its own: off, ask, or by itself. Answers are kept in the project and shared, so the same question goes out once."
     },
     {
       "id": "mod-workshop-more",
@@ -2014,10 +2014,10 @@
       "depends": [
         "mod-workshop"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.5",
-      "note": "The part of the former 4.2 that is not in 4.0: 7z and rar, very large folders, jobs that build or compile a mod, more templates, results of Ghidra and textures given to the team by themselves."
+      "note": "4.5.0. 7z and RAR through a program of the computer, folders up to 200,000 files, the job compile for C# mods without MSBuild, four more templates, results given to the team. Rest: agents that compile (team-build)."
     },
     {
       "id": "game-detection",
@@ -2079,10 +2079,10 @@
       "area": "reverse",
       "priority": 1,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.5",
-      "note": "The job already starts in the window, but its result needs the command knowledge-import. After that, agents can read it."
+      "note": "4.5.0. Every finished analysis enters the index by itself. New jobs: outline (classes, calls, texts, without a tool) and source (ILSpy, JADX). Search over all programs of a project."
     },
     {
       "id": "tool-registry",
@@ -2198,10 +2198,10 @@
         "folder-index",
         "tool-needs"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.5",
-      "note": "Asked by the owner. Today the plan of the workshop picks among inspection, Ghidra and textures. Later from tool-registry."
+      "note": "4.5.0. Rules without AI take the wish, files, engine, this computer and earlier results, and give the reason of each tool. In Engenharia reversa, in the plan of the workshop, tools-for, and the state tool of agents."
     },
     {
       "id": "direct-development",
@@ -2211,10 +2211,10 @@
       "depends": [
         "mod-workshop"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.5",
-      "note": "Asked by the owner. Today the search on the sites can be left out, but the flow still starts with analysis and advice. It should be a choice at the start."
+      "note": "4.5.0. Three ways at the start: direct, search first, or the person searches. The engine carries out an approved plan in order and stops when it needs an answer."
     },
     {
       "id": "research-wide",
@@ -2224,10 +2224,10 @@
       "depends": [
         "mod-search-agents"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.5",
-      "note": "Asked by the owner. Tells apart use as a dependency, study, change and redistribution. If a part may not be taken over, an own implementation is considered and the work goes on."
+      "note": "4.5.0. Mods, projects, packages, documentation, answers and known problems, with the terms of use of each result. Services with a key come with studio-integrations."
     },
     {
       "id": "mod-install",
@@ -2242,6 +2242,19 @@
       "owner": null,
       "target": "4.6",
       "note": "Asked by the owner. Exact list first, backup with hashes, restore tested in a copy. Never without a yes, and not next to an anti-cheat program."
+    },
+    {
+      "id": "team-build",
+      "title": "Agents of a team compile what they wrote and correct it from the errors",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "mod-workshop-more"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.6",
+      "note": "Today a person clicks Compilar after the files were accepted. The job compile needs files of the project; an agent writes in a folder of its own. Only the compiler may run."
     },
     {
       "id": "mod-repair",

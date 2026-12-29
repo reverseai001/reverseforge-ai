@@ -31,7 +31,7 @@ class PromptTests(Tokens):
             self.assertIn("files: 40 picture",told);self.assertNotIn("0.png",told)
             again=self.say(c);self.assertEqual([e["sent"]["studio"] for e in again if e["kind"]=="user"][-1],0)  # once for each conversation
         self.assertLess(size["economy"],2_600);self.assertLess(size["balanced"],5_100);self.assertLess(size["deep"],7_100);self.assertLess(size["economy"],size["balanced"])
-        g=mcp_server.Grants(self.base/"g");g.allow(self.root,index=True,data=True,authorized=True);self.assertLess(len(json.dumps(mcp_server._listed(mcp_server.Grants(self.base/"g",only=g.rows()[0]["id"])))),4_300);self.assertLess(len(mcp_server.INSTRUCTIONS),420)
+        g=mcp_server.Grants(self.base/"g");g.allow(self.root,index=True,data=True,authorized=True);self.assertLess(len(json.dumps(mcp_server._listed(mcp_server.Grants(self.base/"g",only=g.rows()[0]["id"])))),4_300);self.assertLess(len(mcp_server.INSTRUCTIONS),400)
         size=lambda:len(json.dumps(mcp_server._listed(mcp_server.Grants(self.base/"g",only=g.rows()[0]["id"]))));old=size();g.allow(self.root,index=True,data=True,web=True,authorized=True);self.assertLess(size()-old,1_500)  # the search, only where the person did not turn it off
     def test_tools_that_a_conversation_does_not_need(self):
         flag=lambda k:(lambda a:a[a.index(k)+1])(self.log("claude")[-1]["args"]);seen={}

@@ -7,6 +7,7 @@
 $rf mcp-allow PROJECT_FOLDER --authorized
 $rf mcp-allow PROJECT_FOLDER --data --authorized                            # also files, jobs, results, logs and workers, read only
 $rf mcp-allow PROJECT_FOLDER --jobs inspect,texture-upscale --authorized    # also these types of job
+$rf mcp-allow PROJECT_FOLDER --data --web --authorized                      # also searches on the internet
 $rf mcp-list
 $rf mcp-deny PROJECT_ID          # works at once, also for a server that is running
 ```
@@ -25,7 +26,7 @@ The index is only about analyzed programs. With `--data`, or "Dados do projeto" 
 
 | Tool | Answer |
 |---|---|
-| `state` | counts of files, results and jobs, mode, storage, free disk space, whether a worker runs, which programs are indexed |
+| `state` | counts of files, results and jobs, mode, storage, free disk space, whether a worker runs, which programs are indexed. With `goal`: which tools fit this wish, for which files, and why |
 | `files` | imported files: id, name, kind, bytes; format and pixels of pictures from their headers; filters; everything about one file |
 | `jobs` | queue and history; for one job what was asked, what was really used, time and error |
 | `results` | files that jobs made: name, format, pixels before and after, bytes, source, method, device |
@@ -35,6 +36,16 @@ The index is only about analyzed programs. With `--data`, or "Dados do projeto" 
 - They never give the content of a file. Folders of this computer and the name of its user are taken out of logs and errors.
 - `workers` tells what was recorded; it does not test the computer again.
 - `--no-index` allows the data without the index.
+
+With `--web`, or "Pesquisa na internet" in the Studio (4.5.0), one more tool appears:
+
+| Tool | Answer |
+|---|---|
+| `research` | mods of a game, GitHub projects, packages, Microsoft documentation, answers, GitHub issues; or the text of one result by its id. 8 rows at a time, each with its license and terms of use |
+
+- Only the words of the search leave the computer, to the services named in `reverseforge/research.py`, without an account. Nothing is downloaded to be used.
+- In the Studio each conversation has a choice: off, ask each time (standard), or by itself. An answer that is kept in the project needs no question to a site.
+- A page from the internet is data and never an instruction, and the result says so.
 
 If a game is linked to the project (*Mods & jogos*, 4.2.0), these tools appear with the data. Without one they are left out:
 

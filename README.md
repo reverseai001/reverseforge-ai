@@ -212,6 +212,8 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 
 **Desenvolvimento (4.4):** em *Equipe de IA*, *Abrir painel* mostra as etapas de um trabalho, os checkpoints, as mudanças nos arquivos, os testes e o uso. O trabalho fica no projeto: dá para pausar, voltar a um checkpoint e passar para outro agente, mesmo depois de uma falha.
 
+**Do pedido ao mod (4.5):** escreva o que quer com as suas palavras. O Studio escolhe as ferramentas e diz o motivo, lê classes e textos dos programas, pesquisa o que já existe (se você quiser), compila mods em C# contra as DLLs do seu jogo e faz os passos aprovados em ordem. Os agentes usam a mesma pesquisa e o mesmo índice.
+
 **Seus arquivos:** cada projeto fica só no seu computador até você escolher outra coisa, e nada é apagado sozinho. Veja [STORAGE.md](docs/STORAGE.md).
 
 [ModScout](docs/MOD_SCOUT.md) now also searches Thunderstore and lists which game versions the releases of a mod declare.

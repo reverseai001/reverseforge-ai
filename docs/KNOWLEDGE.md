@@ -16,6 +16,16 @@ $rf knowledge-neighbors $P F0040 --depth 2 --direction both
 $rf knowledge-pack $P --search "event check" --max-bytes 32000 --authorized
 ```
 
+**In the Studio (4.5.0)** nothing has to be imported: when an analysis ends, its result enters the index. `knowledge-gather P --authorized` does the same for jobs that were finished before.
+
+| Job | Reads | Needs |
+|---|---|---|
+| `outline` | classes with members, who uses whom, texts, dependencies of .NET, JAR, APK, DEX, PE and ELF, from the program's own tables. For native programs only imports, exports and texts | nothing |
+| `source` | the same with source code | ILSpy or JADX |
+| `decompile` | functions of native programs | Ghidra |
+
+A search without `--binary` looks through every program of the project.
+
 The run must be inside the project's `runs/` folder. Ghidra runs and Android runs from `apk-evidence` can be imported. When several binaries are indexed, choose one with `--binary` and the first characters of its hash.
 
 | Command | Answer |
