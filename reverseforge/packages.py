@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import time
 import uuid
 from pathlib import Path
 from . import filecare,jobs,largefiles,policy,projects,releases
@@ -14,11 +15,12 @@ from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _lock,_root
-from .stores import _make
+from .stores import _make,_write
 
 FOLDER="runs/releases"
 MOST=2048*MIB  # packed while the person waits; more goes through the command mod-package-parts
 MANIFEST="release-manifest.json"
+STATE="private/packages.json"  # what was checked, declared and copied out, with its time. It stays when the window closes
 NAME=re.compile(r"[a-z0-9][a-z0-9-]{0,63}-[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]{1,40})?")
 
 # ---- results
@@ -54,14 +56,26 @@ def _receipt(folder):
     raise ValueError("The package has no receipt")
 def _archives(parts,r):return [x["archive"] for x in r["parts"]] if parts else [r["archive"]]
 
+def _state(root):
+    p=_inside(root,STATE)[1]
+    try:d=load_object(p,16*MIB) if p.is_file() and not is_link(p) else {}
+    except (ValueError,OSError):d={}
+    return d if isinstance(d,dict) and isinstance(d.get("packages"),dict) else {"schema_version":1,"packages":{},"folder":None}
+def _note(root,name,change):
+    """Keep one fact about a package. A damaged or missing file never stops the work itself."""
+    with _lock(root):
+        d=_state(root);change(d["packages"].setdefault(name,{"checked":None,"exports":[],"declared":[]}),d);p=_inside(root,STATE)[1];_make(root,p.parent);_write(root,p,d)
+
 def listing(root):
-    root=_root(root);base=_inside(root,FOLDER)[1];out=[]
+    root=_root(root);base=_inside(root,FOLDER)[1];out=[];known=_state(root)["packages"]
     for p in sorted(base.iterdir(),key=lambda p:p.stat().st_mtime,reverse=True) if base.is_dir() else []:
         if not NAME.fullmatch(p.name) or is_link(p) or not p.is_dir():continue
         row={"name":p.name,"place":str(p),"made":int(p.stat().st_mtime)}
         try:
             parts,r=_receipt(p);archives=_archives(parts,r);m=load_object(p/MANIFEST,16*MIB) if (p/MANIFEST).is_file() else {}
             row.update(title=m.get("title") or p.name,version=m.get("version"),game=m.get("game"),status=r["status"],archives=[{"name":a,"size":(p/a).stat().st_size if (p/a).is_file() else None} for a in archives],files=sum(len(x["files"]) for x in r["parts"]) if parts else len(r["files"]))
+            tests=[t["status"] for t in m.get("tests",[])];row.update(use=m.get("use","game"),reviewed=bool(m.get("human_review")),test="failed" if "failed" in tests else "passed" if tests and all(t=="passed" for t in tests) else "not_tested",evidence=next((t["evidence"] for t in m.get("tests",[]) if t.get("evidence")),""),rights=bool(m.get("files")) and all(f["rights"]!=releases.OPEN for f in m["files"]),right=next((f["rights"] for f in m.get("files",[])),None),said=m.get("distribution_rights"))
+            k=known.get(p.name) or {};row.update(checked=k.get("checked"),exported=(k.get("exports") or [None])[-1],exports=len(k.get("exports") or []))
         except (ValueError,OSError,KeyError,TypeError):row["damaged"]=True
         out.append(row)
     return {"packages":out[:200],"total":len(out)}
@@ -107,8 +121,37 @@ def pack(root,manifest,entries,*,authorized):
         with _lock(root):
             if os.path.lexists(out):raise ValueError("A package with this name and version exists already")
             os.rename(making,out);made=True
+        verified(root,name,{"status":"ok","files":len(entries)})
     finally:shutil.rmtree(stage,ignore_errors=True)
     return next(x for x in listing(root)["packages"] if x["name"]==name) if made else None
+
+def verified(root,name,v):_note(root,name,lambda row,d:row.update(checked={"at":int(time.time()),"status":v["status"],"files":v["files"]}))
+def check(root,name):
+    """verify, and remember the answer and its time."""
+    v=verify(root,name);verified(_root(root),name,v);return {**v,"at":int(time.time())}
+def declare(root,name,*,reviewed=None,test=None,evidence=None,right=None,why=None,authorized):
+    """What the person says about a finished package: read it, tested it, may pass it on. Only the texts and the receipt are written again; the archives stay byte by byte."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);p=_folder(root,name)
+    if verify(root,name)["status"]!="ok":raise ValueError("The package is damaged. Make it again")
+    parts,r=_receipt(p);m=load_object(p/MANIFEST,16*MIB)
+    if reviewed is not None:m["human_review"]=reviewed
+    if test is not None:
+        if test not in ("passed","failed","not_tested"):raise ValueError("Invalid test status")
+        m["tests"]=[{**m["tests"][0],"status":test,"evidence":(evidence or "").strip() if test!="not_tested" else ""},*m["tests"][1:]]
+    if right is not None:
+        for f in m["files"]:f["rights"]=right
+        m["distribution_rights"]=why
+    releases.validate({**m,"files":[{**f,"source":f"{n:04d}"} for n,f in enumerate(m["files"])]},max_files=2000);r["status"]="candidate_for_review" if releases.eligible(m) else "draft"
+    texts={**releases.documents(m,_archives(parts,r),parts),"parts-receipt.json" if parts else "release-receipt.json":json.dumps(r,indent=2)+"\n",MANIFEST:json.dumps(m,indent=2,ensure_ascii=False)+"\n"}
+    with _lock(root):
+        for n,text in texts.items():
+            tmp=p/f".{uuid.uuid4().hex}.part"
+            try:tmp.write_text(text,encoding="utf-8",newline="\n");os.replace(tmp,p/n)
+            except PermissionError:raise ValueError("A file of this package is open in another program") from None
+            finally:tmp.unlink(missing_ok=True)
+    said={k:v for k,v in (("reviewed",reviewed),("test",test),("right",right)) if v is not None};_note(root,name,lambda row,d:row.update(declared=[*row["declared"],{"at":int(time.time()),**said}][-50:]))
+    return next(x for x in listing(root)["packages"] if x["name"]==name)
 
 def verify(root,name):
     """Every byte of the archives against the receipt. Nothing is unpacked."""
@@ -139,25 +182,52 @@ def _contents(folder):
     for p in sorted(folder.iterdir()):(a if p.name in ours and p.is_file() and not is_link(p) else b).append(p)
     return a,b
 
-def export(root,name,folder,*,authorized):
-    """Copy a checked package into a folder of the person. Nothing there is replaced."""
+def _free_name(folder,name):
+    """(path, number of names that were taken before)"""
+    a=Path(name);zipped=a.suffix==".zip"
+    for n in range(1,1000):
+        to=folder/(name if n==1 else f"{a.stem} ({n}).zip" if zipped else f"{name} ({n})")
+        if not os.path.lexists(to):return to,n-1
+    raise ValueError("Too many folders with this name")
+def _documents():
+    """The folder for documents of this person, also when it was moved."""
+    if os.name=="nt":
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:p=Path(os.path.expandvars(winreg.QueryValueEx(k,"Personal")[0]))
+            if p.is_absolute() and p.is_dir():return p
+        except OSError:pass
+    return next((p for p in (Path.home()/"Documents",Path.home()) if p.is_dir()),None)
+def export_plan(root,name,folder=None):
+    """What a copy would take, and where it would go. Nothing is written. Without a folder, the last one or the documents."""
+    root=_root(root);p=_folder(root,name);last=_state(root)["folder"];usable=lambda x:x is not None and Path(x).is_absolute() and Path(x).is_dir() and not Path(x).resolve().is_relative_to(root.resolve())
+    why="chosen" if folder else "last" if usable(last) else "documents";at=Path(folder) if folder else Path(last) if why=="last" else _documents()
+    if not usable(at):
+        if folder:raise ValueError("Choose a folder outside of the project" if Path(folder).is_dir() else "Choose a folder that exists")
+        at=None
+    parts,r=_receipt(p);zips=set(_archives(parts,r));rows=[{"name":x.name,"size":x.stat().st_size} for x in _contents(p)[0]];out={"folder":None if at is None else str(at),"why":why,"free":None if at is None else shutil.disk_usage(at).free}
+    for what,files,target in (("all",rows,name),("zip",[x for x in rows if x["name"] in zips],next(iter(zips)) if len(zips)==1 else name)):
+        to,taken=_free_name(at,target) if at is not None else (None,0);out[what]={"files":files,"size":sum(x["size"] for x in files),"to":to and str(to),"taken":taken}
+    return out
+
+def export(root,name,folder,*,what="all",authorized):
+    """Copy a checked package, or only its ZIP, into a folder of the person. Nothing there is replaced."""
     if not authorized:raise ValueError("Explicit authorization required")
+    if what not in ("all","zip"):raise ValueError("Copy the whole package or only the ZIP")
     root=_root(root);p=_folder(root,name);folder=Path(folder)
     if not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose a folder that exists")
     if folder.resolve().is_relative_to(root.resolve()):raise ValueError("Choose a folder outside of the project")
     if (v:=verify(root,name))["status"]!="ok":raise ValueError("The package is damaged and was not copied: "+v["problem"])
-    files=_contents(p)[0];size=sum(x.stat().st_size for x in files)
+    parts,r=_receipt(p);zips=set(_archives(parts,r));files=[x for x in _contents(p)[0] if what=="all" or x.name in zips];size=sum(x.stat().st_size for x in files);single=what=="zip" and len(files)==1
     if shutil.disk_usage(folder).free<size+64*MIB:raise ValueError("Not enough free disk space for the copy")
     tmp=folder/f".{uuid.uuid4().hex}.part";tmp.mkdir()
     try:
         for x in files:
             shutil.copyfile(x,tmp/x.name)
             if stream_hash(x)!=stream_hash(tmp/x.name):raise ValueError("The copy differs from the package")
-        for n in range(1,1000):
-            to=folder/(name if n==1 else f"{name} ({n})")
-            if os.path.lexists(to):continue
-            os.rename(tmp,to);return {"status":"copied","path":str(to),"size":size}
-        raise ValueError("Too many folders with this name")
+        to,_=_free_name(folder,files[0].name if single else name);os.rename(tmp/files[0].name if single else tmp,to);now=int(time.time())
+        def keep(row,d):row.update(exports=[*row["exports"],{"at":now,"path":str(to),"what":what,"size":size}][-50:],checked={"at":now,"status":"ok","files":v["files"]});d["folder"]=str(folder)
+        _note(root,name,keep);return {"status":"copied","path":str(to),"size":size,"files":len(files),"what":what}
     finally:shutil.rmtree(tmp,ignore_errors=True)
 
 def remove_plan(root,name):
@@ -177,4 +247,5 @@ def remove(root,name,*,approve,authorized):
         shutil.rmtree(to,ignore_errors=True)
         for old in p.parent.glob(".removed-*"):
             if re.fullmatch(r"\.removed-[0-9a-f]{32}",old.name) and not is_link(old):shutil.rmtree(old,ignore_errors=True)
+    _note(root,name,lambda row,d:d["packages"].pop(name))
     return {"status":"ok","bytes":plan["bytes"]}

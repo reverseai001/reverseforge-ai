@@ -341,3 +341,4 @@ button[aria-busy=true]{opacity:.8}button[aria-busy=true] .icon{display:none}butt
 .diff-view>.actions{margin:8px 0}.diff-view button[aria-pressed=true]{background:#302a50;border-color:#5a4f94;color:#e6ddff}.diff.sides table{table-layout:fixed;font:inherit}.diff.sides td{padding:0 6px;border:0;vertical-align:top;text-align:left;white-space:pre-wrap}.diff.sides td.nr{color:var(--muted);text-align:right;user-select:none}.diff.sides th{padding:0 6px 6px;text-align:left!important}.diff.sides td.none{background:#0e131d}.diff.sides col.nr{width:44px}
 @keyframes turn{to{transform:rotate(360deg)}}
 @media(max-width:1100px){#working{max-width:190px}}@media(max-width:900px){.banner.needs{flex-wrap:wrap}.banner.needs .actions{flex-wrap:wrap}}
+dialog.wide>details{margin-top:12px}dialog.wide>details>summary{cursor:pointer;color:var(--soft);font-size:13px}.out small .tag{margin:4px 4px 0 0}

@@ -55,7 +55,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Compilar mod em C# contra as DLLs do jogo vinculado | Aguarda validação | 4.5.0; precisa do SDK do .NET. Testado com o compilador real e DLLs feitas para o teste, não em um jogo. Dependências do NuGet não são baixadas |
 | Modelos: BepInEx 5 e 6, MelonLoader, Fabric, ReShade, UE4SS e outros | Aguarda validação | Quatro são novos na 4.5.0. Nenhum rodou em um jogo |
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
-| Empacotar | Aguarda validação | 3.7.0, em Builds & releases |
+| Empacotar | Aguarda validação | 3.7.0; o dono criou e exportou um pacote de textura na 4.4.0. Na 4.6.0 o formulário abre preenchido, uso geral não pede jogo, e revisão, integridade e exportação têm situações separadas |
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |
 | Compatibilidade em quatro estados | Aguarda validação | 4.2.0; declarada, inferida, desconhecida ou comprovada pelo seu teste, que deixa de valer quando o jogo muda |
 | Baixar os arquivos de um mod achado | Aguarda validação | 4.6.0; lista, tamanho e verificação do site antes, soma conferida depois. Arquivos reais baixados do Modrinth, Thunderstore e GameBanana; GitHub, CurseForge, mod.io e Nexus só com simulados. Nexus entrega arquivos só a contas Premium; nos outros casos a página abre e você adiciona o arquivo |
