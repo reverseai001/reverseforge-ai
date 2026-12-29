@@ -615,7 +615,7 @@ class Teams:
     def _refresh(self,d):
         """Ask the program for its limits before an answer, if what it told is not from the last minutes. Costs no tokens. Never a reason to stop."""
         profile=self._who(d);seen=self.chats.usage.read().get(profile) or {}
-        if profile and time.time()-(seen.get("observed_at") or 0)>300 and self.asked.get(profile,0)<time.monotonic()-300:
+        if profile and time.time()-(seen.get("observed_at") or 0)>300 and time.monotonic()-self.asked.get(profile,float("-inf"))>300:  # this clock starts with the computer, so zero can be a moment ago
             self.asked[profile]=time.monotonic()
             with contextlib.suppress(Exception):self.fresh(profile)
         return False

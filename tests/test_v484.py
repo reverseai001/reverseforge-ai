@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent))
-from reverseforge import agents,quota
+from reverseforge import agents,quota,teams
 from test_v330 import OK,Team
 
 class Tests(Team):
@@ -41,6 +41,11 @@ class Tests(Team):
     def test_a_team_asks_before_it_works_and_stops_in_time(self):
         self.allow();self.call("agents.alert_set",warn=50,stop=60);self.says({"limits":[{"kind":"weekly_all","percent":61,"resets_at":"2030-03-23T12:40:00Z"}]});self.script("codex",OK);t=self.make();v=self.go(t);self.assertEqual((v["state"],v["reason"],v["quota"]["used_percent"],v["quota"]["minutes"]),("paused","quota",61,10080));self.assertEqual((self.answers(),len(self.asked())),([],1))
         v=self.go(t,anyway=True);self.assertEqual(v["state"],"ready");self.assertEqual(len(self.asked()),1)
+    def test_a_computer_that_was_just_turned_on_asks_too(self):
+        from types import SimpleNamespace
+        t=self.make();d=self.s.teams._load(self.root,t);got=[];self.s.teams.fresh=got.append;clock=SimpleNamespace(monotonic=lambda:12.0,time=time.time)
+        with patch.object(teams,"time",clock):self.s.teams._refresh(d);self.s.teams._refresh(d)
+        self.assertEqual(got,["claude"])
     def test_a_team_works_when_the_question_fails(self):
         self.allow();self.says(None);self.script("codex",OK);self.assertEqual(self.go(self.make())["state"],"ready")
         def bad(p):raise RuntimeError("x")

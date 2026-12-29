@@ -156,7 +156,11 @@ class ChatTests(Case):
         for p in ("claude","codex"):
             with self.subTest(p):
                 c=self.chat(p);self.say(c,"SLOW");self.until_text(c)
-                with patch.object(chats.stores,"_write",side_effect=OSError("disk full")),self.assertRaisesRegex(ValueError,"disk full"):self.allow(p,False)
+                real=chats.stores._write
+                def full(root,to,*a,**k):  # only the answer of the person cannot be written: the end of the program can come at the same moment
+                    if to.name=="consent.json":raise OSError("disk full")
+                    return real(root,to,*a,**k)
+                with patch.object(chats.stores,"_write",full),self.assertRaisesRegex(ValueError,"disk full"):self.allow(p,False)
                 self.assertEqual(self.follow(c,most=8)[2]["state"],"revoked")
     def lines(self,c):
         """What is really in the file: every line is whole."""
