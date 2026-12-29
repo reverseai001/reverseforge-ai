@@ -20,6 +20,10 @@ from reverseforge import agents,antigravity,studio
 from reverseforge.mcp_server import Grants
 
 PLAN=[];SEEN=[];WAIT=threading.Event()
+class Web(ThreadingHTTPServer):
+    daemon_threads=True
+    def handle_error(self,request,address):
+        if not isinstance(sys.exc_info()[1],ConnectionError):super().handle_error(request,address)  # the program ends without closing its connections
 class Model(BaseHTTPRequestHandler):
     protocol_version="HTTP/1.1"
     def log_message(self,*a):pass
@@ -38,7 +42,7 @@ def call(name,**args):return {"functionCall":{"name":name,"args":args}}
 def main():
     if sys.argv[1:2]!=["--authorized"]:print(__doc__);return 2
     if len(sys.argv)>2:find=agents.find;agents.find=lambda p:[sys.argv[2]] if p=="agy" else find(p)
-    web=ThreadingHTTPServer(("127.0.0.1",0),Model);web.daemon_threads=True;threading.Thread(target=web.serve_forever,daemon=True).start();clean=agents.clean_env
+    web=Web(("127.0.0.1",0),Model);threading.Thread(target=web.serve_forever,daemon=True).start();clean=agents.clean_env
     # Only in this check: the address of the stand-in and a word in place of a key. The Studio itself drops both.
     agents.clean_env=lambda profile:{**{k:v for k,v in clean(profile).items() if not k.upper().startswith("ANTHROPIC")},"GOOGLE_GEMINI_BASE_URL":f"http://127.0.0.1:{web.server_port}","GEMINI_API_KEY":"not-a-key","NO_PROXY":"127.0.0.1,localhost"}
     base=Path(tempfile.mkdtemp(prefix="rf-antigravity-"));os.environ["REVERSEFORGE_HOME"]=str(base/"home");profile={"id":"agy","provider":"agy","name":"A","folder":None};first=antigravity.Acp.session
