@@ -56,8 +56,15 @@ async function busy(el, work, label) {
   try { const r = await work(act); act.end(); return r; } catch (e) { act.end(false, explain(e).text); oops(e); return undefined; } finally { if (el) { el.disabled = false; el.removeAttribute("aria-busy"); } }
 }
 // Replaces the content only when its data changed, and keeps the keyboard focus on the same item.
+// A button that is replaced between press and release gets no click. So its part of the page waits for the release, at most a second.
+let pressed = null, letGo; const late = new Map();
+function release() { clearTimeout(letGo); pressed = null; const all = [...late]; late.clear(); for (const [el, [data, build]] of all) live(el, data, build); }
+addEventListener("pointerdown", e => { pressed = e.target.closest && e.target.closest("button,a,summary"); clearTimeout(letGo); letGo = setTimeout(release, 1000); }, true);
+for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { clearTimeout(letGo); letGo = setTimeout(release); }, true);
+addEventListener("click", () => { pressed = null; }, true);  // what the click itself draws does not wait
 function live(el, data, build) {
-  const now = JSON.stringify(data); if (el._was === now) return; el._was = now;
+  if (pressed && el.contains(pressed)) { late.set(el, [data, build]); return; }
+  late.delete(el); const now = JSON.stringify(data); if (el._was === now) return; el._was = now;
   const a = document.activeElement, key = a && el.contains(a) ? a.dataset.key : null;
   el.replaceChildren(...[build(data)].flat(9).filter(Boolean));
   if (key) { const again = $$("[data-key]", el).find(x => x.dataset.key === key); if (again) again.focus({ preventScroll: true }); }

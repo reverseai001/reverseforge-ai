@@ -117,7 +117,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -531,7 +531,7 @@ class Service:
         return r
     def _another(self,profile):
         """Who is signed in may be different now: nothing that is known about the account counts any more, in any window. First the mark, then the numbers."""
-        self.chats.profiles.new_mark(profile);self.accounts.pop(profile,None)
+        self.chats.profiles.new_mark(profile);self.accounts.pop(profile,None);self.usage_no.pop(profile,None)
         try:self.chats.usage.drop(profile)
         except (OSError,ValueError):pass  # the numbers also carry who they belong to
     def _give_back(self,profile,held):
@@ -561,20 +561,36 @@ class Service:
             try:self._another(profile);r=agents.logout(self.chats.profiles.get(profile));r.pop("who");return r
             finally:self._give_back(profile,held)
     def agent_usage(self,profile,ask=False):
-        """Official numbers with their time, only of who is signed in now. ask=true asks the program, if it has a documented question for it."""
+        """Official numbers with their time, source and worth, only of who is signed in now. ask=true asks the program with its documented question, at most once a minute. That never calls a model."""
+        return quota.told(self._agent_usage(profile,ask))
+    def _agent_usage(self,profile,ask):
         p=self.chats.profiles.get(profile);before=self.chats.profiles.mark(profile)
         def same():
             if self.chats.profiles.mark(profile)!=before:raise ValueError("Somebody signed in or out meanwhile. Ask again")
-        if ask and p["provider"]=="codex":
-            r=agents.usage(p);who=r.pop("who")
+        problem=None;kept=self.chats.usage.read().get(profile) or {}
+        if ask and self.usage_ok.get(profile)==(before,kept.get("who")) and kept.get("source") in ("account/rateLimits/read",agents.USAGE_ASK) and 0<=time.time()-(kept.get("observed_at") or 0)<60:ask=False
+        r=None
+        if ask and p["provider"]=="codex":r=agents.usage(p)
+        elif ask and self.usage_no.get(profile,0)<time.monotonic():
+            try:r=agents.claude_usage(p)
+            except agents.Unavailable as e:
+                if e.code!="old":raise
+                problem="old"
+            except (OSError,ValueError) as e:
+                problem="failed";self.usage_no[profile]=float("inf") if "with a model" in str(e) else time.monotonic()+300
+                diagnostics.log("warning","agents.limits_unknown",str(e)[:300],part="agents")
+            same()
+        elif ask:problem="failed"
+        if r:
+            who=r.pop("who");r["windows"]=[{**w,"observed_at":r["observed_at"],"source":r["source"]} for w in r["windows"]]
             # With a sign-in or sign-out in any window, either it is seen here, or it removes what is kept here.
-            try:self.chats.usage.keep(profile,who,{k:r[k] for k in ("windows","plan","reached","observed_at")},same)
+            try:self.chats.usage.keep(profile,who,{k:r[k] for k in ("windows","plan","reached","observed_at","source","credits") if k in r},same);self.usage_ok[profile]=(before,who)
             except (OSError,ValueError):pass
             same();return agents.current(r)
         state=self._account(p,False)["state"];x=self.accounts.get(profile)
         if x and self.chats.usage.read().get(profile,{}).get("who",x[2])!=x[2]:state=self._account(p,True)["state"];x=self.accounts.get(profile)  # an answer saw somebody else: ask again
         seen=self.chats.usage.get(profile,x[2]) if x and state=="subscription" else None;same()
-        return agents.current({**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]})
+        r=agents.usage({**p,"provider":"claude"},seen);return agents.current({**r,"source":(seen or {}).get("source") or r["source"],"problem":problem,"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]})
     def agent_rename(self,profile,title):r=self.chats.profiles.rename(profile,title);return {"id":r["id"],"name":r["name"]}
     def agent_marks(self):
         """For a page that is open: what it shows about an account is old when its mark is another one. No program is asked."""

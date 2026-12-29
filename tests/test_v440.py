@@ -166,10 +166,12 @@ class SameFileTests(Dev):
 
 class QuotaTests(Dev):
     def test_stops_before_the_limit_and_keeps_the_work(self):
+        self.s.teams.fresh=lambda p:None  # only what an answer tells; the question before it is in test_v484
         self.allow();self.script("codex",OK);self.assertEqual(self.call("agents.alerts"),quota.USUAL);self.call("agents.alert_set",warn=30,stop=40);t=self.make();v=self.go(t)  # the stand-in tells 42 % while it builds
         self.assertEqual((v["state"],v["next"]),("ready","review"));self.do("change",t,text="more")
         self.assertRaisesRegex(ValueError,"at its limit",self.do,"start",t);self.assertEqual(self.call("agents.alert_set",warn=30),{"warn":30,"stop":None});self.script("codex",OK);v=self.go(t);self.assertEqual(v["state"],"ready");self.assertIn((42.0,"claude"),[(r["used_percent"],r["account"]) for r in self.rows(t,"quota_near")]);self.assertEqual(self.marks(t)[0]["why"],"reviewed")
     def test_a_run_pauses_between_two_answers(self):
+        self.s.teams.fresh=lambda p:None  # only what an answer tells; the question before it is in test_v484
         self.allow();self.call("agents.alert_set",warn=30,stop=40);self.script("codex",OK,OK);t=self.make(steps=[{"title":"WRITE a"},{"title":"b"}]);v=self.go(t);self.assertEqual((v["state"],v["reason"],v["quota"]["used_percent"],v["quota"]["profile"],[s["state"] for s in v["steps"]]),("paused","quota",42.0,"claude",["done","doing"]));self.assertEqual(len(self.texts("claude")),1)
         self.assertEqual(self.go(t,anyway=True)["state"],"ready")  # the person decides, and it counts until the window starts again
     def test_a_reached_limit_starts_nothing(self):

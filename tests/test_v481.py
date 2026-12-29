@@ -67,7 +67,7 @@ class Live(Dev):
         while time.monotonic()<end:n+=1;self.file(t,"log.txt","x"*n);time.sleep(.05)
         self.assertEqual(self.lives(t),[])
         with patch.object(teams.checkpoints,"save",side_effect=OSError(28,"No space left")):self.until(lambda:(self.see(t)["saved"] or {}).get("error"));time.sleep(1);self.assertEqual(len(self.rows(t,"no_checkpoint")),1)
-        self.until(lambda:self.lives(t));self.assertIsNone(self.see(t)["saved"]["error"]);self.do("stop",t);self.wait(t)
+        self.until(lambda:self.lives(t));self.until(lambda:self.see(t)["saved"]["error"] is None);self.do("stop",t);self.wait(t)
     def test_a_killed_engine_leaves_the_last_one(self):
         self.allow();t=self.make(goal="SLOW")
         code="import sys;sys.path[:0]=[%r,%r]\nimport json,time\nfrom pathlib import Path\nfrom reverseforge import agents,studio,teams\nteams.LIVE.update(look=.1,quiet=.3,every=.5)\nagents.find=lambda p:[sys.executable,%r,p,str(Path(%r)/p)]\ns=studio.Service()\nprint(json.dumps(studio.METHODS['teams.start'].call(s,{'project':%r,'team':%r,'confirmed':True})),flush=True)\ntime.sleep(60)"%(str(Path(__file__).parent.parent),str(Path(__file__).parent),str(Path(__file__).parent/"fake_agent.py"),str(self.base),self.p,t)

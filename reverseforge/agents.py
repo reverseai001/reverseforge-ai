@@ -22,6 +22,7 @@ from queue import Empty,Queue as Inbox
 from . import __version__,agent_gate,budget,projects,stores,winjob
 from .evidence import load_object,patient
 from .largefiles import MIB
+from datetime import datetime
 
 PROVIDERS={"claude":"Claude Code","codex":"Codex"}
 MODES=("chat","assisted","autonomous")
@@ -341,6 +342,43 @@ def usage(profile,seen=None):
     base={"provider":profile["provider"],"profile":profile["id"],"page":USAGE_PAGE[profile["provider"]]}
     if profile["provider"]=="claude":return {**base,**(seen or {"windows":[],"plan":None,"reached":False,"observed_at":None}),"source":"last_turn" if seen else "none"}
     with Server(profile) as s:a=_codex_account(s);_need(a,"codex");return {**base,"who":a["who"],**codex_limits(s.call("account/rateLimits/read")),"observed_at":int(time.time()),"source":"account/rateLimits/read"}
+
+# "/usage" as the only message is a documented question since Claude Code 2.1.273: the program answers it itself, with zero turns
+# and zero tokens, and adds the numbers as usage_report. An older one might send the word to a model, so it is never asked.
+USAGE_SINCE=(2,1,273);USAGE_ASK="/usage"
+def claude_report(r):
+    """usage_report of Claude Code as rows. Its kinds are the ones of the service: what is not known here keeps its own name."""
+    limits=r.get("rate_limits");limits=limits if isinstance(limits,dict) else {};rows=limits.get("limits")
+    if not isinstance(rows,list):raise ValueError("Claude Code could not get the limits of the plan now")
+    out=[]
+    for x in rows[:50]:
+        if not isinstance(x,dict) or type(x.get("percent")) not in (int,float):continue
+        kind=str(x.get("kind"))[:60];scope=x.get("scope") if isinstance(x.get("scope"),dict) else {};of=next((str(v["display_name"])[:60] for v in (scope.get("model"),scope.get("surface")) if isinstance(v,dict) and v.get("display_name")),None)
+        minutes=300 if kind=="session" else 10080 if kind.startswith("weekly") else None
+        try:end=int(datetime.fromisoformat(x["resets_at"]).timestamp()) if isinstance(x.get("resets_at"),str) else None
+        except (ValueError,OverflowError,OSError):end=None
+        out.append({"name":of or (None if kind in ("session","weekly_all") else kind),"used_percent":round(x["percent"],1),"minutes":minutes,"resets_at":end,**({"reached":True} if x["percent"]>=100 else {})})
+    e=limits.get("extra_usage");number=lambda k:e[k] if type(e.get(k)) in (int,float) else None
+    credits={"enabled":e.get("is_enabled") is True,"used":number("used_credits"),"limit":number("monthly_limit"),"currency":str(e["currency"])[:8] if e.get("currency") else None} if isinstance(e,dict) else None
+    return {"windows":out,"plan":None,"reached":any(w.get("reached") for w in out),"credits":credits}
+def claude_usage(profile):
+    """The documented question. No model is called: that is checked in the answer too."""
+    p=program("claude");a=account(profile);_need(a,"claude")
+    if tuple(map(int,p["version"].split(".")))<USAGE_SINCE if p["version"]!="?" else True:raise Unavailable("old",f"Claude Code {p['version']} cannot tell the limits outside of an answer. Update it")
+    where=tempfile.mkdtemp(prefix="rf-usage-");found=None;calls=0
+    try:
+        r=subprocess.run([*p["command"],"-p",USAGE_ASK,"--output-format","stream-json","--verbose","--restricted","--strict-mcp-config","--tools","","--max-turns","1"],env=clean_env(profile),cwd=where,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=45,**({"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}))
+        for line in r.stdout[:4*MIB].splitlines():
+            try:d=json.loads(line)
+            except ValueError:continue
+            if not isinstance(d,dict):continue
+            if isinstance(d.get("usage_report"),dict):found=d["usage_report"]
+            if d.get("type")=="result":u=d.get("usage") if isinstance(d.get("usage"),dict) else {};calls=(d.get("num_turns") or 0)+(u.get("output_tokens") or 0)
+    except subprocess.TimeoutExpired:raise ValueError("Claude Code did not answer the question about its limits") from None
+    finally:shutil.rmtree(where,ignore_errors=True)
+    if calls:raise ValueError("Claude Code answered with a model instead of its own numbers. The question is not used again")
+    if found is None:raise ValueError("Claude Code did not tell the limits of this account")
+    return {"provider":"claude","profile":profile["id"],"page":USAGE_PAGE["claude"],"who":a["who"],**claude_report(found),"observed_at":int(time.time()),"source":USAGE_ASK}
 
 def claude_limit(d,known=()):
     """rate_limit_event of Claude Code. A number appears only if the event has it."""

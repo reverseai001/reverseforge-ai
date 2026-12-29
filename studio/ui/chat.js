@@ -65,12 +65,14 @@ const accountMarks = changed => { let was = null, asking = false; const read = a
   return { sync: async () => { try { was = await read(); } catch { /* the page says what is wrong */ } }, check: async () => { if (was === null || asking) return; asking = true; try { const now = await read(); if (now !== was) { was = now; changed(); } } catch { /* the next time */ } finally { asking = false; } } }; };
 const ended_ = w => !!w.resets_at && !until(w.resets_at), atLimit = u => u.windows.some(w => w.reached && !ended_(w));
 const windowName = w => w.minutes === 300 ? "Janela de 5 horas" : w.minutes === 10080 ? "Janela semanal" : w.minutes ? `Janela de ${w.minutes < 1440 ? num(w.minutes / 60) + " h" : num(w.minutes / 1440) + " dias"}` : w.name || "Limite";
-function until(t) { const s = t - Date.now() / 1000; return s <= 0 ? null : s < 3600 ? `${Math.ceil(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`; }
+function until(t) { const s = t - Date.now() / 1000; return s <= 0 ? null : s < 3600 ? `${Math.ceil(s / 60)} min` : s < 86400 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : s > 1728000 ? `${Math.floor(s / 86400)} dias` : `${Math.floor(s / 86400)} d ${Math.floor(s % 86400 / 3600)} h`; }
+const USAGE_FROM = { "/usage": "fonte oficial", "account/rateLimits/read": "fonte oficial", last_turn: "dito em uma resposta" };
+// What is not known is said, never filled in. An old number stays, with a word that it may have grown.
 function usageRows(u) {
-  return u.windows.map(w => {
+  return [...u.windows.map(w => {
     const left = w.resets_at && until(w.resets_at), over = w.resets_at && !left, at = w.observed_at || u.observed_at, v = w.used_percent, name = windowName(w) + (w.name && w.minutes ? ` · ${w.name}` : ""), tone = v >= 90 ? "red" : v >= 75 ? "amber" : "teal";
-    const el = bar(name, over ? "já reiniciou" : v == null ? "percentual não informado" : num(v) + "% usado", over || v == null ? null : v / 100, tone); el.append(h("small.job-meta", {}, [left && `Reinicia em ${left}`, at && "informado " + ago(Math.max(0, Date.now() / 1000 - at))].filter(Boolean).join(" · "))); return el;
-  });
+    const el = bar(name, over ? "já reiniciou; uso atual desconhecido" : v == null ? "percentual não informado" : num(v) + "% usado", over || v == null ? null : v / 100, tone); el.append(h("small.job-meta", {}, [left ? `Reinicia em ${left}, ${new Date(w.resets_at * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : !over && "reinício não informado", at && "visto " + ago(Math.max(0, Date.now() / 1000 - at)), USAGE_FROM[w.source], !over && at && Date.now() / 1000 - at > 1800 && "pode ter aumentado"].filter(Boolean).join(" · "))); return el;
+  }), ...(u.windows.length ? u.missing || [] : []).map(m => h("p.note", {}, `${windowName({ minutes: m })}: desconhecida. O programa ainda não informou.`))];
 }
 
 const CONTEXTS = { economy: ["Econômico", "Lê menos de cada vez e pergunta mais. Bom para dúvidas simples."], balanced: ["Equilibrado", "Sem ferramentas que o Studio não usa, com respostas de tamanho médio."], deep: ["Aprofundado", "Tudo o que o programa oficial traz, e respostas maiores. Gasta mais."] };

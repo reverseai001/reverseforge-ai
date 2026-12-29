@@ -2606,10 +2606,10 @@
       "depends": [
         "quota-alerts"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
-      "note": "Issue 69. Context, use and limit are three things. Only what the programs tell; no call of a model to refresh it; no invented percentage."
+      "note": "Issue 69. Context, use and limit are three things. Only what the programs tell; no call of a model to refresh it; no invented percentage. 4.7.0: each window has its source, time and state; `/usage` of Claude Code 2.1.273 or newer is asked at most once a minute, without a model. Not tested with a real subscription."
     },
     {
       "id": "team-simple",

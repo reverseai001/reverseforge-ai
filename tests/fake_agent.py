@@ -60,6 +60,11 @@ def claude():
         if "--help" in args:print("--claudeai");return 0
         time.sleep(0.2);slow();home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
     if args[:2]==["auth","logout"]:(home/"account").write_text("none");return 0
+    if args[:2]==["-p","/usage"]:  # answered by the program itself, from its documentation
+        log(usage=True,cwd=os.getcwd());p=state/"usage.json";report=json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"limits":[{"kind":"session","group":"session","percent":42,"resets_at":"2030-03-17T17:46:40Z","scope":None,"severity":"normal","is_active":True},{"kind":"weekly_all","group":"weekly","percent":12.5,"resets_at":"2030-03-23T12:40:00+00:00","severity":"normal","is_active":False}],"extra_usage":None}
+        if report=="slow":time.sleep(60)
+        turns=1 if report=="model" else 0;out({"type":"system","subtype":"init","model":"claude-fake"});out({"type":"assistant","message":{"model":"<synthetic>","content":[{"type":"text","text":"Usage"}],"usage":{"input_tokens":0,"output_tokens":turns}},**({"usage_report":{"session":{"total_cost_usd":0},"rate_limits":report}} if isinstance(report,dict) and "limits" in report or report is None else {})})
+        out({"type":"result","subtype":"success","is_error":False,"num_turns":turns,"result":"Usage","usage":{"input_tokens":0,"output_tokens":turns}});return 0
     d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd(),pid=os.getpid())
     helper(text)
     if "BREAK" in text:print("something broke",file=sys.stderr);return 3

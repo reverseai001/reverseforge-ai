@@ -128,7 +128,7 @@ def _is_text(p):
     except UnicodeDecodeError:return False
 
 class Teams:
-    def __init__(self,chats=None):self.chats=chats or Chats();self.active={};self.lock=threading.RLock();self.closing=False
+    def __init__(self,chats=None):self.chats=chats or Chats();self.fresh=lambda profile:None;self.asked={};self.active={};self.lock=threading.RLock();self.closing=False
 
     # -- files
     def _path(self,root,ident,name="team.json"):
@@ -170,7 +170,10 @@ class Teams:
         fd=projects.open_lock(self._path(root,d["id"],"team.lock"))
         try:
             if not projects.lock_file(fd,wait=False):return d
-            d=self._load(root,d["id"]);return {**d,"state":"interrupted"} if d["state"]=="running" else d
+            d=self._load(root,d["id"])
+            if d["state"]!="running":return d
+            k=checkpoints.newest(root,d["id"])  # it may have ended between a checkpoint and the note about it
+            return {**d,"state":"interrupted",**({"saved":{"at":k["at"],"why":k["why"],"error":None}} if k and k["at"]>((d["saved"] or {}).get("at") or 0) else {})}
         finally:os.close(fd)
 
     # -- look
@@ -609,6 +612,13 @@ class Teams:
     def _near(self,d,profile):
         """Whether the account is near a limit, from what the programs told last. The person can say to go on: that counts until the window starts again."""
         w=quota.near(self.chats.usage.read().get(profile),quota.settings(self.chats.usage.base));return {**w,"profile":profile} if w and self._key(profile,w) not in d["quota_ok"] else None
+    def _refresh(self,d):
+        """Ask the program for its limits before an answer, if what it told is not from the last minutes. Costs no tokens. Never a reason to stop."""
+        profile=self._who(d);seen=self.chats.usage.read().get(profile) or {}
+        if profile and time.time()-(seen.get("observed_at") or 0)>300 and self.asked.get(profile,0)<time.monotonic()-300:
+            self.asked[profile]=time.monotonic()
+            with contextlib.suppress(Exception):self.fresh(profile)
+        return False
     @staticmethod
     def _over(d):return "rounds" if d["round"]>d["rounds_allowed"] else "time" if d["used_seconds"]>=d["limits"]["minutes"]*60 else "tokens" if d["limits"].get("tokens") and d["used_tokens"]>=d["limits"]["tokens"] else None
     def _work(self,root,d,run,fd):
@@ -623,6 +633,7 @@ class Teams:
                     if d["next"]=="review" and not d["due"] and d["fixes"]:d.update(text=(d["before"]+("\n\nAfter what the tests found:\n" if d["proof"] else "\n\nAfter the errors of the compiler:\n")+d["text"])[-20000:],fixes=0,before="")  # both are fine now, so the corrections are over
                     if d["state"]=="paused":self._save(root,d);self._mark(root,d,d["reason"])
                 elif not self._pick(root,d):pass
+                elif self._refresh(d):pass
                 elif d["next"]=="review" and "review" not in d["members"]:self._unreviewed(root,d)
                 elif (why:=self._over(d)):d.update(state="paused",reason=why)
                 elif (w:=self._near(d,self._who(d))) and w["level"]!="warn":d.update(state="paused",reason="limit" if w["level"]=="reached" else "quota",quota=w)

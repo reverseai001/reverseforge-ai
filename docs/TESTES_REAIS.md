@@ -7,8 +7,8 @@ Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já p
 | --- | --- | --- | --- |
 | A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
 | B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
-| C. Sem agentes | 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Diagnóstico, jogos, pacote, correção de mods e desempenho |
-| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5d | sim, mais | Pausa, transferência, checkpoints e limites |
+| C. Sem agentes | 5m (passos 1 a 4), 5n, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
+| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5d | sim, mais | Pausa, transferência, checkpoints e limites |
 | E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
 
 - **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
@@ -92,7 +92,7 @@ Crie um projeto novo só para o teste, sem arquivos seus.
 | Recusar, e depois pedir de novo e permitir | O arquivo só aparece na segunda vez |
 | Pedir uma lista longa e clicar em **Retirar** na permissão de envio | A resposta para, e o Studio diz se o fim foi confirmado |
 | Pedir uma lista longa e fechar o Studio no meio | No Gerenciador de Tarefas, o `claude.exe`, `codex.exe` ou `node.exe` daquela resposta some em poucos segundos |
-| Comparar **Contas de IA** com a página oficial de uso | As porcentagens combinam; o que o programa não informa não aparece |
+| Comparar **Contas de IA** com a página oficial de uso | As porcentagens combinam. Cada janela diz de onde e quando veio o número; o que o programa não informa aparece como desconhecido |
 
 **Duas janelas:** abra o Studio duas vezes, as duas em **Contas de IA**. Em uma, use **Sair**. Em poucos segundos a outra deve mostrar "Sem login" e tirar os números de uso. Entre de novo pela primeira. Sair da conta principal também desconecta o programa no terminal.
 
@@ -222,6 +222,26 @@ Use um jogo Unity seu, sem anti-cheat, e um mod em DLL que parou de funcionar ou
 
 **Passou se** nada foi inventado no formulário e a primeira cópia ficou como estava.
 
+## 5m. Backup e continuidade (versão 4.7.0 ou mais nova)
+Use um projeto de teste, não o seu trabalho principal. Os passos 1 a 4 não usam agentes.
+1. Em **Armazenamento**, no cartão de backup do projeto inteiro, clique em **Ver o que vai** e confira a lista. Escolha uma pasta em outro disco e clique em **Fazer backup**.
+2. Mude um arquivo e faça outro backup. Ele deve copiar só o que mudou.
+3. Em **Versões**, clique em **Conferir** e depois em **Restaurar**, em uma pasta nova. O projeto original não pode mudar.
+4. Se tiver outro computador, abra lá a pasta do backup e restaure.
+5. Com a Equipe de IA escrevendo arquivos, desligue a internet, ou finalize o `python.exe` do Studio no Gerenciador de Tarefas. Abra o painel de novo e continue. Etapas aprovadas não podem ser repetidas.
+6. O mesmo backup para o Google Drive só depois da etapa 6, e só se você quiser enviar esse projeto.
+
+**Passou se** a cópia restaurada abre com conversas, tarefas e arquivos, e o trabalho interrompido continuou.
+
+## 5n. Limpeza (versão 4.7.0 ou mais nova)
+Não usa agentes. Faça na cópia restaurada da etapa 5m.
+1. Em **Equipe de IA**, **Organizar**, arquive uma tarefa e exclua outra. O Studio mostra antes o que sai. Resultados aceitos ficam.
+2. Em **Fila de tarefas**, use **Limpar fila**.
+3. Em **Diagnóstico**, use **Limpar registros**.
+4. Em **Projetos**, use **Remover projeto…** e mova a cópia para a lixeira. Restaure pela **Lixeira**.
+
+**Passou se** nada saiu sem aparecer na lista antes, e o projeto voltou inteiro.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell
@@ -259,6 +279,8 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5g. Diagnóstico | | |
 | 5k. Corrigir um mod e desempenho | | |
 | 5l. Pacote | | |
+| 5m. Backup e continuidade | | |
+| 5n. Limpeza | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

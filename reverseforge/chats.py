@@ -470,8 +470,8 @@ class Chats:
         del self.unsaved[(str(root),ident)]
     def _seen(self,profile,who,data):
         # Each window keeps the time when it was told: a turn of Claude Code often tells only one of them.
-        rows=[{**w,"observed_at":data["observed_at"]} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
-        try:self.usage.keep(profile,who,{**data,"windows":[*(w for w in (self.usage.get(profile,who) or {}).get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
+        rows=[{**w,"observed_at":data["observed_at"],"source":"last_turn"} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
+        try:old=self.usage.get(profile,who) or {};self.usage.keep(profile,who,{**({"credits":old["credits"]} if old.get("credits") else {}),**data,"windows":[*(w for w in old.get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
         except (OSError,ValueError):pass  # numbers for the window are no reason to lose an answer
     def show(self,root,ident,since=None,before=None,rev=None,wait=0):
         """Events after `since`, or the last page. With `rev`, waits until something is new."""
