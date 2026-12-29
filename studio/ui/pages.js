@@ -71,7 +71,7 @@ const noProject = () => empty("folder-kanban", "Nenhum projeto aberto", "Crie um
 async function importFiles(pid, el) {
   const list = await rf.pick("files") || []; if (!list.length) return null; const ids = [];
   await busy(el, async () => { for (const path of list) ids.push((await rf.change("files.import", { project: pid, path })).id); });
-  if (ids.length) toast(plural(ids.length, "arquivo copiado", "arquivos copiados") + " para o projeto."); App.tick(); return ids;
+  if (ids.length) toast(plural(ids.length, "arquivo copiado", "arquivos copiados") + (pid === "general" ? " para as conversas sem projeto." : " para o projeto.")); App.tick(); return ids;
 }
 // The last two minutes of what this computer tells, with units. What was not told stays out; nothing says which program caused it.
 function hardwareHistory() {

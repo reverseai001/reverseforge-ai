@@ -261,7 +261,7 @@ dialog .working{margin-top:16px}
 .threads .job{border-left:0}.threads .job[aria-current=true] .job-icon{background:#302a50;color:#e2daff}.threads .job[aria-current=true] .job-title{color:#e2daff}
 .stack .note.pad{padding-bottom:18px;margin:0}
 .ideas{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:16px}.ideas button{margin:0}
-.chat .center{text-align:center;justify-content:center}
+.chat .center{text-align:center;justify-content:center}.chat-page .heading [aria-pressed=true]{background:#302a50;border-color:#5a4f94;color:#e6ddff}
 .half.tight{gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .usage+.usage{border-top:1px solid var(--line2);padding-top:16px}.usage .metric small{margin-top:5px}
 .chat .controls .choices{margin-top:14px}.chat .controls .check-row{margin-top:14px}.chat .choices .check-row{margin-top:8px}.chat .controls .pair{align-items:center;margin-top:14px}

@@ -73,6 +73,11 @@ Each conversation has a context profile and, if the person wants, a limit of new
 - A conversation stays with its account. Closing the window stops the answer; the text so far is kept, and the next message goes on.
 - Up to three conversations can run at once. One conversation cannot run in two windows.
 
+### Conversations of no project
+**Sem projeto** on the page Chat opens conversations that belong to no project. They live in `general` inside the folder of the Studio (`REVERSEFORGE_HOME`), which is a normal private project folder that never appears in the list of projects. The same permissions, modes, limits, counts and yes for each provider hold; the yes of a project does not count here. The engine takes the name `general` only in the methods of conversations, in `files.list`, `files.import` and `places.open`, and always turns off the index of programs and the queue. The tools of the agent see only this folder.
+
+**Limits:** the backup of a project does not hold these conversations, and one cannot be moved into a project. An approved command still runs with the rights of the person, and Codex with commands can read other files of this computer, as said above.
+
 ## Installing the programs
 Nothing is installed by the Studio. The owner decides, after reading the source:
 - Claude Code: https://code.claude.com/docs/en/setup

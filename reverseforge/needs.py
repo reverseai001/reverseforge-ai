@@ -60,7 +60,9 @@ TASKS={
     "native-build":{"title":"Build C and C++ code","need":[["cl","gcc"] if WINDOWS else ["gcc"]],"extra":["cmake"]},
 }
 
+GENERAL="general"
 def home():return Path(os.environ.get("REVERSEFORGE_HOME") or Path.home()/"ReverseForge")
+def no_project(root):return Path(root)==(home()/GENERAL).resolve()
 
 # ---- Python environments: found and read, not started
 

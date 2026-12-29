@@ -16,7 +16,7 @@ const Act = (() => {
     if (r.kind === "job") return [(TYPES[r.type] || [r.type])[0], r.queued ? "na fila, esperando um worker" : "em execução", () => openJob(r.project, r.id)];
     if (r.kind === "worker") return ["Worker de " + title(r.project), `não iniciou. ${plural(r.count, "tarefa espera", "tarefas esperam")} na fila, e nada foi perdido`, () => open(r, "workers")];
     if (r.kind === "team") return ["Equipe" + quoted(r.title), r.state === "waits" ? TEAM_ASKS[r.reason] || "parou e espera você" : who + (TEAM_DOES[r.what] || "trabalhando") + `, rodada ${r.round}` + quiet, () => { App.team = r.id; open(r, "develop"); }];
-    if (r.kind === "chat") return ["Conversa" + quoted(r.title), r.state === "waits" ? "o agente pediu uma permissão" : who + "respondendo" + quiet, () => { if (r.project) S.current = r.project; openTeamChat(r.id); }];
+    if (r.kind === "chat") return ["Conversa" + quoted(r.title), r.state === "waits" ? "o agente pediu uma permissão" : who + "respondendo" + quiet, () => { if (project(r.project)) S.current = r.project; openTeamChat(r.id, r.project); }];
     if (r.kind === "work") return ["Trabalho" + quoted(r.title), r.what === "carry" ? r.jobs ? `esperando ${plural(r.jobs, "tarefa", "tarefas")} do plano` : "executando o plano" : (WORK_STEP[r.what] || "trabalhando").toLowerCase(), () => open(r, "mods")];
     if (r.kind === "index") return ["Índice do jogo", "lendo os arquivos", () => open(r, "mods")];
     if (r.kind === "drive") return ["Google Drive", { connect: "conectando", send: "enviando", fetch: "baixando" }[r.what] || "trabalhando", () => open(r, "storage")];

@@ -20,7 +20,7 @@ function teamRow(r, openChat) {
   const more = r.text && r.what !== "checkpoint" ? h("div.tool-body.answer", { hidden: true }, prose(r.text)) : null;
   return h("li", {}, icon(r.what === "verdict" ? r.verdict === "approve" ? "circle-check" : "circle-alert" : r.what === "tested" ? r.result === "passed" ? "circle-check" : "circle-alert" : r.role ? ROLE[r.role][1] : r.by === "person" ? "key-round" : "info"), h("div", {}, `${who} · ${text}`, h("small", {}, when), more), more ? button("Ler", null, e => { more.hidden = !more.hidden; e.currentTarget.textContent = more.hidden ? "Ler" : "Fechar"; }, "small") : r.chat ? button("Conversa", "message-square", () => openChat(r.chat), "small") : h("span"));
 }
-const openTeamChat = id => { try { sessionStorage.setItem("chat-" + S.current, id); } catch { /* storage can be off */ } App.go("chat"); };
+const openTeamChat = (id, pid = S.current) => { try { sessionStorage.setItem("chat-" + pid, id); sessionStorage.setItem("chat-alone", pid === "general" ? "1" : "0"); } catch { /* storage can be off */ } App.go("chat"); };
 // Start or go on. Permission to send is asked for each provider, and near a limit only after a clear yes.
 async function startTeam(el, team, more = {}, pid = S.current) {
   const start = () => busy(el, () => rf.change("teams.start", { project: pid, team, ...more }), "Iniciar a equipe"); let r = await start();

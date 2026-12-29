@@ -6,6 +6,7 @@ import time
 from .artifacts import _inside
 from .chats import FOLDER
 from .evidence import is_link
+from .needs import GENERAL
 from .teams import IDENT
 
 class Activity:
@@ -30,7 +31,7 @@ class Activity:
         s=self.s;out=[]
         def add(kind,state,since,**more):out.append({"kind":kind,"state":state,"since":int(since),**more})
         chats=dict(s.chats.runs)
-        for row in s.projects.rows():
+        for row in [*s.projects.rows(),*([{"id":GENERAL}] if s.projects.general(make=False) else [])]:
             try:root=s.projects.root(row["id"]);here=str(root);on={"project":row["id"]}
             except (OSError,ValueError,KeyError):continue
             mine=set()

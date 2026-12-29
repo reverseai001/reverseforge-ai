@@ -1777,8 +1777,8 @@
       "depends": [
         "studio-core"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.8",
       "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."
     },
@@ -1790,7 +1790,7 @@
       "depends": [
         "agent-chat-ui"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.8",
       "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."

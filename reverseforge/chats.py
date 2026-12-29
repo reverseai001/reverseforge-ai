@@ -19,7 +19,7 @@ import time
 import unicodedata
 import uuid
 from pathlib import Path
-from . import agents,artifacts,budget,diagnostics,notes,policy,projects,stores,usagelog
+from . import agents,artifacts,budget,diagnostics,needs,notes,policy,projects,stores,usagelog
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -389,7 +389,7 @@ class Chats:
             self.runs[key]=run
         try:
             pictures,told,shown=self._attach(root,folder,work,s["mode"]=="chat",files,f"{run.first:05d}-{uuid.uuid4().hex[:8]}",handed,provider=="codex" and not s["commands"])  # without commands, Codex has no tool to read a file
-            first=_start(inside["title"],s,notes.told(root,budget.PROFILES[s["context"]]["notes"]),_now(root) if s["data"] else "",d.get("before",""),s["data"] and _game(root)) if not d["session"] else "";added="Attached files:\n"+"\n".join(told) if told else ""
+            first=_start(None if needs.no_project(root) else inside["title"],s,notes.told(root,budget.PROFILES[s["context"]]["notes"]),_now(root) if s["data"] else "",d.get("before",""),s["data"] and _game(root)) if not d["session"] else "";added="Attached files:\n"+"\n".join(told) if told else ""
             whole="\n\n".join(x for x in (first,text,added) if x);sent={"studio":len(first.encode()),"message":len(text.encode()),"files":len(added.encode("utf-8","replace")),"pictures":len(pictures)}
             run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);log=folder/"events.jsonl";size=log.stat().st_size if log.is_file() else 0
             with run.change:
@@ -569,9 +569,9 @@ def _game(root):
 
 def _start(title,s,known="",now="",before="",game=""):
     """What an agent learns first. The person sees this text in docs/AGENTS_STUDIO.md."""
-    return "\n".join(["<reverseforge>",f"You work inside ReverseForge Studio on the project {json.dumps(title,ensure_ascii=False)}. Answer in the language of the person.",
+    return "\n".join(["<reverseforge>",("You work inside ReverseForge Studio in a conversation of no project. The person's projects are not shared with you; if you need one, ask to continue in a conversation of that project." if title is None else f"You work inside ReverseForge Studio on the project {json.dumps(title,ensure_ascii=False)}.")+" Answer in the language of the person.",
         "This conversation has no tools for files or commands." if s["mode"]=="chat" else "You can read the current folder and change nothing. Attached files are in attachments/." if s["reader"] else "The current folder is yours: write only here. Attached files are in attachments/. The recorded files of the project are elsewhere and must not change.",
-        *(["The tools named reverseforge answer questions about "+" and ".join([*(["this project (files, jobs, results, logs, workers; start with state)"] if s["data"] else []),*(["the index of its analyzed programs"] if s["engine"] else [])])+(", and can queue its jobs" if s["jobs"] else "")+". Ask narrow questions; no command or attachment is needed for this."] if s["engine"] or s["data"] else []),
+        *(["The tools named reverseforge answer questions about "+" and ".join([*([("this conversation's folder (files," if title is None else "this project (files,")+" jobs, results, logs, workers; start with state)"] if s["data"] else []),*(["the index of its analyzed programs"] if s["engine"] else [])])+(", and can queue its jobs" if s["jobs"] else "")+". Ask narrow questions; no command or attachment is needed for this."] if s["engine"] or s["data"] else []),
         *(["research finds mods, projects, packages, documentation and answers. Use it before you build what may exist, and name what you reuse with its license; the person need not know which files, libraries or tools are needed."] if s["web"]!="off" and (s["engine"] or s["data"]) else []),
         *(["When this conversation began: "+now+"."] if now else []),
         *(["The project is about an installed game: "+game+". Find its files with game_files"+("" if s["reader"] else " and ask for copies with game_take")+"; the person need not know which files matter."] if game else []),
