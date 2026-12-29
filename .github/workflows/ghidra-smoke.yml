@@ -6,7 +6,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +24,7 @@ jobs:
       - run: bash scripts/verify-ghidra.sh
         env:
           RF_SYNTAX_IMAGE: gcc:14
+      - run: python scripts/verify-continue.py "$HOME/.local/opt/ghidra_12.2_PUBLIC"
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 15

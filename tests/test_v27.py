@@ -36,7 +36,7 @@ class SpecTests(Jobs):
         self.assertEqual(len({a["job_id"],self.spec(n=5)["job_id"],self.spec(limits={"seconds":11})["job_id"],self.spec(mode="cloud",share=True)["job_id"]}),4)
         self.assertNotIn(str(self.root),json.dumps(a))
     def test_refused(self):
-        for kw in ({"kind":"shell"},{"mode":"any"},{"n":-1},{"n":True},{"command":"ls"},{"limits":{"cost":5}},{"limits":{"seconds":0}},{"limits":{"seconds":True}},{"kind":"decompile","max_functions":9999},{"kind":"texture-2x"}):
+        for kw in ({"kind":"shell"},{"mode":"any"},{"n":-1},{"n":True},{"command":"ls"},{"limits":{"cost":5}},{"limits":{"seconds":0}},{"limits":{"seconds":True}},{"kind":"decompile","max_functions":99999},{"kind":"texture-2x"}):
             with self.subTest(kw),self.assertRaises(ValueError):self.spec(**kw)
         for ids in ([],["A-0"]):
             with self.assertRaises(ValueError):jobs.describe(self.p,"inspect",ids)

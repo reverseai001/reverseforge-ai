@@ -19,7 +19,8 @@ import java.util.Locale;
 public class RFSign extends GhidraScript {
     @Override protected void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length != 2) throw new IllegalArgumentException("output JSONL and max functions required");
+        if (args.length != 2 && args.length != 3) throw new IllegalArgumentException("output JSONL, max functions and an optional list of addresses to leave out required");
+        java.util.Set<String> known = args.length == 3 ? new java.util.HashSet<>(Files.readAllLines(Path.of(args[2]), StandardCharsets.UTF_8)) : java.util.Set.of();
         int cap = Integer.parseInt(args[1]), n = 0;
         LSHVectorFactory vectors = FunctionDatabase.generateLSHVectorFactory();
         Configuration c = FunctionDatabase.loadConfigurationTemplate("medium_nosize");
@@ -30,7 +31,15 @@ public class RFSign extends GhidraScript {
             // The place is only a label that BSim asks for. It is not opened and not exported.
             g.openProgram(currentProgram, null, null, null, "ghidra://localhost/reverseforge", "/reverseforge");
             FunctionManager all = currentProgram.getFunctionManager();
-            g.scanFunctions(all.getFunctions(true), all.getFunctionCount(), monitor);
+            // Only the functions that RFExport writes: in a big program the rest would cost more than all of them.
+            java.util.List<ghidra.program.model.listing.Function> some = new java.util.ArrayList<>();
+            for (ghidra.program.model.listing.Function f : all.getFunctions(true)) { if (some.size() >= cap) break; if (!known.contains(f.getEntryPoint().toString())) some.add(f); }
+            Iterator<ghidra.program.model.listing.Function> chosen = some.iterator();
+            g.scanFunctions(new ghidra.program.model.listing.FunctionIterator() {
+                @Override public boolean hasNext() { return chosen.hasNext(); }
+                @Override public ghidra.program.model.listing.Function next() { return chosen.next(); }
+                @Override public Iterator<ghidra.program.model.listing.Function> iterator() { return chosen; }
+            }, some.size(), monitor);
             w.write("{\"format\":\"bsim\",\"template\":\"medium_nosize\",\"settings\":" + c.info.settings + "}"); w.newLine();
             Iterator<FunctionDescription> it = g.getDescriptionManager().listAllFunctions();
             while (it.hasNext() && n < cap && !monitor.isCancelled()) {

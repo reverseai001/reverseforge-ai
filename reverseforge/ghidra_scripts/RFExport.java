@@ -7,7 +7,6 @@ import ghidra.app.decompiler.parallel.ParallelDecompiler;
 import ghidra.app.util.PseudoDisassembler;
 import ghidra.app.util.PseudoInstruction;
 import ghidra.program.model.listing.Function;
-import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.symbol.Reference;
@@ -699,12 +698,27 @@ public class RFExport extends GhidraScript {
         return changed;
     }
     private boolean judged;
+    // The functions that are read now, in address order. An analysis that goes on leaves out what an earlier one has written already.
+    private List<Function> chosen(int cap) {
+        List<Function> out = new ArrayList<>();
+        for (Function f : currentProgram.getFunctionManager().getFunctions(true)) { if (out.size() >= cap) break; if (!known.contains(f.getEntryPoint().toString())) out.add(f); }
+        return out;
+    }
+    private final java.util.Set<String> known = new java.util.HashSet<>();
+    // Functions of an earlier analysis that are written again, because the new ones say more about their signature or about one that they call.
+    private final java.util.Set<Address> again = new java.util.TreeSet<>();
+    private boolean isKnown(Address a) { return known.contains(a.toString()); }
+    // How a function was found stays with the program as a tag, for an analysis that goes on later.
+    private String foundBy(Function f) {
+        String how = origin.get(f.getEntryPoint()); if (how != null) return how;
+        for (ghidra.program.model.listing.FunctionTag t : f.getTags()) if (t.getName().startsWith("rf_found_")) return t.getName().substring(9);
+        return "analysis";
+    }
     private static final int HUGE = 8192;
     // Decompile, compare what callers and callees say, correct the signatures, and decompile again only what that touches.
     private Map<Address,Row> agreed(int cap, DecompilerCallback<Row> decompiler) throws Exception {
         Map<Address,Row> rows = new HashMap<>(); List<Function> todo = new ArrayList<>(); int variadic = 0;
-        for (Function f : currentProgram.getFunctionManager().getFunctions(true)) {
-            if (todo.size() >= cap) break;
+        for (Function f : chosen(cap)) {
             todo.add(f); if (f.isThunk() || f.getSignatureSource() != ghidra.program.model.symbol.SourceType.DEFAULT) continue;
             int named = namedOfVariadic(f); if (named < 0) continue;
             List<ghidra.program.model.listing.ParameterImpl> takes = new ArrayList<>();
@@ -717,10 +731,20 @@ public class RFExport extends GhidraScript {
         for (int round = 0; round < 5 && !todo.isEmpty() && !monitor.isCancelled(); round++) {
             for (int i = 0; i < todo.size() && !monitor.isCancelled(); i += 128) rows.putAll(decompiled(todo.subList(i, Math.min(todo.size(), i + 128)), decompiler));
             if (round == 4) break;
+            if (round == 0 && !known.isEmpty()) {
+                java.util.Set<Address> called = new java.util.LinkedHashSet<>(); List<Function> old = new ArrayList<>();
+                for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) if (isKnown((Address)c[0])) called.add((Address)c[0]);
+                for (Address a : called) { Function f = functionAt(a); if (f != null && !f.isThunk() && !f.isExternal() && f.getSignatureSource() == ghidra.program.model.symbol.SourceType.DEFAULT) old.add(f); }
+                for (int i = 0; i < old.size() && !monitor.isCancelled(); i += 128) rows.putAll(decompiled(old.subList(i, Math.min(old.size(), i + 128)), decompiler));
+            }
             List<Function> changed = disagreements(rows); java.util.Set<Address> touched = new java.util.LinkedHashSet<>();
             for (Function f : changed) touched.add(f.getEntryPoint());
             for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) { Function f = functionAt((Address)c[0]); if (f != null && changed.contains(f)) touched.add(r.at); }
             java.util.Set<Address> callers = throughPointers(rows); if (!callers.isEmpty()) println("ReverseForge: " + callers.size() + " functions call through a pointer to a known function"); touched.addAll(callers);
+            if (!known.isEmpty()) {
+                for (Function f : changed) for (Reference x : getReferencesTo(f.getEntryPoint())) { Function by = x.getReferenceType().isCall() ? currentProgram.getFunctionManager().getFunctionContaining(x.getFromAddress()) : null; if (by != null && isKnown(by.getEntryPoint())) touched.add(by.getEntryPoint()); }
+                for (Address a : touched) if (isKnown(a)) again.add(a);
+            }
             println("ReverseForge: " + changed.size() + " signatures corrected, " + touched.size() + " functions to read again"); todo = new ArrayList<>(); for (Address a : touched) { Function f = functionAt(a); if (f != null) if (f.getBody().getNumAddresses() > HUGE) late.add(a); else todo.add(f); }
             if (todo.isEmpty() || round == 3) { for (Address a : late) todo.add(functionAt(a)); late.clear(); round = 3; }
         }
@@ -737,8 +761,8 @@ public class RFExport extends GhidraScript {
     }
     @Override protected void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length != 2 && args.length != 3) throw new IllegalArgumentException("output JSONL, max functions and an optional detail file required");
-        int cap = Integer.parseInt(args[1]); boolean detailed = args.length == 3; judged = System.getenv("RF_PLAIN") == null;
+        if (args.length < 2 || args.length > 4) throw new IllegalArgumentException("output JSONL, max functions, an optional detail file (- for none) and an optional list of addresses to leave out required");
+        int cap = Integer.parseInt(args[1]); boolean detailed = args.length > 2 && !args[2].equals("-"); if (args.length == 4) known.addAll(Files.readAllLines(Path.of(args[3]), StandardCharsets.UTF_8)); judged = System.getenv("RF_PLAIN") == null;
         DecompilerCallback<Row> decompiler = new DecompilerCallback<Row>(currentProgram, d -> d.toggleSyntaxTree(detailed)) {
             @Override public Row process(DecompileResults r, TaskMonitor m) {
                 Row x = new Row(); x.at = r.getFunction().getEntryPoint(); x.ok = r.decompileCompleted() && r.getDecompiledFunction() != null; x.message = r.getErrorMessage();
@@ -770,13 +794,13 @@ public class RFExport extends GhidraScript {
                 println("ReverseForge: " + guessed + " functions found in gaps of the code"); analyzeChanges(currentProgram);
             }
             // Before this point nothing is written, so every function appears once and in address order.
-            FunctionIterator functions = currentProgram.getFunctionManager().getFunctions(true); BasicBlockModel model = new BasicBlockModel(currentProgram);
+            for (Map.Entry<Address,String> e : origin.entrySet()) { Function f = functionAt(e.getKey()); if (f != null) f.addTag("rf_found_" + e.getValue()); }
+            BasicBlockModel model = new BasicBlockModel(currentProgram);
             if (detailed) { more.write("{\"record\":\"program\",\"pointer_size\":" + currentProgram.getDefaultPointerSize() + ",\"big_endian\":" + currentProgram.getLanguage().isBigEndian() + ",\"processor\":" + json(currentProgram.getLanguage().getProcessor().toString()) + ",\"image_base\":" + place(currentProgram.getImageBase()) + "}"); more.newLine(); }
             Map<Address,Row> ready = judged && detailed ? agreed(cap, decompiler) : new HashMap<>();
-            int n = 0;
-            while (functions.hasNext() && n < cap && !monitor.isCancelled()) {
-                List<Function> some = new ArrayList<>();
-                while (functions.hasNext() && n < cap && some.size() < 128) { some.add(functions.next()); n++; }
+            List<Function> functions = chosen(cap); for (Address a : again) { Function f = functionAt(a); if (f != null) functions.add(f); }
+            for (int n = 0; n < functions.size() && !monitor.isCancelled(); n += 128) {
+                List<Function> some = functions.subList(n, Math.min(functions.size(), n + 128));
                 List<Function> open = new ArrayList<>(); for (Function f : some) if (!ready.containsKey(f.getEntryPoint())) open.add(f);
                 Map<Address,Row> done = open.isEmpty() ? new HashMap<>() : decompiled(open, decompiler);
                 for (Function f : some) { Row r = ready.remove(f.getEntryPoint()); if (r != null) done.put(f.getEntryPoint(), r); }
@@ -786,7 +810,7 @@ public class RFExport extends GhidraScript {
                     boolean truncated = r.code.length() > 65536;
                     w.write("{\"name\":"+json(f.getName())+",\"address\":"+json(f.getEntryPoint().toString())+
                         ",\"status\":"+json(r.ok?"ok":"error")+",\"pseudo_c\":"+json(truncated ? r.code.substring(0,65536) : r.code)+
-                        ",\"truncated\":"+truncated+",\"message\":"+json(r.message)+",\"xrefs\":"+references(f)+constants(f)+",\"found_by\":"+json(origin.getOrDefault(f.getEntryPoint(), "analysis"))+"}");
+                        ",\"truncated\":"+truncated+",\"message\":"+json(r.message)+",\"xrefs\":"+references(f)+constants(f)+",\"found_by\":"+json(foundBy(f))+"}");
                     w.newLine();
                     if (!detailed || !f.getEntryPoint().isMemoryAddress() || f.isExternal()) continue;
                     more.write("{\"record\":\"function\",\"address\":" + place(f.getEntryPoint()) + ",\"asm\":" + assembly(f) + ",\"blocks\":" + blocks(f, model) + ",\"data\":" + data(f) + (r.facts == null ? "" : storage(r.facts)) + (r.flow.isEmpty() ? "" : "," + r.flow) + "}"); more.newLine();

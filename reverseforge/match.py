@@ -9,9 +9,8 @@ import json
 import math
 import re
 from .callgraph import _xref,constants
-from .evidence import digest_bytes,load_object,read_bounded
+from .evidence import MAX_FUNCTIONS,MAX_RUN,digest_bytes,load_object,read_bounded
 
-MAX_FUNCTIONS=5000
 MAX_ENTRIES=20000
 METHODS=("name","signature","calls","order")
 _AUTO=re.compile(r"(?:thunk_)?(?:FUN|LAB|SUB|EXT_FUN|UndefinedFunction)_\w+|entry|_?_DT_\w+|_INIT_\d+|_FINI_\d+")
@@ -44,12 +43,12 @@ def similarity(a,b):
 
 def load(run):
     """One run as numbered functions with their signature, strings and ordered calls."""
-    run=Path(run).resolve();meta=load_object(run/"ghidra-run.json");raw=read_bounded(run/"functions.jsonl",64*1024*1024)
+    run=Path(run).resolve();meta=load_object(run/"ghidra-run.json");raw=read_bounded(run/"functions.jsonl",MAX_RUN)
     if digest_bytes(raw)!=meta.get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
     rows=[json.loads(l) for l in raw.splitlines() if l.strip()];signed={}
     if not 1<=len(rows)<=MAX_FUNCTIONS:raise ValueError("Invalid function count")
     if meta.get("signatures_sha256"):
-        data=read_bounded(run/"signatures.jsonl",32*1024*1024)
+        data=read_bounded(run/"signatures.jsonl",MAX_RUN)
         if digest_bytes(data)!=meta["signatures_sha256"]:raise ValueError("Signature export hash mismatch")
         signed=read_signatures(data)
     at={r["address"]:i for i,r in enumerate(rows)}
@@ -65,7 +64,7 @@ def load(run):
 
 def rows(run):
     """The functions of a run as they were exported."""
-    run=Path(run).resolve();raw=read_bounded(run/"functions.jsonl",64*1024*1024)
+    run=Path(run).resolve();raw=read_bounded(run/"functions.jsonl",MAX_RUN)
     if digest_bytes(raw)!=load_object(run/"ghidra-run.json").get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
     return [json.loads(l) for l in raw.splitlines() if l.strip()]
 def _bits(sides,key):
@@ -188,7 +187,7 @@ def rename(run,output,found,functions_sha256,source,limits,reports):
     """A copy of a run in which functions without a name have new ones. found: [(address, name, where it comes from)]. Every new name says where it comes from."""
     run=Path(run).resolve();output=Path(output).resolve()
     if output.exists() or run==output or run in output.parents:raise ValueError("Choose a fresh output folder")
-    raw=read_bounded(run/"functions.jsonl",64*1024*1024);meta=load_object(run/"ghidra-run.json");rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
+    raw=read_bounded(run/"functions.jsonl",MAX_RUN);meta=load_object(run/"ghidra-run.json");rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
     if digest_bytes(raw)!=functions_sha256:raise ValueError("Ghidra export integrity mismatch")
     used={r["name"] for r in rows};names={r["address"]:r["name"] for r in rows};new={}
     for at,name,why in found:

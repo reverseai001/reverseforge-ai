@@ -32,8 +32,8 @@ def _good(row):
     if not all(len(o)==5 and whole(o[0]) and place(o[1]) and text(o[2],40) and (o[3] is None or value(o[3])) and all(value(i) for i in o[4]) for o in row["flow"]):return False
     return type(row["flow_cut"]) is bool and all(len(b)==3 and whole(b[0],*b[2]) and place(b[1]) for b in row["flow_blocks"]) and all(len(v)==3 and all(text(x,200) for x in v) for v in row["vars"]) and all(re.fullmatch(r"-?\d+",k) and whole(v) and v<len(row["vars"]) for k,v in row["of"].items())
 
-def pack(raw,output,functions_sha256):
-    """Pack the export of one run. Returns what ghidra-run.json says about it."""
+def pack(raw,output,functions_sha256,before=None):
+    """Pack the export of one run. before: the detail of a run that this one goes on from, whose functions and data come along. Returns what ghidra-run.json says about it."""
     place_=lambda x:isinstance(x,str) and bool(_PLACE.fullmatch(x));raw,output=Path(raw),Path(output);functions={};counts=defaultdict(int);program=None;data=[];tables=[];users=defaultdict(list);ended=False
     with (output/PACKED).open("xb") as out:
         out.write(HEAD);at=len(HEAD)
@@ -43,9 +43,18 @@ def pack(raw,output,functions_sha256):
             if at+len(small)>MAX_PACKED:raise ValueError("The detail of this program is larger than the limit")
             out.write(small);at+=len(small);return place
         with raw.open("rb") as f:
-            while line:=f.readline(MAX_LINE+1):
-                if len(line)>MAX_LINE:raise ValueError("A function is larger than the limit")
-                row=json.loads(line);kind=row.pop("record",None)
+            def records():
+                while line:=f.readline(MAX_LINE+1):
+                    if len(line)>MAX_LINE:raise ValueError("A function is larger than the limit")
+                    yield json.loads(line)
+                if before:
+                    for a in before.index["functions"]:
+                        if a not in functions:yield {"record":"function",**before.function(a)}
+                    fresh={r["address"] for r in data}
+                    for r in before.all_data():
+                        if r["address"] not in fresh:yield {"record":"data",**{k:v for k,v in r.items() if k!="users"}}
+            for row in records():
+                kind=row.pop("record",None)
                 if kind=="program" and program is None:
                     program={k:row[k] for k in ("pointer_size","big_endian","processor","image_base")}
                     if program["pointer_size"] not in (2,3,4,8) or type(program["big_endian"]) is not bool:raise ValueError("Invalid detail export")

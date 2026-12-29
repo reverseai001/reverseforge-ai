@@ -18,7 +18,7 @@ import uuid
 from pathlib import Path,PurePosixPath
 from . import capabilities,diagnostics,jobs,monitor,usage,winjob
 from .artifacts import _inside
-from .evidence import canonical,digest_object,is_link,load_object
+from .evidence import MAX_FUNCTIONS,canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _root,lock_file,open_lock
 from .stdio import take_input
@@ -59,21 +59,44 @@ class Inspect:
             analyze(path,ctx.out/row["id"],authorized=True);ctx.save({"done":i+1},i+1,len(ctx.inputs))
 
 class Decompile:
-    """Ghidra export of one program, as with the decompile command. It starts over after an interruption."""
+    """Ghidra export of one program, as with the decompile command. A large program is read in steps from one Ghidra project: an interruption
+    costs one step, and when the time ends, the functions of the finished steps are the result."""
     may_be_empty=False
+    FIRST=1000;STEP=2500  # the first step also carries the analysis of Ghidra itself
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1:raise ValueError("Use one program for each decompile job")
-        return _options(params,{"max_functions":(1000,_whole(1,5000)),"max_types":(500,_whole(0,5000))})
+        return _options(params,{"max_functions":(1000,_whole(1,MAX_FUNCTIONS)),"max_types":(500,_whole(0,5000))})
     @staticmethod
-    def needs(params,inputs):return _needs(tools=("ghidra",),ram=3*GIB,disk=GIB+20*inputs[0]["size"])
+    def needs(params,inputs):return _needs(tools=("ghidra",),ram=3*GIB,disk=GIB+(20 if params.get("max_functions",0)<=Decompile.FIRST else 60)*inputs[0]["size"])
     @staticmethod
     def run(ctx):
         from .ghidra import decompile
-        if ctx.out.exists():shutil.rmtree(ctx.out);ctx.out.mkdir()
-        r=decompile(ctx.inputs[0][0],ctx.out,capabilities.ghidra_home(),authorized=True,max_functions=ctx.params["max_functions"],max_types=ctx.params["max_types"],timeout=max(30,min(1800,ctx.seconds-5)))
-        if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
-        ctx.save({},1,1)
+        most=ctx.params["max_functions"];end=time.monotonic()+ctx.seconds-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
+        state=ctx.checkpoint or {"steps":0,"functions":0,"more":True};at=lambda n:ctx.work/f"step-{n}"
+        if state["steps"] and not at(state["steps"]).is_dir():
+            if (ctx.out/"ghidra-run.json").is_file():return  # only the end was interrupted
+            state={"steps":0,"functions":0,"more":True}
+        if not state["steps"] and kept and kept.exists():shutil.rmtree(kept)
+        while state["more"] and state["functions"]<most:
+            n=state["steps"];left=end-time.monotonic()
+            if n and left<60:print("The time of the job ends; the result holds the functions so far");break
+            if at(n+1).exists():shutil.rmtree(at(n+1))
+            if kept:
+                for x in kept.glob("*.lock*"):x.unlink()  # of a step that was interrupted; the lock of the job keeps two attempts apart
+            try:r=decompile(ctx.inputs[0][0],at(n+1),capabilities.ghidra_home(),authorized=True,max_functions=min(Decompile.STEP if n else Decompile.FIRST,most-state["functions"]) if kept else most,max_types=ctx.params["max_types"],timeout=int(max(30,min(1800,left))),project=kept,after=at(n) if n else None)
+            except (ValueError,OSError) as e:
+                if not n:raise
+                r={"status":"error","stderr":str(e)}
+            if r.get("status")!="ok":
+                print((r.get("stderr") or "")[-4000:])
+                if not n:raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
+                print(f"Step {n+1} did not finish; the result holds the functions so far");break
+            state={"steps":n+1,"functions":r["functions_exported"],"more":bool(r["limit_reached"])};ctx.save(state,state["functions"] if state["more"] else most,most)
+            if n:shutil.rmtree(at(n))
+        if ctx.out.exists():shutil.rmtree(ctx.out)
+        at(state["steps"]).rename(ctx.out)
+        if kept:shutil.rmtree(kept,ignore_errors=True)
 
 class Texture:
     """Color textures at twice the size with the existing resumable batch, on the CPU."""

@@ -13,7 +13,7 @@ import re
 import shutil
 import struct
 import subprocess
-from .evidence import digest_bytes,is_link,read_bounded
+from .evidence import MAX_RUN,digest_bytes,is_link,read_bounded
 
 KEYWORDS=frozenset("auto break case char const continue default do double else enum extern float for goto if inline int long register return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool __int128".split())
 _TOKEN=re.compile(r'''(?P<space>\s+|//[^\n]*|/\*.*?\*/)|(?P<text>L?"(?:\\.|[^"\\\n])*"|L?'(?:\\.|[^'\\\n])*')|(?P<part>\._\d+_\d+_(?!\w))|(?P<number>\.?\d(?:[eEpP][+-]|[\w.])*)|(?P<name>[A-Za-z_$][\w$]*)|(?P<op>->|<<=|>>=|\.\.\.|::|[-+*/%&|^=<>!]=|&&|\|\||\+\+|--|<<|>>|[-+*/%&|^=<>!~?:;,.(){}\[\]])|(?P<bad>.)''',re.S)
@@ -145,7 +145,7 @@ class Program:
         from .detail import Detail
         self.run=Path(run);self.meta=json.loads(read_bounded(self.run/"ghidra-run.json"));self.detail=detail
         if rows is None:
-            raw=read_bounded(self.run/"functions.jsonl",64*1024*1024)
+            raw=read_bounded(self.run/"functions.jsonl",MAX_RUN)
             if digest_bytes(raw)!=self.meta.get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
             rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
         if detail is None and self.meta.get("detail_sha256"):self.detail=Detail(self.run,self.meta)

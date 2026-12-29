@@ -19,6 +19,8 @@ def main(argv=None):
     g.add_argument("--max-functions",type=int,default=100)
     g.add_argument("--timeout",type=int,default=300)
     g.add_argument("--max-types",type=int,default=500,help="Structures and unions to export; 0 skips them")
+    g.add_argument("--project",type=Path,help="Keep the Ghidra project in this empty folder, so that --after can go on without a new analysis")
+    g.add_argument("--after",type=Path,help="Go on from this earlier run that reached its limit: read the next functions with the project in --project, and write one run with all of them")
     g.add_argument("--authorized",action="store_true")
     v=sub.add_parser("verify-demo",help="Compare original checked-in C fixtures")
     v.add_argument("--out",type=Path,required=True)
@@ -419,7 +421,7 @@ def main(argv=None):
         from .ghidra import decompile
         try:
             result=decompile(args.input,args.out,args.ghidra_home,authorized=args.authorized,
-                             max_functions=args.max_functions,timeout=args.timeout,max_types=args.max_types)
+                             max_functions=args.max_functions,timeout=args.timeout,max_types=args.max_types,project=args.project,after=args.after)
         except (ValueError,OSError) as e:
             parser.exit(2,f"Error: {e}\n")
         print(json.dumps({k:v for k,v in result.items() if k not in ("stdout","stderr")},indent=2))

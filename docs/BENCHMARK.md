@@ -131,35 +131,41 @@ Rodaram isolados, fora do repositório, só com os programas acima. Os scripts e
 
 ## 7. Pseudo-C: compilar e fazer o mesmo são duas medidas
 `pseudo.py` escreve cada função como um arquivo C que se basta. A etapa `swap` de `bench-engine.py` responde a duas perguntas separadas:
-1. **Compila?** GCC 13, GCC 14 e Clang 18, um arquivo por função. A tabela mostra o GCC 13; o GCC 14 deu os mesmos totais, menos na Lua O3, e o Clang recusou até 5 funções a mais por compilação.
+1. **Compila?** GCC 13, GCC 14 e Clang 18, um arquivo por função. A tabela mostra o GCC 13; o GCC 14 deu os mesmos totais, menos na Lua O3 (4 funções), e o Clang recusou até 4 funções a mais por compilação.
 2. **Faz o mesmo?** A função compilada entra no lugar da original no programa em execução, e os casos fixos rodam de novo. Só conta uma função que os casos alcançam. Mesma saída nos casos não prova que ela é igual em tudo.
 
 Cada função traz as próprias ressalvas. A pior falha é a **silenciosa**: a saída muda e nenhuma ressalva avisava.
 
-Números do motor atual, em `benchmarks/results/engine-cycle-2.json`:
+Números do motor atual, em `benchmarks/results/engine-cycle-3.json`:
 
 | Programa | Compilam: como o Ghidra escreve → agora, de | Mesma saída, das alcançadas | Sem ressalva: mesma saída, de | Silenciosas |
 | --- | --- | --- | --- | --- |
 | **lz4 O2, sem símbolos, independente** | 118 → 157, 161 | 34 de 39 | 29 de 29 | 0 |
 | **lz4 O3, sem símbolos, independente** | 95 → 147, 153 | 25 de 31 | 20 de 20 | 0 |
-| **pugixml O2, sem símbolos, independente** | 309 → 531, 534 | 67 de 70 | 51 de 51 | 0 |
-| **pugixml O3, sem símbolos, independente** | 246 → 515, 519 | 63 de 65 | 46 de 47 | 1 |
-| **pugixml O2, com símbolos, independente** | 4 → 353, 509 | 30 de 39 | 22 de 22 | 0 |
+| **pugixml O2, sem símbolos, independente** | 309 → 532, 534 | 67 de 71 | 51 de 51 | 0 |
+| **pugixml O3, sem símbolos, independente** | 246 → 516, 519 | 63 de 66 | 46 de 47 | 1 |
+| **pugixml O2, com símbolos, independente** | 4 → 355, 509 | 30 de 39 | 22 de 22 | 0 |
 | **pugixml O0, com símbolos, independente** | 2 → 563, 809 | 156 de 174 | 147 de 148 | 1 |
-| Lua O2, sem símbolos | 471 → 694, 696 | 436 de 453 | 308 de 308 | 0 |
-| Lua O0, com símbolos | 17 → 1076, 1078 | 734 de 741 | 655 de 656 | 1 |
+| Lua O2, sem símbolos | 471 → 694, 696 | 436 de 453 | 314 de 314 | 0 |
+| Lua O2, com símbolos | 3 → 689, 692 | 427 de 448 | 337 de 337 | 0 |
+| Lua O0, com símbolos | 17 → 1078, 1078 | 736 de 743 | 657 de 658 | 1 |
 | tinyxml2 O2, sem símbolos | 140 → 288, 288 | 132 de 136 | 72 de 72 | 0 |
+| tinyxml2 O2, com símbolos | 0 → 279, 279 | 118 de 137 | 59 de 59 | 0 |
 | tinyxml2 O0, com símbolos | 1 → 398, 399 | 271 de 286 | 247 de 247 | 0 |
-| cJSON O2, sem símbolos | 55 → 120, 121 | 77 de 81 | 71 de 71 | 0 |
+| cJSON O2, sem símbolos | 55 → 121, 121 | 77 de 81 | 71 de 71 | 0 |
 | zlib O2, sem símbolos | 88 → 137, 137 | 85 de 88 | 74 de 74 | 0 |
+| zlib O2, com símbolos | 3 → 133, 133 | 81 de 84 | 73 de 73 | 0 |
+| zlib O0, com símbolos | 5 → 155, 155 | 101 de 103 | 98 de 98 | 0 |
 
-- **Prova independente, lz4 e pugixml, 9 compilações:** 86% das funções compilam, 515 das 566 alcançadas dão a mesma saída (91%), e 448 das 451 sem ressalva (99,3%). Eles nunca guiaram uma correção, mas foram medidos duas vezes; na primeira foram 85%, 507 de 561 e 441 de 448. Quatro das sete falhas silenciosas da primeira vez eram do medidor (`malloc` e `free`), que foi corrigido.
-- **Programas que guiaram as correções, 19 compilações:** 99,1% compilam, 3877 de 4023 dão a mesma saída (96%), e 3064 de 3065 sem ressalva. A primeira medida está em `pseudo-first-sight.json`: 97,4%, 3619 de 3958 e 3113 de 3160. Parte da melhora das funções sem ressalva vem de avisar mais.
-- **Só compilação, porque não rodam aqui:** Windows, 1046 de 1061; ARM64, 529 de 534.
+- **Prova independente, lz4 e pugixml, 9 compilações:** 86,5% das funções compilam, 515 das 568 alcançadas dão a mesma saída (91%), e 448 das 451 sem ressalva (99,3%). Eles nunca guiaram uma correção, mas foram medidos três vezes; na primeira foram 85%, 507 de 561 e 441 de 448. A última rodada quase não mudou nada neles: 4 funções a mais compilam, 2 delas são alcançadas pelos casos, e as duas mudam a saída, com ressalva. Quatro das sete falhas silenciosas da primeira vez eram do medidor (`malloc` e `free`), que foi corrigido.
+- **Programas que guiaram as correções, 19 compilações:** 99,8% compilam (6357 de 6368; antes da última rodada, 6312), 3898 de 4050 dão a mesma saída (96%), e 3085 de 3086 sem ressalva. A primeira medida está em `pseudo-first-sight.json`: 97,4%, 3619 de 3958 e 3113 de 3160. Parte da melhora das funções sem ressalva vem de avisar mais.
+- **Só compilação, porque não rodam aqui:** Windows, 1052 de 1061; ARM64, 529 de 534.
 - **O "zlib 84/88 (95%)" da sessão anterior** foi reproduzido e hoje é 85 de 88.
 
+- **A última rodada**, guiada só por zlib, tinyxml2, Lua e cJSON com símbolos: uma estrutura pequena tratada como número em um registrador, um tipo do programa com o nome `code`, que o Ghidra também usa, variáveis estáticas dentro de uma função e tipos que contêm um ao outro. A troca no programa real mostrou o que só compilar não mostra: `inflate_table` compilava e errava em silêncio, porque um laço termina onde começa o vetor vizinho na pilha. O C não promete essa ordem; agora isso é uma ressalva.
+
 **Limites conhecidos**
-- **C++ com símbolos é o ponto fraco:** 31% das funções do pugixml ainda não compilam.
+- **C++ com símbolos é o ponto fraco:** 30% das funções do pugixml ainda não compilam.
 - Funções cujo texto passa de 64 KiB são cortadas e não têm arquivo.
 - Às vezes o próprio Ghidra perde uma gravação na memória (`dumpSize` da Lua), e nada avisa.
 - Restam três falhas silenciosas: `LZ4F_compressFrame`, e no pugixml `first` e uma função sem nome no O3.

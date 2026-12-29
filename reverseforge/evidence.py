@@ -13,6 +13,7 @@ import re
 import time
 
 MAX_INPUT=40*1024*1024
+MAX_FUNCTIONS=20000;MAX_RUN=256*1024*1024  # of one analysis: its functions, and the bytes of functions.jsonl or signatures.jsonl
 LONG=6000  # bytes; a shorter function is never cut to make room for others
 ROLES={
     "reconstruct": "Propose readable original source for the selected authorized functions. Cite evidence IDs, identify assumptions, and avoid claiming unverified equivalence.",
@@ -173,7 +174,7 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         raise ValueError("Packet output must not overwrite evidence")
     source_file=next((n for n in ("ghidra-run.json","android-run.json","code-run.json","outline-run.json") if (run/n).is_file()),"ghidra-run.json")
     meta=load_object(run/source_file)
-    raw=read_bounded(run/"functions.jsonl",64*1024*1024)
+    raw=read_bounded(run/"functions.jsonl",MAX_RUN)
     if meta.get("functions_sha256")!=digest_bytes(raw):
         raise ValueError("Function export hash missing or mismatched; regenerate using v0.3")
     source=meta.get("input")

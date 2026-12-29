@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 from collections import Counter
-from .evidence import load_object, read_bounded, digest_bytes
+from .evidence import MAX_FUNCTIONS,MAX_RUN,load_object, read_bounded, digest_bytes
 
 MAX_REFERENCES=1024  # Per function. RFExport.java has the same number.
 def _str(value,cap=256,empty=False):
@@ -34,10 +34,10 @@ def graph(run,output,*,authorized):
     run=Path(run).resolve();output=Path(output).resolve()
     if output.exists() or output in run.parents or output==run:raise ValueError("Choose a fresh graph output")
     meta=load_object(run/"ghidra-run.json")
-    raw=read_bounded(run/"functions.jsonl",64*1024*1024)
+    raw=read_bounded(run/"functions.jsonl",MAX_RUN)
     if digest_bytes(raw)!=meta.get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
     rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
-    if not 1<=len(rows)<=5000:raise ValueError("Invalid function count")
+    if not 1<=len(rows)<=MAX_FUNCTIONS:raise ValueError("Invalid function count")
     nodes={};missing=0;truncated=0
     for row in rows:
         if not isinstance(row,dict):raise ValueError("Malformed function")

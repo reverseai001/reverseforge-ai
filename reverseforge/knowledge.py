@@ -17,7 +17,7 @@ from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
 from .callgraph import _xref,constants,MAX_REFERENCES
-from .evidence import is_link,ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
+from .evidence import MAX_FUNCTIONS,MAX_RUN,is_link,ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
 from .projects import _below,_lock,_root,status as ledger
 
 SCHEMA=3
@@ -29,7 +29,6 @@ RUNS={"ghidra-run.json":"ghidra","android-run.json":"android","outline-run.json"
 CLASSES=("android","outline","code")  # their entries are classes, not functions
 RANK={"outline":0}  # what shows less is the default only while nothing else is indexed for a program
 MAX_EXPORT=64*1024*1024
-MAX_FUNCTIONS=5000
 MAX_CLASSES=20000
 _SHA=re.compile(r"[0-9a-f]{64}")
 _WORD=re.compile(r"0[xX][0-9a-fA-F]+|\w+")
@@ -152,7 +151,7 @@ def _read_run(folder):
     if len(names)!=1:raise ValueError("Expected exactly one Ghidra or Android run file")
     for n in (names[0],"functions.jsonl","types.jsonl"):
         if is_link(folder/n):raise ValueError("Symlinks are not allowed in a run")
-    meta=load_object(folder/names[0]);raw=read_bounded(folder/"functions.jsonl",MAX_EXPORT);source=meta.get("input")
+    meta=load_object(folder/names[0]);raw=read_bounded(folder/"functions.jsonl",MAX_RUN);source=meta.get("input")
     if meta.get("functions_sha256")!=digest_bytes(raw):raise ValueError("Function export hash missing or mismatched")
     if not isinstance(source,dict) or not isinstance(source.get("sha256"),str) or not _SHA.fullmatch(source["sha256"]):raise ValueError("Missing target hash")
     rows=[]

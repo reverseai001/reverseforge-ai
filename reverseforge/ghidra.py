@@ -6,7 +6,7 @@ import shutil
 import tempfile
 from .analysis import run_tool
 from .identify import identify
-from .evidence import digest_bytes, read_bounded
+from .evidence import digest_bytes, is_link, load_object, read_bounded, MAX_FUNCTIONS, MAX_RUN
 from .ghidra_types import MAX_EXPORT, parse
 
 def ghidra_version(home):
@@ -23,8 +23,39 @@ def java_hint():
     java=str(shutil.which("java") or os.environ.get("JAVA_HOME") or "") if os.name=="nt" else ""
     return "" if java.isascii() else "The folder of the JDK has a letter outside A-Z, which stops Ghidra on Windows. Use a JDK in a folder like C:\\ReverseForge"
 
+PROJECT="reverseforge-project.json"
+def _about(identity,version):return {"schema_version":1,"sha256":identity["sha256"],"ghidra":version}
+def _kept(project,identity,version,goes_on):
+    """The folder of a Ghidra project that stays. A new one has to be empty, and one that goes on has to hold this program, analyzed by this version of Ghidra."""
+    project=Path(project).resolve()
+    if is_link(project):raise ValueError("Symlinks are not allowed for a Ghidra project")
+    if goes_on:
+        try:same=load_object(project/PROJECT)==_about(identity,version)
+        except (ValueError,OSError):same=False
+        if not same:raise ValueError("This folder does not hold a Ghidra project of this program made by this version of Ghidra")
+    else:
+        project.mkdir(parents=True,exist_ok=True)
+        if any(project.iterdir()):raise ValueError("Choose an empty folder for the Ghidra project")
+    return project
+def _before(run,identity,detail):
+    """The run that a new one goes on from, checked."""
+    from .detail import Detail
+    from .match import rows
+    meta=load_object(run/"ghidra-run.json")
+    if meta.get("status")!="ok" or (meta.get("input") or {}).get("sha256")!=identity["sha256"]:raise ValueError("The earlier analysis is of another program, or it did not finish")
+    if not meta.get("limit_reached"):raise ValueError("The earlier analysis holds every function already")
+    if bool(meta.get("detail_sha256"))!=detail:raise ValueError("The earlier analysis has no assembly, blocks and data flow; analyze the program again" if detail else "The earlier analysis has assembly, blocks and data flow; go on with them")
+    signed=b""
+    if meta.get("signatures_sha256"):
+        signed=read_bounded(run/"signatures.jsonl",MAX_RUN)
+        if digest_bytes(signed)!=meta["signatures_sha256"]:raise ValueError("Signature export hash mismatch")
+    return {"rows":rows(run),"signatures":signed,"detail":Detail(run,meta) if detail else None}
+
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
-              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True, detail: bool=True) -> dict:
+              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True, detail: bool=True, project: Path=None, after: Path=None) -> dict:
+    """project: a folder that keeps the analyzed program of Ghidra, so that a later call can go on. after: the run that this one goes on from, with the
+    same project. Ghidra then analyzes nothing again; it reads the next functions, and the new run holds the old ones too.
+    An old function is read again when a new one says more about its signature."""
     if not authorized:
         raise ValueError("Authorization required")
     if not (1<=max_functions<=5000 and 30<=timeout<=1800):
@@ -35,7 +66,11 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
     output=Path(output).resolve()
     if not target.is_file() or target==output or output in target.parents:
         raise ValueError("Invalid input or output")
-    identity=identify(target)
+    identity=identify(target);before=None
+    if after is not None:
+        if project is None:raise ValueError("Going on needs the folder with the Ghidra project of the first analysis")
+        before=_before(Path(after).resolve(),identity,detail)
+        if len(before["rows"])+max_functions>MAX_FUNCTIONS:raise ValueError(f"One analysis holds at most {MAX_FUNCTIONS} functions, and the earlier one has {len(before['rows'])}")
     home=Path(ghidra_home).resolve()
     exe=home/"support"/("analyzeHeadless.bat" if os.name=="nt" else "analyzeHeadless")
     if os.name=="nt" and set('"&|<>^%!')&set(f"{target}{output}{home}{tempfile.gettempdir()}"):
@@ -48,35 +83,40 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
     if dest.exists():
         raise ValueError("Choose a fresh output directory (functions.jsonl exists)")
     with tempfile.TemporaryDirectory(prefix="reverseforge-ghidra-") as td:
-        tmp=Path(td)
+        tmp=Path(td);kept=_kept(project,identity,ghidra_version(home),before is not None) if project is not None else None
         export=tmp/"functions.jsonl"
         types=tmp/"types.jsonl";signed=tmp/"signatures.jsonl";more=tmp/"detail.jsonl"
-        # A distinct disposable Ghidra project prevents contamination across analyses.
-        result=run_tool([str(exe),str(tmp),"RFProject","-import",str(target),
+        known=[]
+        if before:known=[str(tmp/"known.txt")];(tmp/"known.txt").write_text("".join(r["address"]+"\n" for r in before["rows"]),encoding="utf-8",newline="\n")
+        # A Ghidra project of its own for each program prevents contamination across analyses.
+        result=run_tool([str(exe),str(kept or tmp),"RFProject",*(["-process","-noanalysis"] if before else ["-import",str(target)]),
                          "-scriptPath",str(scripts),"-postScript","RFExport.java",
-                         str(export),str(max_functions),*([str(more)] if detail else []),
+                         str(export),str(max_functions),*([str(more)] if detail else ["-"] if known else []),*known,
                          *(["-postScript","RFTypes.java",str(types),str(max_types)] if max_types else []),
-                         *(["-postScript","RFSign.java",str(signed),str(max_functions)] if signatures else []),"-analysisTimeoutPerFile",str(timeout-20),
-                         "-deleteProject"],timeout=timeout)
+                         *(["-postScript","RFSign.java",str(signed),str(max_functions),*known] if signatures else []),"-analysisTimeoutPerFile",str(timeout-20),
+                         *([] if kept else ["-deleteProject"])],timeout=timeout)
+        if kept and not before and result.get("status")=="ok" and export.is_file():(kept/PROJECT).write_text(json.dumps(_about(identity,ghidra_version(home)),indent=2)+"\n",encoding="utf-8",newline="\n")
         if export.is_file():
-            rows=[]
+            rows=[];old={r["address"]:r for r in before["rows"]} if before else {};changed={}
             try:
                 with export.open(encoding="utf-8") as f:
                     for line in f:
-                        if len(rows)>=max_functions: break
+                        if len(rows)>=max_functions and not old: break
                         item=json.loads(line)
                         if not isinstance(item,dict) or "status" not in item:
                             raise ValueError("Invalid Ghidra export")
-                        rows.append(item)
+                        if item.get("address") in old:changed[item["address"]]=item
+                        else:rows.append(item)
             except (ValueError,OSError) as e:
                 result["export_error"]=str(e)
             else:
+                result["limit_reached"]=len(rows)>=max_functions
+                if before:result.update(functions_added=len(rows),functions_read_again=len(changed));rows=sorted([*(changed.get(a,r) for a,r in old.items()),*rows],key=lambda r:(":" in r["address"],len(r["address"]),r["address"]))
                 dest.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8",newline="\n")
                 result["functions_sha256"]=digest_bytes(dest.read_bytes())
                 result["functions_exported"]=len(rows)
                 result["functions_ok"]=sum(r.get("status")=="ok" and bool(r.get("pseudo_c","").strip()) for r in rows)
                 result["functions_failed"]=len(rows)-result["functions_ok"]
-                result["limit_reached"]=len(rows)>=max_functions
         if max_types and types.is_file():
             # Types are extra evidence: a damaged export is reported and never blocks the functions.
             try:
@@ -89,13 +129,16 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
         if signatures:
             # As with types: useful for match-runs, and never a reason to lose the functions.
             from .match import read_signatures
-            try:raw=read_bounded(signed,MAX_EXPORT);n=len(read_signatures(raw))
+            try:
+                raw=read_bounded(signed,MAX_RUN)
+                if before and before["signatures"]:raw=b"\n".join([*before["signatures"].splitlines(),*raw.splitlines()[1:]])+b"\n"
+                n=len(read_signatures(raw))
             except (ValueError,OSError,TypeError,KeyError) as e:result["signatures_error"]=str(e)[:300]
             else:(output/"signatures.jsonl").write_bytes(raw);result.update(signatures_sha256=digest_bytes(raw),signatures_exported=n)
         if detail and dest.is_file():
             # Assembly, blocks and data flow, read later in parts. Also never a reason to lose the functions.
             from . import detail as d
-            try:result.update(d.pack(more,output,result["functions_sha256"]))
+            try:result.update(d.pack(more,output,result["functions_sha256"],before and before["detail"]))
             except (ValueError,OSError,TypeError,KeyError) as e:
                 result["detail_error"]=str(e)[:300]
                 for n in (d.PACKED,d.INDEX):(output/n).unlink(missing_ok=True)
