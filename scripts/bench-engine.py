@@ -44,14 +44,14 @@ def build(work,name,b,tag=None):
     if target.is_file():return target,full
     for f in (target,full):f.parent.mkdir(parents=True,exist_ok=True)
     cc=pre+("g++" if p["language"]=="c++" else "gcc");files=[src/s for s in p["sources"]]+([BENCH/"drivers"/p["driver"]] if p["driver"] else []);objs=[]
-    if pre:files=[f for f in files if f.name!="zlib_driver.c"]
+    if "mingw" in pre:files=[f for f in files if f.name!="zlib_driver.c"]
     with ThreadPoolExecutor(4) as pool:
         for f in files:o=to/(f.name+".o");objs.append(o);pool.submit(sh,cc,"-c","-g","-w","-ffunction-sections",*q["flags"],*p["flags"],"-I",src,*(x for i in p.get("include",[]) for x in ("-I",src/i)),f,"-o",o)
     link=[cc,*q["flags"],*objs,*p["libraries"]]
-    if pre:sh(*link,"-static","-o",str(full)+".exe");Path(str(full)+".exe").rename(full);sh(pre+"strip","-o",target,full)
+    if "mingw" in pre:sh(*link,"-static","-o",str(full)+".exe");Path(str(full)+".exe").rename(full);sh(pre+"strip","-o",target,full)
     else:
         sh(*link,"-Wl,--emit-relocs","-o",full);sh(*link,"-o",to/"plain")
-        if q["strip"]:sh("strip","-o",target,to/"plain")
+        if q["strip"]:sh(pre+"strip","-o",target,to/"plain")
         else:shutil.copy(to/"plain",target)
         if text(full)!=text(target):raise SystemExit(f"{name} {b}: the code of both builds differs")
     return target,full
@@ -69,7 +69,7 @@ def truth(full,windows):
         starts=sorted(fn);ends=dict(zip(starts,starts[1:]+[1<<60]));return {"base":0,"functions":{a:(n,ends[a]) for a,n in fn.items()}}
     from elftools.elf.elffile import ELFFile
     with open(full,"rb") as f:
-        e=ELFFile(f);tab=e.get_section_by_name(".symtab");run={i for i,s in enumerate(e.iter_sections()) if s["sh_flags"]&4};fn={};obj={};names={}
+        e=ELFFile(f);arm=e["e_machine"]=="EM_AARCH64";tab=e.get_section_by_name(".symtab");run={i for i,s in enumerate(e.iter_sections()) if s["sh_flags"]&4};fn={};obj={};names={}
         for i,s in enumerate(tab.iter_symbols()):
             names[i]=s;kind,at,size=s["st_info"]["type"],s["st_value"],s["st_size"]
             if s["st_shndx"] in ("SHN_UNDEF","SHN_ABS"):continue
@@ -85,6 +85,17 @@ def truth(full,windows):
                 if r.name==".rela.text" and base<=at<base+len(data):
                     me=owner(at)
                     if me is None:continue
+                    if arm:
+                        # A branch, or the address of something: ADRP with its page. The other half of an address says the same again.
+                        to=s["st_value"]+x["r_addend"]
+                        if kind in (282,283):
+                            if ext:calls.add((me,outside(s.name.split("@")[0])))
+                            elif to in fn and root(fn[to][0])!=root(fn[me][0]):calls.add((me,to))
+                        elif kind in (275,311) and not ext:
+                            if to in fn:
+                                if root(fn[to][0])!=root(fn[me][0]):points.add((me,to))
+                            elif (t:=thing(to)) is not None:uses.add((me,t))
+                        continue
                     if ext:
                         if s.name and s["st_info"]["type"]!="STT_OBJECT" and kind in (2,4):calls.add((me,outside(s.name.split("@")[0])))
                         continue
@@ -481,13 +492,14 @@ def main():
     out={"schema_version":1,"engine":__version__,"export":engine(),"ghidra":ghidra_version(a.ghidra),"compiler":sh("gcc","--version").splitlines()[0],"processors":os.cpu_count(),"note":"Two analyses ran at the same time. peak_mib is the largest single process.","results":{}}
     with tempfile.TemporaryDirectory(prefix="rf-bench-") as td:
         for name,b in todo:
-            run,cost=runs[name,b];t=truth(made[name,b][1],"compiler" in PLAN["builds"][b]);r={"size":made[name,b][0].stat().st_size,"cost":cost}
+            run,cost=runs[name,b];t=truth(made[name,b][1],"mingw" in PLAN["builds"][b].get("compiler",""));r={"size":made[name,b][0].stat().st_size,"cost":cost}
             if "find" in stages:r["find"]=find(run,t)
             if "types" in stages and t["base"] and (run/"detail.json").is_file():r["types"]=structures(run,t,made[name,b][1])
             if "query" in stages and name in ASKED:r["query"]=query(run,t,name,b,td)
             if "compile" in stages and PLAN["programs"][name]["sample"] and not PLAN["builds"][b]["strip"]:r["compile"]=compiled(work,run,t,name,b,made[name,b][1])
-            if "swap" in stages and (run/"detail.json").is_file():r["swap"]=swapped(run,made[name,b][0],name)
+            if "swap" in stages and "compiler" not in PLAN["builds"][b] and (run/"detail.json").is_file():r["swap"]=swapped(run,made[name,b][0],name)
             out["results"][f"{name} {b}"]=r;show(name,b,r)
+            if a.out:a.out.write_text(json.dumps({**out,"unfinished":True},indent=1,sort_keys=True)+"\n")  # a stop loses nothing
     out["own_peak_mib"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024
     if a.out:a.out.write_text(json.dumps(out,indent=1,sort_keys=True)+"\n")
     print("BENCH_MEASURED")

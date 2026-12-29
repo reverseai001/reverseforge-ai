@@ -104,25 +104,11 @@ def natives(dex):
 def libraries(path,*,authorized,limit=200):
     """Every native library of a package, and the Java methods that wait for native code."""
     if type(limit) is not int or not 1<=limit<=5000:raise ValueError("Use a limit from 1 to 5000")
-    path,_,z=_open(path,authorized);before=stream_hash(path);rows=[];wanted=[];skipped=[]
-    with z:
-        files,_=_members(z);dex=sorted(n for n in files if _DEX.fullmatch(n))
-        if len(dex)>500 or sum(files[n].file_size for n in dex)>MAX_DEX_TOTAL:raise ValueError("DEX size cap")
-        for n in dex:
-            try:
-                for x in natives(Dex(_read(z,files[n]))):
-                    wanted.append(x)
-                    if len(wanted)>MAX_NATIVE:raise ValueError("Native method cap")
-            except ValueError as why:skipped.append({"file":n,"reason":str(why)})
-        for n in sorted(files):
-            if not (m:=_LIB.fullmatch(n)):continue
-            i=files[n];row={"path":n,"abi":m[1],"bytes":i.file_size,"stored":i.compress_type==zipfile.ZIP_STORED}
-            try:e=elf(_read(z,i))
-            except ValueError as why:rows.append({**row,"status":"unreadable","reason":str(why)});continue
-            if row["stored"]:
-                with path.open("rb") as f:f.seek(i.header_offset+26);a,b=struct.unpack("<HH",f.read(4))
-                row["place_in_package"]=i.header_offset+30+a+b
-            exports=e.pop("exports");java={s for s in exports if s.startswith("Java_")};rows.append({**row,"status":"read",**e,"exports":len(exports),"java_functions":len(java),"registers_at_load":"JNI_OnLoad" in exports,"_":exports,**({"wrong_folder":True} if ABI.get(m[1],e["machine"])!=e["machine"] else {})})
+    from .android_set import sources
+    rows=[];wanted=[];skipped=[]
+    with sources(path,authorized) as (_,parts,_):
+        path=Path(path);before=stream_hash(path)
+        for name,p,_ in parts:_gather(p,name,rows,wanted,skipped)
     if stream_hash(path)!=before:raise ValueError("Package changed while reading")
     times={}
     for c,m,_ in wanted:times[c,m]=times.get((c,m),0)+1
@@ -132,7 +118,7 @@ def libraries(path,*,authorized,limit=200):
         for r in rows:
             for s in (short,long):
                 if s in r.get("_",{}) and (s==long or times[c,m]==1):where[r["path"]]={"function":s,"address":hex(r["_"][s])}
-        open_+=not where;links.append({"class":c,"method":m,"arguments":args,"in":where,**({"missing_for":gone} if where and (gone:=[a for a in abis if a not in {p.split("/")[1] for p in where}]) else {})})
+        open_+=not where;links.append({"class":c,"method":m,"arguments":args,"in":where,**({"missing_for":gone} if where and (gone:=[a for a in abis if a not in {p.rsplit("lib/",1)[1].split("/")[0] for p in where}]) else {})})
     used={x["function"] for l in links for x in l["in"].values()};late=any(r.get("registers_at_load") for r in rows);doubts=[]
     for r in rows:
         names=r.pop("_",{});r["java_functions_without_method"]=sum(s.startswith("Java_") and s not in used for s in names)
@@ -146,6 +132,28 @@ def libraries(path,*,authorized,limit=200):
     links.sort(key=lambda l:(not l["in"],l["class"],l["method"]))
     return {"schema_version":1,"kind":"apk-native","classification":"observed","input":before,"status":"partial" if skipped or any(r["status"]!="read" for r in rows) else "read","abis":abis,"libraries":rows,"native_methods":len(wanted),"linked":len(wanted)-open_,"methods":links[:limit],"unreadable":skipped,"findings":doubts[:200],
             "scope":"Read from the files. A name that fits is how Java looks a function up; a library can also register its functions while it loads, and then no name tells which one belongs to which method."}
+
+def _gather(path,part,rows,wanted,skipped):
+    """The libraries and native methods of one APK. part: its name inside a set, which then stands before the names of its files."""
+    path,_,z=_open(path,True);inside=part+"!" if part else ""
+    with z:
+        files,_=_members(z);dex=sorted(n for n in files if _DEX.fullmatch(n))
+        if len(dex)>500 or sum(files[n].file_size for n in dex)>MAX_DEX_TOTAL:raise ValueError("DEX size cap")
+        for n in dex:
+            try:
+                for x in natives(Dex(_read(z,files[n]))):
+                    wanted.append(x)
+                    if len(wanted)>MAX_NATIVE:raise ValueError("Native method cap")
+            except ValueError as why:skipped.append({"file":inside+n,"reason":str(why)})
+        for n in sorted(files):
+            if not (m:=_LIB.fullmatch(n)):continue
+            i=files[n];row={"path":inside+n,"abi":m[1],"bytes":i.file_size,"stored":i.compress_type==zipfile.ZIP_STORED}
+            try:e=elf(_read(z,i))
+            except ValueError as why:rows.append({**row,"status":"unreadable","reason":str(why)});continue
+            if row["stored"]:
+                with path.open("rb") as f:f.seek(i.header_offset+26);a,b=struct.unpack("<HH",f.read(4))
+                row["place_in_package"]=i.header_offset+30+a+b
+            exports=e.pop("exports");java={s for s in exports if s.startswith("Java_")};rows.append({**row,"status":"read",**e,"exports":len(exports),"java_functions":len(java),"registers_at_load":"JNI_OnLoad" in exports,"_":exports,**({"wrong_folder":True} if ABI.get(m[1],e["machine"])!=e["machine"] else {})})
 
 def take(root,file,library,*,authorized):
     """Put one library of an APK of the project into the project as a file of its own, ready for Ghidra."""

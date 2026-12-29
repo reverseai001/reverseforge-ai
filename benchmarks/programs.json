@@ -25,6 +25,7 @@
   "O2-stripped": {"flags": ["-O2"], "strip": true},
   "O2-bare": {"flags": ["-O2","-fno-asynchronous-unwind-tables","-fno-unwind-tables"], "strip": true, "languages": ["c"], "note": "No symbols and no unwind tables, which otherwise tell where functions start."},
   "O3-stripped": {"flags": ["-O3"], "strip": true},
-  "windows-O2-stripped": {"flags": ["-O2"], "strip": true, "compiler": "x86_64-w64-mingw32-", "programs": ["lua","cjson"]}
+  "windows-O2-stripped": {"flags": ["-O2"], "strip": true, "compiler": "x86_64-w64-mingw32-", "programs": ["lua","cjson"]},
+  "arm64-O2-stripped": {"flags": ["-O2"], "strip": true, "compiler": "aarch64-linux-gnu-", "programs": ["cjson","zlib","lz4"], "note": "ARM64, the processor of Android phones, from the GNU compiler and not from the Android NDK."}
  }
 }
