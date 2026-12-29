@@ -26,14 +26,17 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 | C. Bibliotecas conhecidas | `libraries.py`, `library-make`, `library-find` | seção 6, `scripts/bench-library.py` |
 | E. Pseudo-C que compila sozinho | `pseudo.py`, `pseudo-c`, `show part=c` | seção 7, etapa `swap` de `scripts/bench-engine.py` |
 | O que mudou entre duas análises | `changes.py`, `knowledge-show changes --since`, `show` com `since` | seção 8, `scripts/bench-changes.py` |
+| Notas que seguem para a versão nova de um programa | `guide.carry`, `notes-carry` | `tests/test_v570.py` |
 | Bibliotecas nativas de um APK | `android_native.py`, `apk-native`, `apk-native-take`, botão na página Android | `tests/test_v580.py`, `scripts/verify-android-native.sh` |
 | Conflitos por campo entre mods | `mod_merge.py`, `mod-merge`, campos em `modcheck.py` e na Oficina | `tests/test_v590.py`; só exemplos escritos, nenhum jogo real |
 | APKS, XAPK e AAB como um aplicativo | `android_set.py`, `apk-parts`, botão na página Android | `tests/test_v600.py`, `scripts/verify-android-set.sh` (aapt2 e bundletool reais) |
 
+**Testes no GitHub, commit `24bb473`:** todos os trabalhos passaram em [52585661526](https://github.com/reverseai001/reverseforge-ai/actions/runs/52585661526) (1406 testes do motor em Linux e Windows, e a janela nos dois) e em [52585665226](https://github.com/reverseai001/reverseforge-ai/actions/runs/52585665226) (Ghidra real e a verificação de Android).
+
 **Correção de um registro antigo:** o "zlib 84/88 (95%)" da sessão anterior é o **comportamento do pseudo-C** (88 funções do zlib O2 sem símbolos alcançadas pelos casos, 84 com a mesma saída). Não é reconhecimento de bibliotecas, que só foi medido depois.
 
 **Próximos passos, nesta ordem**
-1. Índice incremental: hoje uma análise nova é relida inteira pelo índice (cerca de 1 ms por função); o que mudou já sai em `changes`. Falta levar respostas e notas das funções iguais para a análise nova.
+1. Índice incremental: uma análise nova ainda é relida inteira pelo índice (cerca de 1 ms por função). O que mudou sai em `changes`, e `notes-carry` leva as notas das funções iguais. Falta mostrar isso na janela.
 2. Pseudo-C: as falhas que restam estão em BENCHMARK.md, seção 7. As que dependem da exportação (`RFExport.java`) invalidam as análises guardadas e pedem uma medição completa.
 3. ModForge: `loader-runtime` (compilar, carregar e tirar um mod original em um carregador real; o Godot pode rodar aqui). Android: um aplicativo real autorizado pelo dono.
 4. Qualidade das respostas com um modelo real: não medida, porque gasta a conta do dono. A medida que existe é indireta: se a evidência certa chega ao pacote do agente.
