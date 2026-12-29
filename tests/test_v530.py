@@ -10,15 +10,16 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent))
 import test_v400
 from test_v370 import manifest
-from test_v450 import Build
+import test_v450
 from reverseforge import artifacts,filecare,modbuild,modlibrary,workroad
 
 def state(v):return {s["name"]:s["state"] for s in v["road"]["steps"]}
 def step(v,name):return next(s for s in v["road"]["steps"] if s["name"]==name)
 
 @unittest.skipUnless(modbuild.compiler(),".NET SDK")
-class RoadTests(Build):
-    def setUp(self):super().setUp();to=self.base/"Lab";shutil.copytree(self.lab,to);self.lab=to  # the store of the tests is updating its game, and nothing is installed then
+class RoadTests(test_v450.Build):
+    test_a_mod_against_the_dlls_of_the_game=test_source_in_a_zip_with_its_project=test_a_wish_ends_in_a_compiled_starting_point=test_loaders_and_kinds_of_unity=None  # they run in test_v450
+    def setUp(self):super().setUp();to=self.base/"Jogo solto";shutil.copytree(self.lab,to);self.lab=to  # the store of the tests is updating its game, and nothing is installed then
     def show(self):return self.call("workshop.show",project=self.p,work=self.w)
     def until(self,ok,most=60):
         end=time.monotonic()+most
