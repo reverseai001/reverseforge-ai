@@ -1,8 +1,9 @@
 // Export bounded decompiler output for authorized binaries only.
 // @category ReverseForge
 import ghidra.app.script.GhidraScript;
-import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
+import ghidra.app.decompiler.parallel.DecompilerCallback;
+import ghidra.app.decompiler.parallel.ParallelDecompiler;
 import ghidra.app.util.PseudoDisassembler;
 import ghidra.app.util.PseudoInstruction;
 import ghidra.program.model.listing.Function;
@@ -17,10 +18,31 @@ import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 import java.io.BufferedWriter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.block.BasicBlockModel;
+import ghidra.program.model.block.CodeBlock;
+import ghidra.program.model.block.CodeBlockIterator;
+import ghidra.program.model.block.CodeBlockReference;
+import ghidra.program.model.block.CodeBlockReferenceIterator;
+import ghidra.program.model.pcode.HighFunction;
+import ghidra.program.model.pcode.HighGlobal;
+import ghidra.program.model.pcode.HighParam;
+import ghidra.program.model.pcode.HighVariable;
+import ghidra.program.model.pcode.PcodeBlock;
+import ghidra.program.model.pcode.PcodeBlockBasic;
+import ghidra.program.model.pcode.PcodeOp;
+import ghidra.program.model.pcode.Varnode;
+import ghidra.program.model.pcode.VarnodeAST;
+import ghidra.program.model.symbol.Symbol;
+import ghidra.util.task.TaskMonitor;
 import ghidra.program.model.listing.Data;
 import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryAccessException;
@@ -310,13 +332,256 @@ public class RFExport extends GhidraScript {
         }
         return b.append("],\"xref_partial\":").append(partial).append(",\"instructions_scanned\":").append(scanned).toString();
     }
+    // ---- Evidence on request: what the machine code, its blocks and the data flow of one function say. Written once, read in parts.
+    private static final int ASM_CAP = 20000, OP_CAP = 40000, BLOCK_CAP = 5000, DATA_CAP = 2000;
+    private String place(Address a) { return json(shortText(a.toString(), 128)); }
+    private String assembly(Function f) {
+        StringBuilder b = new StringBuilder("["); int n = 0; boolean cut = false;
+        InstructionIterator insns = currentProgram.getListing().getInstructions(f.getBody(), true);
+        while (insns.hasNext()) {
+            if (n >= ASM_CAP) { cut = true; break; }
+            Instruction i = insns.next();
+            b.append(n++ > 0 ? "," : "").append("[").append(place(i.getAddress())).append(",").append(json(shortText(i.toString(), 200))).append("]");
+        }
+        return b.append("],\"asm_cut\":").append(cut).toString();
+    }
+    private String blocks(Function f, BasicBlockModel model) throws Exception {
+        StringBuilder b = new StringBuilder("["); int n = 0; boolean cut = false;
+        CodeBlockIterator all = model.getCodeBlocksContaining(f.getBody(), monitor);
+        while (all.hasNext()) {
+            if (n >= BLOCK_CAP) { cut = true; break; }
+            CodeBlock c = all.next();
+            b.append(n++ > 0 ? "," : "").append("[").append(place(c.getFirstStartAddress())).append(",").append(place(c.getMaxAddress())).append(",["); int k = 0;
+            CodeBlockReferenceIterator to = c.getDestinations(monitor);
+            while (to.hasNext() && k < 1024) {
+                CodeBlockReference r = to.next(); if (r.getFlowType().isCall()) continue;
+                String how = r.getFlowType().isFallthrough() ? "next" : r.getFlowType().isComputed() ? "switch" : r.getFlowType().isConditional() ? "if" : "jump";
+                b.append(k++ > 0 ? "," : "").append("[").append(place(r.getDestinationAddress())).append(",").append(json(how)).append("]");
+            }
+            b.append("]]");
+        }
+        return b.append("],\"blocks_cut\":").append(cut).toString();
+    }
+    // Data that the function reads, writes or passes on: address -> {reads, writes, address taken}.
+    private final TreeMap<Address,Boolean> touched = new TreeMap<>();
+    private String data(Function f) {
+        Map<Address,int[]> seen = new LinkedHashMap<>(); boolean cut = false; Memory memory = currentProgram.getMemory();
+        InstructionIterator insns = currentProgram.getListing().getInstructions(f.getBody(), true);
+        while (insns.hasNext()) for (Reference r : insns.next().getReferencesFrom()) {
+            Address to = r.getToAddress(); RefType t = r.getReferenceType();
+            if (!t.isData() || !to.isMemoryAddress() || functionAt(to) != null) continue;
+            MemoryBlock block = memory.getBlock(to); if (block == null || block.isExecute() && f.getBody().contains(to)) continue;
+            if (seen.size() >= DATA_CAP && !seen.containsKey(to)) { cut = true; continue; }
+            int[] c = seen.computeIfAbsent(to, x -> new int[3]);
+            if (t.isRead()) c[0]++; if (t.isWrite()) c[1]++; if (!t.isRead() && !t.isWrite()) c[2]++;
+        }
+        StringBuilder b = new StringBuilder("["); int n = 0;
+        for (Map.Entry<Address,int[]> e : seen.entrySet()) {
+            touched.put(e.getKey(), true); int[] c = e.getValue();
+            b.append(n++ > 0 ? "," : "").append("[").append(place(e.getKey())).append(",").append(c[0]).append(",").append(c[1]).append(",").append(c[2]).append("]");
+        }
+        return b.append("],\"data_cut\":").append(cut).toString();
+    }
+    // Data flow after the decompiler cleaned it. Every value is written once, as "number:size", so its uses can be followed.
+    private String flow(HighFunction h) {
+        StringBuilder b = new StringBuilder("\"flow\":["); int n = 0; boolean cut = false; List<HighVariable> vars = new ArrayList<>(); Map<HighVariable,Integer> number = new IdentityHashMap<>();
+        Map<Integer,Integer> owner = new TreeMap<>(); StringBuilder shape = new StringBuilder("["); int m = 0;
+        for (PcodeBlockBasic block : h.getBasicBlocks()) {
+            shape.append(m++ > 0 ? "," : "").append("[").append(block.getIndex()).append(",").append(place(block.getStart())).append(",[");
+            for (int i = 0; i < block.getOutSize(); i++) shape.append(i > 0 ? "," : "").append(block.getOut(i).getIndex());
+            shape.append("]]");
+            Iterator<PcodeOp> ops = block.getIterator();
+            while (ops.hasNext()) {
+                PcodeOp op = ops.next();
+                if (n >= OP_CAP) { cut = true; break; }
+                b.append(n++ > 0 ? "," : "").append("[").append(block.getIndex()).append(",").append(place(op.getSeqnum().getTarget())).append(",").append(json(op.getMnemonic())).append(",").append(value(op.getOutput(), vars, number, owner)).append(",[");
+                for (int i = 0; i < op.getNumInputs(); i++) b.append(i > 0 ? "," : "").append(value(op.getInput(i), vars, number, owner));
+                b.append("]]");
+            }
+        }
+        b.append("],\"flow_cut\":").append(cut).append(",\"flow_blocks\":").append(shape).append("],\"vars\":["); int k = 0;
+        for (HighVariable v : vars) {
+            String kind = v instanceof HighParam ? "p" + ((HighParam)v).getSlot() : v instanceof HighGlobal ? "global" : "local"; String name = v.getName();
+            if (name == null && v.getSymbol() != null) name = v.getSymbol().getName();
+            b.append(k++ > 0 ? "," : "").append("[").append(json(shortText(name, 200))).append(",").append(json(shortText(v.getDataType().getDisplayName(), 200))).append(",").append(json(kind)).append("]");
+        }
+        b.append("],\"of\":{"); k = 0;
+        for (Map.Entry<Integer,Integer> e : owner.entrySet()) b.append(k++ > 0 ? "," : "").append("\"").append(e.getKey()).append("\":").append(e.getValue());
+        return b.append("}").toString();
+    }
+    private String value(Varnode v, List<HighVariable> vars, Map<HighVariable,Integer> number, Map<Integer,Integer> owner) {
+        if (v == null) return "null";
+        if (v.isConstant()) return "\"#" + Long.toHexString(v.getOffset()) + ":" + v.getSize() + "\"";
+        int id = v instanceof VarnodeAST ? ((VarnodeAST)v).getUniqueId() : -1; HighVariable h = v.getHigh();
+        if (h != null && !owner.containsKey(id)) { Integer k = number.get(h); if (k == null) { k = vars.size(); vars.add(h); number.put(h, k); } owner.put(id, k); }
+        return "\"" + id + ":" + v.getSize() + (v.isAddress() ? "@" + v.getAddress().toString() : v.getAddress().isStackAddress() ? "$" + Long.toHexString(v.getOffset()) : "") + (v.isInput() ? "i" : "") + "\"";
+    }
+    // Every piece of data that an exported function touches, once.
+    private void variables(BufferedWriter w) throws Exception {
+        Memory memory = currentProgram.getMemory();
+        for (Address a : touched.keySet()) {
+            MemoryBlock block = memory.getBlock(a); Data d = currentProgram.getListing().getDefinedDataContaining(a); Symbol s = currentProgram.getSymbolTable().getPrimarySymbol(a); boolean own = d != null && d.getAddress().equals(a); String t = text(a);
+            StringBuilder raw = new StringBuilder();
+            if (block.isInitialized()) try { for (int i = 0; i < 16 && block.contains(a.add(i)); i++) raw.append(String.format("%02x", memory.getByte(a.add(i)) & 0xff)); } catch (MemoryAccessException | RuntimeException e) { }
+            w.write("{\"record\":\"data\",\"address\":" + place(a) + ",\"name\":" + (s == null ? "\"\"" : json(shortText(s.getName(true), 256))) + ",\"given\":" + (s != null && s.getSource() != ghidra.program.model.symbol.SourceType.DEFAULT && s.getSource() != ghidra.program.model.symbol.SourceType.ANALYSIS)
+                + ",\"section\":" + json(shortText(block.getName(), 64)) + ",\"writable\":" + block.isWrite() + ",\"size\":" + (own ? d.getLength() : 0) + ",\"type\":" + json(own ? shortText(d.getDataType().getDisplayName(), 200) : "") + ",\"bytes\":\"" + raw + "\",\"text\":" + (t == null ? "null" : json(t)) + "}"); w.newLine();
+        }
+    }
+    // What a compiler leaves about classes for exceptions and dynamic_cast: a name and the base classes. Read from the bytes, not from symbols.
+    private long word(Address a, int size) throws MemoryAccessException { Memory m = currentProgram.getMemory(); return size == 8 ? m.getLong(a) : m.getInt(a) & 0xffffffffL; }
+    private Address align(Address a, int width) { long skip = a.getOffset() % width; return skip == 0 ? a : a.add(width - skip); }
+    private Address spot(long v) {
+        try { Address a = currentProgram.getImageBase().getNewAddress(v); MemoryBlock b = currentProgram.getMemory().getBlock(a); return v != 0 && b != null ? a : null; } catch (RuntimeException e) { return null; }
+    }
+    private String mark(Address a) {  // printable text that ends, also a short one
+        StringBuilder b = new StringBuilder();
+        try { for (int i = 0; i < 1024; i++) { int c = currentProgram.getMemory().getByte(a.add(i)) & 0xff; if (c == 0) return b.length() == 0 ? null : b.toString(); if (c < 33 || c > 126) return null; b.append((char)c); } } catch (MemoryAccessException | RuntimeException e) { }
+        return null;
+    }
+    private String plain(String mangled) {
+        try { ghidra.app.util.demangler.DemangledObject d = ghidra.app.util.demangler.DemanglerUtil.demangle(mangled); if (d != null && d.getNamespace() != null) return d.getNamespace().getNamespaceString(); } catch (RuntimeException e) { }
+        return "";
+    }
+    private final Map<Address,String> classes = new TreeMap<>(); private final Map<Address,Address> classEnd = new HashMap<>();
+    private final java.util.regex.Pattern itanium = java.util.regex.Pattern.compile("\\*?(?:N[KVrO]*(?:S[a-z0-9_]*)?(?:\\d+[A-Za-z_$].*)E|S?t?\\d+[A-Za-z_$].*|\\d+[A-Za-z_$].*|Z.+E.*)");
+    // A base class of another library, such as std::exception: only the name of the import is here.
+    private boolean outsideClass(Address a) {
+        if (classes.containsKey(a)) return true;
+        for (Symbol s : currentProgram.getSymbolTable().getSymbols(a)) {
+            String n = s.getName(true); String text = s.getName().startsWith("_ZTI") ? s.getName().substring(4) : "", name = text.isEmpty() ? n.endsWith("::typeinfo") ? n.substring(0, n.length() - 10) : "" : plain("_ZTI" + text);
+            if (name.isEmpty()) continue;
+            classes.put(a, "{\"record\":\"class\",\"abi\":\"itanium\",\"address\":" + place(a) + ",\"mangled\":" + json(shortText(text, 1000)) + ",\"name\":" + json(shortText(name, 1000)) + ",\"kind\":\"other library\",\"bases\":[]}"); return true;
+        }
+        return false;
+    }
+    // Itanium ABI (GCC, Clang, MinGW): address of the kind, address of the name, then the base classes.
+    private boolean itaniumClass(Address a, int depth) {
+        if (classes.containsKey(a)) return true;
+        int width = currentProgram.getDefaultPointerSize(); MemoryBlock block = currentProgram.getMemory().getBlock(a);
+        if (depth > 64 || a.getOffset() % width != 0 || block == null || !block.isInitialized() || block.isExecute()) return false;
+        try {
+            Address name = spot(word(a.add(width), width)); String text = name == null || currentProgram.getMemory().getBlock(name).isExecute() ? null : mark(name);
+            if (text == null || !itanium.matcher(text).matches()) return false;
+            String kind = ""; long head = word(a, width); Address from = spot(head - 2L * width);
+            if (from != null) for (Symbol s : currentProgram.getSymbolTable().getSymbols(from)) { String n = s.getName(true); for (String k : new String[] {"__vmi_class_type_info", "__si_class_type_info", "__class_type_info"}) if (kind.isEmpty() && n.contains(k)) kind = k; }
+            classes.put(a, ""); StringBuilder bases = new StringBuilder(); int n = 0; long third = block.contains(a.add(2L * width + width - 1)) ? word(a.add(2L * width), width) : 0; Address one = spot(third); int size = 2 * width;
+            // Without the symbol of the kind, the shape decides: the address of another class, or flags with a small count.
+            if (!kind.equals("__class_type_info") && !kind.equals("__vmi_class_type_info") && one != null && (itaniumClass(one, depth + 1) || outsideClass(one))) { if (kind.isEmpty()) kind = "one base, by its shape"; bases.append("[").append(place(one)).append(",0,false,true]"); size = 3 * width; }
+            else if (kind.equals("__vmi_class_type_info") || kind.isEmpty() && third != 0) {
+                long count = word(a.add(2L * width + 4), 4), flags = word(a.add(2L * width), 4); boolean good = count >= 1 && count <= 256 && flags <= 3; StringBuilder b = new StringBuilder();
+                for (int i = 0; i < count && good; i++) {
+                    Address at = a.add(2L * width + 8 + (long)i * 2 * width), base = spot(word(at, width)); long f = word(at.add(width), width); if (width == 4) f = (int)f;
+                    if (base == null || !itaniumClass(base, depth + 1) && !outsideClass(base)) { good = false; break; }
+                    b.append(n++ > 0 ? "," : "").append("[").append(place(base)).append(",").append(f >> 8).append(",").append((f & 1) != 0).append(",").append((f & 2) != 0).append("]");
+                }
+                if (good) { bases = b; size = 2 * width + 8 + (int)count * 2 * width; if (kind.isEmpty()) kind = "several bases, by its shape"; }
+            }
+            if (text.startsWith("*")) text = text.substring(1);
+            classEnd.put(a, a.add(size - 1));
+            classes.put(a, "{\"record\":\"class\",\"abi\":\"itanium\",\"address\":" + place(a) + ",\"mangled\":" + json(shortText(text, 1000)) + ",\"name\":" + json(shortText(plain("_ZTI" + text), 1000)) + ",\"kind\":" + json(kind) + ",\"bases\":[" + bases + "]}");
+            return true;
+        } catch (MemoryAccessException | RuntimeException e) { classes.remove(a); return false; }
+    }
+    // Microsoft ABI: the word before a table leads to the name and to the list of all base classes. On x64 the places are distances from the start of the image.
+    private String microsoftClass(Address locator) {
+        try {
+            int width = currentProgram.getDefaultPointerSize(); long base = width == 8 ? currentProgram.getImageBase().getOffset() : 0; if (word(locator, 4) != (width == 8 ? 1 : 0)) return null;
+            Address type = spot(base + word(locator.add(12), 4)), tree = spot(base + word(locator.add(16), 4)); if (type == null || tree == null) return null;
+            if (!microsoftType(type, tree, base, width, 0)) return null;
+            return "{\"class\":" + place(type) + ",\"offset\":" + word(locator.add(4), 4) + "}";
+        } catch (MemoryAccessException | RuntimeException e) { return null; }
+    }
+    private boolean microsoftType(Address type, Address tree, long base, int width, int depth) throws MemoryAccessException {
+        if (classes.containsKey(type)) return true;
+        String text = mark(type.add(2L * width)); if (depth > 64 || text == null || !text.startsWith(".?A")) return false;
+        classes.put(type, ""); StringBuilder b = new StringBuilder(); int n = 0; long count = tree == null ? 0 : word(tree.add(8), 4); Address list = tree == null ? null : spot(base + word(tree.add(12), 4));
+        // The list has every base in the order of the tree. After a direct base stand the ones inside it.
+        for (long i = 1; list != null && count <= 1024 && i < count; ) {
+            Address d = spot(base + word(list.add(4 * i), 4)); if (d == null) break;
+            Address t = spot(base + word(d, 4)); long inside = word(d.add(4), 4), shift = (int)word(d.add(8), 4), attributes = word(d.add(20), 4); boolean virtual = (int)word(d.add(12), 4) >= 0;
+            if (t == null || inside > 1024 || !microsoftType(t, (attributes & 0x40) != 0 ? spot(base + word(d.add(24), 4)) : null, base, width, depth + 1)) break;
+            b.append(n++ > 0 ? "," : "").append("[").append(place(t)).append(",").append(shift).append(",").append(virtual).append(",").append((attributes & 1) == 0).append("]"); i += 1 + inside;
+        }
+        classes.put(type, "{\"record\":\"class\",\"abi\":\"microsoft\",\"address\":" + place(type) + ",\"mangled\":" + json(shortText(text, 1000)) + ",\"name\":" + json(shortText(microsoftName(text), 1000)) + ",\"kind\":\"\",\"bases\":[" + b + "]}");
+        return true;
+    }
+    private String microsoftName(String text) {
+        // .?AVinner@outer@@ : simple names only. Templates stay as they are written.
+        String t = text.length() > 4 ? text.substring(4) : ""; if (!t.endsWith("@@") || t.contains("?") || t.contains("$")) return "";
+        String[] parts = t.substring(0, t.length() - 2).split("@"); StringBuilder b = new StringBuilder(); for (int i = parts.length - 1; i >= 0; i--) b.append(b.length() > 0 ? "::" : "").append(parts[i]); return b.toString();
+    }
+    // The class of a table of virtual functions, from the word before it, or null.
+    private String classOf(Address first) {
+        try {
+            int width = currentProgram.getDefaultPointerSize(); Address before = first.subtract(width); if (!currentProgram.getMemory().getBlock(first).contains(before)) return null;
+            Address at = spot(word(before, width)); if (at == null) return null;
+            String m = microsoftClass(at); if (m != null) return m;
+            long top = word(first.subtract(2L * width), width); if (width == 4) top = (int)top;
+            return top <= 0 && top > -0x1000000L && itaniumClass(at, 0) ? "{\"class\":" + place(at) + ",\"offset\":" + -top + "}" : null;
+        } catch (MemoryAccessException | RuntimeException e) { return null; }
+    }
+    // Rows of addresses of functions in data: tables of callbacks and virtual functions. The two words before a row tell which.
+    private void tables(BufferedWriter w) throws Exception {
+        Memory memory = currentProgram.getMemory(); int width = currentProgram.getDefaultPointerSize(), written = 0;
+        if (width != 4 && width != 8) return;
+        // First every class, then the rows: a table can stand directly before the description of the next class.
+        List<MemoryBlock> blocks = new ArrayList<>(); Map<Address,String> virtuals = new HashMap<>();
+        for (MemoryBlock block : memory.getBlocks()) {
+            if (!block.isInitialized() || block.isExecute() || block.isExternalBlock() || !block.getStart().isMemoryAddress() || block.getName().startsWith(".got") || block.getName().startsWith(".eh") || block.isOverlay()) continue;
+            blocks.add(block);
+            for (Address a = align(block.getStart(), width); a != null && block.contains(a) && block.getEnd().subtract(a) >= width - 1 && !monitor.isCancelled(); ) {
+                try { long v = word(a, width); if (v == 0 || spot(v) != null && functionAt(spot(v)) != null) { String c = classOf(a); if (c != null) virtuals.put(a, c); } a = a.addNoWrap(width); } catch (Exception e) { break; }
+            }
+        }
+        java.util.Set<Address> described = new java.util.HashSet<>();
+        for (Map.Entry<Address,Address> k : classEnd.entrySet()) for (Address a = k.getKey(); a.compareTo(k.getValue()) <= 0; a = a.add(width)) described.add(a);
+        for (MemoryBlock block : blocks) {
+            Address a = align(block.getStart(), width);
+            List<Address> row = new ArrayList<>(); Address first = null; boolean virtual = false; String owner = null; int real = 0;
+            while (written < 20000 && !monitor.isCancelled()) {
+                boolean inside = a != null && block.contains(a) && block.getEnd().subtract(a) >= width - 1; Address g = null; boolean empty = false;
+                if (inside && !described.contains(a)) try { long v = word(a, width); empty = v == 0; Address t = v == 0 ? null : spot(v); if (t != null && functionAt(t) != null) g = t; } catch (MemoryAccessException | RuntimeException e) { }
+                // A place that code uses by itself begins a new row, and so does a place after the description of a class.
+                String here = inside ? virtuals.get(a) : null; boolean own = inside && (here != null || !virtual && getReferencesTo(a).length > 0);
+                // In a table of a class, an empty place is a function that this class does not have, such as the destructor of an abstract one.
+                boolean goesOn = g != null || virtual && empty && row.size() < 4096;
+                if (row.size() > 0 && (!goesOn || own || row.size() >= 4096)) {
+                    while (row.size() > 0 && row.get(row.size() - 1) == null) row.remove(row.size() - 1);
+                    if (real > 0) {
+                        StringBuilder b = new StringBuilder("{\"record\":\"table\",\"address\":" + place(first) + ",\"section\":" + json(shortText(block.getName(), 64)) + ",\"of\":" + (owner == null ? "null" : owner) + ",\"functions\":["); int n = 0;
+                        for (Address f : row) b.append(n++ > 0 ? "," : "").append(f == null ? "null" : place(f));
+                        w.write(b.append("]}").toString()); w.newLine(); written++;
+                    }
+                    row.clear(); virtual = false; owner = null; real = 0;
+                }
+                if (!inside) break;
+                if (g != null || row.size() > 0 || here != null) { if (row.isEmpty()) { first = a; owner = here; virtual = here != null; } row.add(g); if (g != null) real++; }
+                try { a = a.addNoWrap(width); } catch (Exception e) { a = null; }
+            }
+        }
+        for (String c : classes.values()) if (!c.isEmpty()) { w.write(c); w.newLine(); }
+    }
+    private static class Row { Address at; boolean ok; String code = "", message, flow = ""; }
+    // The decompiler runs as separate programs, one for each function that is read at the same time.
+    private Map<Address,Row> decompiled(List<Function> some, DecompilerCallback<Row> decompiler) throws Exception {
+        Map<Address,Row> out = new HashMap<>();
+        for (Row r : ParallelDecompiler.decompileFunctions(decompiler, some, monitor)) if (r != null) out.put(r.at, r);
+        return out;
+    }
     @Override protected void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length != 2) throw new IllegalArgumentException("output JSONL and max functions required");
-        int cap = Integer.parseInt(args[1]);
-        DecompInterface decomp = new DecompInterface();
-        try (BufferedWriter w = Files.newBufferedWriter(Path.of(args[0]), StandardCharsets.UTF_8)) {
-            if (!decomp.openProgram(currentProgram)) throw new RuntimeException("Cannot open program");
+        if (args.length != 2 && args.length != 3) throw new IllegalArgumentException("output JSONL, max functions and an optional detail file required");
+        int cap = Integer.parseInt(args[1]); boolean detailed = args.length == 3;
+        DecompilerCallback<Row> decompiler = new DecompilerCallback<Row>(currentProgram, d -> d.toggleSyntaxTree(detailed)) {
+            @Override public Row process(DecompileResults r, TaskMonitor m) {
+                Row x = new Row(); x.at = r.getFunction().getEntryPoint(); x.ok = r.decompileCompleted() && r.getDecompiledFunction() != null; x.message = r.getErrorMessage();
+                if (x.ok) x.code = r.getDecompiledFunction().getC();
+                if (x.ok && detailed && r.getHighFunction() != null) try { x.flow = flow(r.getHighFunction()); } catch (RuntimeException e) { x.flow = ""; }
+                return x;
+            }
+        };
+        decompiler.setTimeout(15);
+        try (BufferedWriter w = Files.newBufferedWriter(Path.of(args[0]), StandardCharsets.UTF_8); BufferedWriter more = detailed ? Files.newBufferedWriter(Path.of(args[2]), StandardCharsets.UTF_8) : null) {
             int unwound = fromUnwindTable();
             if (unwound > 0) { println("ReverseForge: " + unwound + " functions found through the unwind table"); analyzeChanges(currentProgram); }
             // Two rounds, because a new function can lead to another table.
@@ -336,20 +601,26 @@ public class RFExport extends GhidraScript {
                 println("ReverseForge: " + guessed + " functions found in gaps of the code"); analyzeChanges(currentProgram);
             }
             // Before this point nothing is written, so every function appears once and in address order.
-            FunctionIterator functions = currentProgram.getFunctionManager().getFunctions(true);
+            FunctionIterator functions = currentProgram.getFunctionManager().getFunctions(true); BasicBlockModel model = new BasicBlockModel(currentProgram);
+            if (detailed) { more.write("{\"record\":\"program\",\"pointer_size\":" + currentProgram.getDefaultPointerSize() + ",\"big_endian\":" + currentProgram.getLanguage().isBigEndian() + ",\"processor\":" + json(currentProgram.getLanguage().getProcessor().toString()) + ",\"image_base\":" + place(currentProgram.getImageBase()) + "}"); more.newLine(); }
             int n = 0;
             while (functions.hasNext() && n < cap && !monitor.isCancelled()) {
-                Function f = functions.next(); n++;
-                DecompileResults r = decomp.decompileFunction(f, 15, monitor);
-                boolean ok = r.decompileCompleted() && r.getDecompiledFunction() != null;
-                String code = ok ? r.getDecompiledFunction().getC() : "";
-                boolean truncated = code.length() > 65536;
-                if (truncated) code = code.substring(0,65536);
-                w.write("{\"name\":"+json(f.getName())+",\"address\":"+json(f.getEntryPoint().toString())+
-                    ",\"status\":"+json(ok?"ok":"error")+",\"pseudo_c\":"+json(code)+
-                    ",\"truncated\":"+truncated+",\"message\":"+json(r.getErrorMessage())+",\"xrefs\":"+references(f)+constants(f)+",\"found_by\":"+json(origin.getOrDefault(f.getEntryPoint(), "analysis"))+"}");
-                w.newLine();
+                List<Function> some = new ArrayList<>();
+                while (functions.hasNext() && n < cap && some.size() < 128) { some.add(functions.next()); n++; }
+                Map<Address,Row> done = decompiled(some, decompiler);
+                for (Function f : some) {
+                    Row r = done.get(f.getEntryPoint());
+                    if (r == null) { r = new Row(); r.message = "The decompiler gave no answer"; }
+                    boolean truncated = r.code.length() > 65536;
+                    w.write("{\"name\":"+json(f.getName())+",\"address\":"+json(f.getEntryPoint().toString())+
+                        ",\"status\":"+json(r.ok?"ok":"error")+",\"pseudo_c\":"+json(truncated ? r.code.substring(0,65536) : r.code)+
+                        ",\"truncated\":"+truncated+",\"message\":"+json(r.message)+",\"xrefs\":"+references(f)+constants(f)+",\"found_by\":"+json(origin.getOrDefault(f.getEntryPoint(), "analysis"))+"}");
+                    w.newLine();
+                    if (!detailed || !f.getEntryPoint().isMemoryAddress() || f.isExternal()) continue;
+                    more.write("{\"record\":\"function\",\"address\":" + place(f.getEntryPoint()) + ",\"asm\":" + assembly(f) + ",\"blocks\":" + blocks(f, model) + ",\"data\":" + data(f) + (r.flow.isEmpty() ? "" : "," + r.flow) + "}"); more.newLine();
+                }
             }
-        } finally { decomp.dispose(); }
+            if (detailed) { variables(more); tables(more); more.write("{\"record\":\"end\"}"); more.newLine(); }
+        } finally { decompiler.dispose(); }
     }
 }

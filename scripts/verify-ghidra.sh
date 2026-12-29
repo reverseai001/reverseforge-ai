@@ -92,3 +92,27 @@ print("Without unwind table: found by",{n:got[bare[n]]["found_by"] for n in want
 got=rows("run-named");right=[n for n in want if got[full[n]]["name"]==n];wrong=[n for n in want if got[full[n]].get("name_from") and got[full[n]]["name"]!=n];assert not wrong and len(right)>=5,(right,wrong)
 print("Names carried over by similarity:",right)
 PYUNWIND
+# Evidence on request: every part of one function, a variable, and the classes of a stripped C++ program.
+g++ -O1 -s examples/shapes.cpp -o "$work/shapes-gcc"; kinds="gcc"
+if command -v x86_64-w64-mingw32-g++ >/dev/null; then x86_64-w64-mingw32-g++ -O1 -s examples/shapes.cpp -o "$work/shapes-mingw.exe"; mv "$work/shapes-mingw.exe" "$work/shapes-mingw"; kinds="$kinds mingw"; fi
+if command -v clang++ >/dev/null && command -v lld-link >/dev/null; then
+  echo 'void *const table[2] __asm__("??_7type_info@@6B@") = {0, 0};' > "$work/table.c"
+  for cpu in x86_64 i686; do
+    clang --target=$cpu-pc-windows-msvc -c "$work/table.c" -o "$work/table.obj"; clang++ -O1 --target=$cpu-pc-windows-msvc -DFREE -fno-exceptions -c examples/shapes.cpp -o "$work/shapes.obj"
+    lld-link /nologo /nodefaultlib /entry:entry /subsystem:console $([ $cpu = i686 ] && echo /safeseh:no) /out:"$work/shapes-$cpu" "$work/shapes.obj" "$work/table.obj"; kinds="$kinds $cpu"
+  done
+fi
+for x in $kinds; do python -m reverseforge.cli decompile "$work/shapes-$x" --authorized --ghidra-home "$home" --out "$work/classes-$x" --max-functions 2000 --timeout 300 > /dev/null; done
+python - "$work" $kinds <<'PYDETAIL'
+import json,pathlib,sys
+from reverseforge import classes,detail
+w=pathlib.Path(sys.argv[1]);names={r["address"]:r["name"] for r in map(json.loads,(w/"run-O2/functions.jsonl").read_text().splitlines())};d=detail.Detail(w/"run-O2")
+assert d.index["complete"] and d.index["counts"]["functions"]>=7 and not d.index["counts"].get("without_flow"),d.index["counts"]
+size={p:len(detail.show(d,a,p,names)["text"]) for a in [next(a for a,n in names.items() if n=="lonely_sum")] for p in ("asm","cfg","flow","data")};assert size["asm"]>50 and "loop at" in detail.show(d,next(a for a,n in names.items() if n=="lonely_sum"),"cfg",names)["text"] and size["flow"]>50,size
+print("Parts of lonely_sum, characters:",size)
+for x in sys.argv[2:]:
+    d=detail.Detail(w/f"classes-{x}");m=classes.model(d)["classes"];own={c["name"]:c for c in m.values() if c["name"].startswith("shapes::")};bases={n:[(m[b["class"]]["name"],b["virtual"],b["public"]) for b in c["bases"]] for n,c in own.items()}
+    assert bases=={"shapes::Shape":[],"shapes::Named":[],"shapes::Root":[],"shapes::Box":[("shapes::Shape",False,True)],"shapes::Label":[("shapes::Box",False,True),("shapes::Named",False,True)],"shapes::Left":[("shapes::Root",True,True)],"shapes::Hidden":[("shapes::Shape",False,False)]},(x,bases)
+    label=own["shapes::Label"];assert len(label["tables"])==2;kinds=[s["kind"] for s in classes.slots(m,label,label["tables"][0])[0]];assert kinds.count("replaced")>=1 and kinds.count("inherited")>=2,(x,kinds)
+    print(f"Classes of a stripped program ({x}): 7 names, 5 bases, tables of Label:",[len(t["functions"]) for t in label["tables"]])
+PYDETAIL

@@ -88,6 +88,11 @@ Measured with `scripts/measure-team.py`, for both versions of the engine: the sa
 
 **These are bytes, not tokens, and the answers are fixed.** Whether a real reviewer judges as well with a change as with the whole file is **not tested**. The numbers depend on the task: with one round nothing changes.
 
+## Parts of a function (engine 5.2)
+- The tool `show` got three optional arguments (`part`, `at`, `find`) and a longer description. **No new tool**, and nothing is added to an answer that does not ask for a part, except one line `method_of` for a virtual function of a C++ class.
+- **Reason:** without it, an agent that doubts the pseudo-C has to read all of it again or guess. Machine code, blocks, data flow, calls with arguments, callers and variables come one part at a time, with `at` and `find` to cut further, in pages of at most 6,000 characters unless more is asked.
+- The packet format has the same rule: only `method_of` is new, and only where the program itself says so.
+
 ## The history of the use (4.6.0)
 - **One row for one answer** in `private/usage/answers.jsonl` of the project (`reverseforge/usagelog.py`): time, conversation, task, phase, account, model that answered and model that was asked for, effort, time taken, and the numbers of the program. **No text and no title.** It never leaves the computer by itself.
 - The rows come from the events of a conversation and have a fixed name (conversation and number of the answer), so reading twice counts nothing twice. Older conversations are taken over the first time. Rows from before 4.1.0 have the last call only and stay marked as incomplete; a phase that was not recorded is called that.

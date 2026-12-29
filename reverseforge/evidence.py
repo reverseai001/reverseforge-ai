@@ -161,12 +161,18 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         remaining-=len(code)
         if len(code)<len(row["pseudo_c"]):cut=True
         items.append(_item(row,total,code))
+    if source_file=="ghidra-run.json" and meta.get("detail_sha256"):
+        from . import classes,detail
+        of=classes.members(detail.Detail(run,meta))
+    else:of={}
     if wanted is not None:
         if set(wanted)!=chosen:raise ValueError("A selected function is missing or has no usable code")
         # Provisional: _fit removes what does not fit.
         items=[_item(*wanted[i],wanted[i][0]["pseudo_c"],compact=True) for i in select[:100]];selection={**(selection or {}),"dropped":[{"id":i,"name":wanted[i][0]["name"][:120],"reason":"function_cap"} for i in select[100:]]}
     if not items:
         raise ValueError("No usable function evidence")
+    for x in items:
+        if x["address"] in of:x["method_of"]=of[x["address"]]
     packet={"schema_version":1,"input":{"sha256":source["sha256"],"format":source.get("format"),
               "architecture":source.get("architecture")},"functions_sha256":digest_bytes(raw),
             "run_status":meta.get("status"),"role":role,"total_functions":total,

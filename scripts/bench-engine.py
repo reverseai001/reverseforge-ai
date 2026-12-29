@@ -76,7 +76,7 @@ def truth(full,windows):
             if kind=="STT_FUNC" and s["st_shndx"] in run:
                 if at not in fn or s["st_info"]["bind"]=="STB_GLOBAL":fn[at]=(s.name,at+size)
             elif kind=="STT_OBJECT" and size:obj[at]=(s.name,at+size)
-        code=e.get_section_by_name(".text");base,data=code["sh_addr"],code.data();calls=set();points=set();uses=set();tables=defaultdict(set)
+        code=e.get_section_by_name(".text");base,data=code["sh_addr"],code.data();calls=set();points=set();uses=set();tables=defaultdict(set);slots={}
         owner=_finder(fn);thing=_finder(obj)
         for r in e.iter_sections():
             if not r.name.startswith(".rela.") or r.name in (".rela.dyn",".rela.plt") or r.name.startswith((".rela.debug",".rela.eh")):continue
@@ -94,9 +94,28 @@ def truth(full,windows):
                     elif not jump and (t:=thing(to)) is not None:uses.add((me,t))
                 elif not ext and r.name!=".rela.text":
                     to=s["st_value"]+x["r_addend"];t=thing(at)
-                    if to in fn and t is not None:tables[t].add(to)
-        params,structs=_dwarf(e)
-    return {"base":0x100000,"functions":fn,"calls":calls,"points":points,"uses":uses,"tables":tables,"params":params,"structs":structs,"objects":obj}
+                    if to in fn and t is not None:
+                        tables[t].add(to)
+                        if obj[t][0].startswith("_ZTV"):slots[at]=to
+        params,structs=_dwarf(e);classes={_plain("_ZTI"+s.name[4:]).removeprefix("typeinfo for ") for s in names.values() if s.name.startswith("_ZTI") and "@" not in s.name and s["st_shndx"] not in ("SHN_UNDEF","SHN_ABS")};bases=_bases(e,classes) if classes else set()
+    return {"base":0x100000,"functions":fn,"calls":calls,"points":points,"uses":uses,"tables":tables,"params":params,"structs":structs,"objects":obj,"slots":slots,"classes":classes,"bases":bases}
+def _bases(e,classes):
+    """(class, base class, place in the object) from DWARF, for the classes that the program describes at run time."""
+    d=e.get_dwarf_info(relocate_dwarf_sections=False);out=set();name=lambda x:x.attributes["DW_AT_name"].value.decode() if "DW_AT_name" in x.attributes else None
+    def whole(x):
+        parts=[name(x)]
+        while (x:=x.get_parent()) is not None and x.tag!="DW_TAG_compile_unit":
+            if name(x):parts.append(name(x))
+        return "::".join(reversed([q for q in parts if q]))
+    for cu in d.iter_CUs():
+        for x in cu.iter_DIEs():
+            if x.tag not in ("DW_TAG_structure_type","DW_TAG_class_type") or whole(x) not in classes:continue
+            for c in x.iter_children():
+                if c.tag=="DW_TAG_inheritance":
+                    y=c.get_DIE_from_attribute("DW_AT_type")
+                    while y.tag=="DW_TAG_typedef":y=y.get_DIE_from_attribute("DW_AT_type")
+                    at=c.attributes.get("DW_AT_data_member_location");out.add((whole(x),whole(y),at.value if at and type(at.value) is int and "DW_AT_virtuality" not in c.attributes else None))
+    return out
 def root(name):return SUFFIX.split(name)[0]
 def _finder(d):
     import bisect
@@ -173,6 +192,11 @@ def find(run,t,detail=None):
     out["calls"]=score(self(clean(calls)),self(clean(t["calls"])));out["calls_through_pointers_with_a_target"]=through;out["function_pointers"]=score(self(clean(points)),self(clean(t["points"])))
     out["variables"]=score({(top(a),b) for a,b in uses if real(a)},{(top(a),b) for a,b in t["uses"] if real(a)})
     out["functions_in_tables"]=score({(top(a),top(g)) for a,s in tables.items() if real(a) for g in s},{(top(a),top(g)) for a,b in t["uses"] if real(a) for g in t["tables"].get(b,())})
+    if t["classes"] and (run/"detail.json").is_file():
+        from reverseforge import classes,detail as kept
+        d=kept.Detail(run);m=classes.model(d);every=m["classes"];own=[c for c in every.values() if any(c["address"]==r["address"] and r["kind"]!="other library" for r in d.tables() if r.get("class"))]
+        out["classes"]={"described":score({c["name"] for c in own},t["classes"]),"bases":score({(c["name"],every[b["class"]]["name"] if b["class"] in every else b["class"],None if b["virtual"] else b["offset"]) for c in own for b in c["bases"]},t["bases"]),
+            "virtual_functions":score({(address(x["address"])+8*i,address(f)) for c in every.values() for x in c["tables"] for i,f in enumerate(x["functions"]) if f and address(f) in fn},set(t["slots"].items()))}
     n=right=0
     for a,want in t["params"].items():
         if want is None or a not in at or a not in fn or SUFFIX.search(fn[a][0]) or at[a]["status"]!="ok":continue
@@ -203,20 +227,26 @@ def outside(name):
 def _plain(name):return sh("c++filt",name).strip()
 def demangled(fn):
     names=[n for n,_ in fn.values()];out=sh("c++filt","-p",input="\n".join(names)).splitlines();return {a:root(d) for (a,_),d in zip(fn.items(),out)}
-def query(run,t,name,b,scratch):
-    """Ask the fixed questions, one search each, and see which needed functions are in the pack."""
+def plain_name(label):
+    """a::B::c(int) and a::B<x>::c → c, as Ghidra writes it."""
+    depth=0;out=""
+    for ch in label:
+        depth-=ch==">";out+=ch if not depth and ch not in "<>" else "";depth+=ch=="<"
+    return out.split("(")[0].split("::")[-1]
+def query(run,t,name,b,scratch,word=None):
+    """Ask the fixed questions, one search each, and see which needed functions are in the pack, and how many functions of the packs have their real name."""
     from reverseforge.evidence import load_packet
     from reverseforge.knowledge import add,pack
     from reverseforge.projects import init
     place=Path(tempfile.mkdtemp(dir=scratch))/"p";init(place,"bench","bench",authorized=True);shutil.copytree(run,place/"runs/one");at=time.perf_counter();add(place,place/"runs/one",authorized=True);took=time.perf_counter()-at
-    label=demangled(t["functions"]);have=set(label.values());word="plain_text" if PLAN["builds"][b]["strip"] else "text";rows=[];owner=_finder(t["functions"])
+    label=demangled(t["functions"]);have=set(label.values());word=word or ("plain_text" if PLAN["builds"][b]["strip"] else "text");rows=[];spelled={};owner=_finder(t["functions"])
     for q in ASKED[name]:
-        need={n for n in q["needed"] if n in have};at=time.perf_counter();r=pack(place,authorized=True,text=q[word]);slow=time.perf_counter()-at;got=set()
+        need={n for n in q["needed"] if n in have};at=time.perf_counter();r=pack(place,authorized=True,text=q[word]);slow=time.perf_counter()-at;got=set();names=[0,0,0]
         if r["status"]=="ready":
-            for x in load_packet(place/r["packet"])["selected_functions"]:a=int(x["address"].split(":")[-1],16)-t["base"] if re.fullmatch(r"(?:\w+:)?[0-9a-f]+",x["address"]) else -1;o=owner(a);got.add(label[o] if o is not None else x["name"])
-        rows.append({"id":q["id"],"needed":len(need),"hit":len(need&got),"selected":len(got),"bytes":r.get("bytes",0) if r["status"]=="ready" else 0,"seconds":round(slow,2),"missed":sorted(need-got)})
+            for x in load_packet(place/r["packet"])["selected_functions"]:a=int(x["address"].split(":")[-1],16)-t["base"] if re.fullmatch(r"(?:\w+:)?[0-9a-f]+",x["address"]) else -1;o=owner(a);got.add(label[o] if o is not None else x["name"]);names[0 if o is None or re.match(r"FUN_|thunk_FUN_",x["name"]) else 1 if root(x["name"].split("::")[-1])==root(plain_name(label[o])) else 2]+=1
+        rows.append({"id":q["id"],"needed":len(need),"hit":len(need&got),"selected":len(got),"bytes":r.get("bytes",0) if r["status"]=="ready" else 0,"seconds":round(slow,2),"names":dict(zip(("without","right","wrong"),names)),"missed":sorted(need-got)})
     total=lambda k:sum(x[k] for x in rows)
-    return {"questions":len(rows),"complete":sum(x["hit"]==x["needed"] for x in rows),"recall":round(total("hit")/total("needed"),4),"precision":round(total("hit")/total("selected"),4) if total("selected") else None,"no_match":sum(not x["selected"] for x in rows),"mean_bytes":total("bytes")//len(rows),"estimated_tokens":total("bytes")//len(rows)//3,"import_seconds":round(took,2),"rows":rows}
+    return {"questions":len(rows),"complete":sum(x["hit"]==x["needed"] for x in rows),"recall":round(total("hit")/total("needed"),4),"precision":round(total("hit")/total("selected"),4) if total("selected") else None,"no_match":sum(not x["selected"] for x in rows),"mean_bytes":total("bytes")//len(rows),"estimated_tokens":total("bytes")//len(rows)//3,"import_seconds":round(took,2),"names":{k:sum(x["names"][k] for x in rows) for k in ("without","right","wrong")},"rows":rows}
 
 # Names and operations that Ghidra writes into pseudo-C, after its own help pages. Nothing of the program is in here.
 SUPPORT="""
