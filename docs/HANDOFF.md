@@ -21,11 +21,11 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 4 | 6.40 e 6.41, Mod Organizer 2 | Pronto (`226b466`), aguarda o dono | `tests/test_v467.py` e um teste da janela, com pastas escritas para o teste; nenhum gerenciador real |
 | 5 | 6.35 a 6.39, plano do mod | Pronto (`226b466`), aguarda o dono | `tests/test_v643.py` e um teste da janela; as regras não entendem o pedido |
 | 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono; RF-45 em parte | `tests/test_v650.py` e dois testes da janela, com imagens geradas. Faltam em RF-45: memória e placa por método, e medir normal e transparência |
-| 7 | RF-52, central de atividade | Próximo | Leitura feita: `activity.py`, `activity.js`; hoje só na memória, até 60, e some quando nada roda |
-| 8 | RF-56, RF-57 e RF-58, instalar e remover ferramentas | A fazer | `needs.py`, `registry.py`, `Pages` em `pages.js` |
+| 7 | RF-52, central de atividade | Pronto, aguarda o dono | `notices.py`, `tests/test_v651.py` e três testes da janela. Corrigido junto: em janela estreita o botão da navegação não abria nada |
+| 8 | RF-56, RF-57 e RF-58, instalar e remover ferramentas | Próximo | `needs.py`, `registry.py`, `Pages` em `pages.js` |
 | 9 | RF-61 e RF-60, resultados legíveis | A fazer | `report.json` não tem tela |
 
-Nesta máquina, com as etapas 1 a 6: 1511 testes do motor em 102 módulos, 35 ignorados, nenhuma falha; 92 testes da janela e o visual aprovados (um deles falhou na rodada inteira por um erro do próprio teste, foi corrigido e passou sozinho). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t, 5u, 5v e 5w.
+Nesta máquina, com as etapas 1 a 6: 1511 testes do motor em 102 módulos, 35 ignorados, nenhuma falha; 92 testes da janela e o visual aprovados (um deles falhou na rodada inteira por um erro do próprio teste, foi corrigido e passou sozinho). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t, 5u, 5v, 5w e 5x.
 
 ## Ciclo do motor (falta a lista em aberto)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).

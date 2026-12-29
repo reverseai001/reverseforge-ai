@@ -313,6 +313,15 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 
 **Passou se** só sumiu o que você excluiu, e os números do plano ficaram certos.
 
+## 5x. Sino de atividades (versão depois da 5.1.0; ainda sem instalador)
+1. Abra o Studio sem nada rodando. **Esperado:** o sino aparece no alto, sem número. Clique nele: a gaveta diz que nada espera você e que nada trabalha agora.
+2. Em **Configurações**, teste as ferramentas com alguma faltando. **Esperado:** a linha do histórico diz "A operação terminou. Resultado: reprovado" e quais não responderam; não fica verde.
+3. Rode uma tarefa rápida (Inspeção estática) e uma decompilação. **Esperado:** as duas aparecem no histórico com a duração, mesmo que terminem antes de você olhar. Se o Ghidra parou no limite de funções, a linha é um alerta e diz quantas de quantas.
+4. Clique em **Abrir** na linha. **Esperado:** a tarefa abre por cima da lista; ao fechar, você volta à lista e a linha está lida.
+5. Feche o Studio e abra de novo. **Esperado:** o histórico continua lá.
+6. **Limpar histórico**. **Esperado:** pede confirmação; a lista fica vazia, e a Fila de tarefas e os resultados continuam iguais.
+7. Estreite a janela até a navegação lateral sumir e clique no botão do canto. **Esperado:** a navegação abre.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.

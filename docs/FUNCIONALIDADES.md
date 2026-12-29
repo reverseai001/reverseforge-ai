@@ -94,6 +94,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Limite de tokens para uma tarefa inteira | Aguarda validação | 4.6.0; conferido antes de cada resposta da equipe |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
 | Cache de pesquisas e análises entre agentes | Aguarda validação | 4.5.0; pesquisas guardadas de 1 a 14 dias, conforme o tipo, por projeto |
+| Sino com o que espera você, o que trabalha e o histórico do que terminou | Aguarda validação | Depois da 5.1.0, ainda sem instalador. O histórico fica neste computador (até 400) e limpar não apaga tarefas; sem avisos do Windows e sem pausar |
 | Log central, estruturado, com níveis e correlação | Aguarda validação | 4.3.0; janela, motor, workers, agentes, MCP, internet, Google Drive, nuvem e hardware. O log de um worker em outro computador fica naquele computador; aqui aparece só o resultado da tarefa |
 | Página Diagnóstico com filtro e pesquisa | Aguarda validação | 4.3.0; texto, parte, projeto, período, gravidade e operação; limite de espaço e modo detalhado por 30 minutos |
 | Detecção de encerramento inesperado e relatório | Aguarda validação | 4.3.0; motor, worker, instalação e nuvem. O fim inesperado da própria janela fica no log dela, mas não gera relatório |

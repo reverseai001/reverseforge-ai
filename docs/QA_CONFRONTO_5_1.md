@@ -22,7 +22,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado. **Corrigido em 29/12/2026**, falta o computador do dono |
 | 5 (P1) | 6.36, plano de mod | O "plano" só gerava um modelo. **Programado em 29/12/2026**, com 6.35, 6.37, 6.38 e 6.39; falta o dono |
 | 6 (P1) | RF-43, RF-44 e RF-45, resultados de texturas | |
-| 7 (P1) | RF-52, central de atividades | Serve também aos itens 8 e 9 |
+| 7 (P1) | RF-52, central de atividades | Pronto, aguarda o dono |
 | 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | |
 | 9 (P1) | RF-61 e RF-60, resultados legíveis | |
 | Depois | RF-47, 49, 50, 54, 46, 09, 08; P2: RF-51, 53, 55, 59 | |
@@ -78,7 +78,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-49 abrir no Google Drive | Falta | Nenhum link para o Drive em `studio/ui` nem no motor |
 | RF-50 backup compreensível | Parcial | Fases e conferência existem (`backup.py`, `backup.js:3-4`). Falta o resumo que fica depois de Conferir |
 | RF-51 Voltar nos painéis | Falta | Nenhum Voltar nos painéis de armazenamento e backup |
-| RF-52 central de atividades | Parcial | `activity.py` e `activity.js` mostram o que roda e o que espera. O botão some sem trabalho, e o histórico só vive na memória da janela (até 60) |
+| RF-52 central de atividades | Pronto, aguarda o dono | O sino fica sempre visível, com o número de avisos não lidos. O histórico (até 400) fica guardado no computador (`notices.py`) e diz se deu certo, se terminou com ressalva ou se falhou. Ação terminada e resultado reprovado são coisas diferentes. Filtros, busca, abrir, marcar como lido e limpar sem tocar em tarefas. Fica para depois: pausar uma tarefa e avisos do Windows |
 | RF-53 animações | Parcial | Botão ocupado gira, e `prefers-reduced-motion` é respeitado (`studio.css:321,339`). O resto é visual e espera a diretriz 6.20 |
 | RF-54 atualizador | Falta | Nada em `studio/ui` nem em `studio/src-tauri` |
 | RF-55 estados e mensagens | Parcial | Último teste com data existe em ferramentas e GPU. Registros antigos de workers não foram conferidos |
@@ -135,7 +135,7 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #64 fontes e evidências | Já existe; o MO2 (6.40) foi corrigido depois desta conferência |
 | #65 worker com Python 3.11 | Já existe (`test_v464.py`) |
 | #66 reteste das integrações | Depende do dono |
-| #67 retorno das operações | Parcial: RF-52 e RF-58 |
+| #67 retorno das operações | Parcial: falta RF-58 (RF-52 pronto, aguarda o dono) |
 | #68 pacotes | RF-42 corrigido depois desta conferência |
 | #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
 | #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |

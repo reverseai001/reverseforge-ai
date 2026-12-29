@@ -29,20 +29,20 @@ function menu(e, about, rows) {
   (from.closest("dialog") || document.body).append(el); openMenu = close; for (const [t, n, f] of on) t.addEventListener(n, f, true);
   const x = mouse ? e.clientX : r.left, y = mouse ? e.clientY : r.bottom + 4; el.style.left = Math.max(8, Math.min(x, innerWidth - el.offsetWidth - 8)) + "px"; el.style.top = Math.max(8, Math.min(y, innerHeight - el.offsetHeight - 8)) + "px"; $("button", el).focus({ preventScroll: true });
 }
-const openPlace = (pid, what = {}) => busy(null, () => rf.call("places.open", { project: pid, ...what }));
+const openPlace = (pid, what = {}) => busy(null, () => rf.call("places.open", { project: pid, ...what }), "Abrir a pasta");
 async function copyPath(path) { try { await navigator.clipboard.writeText(path); toast("Caminho copiado."); } catch { toast(path, true); } }
 
 // The list comes from the engine, and only this list is approved. Returns the IDs that are gone, or null.
 // textures: [{job, output}], single textures of results. named has "job/output" for those.
 async function removeDialog(pid, files, results, named = {}, textures = []) {
-  const want = { project: pid, ...(files.length ? { files } : {}), ...(results.length ? { results } : {}), ...(textures.length ? { textures } : {}) }, p = await busy(null, () => rf.call("files.remove-plan", want)); if (!p) return null;
+  const want = { project: pid, ...(files.length ? { files } : {}), ...(results.length ? { results } : {}), ...(textures.length ? { textures } : {}) }, p = await busy(null, () => rf.call("files.remove-plan", want), "Calcular o que seria excluído"); if (!p) return null;
   const name = x => x.names ? x.names.slice(0, 6).map(o => named[x.id + "/" + o] || o).join(", ") + (x.names.length > 6 ? ` e mais ${num(x.names.length - 6)}` : "") : named[x.id] || (x.id[0] === "J" ? "Resultado " + x.id.slice(2, 8) : base(x.path)), list = v => h("div.send-list", { tabIndex: 0 }, v.slice(0, 200).map(x => h("div.store-row", {}, h("div", {}, name(x), h("small", {}, x.reason ? STAYS[x.reason] || x.reason : bytes(x.size) + (x.stored ? " · a cópia guardada no armazenamento continua" : ""))))));
   const kept = p.kept.length > 0 && [h("h3", {}, p.remove.length ? "Ficam no projeto" : "Não podem ser excluídos agora"), list(p.kept)];
   if (!p.remove.length) { await modal("", close => [h("h2", {}, "Nada foi excluído"), kept, h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]).answer; return null; }
   const n = p.remove.length, some = textures.length > 0, many = p.remove.reduce((k, x) => k + (x.names ? x.names.length : 1), 0), only = results.length === 0 && !some, title = some ? many === 1 ? "Excluir só este resultado?" : `Excluir ${num(many)} resultados?` : only ? n === 1 ? `Excluir ${name(p.remove[0])} do projeto?` : `Excluir ${n} arquivos do projeto?` : n === 1 ? "Excluir este resultado?" : `Excluir ${n} itens do projeto?`;
   const text = some ? "Só o que está na lista é excluído, e não vai para a Lixeira. Os originais, os outros resultados, o que você já exportou e as cópias no Google Drive não mudam." : only ? "Só a cópia dentro do projeto é excluída. O arquivo de onde ela veio não muda. Resultados já prontos continuam. A cópia não vai para a Lixeira." : "Os arquivos gerados são excluídos e não vão para a Lixeira. Os originais e as cópias no Google Drive não mudam. A tarefa continua no histórico e pode ser feita de novo.";
   if (!await modal("", close => [h("h2", {}, title), h("p", {}, text), (n > 1 || !only) && list(p.remove), kept, h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button(`Excluir e liberar ${bytes(p.bytes)}`, "trash-2", () => close(true), "danger"))]).answer) return null;
-  const r = await busy(null, () => rf.change("files.remove", { ...want, approve: p.approve })); if (!r) { App.tick(); return null; }
+  const r = await busy(null, () => rf.change("files.remove", { ...want, approve: p.approve }), "Excluir arquivos e resultados"); if (!r) { App.tick(); return null; }
   const after = r.kept.filter(x => !p.kept.some(y => y.id === x.id)); toast(`${plural(r.removed.reduce((k, x) => k + (x.names ? x.names.length : 1), 0), "item excluído", "itens excluídos")} · ${bytes(r.bytes)} liberados.` + (after.length ? ` ${plural(after.length, "item ficou", "itens ficaram")}: ${STAYS[after[0].reason] || after[0].reason}` : r.left ? " Um arquivo ainda está aberto em outro programa; o resto sai na próxima exclusão." : ""), after.length > 0 || r.left > 0);
   await App.tick(); return r.removed.map(x => x.id);
 }

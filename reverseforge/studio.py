@@ -4,6 +4,7 @@ There is no network port. Every method is listed in METHODS with the type of eac
 command. Methods that change something need confirmed=true, which the window sends only after the user pressed a button.
 The window names projects by ID. Only folders that the user opened in the Studio are known.
 """
+import contextlib
 import base64
 import importlib.util
 import inspect
@@ -21,7 +22,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,trash,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,trash,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -128,7 +129,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.games.close();self.sets.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -352,10 +353,22 @@ class Service:
             try:
                 root=self.projects.root(x["id"]);title=projects.status(root)["title"];q=jobs.Queue(root);running=worker_running(root);failed=None if running else (s["why"] if (s:=last_start(root)) and s["state"]=="failed" else None)
                 out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running,"worker_failed":failed,"place":str(root/"runs/jobs"/r["job_id"]/"out") if r["state"]=="done" else None} for r in q.list(state,away=False)]
+                self.notices.jobs(x["id"],q,lambda r:self._less(root,r))
             except (ValueError,OSError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
         rank={"running":0,"cancelling":0,"queued":1};out.sort(key=lambda r:rank.get(r["state"],2));n={}
         for r in out:n[r["state"]]=n.get(r["state"],0)+1
         return {"jobs":out[:500],"total":len(out),"counts":n,"problems":problems}
+    def _less(self,root,r):
+        """What a finished result does not hold, as a code with numbers for the window: a job that ended is not yet a complete result."""
+        out=f"runs/jobs/{r['job_id']}/out/";n=r["progress"] or {}
+        with contextlib.suppress(OSError,ValueError,KeyError,TypeError):
+            if r["type"]=="decompile":
+                if not load_object(_inside(root,out+"ghidra-run.json")[1],MIB).get("limit_reached"):return None
+                return f"part {n['done']} {n['total']}" if n.get("total") and n["done"]<n["total"] else "limit"
+            if r["type"]=="texture-set":bad=load_object(_inside(root,out+"summary.json")[1],MIB)["failed"];return f"failed {bad}" if bad else None
+            if r["type"]=="outline" and len(r["files"])>1:
+                bad=len(r["files"])-len({f["path"].split("/")[0] for f in filecare.outputs(root,r["job_id"])});return f"failed {bad}" if bad>0 else None
+        return None
     def job_show(self,project,job):
         root=self.projects.root(project);r=jobs.Queue(root).show(job);names={x["id"]:x["path"] for x in _load(root)["items"]};log=jobs.folder(root,job)/"log.txt";text=""
         if log.is_file() and not is_link(log):
@@ -814,6 +827,29 @@ class Service:
         """When the setup that runs now began, or None."""
         return int((home()/SETUP_LOCK).stat().st_mtime) if setup_running() else None
     def activity_now(self):return self.activity.now()
+    def notice_list(self):
+        """What ended, and for each row whether the thing itself is still there: `gone` is "project" or "target"."""
+        r=self.notices.list();roots={};known={GENERAL,*(x["id"] for x in self.projects.rows())}
+        def gone(x):
+            p,i=x["project"],x["ref"]
+            if p is None:return None
+            if p not in known:return "project"
+            if p not in roots:
+                try:roots[p]=self.projects.root(p)
+                except (OSError,ValueError,KeyError):roots[p]=None
+            root=roots[p]
+            if root is None:return "project"
+            f={"job":lambda:jobs.Queue(root).show(i),"team":lambda:self.teams._load(root,i),"chat":lambda:self.chats._load(root,i),"work":lambda:self.workshop._load(root,i),"index":lambda:games.load(root,i),"textures":lambda:texture_sets.load(root,i)}.get(x["kind"])
+            if f:
+                try:f()
+                except (OSError,ValueError,KeyError,TypeError):return "target"
+            return None
+        return {**r,"rows":[{**x,"gone":gone(x)} for x in r["rows"]]}
+    def notice_add(self,label,level,ms,text=None,verdict=False,page=None,project=None):
+        """An operation of the window itself. verdict: it ended, and level is what it found out, for example a test that failed."""
+        now=time.time();return {"id":self.notices.add("own",level,at=now,since=now-ms/1000,project=project,ref=page,what=label,title="verdict" if verdict else None,text=text,read=level=="ok")}
+    def notice_read(self,ids=None,read=True):return self.notices.read(ids,read)
+    def notice_remove(self,ids=None,before=None):return self.notices.remove(ids,before)
     def setup_status(self):
         log=home()/"setup.log";text="";running=setup_running()
         if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
@@ -1081,6 +1117,12 @@ def _entries(v):
     if not isinstance(v,list) or not 1<=len(v)<=2000 or any(not isinstance(x,dict) or any(not isinstance(y,str) or len(y)>1000 for y in x.values()) for x in v):raise ValueError("Choose 1 to 2000 files")
     return v
 def _some(v):return [] if v==[] else _ids(v)
+def _said(v):
+    if not isinstance(v,str) or len(v)>4000:raise ValueError("Invalid text")
+    return v
+def _notices(v):
+    if not isinstance(v,list) or not 1<=len(v)<=notices.MOST or any(not isinstance(x,str) or not re.fullmatch("N-[0-9a-f]{16}",x) for x in v):raise ValueError("Choose at least one notice")
+    return v
 def _results(v):
     if not isinstance(v,list) or len(v)>500:raise ValueError("Choose at most 500 results")
     return [JOB(x) for x in v]
@@ -1152,7 +1194,7 @@ def _paths(v):
     if not isinstance(v,list) or len(v)>1000 or any(not isinstance(x,str) or not 0<len(x)<=500 for x in v):raise ValueError("Invalid list of files")
     return v
 METHODS={
-    "hello":Method("hello"),"activity.now":Method("activity_now"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
+    "hello":Method("hello"),"activity.now":Method("activity_now"),"notices.list":Method("notice_list"),"notices.add":Method("notice_add",True,label=_text(200),level=_one(*notices.LEVELS),ms=_whole(0,10**10),text=_said,verdict=_flag,page=_match("[a-z]{1,20}","page"),project=PROJECT),"notices.read":Method("notice_read",True,ids=_notices,read=_flag),"notices.remove":Method("notice_remove",True,ids=_notices,before=_whole(0,10**11)),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
     "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
     "backup.overview":Method("backup_overview",project=PROJECT,online=_flag),"backup.now":Method("backup_now"),"backup.stop":Method("backup_stop",True),"backup.settings":Method("backup_settings",True,project=PROJECT,auto=_flag,place=_place,every=_one(*backup.EVERY),include=_paths),
     "backup.plan":Method("backup_plan",True,project=PROJECT,place=_place,include=_paths),"backup.save":Method("backup_save",True,project=PROJECT,place=_place,anyway=_flag),"backup.check":Method("backup_check",True,project=PROJECT,place=_place,version=VERSION),
@@ -1216,7 +1258,7 @@ METHODS={
 }
 
 _PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","backup":"backup","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
-_OFTEN={"activity.now","captures.state","hardware.sample","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+_OFTEN={"activity.now","notices.list","notices.add","captures.state","hardware.sample","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
 def _told(name,m,service,params):
     """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
     p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}

@@ -40,11 +40,11 @@ function driveConnect() {
 }
 
 async function driveSend(pid, ids, named) {
-  const p = await busy(null, () => rf.change("drive.plan", { project: pid, files: ids })); if (!p) return; const send = new Set(p.to_copy), n = send.size;
+  const p = await busy(null, () => rf.change("drive.plan", { project: pid, files: ids }), "Preparar o envio ao Google Drive"); if (!p) return; const send = new Set(p.to_copy), n = send.size;
   if (!n) { toast("Tudo isto já está no Google Drive, com o mesmo conteúdo. Nada para enviar."); return; }
   const row = f => h("div.store-row", {}, h("div", {}, named[f.id] || base(f.path), h("small", {}, `${bytes(f.size)} · ${send.has(f.id) ? "vai ser enviado" : "já está no Drive"}`)));
   if (!await modal("wide", close => [h("h2", {}, `Enviar ${plural(n, "arquivo", "arquivos")} para o Google Drive?`), h("p", {}, `${bytes(p.bytes_to_copy)} saem deste computador para a sua pasta do Drive. Os originais ficam aqui.` + (p.already_stored ? ` ${plural(p.already_stored, "arquivo já está lá e não vai", "arquivos já estão lá e não vão")} de novo.` : "")), h("div.send-list", { tabIndex: 0 }, p.files.map(row)), h("p.note", {}, "Os arquivos não são cifrados antes do envio: o Google pode tecnicamente lê-los. Depois do envio, o SHA-256 do Google é comparado com o daqui. Fechar o Studio pausa o envio."), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button("Enviar " + bytes(p.bytes_to_copy), "upload", () => close(true), "primary"))]).answer) return;
-  if (await busy(null, () => rf.change("drive.send", { project: pid, plan: p.plan }))) watchMove(true);
+  if (await busy(null, () => rf.change("drive.send", { project: pid, plan: p.plan }), "Enviar ao Google Drive")) watchMove(true);
 }
 function driveFiles(pid) {
   const p = project(pid); if (!p) return; const d = drawer("Google Drive", p.title), marked = new Set(); let data = null, open = true; d.answer.then(() => { open = false; });

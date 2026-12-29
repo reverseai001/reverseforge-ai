@@ -2958,6 +2958,18 @@
       "target": "engine",
       "note": "QA RF-43, RF-44 and part of RF-45. History with pictures, two results side by side, a list of the batch with search, and three separate actions: plan, list, result. Memory for each method and measures for normals and alpha are missing.",
       "proof": "partial"
+    },
+    {
+      "id": "activity-history",
+      "title": "A bell that is always there, with the history of what ended",
+      "area": "mods",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-52. Kept on the computer, up to 400. A check that ran and did not pass is not a success. No pause and no notification of Windows.",
+      "proof": "partial"
     }
   ]
 }

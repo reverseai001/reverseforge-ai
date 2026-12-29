@@ -4,7 +4,7 @@ const App = {
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
-    $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#menu").setAttribute("aria-expanded", "false");
+    $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#nav-open").setAttribute("aria-expanded", "false");
     this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh(); Act.draw();
   },
   refresh() {
@@ -38,10 +38,10 @@ const App = {
   },
 };
 $$(".nav").forEach(b => { b.onclick = () => { App.detail = null; App.go(b.dataset.page); }; });
-$("#menu").onclick = () => { const open = $("#side").classList.toggle("open"); $("#menu").setAttribute("aria-expanded", String(open)); };
+$("#nav-open").onclick = () => { const open = $("#side").classList.toggle("open"); $("#nav-open").setAttribute("aria-expanded", String(open)); };
 $("#project").onchange = e => { S.current = e.target.value; if (App.detail) App.detail = S.current; App.go(App.name); };
 $$("#mode button").forEach(b => { b.onclick = () => App.setMode(b.dataset.mode); });
-$("#working").onclick = () => Act.openList();
+$("#working").onclick = $("#alerts").onclick = () => Act.openList();
 // The size of everything and the width of the pages. Without a choice, nothing changes.
 const Look = { SIZES: [90, 100, 110, 125, 150], size: 100, wide: false,
   read() { try { const v = JSON.parse(localStorage.getItem("look") || "{}"); if (this.SIZES.includes(v.size)) this.size = v.size; this.wide = v.wide === true; } catch { /* storage can be off */ } document.body.classList.toggle("wide", this.wide); if (this.size !== 100) rf.zoom(this.size / 100).catch(() => {}); },

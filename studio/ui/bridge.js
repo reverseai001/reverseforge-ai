@@ -125,6 +125,7 @@ const MESSAGES = [
   [/^A part of the plan has at most/, "Cada parte do plano tem até 15 linhas de 400 caracteres."],
   [/^Say what the mod does/, "Diga o que o mod faz."],
   [/^Choose at least one step/, "Marque ao menos uma etapa do plano."],
+  [/^Choose at least one notice|^Name the notices/, "Escolha ao menos um aviso do histórico."],
   [/^This work is closed/, "Este trabalho está encerrado."],
   [/^Unknown output of this job/, "Este resultado não existe mais. Ele pode ter sido excluído."],
   [/^This step was not approved/, "Esta etapa não foi aprovada."],
