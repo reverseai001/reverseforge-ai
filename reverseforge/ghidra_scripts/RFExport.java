@@ -573,7 +573,7 @@ public class RFExport extends GhidraScript {
     }
     private static class Row { Address at; boolean ok; String code = "", message, flow = ""; Facts facts; }
     // What the code of one function shows about its own signature, and about those of the functions that it calls.
-    private static class Facts { List<String[]> takes = new ArrayList<>(); boolean plain = true, gives; String result = ""; int reads; List<Object[]> calls = new ArrayList<>(); }
+    private static class Facts { List<String[]> takes = new ArrayList<>(); boolean plain = true, gives; String result = ""; int reads; List<Object[]> calls = new ArrayList<>(); List<Object[]> through = new ArrayList<>(); }
     private Facts facts(HighFunction h) {
         Facts x = new Facts(); ghidra.program.model.pcode.FunctionPrototype p = h.getFunctionPrototype();
         x.gives = !(p.getReturnType() instanceof ghidra.program.model.data.VoidDataType);
@@ -589,6 +589,7 @@ public class RFExport extends GhidraScript {
                 ghidra.program.model.lang.Register r = currentProgram.getRegister(v.getAddress(), v.getSize());
                 if (r != null) for (int i = 0; i < order.length; i++) if (order[i].equals(r.getBaseRegister().getName())) x.reads = Math.max(x.reads, i + 1);
             }
+            if (o.getOpcode() == PcodeOp.CALLIND) { Address slot = slot(o.getInput(0)); if (slot != null) x.through.add(new Object[]{slot, o.getSeqnum().getTarget(), o.getNumInputs() - 1}); }
             if (o.getOpcode() != PcodeOp.CALL) continue;
             Varnode out = o.getOutput(); ghidra.program.model.lang.Register r = out == null ? null : currentProgram.getRegister(out.getAddress(), out.getSize());
             boolean point = false;  // an argument with a point travels in another register, and its place is not known here
@@ -596,6 +597,45 @@ public class RFExport extends GhidraScript {
             x.calls.add(new Object[]{o.getInput(0).getAddress(), o.getNumInputs() - 1, out == null ? 0 : pointed(out) || r != null && r.getBaseRegister().getName().matches("[XYZ]MM.*|ST.*") ? -out.getSize() : out.getSize(), point});
         }
         return x;
+    }
+    // A table of bytes that starts with zero is shown as ""[i], and one with a zero in it is cut there. The name of the table says where to look.
+    private String namedTables(String code, ghidra.app.decompiler.ClangTokenGroup markup) {
+        List<ghidra.app.decompiler.ClangNode> nodes = new ArrayList<>(); markup.flatten(nodes); StringBuilder b = new StringBuilder(); int from = 0;
+        for (ghidra.app.decompiler.ClangNode n : nodes) {
+            String t = n.toString(); if (!(n instanceof ghidra.app.decompiler.ClangToken) || t.length() < 2 || t.charAt(0) != '"') continue;
+            int i = code.indexOf(t, from); if (i < 0) break;
+            int end = i + t.length(); boolean odd = t.equals("\"\"") || t.contains("\\x") || t.contains("\\0"); Address a = odd && code.startsWith("[", end) ? constant((ghidra.app.decompiler.ClangToken)n) : null; Symbol s = a == null ? null : currentProgram.getSymbolTable().getPrimarySymbol(a);
+            b.append(code, from, i).append(a == null ? t : s != null && s.getName().matches("[A-Za-z_]\\w*") ? s.getName() : "DAT_" + a); from = end;
+            if (a != null) synchronized (touched) { touched.put(a, true); }
+        }
+        return b.append(code.substring(from)).toString();
+    }
+    private Address constant(ghidra.app.decompiler.ClangToken t) {
+        List<Varnode> seen = new ArrayList<>(); if (t.getVarnode() != null) seen.add(t.getVarnode()); if (t.getPcodeOp() != null) Collections.addAll(seen, t.getPcodeOp().getInputs());
+        for (Varnode v : seen) if (v.isConstant() || v.isAddress()) { Address a = v.isAddress() ? v.getAddress() : spot(v.getOffset()); if (a != null && currentProgram.getMemory().contains(a) && functionAt(a) == null) return a; }
+        return null;
+    }
+    // Where in the data the pointer stands that a call goes through, or null.
+    private Address slot(Varnode v) {
+        for (int i = 0; i < 6 && v != null; i++) {
+            if (v.isAddress() && v.getAddress().isLoadedMemoryAddress()) return v.getAddress();
+            PcodeOp o = v.getDef(); if (o == null || o.getOpcode() != PcodeOp.COPY && o.getOpcode() != PcodeOp.CAST) return null;
+            v = o.getInput(0);
+        }
+        return null;
+    }
+    private final Map<Address,Boolean> settledCalls = new HashMap<>();
+    // A call through a pointer in the data: the decompiler guesses its arguments, and loses those that the code used before. When the pointer
+    // starts with a function whose signature is known, such as free, every call through it has that signature.
+    private java.util.Set<Address> throughPointers(Map<Address,Row> rows) {
+        java.util.Set<Address> callers = new java.util.LinkedHashSet<>(); Memory memory = currentProgram.getMemory(); int size = currentProgram.getDefaultPointerSize();
+        for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.through) try {
+            Address place = (Address)c[1]; if (settledCalls.containsKey(place)) continue;
+            Address to = spot(word((Address)c[0], size)); Function f = to == null ? null : functionAt(to), caller = functionAt(r.at); if (f != null && f.isThunk()) f = f.getThunkedFunction(true);
+            if (f == null || caller == null || f.hasVarArgs() || f.getSignatureSource() == ghidra.program.model.symbol.SourceType.DEFAULT || f.getParameterCount() == (Integer)c[2]) continue;
+            settledCalls.put(place, true); ghidra.program.model.pcode.HighFunctionDBUtil.writeOverride(caller, place, f.getSignature()); callers.add(r.at);
+        } catch (MemoryAccessException | ghidra.util.exception.InvalidInputException | RuntimeException e) { continue; }
+        return callers;
     }
     private boolean pointed(Varnode v) { HighVariable h = v.getHigh(); return h != null && h.getDataType() instanceof ghidra.program.model.data.AbstractFloatDataType; }
     private final String[] order = {"RDI", "RSI", "RDX", "RCX", "R8", "R9"};
@@ -677,6 +717,7 @@ public class RFExport extends GhidraScript {
             List<Function> changed = disagreements(rows); java.util.Set<Address> touched = new java.util.LinkedHashSet<>();
             for (Function f : changed) touched.add(f.getEntryPoint());
             for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) { Function f = functionAt((Address)c[0]); if (f != null && changed.contains(f)) touched.add(r.at); }
+            java.util.Set<Address> callers = throughPointers(rows); if (!callers.isEmpty()) println("ReverseForge: " + callers.size() + " functions call through a pointer to a known function"); touched.addAll(callers);
             println("ReverseForge: " + changed.size() + " signatures corrected, " + touched.size() + " functions to read again"); todo = new ArrayList<>(); for (Address a : touched) { Function f = functionAt(a); if (f != null) todo.add(f); }
         }
         println("ReverseForge: " + variadic + " functions with a variable number of arguments");
@@ -698,6 +739,7 @@ public class RFExport extends GhidraScript {
             @Override public Row process(DecompileResults r, TaskMonitor m) {
                 Row x = new Row(); x.at = r.getFunction().getEntryPoint(); x.ok = r.decompileCompleted() && r.getDecompiledFunction() != null; x.message = r.getErrorMessage();
                 if (x.ok) x.code = r.getDecompiledFunction().getC();
+                if (x.ok && x.code.contains("\"[")) try { x.code = namedTables(x.code, r.getCCodeMarkup()); } catch (RuntimeException e) { }
                 if (x.ok && detailed && judged && r.getHighFunction() != null) try { x.facts = facts(r.getHighFunction()); } catch (RuntimeException e) { x.facts = null; }
                 if (x.ok && detailed && r.getHighFunction() != null) try { x.flow = flow(r.getHighFunction()); } catch (RuntimeException e) { x.flow = ""; }
                 return x;

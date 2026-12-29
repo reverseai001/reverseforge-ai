@@ -131,7 +131,7 @@ class Program:
         for r in rows:
             self.named[r["name"]].append(r)
             if (c:=_written(r["name"]))!=r["name"]:self.named[c].append(r)  # operator.new is written operator_new
-        self.pointer=self.detail.program["pointer_size"] if self.detail else 8;self.types={};self.aliases={};self._places=None;self._registers={}
+        self.pointer=self.detail.program["pointer_size"] if self.detail else 8;self.types={};self.aliases={};self._places=None;self._registers={};self._first=None
         if self.meta.get("types_sha256"):
             raw=read_bounded(self.run/"types.jsonl",32*1024*1024)
             if digest_bytes(raw)!=self.meta["types_sha256"]:raise ValueError("Type export hash mismatch")
@@ -147,6 +147,11 @@ class Program:
             d=self.detail;r=d.function(address) if d and address in d.index["functions"] else {}
             wide=lambda x:re.sub(r"^[YZ]MM","XMM",x);self._registers[address]=([wide(x).split(":") for x in r["takes"]],wide(r["gives"])) if "takes" in r else (None,None)
         return self._registers[address]
+    def first_register(self):
+        """The register of the first argument, which depends on the system: Windows takes another one than the rest."""
+        if self._first is None:
+            seen=[self.registers(a)[0] for a in list(self.rows)[:400]];w=sum(bool(x) and x[0][0]=="RCX" for x in seen);self._first="RCX|ECX" if w>sum(bool(x) and x[0][0]=="RDI" for x in seen) else "RDI|EDI"
+        return self._first
     def callee(self,name):
         """The row of the function that a name stands for, or None."""
         rows=self.named.get(name)
@@ -178,15 +183,15 @@ def _match(t,i):
                 if not deep:return j
     raise ValueError("Unbalanced brackets")
 def _declared(items):
-    """(base type, stars, name, dimensions, pointer to an array) of a declaration such as undefined1 (*p) [16]."""
+    """(base type, stars, name, dimensions, how many times a pointer to an array) of a declaration such as undefined1 (*p) [16]."""
     w=[v for k,v in items if k!="space"];base=[];i=0
     while i<len(w) and re.match(r"[A-Za-z_$]",w[i]) and (not base or w[i] in KEYWORDS or i+1<len(w) and (w[i+1]=="*" or re.match(r"[A-Za-z_$]",w[i+1]))):base.append(w[i]);i+=1
     stars=0
     while i<len(w) and w[i]=="*":stars+=1;i+=1
     dims=[];to=False;name=None
     if w[i:i+2]==["(","*"]:
-        to=True;i+=2
-        while i<len(w) and w[i]=="*":i+=1
+        to=1;i+=2
+        while i<len(w) and w[i]=="*":i+=1;to+=1
         if i<len(w) and w[i]!=")":name=w[i];i+=1
         if w[i:i+1]!=[")"]:raise ValueError("Unknown declaration")
         i+=1
@@ -208,13 +213,13 @@ class _Unit:
         self.types.add((base,stars>0 or to));wide=not to and not stars and len(dims)==1 and self.wide(base,dims[0]) and not name
         if wide:self.need.add("bits");return "rf_wide"
         b=plain(base) if re.fullmatch(r"[\w$:<>,~*&()\-]+",base) else base
-        inner=f"(*{name})" if to else name
+        inner=f"({'*'*to}{name})" if to else name
         return f"{b} {'*'*stars}{inner}{''.join(f'[{n}]' for n in dims)}".strip()
     def result(self,back):
         """The type that a function gives back. C can write a pointer to an array there only with a name for it."""
         base,stars,_,dims,to=back
         if not to:return self.spell(base,stars,"",dims,to)
-        name=f"rf_to_{re.sub(r'[^A-Za-z0-9_]','_',base)}_{'_'.join(map(str,dims))}";self.results[name]=f"typedef {self.spell(base,stars,name,dims,True)};";self.direct_too.add(base);return name
+        name=f"rf_to{to if to>1 else ''}_{re.sub(r'[^A-Za-z0-9_]','_',base)}_{'_'.join(map(str,dims))}";self.results[name]=f"typedef {self.spell(base,stars,name,dims,to)};";self.direct_too.add(base);return name
     def wide(self,base,n):return _BASE.get(base,0)*n in (9,10,12,14,16)
     def head(self,text,name):
         """(return type, [parameters], variadic) of a function, from its first line."""
@@ -288,7 +293,7 @@ class _Unit:
                     follow=after(n)
                     if not _STACK.fullmatch(v) and self.wide(b,dims[0]) and (v.startswith("auVar") or follow=="=" or follow.startswith("._")):values.add(v)
         for v,(b,stars,_,dims,to) in local.items():
-            if to and len(dims)==1 and self.wide(b,dims[0]):arrays[v]=dims[0]
+            if to==1 and len(dims)==1 and self.wide(b,dims[0]):arrays[v]=dims[0]
         self.back,params_,turned,wrong=self.settled_types(self.row["address"],back,params);self.turned=[]
         for q in turned:
             b,stars,n,dims,to=params[q]
@@ -357,6 +362,19 @@ class _Unit:
                 if to not in self.p.rows or to==self.row["address"]:continue
             if to:ends.add(to.zfill(8) if to!="?" else to)
         return [self.p.rows[e] for e in sorted(ends) if e in self.p.rows]
+    def lost_arguments(self):
+        """Whether the machine code fills a register for an argument right before a call through a pointer, and the pseudo-C shows no argument at all there."""
+        d=self.p.detail
+        if not d or self.row["address"] not in d.index["functions"] or d.program["processor"]!="x86" or self.p.pointer!=8:return False
+        shown=len(re.findall(r"\(\*(?:\([^()]*\))?[^;{}]*?\)\(\)",self.row["pseudo_c"]))
+        if not shown:return False
+        first=self.p.first_register();filled=0;asm=[x[1] for x in d.function(self.row["address"])["asm"]]
+        for i,line in enumerate(asm):
+            if re.match(r"CALL (?!0x|[0-9a-f]+$)",line):
+                for x in reversed(asm[max(0,i-8):i]):
+                    if re.match(r"CALL|RET|JMP",x):break
+                    if re.match(rf"(?:MOV\w*|LEA|XOR|ADD|SUB) (?:{first}),",x):filled+=1;break
+        return filled>0
     def frame(self,declared,values,out):
         """Variables on the stack keep their distance from each other when the program can see it: when it takes the address of one, for example of a
         structure of which the analysis shows each field by itself. Then they are places in one block, and not variables of their own."""
@@ -373,7 +391,7 @@ class _Unit:
             if name in at:
                 kind="RF_LOOSE(rf_wide)" if name in values else self.spell(b,stars,"",[],to) if not to else None
                 if name in values:self.need.add("bits")
-                if to:kind,dims=self.spell(b,stars,"(*rf_p)",dims).replace("rf_p",""),[]
+                if to:self.macros[name]=f"#define {plain(name)} (*({self.spell(b,stars,'',dims,to+1)})(rf_frame+{size-at[name]}))";continue
                 self.macros[name]=f"#define {plain(name)} (*({kind} {'(*)'+''.join(f'[{n}]' for n in dims) if dims and name not in values else '*'})(rf_frame+{size-at[name]}))"
         for n,o in over.items():
             # Written with a leading line, a name stands for more bytes than the variable has. How many, only the use tells.
@@ -443,7 +461,7 @@ class _Unit:
                         elif back[1]==")" and self.is_pointer_cast(out):out.append(("done",f"&{plain(v)}"))
                         else:out.append(("name",plain(v)))
                     elif len(local[v][3])==1 and not local[v][1] and not local[v][4] and self.wide(local[v][0],local[v][3][0]) and (follow=="=" or back[1]=="=" and follow==";" and next((x[1] for x in reversed(out[:-1]) if x[0]!="space" and x!=("op","=")),"") in values):self.need|={"bits","part"};out.append(("done",f"RF_PART(rf_wide,{plain(v)},0)"))
-                    elif v in arrays and back[1]=="*" and follow!="[" and self.unary(out):self.need|={"bits","part"};out.append(("done",f"(RF_LOOSE(rf_wide) *){plain(v)}"))
+                    elif v in arrays and back[1]=="*" and follow!="[" and self.unary(out) and not self.address_of_whole(out,follow):self.need|={"bits","part"};out.append(("done",f"(RF_LOOSE(rf_wide) *){plain(v)}"))
                     elif v in arrays and follow=="[":
                         end=_match(t,j);q=skip(end+1);inner=self.rewrite_piece(t[j:end+1],local,values,arrays)
                         # After a cast to a pointer the element is a place, not its 16 bytes.
@@ -457,7 +475,7 @@ class _Unit:
                     piece=t[i:end];base,stars,_,dims,to=_declared(piece);bits=self.only_bits(t,end,base,stars,dims,to,local)
                     if bits:e,text=bits;whole=self.rewrite_piece(t[end+1:e],local,values,arrays).strip();out.append(("done",f"{self.spell(base,stars)})({text}({whole})" if base not in ("float","double") else f"{base})(RF_{'FLOAT' if base=='float' else 'DOUBLE'}({whole})"));out.append(("op",")"));i=e;continue
                     prior=next((x for x in reversed(out[:-1]) if x[0]!="space"),("",""))
-                    if to and len(dims)==1 and self.wide(base,dims[0]) and prior[1]=="*" and self.unary(out[:-1]):self.need|={"bits","part"};out.append(("done","RF_LOOSE(rf_wide) *"))
+                    if to==1 and len(dims)==1 and self.wide(base,dims[0]) and prior[1]=="*" and self.unary(out[:-1]):self.need|={"bits","part"};out.append(("done","RF_LOOSE(rf_wide) *"))
                     else:out.append(("done",self.spell(base,stars,"",dims,to)))
                     i=end;continue
                 elif v in _BASE or v in ("code","true","false"):out.append((k,v))
@@ -541,6 +559,11 @@ class _Unit:
         s=[x for x in out if x[0]!="space"]
         if not s or s[-1][1]!="*":return False
         p=s[-2] if len(s)>1 else ("op","=");return p[1] in ("return","case") or p[0]=="op" and p[1] not in (")","]")
+    @staticmethod
+    def address_of_whole(out,follow):
+        """Whether an array behind a pointer is meant as a place, and not as its bytes: something is added to it, or a cast makes a pointer of it."""
+        if follow in ("+","-"):return True
+        s="".join(x[1] for x in out).rstrip();return bool(re.search(r"\*\s*\)(?:\s*\[\w+\]\s*\))?\s*\*$",s))
     @staticmethod
     def after_condition(out):
         """Whether the bracket at the end of out closes an if, a while or a for, so that a statement begins here."""
@@ -699,6 +722,14 @@ def unit(program,address,placed=False):
         # A return without a value is an error for newer compilers. After a return it is never reached; elsewhere the analysis does not know the value.
         body=re.sub(r"(\breturn\b[^;{}\"']+;)\s*return\s*;",r"\1",body);text=_TEXTS.sub(lambda m:m[0] if m[0][0] in "\"'" else "return 0;",body)
         if text!=body:body=text;u.doubt("one path gives back a value that the analysis does not know; 0 is written there")
+    # Ghidra could not turn the places behind a switch into its cases: they are addresses of the program, which moves when it is loaded.
+    inside=[int(x,16) for x in re.findall(r"\bcase 0x([0-9a-f]{5,16}):",body)];end=min((int(a,16) for a in program.rows if ":" not in a and int(a,16)>int(address,16)),default=1<<64) if inside and ":" not in address else 0
+    if inside and all(int(address,16)<=x<end for x in inside):
+        if placed:
+            t=tokens(body);n=next((i for i,x in enumerate(t) if x==("name","switch") and (o:=next(j for j in range(i,len(t)) if t[j][1]=="(")) and re.match(r"\s*\{\s*case 0x[0-9a-f]{5,}:","".join(x[1] for x in t[_match(t,o)+1:_match(t,o)+12]))),None)
+            if n is not None:o=next(j for j in range(n,len(t)) if t[j][1]=="(");e=_match(t,o);t[e]=("op",")-(long)rf_base)");t[o]=("op","((long)(");body="".join(x[1] for x in t)
+        else:u.doubt("the cases of a switch are addresses of the program; they fit only when it is loaded where the analysis put it")
+    if u.lost_arguments():u.doubt("a call through a pointer seems to get more arguments than the pseudo-C shows; read the machine code before it")
     levels=[v for k,v in tokens(row["pseudo_c"]) if k=="op"]
     if any(levels.count(x)!=levels.count(y) for x,y in ("{}","()","[]")):raise ValueError("Unbalanced brackets")
     if row.get("truncated"):raise ValueError("the pseudo-C was cut at the size limit")
@@ -732,6 +763,8 @@ def unit(program,address,placed=False):
             if type_ is None:type_="undefined1";u.unknown=True
             try:base,stars,_,dims,to=_declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))
             except (ValueError,IndexError):base,stars,dims,to="undefined1",0,[],False
+            # The analysis knows only the first element of a table that the code reads by number.
+            if not dims and not stars and not to and base not in program.types and re.search(rf"(?<![\w.>]){re.escape(c)}\[",body):base,dims="char" if base=="string" else base,[""]
             u.direct.add(base);u.spell(base,stars,"x",dims,to);declared.append(("data",name,(base,stars,dims,to),root,at,cell));data[plain(root)]=at
     u.direct|=u.direct_too;types=[*u.declare_types(),*u.results.values()];out=[];roots={x[3] for x in declared if x[0]=="data" and x[1]==x[3]}
     for x in declared:
@@ -747,7 +780,7 @@ def unit(program,address,placed=False):
         flat=u.spell(base,stars,"",dims,to) if not dims or to else None
         if placed:
             if at is None:u.doubt(f"{c} has no known place");out.append(f"extern {u.spell(base,stars,c,dims,to)};");continue
-            out.append(f"#define {c} (*({u.spell(base,stars,'',[],to) if flat and not to else u.spell(base,stars,'rf_t',dims,to).replace('rf_t','(*)',1)}{' *' if flat and not to else ''})(rf_base+0x{at}))" if not to else f"#define {c} (*({u.spell(base,stars,'*rf_t',dims,to).replace('*rf_t','**')})(rf_base+0x{at}))")
+            out.append(f"#define {c} (*({u.spell(base,stars,'',[],to) if flat and not to else u.spell(base,stars,'rf_t',dims,to).replace('rf_t','(*)',1)}{' *' if flat and not to else ''})(rf_base+0x{at}))" if not to else f"#define {c} (*({u.spell(base,stars,'',dims,to+1)})(rf_base+0x{at}))")
         elif name!=root and root in roots:u.need.add("part");out.append(f"#define {c} RF_PART({flat or 'undefined1'},{plain(root)},0)")
         else:
             r=plain(root);size=program.pointer if stars else _BASE.get(base,0);value=None
