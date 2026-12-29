@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("apk-intake","apk-classes","apk-evidence","app-spec-init","app-spec-check","app-scaffold","app-build","app-verify","app-tasks","apk-unpack","app-draft")
+COMMANDS=("apk-intake","apk-classes","apk-evidence","app-spec-init","app-spec-check","app-scaffold","app-build","app-verify","app-tasks","apk-unpack","app-draft","apk-native","apk-native-take")
 _GOOD=("read","listed","ok","ready","written","added","built_and_tested","built_untested","verified")
 
 def register(sub):
@@ -24,6 +24,8 @@ def register(sub):
     p.add_argument("--gradle-home",type=Path,help="Trusted Gradle cache without settings or init scripts; by default a new empty one is used");p.add_argument("--inherit-java-options",action="store_true",help="Pass JAVA_TOOL_OPTIONS to the build, for example for a proxy");p.add_argument("--packet",type=Path,help="Also check the specification against its evidence packet")
     p=add("app-verify","Check a built APK against its specification with separate tools","build","project");p.add_argument("--sdk",type=Path,required=True);p.add_argument("--packet",type=Path,help="Also check the specification against its evidence packet")
     p=add("apk-unpack","Take the APKs out of an .apks or .xapk of the project, as new files","root");p.add_argument("file")
+    p=add("apk-native","Native libraries of an APK: processor, pages of 16 KB, and which Java method belongs to which exported function","apk");p.add_argument("--limit",type=int,default=200,help="How many native methods are listed")
+    p=add("apk-native-take","Put one native library of an APK of the project into the project, ready for decompile","root");p.add_argument("file");p.add_argument("library",help="Its path in the package, such as lib/arm64-v8a/libapp.so")
     p=add("app-draft","An original app inside a project: from notes about a program to files for a build","root");p.add_argument("action",choices=("list","show","begin","ask","take","project","freeze"));p.add_argument("app",nargs="?",help="Short name of the app")
     p.add_argument("--file",help="begin: ID of the APK");p.add_argument("--title",help="begin: name of the new app");p.add_argument("--package",help="begin: its package name");p.add_argument("--what",choices=("functions","logic"),default="functions",help="ask: what an agent shall write");p.add_argument("--text",type=Path,help="take: file with the answer")
     add("app-tasks","Add the Android steps to a private project ledger","root")
@@ -79,6 +81,9 @@ def run(args,parser):
             from .android_app import unpack
             r=unpack(args.root,args.file,authorized=args.authorized)
         elif c=="app-draft":r=draft(args)
+        elif c in ("apk-native","apk-native-take"):
+            from . import android_native as native
+            r=native.libraries(args.apk,authorized=args.authorized,limit=args.limit) if c=="apk-native" else native.take(args.root,args.file,args.library,authorized=args.authorized)
         else:r=tasks(args.root,authorized=args.authorized)
         print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r.get("status","ok") in _GOOD else 1
     except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")
