@@ -407,12 +407,43 @@ class _Unit:
             return of(b,s-1) if s and not d and not to and single else None
         if w[0]==("op","("):
             e=_match(w,0)
+            if e==len(w)-1:return self.sum_seen(w[1:e],local)
             if e<len(w)-1:
                 try:b,s,n,d,to=_declared(w[1:e])
                 except (ValueError,IndexError):return None
                 rest=w[e+1:]
                 if n is None and not d and not to and (s or self.is_type(b) or b in KEYWORDS) and (len(rest)==1 or rest[:1]==[("op","(")] and _match(rest,0)==len(rest)-1):return of(b,s)
         return None
+    def sum_seen(self,w,local):
+        """The same of a sum or product: with one side that has a point the whole has it, and bits are only joined of whole numbers. None when a side is unknown."""
+        parts=[[]];i=0
+        while i<len(w):
+            k,v=w[i];last=parts[-1]
+            if k=="op" and v in ("(","["):e=_match(w,i);last+=w[i:e+1];i=e+1;continue
+            if k=="op" and last and v in ("+","-","*","/","%","&","|","^","<<",">>") and not (last[-1]==("op",")") and self.a_cast(last)) and last[-1][1] not in ("-","~","*","&","!"):
+                if v in ("&","|","^","<<",">>","%"):return ("i","undefined8")
+                parts.append([])
+            elif k=="op" and v in ("<",">","<=",">=","==","!=","&&","||","?",":",",","=","!"):return None
+            else:last.append(w[i])
+            i+=1
+        if len(parts)==1:return self.kind_seen(parts[0][1:],local) if parts[0][:1]==[("op","-")] else ("i","undefined8") if parts[0][:1]==[("op","~")] else self.kind_seen(parts[0],local)
+        out=[]
+        for x in parts:
+            if x[:1]==[("op","-")]:x=x[1:]
+            if len(x)==1 and re.fullmatch(r"(?:0x[0-9a-fA-F]+|\d+)[uUlL]*",x[0][1]):continue
+            out.append(self.kind_of(x,local))
+        if any(x and x[0]=="f" for x in out):return ("f","double")
+        return ("i","undefined8") if out and all(out) else None
+    def a_cast(self,t):
+        """Whether what stands at the end of the pieces is a type in brackets."""
+        n=0
+        for q in range(len(t)-1,-1,-1):
+            n+=(t[q]==("op",")"))-(t[q]==("op","("))
+            if not n:break
+        if q and (t[q-1][0]=="name" or t[q-1][1] in (")","]")) and not self.a_cast(t[:q]):return False
+        try:b,s,name,d,to=_declared(t[q+1:-1])
+        except (ValueError,IndexError):return False
+        return name is None and bool(s or self.is_type(b) or b in KEYWORDS)
     def handed_on(self):
         """The functions whose result this one gives back without saying so: the machine code ends with a call or a jump to them, and nothing touches the result after it."""
         d=self.p.detail
@@ -423,12 +454,32 @@ class _Unit:
             if line.startswith("RET"):
                 j=i-1
                 while j>=0 and re.match(r"(?:POP R?E?(?!AX|DX|A|D)\w+|ADD [RE]SP,|LEAVE|NOP)",asm[j]):j-=1
+                if j>1 and re.match(r"JNZ|JNE",asm[j]) and (c:=_CANARY.match(asm[j-1])) and re.match(rf"MOV {c[1]},",asm[j-2]):j-=3  # the check of the stack stands between
                 m=re.fullmatch(r"CALL (?:0x)?([0-9a-f]+)",asm[j]) if j>=0 else None;to=m[1] if m else "?"
             elif m:=re.fullmatch(r"JMP (?:0x)?([0-9a-f]+)",line):
                 to=m[1].zfill(8)
                 if to not in self.p.rows or to==self.row["address"]:continue
             if to:ends.add(to.zfill(8) if to!="?" else to)
         return [self.p.rows[e] for e in sorted(ends) if e in self.p.rows]
+    def leaves(self):
+        """The register in which a function without a result leaves something that looks like one, or None. The check of the stack takes RAX when it is free, and a number that nobody reads before the end is there for the caller."""
+        d=self.p.detail
+        if not d or self.row["address"] not in d.index["functions"] or d.program["processor"]!="x86":return None
+        asm=d.function(self.row["address"])["asm"];at={a:i for i,(a,*_) in enumerate(asm)}
+        if any((m:=_CANARY.match(x[1])) and m[1] not in ("RAX","EAX") and re.match(rf"MOV {m[1]},",asm[i-1][1]) for i,x in enumerate(asm) if i):return "RAX"
+        for i,(_,line,*_) in enumerate(asm):
+            if not re.match(r"(?:MOVS[DS]|CVT\w+2S[DS]|(?:ADD|SUB|MUL|DIV|SQRT)S[DS]) XMM0,",line):continue
+            seen=set();todo=[i+1]
+            while todo:
+                j=todo.pop()
+                if j in seen or j>=len(asm):continue
+                seen.add(j);x=asm[j][1]
+                if x.startswith("RET"):return "XMM0"
+                if "XMM0" in x or x.startswith(("CALL","UD2","HLT")):continue
+                m=re.match(r"J\w+ (?:0x)?([0-9a-f]+)$",x)
+                if m and m[1].zfill(8) in at:todo.append(at[m[1].zfill(8)])
+                if not x.startswith("JMP"):todo.append(j+1)
+        return None
     def unsure_casts(self):
         """Whether the text has more casts between the two kinds of numbers than the machine code has conversions: then some only read the bits, and the pseudo-C looks the same for both."""
         return self.converts is not None and (self.casts["f"]>self.converts["INT2FLOAT"] or self.casts["i"]>self.converts["TRUNC"]+self.converts["FLOAT_TRUNC"])
@@ -509,7 +560,7 @@ class _Unit:
         while i<n:
             # Without a cast the bits go over as they are. C would turn the number into another one.
             if t[i]==("op","=") and out and (e:=next((q for q in range(i,n) if t[q][0]=="op" and t[q][1] in (";",",") and self.level(t,i,q)),None)):
-                b=next((q for q in range(i-1,-1,-1) if t[q][0]=="op" and t[q][1] in (";","{","}") or t[q]==("op",")") and self.after_condition(t[:q+1])),-1);left,right=self.kind_of(t[b+1:i],local),self.kind_of(t[i+1:e],local)
+                b=next((q for q in range(i-1,-1,-1) if t[q][0]=="op" and t[q][1] in (";","{","}",":") or t[q]==("op",")") and self.after_condition(t[:q+1])),-1);left,right=self.kind_of(t[b+1:i],local),self.kind_of(t[i+1:e],local)
                 if left and right and left[0]!=right[0] and not (right[1] in ("float","double") and left[0]=="i" and _BASE.get(self.p.number(left[1]),8)<4):
                     w=[x for x in t[b+1:i] if x[0]!="space"];pointer=len(w)==1 and w[0][1] in local and local[w[0][1]][1]
                     out+=[t[i],("done"," "+self.turn(left[0],left[1] if left[0]=="f" else None,0,self.rewrite_piece(t[i+1:e],local,values,arrays).strip()))];i=e;continue
@@ -798,6 +849,7 @@ class _Unit:
         elif not stars and not to:self.direct.add(base)
         if not want(base,bool(stars) or to):return raw if f["size"] not in (1,2,4,8) else f"undefined{f['size']} {name};"
         return self.spell(base,stars,name,dims,to)+";"
+_CANARY=re.compile(r"(?:SUB|XOR|CMP) (R\w+|E\w+),(?:qword|dword) ptr (?:FS:\[0x28\]|GS:\[0x14\])")
 _TEXTS=re.compile(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|\breturn\s*;")
 def _number(kind,raw,big):
     """A constant of the program as C, or None."""
@@ -824,6 +876,7 @@ def unit(program,address,placed=False):
                 if len(ends)==1:kinds.append(last)
                 continue
             text,m=re.subn(rf"(?<=[;{{}}\n])([ \t]*)({re.escape(plain(g['name']))}\([^;{{}}]*\);)(?=\s*(?:return;|\}}\s*$))",r"\1return \2",text);n+=m
+            text,k=re.subn(rf"(?<=[;{{}}:\n])([ \t]*)({re.escape(plain(g['name']))}\([^;{{}}]*\);)(\s*if \([^;{{}}]*in_FS_OFFSET \+ 0x(?:28|14)\)\) \{{[^{{}}]*\}}\s*)return;",r"\1{__auto_type rf_result = \2\3return rf_result;}",text);n+=k;m+=k
             if m:kinds.append(last);to=g
         last=kinds[0] if kinds and all(k==kinds[0] for k in kinds) else ("undefined8",0,None,[],False) if kinds else back
         # Nothing but a jump: it takes what the other function takes.
@@ -833,6 +886,7 @@ def unit(program,address,placed=False):
             if given and not more and all(not x[3] for x in given):params=[(b,s,f"param_{i+1}",[],False) for i,(b,s,*_) in enumerate(given)];text=re.sub(r"\(\);","("+",".join(x[2] for x in params)+");",text,count=1);u.calls[to["name"]]={len(params)};u.doubt(f"this only jumps to {plain(to['name'])}; its parameters are taken from there")
         if not n and params:body=text
         if n and last[:2]!=("void",0):back=last;body=text;u.doubt(f"the pseudo-C gives nothing back; the machine code gives back what {plain(to['name'])} gives"+(", or another function" if len(ends)>1 else ""))
+    if back==("void",0,None,[],False) and (left:=u.leaves()):u.doubt(f"the pseudo-C gives nothing back; the machine code leaves a value in {left} at the end, which may be a result")
     if back==("void",0,None,[],False) and "WARNING: Treating indirect jump as call" in row["pseudo_c"]:
         text,n=re.subn(r"(?<=[;{}\n])([ \t]*)(\(\*[^;{}]*\);)(?=\s*return;)",r"\1return \2",body)
         if n:back=("undefined8",0,None,[],False);body=text;u.doubt("the pseudo-C gives nothing back; the machine code gives back what a function behind a pointer gives")

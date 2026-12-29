@@ -374,11 +374,11 @@
       "depends": [
         "mobile-intake"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "after engine",
-      "note": "Plan Mobile 2.5.",
-      "proof": "pending"
+      "note": "android_set.py reads APKS, XAPK and AAB as one app and tells what does not fit. Checked against aapt2 and bundletool on an original example, also hosted, and shown on the Android page. APKM and XAPK files of real stores were not tried.",
+      "proof": "validated"
     },
     {
       "id": "mobile-flutter",
@@ -416,11 +416,11 @@
       "depends": [
         "mobile-pilot"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "after engine",
-      "note": "Plan Mobile 2.5. Includes the ELF segment alignment check.",
-      "proof": "pending"
+      "note": "android_native.py: processor, 16 KB pages, Java methods and their functions; one library goes to Ghidra. Checked with d8, javac, readelf and nm, also hosted. The engine on ARM64 code was measured on cJSON, zlib and lz4. Shown on the Android page. No app of a store was used.",
+      "proof": "validated"
     },
     {
       "id": "mobile-unity",
@@ -590,11 +590,11 @@
       "depends": [
         "version-diff"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #29. Use match.py with reference runs of known libraries. Keep ambiguous matches visible and measure wrong labels on programs that do not contain the library.",
-      "proof": "pending"
+      "note": "libraries.py with library-make and library-find. Programs without the library got no name. Other compilers and sizes lower the share a lot (25 to 69% in one library). Reference files are made by the user; none is shipped. docs/BENCHMARK.md, section 6.",
+      "proof": "partial"
     },
     {
       "id": "version-diff",
@@ -605,10 +605,10 @@
         "knowledge-index",
         "benchmark-suite"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Commit be16ee0: match.py, RFSign.java, match-runs. Measured against BinDiff, with old and new versions: docs/BENCHMARK.md, section 3. Open: questions after names are carried, use from MCP and the window. Names are marked as inferred; no code or offset is carried.",
+      "note": "match.py and match-runs, measured against BinDiff, with old and new versions: docs/BENCHMARK.md, section 3. changes and since give agents only what changed. Names are marked as inferred; no code or offset is carried.",
       "proof": "partial"
     },
     {
@@ -620,11 +620,11 @@
         "dwarf-classes",
         "evidence-ir"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Plan D4. RTTI and virtual tables. The benchmark has 14 true tables in tinyxml2; the Ghidra Bridge pilot found none of them.",
-      "proof": "pending"
+      "note": "classes.py reads RTTI: 16 of 16 classes, 12 of 12 bases and 173 of 173 virtual functions of tinyxml2 without symbols, none wrong. Only GCC and Clang RTTI was measured; a program built without RTTI or with MSVC is open. docs/BENCHMARK.md, section 5.",
+      "proof": "partial"
     },
     {
       "id": "model-research",
@@ -683,11 +683,11 @@
       "area": "mods",
       "priority": 2,
       "depends": [],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "after engine",
-      "note": "Plan M4. Extends the existing stack rehearsal, which compares whole files.",
-      "proof": "pending"
+      "note": "mod_merge.py compares JSON and INI files of up to 8 mods field by field and merges them; a conflict waits for a person. Command mod-merge, and modcheck names the fields. Tried on written examples, not in a real game. XML and binary formats are open.",
+      "proof": "partial"
     },
     {
       "id": "release-formats",
@@ -1323,10 +1323,10 @@
       "area": "reverse",
       "priority": 1,
       "depends": [],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Issue #29. Baseline of 5.1.0 and the measurement after the first changes, on four open programs and two added later: docs/BENCHMARK.md. Open: the compile stage again, and the questions after names are carried.",
+      "note": "docs/BENCHMARK.md: six open programs, Linux, Windows and ARM64 builds, with the truth from the linker and DWARF. Answers of a real model were not measured, because that uses the account of the owner; only what reaches the packet was.",
       "proof": "partial"
     },
     {
@@ -2799,11 +2799,11 @@
       "depends": [
         "engine-starts"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "The Ghidra Bridge pilot shows the use and the cost: 7 to 12 times more bytes when everything is written. Store it per function and hand out only what is asked.",
-      "proof": "researched"
+      "note": "detail.py keeps assembly, blocks, data flow, tables and data of each function, and hands out one part at a time (knowledge-show --part, show). Checked on real Ghidra 12.2 exports and in the hosted smoke test. Open: the owner has not used it.",
+      "proof": "validated"
     },
     {
       "id": "struct-recovery",
@@ -2813,11 +2813,11 @@
       "depends": [
         "evidence-ir"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "The baseline finds almost none of them without symbols. Field offsets used through the same pointer are the evidence. Measure against DWARF.",
-      "proof": "pending"
+      "note": "structures.py infers fields from offsets through one pointer; marked as inferred. Against DWARF without symbols: 15 of 16 types in tinyxml2, 29 of 33 in Lua, 73 to 92% of the fields exact. Sizes and names of the original are mostly not known. docs/BENCHMARK.md, section 5.",
+      "proof": "partial"
     },
     {
       "id": "pseudo-compile",
@@ -2827,11 +2827,11 @@
       "depends": [
         "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Baseline: 57 to 91% compiles, 78 to 96% of the reached functions behave the same. Main reasons: partial field access such as ._0_4_, undeclared names, type names without struct.",
-      "proof": "pending"
+      "note": "pseudo.py writes one function as a C file that stands alone and tells its doubts. Compiling and behaving are measured apart, on programs built here for x86-64 Linux; for Windows and ARM64 only compiling. docs/BENCHMARK.md, section 7. Functions over 64 KiB of text are cut.",
+      "proof": "partial"
     },
     {
       "id": "index-incremental",
@@ -2841,11 +2841,11 @@
       "depends": [
         "version-diff"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "match.py already says which functions have the same code or data flow.",
-      "proof": "pending"
+      "note": "changes.py says what is new, gone, changed or the same between two analyses, and show takes since. The index itself still reads the whole new analysis, about 1 ms for each function. docs/BENCHMARK.md, section 8.",
+      "proof": "partial"
     },
     {
       "id": "mcp-query-pilot",
