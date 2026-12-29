@@ -1803,10 +1803,10 @@
       "depends": [
         "studio-workflows"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.9",
-      "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
+      "note": "Asked by the owner. In the window now: which mods BepInEx, UE4SS and SKSE of a linked game would start, the limit for the cloud, copies of results. The commands of the page Android go with android-guided. Not tested with a real game."
     },
     {
       "id": "studio-comparison-divider",
@@ -2701,8 +2701,8 @@
         "studio-cli-parity",
         "tool-registry"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.9",
       "note": "Issue 74. Nothing unknown is run. Observations and guesses apart; agents get only the parts they need. Commands stay under advanced."
     },

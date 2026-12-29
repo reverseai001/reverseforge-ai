@@ -193,7 +193,7 @@ const MESSAGES = [
   [/gcloud\) is not on the PATH/, "O programa gcloud (Google Cloud CLI) não foi encontrado neste computador."],
   [/gcloud is not signed in/, "O gcloud não está conectado. Abra o PowerShell e use: gcloud auth login"],
   [/no cloud worker would get a job/, "Este projeto está no modo Local, então um worker na nuvem não receberia tarefas. Mude para Cloud ou Hybrid."],
-  [/above what is left of your limit/, "A estimativa passa do limite que você definiu. Escolha menos horas ou mude o limite com: reverseforge cloud-limit --usd VALOR"],
+  [/above what is left of your limit/, "A estimativa passa do limite que você definiu. Escolha menos horas ou use Mudar limite, em Workers na nuvem."],
   [/already has a machine/, "Este projeto já tem uma máquina. Remova-a antes de criar outra."],
   [/earlier try left parts/, "Uma criação anterior parou no meio com outras opções. Use as mesmas para continuar, ou remova tudo antes."],
   [/main branch has version/, "A versão deste programa não é a mesma do GitHub. Atualize o programa antes de criar um worker."],

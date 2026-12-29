@@ -13,7 +13,7 @@ import os
 import re
 import struct
 import time
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 from . import games,modinstall,projects,stores
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -180,6 +180,60 @@ def read(root,game,*,folder=None,profile=None,authorized):
     except (OSError,ValueError) as e:order={"note":None,"plugins":[],"missing":[],"problem":str(e)[:200]}
     out={"schema_version":1,"at":int(time.time()),"chosen":str(folder) if folder else None,"managers":told,"mods":rows,"overlaps":overlaps,"partial":part,"order":order}
     stores._write(root,games._path(root,game,"mods.json"),out);return out
+# ---- what the loaders of the game would start
+
+def _inside(base,*names):
+    """A folder below base, whatever the case of its letters. No link is followed."""
+    for n in names:
+        try:base=next((Path(e.path) for e in list(os.scandir(base)) if e.name.casefold()==n.casefold() and e.is_dir(follow_symlinks=False) and not is_link(e)),None)
+        except OSError:return None
+        if base is None:return None
+    return base
+def _bepinex(at,exe):
+    from .bepinex import review
+    p=_inside(at,"BepInEx","plugins")
+    if not p:return
+    r=review(p,authorized=True,process=PurePosixPath(exe).name if exe else None);name=r["names"]
+    yield {"loader":"BepInEx","folder":p,"decided":r["loader"] is not None,"starts":[name[g] for g in r["load_order"]],
+        "stopped":[{"name":name[g]["name"],"why":v["reason"],"needs":[x["guid"]+(" "+x["minimum"] if x["minimum"] else "") for x in v.get("needs",())] or v.get("plugins") or v.get("processes") or []} for g,v in r["not_loaded"].items()],
+        "open":[{"name":x["guid"],"why":x["reason"]} for x in r["undecided"]]+[{"name":x["guid"],"why":"several_loaders"} for x in r["bepinex_6_plugins"]]+[{"name":x["file"],"why":"unread"} for x in r["unreadable"]],"issues":[{"kind":x["kind"],"name":x.get("plugin") or x.get("file") or ""} for x in r["issues"]],"shared":len(r["overlapping_patches"])}
+def _ue4ss(at):
+    from .ue4ss import review
+    for project in sorted(e.name for e in os.scandir(at) if e.is_dir(follow_symlinks=False) and not is_link(e)):
+        for place in (("ue4ss","Mods"),("Mods",)):
+            if p:=_inside(at,project,"Binaries","Win64",*place):
+                r=review(p,authorized=True);mods=r["mods"]
+                yield {"loader":"UE4SS","folder":p,"decided":True,"starts":[{"name":n,"version":None,"file":"/".join(mods[n]["types"])} for n in [*r["ordered"],*r["unordered"]]],"stopped":[{"name":n,"why":"not_enabled","needs":[]} for n in r["not_started"]],"open":[],"issues":[{"kind":x["kind"],"name":x.get("mod","")} for x in r["issues"]]+[{"kind":"line_ignored","name":f"mods.txt, {x['line']}"} for x in r["ignored_lines"]],"shared":0}
+                break
+def _skse(at):
+    from .gamefind import pe_version
+    from .skse_plugin import inspect
+    p=_inside(at,"Data","SKSE","Plugins");exe=at/"SkyrimSE.exe"
+    if not p or not exe.is_file():return
+    try:runtime=".".join(re.findall(r"\d+",pe_version(exe)["file"])[:3]) or None
+    except (OSError,ValueError,KeyError,TypeError):runtime=None
+    names=[e.name for e in os.scandir(p) if e.is_file(follow_symlinks=False) and not is_link(e)][:MOST];library=runtime and any(n.casefold().startswith(tuple(f"{k}-{runtime.replace('.','-')}-" for k in ("version","versionlib"))) and n.casefold().endswith(".bin") for n in names)
+    out={"loader":"SKSE64","folder":p,"decided":runtime is not None,"runtime":runtime,"starts":[],"stopped":[],"open":[],"issues":[],"shared":0}
+    for n in sorted(n for n in names if n.casefold().endswith(".dll")):
+        try:r=inspect(p/n,authorized=True,runtime=runtime,address_library="present" if library else "unknown")
+        except (OSError,ValueError):out["open"].append({"name":n,"why":"unread"});continue
+        if not any(r["exports"].values()):continue  # a library that a plugin brings along
+        d=r["declared"] or {};row={"name":d.get("name") or n,"version":None,"file":n}
+        if r["status"]=="declared_compatible":out["starts"].append(row)
+        elif r["status"]=="declared_incompatible":out["stopped"].append({"name":row["name"],"why":r["reasons"][0],"needs":[]})
+        else:out["open"].append({"name":row["name"],"why":(r["unknown"] or ["no_runtime"])[0]})
+    yield out
+def starts(root,game,*,authorized):
+    """Which mods the loaders in the folder of this game would start, by the published rules of each loader. Nothing is run, changed or kept."""
+    if not authorized:raise ValueError("Explicit permission required")
+    d=games.load(projects._root(root),game);at=Path(d["folder"]);out=[]
+    if not at.is_dir():raise ValueError("The folder of this game is not there now")
+    exe=d["exe"] or (d["profile"] or {}).get("exe")
+    for name,find in (("BepInEx",lambda:_bepinex(at,exe)),("UE4SS",lambda:_ue4ss(at)),("SKSE64",lambda:_skse(at))):
+        try:out+=[{**x,"folder":x["folder"].relative_to(at).as_posix()} for x in find()]
+        except (OSError,ValueError) as e:out.append({"loader":name,"problem":str(e)[:200]})
+    return {"at":int(time.time()),"loaders":out,"organizer":any(r.get("manager")=="mo2" and r.get("state")=="read" for r in (known(root,game) or {}).get("managers",[]))}
+
 def known(root,game):
     """What was read last, or None."""
     p=games._path(root,game,"mods.json")
