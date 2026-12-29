@@ -125,10 +125,10 @@ def pack(root,manifest,entries,*,authorized):
     finally:shutil.rmtree(stage,ignore_errors=True)
     return next(x for x in listing(root)["packages"] if x["name"]==name) if made else None
 
-def verified(root,name,v):_note(root,name,lambda row,d:row.update(checked={"at":int(time.time()),"status":v["status"],"files":v["files"]}))
+def verified(root,name,v,at=None):_note(root,name,lambda row,d:row.update(checked={"at":int(time.time()) if at is None else at,"status":v["status"],"files":v["files"]}))
 def check(root,name):
     """verify, and remember the answer and its time."""
-    v=verify(root,name);verified(_root(root),name,v);return {**v,"at":int(time.time())}
+    v=verify(root,name);at=int(time.time());verified(_root(root),name,v,at);return {**v,"at":at}
 def declare(root,name,*,reviewed=None,test=None,evidence=None,right=None,why=None,authorized):
     """What the person says about a finished package: read it, tested it, may pass it on. Only the texts and the receipt are written again; the archives stay byte by byte."""
     if not authorized:raise ValueError("Explicit authorization required")
