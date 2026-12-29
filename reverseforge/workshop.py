@@ -171,7 +171,7 @@ class Workshop:
         if not isinstance(v,dict) or set(v)-set(ROLES):raise ValueError("Unknown role")
         v={k:v[k] for k in ROLES if v.get(k)}
         for p in v.values():self.chats.profiles.get(p)
-        if set(v)&{"plan","build","review","check"} and not {"build","review"}<=set(v):raise ValueError("A team needs at least who builds and who reviews")
+        if set(v)&{"review","check"} and "build" not in v:raise ValueError("There is nothing to review without somebody who builds")
         return v
     def _files(self,root,v):
         have={r["id"] for r in artifacts._load(root)["items"]}
@@ -518,7 +518,8 @@ class Workshop:
         if self._held(root,ident):raise ValueError("This work is being carried out. Stop it first")
     def _carry_now(self,root,d):
         c=d.get("carry")
-        return {**c,"state":"interrupted"} if c and c["state"]=="running" and not self._held(root,d["id"]) else c
+        if not c or c["state"]!="running" or self._held(root,d["id"]):return c
+        c=self._load(root,d["id"]).get("carry");return {**c,"state":"interrupted"} if c and c["state"]=="running" else c  # it can have ended since d was read
     def carry(self,root,ident):
         """Do what is left of the approved plan in the background: jobs first, and the team when their results can be asked for."""
         with self.lock:

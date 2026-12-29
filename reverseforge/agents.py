@@ -355,7 +355,7 @@ class Login:
     """One sign-in that runs. The page is the provider's own; the answer goes to the provider's program, not to us."""
     def __init__(self,profile,show,over=lambda:None):
         """over() is called once, when the program has ended and before `state` says so. If this raises, it is not called."""
-        self.profile=profile;self.state="waiting";self.error=None;self.stopped=threading.Event();self.over=over;self.done=threading.Event()
+        self.profile=profile;self.since=int(time.time());self.state="waiting";self.error=None;self.stopped=threading.Event();self.over=over;self.done=threading.Event()
         if profile["provider"]=="codex":
             self.server=Server(profile)
             try:
@@ -510,7 +510,14 @@ class Turn:
     def _permitted(self):
         if self.allowed and not (self.stop.is_set() and not self.gentle) and not self.allowed():self.cancel("revoked",now=True)
     def _watch(self,over):
-        while not over.wait(1):self._permitted()
+        """The clock of the answer and the permission to send. While the person has a question to answer, the clock stands still."""
+        left=self.s["minutes"]*60;last=time.monotonic()
+        while not over.wait(min(1,max(0.02,left))):
+            now=time.monotonic()
+            if not self.questions:left-=now-last
+            last=now
+            if left<=0:self.cancel("time");left=float("inf")
+            self._permitted()
     def _stopped(self):
         """Stopped before anything was sent."""
         self._permitted()
@@ -528,12 +535,12 @@ class Turn:
         from .studio import home
         return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_OP":self.s["op"]} if self.s.get("op") else {}),**({"REVERSEFORGE_ANSWER":str(self.context["answer"])} if self.context["answer"] else {}),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
     def run(self,text,pictures=()):
-        clock=threading.Timer(self.s["minutes"]*60,self.cancel,["time"]);clock.daemon=True;clock.start();over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
+        over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
         try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
         except Unavailable as e:self.emit("end",**({"state":self.why,"text":None} if self.stop.is_set() else {"state":"failed","code":e.code,"text":str(e)}))
         except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:self.emit("end",state=self.why if self.stop.is_set() else "failed",code="protocol",text=f"{type(e).__name__}: {e}"[:500])
         finally:
-            clock.cancel();over.set()
+            over.set()
             for q in list(self.questions):
                 try:self.answer(q,False)
                 except (ValueError,OSError):pass

@@ -116,7 +116,7 @@ class SafetyTests(Team):
             time.sleep(0.05)
         self.assertEqual((seen,self.see(t)["state"]),(2,"ready"))
     def test_wrong_values(self):
-        for kw in ({"goal":" "},{"members":{"build":"claude"}},{"members":{"build":"claude","review":"P-000000000000"}},{"members":{"build":"claude","review":"codex","boss":"codex"}},{"rounds":7},{"minutes":1},{"mode":"chat"},{"jobs":["rm"]},{"files":["A-"+"0"*16]}):
+        for kw in ({"goal":" "},{"members":{"review":"claude"}},{"members":{"build":"claude","review":"P-000000000000"}},{"members":{"build":"claude","review":"codex","boss":"codex"}},{"rounds":7},{"minutes":1},{"mode":"chat"},{"jobs":["rm"]},{"files":["A-"+"0"*16]}):
             with self.subTest(kw),self.assertRaises(ValueError):self.make(**kw)
         self.assertRaises(ValueError,self.see,"T-"+"0"*16)
 

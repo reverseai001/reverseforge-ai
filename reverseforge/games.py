@@ -268,7 +268,7 @@ class Games:
             if not Path(d["folder"]).is_dir():raise ValueError("The folder of this game is not there now")
             fd=projects.open_lock(_path(root,ident,"index.lock"))
             if not projects.lock_file(fd,wait=False):os.close(fd);raise ValueError("Another window is indexing this game")
-            run={"stop":threading.Event(),"state":{"phase":"names","done":0,"total":None}};self.active[key]=run
+            run={"stop":threading.Event(),"since":int(time.time()),"state":{"phase":"names","done":0,"total":None}};self.active[key]=run
             op=diagnostics.current()
             def work():
                 problem=None

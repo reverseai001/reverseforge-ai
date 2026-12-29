@@ -76,7 +76,7 @@ class Usage:
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
+    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.waited=0;self.waiting=None;self.heard=time.monotonic();self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
 
 class Chats:
     def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock()
@@ -371,7 +371,7 @@ class Chats:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],index=s["engine"],data=s["data"],take=not s["reader"],web=s["web"]!="off",authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=[*(["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else []),*(["research"] if s["web"]=="auto" else [])])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.turn.hold=fd;run.held=held;run.op=settings["op"]=diagnostics.current();run.began=time.monotonic();run.tools=0;run.used=None
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.turn.hold=fd;run.held=held;run.op=settings["op"]=diagnostics.current();run.clock=time.monotonic();run.tools=0;run.used=None
             except BaseException:self.profiles.release(held);os.close(fd);raise
             self.runs[key]=run
         try:
@@ -394,6 +394,7 @@ class Chats:
     def _emit(self,root,ident,folder,run,profile,kind,data):
         if kind=="end":self._finish(root,ident,folder,run,data);return
         with run.change:
+            run.heard=time.monotonic()
             if kind=="text":run.text[data["id"]]=run.text.get(data["id"],"")+data["delta"];run.thinking=False
             elif kind=="thinking":run.thinking=True
             elif kind=="limits":self._seen(profile["id"],run.turn.who,data)
@@ -408,8 +409,10 @@ class Chats:
                 if kind=="message":run.text.clear();run.retry=None
                 if kind=="tool":run.tools+=1
                 if kind=="tokens":run.used=data
-                if kind=="ask":run.asks[data["id"]]=True
-                if kind=="asked":run.asks.pop(data["id"],None)
+                if kind=="ask":run.asks[data["id"]]=True;run.waiting=run.waiting or time.monotonic()
+                if kind=="asked":
+                    run.asks.pop(data["id"],None)
+                    if run.waiting and not run.asks:run.waited+=time.monotonic()-run.waiting;run.waiting=None
                 run.thinking=kind in ("tool_end","asked");self._add(folder,run,kind,data)
             run.rev+=1;run.change.notify_all()
     def _finish(self,root,ident,folder,run,data):
@@ -418,6 +421,7 @@ class Chats:
         def failed(why):return {**data,"state":"failed","code":"storage","text":str(why)[:500]}
         with run.change:
             try:
+                if run.waiting:run.waited+=time.monotonic()-run.waiting;run.waiting=None
                 run.asks.clear();rows=[{"kind":"message","at":int(time.time()),"id":"part","text":part,"part":True}] if (part:="".join(run.text.values()).strip()) else [];run.text.clear();why=None
                 try:self._write(folder,[*run.unsaved,*rows,*([] if run.unsaved else [{"kind":"end","at":int(time.time()),**data}])])
                 except Exception as e:why=e
@@ -436,7 +440,7 @@ class Chats:
                     new["state"]="failed";left["new"]=new
                 for r in rows:run.rows.append({**r,"n":run.first+len(run.rows)})
             finally:
-                bad=data["state"] in ("failed","limit");diagnostics.log("INFO" if not bad else "ERROR" if data["state"]=="failed" else "WARNING","answer.end",data.get("text") if bad else None,part="agents",task=ident,op=run.op,ms=1000*(time.monotonic()-run.began),data={"state":data["state"],"code":data.get("code"),"tools":run.tools,"account":run.profile,"tokens":run.used})
+                bad=data["state"] in ("failed","limit");diagnostics.log("INFO" if not bad else "ERROR" if data["state"]=="failed" else "WARNING","answer.end",data.get("text") if bad else None,part="agents",task=ident,op=run.op,ms=1000*(time.monotonic()-run.clock),data={"state":data["state"],"code":data.get("code"),"tools":run.tools,"account":run.profile,"tokens":run.used})
                 run.over=True;run.rev+=1;run.change.notify_all()  # who waits goes on when this lock is free
                 with self.lock:
                     self.runs.pop(key,None)
@@ -463,7 +467,7 @@ class Chats:
             with run.change:
                 if rev is not None and rev==run.rev and wait:run.change.wait_for(lambda:run.rev!=rev or run.over,wait)
             time.sleep(0.03)  # several small parts of a text go together
-            with run.change:live={"text":"".join(run.text.values()),"thinking":run.thinking,"rev":run.rev,"began":run.began,"asks":list(run.asks),"retry":run.retry};over=run.over;rows=list(run.rows)
+            with run.change:live={"text":"".join(run.text.values()),"thinking":run.thinking,"rev":run.rev,"began":run.began,"waited":round(run.waited+(time.monotonic()-run.waiting if run.waiting else 0)),"asks":list(run.asks),"retry":run.retry};over=run.over;rows=list(run.rows)
             if over:live=None
         if run and since is not None and since>=run.first-1:events=[r for r in rows if r["n"]>since];total=run.first-1+len(rows)
         else:

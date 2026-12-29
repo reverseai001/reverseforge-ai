@@ -22,7 +22,7 @@ import time
 import uuid
 import hashlib
 import shutil
-from . import agents,checkpoints,diagnostics,modbuild,notes,projects,quota,stores
+from . import agents,checkpoints,diagnostics,modbuild,notes,projects,proof,quota,stores
 from .artifacts import _inside
 from .chats import FOLDER,WEB,Chats,_copy,_whole_lines
 from .evidence import is_link,load_object
@@ -32,14 +32,16 @@ IDENT=re.compile("T-[0-9a-f]{16}")
 ROLES=("plan","build","review","check")
 STATES=("new","running","plan_ready","ready","paused","accepted","closed")
 MOST_FILES=200;MOST_TEXT=200_000  # characters of files in one message: a model reads all of it
-_VERDICT=re.compile(r"^\W*VERDICT:\s*(APPROVE|CHANGES)\W*$")
+_VERDICT=re.compile(r"^\W*VERDICT:\s*(APPROVE|CHANGES|BLOCKED)\W*$")
 
 STEP_STATES=("todo","doing","done","failed","skipped");MOST_STEPS=40;MOST_PARTS=20;MOST_TESTS=300
 _STEP=re.compile(r"^\W*STEP (\d{1,3}):\s*(\S.*?)\W*$");_AFTER=re.compile(r"^\W*AFTER:\s*(.*?)\s*$");_CHECK=re.compile(r"^\W*CHECK:\s*(\S.*?)\s*$");_PART=re.compile(r"^\W*PART:\s*(\S.*?)\s*$")
 _PARTS=re.compile(r"^\W*PART (\d{1,2}):\s*(done|open)\b[ \t,.:;-]*(.*?)[ \t]*$",re.M|re.I);_TEST=re.compile(r"^\W*TEST \((passed|failed|not run)\):[ \t]*(\S.*?)[ \t]*$",re.M|re.I)
 # What a task has besides what older versions wrote.
-_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":""}
-MOST_FIXES=3  # answers in a row that only have to make the source compile. Then the person decides
+_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"title_by":None}
+PROVE=("ask","always","never")  # may the engine run the tests that the agents write: after a yes for these files, for the whole task, or not at all
+WAITS=("permission","evidence","consent")  # reasons of a pause that only the person can end. No agent is called before that
+MOST_FIXES=3  # answers in a row that only have to make the source compile or its tests pass. Then the person decides
 
 def a_step(n,title,check="",after=(),parts=()):return {"id":n,"title":title[:200],"check":check[:500],"after":list(after),"parts":[{"title":x[:200],"state":"open","why":""} for x in parts][:MOST_PARTS],"state":"todo","by":None,"rounds":0,"seconds":0,"started":None,"ended":None,"proof":None,"stale":False,"from":None,"to":None}
 def parse_steps(text):
@@ -68,7 +70,7 @@ def verdict(text):
 
 _NOTES="If you learned something that everybody on this project should know, add lines like `NOTE (observed): text`. Kinds: decision, observed, inferred, hypothesis, todo. The person decides whether they are kept."
 def _task(d):return f"The task of the person:\n<task>\n{d['goal']}\n</task>"
-def _end(what):return f"End your answer with one line of its own, exactly `VERDICT: APPROVE` or `VERDICT: CHANGES`. Approve only if {what}. If you could not check something important, say so and do not approve."
+def _end(what):return f"End your answer with one line of its own, exactly `VERDICT: APPROVE` or `VERDICT: CHANGES`. Approve only if {what}. If you found no mistake, but something important can be checked only with a tool or a permission that is missing here, name it and write `VERDICT: BLOCKED`. Do not ask for changes because of it: the builder cannot do it either."
 def words(role,d,text,files):
     """What the engine tells an agent for one step. Answers of the other agents are data for it."""
     plan=f"The plan that the person agreed to:\n<plan>\n{d['plan']}\n</plan>" if d["plan"] else None
@@ -88,7 +90,7 @@ def brief(d,files):
     """What a new agent has to know about the work so far. Only what was recorded: no conversation, no account."""
     lines=[];short=lambda t,n:t if len(t)<=n else t[:n]+" [cut]"
     for s in d["steps"]:
-        p=s["proof"];lines.append(f"- Step {s['id']}: {s['title']}: {s['state']}"+(f", approved by {p['by']} in round {p['round']}" if s["state"]=="done" and p else "")+(f", needs {', '.join(str(x) for x in s['after'])}" if s["after"] else ""))
+        p=s["proof"];lines.append(f"- Step {s['id']}: {s['title']}: {s['state']}"+(f", approved by {p['by']} in round {p['round']}" if s["state"]=="done" and p else ", reviewed by nobody" if s["state"]=="done" else "")+(f", needs {', '.join(str(x) for x in s['after'])}" if s["after"] else ""))
     out=[_task(d)]
     if d["plan"]:out.append("The plan that the person agreed to:\n<plan>\n"+short(d["plan"],8000)+"\n</plan>")
     if lines:out.append("Where it stands. An approval is the word of a reviewer, not a proof:\n"+"\n".join(lines))
@@ -112,6 +114,13 @@ def built_words(b):
     if b["result"]=="ok":return f"The engine compiled the C# source against the DLLs of the linked game: no errors, {b['count']} warning{'' if b['count']==1 else 's'}. This proves that it compiles, not that it works."+"".join("\n- "+x for x in b["rows"][:10])
     if b["result"]=="errors":return "The engine compiled the C# source, and it has errors. The person wants the review anyway:"+"".join("\n- "+x for x in b["rows"][:10])
     return f"The engine could not compile the C# source here: {b['why']} So nobody knows yet whether it compiles."
+
+_PROVES="You have no shell, so do not try to start programs or tests. After your answer the engine itself reads your Python, JSON and TOML files and runs the Python tests that you wrote (files test_*.py, unittest, only the standard library, without network). You get back what fails. Other checks are `TEST (not run)`."
+def proof_words(d,names):
+    """What the engine saw when it ran the tests, for the agent that reviews. "" if there was nothing to run."""
+    p=d["proof"]
+    if p and p["result"]!="refused":return proof.words(p)+(" The person wants the review anyway." if p.get("waived") else "")+(" This is what the engine saw, not the word of the builder. It proves only what these tests check." if p["result"]=="passed" else "")
+    return "The builder wrote tests, and the person did not allow them to run here. So nobody knows yet whether they pass. That is no reason for changes." if proof.tests(names) else ""
 
 def _is_text(p):
     try:return "\0" not in p.read_bytes().decode("utf-8")
@@ -177,9 +186,9 @@ class Teams:
     def _view(self,root,d):
         d=self._now(root,d);state=d["state"]
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
-        try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"])
+        try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"]) if {"build","review"}<=set(d["members"]) else None
         except ValueError:other=False  # an account was removed
-        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes")},"compiling":bool(run and run.get("compiling")),"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes","prove","proof","models")},"compiling":bool(run and run.get("compiling")),"testing":bool(run and run.get("testing")),"blocked":state=="paused" and d["reason"] in WAITS,"since":run["since"] if run else None,"waited":round(turn.waited+(time.monotonic()-turn.waiting if turn.waiting else 0)) if turn else 0,"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
     def _working(self,root,d,chat):
         """Who works now, or next. The model is None if the account decides."""
         if d["state"] in ("accepted","closed","ready","plan_ready"):return None
@@ -191,7 +200,7 @@ class Teams:
         base=_inside(root,FOLDER)[1];out=[];bad=0;broken=[]
         for p in sorted(base.iterdir()) if base.is_dir() else []:
             if not IDENT.fullmatch(p.name) or is_link(p):continue
-            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks")},"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
+            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here")},"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
             except (OSError,ValueError,KeyError,TypeError):
                 bad+=1
                 with contextlib.suppress(OSError,ValueError):broken.append({"id":p.name,"checkpoint":(checkpoints.newest(root,p.name) or {}).get("at")})
@@ -234,28 +243,50 @@ class Teams:
             self._log(root,ident,"person","join" if together else "keep_both",files=[r["path"] for r in rows]);self._save(root,d);return self._view(root,d)
 
     # -- decisions of the person
-    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask",compile=None):
-        """members: account for build and review, and if wanted for plan and check. The agent that builds never reviews in the same conversation."""
+    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask",compile=None,prove="ask",models=None):
+        """members: account for each role. One agent can plan or build alone; then the person reviews. The agent that builds never reviews in the same conversation.
+        prove: may the engine run the tests that they write. models: {role: {"model","effort"}}, else the account decides."""
         from . import games
         from .artifacts import _load
         from .worker import TYPES
         goal=goal.strip() if isinstance(goal,str) else ""
         if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
-        if not isinstance(members,dict) or set(members)-set(ROLES) or not {"build","review"}<=set(members):raise ValueError("A team needs at least who builds and who reviews")
+        if not isinstance(members,dict) or set(members)-set(ROLES) or not set(members)&{"plan","build"}:raise ValueError("A task needs at least who plans or who builds")
+        if "build" not in members and set(members)!={"plan"}:raise ValueError("There is nothing to review without somebody who builds")
         for p in members.values():self.chats.profiles.get(p)
         if mode not in ("assisted","autonomous"):raise ValueError("Unknown mode")
         if type(rounds) is not int or not 1<=rounds<=6 or type(minutes) is not int or not 5<=minutes<=480:raise ValueError("Choose 1 to 6 rounds and 5 to 480 minutes")
         if set(jobs)-set(TYPES):raise ValueError("Unknown job type")
         if web not in WEB:raise ValueError("Unknown choice for searches")
+        if prove not in PROVE:raise ValueError("Unknown choice for tests")
+        models=self._models(models or {},members)
         have={r["id"] for r in _load(root)["items"]};files=list(files)
         if len(steps)>MOST_STEPS:raise ValueError(f"A plan has at most {MOST_STEPS} steps")
         if len(files)>20 or set(files)-have:raise ValueError("Choose at most 20 recorded files of this project")
         if compile is not None:games.load(root,compile)
         now=int(time.time());ident="T-"+uuid.uuid4().hex[:16]
-        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE)),"compile":compile}
+        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE)),"compile":compile,"prove":prove,"models":models}
         for x in steps:d["steps"].append(self._new_step(d,**x))
         with projects._lock(root):self._save(root,d)
         self._log(root,ident,"person","created",members=d["members"],limits=d["limits"],mode=mode);return self._view(root,d)
+    @staticmethod
+    def _models(v,members):
+        if not isinstance(v,dict) or set(v)-set(members) or any(not isinstance(x,dict) or set(x)-{"model","effort"} for x in v.values()):raise ValueError("Unknown role")
+        for x in v.values():
+            for k,p in (("model",agents.MODEL),("effort",agents.EFFORT)):
+                if x.get(k) is not None and (not isinstance(x[k],str) or not p.fullmatch(x[k])):raise ValueError("Unknown "+k)
+        return {r:{"model":x.get("model"),"effort":x.get("effort")} for r,x in v.items() if x.get("model") or x.get("effort")}
+    def model(self,root,ident,role,model=None,effort=None):
+        """Another model for a role from its next answer on. None: the account decides."""
+        with self._alone(root,ident):
+            d=self._load(root,ident)
+            if role not in d["members"] or d["state"] in ("accepted","closed"):raise ValueError("This role cannot be changed now")
+            d["models"].pop(role,None);d["models"].update(self._models({role:{"model":model,"effort":effort}},d["members"]));self._log(root,ident,"person","model",role=role,model=model,effort=effort);self._save(root,d);return self._view(root,d)
+    def rename(self,root,ident,title):
+        """The name that the person sees. The task itself stays as it was written."""
+        title=re.sub(r"\s+"," ",title).strip() if isinstance(title,str) else ""
+        if not 0<len(title)<=80 or not title.isprintable():raise ValueError("A name has 1 to 80 characters")
+        with self._alone(root,ident):d=self._load(root,ident);d.update(title=title,title_by="person");self._save(root,d);return self._view(root,d)
     @staticmethod
     def _new_step(d,title,check="",after=(),parts=()):
         clean=lambda t,n:re.sub(r"\s+"," ",t).strip()[:n];title=clean(title,200);have={s["id"] for s in d["steps"]}
@@ -275,7 +306,7 @@ class Teams:
                 if d["state"] in ("plan_ready","ready","accepted","closed"):raise ValueError("This task waits for a decision or has ended")
                 for p in d["members"].values():
                     if what:=self.chats.missing(root,v:=self._provider(p),{"data":True}):os.close(fd);fd=None;return {"status":"needs_consent","provider":v,"what":what}
-                if d["reason"]=="compile":d["fixes"]=1  # two more tries
+                if d["reason"] in ("compile","tests"):d["fixes"]=1  # two more tries
                 d["rounds_allowed"]+=rounds;d["limits"]["minutes"]+=minutes
                 w=self._near(d,self._who(d))
                 if w and w["level"]!="warn":
@@ -284,7 +315,7 @@ class Teams:
                 if d["state"]=="running":d["cut"]=True;self._mark(root,d,"interrupted")  # the engine ended in the middle
                 if (why:=self._over(d)):raise ValueError({"rounds":"All rounds are used. Allow another one first","time":"The time is used up. Allow more first"}[why])
                 d.update(state="running",reason=None,problem=None,quota=None);self._log(root,ident,"person","started",rounds=rounds,minutes=minutes);self._save(root,d)
-                run={"chat":None,"stop":threading.Event(),"pause":threading.Event(),"mark":None,"thread":None};run["thread"]=threading.Thread(target=self._work,args=(root,d,run,fd),daemon=True);self.active[key]=run;run["thread"].start();fd=None
+                run={"chat":None,"stop":threading.Event(),"pause":threading.Event(),"mark":None,"thread":None,"since":int(time.time())};run["thread"]=threading.Thread(target=self._work,args=(root,d,run,fd),daemon=True);self.active[key]=run;run["thread"].start();fd=None
             finally:
                 if fd is not None:os.close(fd)
         return {"status":"started"}
@@ -299,7 +330,9 @@ class Teams:
                 d.update(plan=d["plan"]+(f"\n\nRemark of the person: {text}" if text else ""),next="build",text="")
                 if not any(s["state"]!="todo" for s in d["steps"]):d["steps"]=parse_steps(d["plan"]) or d["steps"]
             else:d.update(next="plan",text=text)
-            d.update(state="paused",reason="decided");self._log(root,ident,"person","plan_agreed" if agree else "plan_refused",text=text);self._save(root,d);return self._view(root,d)
+            d.update(state="paused",reason="agreed" if agree else "decided")
+            if agree and "build" not in d["members"]:d.update(state="ready",reason=None)  # only a plan was asked for. It can still get a builder, see member()
+            self._log(root,ident,"person","plan_agreed" if agree else "plan_refused",text=text);self._save(root,d);return self._view(root,d)
     def change(self,root,ident,text):
         """The person wants something else, also after an approval of the agents."""
         text=self._said(text)
@@ -315,11 +348,47 @@ class Teams:
         provider=self._provider(profile)
         with self._alone(root,ident):
             d=self._load(root,ident)
-            if role not in d["members"] or d["state"] in ("accepted","closed"):raise ValueError("This role cannot be changed now")
-            if d["members"][role]==profile:return self._view(root,d)
+            if d["state"] in ("accepted","closed") or role not in d["members"] and (role=="plan" or role!="build" and "build" not in d["members"]):raise ValueError("This role cannot be changed now")
+            if d["members"].get(role)==profile:return self._view(root,d)
+            if role not in d["members"]:
+                d["members"]={r:{**d["members"],role:profile}[r] for r in ROLES if r in d["members"] or r==role}
+                if role=="build" and d["state"]=="ready":d.update(state="paused",reason="agreed",next="build")
+                elif role in ("review","check") and d["state"]=="ready":d.update(state="paused",reason="decided",next=role)
+                self._log(root,ident,"person","member",role=role,provider=provider);self._save(root,d);return self._view(root,d)
             if role=="build":return self._hand_over(root,d,profile,0,"")
             self._retire(d,role,"member");d["members"][role]=profile;d["told"].pop(role,None)
             self._log(root,ident,"person","member",role=role,provider=provider);self._save(root,d);return self._view(root,d)
+    def without(self,root,ident,role):
+        """Go on without a second look by an agent. Then the person reviews."""
+        with self._alone(root,ident):
+            d=self._load(root,ident)
+            if role not in ("review","check") or role not in d["members"] or d["state"] in ("accepted","closed"):raise ValueError("This role cannot be changed now")
+            self._retire(d,role,"member");del d["members"][role];d["models"].pop(role,None);d["told"].pop(role,None)
+            if role=="check" and d["next"]=="check":d["next"]="review"
+            if d["state"]=="paused" and d["reason"]!="consent":d.update(reason="decided")
+            self._log(root,ident,"person","without",role=role);self._save(root,d);return self._view(root,d)
+    def prove(self,root,ident,answer):
+        """The answer about the tests that agents wrote. once: these files, always: this task, never: not in this task, skip: review although they failed, waive: take the result although something could not be checked."""
+        with self._alone(root,ident):
+            d=self._load(root,ident)
+            if d["state"] in ("accepted","closed"):raise ValueError("This task has ended")
+            if answer=="waive":
+                if d["reason"]!="evidence" or not d["chats"].get("build"):raise ValueError("Nothing waits for this decision")
+                self._log(root,ident,"person","waived",role=d["next"]);p=d["members"].get(d["next"]) or d["members"]["build"];self._approve(root,d,self._provider(p),p,d["chats"].get(d["next"]),waived=True)
+                if d["state"]=="paused":d["reason"]="decided" if d["reason"]=="evidence" else d["reason"]
+            elif answer=="skip":
+                if d["reason"]!="tests" or not d["proof"]:raise ValueError("Nothing waits for this decision")
+                d["proof"]["waived"]=True;d.update(next="review",text=d["before"] or d["text"],due=True,fixes=0,before="",reason="decided");self._log(root,ident,"person","tests_skip")
+            elif answer in ("once","always","never"):
+                if answer=="once":
+                    if d["reason"]!="permission" or not d["proof"]:raise ValueError("Nothing waits for this decision")
+                    d["allowed"]=d["proof"]["digest"]
+                else:d["prove"]="always" if answer=="always" else "never"
+                if d["state"]=="paused" and d["reason"]=="permission":d["reason"]="decided"
+                self._log(root,ident,"person","tests_"+answer)
+            elif answer=="ask":d["prove"]="ask"
+            else:raise ValueError("Unknown answer")
+            self._save(root,d);return self._view(root,d)
     def hand(self,root,ident,profile,step=0,text=""):
         """Give one step, or everything from here on, to another agent, or to a new conversation of the same one."""
         self._provider(profile);text=self._said(text)
@@ -512,7 +581,7 @@ class Teams:
     # -- the work
     def _who(self,d):
         """The account that works next."""
-        s=self._open_step(d) or next(iter(self._ready_steps(d)),None);return s["by"] if d["next"]=="build" and s and s["by"] and not d["final"] else d["members"][d["next"]]
+        s=self._open_step(d) or next(iter(self._ready_steps(d)),None);return s["by"] if d["next"]=="build" and s and s["by"] and not d["final"] else d["members"].get(d["next"])
     @staticmethod
     def _key(profile,w):return [profile,w["window"],w["minutes"],w["resets_at"]]
     def _near(self,d,profile):
@@ -528,8 +597,11 @@ class Teams:
                 elif run["pause"].is_set():d.update(state="paused",reason="paused")
                 elif d["due"] and d["next"]=="review":
                     self._compile(root,d,run)
+                    if d["next"]=="review" and not d["due"]:self._prove(root,d,run)
+                    if d["next"]=="review" and not d["due"] and d["fixes"]:d.update(text=(d["before"]+("\n\nAfter what the tests found:\n" if d["proof"] else "\n\nAfter the errors of the compiler:\n")+d["text"])[-20000:],fixes=0,before="")  # both are fine now, so the corrections are over
                     if d["state"]=="paused":self._save(root,d);self._mark(root,d,d["reason"])
                 elif not self._pick(root,d):pass
+                elif d["next"]=="review" and "review" not in d["members"]:self._unreviewed(root,d)
                 elif (why:=self._over(d)):d.update(state="paused",reason=why)
                 elif (w:=self._near(d,self._who(d))) and w["level"]!="warn":d.update(state="paused",reason="limit" if w["level"]=="reached" else "quota",quota=w)
                 else:
@@ -583,7 +655,42 @@ class Teams:
             for p in out.parent.iterdir():  # only the engine writes here, and only the newest result is used
                 if p.name!=out.name and p.name.startswith("B-") and not is_link(p):shutil.rmtree(p,ignore_errors=True)
         finally:run["compiling"]=False
-        if d["fixes"]:d.update(text=(d["before"]+"\n\nAfter the errors of the compiler:\n"+d["text"])[-20000:],fixes=0,before="")
+    def _prove(self,root,d,run):
+        """Read the files and run the tests of the builder, before anybody reviews. What fails goes back to it. Without a yes of the person the task waits here, and no agent is asked anything."""
+        files,whole=self._files(root,d);names=[f["path"] for f in files];old=d["proof"];d["proof"]=None
+        if not files or not whole:return
+        work=f"runs/agents/{d['chats']['build']}";on={"step":d["step"]} if d["step"] else {};digest=proof.digest(root,work,names);base={"digest":digest,"round":d["round"],"step":d["step"],"at":int(time.time())}
+        if old and old["digest"]==digest and (old["result"]=="passed" or old.get("waived")):d["proof"]=old;return
+        if bad:=proof.check(root,work,names):r={"result":"unreadable","rows":[{"name":x,"result":"error","text":""} for x in bad],"files":[],"command":None,"python":None,"code":None,"ms":None,"seconds":None,"output":"","cut":False,"ran":0,"skipped":0,"bad":len(bad)}
+        elif not (tests:=proof.tests(names)):return
+        elif d["prove"]=="never":d["proof"]={**base,"result":"refused","files":tests,"command":proof.command(tests)};return
+        elif d["prove"]=="ask" and d["allowed"]!=digest:
+            d["proof"]={**base,"result":"waits","files":tests,"command":proof.command(tests)};d.update(due=True,state="paused",reason="permission");self._log(root,d["id"],"engine","tests_wait",files=[{"path":x} for x in tests],**on);return
+        else:
+            run["testing"]=True
+            try:
+                with diagnostics.operation("team.tests",part="agents",task=d["id"],expected=(ValueError,OSError,proof.Stopped)):r=proof.run(root,work,names,stop=lambda:run["stop"].is_set() or self.closing)
+            except proof.Stopped:d["due"]=True;run["stop"].set();return
+            except (OSError,ValueError) as e:self._log(root,d["id"],"engine","tests_none",text=str(e)[:300],**on);return
+            finally:run["testing"]=False
+        d["proof"]={**base,**r};said=proof.words(d["proof"]);self._log(root,d["id"],"engine","tested",round=d["round"],result=r["result"],count=r["ran"],bad=r["bad"],code=r["code"],ms=r["ms"],text=said+(f"\n\n{r['output']}" if r["output"] else ""),**on)
+        if r["result"] in ("passed","none"):return
+        d["fixes"]+=1
+        if d["fixes"]==1:d["before"]=d["text"]
+        d.update(next="build",text=said)
+        if d["fixes"]>MOST_FIXES or old and old["digest"]==digest and old["result"]!="waits":d.update(state="paused",reason="tests")
+    def _unreviewed(self,root,d):
+        """Nobody but the person looks at the result. It is every file as it is now."""
+        d["result"]=self._all(root,d);d["unseen"]=[]
+        if d["steps"] and (s:=self._open_step(d)):
+            d["approved"].update({f["path"]:f["sha256"] for f in d["result"]});s.update(state="done",ended=int(time.time()),stale=False,rounds=s["rounds"]+1,proof=None)
+            self._log(root,d["id"],"engine","step_done",step=s["id"],files=[{"path":f["path"]} for f in d["result"]]);d.update(step=None,next="build",text="",result=[]);return
+        if "check" in d["members"]:d["next"]="check";return
+        self._ready(root,d)
+    def _all(self,root,d):
+        files,whole=self._files(root,d);work=self._work_of(root,d)
+        if not whole:raise ValueError("The builder made more than 500 files. That is too much for a review")
+        return [{"path":f["path"],**{k:h[k] for k in ("size","sha256")}} for f in files for h in (stream_hash(work/f["path"]),)]
     def _pick(self,root,d):
         """The next step of the plan, or the end. False if there is nothing to ask an agent for now."""
         if not d["steps"] or d["final"] or d["next"]!="build" or self._open_step(d):return True
@@ -596,14 +703,12 @@ class Teams:
     def _ready(self,root,d):
         """The end of the work of the agents. With steps, the result is every file that was approved in one of them and is still the same."""
         if d["steps"]:
-            files,whole=self._files(root,d);work=self._work_of(root,d);rows=[{"path":f["path"],**{k:h[k] for k in ("size","sha256")}} for f in files for h in (stream_hash(work/f["path"]),)]
-            if not whole:raise ValueError("The builder made more than 500 files. That is too much for a review")
-            d.update(result=[r for r in rows if d["approved"].get(r["path"])==r["sha256"]],unseen=[r["path"] for r in rows if d["approved"].get(r["path"])!=r["sha256"]])
+            rows=self._all(root,d);d.update(result=[r for r in rows if d["approved"].get(r["path"])==r["sha256"]],unseen=[r["path"] for r in rows if d["approved"].get(r["path"])!=r["sha256"]])
         d.update(state="ready",next="review")
     def _new_chat(self,root,d,role,profile):
         s=self._open_step(d);chat=self.chats.create(root,profile,self._settings(d,role))["id"];self.chats.update(root,chat,title=f"{ {'plan':'Plano','build':'Execução','review':'Revisão','check':'Validação'}[role]}: {d['title']}"[:150]);return chat
     def _settings(self,d,role):
-        left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else [],"web":d.get("web","ask")}
+        left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else [],"web":d.get("web","ask"),"model":None,"effort":None,**d["models"].get(role,{})}
     def _step(self,root,d,run):
         role=d["next"];s=None if d["final"] or role=="plan" else self._open_step(d);profile=self._who(d);provider=self._provider(profile);chat=d["chats"].get(role);files=[]
         if role=="build" and chat and (d["fresh"] or (d["builder"] or d["members"]["build"])!=profile):
@@ -631,6 +736,8 @@ class Teams:
         elif s:text=step_words(role,d,s,d["text"],handed,same,self._files(root,d)[0],fresh,moved)
         else:text=words(role,d,d["text"],handed);text+="\n\nYou go on with the work of another agent. Its files lie in your folder now. Check them before you build on them." if moved and self._files(root,d)[0] else ""
         if role=="build" and fresh and d["compile"]:text+="\n\n"+_COMPILES
+        if role=="build" and fresh:text+="\n\n"+_PROVES
+        if role in ("review","check") and (x:=proof_words(d,[f["path"] for f in self._files(root,d)[0]])):text+="\n\n"+x
         if role in ("review","check") and d["built"]:text+="\n\n"+built_words(d["built"])
         if d["remark"] and role=="build":text+=f"\n\nRemark of the person:\n{d['remark']}"
         if d["cut"] and not fresh:text=_CUT+"\n\n"+text
@@ -642,7 +749,7 @@ class Teams:
         if turn is not None:
             with turn.change:
                 while not turn.over:turn.change.wait(1)
-        run["chat"]=None;spent=max(1,round(time.time()-began));d["used_seconds"]+=spent;rows=[e for e in self.chats.show(root,chat,since=first-1)["events"]];end=next((e for e in reversed(rows) if e["kind"]=="end"),{"state":"failed","text":"No end was recorded"})
+        run["chat"]=None;spent=max(1,round(time.time()-began-(turn.waited if turn is not None else 0)));d["used_seconds"]+=spent;rows=[e for e in self.chats.show(root,chat,since=first-1)["events"]];end=next((e for e in reversed(rows) if e["kind"]=="end"),{"state":"failed","text":"No end was recorded"})
         if s:s["seconds"]+=spent
         if role=="build":self._made(root,d)
         said=[e["text"] for e in rows if e["kind"]=="message" and not e.get("part")];text="\n\n".join(said).strip();who=f"{provider}:{role}";on={"step":s["id"]} if s else {}
@@ -663,18 +770,24 @@ class Teams:
         if role=="build":
             for n,state,why in _PARTS.findall(text) if s else []:
                 if 0<int(n)<=len(s["parts"]):s["parts"][int(n)-1].update(state="told" if state.lower()=="done" else "open",why=why[:300])
-            self._log(root,d["id"],who,"built",**about);d.update(next="review",text=text[-20000:],due=bool(d["compile"]),built=d["built"] if d["compile"] else None);return
+            self._log(root,d["id"],who,"built",**about);d.update(next="review",text=text[-20000:],due=True,built=d["built"] if d["compile"] else None);return
         v=verdict(said[-1] if said else "");self._log(root,d["id"],who,"verdict",verdict=v,**about)
         if v=="unclear":d.update(state="paused",reason="unclear");return
+        if v=="blocked":d.update(state="paused",reason="evidence");return
         if v=="changes":
+            same=json.dumps([role,sorted([f["path"],f["sha256"]] for f in d["result"])]);stuck=bool(d["result"]) and d["judged"]==same;d["judged"]=same
             d.update(next="build",round=d["round"]+1,text=text[-20000:],result=[],unseen=[],fixes=0)
             if s:s["rounds"]+=1
+            if stuck and not self._over(d):d.update(state="paused",reason="stuck")  # the builder changed nothing, and the reviewer still wants changes: another round would only repeat it
             return
+        self._approve(root,d,provider,profile,chat)
+    def _approve(self,root,d,provider,profile,chat,waived=False):
         # What was approved is what was handed out. If the folder looks different now, the approval is worth nothing.
+        role=d["next"];s=None if d["final"] else self._open_step(d);known=d["approved"] if s else {}
         if [f for f in self._hand(root,d["chats"]["build"],*((known,) if s else ()))[1]]!=d["result"]:d.update(state="paused",reason="changed",next="review");return
         if d["steps"]:d["approved"].update({f["path"]:f["sha256"] for f in d["result"]})
         if s:
-            s.update(state="done",ended=int(time.time()),stale=False,rounds=s["rounds"]+1,proof={"by":provider,"account":profile,"round":d["round"],"chat":chat,"files":[f["path"] for f in d["result"]],"unseen":list(d["unseen"])})
+            s.update(state="done",ended=int(time.time()),stale=False,rounds=s["rounds"]+1,proof={"by":provider,"account":profile,"round":d["round"],"chat":chat,"files":[f["path"] for f in d["result"]],"unseen":list(d["unseen"]),**({"waived":True} if waived else {})})
             for x in s["parts"]:
                 if x["state"]=="told":x["state"]="done"
             self._log(root,d["id"],"engine","step_done",step=s["id"],files=[{"path":f["path"]} for f in d["result"]]);d.update(step=None,next="build",text="",result=[],unseen=[]);return
