@@ -18,7 +18,7 @@ class Activity:
             f=p/"team.json"
             try:
                 stamp=f.stat();key=(stamp.st_mtime_ns,stamp.st_size);old=self.seen.get(str(f))
-                if not old or old[0]!=key:d=self.s.teams._load(root,p.name);old=self.seen[str(f)]=(key,{k:d[k] for k in ("id","title","state","reason","updated","next","round")})
+                if not old or old[0]!=key:d=self.s.teams._load(root,p.name);old=self.seen[str(f)]=(key,{k:d[k] for k in ("id","title","state","reason","updated","next","round")}|{"command":(d["proof"] or {}).get("command") if d["reason"]=="permission" else None})
             except (OSError,ValueError,KeyError,TypeError):continue
             if old[1]["state"] in ("plan_ready","ready") or old[1]["state"]=="paused" and old[1]["reason"] not in ("paused","stopped","decided","agreed","restored"):out.append(old[1])
         return out
@@ -39,7 +39,7 @@ class Activity:
                 except (OSError,ValueError,KeyError,TypeError):continue
                 chat=run["chat"];turn=chats.get((r,chat)) if chat else None;mine.add(chat);more=self._answer(turn) if turn else {}
                 add("team","waits" if more.get("asks") else "working",turn.began if turn else run["since"],id=ident,title=d["title"],what="tests" if run.get("testing") else "compile" if run.get("compiling") else d["next"],round=d["round"],step=d["step"],provider=turn.provider if turn else None,chat=chat,reason="asks" if more.get("asks") else None,**more,**on)
-            for d in self._waiting(root):add("team","waits",d["updated"],id=d["id"],title=d["title"],what=d["next"],reason=d["reason"] or d["state"],round=d["round"],**on)
+            for d in self._waiting(root):add("team","waits",d["updated"],id=d["id"],title=d["title"],what=d["next"],reason=d["reason"] or d["state"],round=d["round"],command=d["command"],**on)
             for (r,ident),run in chats.items():
                 if r!=here or ident in mine:continue
                 work=next((w for (x,w),v in list(s.workshop.active.items()) if x==here and v.get("chat")==ident),None);more=self._answer(run)

@@ -50,7 +50,11 @@ let toastTimer;
 function toast(text, bad, op) { const t = $("#toast"); t.replaceChildren(text); if (op) t.append(" ", button("Ver no Diagnóstico", "activity", () => { t.hidden = true; App.op = op; App.go("diagnostics"); }, "small")); t.classList.toggle("bad", !!bad); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 3500); }
 const oops = e => { const x = explain(e); toast(x.text + (x.detail && !MESSAGES.some(([r]) => r.test(x.detail)) ? " " + x.detail : ""), true, e && e.op); };
 // Runs an action of a button once: the button waits for the answer of the engine.
-async function busy(el, work) { if (el) el.disabled = true; try { return await work(); } catch (e) { oops(e); return undefined; } finally { if (el) el.disabled = false; } }
+// It is seen at once: on the button, at the top of the window if it takes longer, and in the list of activities with its end.
+async function busy(el, work, label) {
+  const act = Act.begin(label || el && (el.getAttribute("aria-label") || el.textContent.trim()) || ""); if (el) { el.disabled = true; el.setAttribute("aria-busy", "true"); }
+  try { const r = await work(act); act.end(); return r; } catch (e) { act.end(false, explain(e).text); oops(e); return undefined; } finally { if (el) { el.disabled = false; el.removeAttribute("aria-busy"); } }
+}
 // Replaces the content only when its data changed, and keeps the keyboard focus on the same item.
 function live(el, data, build) {
   const now = JSON.stringify(data); if (el._was === now) return; el._was = now;

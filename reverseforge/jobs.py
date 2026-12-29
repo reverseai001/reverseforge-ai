@@ -246,7 +246,8 @@ class Queue:
         if state is not None and state not in STATES:raise ValueError("Unknown state")
         with self._tx() as c:
             self._expire(c);rows=c.execute("SELECT * FROM jobs ORDER BY created DESC,id LIMIT 1000").fetchall()
-            return [self._row(r) for r in rows if state in (None,r["state"])]
+            begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
+            return [{**self._row(r),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
     def show(self,job):
         with self._tx() as c:
             self._expire(c)

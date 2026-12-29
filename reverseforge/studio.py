@@ -120,7 +120,7 @@ class Service:
         self.moves.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
-    def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
+    def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"python":".".join(map(str,sys.version_info[:3])),"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
     def hardware(self):
         from .monitor import Monitor
         with self.watched:

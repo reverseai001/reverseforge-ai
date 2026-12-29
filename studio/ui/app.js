@@ -5,7 +5,7 @@ const App = {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
     $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#menu").setAttribute("aria-expanded", "false");
-    this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh();
+    this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh(); Act.draw();
   },
   refresh() {
     const list = S.projects || []; if (!project(S.current)) S.current = null; if (!S.current && list.length) S.current = (list.find(p => p.state === "ok") || list[0]).id;
@@ -41,6 +41,7 @@ $$(".nav").forEach(b => { b.onclick = () => { App.detail = null; App.go(b.datase
 $("#menu").onclick = () => { const open = $("#side").classList.toggle("open"); $("#menu").setAttribute("aria-expanded", String(open)); };
 $("#project").onchange = e => { S.current = e.target.value; if (App.detail) App.detail = S.current; App.go(App.name); };
 $$("#mode button").forEach(b => { b.onclick = () => App.setMode(b.dataset.mode); });
+$("#working").onclick = () => Act.openList();
 $(".skip").onclick = e => { e.preventDefault(); $("#content").focus(); };
 rf.onOnline(on => { $("#offline").hidden = on; App.refresh(); });
 $("#reconnect").onclick = e => busy(e.currentTarget, async () => { await rf.restart(); await App.start(); if (rf.online) toast("Motor reconectado."); });
@@ -49,7 +50,7 @@ $("#rescue").onclick = e => busy(e.currentTarget, async () => { const p = await 
   App.go("overview"); await App.start(); let n = 0;
   const loop = async () => {
     if (!document.hidden && rf.online) {
-      const active = S.jobs && (S.jobs.counts.running || S.jobs.counts.queued); if (active || n % 3 === 0) await App.tick();
+      Act.look(); const active = S.jobs && (S.jobs.counts.running || S.jobs.counts.queued); if (active || n % 3 === 0) await App.tick();
       try { S.hw.push(await rf.call("hardware.sample")); if (S.hw.length > 60) S.hw.shift(); App.refresh(); } catch { /* the banner says it */ }
     }
     n++; setTimeout(loop, 2000);

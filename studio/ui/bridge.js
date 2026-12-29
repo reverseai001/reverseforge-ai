@@ -4,6 +4,15 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The worker (could not start in|does not start in this environment)/, "O worker não inicia neste Python. As tarefas continuam na fila. Veja o motivo em Workers e use outro Python em Preparar este computador."],
+  [/^The Python of the worker does not start/, "O Python escolhido para as tarefas não inicia. Escolha outro em Preparar este computador."],
+  [/^There is nothing to review without/, "Para revisar ou validar, alguém precisa executar. Escolha quem executa."],
+  [/^A task needs at least who plans/, "Escolha pelo menos quem planeja ou quem executa."],
+  [/^Nothing waits for this decision/, "Esta decisão não é mais necessária. A tela mostra a situação atual."],
+  [/^A name has 1 to 80/, "O nome precisa ter de 1 a 80 caracteres."],
+  [/^This role cannot be changed now/, "Esta função não pode ser mudada agora. Pare a tarefa primeiro, se ela estiver trabalhando."],
+  [/^This task has ended/, "Esta tarefa já foi encerrada."],
+  [/^The builder made more than 500 files/, "O agente criou mais de 500 arquivos. É demais para uma revisão. Divida a tarefa."],
   [/^This work is being carried out/, "O plano deste trabalho está em execução. Pare antes de mudar."],
   [/^The jobs of this plan wait, but no worker/, "As tarefas estão na fila, mas nenhum worker as pega. Abra a Fila de tarefas e veja o motivo."],
   [/^A build needs the DLLs of the game/, "A compilação usa as DLLs do jogo. Vincule o jogo em Mods & jogos primeiro."],

@@ -38,7 +38,7 @@ STEP_STATES=("todo","doing","done","failed","skipped");MOST_STEPS=40;MOST_PARTS=
 _STEP=re.compile(r"^\W*STEP (\d{1,3}):\s*(\S.*?)\W*$");_AFTER=re.compile(r"^\W*AFTER:\s*(.*?)\s*$");_CHECK=re.compile(r"^\W*CHECK:\s*(\S.*?)\s*$");_PART=re.compile(r"^\W*PART:\s*(\S.*?)\s*$")
 _PARTS=re.compile(r"^\W*PART (\d{1,2}):\s*(done|open)\b[ \t,.:;-]*(.*?)[ \t]*$",re.M|re.I);_TEST=re.compile(r"^\W*TEST \((passed|failed|not run)\):[ \t]*(\S.*?)[ \t]*$",re.M|re.I)
 # What a task has besides what older versions wrote.
-_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"title_by":None}
+_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None}
 PROVE=("ask","always","never")  # may the engine run the tests that the agents write: after a yes for these files, for the whole task, or not at all
 WAITS=("permission","evidence","consent")  # reasons of a pause that only the person can end. No agent is called before that
 MOST_FIXES=3  # answers in a row that only have to make the source compile or its tests pass. Then the person decides
@@ -195,7 +195,7 @@ class Teams:
         who=self._who(d);chat=chat or d["chats"].get(d["next"]);model=None
         if chat:
             with contextlib.suppress(OSError,ValueError,KeyError):model=self.chats._load(root,chat)["settings"]["model"]
-        return {"role":d["next"],"profile":who,"model":model}
+        turn=self.chats.runs.get((str(root),chat)) if chat else None;return {"role":d["next"],"profile":who,"model":model,"told":(turn and turn.model) or d["met"].get(d["next"])}
     def list(self,root):
         base=_inside(root,FOLDER)[1];out=[];bad=0;broken=[]
         for p in sorted(base.iterdir()) if base.is_dir() else []:
@@ -751,6 +751,7 @@ class Teams:
                 while not turn.over:turn.change.wait(1)
         run["chat"]=None;spent=max(1,round(time.time()-began-(turn.waited if turn is not None else 0)));d["used_seconds"]+=spent;rows=[e for e in self.chats.show(root,chat,since=first-1)["events"]];end=next((e for e in reversed(rows) if e["kind"]=="end"),{"state":"failed","text":"No end was recorded"})
         if s:s["seconds"]+=spent
+        if met:=next((e.get("model") for e in reversed(rows) if e["kind"]=="session" and e.get("model")),None):d["met"][role]=met
         if role=="build":self._made(root,d)
         said=[e["text"] for e in rows if e["kind"]=="message" and not e.get("part")];text="\n\n".join(said).strip();who=f"{provider}:{role}";on={"step":s["id"]} if s else {}
         if end["state"]!="done":

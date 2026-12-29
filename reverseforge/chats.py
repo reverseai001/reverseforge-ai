@@ -76,7 +76,7 @@ class Usage:
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.waited=0;self.waiting=None;self.heard=time.monotonic();self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
+    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.waited=0;self.waiting=None;self.model=None;self.heard=time.monotonic();self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
 
 class Chats:
     def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock()
@@ -403,7 +403,7 @@ class Chats:
                     run.new["session"]=data["id"]  # also tried again at the end: without it, the agent would forget everything
                     try:self._change(root,ident,session=data["id"])
                     except (OSError,ValueError) as e:raise _not_saved(e) from None
-                self._add(folder,run,"session",{"model":data.get("model")})
+                run.model=data.get("model") or None;self._add(folder,run,"session",{"model":data.get("model")})
             elif kind=="retry":run.retry=data;diagnostics.log("WARNING","answer.retry",part="agents",task=ident,op=run.op)
             else:
                 if kind=="message":run.text.clear();run.retry=None
