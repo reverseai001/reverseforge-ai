@@ -7,8 +7,8 @@ Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já p
 | --- | --- | --- | --- |
 | A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
 | B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
-| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
-| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5d | sim, mais | Pausa, transferência, checkpoints e limites |
+| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5p (passos 1 a 5), 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
+| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5p (passo 6), 5d | sim, mais | Pausa, transferência, checkpoints e limites |
 | E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
 
 - **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
@@ -253,6 +253,17 @@ Os passos 1 a 4 não usam agentes.
 
 **Passou se** os números batem com o Windows, nada foi criado na nuvem e o agente sem projeto não viu os seus projetos.
 
+## 5p. Novidades da 4.9 (versão 4.9.0 ou mais nova)
+Os passos 1 a 5 não usam agentes. Use só um jogo e um APK que você pode analisar.
+1. Em **Workers**, clique em **Ver ferramentas** e teste as que você tem, como Ghidra e JADX. Cada uma deve dizer para que serve, a versão e se funcionou.
+2. Em **Mods & jogos**, abra a **Biblioteca de mods** e clique em **Ver quais iniciariam**, com um jogo vinculado que tenha BepInEx, UE4SS ou SKSE. Compare com os mods que o jogo carrega de fato.
+3. Em **Engenharia reversa**, escolha uma DLL ou um EXE e siga os três passos: leia o que é, execute o mapa, clique em **Ver no índice**.
+4. Abra um item, clique em **Guardar como evidência** e depois em **Gerar relatório**. O relatório separa o que foi observado do que é hipótese.
+5. Em **Android**, escolha um APK e execute o mapa. Guarde uma evidência sobre uma classe dele e clique em **Criar um app original**. Adicione uma função com dois exemplos e clique em **Gerar projeto Android**.
+6. Com a sua assinatura: em um item do índice, clique em **Perguntar a um agente**. O texto aparece no chat e só vai quando você enviar.
+
+**Passou se** nenhum programa analisado foi aberto, a lista de mods bate com o jogo e nada foi enviado sem o seu clique. **Compilar e testar** precisa do Android SDK e do Gradle; deixe para depois se você não os tem.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell
@@ -293,6 +304,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5m. Backup e continuidade | | |
 | 5n. Limpeza | | |
 | 5o. Novidades da 4.8 (anote os tokens) | | |
+| 5p. Novidades da 4.9 | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |
