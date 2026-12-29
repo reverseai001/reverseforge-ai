@@ -5,7 +5,7 @@
 Vários agentes trabalham em uma tarefa, um por vez: **planejar → executar → revisar → validar**. Planejar e validar são opcionais. Use a página **Equipe de IA** do Studio.
 
 ## Como usar
-1. **Nova tarefa:** descreva o que fazer e como saber que está pronto. Escolha a conta de cada função, o modo e os limites.
+1. **Nova tarefa:** descreva o que fazer e como saber que está pronto. Desde a 4.8.0, o Studio propõe a equipe, os limites e uma estimativa, sem chamar um modelo. Use **Criar e começar**, ou mude contas, modo e limites em **Ajustar equipe e limites**.
 2. **Começar:** na primeira vez, o Studio pergunta se este projeto pode ser enviado a cada provedor.
 3. **Plano:** você aprova, aprova com observação ou pede outro.
 4. **Execução e revisão:** se o revisor pedir mudanças, começa outra rodada, até o limite.

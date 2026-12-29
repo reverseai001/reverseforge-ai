@@ -279,6 +279,28 @@ class Teams:
         for x in steps:d["steps"].append(self._new_step(d,**x))
         with projects._lock(root):self._save(root,d)
         self._log(root,ident,"person","created",members=d["members"],limits=d["limits"],mode=mode);return self._view(root,d)
+    def propose(self,root,goal,files,accounts):
+        """Who could do this task, with which limits, and what tasks of the same shape used in this project. Read from the text by plain rules: no model is asked, nothing is created.
+        accounts: [{"id","provider"}] that are signed in, in the order of the person."""
+        goal=goal.strip() if isinstance(goal,str) else ""
+        if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
+        parts=len(re.findall(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S",goal,re.M));size="large" if parts>=4 or len(goal)>=1200 or len(files)>8 else "small" if parts<2 and len(goal)<200 and len(files)<=2 else "medium"
+        builder=next((a["id"] for a in accounts if a["provider"]=="claude"),accounts[0]["id"] if accounts else None);kind={a["id"]:a["provider"] for a in accounts};other=next((a["id"] for a in accounts if a["provider"]!=kind.get(builder)),None)
+        members={} if builder is None else {**({"plan":other or builder} if size=="large" else {}),"build":builder,**({"review":other or builder} if size!="small" else {})}
+        rounds,minutes={"small":(2,30),"medium":(3,60),"large":(3,120)}[size]
+        # An answer for each role is the least. A plan has a number of steps that nobody knows yet, so then there is no most.
+        least=len(members);most=None if size=="large" else rounds*(least or 1)
+        return {"size":size,"parts":parts,"members":members,"rounds":rounds,"minutes":minutes,"answers":{"least":least,"most":most},"other_provider":None if size=="small" or not members else other is not None,"past":self._used(root,set(members))}
+    def _used(self,root,roles):
+        """What ended tasks with the same roles used here, or None. It is a record, not a promise."""
+        base=_inside(root,FOLDER)[1];v=[]
+        for p in base.iterdir() if roles and base.is_dir() else []:
+            if not IDENT.fullmatch(p.name) or is_link(p) or (p/GONE).exists():continue
+            with contextlib.suppress(OSError,ValueError,KeyError,TypeError):
+                d=self._load(root,p.name)
+                if d["state"] in ("ready","accepted") and set(d["members"])==roles and d["used_tokens"]>0:v.append((d["used_tokens"],d["used_seconds"]))
+        if not v:return None
+        t=sorted(x for x,_ in v);return {"tasks":len(v),"tokens":[t[0],t[-1]],"seconds":sorted(x for _,x in v)[len(v)//2]}
     @staticmethod
     def _models(v,members):
         if not isinstance(v,dict) or set(v)-set(members) or any(not isinstance(x,dict) or set(x)-{"model","effort"} for x in v.values()):raise ValueError("Unknown role")

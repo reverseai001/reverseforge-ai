@@ -2620,8 +2620,8 @@
         "run-dashboard",
         "lifecycle-tasks"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.8",
       "note": "Issue 63. The engine proposes the team; the person can change it. Phase, who works, why it waits, last checkpoint; technical history folded. Reuses teams.py."
     },
@@ -2647,8 +2647,8 @@
       "depends": [
         "studio-core"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.8",
       "note": "Issue 69. A benchmark with a large made project and with an idle window, before and after."
     },

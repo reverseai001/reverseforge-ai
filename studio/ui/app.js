@@ -1,6 +1,6 @@
 "use strict";
 const App = {
-  version: "4.7.0", name: null, page: null, lab: null, team: null, detail: null,
+  version: "4.7.0", touched: Date.now(), REST: 60000, resting: false, name: null, page: null, lab: null, team: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
@@ -47,13 +47,18 @@ rf.onOnline(on => { $("#offline").hidden = on; App.refresh(); });
 $("#reconnect").onclick = e => busy(e.currentTarget, async () => { await rf.restart(); await App.start(); if (rf.online) toast("Motor reconectado."); });
 $("#rescue").onclick = e => busy(e.currentTarget, async () => { const p = await rf.rescue(); if (p) toast(`Diagnóstico salvo em ${p}. Nada foi enviado.`); });
 (async () => {
-  App.go("overview"); await App.start(); let n = 0;
+  App.go("overview"); await App.start(); let n = 0, timer, busyNow = false;
+  // At rest the window asks five times less often: nothing works, and nobody touched it for a minute. A touch brings it back at once.
+  const resting = () => Date.now() - App.touched > App.REST && App.name !== "graphics" && !Act.works() && !(S.jobs && (S.jobs.counts.running || S.jobs.counts.queued));
   const loop = async () => {
+    busyNow = true;
     if (!document.hidden && rf.online) {
       Act.look(); const active = S.jobs && (S.jobs.counts.running || S.jobs.counts.queued); if (active || n % 3 === 0) await App.tick();
-      try { S.hw.push(await rf.call("hardware.sample")); if (S.hw.length > 60) S.hw.shift(); App.refresh(); } catch { /* the banner says it */ }
+      try { S.hw.push({ ...await rf.call("hardware.sample"), seen: Date.now() }); while (S.hw.length > 60 || Date.now() - S.hw[0].seen > 125000) S.hw.shift(); App.refresh(); } catch { /* the banner says it */ }
     }
-    n++; setTimeout(loop, 2000);
+    n++; busyNow = false; App.resting = resting(); clearTimeout(timer); timer = setTimeout(loop, App.resting ? 10000 : 2000);
   };
+  const touch = () => { App.touched = Date.now(); if (App.resting && !busyNow) { App.resting = false; clearTimeout(timer); loop(); } };
+  for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "focus"]) addEventListener(e, touch, { capture: true, passive: true }); document.addEventListener("visibilitychange", () => { if (!document.hidden) touch(); });
   loop();
 })();

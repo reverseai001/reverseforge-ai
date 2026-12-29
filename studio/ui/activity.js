@@ -73,5 +73,5 @@ const Act = (() => {
   }
   async function look() { if (asking) return; asking = true; try { const r = await rf.call("activity.now"); rows = r && Array.isArray(r.rows) ? r.rows : []; const now = new Set(all().map(keyOf)); for (const k of hidden) if (!now.has(k)) hidden.delete(k); } catch { rows = []; } finally { asking = false; } draw(); }
   setInterval(() => { if (!document.hidden && (own.size || all().some(running))) draw(); }, 1000);
-  return { begin, look, draw, openList, all };
+  return { begin, look, draw, openList, all, works: () => own.size > 0 || all().some(running) };
 })();

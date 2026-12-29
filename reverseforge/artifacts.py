@@ -17,7 +17,7 @@ KINDS=("original","derived")
 SENSITIVITY=("private","shareable")
 MAX_ITEMS=5000
 MAX_BYTES=1<<50
-_SHA=re.compile(r"[0-9a-f]{64}")
+_SHA=re.compile(r"[0-9a-f]{64}");_PLAIN=re.compile(r"[^\x00-\x1f\\]{1,500}");_ROW={"id","path","size","sha256","kind","origin","sensitivity","added","keep_until","stored"}
 
 def _inside(root,relative):
     """A path below the project without links in between."""
@@ -39,6 +39,16 @@ def _file(root,relative):
     if len(Path(rel).parts)<2 or Path(rel).parts[0] not in ("inputs","runs"):raise ValueError("Only files below inputs/ or runs/ can be used")
     return rel,p
 
+def _recorded(root,relative,folders):
+    """The same rule as _file for a path of the register, for thousands of them: each folder is looked at once, each file always."""
+    parts=relative.split("/") if isinstance(relative,str) and _PLAIN.fullmatch(relative) else ()
+    if len(parts)<2 or parts[0] not in ("inputs","runs") or any(x in ("",".","..") for x in parts) or os.name=="nt" and ":" in relative:raise ValueError("Invalid path in the artifact register")
+    at=str(root);last=len(parts)-1
+    for i,part in enumerate(parts):
+        at=at+os.sep+part
+        if at in folders:continue
+        if is_link(at):raise ValueError("Symlinks are not allowed in an artifact path")
+        if i<last:folders.add(at)
 def _day(v):
     try:return v is None or isinstance(v,str) and date.fromisoformat(v).isoformat()==v
     except ValueError:return False
@@ -49,10 +59,10 @@ def _load(root):
     d=load_object(p,16*MIB);rows=d.get("items")
     if d.get("schema_version")!=1 or d.get("project_id")!=project:raise ValueError("This artifact register belongs to a different project")
     if not isinstance(rows,list) or len(rows)>MAX_ITEMS:raise ValueError("Invalid artifact register")
-    seen=set()
+    seen=set();folders=set()
     for r in rows:
-        if not isinstance(r,dict) or set(r)!={"id","path","size","sha256","kind","origin","sensitivity","added","keep_until","stored"} or not isinstance(r["sha256"],str) or not _SHA.fullmatch(r["sha256"]) or r["id"]!="A-"+r["sha256"][:16] or r["id"] in seen or type(r["size"]) is not int or r["size"]<0 or r["kind"] not in KINDS or r["sensitivity"] not in SENSITIVITY or not _day(r["added"]) or not _day(r["keep_until"]) or not isinstance(r["stored"],list) or any(not isinstance(x,str) or not _ID.fullmatch(x) for x in r["stored"]):raise ValueError("Invalid artifact register")
-        if not isinstance(r["path"],str) or _file(root,r["path"])[0]!=r["path"]:raise ValueError("Invalid path in the artifact register")
+        if not isinstance(r,dict) or r.keys()!=_ROW or not isinstance(r["sha256"],str) or not _SHA.fullmatch(r["sha256"]) or r["id"]!="A-"+r["sha256"][:16] or r["id"] in seen or type(r["size"]) is not int or r["size"]<0 or r["kind"] not in KINDS or r["sensitivity"] not in SENSITIVITY or not _day(r["added"]) or not _day(r["keep_until"]) or not isinstance(r["stored"],list) or any(not isinstance(x,str) or not _ID.fullmatch(x) for x in r["stored"]):raise ValueError("Invalid artifact register")
+        _recorded(root,r["path"],folders)
         seen.add(r["id"])
     return d
 
@@ -75,9 +85,9 @@ def overview(root,*,verify=False):
     """Recorded files. The status is ok only if every local file was read and matches."""
     root=_root(root);rows=[];today=date.today().isoformat();count={"match":0,"present":0,"changed":0,"missing":0}
     for r in _load(root)["items"]:
-        row={k:r[k] for k in ("id","path","size","kind","origin","sensitivity","keep_until","stored")};p=root/r["path"]
+        row={k:r[k] for k in ("id","path","size","kind","origin","sensitivity","keep_until","stored")};p=f"{root}{os.sep}{r['path']}"
         if r["keep_until"] and r["keep_until"]<today:row["expired"]=True
-        row["local"]="missing" if not p.is_file() else "present" if not verify else "match" if stream_hash(p)=={"size":r["size"],"sha256":r["sha256"]} else "changed"
+        row["local"]="missing" if not os.path.isfile(p) else "present" if not verify else "match" if stream_hash(Path(p))=={"size":r["size"],"sha256":r["sha256"]} else "changed"
         count[row["local"]]+=1;rows.append(row)
     status="changed" if count["changed"] else "incomplete" if count["missing"] else "ok" if verify else "listed"
     return {"status":status,"counts":count,"missing_without_stored_copy":[r["id"] for r in rows if r["local"]=="missing" and not r["stored"]],"artifacts":rows,"total_bytes":sum(r["size"] for r in rows),
