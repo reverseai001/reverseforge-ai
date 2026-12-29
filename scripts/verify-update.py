@@ -78,6 +78,9 @@ def main():
         elif isinstance(was,list) and where.endswith("projects"):
             for x,y in zip(was,is_+[None]*len(was)):same(x,y,"projects."+x["slug"])
         elif was!=is_:lost.append(f"{where}: {was} -> {is_}")
+    # A new version can know one more program, which brings its own first account. That is no loss; every account from before has to be as it was.
+    before={tuple(a) for a in old["seen"].get("accounts") or []};known={a[1] for a in before};fresh=[a for a in now.get("accounts") or [] if a[0]==a[1] and a[1] not in known]
+    if before and fresh:print("NEW",", ".join(a[2] for a in fresh));now={**now,"accounts":[a for a in now["accounts"] if a not in fresh]}
     same(json.loads(json.dumps(old["seen"])),now,"home")
     if originals(state)!=old["files"] or not old["files"]:lost.append("files of the projects changed")
     # And work goes on in the old project.
