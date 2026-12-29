@@ -68,13 +68,18 @@ def propose(root,text,*,by,source):
         try:out.append(add(root,kind,t,by=by,source=source)["id"])
         except ValueError:pass  # too long or strange: it stays in the conversation
     return out
+def _at(s,files):
+    """The place of a note in words. With the names in it nobody needs a tool to learn which function and file are meant."""
+    if not isinstance(s,dict) or not {"entry","index"}<=set(s):return ""
+    file=next((v for k,v in files.items() if k.startswith(str(s["index"]))),None);return f" (index entry {s['entry']} of {s['index']}"+(f", run {s['run']}" if s.get("run") else "")+(": " if s.get("name") or file else "")+" in ".join(x for x in (s.get("name"),file) if x)+")"
 def told(root,most=TOLD):
     """The newest accepted notes that fit, as text for an agent. Empty if there are none."""
     try:rows=_read(root)
     except (OSError,ValueError):return ""
-    lines=[];size=0
+    from .knowledge import _names
+    lines=[];size=0;files=_names(root)
     for n in reversed([n for n in rows if n["state"]=="accepted"]):
-        s=n.get("source");t=f"- {n['kind']}: {n['text']}"+(f" (index entry {s['entry']} of {s['index']})" if isinstance(s,dict) and {"entry","index"}<=set(s) else "")
+        s=n.get("source");t=f"- {n['kind']}: {n['text']}"+_at(s,files)
         if size+len(t)>most:break
         size+=len(t)+1;lines.append(t)
     return "\n".join(lines)

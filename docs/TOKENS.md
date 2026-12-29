@@ -97,6 +97,14 @@ Measured with `scripts/measure-team.py`, for both versions of the engine: the sa
 - The tool `show` got one more optional argument, `since`: the start of the hash of an earlier program. `changes` then lists only the functions that are not the same any more, and one function shows only its changed lines. **No new tool**, and no answer without `since` grows.
 - **Reason:** after an update of a program, an agent has no way to know which of its notes still hold, so it reads everything again. The size that is saved is measured in [BENCHMARK.md](BENCHMARK.md), section 8. It is text not read, not tokens of a real conversation.
 
+## A question that the records answer (after 5.1.0)
+In the test of the owner, one question of 274 bytes about a note that was already saved took **33,354 new tokens, 72,501 from the cache and 5 calls**, because a team of two was proposed for its length.
+- **No agent:** `localask.py` reads the wish with rules, in Portuguese and English. If it only asks for notes, files or jobs that are kept, the Studio lists them with file, function, index and run. The person may still ask an agent. A wish with a word that the rules do not know, or that asks to compare, explain, find out or change something, is not taken for a look.
+- **Only the notes:** one call with at most the records that fit, no project tools, no internet and no engine. With the short notes of the test the Studio sends 1,303 bytes in place of 1,410; the larger difference is that no list of tools goes with the call and there is no second call. That is the size of a text with stand-ins, **not a measured saving of tokens**. The programs of the providers still add their own text.
+- **A team for a question** is one agent, one round, 15 minutes and a limit of 50,000 tokens. Limits that the person writes, such as "without the internet", are applied to the choices of the task.
+- **What was added:** a note about a function now says its place (`index entry E of SHA, run R: function in file`), about 100 bytes for each such note, in the first text and in the tool `notes`. **Reason:** without it, an agent had to call `find` and `show` to name the source of a note, and each call reads the whole conversation again.
+- **Not measured:** tokens and quality with a real account. Step 5t of [TESTES_REAIS.md](TESTES_REAIS.md) repeats the question of the owner.
+
 ## The history of the use (4.6.0)
 - **One row for one answer** in `private/usage/answers.jsonl` of the project (`reverseforge/usagelog.py`): time, conversation, task, phase, account, model that answered and model that was asked for, effort, time taken, and the numbers of the program. **No text and no title.** It never leaves the computer by itself.
 - The rows come from the events of a conversation and have a fixed name (conversation and number of the answer), so reading twice counts nothing twice. Older conversations are taken over the first time. Rows from before 4.1.0 have the last call only and stay marked as incomplete; a phase that was not recorded is called that.
@@ -112,5 +120,6 @@ In 4.4.0 a team was asked for `calculadora.py` and its test. It used **24,601 ne
 - `tests/test_v469.py`: rows without text, no double count, deletion of a conversation and of the history, export, a damaged line, phases of a team, the limit of a task.
 - `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.
 - `tests/test_v491.py`: what a second round gets, that the approval covers all files, and each case of doubt.
+- `tests/test_v641.py`: what is a look and what is not, the place of each row, no call for a local answer, one call without tools for only the notes.
 - `scripts/measure-context.py` with both real programs: the tables above.
 - **Not checked:** quality and real tokens with an account before and after. The owner can compare with step 5d of [TESTES_REAIS.md](TESTES_REAIS.md).

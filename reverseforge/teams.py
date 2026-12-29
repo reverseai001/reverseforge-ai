@@ -297,12 +297,17 @@ class Teams:
         goal=goal.strip() if isinstance(goal,str) else ""
         if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
         parts=len(re.findall(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S",goal,re.M));size="large" if parts>=4 or len(goal)>=1200 or len(files)>8 else "small" if parts<2 and len(goal)<200 and len(files)<=2 else "medium"
+        # A question changes nothing: one agent answers it once. A look into the records needs no agent at all, see localask.
+        from . import localask
+        wish=localask.look(goal);asks=wish["intent"] in ("lookup","question") and len(files)<=8
+        if asks:size="small"
         builder=next((a["id"] for a in accounts if a["provider"]=="claude"),accounts[0]["id"] if accounts else None);kind={a["id"]:a["provider"] for a in accounts};other=next((a["id"] for a in accounts if a["provider"]!=kind.get(builder)),None)
         members={} if builder is None else {**({"plan":other or builder} if size=="large" else {}),"build":builder,**({"review":other or builder} if size!="small" else {})}
         rounds,minutes={"small":(2,30),"medium":(3,60),"large":(3,120)}[size]
+        if asks:rounds,minutes=1,15
         # An answer for each role is the least. A plan has a number of steps that nobody knows yet, so then there is no most.
         least=len(members);most=None if size=="large" else rounds*(least or 1)
-        return {"size":size,"parts":parts,"members":members,"rounds":rounds,"minutes":minutes,"answers":{"least":least,"most":most},"other_provider":None if size=="small" or not members else other is not None,"past":self._used(root,set(members))}
+        return {"size":size,"parts":parts,"intent":wish["intent"],"local":wish["intent"]=="lookup" and not files,"limits":wish["limits"],"tokens":50000 if asks else None,"members":members,"rounds":rounds,"minutes":minutes,"answers":{"least":least,"most":most},"other_provider":None if size=="small" or not members else other is not None,"past":self._used(root,set(members))}
     def _used(self,root,roles):
         """What ended tasks with the same roles used here, or None. It is a record, not a promise."""
         base=_inside(root,FOLDER)[1];v=[]

@@ -2874,6 +2874,20 @@
       "target": "engine",
       "note": "RF-48 of docs/QA_STUDIO_5_1.md. Speed over 30 seconds and time left over two minutes, across files. Files up to 5 MiB in one request on a kept connection. Simulated Drive only; the owner tests the real one.",
       "proof": "partial"
+    },
+    {
+      "id": "local-answers",
+      "title": "Questions about notes, files and jobs answered without a model",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "context-economy"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-27, 6.13 and 6.27 of docs/QA_STUDIO_5_1.md, issue 69. Local answer, one call with only the notes, and one agent for a question. Stand-ins only; the owner compares the tokens with 33,354.",
+      "proof": "partial"
     }
   ]
 }

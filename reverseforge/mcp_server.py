@@ -119,6 +119,9 @@ def _with_jobs(function):
 def _notes(root):
     from . import notes
     return notes.show(root,"accepted")["notes"]
+def _told(root):
+    from . import knowledge,notes
+    files=knowledge._names(root);return [{"kind":n["kind"],"text":n["text"]+notes._at(n.get("source"),files)} for n in _notes(root)[:100]]
 def _has_notes(root):
     try:return bool(_notes(root))
     except (OSError,ValueError):return False
@@ -180,7 +183,7 @@ TOOLS={
     "neighbors":_tool("Neighbors","Functions around one function in the call graph, without their code.",_on(knowledge.neighbors),("project","ident"),of=("queries",),
         ident=_WORD("id of a function"),depth=_NUMBER(1,4,1),direction={"type":"string","enum":["callees","callers","both"],"default":"both"},limit=_NUMBER(1,100,40)),
     "state":_tool("State of the project","Counts of files, results and jobs, storage, mode, whether a worker runs, and which programs are indexed. Start here.",_data(view.state),("project",),of=("data",),goal=_WORD("a wish in own words; adds which jobs fit it, for which files, and why",most=2000)),
-    "notes":_tool("Notes of the project","Decisions, facts with their kind of evidence and open points that the owner accepted.",lambda grants,project=None:{"notes":[{k:n[k] for k in ("kind","text")} for n in _notes(grants.find(project)[0])[:100]]},("project",),of=("notes",)),
+    "notes":_tool("Notes of the project","Decisions, facts with their kind of evidence and open points that the owner accepted.",lambda grants,project=None:{"notes":_told(grants.find(project)[0])},("project",),of=("notes",)),
     "files":_tool("Imported files","Imported files, newest first: id, name, kind, bytes; for pictures also format and pixels. With file: all about one.",_either(_data(lambda root,kind=None,**a:view.files(root,kind_=kind,**a)),_with_jobs(_files)),("project",),of=("data","jobs"),
         file=_FILE,text=_WORD("part of the name",most=100),kind={"type":"string","enum":[*view.KINDS,"other"]},limit=_NUMBER(1,100,30),offset=_NUMBER(0,100000,0)),
     "jobs":_tool("Jobs","Queue and history, newest first. With job: what was asked, what was really used, inputs, time and error.",_either(_data(view.job_list),_with_jobs(_jobs)),("project",),of=("data","jobs"),

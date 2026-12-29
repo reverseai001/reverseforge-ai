@@ -17,7 +17,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | Ordem | Item | Por quê |
 | --- | --- | --- |
 | 1 (P0) | RF-48, velocidade e envio do Google Drive | Número errado na tela, com a causa confirmada no código. **Corrigido em 29/12/2026**, falta o Drive real |
-| 2 (P0) | RF-27, 6.13, 6.27, issue #69: pergunta simples sem gastar uma equipe | Gasta a cota do dono |
+| 2 (P0) | RF-27, 6.13, 6.27, issue #69: pergunta simples sem gastar uma equipe | Gasta a cota do dono. **Programado em 29/12/2026**, falta medir com uma conta real |
 | 3 (P1, defeito) | RF-62 e RF-42 (resumo falso no pacote) | São pequenos e mostram informação errada |
 | 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado |
 | 5 (P1) | 6.36, plano de mod | Hoje o "plano" só gera um modelo |
@@ -35,7 +35,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-01 pesquisa automática com as mesmas fontes da manual | Já existe | `modsearch.py` reconhece o jogo pelo título da loja; `tests/test_v467.py`, `test_manual_automatic_and_agents_ask_the_same` |
 | RF-02 equipe flexível, um agente só | Já existe | `teams.py`, `studio/ui/teams.js` ("Ninguém: quero só o plano", "Ninguém: eu reviso"); `test_v465.py`, `test_one_agent_alone` |
 | RF-03 medição de tokens | Já existe | `usagelog.py`, `budget.py`; `test_v469.py`. Só o que cada programa informa |
-| RF-04 contexto menor | Parcial | Perfis, páginas e envio só do que mudou existem ([TOKENS.md](TOKENS.md)). Falta o que está em RF-27 |
+| RF-04 contexto menor | Parcial | Perfis, páginas e envio só do que mudou existem ([TOKENS.md](TOKENS.md)). O que faltava está em RF-27 |
 | RF-05 inventário de MO2 e Vortex | Parcial | `modinventory.py`, só leitura. Falta o MO2 portátil (ver 6.40), Nexus Mods App e r2modman |
 | RF-06 situação de cada mod | Parcial | "Já tenho" à mão (`mods.js`) e inventário ativo/desativado existem separados |
 | RF-07 jogo e versão preenchidos | Já existe | `mods.js:26` preenche com o jogo vinculado; `games.version` diz a fonte |
@@ -50,7 +50,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-24 observado, inferido e hipótese | Já existe | `workshop.py:484-485`; `test_v467.py`, `test_what_the_engine_knows_keeps_its_class` |
 | RF-25 recomendar modelo e esforço | Falta | `teams.propose` escolhe só papéis, rodadas e tempo |
 | RF-26 escolher as fontes | Já existe | `test_v467.py`, `test_only_the_chosen_ones` |
-| RF-27 tokens em perguntas simples | Parcial | Ver "Tokens", abaixo |
+| RF-27 tokens em perguntas simples | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens", abaixo |
 | RF-28 histórico de consumo sem a conversa | Já existe | `usagelog.py`; `test_the_numbers_stay_when_the_conversation_goes` |
 | RF-29 contas carregando | Já existe | `teams.js:109` espera as contas e abre o formulário no mesmo clique |
 | RF-30 título e tempo da tarefa | Já existe | `teams.rename`; tempo dos agentes no painel. Tempo por etapa não conferido |
@@ -96,7 +96,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.6 motor em desenvolvimento | Já existe | Está nesta branch, fora da 5.1.0 |
 | 6.7 a 6.10 índice, referências, evidência | Aprovado pelo dono | Menos RF-61 e RF-62 |
 | 6.11, 6.12 relatório e evidência que continua | Aprovado pelo dono | |
-| 6.13 pergunta simples cara | Falta corrigir | Ver "Tokens" |
+| 6.13 pergunta simples cara | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens" |
 | 6.14 a 6.16 GPU | Aprovado pelo dono | |
 | 6.17 PresentMon | Não testado | O dono adiou |
 | 6.18, 6.19 Builds & releases confusa | Parcial | A origem abre ao clicar na linha. Faltam grupos, busca e nomes legíveis |
@@ -104,7 +104,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.21, 6.22 pacote herda dados errados | Falta corrigir | Ver RF-42. A seleção que mudou sozinha **não foi reproduzida**; o dono esclareceu em 6.23 |
 | 6.23, 6.24 seleção e conferência | Aprovado pelo dono | |
 | 6.25, 6.26 formulário da equipe | Parcial | A lista de arquivos mostra nomes internos (`job.json`, `types.jsonl`), sem origem |
-| 6.27 equipe grande para consulta simples | Falta corrigir | Ver "Tokens" |
+| 6.27 equipe grande para consulta simples | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens" |
 | 6.28, 6.29 modelo e esforço | Aprovado pelo dono | |
 | 6.30 a 6.33 oficina, começo | Já existe | Formulário longo; diretriz 6.20 |
 | 6.34 áreas deduzidas | Parcial | Regras por palavras; o dono achou áreas a menos e a mais |
@@ -116,13 +116,15 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.40, 6.41 Mod Organizer 2 não achado | Falta corrigir | **Causa confirmada:** `_organizers` só lê `%LOCALAPPDATA%/ModOrganizer/*/ModOrganizer.ini`. A instalação portátil nunca é achada. Quando o MO2 é de outra pasta de jogo, a tela diz só "Não encontrado" |
 | 6.42 ponto de parada | Feito aqui | Esta página |
 
-## Tokens: o que acontece hoje
+## Tokens: o que acontecia na 5.1.0
 Medida do dono, 6.13: 33.354 tokens novos em 5 chamadas, para uma pergunta de 274 bytes sobre uma nota já guardada.
 
 1. `teams.propose` mede só o tamanho do texto. Um pedido com mais de 200 caracteres vira equipe "média": um agente executa e outro revisa. O pedido do dono dizia "sem executar", "sem arquivos" e "sem pesquisar"; nada disso é lido.
 2. Não há resposta local. As notas, os arquivos e as tarefas estão no computador e podem ser listados sem nenhum modelo.
 3. A ferramenta de notas dos agentes devolve só tipo e texto. Para citar a fonte, o agente precisa de mais chamadas.
 4. O limite de tokens só para **depois** da chamada que passou dele (`agents._used`).
+
+**O que mudou em 29/12/2026** (`localask.py`, `tests/test_v641.py`; detalhes em [TOKENS.md](TOKENS.md)): o texto é lido por regras; a consulta ao que está guardado é respondida pelo Studio, sem agente; quem quiser um agente pode enviar só as anotações, sem ferramentas; a equipe proposta para uma pergunta é um agente e uma rodada; e cada anotação leva o arquivo e a função. O ponto 4 continua como era. Provado com agentes simulados: nenhuma chamada na resposta local e uma chamada com só as anotações. Os tokens reais ainda não foram medidos.
 
 O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço por função.
 
@@ -135,7 +137,7 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #66 reteste das integrações | Depende do dono |
 | #67 retorno das operações | Parcial: RF-52 e RF-58 |
 | #68 pacotes | Parcial: RF-42 |
-| #69 tokens | Parcial: RF-27 |
+| #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
 | #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |
 | #72 texturas | Parcial: RF-43 a RF-46 |
 | #73 ciclo de vida | Já existe |

@@ -271,6 +271,16 @@ Os passos 1 a 7 não usam agentes. Use só um jogo, um APK e texturas que você 
 2. Siga só o cartão **Próximo passo**, até o fim. Anote onde você não soube o que fazer.
 3. Abra o jogo e registre o resultado de verdade, bom ou ruim. Depois tire o mod em **Biblioteca de mods** e confira se o jogo voltou ao que era.
 
+## 5t. Perguntas sem IA e velocidade do Drive (versão depois da 5.1.0; ainda sem instalador)
+Precisa de um projeto com ao menos uma anotação sobre uma função. Só o passo 4 usa a sua cota.
+1. Em **Equipe de IA**, **Nova tarefa**, cole: `Liste, em até cinco linhas, a evidência de engenharia reversa já registrada neste projeto, com o arquivo e a função citada. Use apenas a memória existente, sem consultar arquivos, sem pesquisar na internet, sem executar tarefas ou comandos e sem alterar nada.` Deve aparecer **O Studio responde isto sem IA**. Clique em **Responder aqui** e confira a anotação, o arquivo e a função.
+2. Envie o mesmo texto no **Chat com IA**, dentro do projeto. Deve aparecer **Resposta do projeto**, com a marca **Sem IA**, e nenhuma linha de tokens.
+3. Envie `Por que esta função lê esse arquivo?`. Isto não é uma consulta: a pergunta deve seguir para o agente. Se não quiser gastar cota, pule este passo.
+4. Repita o passo 2 e clique em **Enviar ao agente só estas anotações**. Anote tokens novos, cache e chamadas. No teste da 5.1.0 foram 33.354 novos, 72.501 do cache e 5 chamadas.
+5. Em **Armazenamento**, envie ao Drive uns 20 arquivos pequenos. A velocidade não pode voltar a zero a cada arquivo, o tempo que falta deve fazer sentido, e a linha deve dizer **N de M arquivos prontos**. Anote quanto demorou: na 5.1.0, 22 arquivos (8,4 MB) levaram quase 2 minutos.
+
+**Passou se** os passos 1 e 2 respondem sem agente, o passo 4 usa uma chamada, e o tempo do passo 5 bate com o relógio.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -327,6 +337,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5n. Limpeza | | |
 | 5o. Novidades da 4.8 (anote os tokens) | | |
 | 5p. Novidades da 4.9 | | |
+| 5t. Perguntas sem IA e Drive (anote tokens e tempo) | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

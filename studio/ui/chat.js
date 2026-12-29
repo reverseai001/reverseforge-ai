@@ -127,7 +127,7 @@ Pages.chat = { title: "Chat com IA", mount() {
   };
   const END = { stopped: "Você parou esta resposta.", limit: "O limite da assinatura foi atingido. A conversa continua daqui quando ele reiniciar. Nenhuma conta é trocada sozinha.", time: "O limite de tempo desta conversa foi atingido.", steps: "O limite de passos desta conversa foi atingido.", budget: "A resposta passou do limite de tokens que você definiu e parou. O que já foi feito continua.", revoked: "Você retirou a permissão de envio, e a resposta parou. O que já tinha sido enviado não pode ser desfeito." };
   const show = e => {
-    if (e.kind === "user") sent = e.sent; if (e.kind === "user") return h("div.said", {}, h("div.bubble", {}, e.text), e.files.length > 0 && h("div.chips", {}, e.files.map(f => tag([icon(f.as === "image" ? "image-upscale" : "file"), f.name, f.as === "other" ? " · só nome e tamanho" : ""]))));
+    if (e.kind === "user") sent = e.sent; if (e.kind === "user") return h("div.said", {}, h("div.bubble", {}, e.text), e.only === "notes" && h("div.chips", {}, tag("Só com as anotações, sem ferramentas")), e.files.length > 0 && h("div.chips", {}, e.files.map(f => tag([icon(f.as === "image" ? "image-upscale" : "file"), f.name, f.as === "other" ? " · só nome e tamanho" : ""]))));
     if (e.kind === "message") return h("div.answer", {}, prose(e.text), h("div.answer-foot", {}, e.part && tag("Incompleta", "amber"), copyButton(e.text)));
     if (e.kind === "tool") { const el = toolRow(e); tools.set(e.id, el); return el; }
     if (e.kind === "tool_end") { const t = tools.get(e.id); if (t && t.finish) t.finish(e); return null; }
@@ -150,7 +150,7 @@ Pages.chat = { title: "Chat com IA", mount() {
     const a = acc(), ok = a && a.state === "subscription"; send.disabled = sending || !ok || !!(chat && chat.state === "elsewhere"); hint.textContent = !a ? "Verificando as contas…" : ok ? `${a.name} · Enter envia, Shift+Enter quebra a linha` : "";
   };
   const welcome = () => {
-    const a = acc(); if (chat && total) return null;
+    const a = acc(); if (chat && total || $(".local-answer", feed)) return null;
     if (!accounts) return waiting();
     if (a && a.state !== "subscription") {
       const p = PROVIDERS[a.provider], [t, d] = { missing: [`${p} não está instalado`, "O Studio usa o programa oficial do fabricante. Ele mostra a versão e o tamanho antes, e só instala se você aprovar."], old: [`${p} precisa ser atualizado`, a.problem], signed_out: [`Entre no ${p} com a sua assinatura`, `A página de login é a da ${MAKERS[a.provider]} e abre no seu navegador. O Studio não vê nem guarda a sua senha.`], other: ["Esta conta não usa uma assinatura", "Ela está configurada com cobrança por uso. Para evitar custos, o Studio só envia mensagens por uma assinatura."] }[a.state] || [`${p} não respondeu`, a.problem || ""];
@@ -245,14 +245,18 @@ Pages.chat = { title: "Chat com IA", mount() {
   const consent = async (provider, what) => {
     const p = place(), yes = alone ? await ask(`Enviar conversas sem projeto para a ${MAKERS[provider]}?`, `Suas mensagens, os anexos e o que o agente ler na pasta destas conversas vão para o serviço do ${PROVIDERS[provider]}, com a sua conta. O Studio não passa nada dos seus projetos. ${DATA_USE[provider] || ""}Vale para as conversas sem projeto e este agente, até você retirar em Esta conversa.`, "Permitir envio") : await ask(what === "data" ? `Permitir também os dados deste projeto para a ${MAKERS[provider]}?` : `Enviar conteúdo deste projeto para a ${MAKERS[provider]}?`, `${what === "data" ? "Você já permitiu o envio de mensagens e anexos. Agora o agente também pode consultar o projeto: " : "Suas mensagens, os anexos e tudo o que o agente ler em "}${what === "data" ? "" : p.title + " vão para o serviço do " + PROVIDERS[provider] + ", com a sua conta. O agente pode consultar "}${DATA_TOLD} ${what === "data" ? "O que ele ler vai para o serviço do " + PROVIDERS[provider] + ". Para não permitir, desmarque Dados do projeto em Esta conversa. " : ""}${p.storage === "local-only" ? "Este projeto fica só neste computador: esta permissão não muda isso para o Google Drive nem para workers na nuvem. " : ""}${DATA_USE[provider] || ""}Vale para este projeto e este agente, até você retirar em Esta conversa.`, "Permitir envio"); return yes && busy(null, () => rf.change("chats.consent", { project: where(), provider, allow: true }));
   };
-  const submit = async () => {
+  // A question that the records of the project answer is answered here. An agent gets it only when the person still wants that.
+  const answered = (t, r) => { const old = $(".local-answer", feed); if (old) old.remove(); const no = r.limits.includes("ai"); log.append(h("div.messages.local-answer", {}, h("div.said", {}, h("div.bubble", {}, t)), h("div.answer", {}, h("div.offer-head", {}, h("b", {}, "Resposta do projeto"), tag("Sem IA", "teal")), recordsView(r), h("p.note", {}, "O Studio consultou o que está guardado neste computador. Nada foi enviado, e esta resposta não fica na conversa."),
+      !no && h("div.actions", {}, r.about === "notes" && r.rows.length > 0 && button("Enviar ao agente só estas anotações", null, () => submit("notes"), "small"), button("Enviar ao agente mesmo assim", null, () => submit("all"), "small ghost"))))); drawWelcome(); stick = true; down(); };
+  const submit = async how => {
     const t = text.value.trim(); if (!t || live || sending || send.disabled) return; sending = send.disabled = true; drawSetup(true);
     try {
+      if (!how && !alone && !files.length) { const pid = where(), r = await rf.call("notes.ask", { project: pid, text: t }).catch(() => null); if (r && r.local && pid === where()) { answered(t, r); return; } }
       if (pending) { await saving; if (failed) return; }
       const pid = where(); if (!chat) { chat = await rf.change("chats.create", { project: pid, profile: draft.profile, settings: draft.settings }); open = chat.id; remember(open); }
-      const go = () => rf.change("chats.send", { project: pid, chat: open, text: t, files: files.map(f => f.id) }); let r = await go();
+      const go = () => rf.change("chats.send", { project: pid, chat: open, text: t, files: files.map(f => f.id), ...(how === "notes" ? { only: "notes" } : {}) }); let r = await go();
       if (r.status === "needs_consent") { if (!await consent(r.provider, r.what)) return; r = await go(); }
-      text.value = ""; grow(); files = []; drawChips(); stick = true; watch(); loadList();
+      const mine = $(".local-answer", feed); if (mine) mine.remove(); text.value = ""; grow(); files = []; drawChips(); stick = true; watch(); loadList();
     } catch (e) { oops(e); } finally { sending = false; drawTop(); drawSetup(true); }
   };
   const drawFiles = async () => { const id = open; if (!id) { changesCard.hidden = true; return; } try { const r = await rf.call("chats.files", { project: where(), chat: id }); if (id !== open) return; changesCard.hidden = !r.files.length; changes.replaceChildren(...r.files.slice(0, 40).map(f => h("div.store-row", {}, h("div", {}, h("b.mono", {}, f.path), h("small", {}, bytes(f.size))), button(alone ? "Guardar e mostrar" : "Guardar no projeto", "download", async e => { const pid = where(), r = await busy(e.currentTarget, () => rf.change("chats.keep", { project: pid, chat: id, path: f.path })); if (!r) return; if (pid === NO_PROJECT.id) { openPlace(pid, { file: r.id, reveal: true }); return; } toast("Cópia guardada nos arquivos do projeto."); App.tick(); }, "small")))); } catch { changesCard.hidden = true; } };
