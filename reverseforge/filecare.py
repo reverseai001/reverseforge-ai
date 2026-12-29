@@ -27,17 +27,42 @@ OPENABLE={".png",".jpg",".jpeg",".webp",".bmp",".tga",".dds",".tif",".tiff",".gi
 # ---- facts
 
 def picture_facts(path):
-    """Format and size of a PNG or DDS, from its header. None for everything else."""
+    """Format and size of a picture, from its header only. None for everything else."""
     try:
         with Path(path).open("rb") as f:raw=f.read(148)
         if raw[:8]==b"\x89PNG\r\n\x1a\n" and raw[12:16]==b"IHDR":
-            w,h=struct.unpack_from(">II",raw,16);return {"format":"PNG","width":w,"height":h}
+            w,h=struct.unpack_from(">II",raw,16);return {"format":"PNG","width":w,"height":h,"bits_per_channel":raw[24],"channels":{0:"gray",2:"RGB",3:"palette",4:"gray+alpha",6:"RGBA"}.get(raw[25],"unknown")}
         if raw[:4]==b"DDS " and len(raw)>=128:
             h,w=struct.unpack_from("<II",raw,12);four=raw[84:88];name=dds._LEGACY.get(four)
             if four==b"DX10" and len(raw)==148:
                 code=struct.unpack_from("<I",raw,128)[0];name=next((k for k,v in dds.FORMATS.items() if code in v[:2]),None)
-            return {"format":"DDS "+name.upper() if name else "DDS","width":w,"height":h}
-    except (OSError,struct.error):pass
+            return {"format":"DDS "+name.upper() if name else "DDS","width":w,"height":h,"mipmaps":max(1,struct.unpack_from("<I",raw,28)[0])}
+        if raw[:2]==b"\xff\xd8":return _jpeg(path)
+        if raw[:6] in (b"GIF87a",b"GIF89a"):w,h=struct.unpack_from("<HH",raw,6);return {"format":"GIF","width":w,"height":h}
+        if raw[:2]==b"BM" and struct.unpack_from("<I",raw,14)[0]>=40:w,h=struct.unpack_from("<ii",raw,18);return {"format":"BMP","width":w,"height":abs(h),"bits_per_pixel":struct.unpack_from("<H",raw,28)[0]}
+        if raw[:4]==b"RIFF" and raw[8:12]==b"WEBP":
+            if raw[12:16]==b"VP8X":w,h=(1+int.from_bytes(raw[i:i+3],"little") for i in (24,27))
+            elif raw[12:16]==b"VP8L":n=struct.unpack_from("<I",raw,21)[0];w,h=(n&0x3fff)+1,(n>>14&0x3fff)+1
+            elif raw[12:16]==b"VP8 " and raw[23:26]==b"\x9d\x01\x2a":w,h=(x&0x3fff for x in struct.unpack_from("<HH",raw,26))
+            else:return None
+            return {"format":"WebP","width":w,"height":h}
+        if Path(path).suffix.lower()==".tga" and len(raw)>=18 and raw[1] in (0,1) and raw[2] in (1,2,3,9,10,11) and raw[16] in (8,15,16,24,32):  # TGA has no mark of its own
+            w,h=struct.unpack_from("<HH",raw,12);return {"format":"TGA","width":w,"height":h,"bits_per_pixel":raw[16]} if w and h else None
+    except (OSError,struct.error,IndexError):pass
+    return None
+
+def _jpeg(path):
+    with Path(path).open("rb") as f:
+        f.seek(2)
+        for _ in range(500):  # segments before the picture itself
+            b=f.read(1)
+            while b==b"\xff":b=f.read(1)
+            if not b or b in (b"\xd9",b"\xda"):return None
+            if b[0]==1 or 0xd0<=b[0]<=0xd7:continue
+            n=struct.unpack(">H",f.read(2))[0]
+            if 0xc0<=b[0]<=0xcf and b[0] not in (0xc4,0xc8,0xcc):bits,h,w,c=struct.unpack(">BHHB",f.read(6));return {"format":"JPEG","width":w,"height":h,"bits_per_pixel":bits*c}
+            f.seek(n-2 if n>=2 else 0,1)
+            if f.read(1)!=b"\xff":return None
     return None
 
 def outputs(root,job):

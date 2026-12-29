@@ -140,9 +140,8 @@ class Teams:
             try:
                 d=self._load(root,ident)
                 if d["state"] in ("plan_ready","ready","accepted","closed"):raise ValueError("This task waits for a decision or has ended")
-                given=self.chats.consent(root)
                 for p in d["members"].values():
-                    if given[v:=self._provider(p)] is None:os.close(fd);fd=None;return {"status":"needs_consent","provider":v}
+                    if what:=self.chats.missing(root,v:=self._provider(p),{"data":True}):os.close(fd);fd=None;return {"status":"needs_consent","provider":v,"what":what}
                 d["rounds_allowed"]+=rounds;d["limits"]["minutes"]+=minutes
                 if (why:=self._over(d)):raise ValueError({"rounds":"All rounds are used. Allow another one first","time":"The time is used up. Allow more first"}[why])
                 d.update(state="running",reason=None,problem=None);self._log(root,ident,"person","started",rounds=rounds,minutes=minutes);self._save(root,d)

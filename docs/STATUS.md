@@ -590,3 +590,12 @@ Asked by the owner after the real test on Windows.
 - **Device:** Automático, GPU, CPU. The classic method runs on the processor only, and now says so; before, `device=gpu` was accepted there without an effect. A GPU that was asked for is never replaced: the job is refused or fails with the reason. Automático uses the GPU only after a calculation on it was right. The log has a line `device:` with what was asked, what was used and why; the receipt, the comparison and the job show the device that really worked.
 - **Commands:** `file-remove`, `result-export`.
 - **Tested:** `tests/test_v350.py` (26 tests), 5 new tests of the window with a real browser and the real engine. No reference picture changed. **Simulated:** the GPU, and what Windows does when a file is open. **Not tested:** the Explorer, and the RTX 5070 with this version.
+
+## 3.6.0 — agents can read the project itself (awaiting review, on top of 3.5.0)
+Found by the owner with the real Claude Code 2.1.358 on Windows: the chat works, but every question about files, jobs or textures ended with "Nothing is indexed for this project".
+- **Cause:** the server for agents knew only the index of analyzed programs. The tools for files and jobs were hidden unless the agent was allowed to queue jobs, and results, logs and workers had no tool.
+- **New tools that only read:** `state`, `files`, `jobs`, `results`, `log`, `workers`. See [MCP.md](MCP.md). They read what is recorded; the queue is opened read-only.
+- **Permission:** separate from the index. In a conversation it is the mark "Dados do projeto". The earlier permission to send did not name this data, so the person is asked once more, for each project and provider. Teams too. Other MCP clients get it only with `mcp-allow --data`.
+- **Isolation:** the server of a conversation serves one project and takes no path. No content of files, no folder and no name of the user is told.
+- **Context:** tools that cannot answer are not listed, so the usual conversation about textures pays about the same for its list as before. Numbers in MCP.md.
+- **Tested:** `tests/test_v360.py` (16 tests), one new test of the window. Both agents are stand-ins, but they start the real server, which reads a real queue and real results. **Not tested:** the real Claude Code and Codex with these tools.

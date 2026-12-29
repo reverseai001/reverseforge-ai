@@ -110,10 +110,10 @@ class ResultTests(Base):
         self.assertEqual((r["status"],r["left"]),("incomplete",1));self.take([b]);self.assertEqual(list((self.root/"runs/jobs").iterdir()),[])
     def test_facts_and_real_paths(self):
         a=self.bring("wall.png",png());job=self.finish([a],{"backend":"realesrgan","device":"auto"},run={"device":"cuda","gpu":"Card","model":"RealESRGAN","precision":"fp32"});j=self.s.job_show(self.pid,job);f=next(f for f in j["outputs"] if f["image"])
-        self.assertEqual(f["picture"],{"format":"PNG","width":8,"height":8});self.assertEqual(Path(f["place"]),self.root/"runs/jobs"/job/"out"/a/"image.png");self.assertTrue(f["here"]);self.assertEqual(j["used"]["runs"],[{"method":"realesrgan","device":"gpu","name":"Card","model":"RealESRGAN","precision":"fp32"}]);self.assertEqual(j["used"]["seconds"],1.5)
+        self.assertEqual(f["picture"],{"format":"PNG","width":8,"height":8,"bits_per_channel":8,"channels":"RGB"});self.assertEqual(Path(f["place"]),self.root/"runs/jobs"/job/"out"/a/"image.png");self.assertTrue(f["here"]);self.assertEqual(j["used"]["runs"],[{"method":"realesrgan","device":"gpu","name":"Card","model":"RealESRGAN","precision":"fp32"}]);self.assertEqual(j["used"]["seconds"],1.5)
         self.assertEqual(self.s.job_list()["jobs"][0]["place"],str(self.root/"runs/jobs"/job/"out"));self.assertEqual(self.s.files(self.pid)["files"][-1]["place"],str(self.root/"inputs/wall.png"))
     def test_header_of_a_dds(self):
-        raw=bytearray(148);raw[:4]=b"DDS ";struct.pack_into("<II",raw,12,32,64);raw[84:88]=b"DX10";struct.pack_into("<I",raw,128,99);p=self.away/"x.dds";p.write_bytes(raw);self.assertEqual(filecare.picture_facts(p),{"format":"DDS BC7","width":64,"height":32})
+        raw=bytearray(148);raw[:4]=b"DDS ";struct.pack_into("<II",raw,12,32,64);raw[84:88]=b"DX10";struct.pack_into("<I",raw,128,99);p=self.away/"x.dds";p.write_bytes(raw);self.assertEqual(filecare.picture_facts(p),{"format":"DDS BC7","width":64,"height":32,"mipmaps":1})
         for bad in (b"",b"DDS ",b"\x89PNG\r\n\x1a\n",b"text"):p.write_bytes(bad);self.assertIsNone(filecare.picture_facts(p))
 
 class ExportTests(Base):

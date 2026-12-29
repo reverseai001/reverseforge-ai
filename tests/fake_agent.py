@@ -28,6 +28,13 @@ def helper(text):
     more={"creationflags":subprocess.DETACHED_PROCESS} if os.name=="nt" else {}
     code=f"import subprocess,sys;print(subprocess.Popen([sys.executable,'-c','import time;time.sleep(90)'],stdin=-3,stdout=-3,stderr=-3,**{more!r}).pid)"
     log(helper=int(subprocess.run([sys.executable,"-c",code],stdout=subprocess.PIPE,stdin=subprocess.DEVNULL,check=True).stdout))
+def engine(server,text):
+    """Starts our MCP server as the real programs do, and asks what the message says: DATA {"tool":{arguments},...}."""
+    if "DATA " not in text:return
+    p=subprocess.Popen([server["command"],*server["args"]],env={**os.environ,**server["env"]},stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf-8")
+    def rpc(n,m,**pp):p.stdin.write(json.dumps({"jsonrpc":"2.0","id":n,"method":m,"params":pp})+"\n");p.stdin.flush();return json.loads(p.stdout.readline())["result"]
+    hello=rpc(1,"initialize",protocolVersion="2025-06-18");tools=rpc(2,"tools/list")["tools"];asked=json.JSONDecoder().raw_decode(text.split("DATA ",1)[1])[0]
+    answers={k:rpc(3,"tools/call",name=k,arguments=v)["content"][0]["text"] for k,v in asked.items()};p.stdin.close();p.wait(10);log(tools=[t["name"] for t in tools],list_bytes=len(json.dumps(tools)),hello=hello["instructions"],answers=answers)
 def out(d):sys.stdout.write(json.dumps(d,ensure_ascii=False)+"\n");sys.stdout.flush()
 sys.stdout.reconfigure(encoding="utf-8",newline="\n");sys.stdin.reconfigure(encoding="utf-8")
 
@@ -84,6 +91,7 @@ def claude():
             tool("Bash",{"command":"echo "+"x"*n*5+"; touch THE_END"},lambda:Path("THE_END").write_text(""))
     if "ODD" in text:
         tool("Edit",{"file_path":str(Path.cwd()/"a.txt"),"old_string":"a","new_string":"b","replace_all":True},lambda:None);tool("Bash",{"command":"echo hi \u202e","run_in_background":True},lambda:None);tool("Bash",{"command":""},lambda:Path("bad").write_text(""))
+    engine(json.loads(Path(value("--mcp-config")).read_text())["mcpServers"].get("reverseforge"),text)
     if "JOB" in text:tool("mcp__reverseforge__job_submit",{"type":"inspect"},lambda:None)
     if "MANY" in text:
         for n in range(40):tool("Read",{"file_path":f"{n}"},lambda:None)
@@ -166,6 +174,7 @@ def codex():
                     out({"method":"item/started","params":{**base,"item":{"type":"fileChange","id":f"o{x}","status":"inProgress","changes":ch}}});got.append(ask("item/fileChange/requestApproval",**base,itemId=f"o{x}")["decision"])
                 got+=[ask("item/fileChange/requestApproval",**base,itemId="unknown")["decision"],ask("item/commandExecution/requestApproval",**base,itemId="y")["decision"],ask("item/commandExecution/requestApproval",**base,itemId="y",kind="writeStdin",command="ls")["decision"],ask("item/commandExecution/requestApproval",**base,itemId="y",command="ls",additionalPermissions={"network":{"enabled":True}})["decision"]];log(odd=got)
             if "MORE" in text:log(refused=[ask("item/permissions/requestApproval",**base,itemId="x",permissions={"network":{"enabled":True}}),ask("item/tool/requestUserInput",**base,itemId="y"),ask("mcpServer/elicitation/request",threadId=t,serverName="other",mode="url",url="https://example.com",message="m",elicitationId="e")])
+            engine(s["config"].get("mcp_servers",{}).get("reverseforge"),text)
             if "JOB" in text:
                 # As in codex-rs/core/src/mcp_tool_call.rs: first the call as an item, then the question without its content.
                 for x in range(2 if "TWOJOBS" in text else 1):out({"method":"item/started","params":{**base,"item":{"type":"mcpToolCall","id":f"j{x}","server":"reverseforge","tool":"job_submit","status":"inProgress","arguments":{"type":"inspect","n":x}}}})
