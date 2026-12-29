@@ -16,6 +16,7 @@ import contextvars
 import faulthandler
 import heapq
 import json
+import math
 import os
 import platform
 import re
@@ -26,10 +27,10 @@ import traceback
 import uuid
 from collections import Counter,deque
 from pathlib import Path
-from .evidence import patient
+from .evidence import bytes_of,patient
 
 LEVELS=("TRACE","DEBUG","INFO","WARNING","ERROR");RANK={k:i for i,k in enumerate(LEVELS)}
-PARTS=("window","engine","worker","tools","agents","mcp","games","workshop","builds","drive","cloud","network","hardware","setup")
+PARTS=("window","engine","worker","tools","agents","mcp","games","textures","workshop","builds","drive","backup","cloud","network","hardware","setup")
 MIB=1024*1024;PIECE=2*MIB;LIMITS=(10,1000);STANDARD={"limit_mb":50,"level":None,"until":0}
 MOST_TEXT=2000;MOST_STACK=12000;MOST_DETAIL=24*3600
 NAME=re.compile(r"(S-[0-9]{8}-[0-9]{6}-([a-z]+)-([0-9]+)-[0-9a-f]{4})(?:\.([0-9]+))?\.jsonl");WINDOW=re.compile(r"window-[0-9]{8}-[0-9]{6}-[0-9]+\.jsonl")
@@ -186,14 +187,14 @@ def log(level,event,text=None,*,part=None,project=None,task=None,ms=None,op=None
 def failure(event,e,text=None,*,level="ERROR",stack=True,**kw):
     log(level,event,text,error={"type":type(e).__name__,"text":str(e),"stack":"".join(traceback.format_exception(type(e),e,e.__traceback__)) if stack else None},**kw)
 @contextlib.contextmanager
-def operation(event,*,level="INFO",slow=None,expected=(ValueError,),task=None,data=None,**kw):
+def operation(event,*,level="INFO",slow=None,expected=(ValueError,),quiet=(),begin="TRACE",task=None,data=None,**kw):
     """One piece of work with its duration. An expected error is a warning without a stack trace, any other one an error with it.
-    slow: tell it with at least INFO when it took more seconds than that. The caller may add facts to what it gets, and a task."""
-    op=current() or uuid.uuid4().hex[:12];t=_op.set(op);start=time.monotonic();more={**(data or {})};log("TRACE",event+".start",task=task,data=data,**kw)
+    begin: level of the row that says it began; INFO for what takes long. quiet: errors that are no fault at all. slow: tell it with at least INFO when it took more seconds than that. The caller may add facts to what it gets, and a task."""
+    op=current() or uuid.uuid4().hex[:12];t=_op.set(op);start=time.monotonic();more={**(data or {})};log(begin,event+".start",task=task,data=data,**kw)
     try:yield more
     except BaseException as e:
         ms=1000*(time.monotonic()-start);task=more.pop("task",None) or task;known=isinstance(e,expected)
-        if isinstance(e,Exception):failure(event,e,level="WARNING" if known else "ERROR",stack=not known,ms=ms,task=task,data=more or None,**kw)
+        if isinstance(e,Exception):failure(event,e,level="DEBUG" if isinstance(e,quiet) else "WARNING" if known else "ERROR",stack=not known,ms=ms,task=task,data=more or None,**kw)
         raise
     else:
         ms=1000*(time.monotonic()-start);task=more.pop("task",None) or task;late=slow is not None and ms>1000*slow;log("INFO" if late and level in ("TRACE","DEBUG") else level,event,"Slow" if late else None,ms=ms,task=task,data=more or None,**kw)
@@ -264,9 +265,10 @@ def _forget(p):
         for x in p.iterdir():x.unlink()
         p.rmdir()
 def usage():
-    d=folder();rows=[p.stat().st_size for p in d.iterdir() if p.is_file()] if d.is_dir() else [];return {"folder":str(d),"bytes":sum(rows),"files":len(rows)}
-def _rows(path,want=None):
-    """Rows of one file. A line that was cut off by a crash or a full disk is left out."""
+    d=folder();rows=[p for p in d.iterdir() if p.is_file()] if d.is_dir() else [];return {"folder":str(d),"bytes":bytes_of(rows),"files":len(rows)}
+def _rows(path,want=None,raw=False):
+    """Rows of one file. A line that was cut off by a crash or a full disk is left out, and so is what the person cleared, unless raw."""
+    gone=[] if raw else [(x["until"],_wanted(**x["what"])) for x in _cleared()["rows"]]
     try:f=path.open("rb")
     except OSError:return
     with f:
@@ -274,7 +276,7 @@ def _rows(path,want=None):
             if len(line)>256*1024 or want is not None and not any(w in line for w in want):continue
             try:r=json.loads(line)
             except ValueError:continue
-            if isinstance(r,dict) and isinstance(r.get("t"),(int,float)) and r.get("l") in RANK and type(r.get("n")) is int:yield r
+            if isinstance(r,dict) and isinstance(r.get("t"),(int,float)) and r.get("l") in RANK and type(r.get("n")) is int and not any(r["t"]<=t and ok(r) for t,ok in gone):yield r
 def _booted():
     """When this computer started, or None."""
     try:
@@ -285,11 +287,11 @@ def _booted():
     except (OSError,ValueError,AttributeError):return None
 def notice():
     """Find processes that ended without saying so, and keep a report of each. Called when the engine starts."""
-    new=[];boot=_booted()
+    new=[];boot=_booted();put_away=set(_cleared()["reports"])
     for name,pieces in _files().items():
         m=NAME.fullmatch(name+".jsonl");d=folder();to=d/f"crash-{name}.json"
-        if not m or m[2] not in CRASH_COUNTS or to.exists() or alive(name):continue
-        last=deque((r for _,p in pieces[-2:] for r in _rows(p)),40)
+        if not m or m[2] not in CRASH_COUNTS or to.exists() or name in put_away or alive(name):continue
+        last=deque((r for _,p in pieces[-2:] for r in _rows(p,raw=True)),40)
         if not last or any(r["e"]=="end" for r in last):continue
         fault=d/(name+".fault");text=""
         with contextlib.suppress(OSError):text=clean(fault.read_bytes()[-MOST_STACK:].decode("utf-8","replace"))
@@ -304,7 +306,7 @@ def notice():
 looked=threading.Event();looked.set()
 def first_look():
     """notice(), when the engine starts. Who asks about crashes meanwhile waits for it."""
-    try:notice()
+    try:notice();sweep()
     finally:looked.set()
 def crashes(full=False):
     out=[];d=folder()
@@ -325,9 +327,17 @@ def engine_errors():
 
 # ---- reading
 
+def _wanted(*,level="INFO",part=None,project=None,task=None,op=None,text=None,since=None,until=None,exactly=False,general=False):
+    """A question about one row: whether a search with these filters has it."""
+    ok={level} if exactly else {k for k in LEVELS if RANK[k]>=RANK[level]};words=[w.casefold() for w in (text or "").split()][:8]
+    def yes(r):
+        if r["l"] not in ok or since and r["t"]<since or until and r["t"]>until or part and r.get("p")!=part or project and r.get("project")!=project and not (general and not r.get("project")) or task and r.get("task")!=task or op and r.get("op")!=op:return False
+        if not words:return True
+        hay=" ".join(str(r.get(k,"")) for k in ("p","e","op","project","task","text","error","data")).casefold();return all(w in hay for w in words)
+    return yes
 def search(*,level="INFO",part=None,project=None,task=None,op=None,text=None,since=None,until=None,before=None,limit=100,exactly=False,general=False):
     """Newest first. general: with a project, also what belongs to no project, such as the engine itself. before: the ref of the last row of the page before. A ref is SESSION:number."""
-    ok={level} if exactly else {k for k in LEVELS if RANK[k]>=RANK[level]};want=[f'"l":"{k}"'.encode() for k in ok] if len(ok)<4 else None;words=[w.casefold() for w in (text or "").split()][:8];found=[]
+    ok={level} if exactly else {k for k in LEVELS if RANK[k]>=RANK[level]};want=[f'"l":"{k}"'.encode() for k in ok] if len(ok)<4 else None;found=[];yes=_wanted(level=level,part=part,project=project,task=task,op=op,text=text,since=since,until=until,exactly=exactly,general=general)
     edge=None
     if before:
         t,_,ref=before.partition("@")
@@ -340,12 +350,8 @@ def search(*,level="INFO",part=None,project=None,task=None,op=None,text=None,sin
                     if since and p.stat().st_mtime<since-1:continue
                 except OSError:continue
                 for r in _rows(p,want):
-                    if since and r["t"]<since or until and r["t"]>until or part and r["p"]!=part or project and r.get("project")!=project and not (general and not r.get("project")) or task and r.get("task")!=task or op and r.get("op")!=op:continue
                     key=(r["t"],name,r["n"])
-                    if edge and key>=edge:continue
-                    if words:
-                        hay=" ".join(str(r.get(k,"")) for k in ("p","e","op","project","task","text","error","data")).casefold()
-                        if not all(w in hay for w in words):continue
+                    if edge and key>=edge or not yes(r):continue
                     yield key,r
     for key,r in heapq.nlargest(limit+1,rows(),key=lambda x:x[0]):found.append({**r,"ref":f"{key[1]}:{key[2]}"})
     more=len(found)>limit;found=found[:limit];return {"rows":found,**({"next":f"{found[-1]['t']}@{found[-1]['ref']}"} if more else {})}
@@ -377,6 +383,96 @@ def summary(since):
                     if r["t"]>=x["last"]:x.update(last=r["t"],ref=f"{name}:{r['n']}")
                 if "ms" in r:v=times.setdefault((r["p"],r["e"]),[0,0,0]);v[0]+=1;v[1]+=r["ms"];v[2]=max(v[2],r["ms"])
     return {"levels":dict(levels),"parts":dict(parts),"errors":sorted(errors.values(),key=lambda x:(-RANK[x["level"]],-x["last"]))[:50],"slow":[{"part":p,"event":e,"count":n,"mean_ms":round(s/n),"max_ms":m} for (p,e),(n,s,m) in sorted(times.items(),key=lambda x:-x[1][2])[:20]]}
+
+# ---- clearing, only by the person
+
+_kept=(None,{"rows":[],"reports":[]})
+def _cleared():
+    """What was cleared but still lies in a file that another program writes: {"rows": [{until, what}], "reports": [names]}. Reading leaves it out; sweep() removes it when that program has ended."""
+    global _kept
+    p=folder()/"cleared.json"
+    try:s=p.stat();key=(str(p),s.st_mtime_ns,s.st_size)
+    except OSError:return {"rows":[],"reports":[]}
+    if _kept[0]!=key:
+        try:
+            d=json.loads(p.read_text(encoding="utf-8"));d={"rows":[x for x in d["rows"] if isinstance(x["until"],(int,float)) and _wanted(**x["what"])],"reports":[str(x) for x in d["reports"]]}
+        except (OSError,ValueError,KeyError,TypeError):d={"rows":[],"reports":[]}
+        _kept=(key,d)
+    return _kept[1]
+def _keep_cleared(d):
+    p=folder()/"cleared.json"
+    if not d["rows"] and not d["reports"]:p.unlink(missing_ok=True);return
+    t=p.with_suffix(".tmp");t.write_text(json.dumps(d,ensure_ascii=False),encoding="utf-8",newline="\n");patient(os.replace,t,p)
+def _what(until,older=None,level="TRACE",**filters):
+    if older is not None:until=min(until,time.time()-older)
+    return math.ceil(until*1000)/1000,{"level":level,**{k:v for k,v in filters.items() if v is not None}}
+def _reports(until,what):
+    """Reports of unexpected ends belong to a clearing of a time or a part, not to one of a text, a project or an operation."""
+    if set(what)-{"level","part","since"} or what["level"] not in ("TRACE","DEBUG","INFO"):return []
+    return [r["id"] for r in crashes() if what.get("since",0)<=r["last"]<=until and what.get("part") in (None,r["part"])]
+def clear_plan(*,until=None,**filters):
+    """How much a clearing would take. Nothing changes. until: newer rows are not part of it."""
+    until,what=_what(time.time() if until is None else until,**filters);yes=_wanted(**what);n=size=all_=0;parts=Counter();first=last=None
+    for pieces in _files().values():
+        for _,p in pieces:
+            for r in _rows(p):
+                all_+=1
+                if r["t"]<=until and yes(r):n+=1;size+=len(json.dumps(r,ensure_ascii=False,separators=(",",":")).encode("utf-8","replace"))+1;parts[r["p"]]+=1;first=min(first or r["t"],r["t"]);last=max(last or 0,r["t"])
+    return {"until":until,"rows":n,"bytes":size,"of":all_,"parts":dict(parts),"first":first,"last":last,"reports":len(_reports(until,what))}
+def _cut(p,gone):
+    """Take rows out of a file that nobody writes. The numbers of the others stay, so a link to them stays good."""
+    s=p.stat();kept=[];n=0
+    with p.open("rb") as f:
+        for line in f:
+            try:r=json.loads(line);hit=any(r["t"]<=t and ok(r) for t,ok in gone)
+            except (ValueError,KeyError,TypeError):kept.append(line);continue
+            if hit:n+=1
+            else:kept.append(line)
+    if not n:return 0
+    if not any(x.strip() for x in kept):patient(p.unlink);return n
+    t=p.with_name(p.name+".tmp");t.write_bytes(b"".join(kept));os.utime(t,ns=(s.st_atime_ns,s.st_mtime_ns));patient(os.replace,t,p);return n
+def _sweep(d):
+    """Remove what was cleared from every file that can be changed now. (rows removed, whether some must wait)"""
+    gone=[(x["until"],_wanted(**x["what"])) for x in d["rows"]];n=0;wait=False
+    if not gone:return 0,False
+    edge=max(t for t,_ in gone)
+    own=None
+    if _s is not None:
+        with _s.guard:  # our own file ends here, and the next row begins another one
+            if _s.f is not None:_s.f.close();_s.f=None;_s.piece+=1
+            own=(_s.name,_s.piece)
+    for name,pieces in _files().items():
+        living=not (own and name==own[0]) and (alive(name) if name.startswith("S-") else time.time()-pieces[-1][1].stat().st_mtime<86400)
+        for k,(num,p) in enumerate(pieces):
+            if own and name==own[0] and num>=own[1]:wait|=any(any(r["t"]<=t and ok(r) for t,ok in gone) for r in _rows(p,raw=True));continue  # written by another thread since
+            if living and k==len(pieces)-1:wait|=any(r["t"]<=edge and any(r["t"]<=t and ok(r) for t,ok in gone) for r in _rows(p,raw=True));continue
+            try:n+=_cut(p,gone)
+            except OSError:wait=True
+    return n,wait
+@contextlib.contextmanager
+def _clearing():
+    from .projects import lock_file,open_lock
+    folder().mkdir(parents=True,exist_ok=True);fd=open_lock(folder()/"clear.lock")
+    try:
+        if not lock_file(fd,wait=False):raise ValueError("The log is being cleared already")
+        yield
+    finally:os.close(fd)
+def sweep():
+    """At the start of the engine: what had to wait for a program that has ended since."""
+    with contextlib.suppress(OSError,ValueError),_clearing():
+        d=_cleared()
+        if d["rows"]:
+            _,wait=_sweep(d)
+            if not wait:_keep_cleared({"rows":[],"reports":d["reports"]})
+def clear(*,until,**filters):
+    """Remove rows of the log that the person chose, up to the time of the look. Projects, checkpoints and the history of work are not here and stay."""
+    until,what=_what(min(until,time.time()),**filters)
+    with _clearing():
+        plan=clear_plan(until=until,**filters);reports=_reports(until,what);old=_cleared();d={"rows":[*old["rows"],{"until":until,"what":what}][-200:],"reports":[*old["reports"],*reports][-500:]};_keep_cleared(d);_,wait=_sweep(d)
+        for r in reports:
+            with contextlib.suppress(OSError):(folder()/f"crash-{r}.json").unlink(missing_ok=True)
+        if not wait:_keep_cleared({"rows":[],"reports":d["reports"]})
+    log("INFO","logs.cleared",part="engine",data={"rows":plan["rows"],"reports":len(reports),"filters":sorted(k for k in what if k!="level")});return {"rows":plan["rows"],"reports":len(reports),"waiting":wait}
 
 # ---- one package for a person or an agent that helps
 

@@ -17,7 +17,7 @@ class Base(test_v311.Case):
     def remove(self,*ids,approve=None):return self.call("chats.remove",project=self.p,chats=list(ids),approve=approve or self.plan(*ids)["approve"])
     def ids(self):return {c["id"] for c in self.call("chats.list",project=self.p)["chats"]}
     def folders(self,c):return self.root/"private/agents"/c,self.root/"runs/agents"/c
-    def tree(self,*skip):return {p.relative_to(self.base).as_posix():p.read_bytes() for p in self.base.rglob("*") if p.is_file() and not any(s in p.as_posix() for s in (*skip,".lock","log.jsonl"))}
+    def tree(self,*skip):return {p.relative_to(self.base).as_posix():p.read_bytes() for p in self.base.rglob("*") if p.is_file() and not any(s in p.as_posix() for s in (*skip,".lock","log.jsonl","private/usage/"))}
 
 class Remove(Base):
     def test_only_the_history_and_its_copies_go(self):
@@ -77,7 +77,7 @@ class Names(Base):
         more=self.call("agents.add",provider="codex",title="Pessoal")["id"];c=self.made("Conversa");before=self.tree("home/agents/names.json","home/agents/profiles.json");marks=self.call("agents.marks")
         old=next(a for a in self.s.agent_list()["accounts"] if a["id"]=="claude")
         for i,n in (("claude","Conta do trabalho"),("codex","ChatGPT Plus"),(more,"  Minha   conta ")):self.call("agents.rename",profile=i,title=n)
-        want={"claude":"Conta do trabalho","codex":"ChatGPT Plus",more:"Minha conta"};self.assertEqual(self.names(),want);self.assertEqual(self.tree("home/agents/names.json","home/agents/profiles.json"),before);now=self.call("agents.marks");self.assertEqual(now["marks"],marks["marks"]);self.assertNotEqual(now["names"],marks["names"])
+        want={"claude":"Conta do trabalho","codex":"ChatGPT Plus","agy":"Antigravity",more:"Minha conta"};self.assertEqual(self.names(),want);self.assertEqual(self.tree("home/agents/names.json","home/agents/profiles.json"),before);now=self.call("agents.marks");self.assertEqual(now["marks"],marks["marks"]);self.assertNotEqual(now["names"],marks["names"])
         new=next(a for a in self.s.agent_list()["accounts"] if a["id"]=="claude");self.assertEqual({**old,"name":None},{**new,"name":None});self.assertEqual(self.call("chats.list",project=self.p)["chats"][0]["account"],"Conta do trabalho");self.assertEqual(self.call("chats.list",project=self.p)["consent"]["claude"] is None,False)
         again=Service();self.addCleanup(again.close);self.assertEqual(self.names(again),want);self.say(c,"continua");self.assertEqual(self.follow(c)[2]["state"],"done")
     def test_names_that_cannot_be(self):

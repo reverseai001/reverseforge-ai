@@ -2,17 +2,17 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 4.5.0
+## Ordem para a versão 5.1.0
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
-| A. Instalar | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
-| B. Sem agentes | 5g, 5f, 5c, 7 (uma textura) | não | Diagnóstico, jogos, pesquisa e texturas |
-| C. Agentes, um por vez | 1, 3, 4, 5, 5b | sim, pouco | Se o resto dos testes com agentes faz sentido |
-| D. Desenvolvimento e tokens | 5h, 5d | sim, mais | Pausa, transferência, checkpoints, limites e consumo |
-| E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Oficina, do pedido ao mod, e Google Drive |
+| A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
+| B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
+| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5p (passos 1 a 7), 5r, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
+| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5p (passo 8), 5q, 5d | sim, mais | Pausa, transferência, checkpoints e limites |
+| E. Oficina e nuvem | 5s, 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
 
-- A etapa **5g vem antes** porque, se algo falhar depois, a página **Diagnóstico** já sabe gerar o pacote para mostrar o erro.
-- Se A falhar, pare e mande o erro. Se a etapa 3 falhar, teste só o Codex, e o contrário. A etapa 5h precisa dos dois.
+- **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
+- Se A falhar, pare e mande o erro. Se algo falhar depois, a página **Diagnóstico** gera o pacote para mostrar o erro.
 
 **Regras**
 - Nada pago: não ative faturamento, créditos extras nem chaves de API pagas.
@@ -46,13 +46,13 @@ python -m reverseforge.cli capabilities
 ```
 Enquanto os PRs não estiverem integrados, a `main` é a 3.1.2. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
 ```powershell
-git fetch origin claude/v450-tools-and-research
-git switch claude/v450-tools-and-research
+git fetch origin claude/v460-integrations
+git switch claude/v460-integrations
 git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Feche o Studio, se estiver aberto. Abra a [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169) (versão 4.5.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `b2c2b5852835e1a319251a0287563f383492f98a6f5ec0c1ffdcfa5ef1521071`.
+1. Feche o Studio, se estiver aberto. Abra a [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456) (versão 5.1.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -60,7 +60,7 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
-5. Em **Configurações**, Studio e Motor devem mostrar **4.5.0**.
+5. Em **Configurações**, Studio e Motor devem mostrar **5.1.0**.
 6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
@@ -92,7 +92,7 @@ Crie um projeto novo só para o teste, sem arquivos seus.
 | Recusar, e depois pedir de novo e permitir | O arquivo só aparece na segunda vez |
 | Pedir uma lista longa e clicar em **Retirar** na permissão de envio | A resposta para, e o Studio diz se o fim foi confirmado |
 | Pedir uma lista longa e fechar o Studio no meio | No Gerenciador de Tarefas, o `claude.exe`, `codex.exe` ou `node.exe` daquela resposta some em poucos segundos |
-| Comparar **Contas de IA** com a página oficial de uso | As porcentagens combinam; o que o programa não informa não aparece |
+| Comparar **Contas de IA** com a página oficial de uso | As porcentagens combinam. Cada janela diz de onde e quando veio o número; o que o programa não informa aparece como desconhecido |
 
 **Duas janelas:** abra o Studio duas vezes, as duas em **Contas de IA**. Em uma, use **Sair**. Em poucos segundos a outra deve mostrar "Sem login" e tirar os números de uso. Entre de novo pela primeira. Sair da conta principal também desconecta o programa no terminal.
 
@@ -131,6 +131,16 @@ Usa um pouco da sua cota.
 6. Clique em **Consumo do projeto** e confira a soma.
 
 **Passou se** Equilibrado lê menos que Aprofundado no Codex e as respostas continuam úteis. Compare a qualidade: isso nenhum teste automático mede.
+
+## 5j. Comparar o custo de uma tarefa (versão 4.6.0 ou mais nova)
+Usa cota da sua assinatura, por isso o Studio não faz este teste sozinho.
+1. Em **Equipe de IA**, crie a tarefa da calculadora: `Crie calculadora.py com soma(a, b) e um teste em unittest.` Escolha os mesmos agentes, modelos e esforço do seu teste da 4.4.0 e **Rodar sempre nesta tarefa** nos testes.
+2. Deixe terminar e abra **Consumo do projeto**. Anote o total da tarefa e de cada fase.
+3. Compare com a 4.4.0: 24.601 tokens novos e 86.907 do cache, sem resultado aprovado.
+4. Repita a mesma tarefa logo em seguida, em outra equipe. A primeira é a medida **fria** e a segunda a **quente**, porque o cache do provedor ainda vale. Não some as duas nem compare uma com a outra.
+5. Use **Exportar tabela** para guardar os números e exclua uma das conversas. O total não pode mudar.
+
+**Passou se** a tarefa termina aprovada, com o teste rodado, e o total continua igual depois da exclusão.
 
 ## 5e. Oficina de mods (versão 4.0.0 ou mais nova)
 Use só arquivos que você pode usar e alterar. Nada é instalado no jogo.
@@ -193,6 +203,89 @@ Os passos 1 a 4 não usam a sua assinatura. Use um jogo Unity seu, sem anti-chea
 
 **Passou se** você não precisou dizer quais arquivos ou ferramentas usar, os motivos fazem sentido, e nada foi instalado no jogo.
 
+## 5k. Corrigir um mod e medir o desempenho (versão 4.6.0 ou mais nova)
+Use um jogo Unity seu, sem anti-cheat, e um mod em DLL que parou de funcionar ou que você queira conferir. Só o passo 3 usa a sua assinatura.
+1. Em **Mods & jogos**, vincule o jogo. Em **Importar mod existente**, use **Diagnosticar um mod** e escolha a DLL. Nada muda no jogo.
+2. Leia os achados. Cada um deve mostrar a evidência, e o que é só indício deve dizer isso.
+3. Se quiser, peça a correção aos agentes, aprove o plano e veja a conferência: resolvido, continua e novo.
+4. Instale, abra o jogo, veja se o mod funciona e depois tire o mod. Os arquivos do jogo devem voltar.
+5. Baixe o programa de console na [página oficial do PresentMon](https://github.com/GameTechDev/PresentMon/releases). Em **Gráficos & GPU**, **Gravar**, escolha o arquivo e o jogo aberto. Grave a mesma cena três vezes como **Antes** e três como **Depois**.
+6. Se o Windows não deixar gravar, a mensagem ensina a entrar no grupo certo. O Studio não pede administrador sozinho.
+7. **Comparar capturas** deve abrir com os lados já marcados. Confira se o FPS médio parece com o que você viu.
+
+**Passou se** os achados fazem sentido, o jogo voltou ao que era, e as seis gravações foram comparadas.
+
+## 5l. Pacote pré-preenchido (versão 4.6.0 ou mais nova)
+1. Em **Builds & releases**, crie um pacote com uma textura ampliada. O formulário deve abrir preenchido, sem direitos nem testes declarados por você.
+2. Confira que revisão, integridade e exportação aparecem separadas.
+3. Exporte duas vezes para a mesma pasta. Na segunda, o Studio deve avisar que o nome já existe e usar outro, sem gravar por cima.
+
+**Passou se** nada foi inventado no formulário e a primeira cópia ficou como estava.
+
+## 5m. Backup e continuidade (versão 4.7.0 ou mais nova)
+Use um projeto de teste, não o seu trabalho principal. Os passos 1 a 4 não usam agentes.
+1. Em **Armazenamento**, no cartão de backup do projeto inteiro, clique em **Ver o que vai** e confira a lista. Escolha uma pasta em outro disco e clique em **Fazer backup**.
+2. Mude um arquivo e faça outro backup. Ele deve copiar só o que mudou.
+3. Em **Versões**, clique em **Conferir** e depois em **Restaurar**, em uma pasta nova. O projeto original não pode mudar.
+4. Se tiver outro computador, abra lá a pasta do backup e restaure.
+5. Com a Equipe de IA escrevendo arquivos, desligue a internet, ou finalize o `python.exe` do Studio no Gerenciador de Tarefas. Abra o painel de novo e continue. Etapas aprovadas não podem ser repetidas.
+6. O mesmo backup para o Google Drive só depois da etapa 6, e só se você quiser enviar esse projeto.
+
+**Passou se** a cópia restaurada abre com conversas, tarefas e arquivos, e o trabalho interrompido continuou.
+
+## 5n. Limpeza (versão 4.7.0 ou mais nova)
+Não usa agentes. Faça na cópia restaurada da etapa 5m.
+1. Em **Equipe de IA**, **Organizar**, arquive uma tarefa e exclua outra. O Studio mostra antes o que sai. Resultados aceitos ficam.
+2. Em **Fila de tarefas**, use **Limpar fila**.
+3. Em **Diagnóstico**, use **Limpar registros**.
+4. Em **Projetos**, use **Remover projeto…** e mova a cópia para a lixeira. Restaure pela **Lixeira**.
+
+**Passou se** nada saiu sem aparecer na lista antes, e o projeto voltou inteiro.
+
+## 5o. Novidades da 4.8 (versão 4.8.0 ou mais nova)
+Os passos 1 a 4 não usam agentes.
+1. Em **Configurações**, no cartão **Sobre**, clique em **Mudar** ao lado de Aparência. Teste 125% e a largura toda. Ctrl e 0 volta ao padrão.
+2. Amplie uma textura com IA. No detalhe da tarefa, **O que usou deste computador** deve mostrar tempo, memória e a RTX 5070. Compare com o Gerenciador de Tarefas.
+3. Em **Workers**, clique em **Planejar worker**. Leia **O que é preciso** e as tarefas que serviriam. Não crie nada: hoje a versão da `main` é outra, e a janela deve dizer isso em **Conferir com o Google**.
+4. Em **Equipe de IA**, **Nova tarefa**, escreva um objetivo e veja a equipe proposta, os limites e a estimativa. Ainda não começa nada.
+5. Com a sua assinatura: em **Chat com IA**, clique em **Sem projeto** e pergunte ao agente quais projetos ele vê. Ele não deve ver nenhum.
+6. Com a sua assinatura: comece a tarefa do passo 4 e deixe passar por duas revisões. Anote os tokens; depois da primeira rodada, cada agente recebe só o que mudou.
+
+**Passou se** os números batem com o Windows, nada foi criado na nuvem e o agente sem projeto não viu os seus projetos.
+
+## 5p. Novidades da 4.9 (versão 4.9.0 ou mais nova)
+Os passos 1 a 7 não usam agentes. Use só um jogo, um APK e texturas que você pode analisar.
+1. Em **Workers**, clique em **Ver ferramentas** e teste as que você tem, como Ghidra e JADX. Cada uma deve dizer para que serve, a versão e se funcionou.
+2. Em **Mods & jogos**, abra a **Biblioteca de mods** e clique em **Ver quais iniciariam**, com um jogo vinculado que tenha BepInEx, UE4SS ou SKSE. Compare com os mods que o jogo carrega de fato.
+3. Em **Engenharia reversa**, escolha uma DLL ou um EXE e siga os três passos: leia o que é, execute o mapa, clique em **Ver no índice**.
+4. Abra um item, clique em **Guardar como evidência** e depois em **Gerar relatório**. O relatório separa o que foi observado do que é hipótese.
+5. Em **Android**, escolha um APK e execute o mapa. Guarde uma evidência sobre uma classe dele e clique em **Criar um app original**. Adicione uma função com dois exemplos e clique em **Gerar projeto Android**.
+6. Em **Texturas IA**, clique em **Usar uma pasta inteira** e escolha uma pasta com texturas suas, de 20 a 100 arquivos. Responda o que o Studio não reconheceu, escolha **GPU** e clique em **Fazer uma amostra**. Compare o original e o resultado.
+7. Clique em **Fazer o que falta**, depois em **Pausar**, feche o Studio, abra de novo e clique em **Continuar**. No fim, use **Copiar para uma pasta**.
+8. Com a sua assinatura: em um item do índice, clique em **Perguntar a um agente**. O texto aparece no chat e só vai quando você enviar.
+
+**Passou se** nenhum programa analisado foi aberto, a lista de mods bate com o jogo, a pasta de texturas original não mudou, nada foi refeito depois da pausa e nada foi enviado sem o seu clique. **Compilar e testar** precisa do Android SDK e do Gradle; deixe para depois se você não os tem.
+
+## 5s. Do pedido ao pacote (versão 5.1.0 ou mais nova)
+1. **Mods & jogos → Criar novo mod**, com um jogo vinculado. Use um jogo de um jogador e sem anti-cheat.
+2. Siga só o cartão **Próximo passo**, até o fim. Anote onde você não soube o que fazer.
+3. Abra o jogo e registre o resultado de verdade, bom ou ruim. Depois tire o mod em **Biblioteca de mods** e confira se o jogo voltou ao que era.
+
+## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
+1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
+2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
+3. Anote qualquer linha errada ou otimista demais. "Há um caminho" não é promessa de resultado.
+
+## 5q. Antigravity (versão 5.0.0 ou mais nova)
+Só se você tem uma conta do Google com acesso ao Antigravity. Em contas pessoais, o Google avisa que pode usar o que você envia para melhorar os produtos dele: comece com um projeto de teste.
+1. **Contas de IA → Antigravity → Instalar**. Confira o endereço e o tamanho e aprove. A linha passa a **Sem login**.
+2. **Entrar**. A página do Google abre no navegador. No fim, a linha diz **Conectada**.
+3. Se você já usa o Antigravity no terminal, veja se ele continuou como estava e anote: não é documentado se os dois dividem o login.
+4. **Chat com IA → Nova conversa**, conta **Antigravity**, modo **Assistido**: peça "crie um arquivo nota.txt com uma frase". A pergunta tem de aparecer antes do arquivo. Recuse uma vez e permita na outra.
+5. Troque o modelo e o esforço e mande outra mensagem. Em **Uso das assinaturas**, o limite aparece como desconhecido: está certo assim.
+6. **Equipe de IA** com o Claude Code executando e o Antigravity revisando, numa tarefa pequena.
+7. Se aparecer um limite do plano, anote o texto exato: ele nunca foi visto com uma conta real.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell
@@ -213,6 +306,8 @@ Não é preciso instalar mais nada nem repetir o teste. O ambiente `venv-textura
 ```
 Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação. Se o seu nome de usuário do Windows tiver acento, veja também a seção 1b.
 
+**Falta, com o worker do Studio:** na 4.4.0 o worker com Python 3.11 não começou. Em **Workers**, inicie o worker local; ele deve mostrar o Python e ficar ligado. Se não ligar, a tela diz o motivo e a tarefa espera na fila.
+
 **Falta, com texturas suas:** no Studio, amplie uma textura em **Texturas IA** e olhe o resultado no comparador, com zoom, nas bordas e na transparência. O original não é alterado.
 
 **Passou se** o resultado parece com o original, sem emendas nem mudança de cor. Anote se o computador ficou utilizável durante o trabalho.
@@ -226,6 +321,12 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 3. Claude Code | | |
 | 4. Codex | | |
 | 5g. Diagnóstico | | |
+| 5k. Corrigir um mod e desempenho | | |
+| 5l. Pacote | | |
+| 5m. Backup e continuidade | | |
+| 5n. Limpeza | | |
+| 5o. Novidades da 4.8 (anote os tokens) | | |
+| 5p. Novidades da 4.9 | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |
@@ -233,6 +334,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5b. Equipe de IA | | |
 | 5h. Desenvolvimento persistente | | |
 | 5d. Tokens (anote os números) | | |
+| 5j. Custo de uma tarefa (anote os números) | | |
 | 5e. Oficina de mods | | |
 | 5i. Do pedido ao mod | | |
 | 6. Google Drive | | |

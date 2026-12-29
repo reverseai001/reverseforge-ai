@@ -7,6 +7,7 @@ hybrid   any worker that fits; private files stay here unless share_private is s
 Cloud and hybrid need a storage policy that allows Google Drive, and each job asks before its files are sent.
 """
 import contextlib
+import os
 import re
 import time
 from . import artifacts,cache,jobs,policy,projects,shared,stores,worker
@@ -55,7 +56,7 @@ def start(root,kind,ids,*,params=None,priority=3,limits=None,approve=None,author
 
 def _results(root):
     base=_inside(root,"runs/jobs")[1]
-    return sorted(p.name for p in base.iterdir() if re.fullmatch(r"J-[0-9a-f]{24}",p.name) and (p/"job.json").is_file()) if base.is_dir() else []
+    return sorted(n for n in os.listdir(base) if re.fullmatch(r"J-[0-9a-f]{24}",n) and os.path.isfile(os.path.join(base,n,"job.json"))) if base.is_dir() else []
 
 def _record(root,job):
     """Check a finished result and record its files. Returns their IDs; job.json comes last, because only then a result is complete."""
@@ -181,7 +182,7 @@ def overview(root,*,online=False):
     """Mode, jobs, results and workers of a project in one answer."""
     root=projects._root(root);s=settings(root);q=Queue(root);p=projects.status(root);n={}
     for j in q.list():n[j["state"]]=n.get(j["state"],0)+1
-    items=_load(root)["items"];r={"project_id":p["project_id"],"title":p["title"],"slug":p["slug"],"settings":s,"notice":policy.notice(root),"drive_connected":connected(),"files":len(items),"bytes":sum(x["size"] for x in items),"cache_bytes":cache.used(root),"local_jobs":n,"results":len(_results(root)),"shared":None}
+    items=_load(root)["items"];r={"project_id":p["project_id"],"title":p["title"],"slug":p["slug"],"settings":s,"notice":policy.notice(root),"drive_connected":connected(),"files":len(items),"bytes":sum(x["size"] for x in items),"stored_bytes":sum(x["size"] for x in items if x["stored"]),"cache_bytes":cache.used(root),"local_jobs":n,"results":len(_results(root)),"shared":None}
     if online and r["drive_connected"] and s["storage"]!="local-only":
         try:x=_shared(root);r["shared"]={"jobs":x.list(),"workers":[{**{k:w[k] for k in ("id","location","on")},"os":w["caps"]["os"],"tools":w["caps"]["tools"]} for w in x.workers()]}
         except (ValueError,OSError) as e:r["shared"]={"problem":str(e)}

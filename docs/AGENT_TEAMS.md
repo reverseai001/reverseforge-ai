@@ -5,10 +5,11 @@
 Vários agentes trabalham em uma tarefa, um por vez: **planejar → executar → revisar → validar**. Planejar e validar são opcionais. Use a página **Equipe de IA** do Studio.
 
 ## Como usar
-1. **Nova tarefa:** descreva o que fazer e como saber que está pronto. Escolha a conta de cada função, o modo e os limites.
+1. **Nova tarefa:** descreva o que fazer e como saber que está pronto. Desde a 4.8.0, o Studio propõe a equipe, os limites e uma estimativa, sem chamar um modelo. Use **Criar e começar**, ou mude contas, modo e limites em **Ajustar equipe e limites**.
 2. **Começar:** na primeira vez, o Studio pergunta se este projeto pode ser enviado a cada provedor.
 3. **Plano:** você aprova, aprova com observação ou pede outro.
 4. **Execução e revisão:** se o revisor pedir mudanças, começa outra rodada, até o limite.
+   Com um jogo vinculado, escolha **Compilar código C# depois de cada resposta**. O Studio compila o que o agente escreveu com as DLLs do jogo e devolve os erros a ele antes da revisão.
 5. **Resultado:** confira os arquivos. **Aceitar e guardar** copia para o projeto. **Pedir mudanças** abre outra rodada.
 
 ## O que é garantido pelo programa
@@ -17,9 +18,11 @@ Vários agentes trabalham em uma tarefa, um por vez: **planejar → executar →
 - **Dúvida não é aprovação.** Só vale uma última linha exata, `VERDICT: APPROVE` ou `VERDICT: CHANGES`. Qualquer outra coisa pausa a tarefa.
 - **Limites:** 1 a 6 rodadas e 5 a 480 minutos de trabalho dos agentes. Só você aumenta.
 - **Contas nunca mudam sozinhas,** também no limite da assinatura. A troca é manual; a nova conta recebe os arquivos feitos até ali.
-- **Nada é apagado,** e todas as etapas e decisões ficam no histórico.
+- **Compilação:** só o compilador C# do SDK do .NET roda, no motor; o agente não o inicia, e nada do mod ou do jogo é executado. O jogo só é lido. Depois de três correções sem sucesso, ou se o agente devolver o mesmo código, a tarefa pausa e você decide. Se faltar algo neste computador, como o SDK ou o loader, a revisão segue e é avisada disso.
+- **A DLL vem da fonte aprovada.** Ela entra no projeto quando você aceita, e só se foi compilada exatamente dos arquivos revisados. Das DLLs intermediárias, o motor guarda só a última.
+- **Nenhum arquivo dos agentes é apagado,** e todas as etapas e decisões ficam no histórico.
 
-A aprovação de um agente **não prova** que o trabalho está certo. Testes reais continuam necessários.
+A aprovação de um agente **não prova** que o trabalho está certo, e compilar **não prova** que o mod funciona no jogo. Testes reais continuam necessários.
 
 ## Memória do projeto
 São anotações curtas que todos os agentes recebem ao começar uma conversa: decisões, fatos observados, inferências, hipóteses e pendências. Agentes só **propõem**, com linhas `NOTE (observed): texto`. Eles recebem apenas o que você aceitou. Pelo PowerShell:

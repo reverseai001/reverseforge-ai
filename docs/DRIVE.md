@@ -14,6 +14,8 @@ $rf cache-clean $P gdrive: --max-bytes 20000000000 --authorized   # only shows a
 
 `gdrive:` works wherever a store folder does. The rules of [ARTIFACTS.md](ARTIFACTS.md) stay valid. What may be sent or removed is in [STORAGE.md](STORAGE.md).
 
+In the Studio, the page Armazenamento does the same (`reverseforge/moves.py`): one sign-in or transfer at a time, in a thread of the engine. The plan stays in the project and `private/transfers/last.json` names the last one, so a transfer that was paused, failed or was cut off is offered again, with the same list. Files are brought back only to the place that the register names, and only if nothing is there. The space of ReverseForge is the sum of the files that the app made; the space of the account comes from Google. Bringing back many files asks Google for the list once for each file, so thousands of small ones take long.
+
 ## Permission
 - The only scope is `drive.file`. If Google grants anything else, the sign-in is dropped.
 - The user selects one existing folder in Google's picker. Then the app writes, reads and removes one small file there. If that fails, nothing is saved. A folder made by the app is used only with `--own-folder`.

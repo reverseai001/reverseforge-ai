@@ -97,7 +97,7 @@ class RulesTests(Work):
         v=self.w("update",work=w,fields={"goal":"Outra coisa"});self.assertEqual((v["state"],v["plan"],v["advice"],v["analysis"] is None),("draft",None,None,False));self.assertRaises(ValueError,self.w,"run",work=w,step="s1")
         self.assertIsNone(self.w("update",work=w,fields={"files":[]})["analysis"])
     def test_wrong_fields(self):
-        for bad in ({"name":"","goal":""},{"name":"a\nb"},{"areas":["x"]},{"agents":{"build":"claude"}},{"agents":{"boss":"claude"}},{"agents":{"research":"nobody"}},{"files":[{"id":"A-"+"0"*16,"name":"x"}]},{"sites":{"nexus":"../x"}},{"goal":"x"*8001},{"path":"C:/"}):
+        for bad in ({"name":"","goal":""},{"name":"a\nb"},{"areas":["x"]},{"agents":{"review":"claude"}},{"agents":{"boss":"claude"}},{"agents":{"research":"nobody"}},{"files":[{"id":"A-"+"0"*16,"name":"x"}]},{"sites":{"nexus":"../x"}},{"goal":"x"*8001},{"path":"C:/"}):
             with self.subTest(bad),self.assertRaises(ValueError):self.new(**bad)
         self.assertEqual(self.w("list")["works"],[])
     def test_what_is_not_in_the_folder_is_not_brought(self):

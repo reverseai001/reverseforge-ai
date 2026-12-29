@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 29/12/2026, na versão 4.5.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 29/12/2026, na versão 4.6.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -11,7 +11,7 @@ Situação em 29/12/2026, na versão 4.5.0. Conferido no código e nos testes, e
 | **Ausente** | Não existe |
 | **Bloqueada** | Depende de algo fora do código |
 
-O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não rodou instalado no computador dele, mesmo quando corrige um problema achado lá.
+O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 instalada**; o resultado está em [STATUS.md](STATUS.md). A 4.5.0 e a 4.6.0 ainda não rodaram no computador dele, mesmo quando corrigem um problema achado lá.
 
 ## Interface e projetos
 | Função | Estado | Observação |
@@ -29,8 +29,11 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Função | Estado | Observação |
 | --- | --- | --- |
 | Claude Code e Codex pela assinatura, chat no Studio | Validada | Teste do dono: respostas reais dos dois |
+| Antigravity (Google) como terceiro agente: chat, equipe, modelos, esforço, permissões | Aguarda validação | 5.0; programa real testado sem conta, com um modelo simulado neste computador. Falta a sua conta. O Antigravity não informa os limites do plano ao Studio |
+| Instalar ou atualizar Claude Code, Codex e Antigravity pela janela | Aguarda validação | 4.6.0, no Windows; mostra versão, endereço e soma antes. Instalação real feita no Windows do GitHub, não no do dono |
 | Agentes consultam arquivos, tarefas, logs, resultados e workers | Aguarda validação | 3.6.0; corrige o que o dono encontrou |
-| Equipe de IA: planejar, executar, revisar, testar | Aguarda validação | 3.3.0; só com agentes simulados |
+| Equipe de IA: planejar, executar, revisar, testar | Aguarda validação | 3.3.0; na 4.4.0 a tarefa do dono parou duas vezes porque nenhum agente podia rodar o teste. Na 4.6.0 o motor roda o teste, depois do seu sim; falta repetir com as contas reais |
+| Modelo e esforço por função, equipe de um agente | Aguarda validação | 4.6.0; mostra o modelo pedido e o que o programa informou. Um modelo não passa para um agente de outro programa |
 | Notas compartilhadas do projeto | Aguarda validação | 3.3.0 |
 | Agente escolhe as pesquisas, e o motor consulta os sites | Aguarda validação | 4.0.0, dentro da oficina; testado com agente simulado |
 | Agentes pesquisam em qualquer conversa (MCP) | Aguarda validação | 4.5.0; desligada, com pergunta ou automática, em cada conversa. Serviços testados de verdade; agentes simulados |
@@ -43,8 +46,10 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Pesquisa com filtros em Nexus, Thunderstore, Modrinth, GameBanana e GitHub | Aguarda validação | 3.9.0; testada contra os cinco sites reais, falta a janela instalada |
 | Lista, cartões, miniaturas, páginas, pesquisas salvas, histórico | Aguarda validação | 3.9.0 |
 | Pesquisa completa, parcial, filtro local e externa separadas | Aguarda validação | 3.9.0 |
-| CurseForge, mod.io e Steam Workshop na pesquisa | Ausente | Pedem chave: `mod-search-sources`, depois da página de integrações |
+| CurseForge, mod.io e Steam Workshop na pesquisa | Aguarda validação | 4.6.0; só com a sua chave. Testada com serviços simulados; nenhuma chave real foi usada |
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
+| Pesquisa automática com fontes escolhidas, e situação de cada fonte | Aguarda validação | 4.6.0; reconhece o jogo pelo título da loja, diz o que foi consultado, falhou ou ficou de fora. Catálogos reais conferidos com um título; a pesquisa inteira só com simulados |
+| Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. Testado com arquivos no formato desses programas, não com uma instalação real. Nexus Mods App e r2modman ainda não são lidos |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
 | Fluxo da oficina: arquivos, objetivo, análise, pesquisa, recomendação, plano aprovado, tarefa real, resultado | Aguarda validação | 4.0.0; desde a 4.5.0, um clique faz os passos aprovados em ordem e entrega os resultados à equipe |
@@ -52,10 +57,13 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Compilar mod em C# contra as DLLs do jogo vinculado | Aguarda validação | 4.5.0; precisa do SDK do .NET. Testado com o compilador real e DLLs feitas para o teste, não em um jogo. Dependências do NuGet não são baixadas |
 | Modelos: BepInEx 5 e 6, MelonLoader, Fabric, ReShade, UE4SS e outros | Aguarda validação | Quatro são novos na 4.5.0. Nenhum rodou em um jogo |
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
-| Empacotar | Aguarda validação | 3.7.0, em Builds & releases |
+| Empacotar | Aguarda validação | 3.7.0; o dono criou e exportou um pacote de textura na 4.4.0. Na 4.6.0 o formulário abre preenchido, uso geral não pede jogo, e revisão, integridade e exportação têm situações separadas |
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |
 | Compatibilidade em quatro estados | Aguarda validação | 4.2.0; declarada, inferida, desconhecida ou comprovada pelo seu teste, que deixa de valer quando o jogo muda |
-| Biblioteca: trabalhos e mods de todos os projetos | Parcial | 4.0.0 lista os trabalhos; downloads, instalação e backup faltam (`mod-library`, `mod-downloads`, `mod-install`) |
+| Baixar os arquivos de um mod achado | Aguarda validação | 4.6.0; lista, tamanho e verificação do site antes, soma conferida depois. Arquivos reais baixados do Modrinth, Thunderstore e GameBanana; GitHub, CurseForge, mod.io e Nexus só com simulados. Nexus entrega arquivos só a contas Premium; nos outros casos a página abre e você adiciona o arquivo |
+| Biblioteca: mods do projeto, trabalhos e pacotes | Aguarda validação | 4.6.0; origem, versões, anotações, histórico, busca de arquivos mais novos e cópia em ZIP para outro projeto |
+| Instalar um mod no jogo, conferir e tirar, com backup | Aguarda validação | 4.6.0; lista exata antes, ensaio em cópia, originais guardados e devolvidos. Testado em uma pasta de jogo feita para o teste, não em um jogo real. Recusa jogos com anti-cheat reconhecido. Saves não entram no backup |
+| Corrigir um mod existente: diagnóstico, evidências, correção, nova conferência, instalação e volta | Aguarda validação | 4.6.0; mods em .NET de um jogo vinculado. Testado com DLLs compiladas de verdade e agentes simulados, não com um mod em um jogo real |
 | Importar mod e áreas selecionáveis | Aguarda validação | 4.0.0; ZIP, arquivos e pastas; 7z e RAR na 4.5.0, com o `tar` do Windows ou o 7-Zip |
 
 ## Requisitos permanentes
@@ -65,7 +73,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | --- | --- | --- |
 | Escolher a pasta de um jogo e ver engine, tecnologias e arquivos | Aguarda validação | 4.0.0 |
 | Escolher só o executável e achar o resto | Aguarda validação | 4.2.0 |
-| Achar jogos da Steam, Epic, GOG, Xbox e instalações manuais | Aguarda validação | 4.2.0; testado com registros simulados das lojas, falta o computador do dono. Um jogo fora das lojas é vinculado pela pasta ou pelo executável, não achado sozinho |
+| Achar jogos da Steam, Epic, GOG, Xbox e instalações manuais | Aguarda validação | 4.2.0; a Steam foi reconhecida no computador do dono (4.4.0). Epic, GOG e Xbox só com registros simulados. Um jogo fora das lojas é vinculado pela pasta ou pelo executável, não achado sozinho |
 | Vincular a instalação sem copiar tudo | Aguarda validação | 4.2.0; só os arquivos pedidos são copiados |
 | Índice local incremental com hashes | Aguarda validação | 4.2.0; SHA-256 de programas e textos. Pacotes grandes de recursos entram com tamanho e data, sem hash |
 | Agentes descobrem e pedem os arquivos de que precisam | Aguarda validação | 4.2.0; testado com agentes simulados e o servidor MCP real |
@@ -74,12 +82,13 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Pesquisa manual | Aguarda validação | 3.9.0 |
 | Pesquisa delegada aos agentes | Aguarda validação | 4.5.0; mods, projetos, pacotes, documentação, respostas e problemas conhecidos, com a condição de uso de cada um |
 | Desenvolvimento direto, sem pesquisa | Aguarda validação | 4.5.0 |
-| Fluxo do pedido ao resultado | Parcial | Do pedido até o mod compilado e o pacote; faltam agentes que compilam sozinhos (`team-build`), correção guiada, instalação, backup e restauração |
+| Fluxo do pedido ao resultado | Parcial | Do pedido até o mod compilado, o pacote a instalação com backup e a correção guiada de um mod existente; falta tudo em um só caminho (`central-flow`) |
 | Saber de onde vêm os tokens | Aguarda validação | 4.1.0; medido com os programas reais e um servidor local, ver [TOKENS.md](TOKENS.md) |
 | Perfis econômico, equilibrado e aprofundado | Aguarda validação | 4.1.0 |
 | Ferramentas ligadas só quando servem, respostas curtas com próxima página | Aguarda validação | 4.1.0 |
 | Limite de tokens por resposta e avisos | Aguarda validação | 4.1.0; para depois da chamada que passou do limite |
-| Consumo por mensagem, conversa, agente, tarefa e projeto | Aguarda validação | 4.1.0; só o que cada programa informa |
+| Consumo por mensagem, conversa, agente, tarefa, fase, modelo, dia e projeto | Aguarda validação | 4.1.0 e 4.6.0; só o que cada programa informa. Os números ficam quando a conversa é excluída, sem textos; exporta CSV |
+| Limite de tokens para uma tarefa inteira | Aguarda validação | 4.6.0; conferido antes de cada resposta da equipe |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
 | Cache de pesquisas e análises entre agentes | Aguarda validação | 4.5.0; pesquisas guardadas de 1 a 14 dias, conforme o tipo, por projeto |
 | Log central, estruturado, com níveis e correlação | Aguarda validação | 4.3.0; janela, motor, workers, agentes, MCP, internet, Google Drive, nuvem e hardware. O log de um worker em outro computador fica naquele computador; aqui aparece só o resultado da tarefa |
@@ -92,8 +101,25 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Iniciar, pausar, continuar, parar, repetir, pular, restaurar, encerrar | Aguarda validação | 4.4.0 |
 | Transferir uma etapa ou o trabalho para outro agente | Aguarda validação | 4.4.0; testado entre Claude Code e Codex simulados, falta com as contas reais |
 | Dois agentes nunca mudam os mesmos arquivos sem coordenação | Aguarda validação | 4.4.0; pastas separadas, trava por conversa, aviso quando duas tarefas fazem o mesmo arquivo e junção com nova revisão |
+| Agentes compilam o que escrevem e corrigem pelos erros | Aguarda validação | 4.6.0; C# para jogos Unity, na Equipe de IA e na oficina. Compilador real, agentes simulados. Só o compilador roda; compilar não prova que funciona no jogo |
+| Equipe proposta a partir do objetivo, com limites e estimativa | Aguarda validação | 4.8.0; regras simples, sem chamar um modelo. A estimativa de tokens só aparece quando este projeto já tem tarefas medidas |
+| Equipe recebe só o que mudou em cada rodada | Aguarda validação | 4.8.0; medido em bytes com agentes simulados. Tokens e qualidade com modelos reais não foram testados |
+| Uso real de processador, memória, disco e placa em cada tarefa | Aguarda validação | 4.8.0; conferido com uma carga de tamanho conhecido. Falta uma placa NVIDIA real |
+| Worker na nuvem: o que falta, tarefas que servem e custo antes de criar | Aguarda validação | 4.8.0; Google simulado. Hoje a criação está bloqueada: a `main` está em 3.1.2 e o worker precisa da mesma versão |
+| Chat sem projeto | Aguarda validação | 4.8.0; pasta própria, sem acesso aos projetos; agentes simulados |
+| Tamanho da interface e largura em monitores grandes | Aguarda validação | 4.8.0; falta ver o zoom na janela real do Windows |
+| Lista de ferramentas, com licença, permissões e a prova de que funcionam | Aguarda validação | 4.9.0; JADX, ILSpy e compilador C# reais testados no Linux. Falta no Windows |
+| Quais mods o BepInEx, o UE4SS ou o SKSE do jogo iniciaria, e por que não | Aguarda validação | 4.9.0; testado com DLLs e pastas próprias. Falta um jogo real. Mods que o Mod Organizer 2 só junta ao iniciar o jogo não aparecem |
+| Engenharia reversa passo a passo: o que é o arquivo, qual análise serve e por quê, índice em páginas, evidências ligadas ao trecho, relatório | Aguarda validação | 4.9.0; testado com arquivos próprios e um worker real no Linux. Falta o uso com um programa do proprietário |
+| Android passo a passo: separar um conjunto de APKs, evidências, requisitos, funções com exemplos, lógica, projeto e compilação | Aguarda validação | 4.9.0; APK próprio e respostas do agente escritas pelo teste. Não há teste em aparelho nem emulador |
+| Pasta inteira de texturas: o que cada uma é e com que certeza, grupos, plano, amostra, lote com pausa e retomada, comparação e cópia | Aguarda validação | 4.9.0; testado com imagens geradas e um worker real no Linux. Falta a RTX do proprietário com uma pasta e texturas de um jogo |
+| Texturas: comparar métodos em texturas da própria pasta, refazer ou tirar uma só, e montar o plano a partir de uma frase | Aguarda validação | 5.0, em construção; a frase usa palavras fixas, sem IA e sem tokens. Os números dizem a fidelidade ao original, não a beleza |
 | Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
-| Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
+| Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Desde a 4.7.0 cada janela mostra fonte, hora e se o número ainda vale; o que o programa não informa aparece como desconhecido. O Claude Code (2.1.273 ou mais novo) é consultado por `/usage`, sem chamar um modelo; **com uma assinatura real isso ainda não foi testado**. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
+| Checkpoint enquanto o agente ainda escreve | Aguarda validação | 4.7.0; só quando os arquivos estão parados. Texto que não chegou e raciocínio interno não são recuperáveis |
+| Backup do projeto inteiro, restauração em outra pasta | Aguarda validação | 4.7.0; pasta de verdade nos testes, **Google Drive só simulado** |
+| Limpar registros, trabalhos, equipes e fila | Aguarda validação | 4.7.0; mostra o que sai antes, e resultados ficam a menos que você escolha |
+| Tirar um projeto da lista, mover para a lixeira, restaurar, excluir de vez | Aguarda validação | 4.7.0; o jogo vinculado, os backups e o Google Drive não são tocados. Nada é apagado sozinho |
 | Testes de recuperação | Aguarda validação | 4.4.0; motor morto de verdade, escrita interrompida, estado e checkpoint danificados, duas tarefas ao mesmo tempo. O desligamento do computador só foi simulado |
 
 ## Engenharia reversa e ferramentas
@@ -120,7 +146,11 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | DDS, mipmaps, BC7, mapas básicos | Só por comando | |
 | Monitor de CPU, GPU e memória | Validada | |
 | Relatório do PresentMon | Aguarda validação | Falta uma captura real |
-| Comparar desempenho antes e depois | Só por comando | `frame-compare` |
+| Gravar tempos de quadro pela janela | Aguarda validação | 4.6.0; usa o PresentMon que você baixou, sem entrar no jogo. Testado com um substituto; nenhuma gravação real foi feita |
+| Histórico de dois minutos de CPU, RAM, GPU, VRAM, temperatura e potência | Aguarda validação | 4.6.0; só o que o Windows e o driver informam |
+| Comparar desempenho antes e depois | Aguarda validação | 4.6.0; na janela, com três capturas de cada lado para dizer que melhorou ou piorou. Capturas simuladas |
+| Próximo passo de um trabalho, do pedido ao pacote: plano, arquivo, instalação, teste, desempenho | Aguarda validação | 5.1; compilador, fila, instalação e pacote reais, em um jogo criado para o teste |
+| O que dá para modernizar em um jogo, com motivos e limites | Aguarda validação | 5.0; dez áreas, por regras sobre o índice do jogo, sem modelo. Testado com pastas de jogo criadas para o teste |
 | RenderDoc | Ausente | `capture-import` |
 | FSR, XeSS, shaders, iluminação, PBR em jogos | Ausente | Depende da engine e de um projeto autorizado |
 | DLSS | Bloqueada | Precisa do SDK, de um projeto autorizado e de GPU compatível |
@@ -129,8 +159,9 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Função | Estado | Observação |
 | --- | --- | --- |
 | Conectar ao Drive e consultar espaço | Validada | Por comando, na conta do dono |
-| Enviar, baixar, retomar e verificar arquivos | Só por comando | Só testado com um Drive simulado |
-| Drive completo na janela | Ausente | `studio-drive-setup` |
+| Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0, na página Armazenamento e por comando; só testado com um Drive simulado |
+| Conectar, ver o espaço próprio e desconectar pela janela | Aguarda validação | 4.6.0; ainda falta um envio real na conta do dono |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
-| Página Integrações e APIs | Ausente | `studio-integrations` |
+| Página Integrações e APIs | Aguarda validação | 4.6.0; adicionar, testar, trocar e remover chaves de seis serviços |
+| Token do GitHub para mais pesquisas | Aguarda validação | 4.6.0; usado só para o que é público |
 | Workers temporários no Google Cloud | Bloqueada | Pronto com simulação; precisa da aprovação da lista (`gcp-pilot`) |

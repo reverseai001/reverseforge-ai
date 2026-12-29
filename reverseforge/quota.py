@@ -24,6 +24,15 @@ def change(base,warn,stop):
     with projects._lock(base):stores._write(base,_path(base),{"warn":warn,"stop":stop})
     return settings(base)
 
+OLD=1800  # after this many seconds a number is shown as one of an earlier time
+def told(u,now=None):
+    """The same numbers, each with what it is worth now: now, old (it can only have grown since), over (the window has started again, so the use is unknown) or unknown. missing: windows that the program has and did not tell."""
+    now=time.time() if now is None else now;rows=[]
+    for w in u.get("windows",[]):
+        at=w.get("observed_at") or u.get("observed_at");state="over" if at and not _open(w,at,now) and (w.get("resets_at") or w.get("minutes")) else "unknown" if w.get("used_percent") is None and w.get("reached") is not True else "old" if not at or now-at>OLD else "now"
+        rows.append({**w,"observed_at":at,"source":w.get("source") or u.get("source"),"state":state})
+    whole=u.get("source") not in ("last_turn","none")
+    return {**u,"windows":rows,"missing":[] if whole or u.get("provider")!="claude" else [m for m in (300,10080) if not any(w.get("minutes")==m and not w.get("name") for w in rows)]}
 def _open(w,seen,now):
     """Whether this number still says something: its window has not started again since then."""
     if w.get("resets_at"):return w["resets_at"]>now

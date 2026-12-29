@@ -20,10 +20,11 @@ Seu computador pode ficar desligado. Uma página `Andamento.txt`, na pasta do pr
 - A versão do seu ReverseForge precisa ser igual à da `main`.
 
 ## Pelo Studio
-Abra **Workers › Workers na nuvem › Planejar worker**. Informe o ID do projeto no Google Cloud, escolha tamanho e prazo e use **Ver recursos e custo**. Ver a lista não cria nada. A criação só começa com **Criar com esta lista** e continua mesmo se você fechar a janela.
+Abra **Workers › Workers na nuvem › Planejar worker**. A janela mostra o que já está pronto, o que falta, quais tarefas da fila serviriam e a estimativa de cada prazo. **Conferir com o Google** só lê. Informe o ID do projeto no Google Cloud (não é a pasta do Google Drive), escolha tamanho e prazo e use **Ver recursos e custo**. Ver a lista não cria nada. A criação só começa com **Criar com esta lista** e continua mesmo se você fechar a janela.
 
 ## Pelo PowerShell
 ```powershell
+reverseforge cloud-check PASTA_DO_PROJETO --cloud-project SEU_PROJETO --online
 reverseforge cloud-plan PASTA_DO_PROJETO --cloud-project SEU_PROJETO
 reverseforge cloud-create PASTA_DO_PROJETO --cloud-project SEU_PROJETO --approve CODIGO --authorized
 reverseforge cloud-status PASTA_DO_PROJETO --online

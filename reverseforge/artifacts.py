@@ -17,7 +17,7 @@ KINDS=("original","derived")
 SENSITIVITY=("private","shareable")
 MAX_ITEMS=5000
 MAX_BYTES=1<<50
-_SHA=re.compile(r"[0-9a-f]{64}")
+_SHA=re.compile(r"[0-9a-f]{64}");_PLAIN=re.compile(r"[^\x00-\x1f\\]{1,500}");_ROW={"id","path","size","sha256","kind","origin","sensitivity","added","keep_until","stored"}
 
 def _inside(root,relative):
     """A path below the project without links in between."""
@@ -39,6 +39,16 @@ def _file(root,relative):
     if len(Path(rel).parts)<2 or Path(rel).parts[0] not in ("inputs","runs"):raise ValueError("Only files below inputs/ or runs/ can be used")
     return rel,p
 
+def _recorded(root,relative,folders):
+    """The same rule as _file for a path of the register, for thousands of them: each folder is looked at once, each file always."""
+    parts=relative.split("/") if isinstance(relative,str) and _PLAIN.fullmatch(relative) else ()
+    if len(parts)<2 or parts[0] not in ("inputs","runs") or any(x in ("",".","..") for x in parts) or os.name=="nt" and ":" in relative:raise ValueError("Invalid path in the artifact register")
+    at=str(root);last=len(parts)-1
+    for i,part in enumerate(parts):
+        at=at+os.sep+part
+        if at in folders:continue
+        if is_link(at):raise ValueError("Symlinks are not allowed in an artifact path")
+        if i<last:folders.add(at)
 def _day(v):
     try:return v is None or isinstance(v,str) and date.fromisoformat(v).isoformat()==v
     except ValueError:return False
@@ -49,10 +59,10 @@ def _load(root):
     d=load_object(p,16*MIB);rows=d.get("items")
     if d.get("schema_version")!=1 or d.get("project_id")!=project:raise ValueError("This artifact register belongs to a different project")
     if not isinstance(rows,list) or len(rows)>MAX_ITEMS:raise ValueError("Invalid artifact register")
-    seen=set()
+    seen=set();folders=set()
     for r in rows:
-        if not isinstance(r,dict) or set(r)!={"id","path","size","sha256","kind","origin","sensitivity","added","keep_until","stored"} or not isinstance(r["sha256"],str) or not _SHA.fullmatch(r["sha256"]) or r["id"]!="A-"+r["sha256"][:16] or r["id"] in seen or type(r["size"]) is not int or r["size"]<0 or r["kind"] not in KINDS or r["sensitivity"] not in SENSITIVITY or not _day(r["added"]) or not _day(r["keep_until"]) or not isinstance(r["stored"],list) or any(not isinstance(x,str) or not _ID.fullmatch(x) for x in r["stored"]):raise ValueError("Invalid artifact register")
-        if not isinstance(r["path"],str) or _file(root,r["path"])[0]!=r["path"]:raise ValueError("Invalid path in the artifact register")
+        if not isinstance(r,dict) or r.keys()!=_ROW or not isinstance(r["sha256"],str) or not _SHA.fullmatch(r["sha256"]) or r["id"]!="A-"+r["sha256"][:16] or r["id"] in seen or type(r["size"]) is not int or r["size"]<0 or r["kind"] not in KINDS or r["sensitivity"] not in SENSITIVITY or not _day(r["added"]) or not _day(r["keep_until"]) or not isinstance(r["stored"],list) or any(not isinstance(x,str) or not _ID.fullmatch(x) for x in r["stored"]):raise ValueError("Invalid artifact register")
+        _recorded(root,r["path"],folders)
         seen.add(r["id"])
     return d
 
@@ -75,9 +85,9 @@ def overview(root,*,verify=False):
     """Recorded files. The status is ok only if every local file was read and matches."""
     root=_root(root);rows=[];today=date.today().isoformat();count={"match":0,"present":0,"changed":0,"missing":0}
     for r in _load(root)["items"]:
-        row={k:r[k] for k in ("id","path","size","kind","origin","sensitivity","keep_until","stored")};p=root/r["path"]
+        row={k:r[k] for k in ("id","path","size","kind","origin","sensitivity","keep_until","stored")};p=f"{root}{os.sep}{r['path']}"
         if r["keep_until"] and r["keep_until"]<today:row["expired"]=True
-        row["local"]="missing" if not p.is_file() else "present" if not verify else "match" if stream_hash(p)=={"size":r["size"],"sha256":r["sha256"]} else "changed"
+        row["local"]="missing" if not os.path.isfile(p) else "present" if not verify else "match" if stream_hash(Path(p))=={"size":r["size"],"sha256":r["sha256"]} else "changed"
         count[row["local"]]+=1;rows.append(row)
     status="changed" if count["changed"] else "incomplete" if count["missing"] else "ok" if verify else "listed"
     return {"status":status,"counts":count,"missing_without_stored_copy":[r["id"] for r in rows if r["local"]=="missing" and not r["stored"]],"artifacts":rows,"total_bytes":sum(r["size"] for r in rows),
@@ -102,7 +112,7 @@ def plan(root,dest,ids,*,authorized,max_bytes=10*1024*MIB):
     p={"schema_version":1,"kind":"transfer-plan","project_id":project,"destination":{**store.describe(),"store_id":store.id},"files":files,"to_copy":[f["id"] for f in todo],"bytes_to_copy":total,"already_stored":len(files)-len(todo),"part_bytes":stores.PART,"parts":sum(_parts(f["size"]) for f in todo),"max_bytes":max_bytes,"cost":store.cost}
     p["plan_id"]=digest_object(p);rel=f"private/transfers/{p['plan_id'][:16]}.json";_,where=_inside(root,rel)
     if not where.exists():_write(root,where,p)
-    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,"private_files":sum(rows[i]["sensitivity"]=="private" for i in ids),**{k:p[k] for k in ("plan_id","files","bytes_to_copy","already_stored","parts","cost")}}
+    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,"private_files":sum(rows[i]["sensitivity"]=="private" for i in ids),**{k:p[k] for k in ("plan_id","files","to_copy","bytes_to_copy","already_stored","parts","cost")}}
 
 def _check_plan(p,items):
     """Every field, also against the register and against each other. The hash only finds damage: anyone can compute a new one."""
@@ -123,7 +133,7 @@ def _check_plan(p,items):
     sizes=[known[i]["size"] for i in todo]
     if not whole(p["bytes_to_copy"],sum(sizes),sum(sizes)) or sum(sizes)>p["max_bytes"] or not whole(p["parts"],sum(map(_parts,sizes)),sum(map(_parts,sizes))) or not whole(p["already_stored"],len(ids)-len(todo),len(ids)-len(todo)):fail()
 
-def run(root,plan_path,*,authorized,max_parts=None):
+def run(root,plan_path,*,authorized,max_parts=None,budget=None):
     """Carry out a plan. Running it again continues after the last good part."""
     if not authorized:raise ValueError("Explicit authorization required")
     if max_parts is not None and (type(max_parts) is not int or max_parts<1):raise ValueError("Use at least one part")
@@ -131,7 +141,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
     if rel!=f"private/transfers/{p['plan_id'][:16]}.json":raise ValueError("Use the plan file in private/transfers that transfer-plan wrote")
     if p["project_id"]!=project:raise ValueError("The plan belongs to a different project")
     from .policy import allow
-    store=open_store(allow(root,p["destination"]),project,root);done=[];left=[];copied=kept=0;budget=[max_parts]
+    store=open_store(allow(root,p["destination"]),project,root);done=[];left=[];copied=kept=0;budget=[max_parts] if budget is None else budget
     with store.lock():
         # Look again under the lock. Everything is checked before the first write, because the store can differ from the time of the plan.
         store.open()
@@ -141,7 +151,9 @@ def run(root,plan_path,*,authorized,max_parts=None):
         for f in p["files"]:
             if f not in todo:
                 if not store.verify(f["sha256"],f["size"]):raise ValueError(f"The stored copy of {f['id']} is damaged or was moved; look at it in the store, and remove it by hand if it is damaged")
-                done.append(f["id"]);continue
+                done.append(f["id"])
+                if f["id"] in p["to_copy"]:stores._tell(budget,f["sha256"],f["size"])  # an earlier try of this plan sent it
+                continue
             _,source=_inside(root,f["path"])
             if not source.is_file() or source.stat().st_size!=f["size"]:raise ValueError(f"{f['id']} is missing or changed; record it again")
             need+=f["size"]-store.pending(f["sha256"],f["size"])
@@ -161,7 +173,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
         _write(root,root/REGISTER,d)
     return {"status":"paused" if left else "complete","store_id":store.id,"stored":done,"remaining":left,"parts_copied":copied,"parts_kept":kept,"cost":0}
 
-def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
+def fetch(root,dest,ident,out=None,*,authorized,max_parts=None,budget=None):
     """Bring one stored file back to a new path below inputs/ or runs/, by default into the managed cache."""
     if not authorized:raise ValueError("Explicit authorization required")
     root=_root(root);d=_load(root);r=next((r for r in d["items"] if r["id"]==ident),None)
@@ -173,10 +185,24 @@ def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
     from .policy import allow
     store=open_store(allow(root,stores.place(dest)),d["project_id"],None)
     if store.id is None or not store.has(r["sha256"],r["size"]):raise ValueError("The store does not have this artifact")
-    with _lock(root):
+    # A download can take long. The lock of the project would hold up everything else in it.
+    with store.lock() if store.remote else _lock(root):
         if final.exists():raise ValueError("Use a new path below inputs/ or runs/")
-        _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts])
+        _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts] if budget is None else budget)
     return {"status":"restored" if ok else "paused","id":ident,"path":rel,"size":r["size"],"sha256":r["sha256"],"parts_copied":copied,"parts_kept":kept}
+
+def _name(text):
+    """A file name that Windows and Linux accept."""
+    name=re.sub(r'[\x00-\x1f<>:"/\\|?*]',"_",text).strip(" .")[-120:] or "file"
+    return "_"+name if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?",name) else name
+def take(root,part,name,*,authorized,origin):
+    """Move a finished file of private/partial into inputs/ and record it. A file that is already there is not kept twice."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);h=stream_hash(part);known=next((r for r in _load(root)["items"] if r["sha256"]==h["sha256"]),None)
+    if known and (root/known["path"]).is_file():Path(part).unlink();return {"status":"unchanged","id":known["id"],"path":known["path"],"size":known["size"]}
+    rel=known["path"] if known else f"inputs/{_name(name)}";_,p=_file(root,rel)
+    if p.exists():rel=f"inputs/{h['sha256'][:12]}-{_name(name)}";_,p=_file(root,rel)
+    _make(root,p.parent);os.replace(part,p);return add(root,rel,authorized=True,origin=origin)
 
 def bring(root,source,*,authorized,sensitivity="private",origin=None):
     """Copy a file into inputs/ of the project and record it. The original stays where it is and is never changed."""
@@ -185,8 +211,7 @@ def bring(root,source,*,authorized,sensitivity="private",origin=None):
     if is_link(source) or not source.is_file():raise ValueError("Expected a regular file, not a link")
     h=stream_hash(source);known=next((r for r in _load(root)["items"] if r["sha256"]==h["sha256"]),None)
     if known and (root/known["path"]).is_file():return {"status":"unchanged","id":known["id"],"path":known["path"],"size":known["size"]}
-    name=re.sub(r'[\x00-\x1f<>:"/\\|?*]',"_",source.name).strip(" .")[-120:] or "file"
-    if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?",name):name="_"+name
+    name=_name(source.name)
     if shutil.disk_usage(root).free<h["size"]+256*MIB:raise ValueError("Not enough free disk space for the copy")
     rel=known["path"] if known else f"inputs/{name}";_,p=_file(root,rel)
     if p.exists():rel=f"inputs/{h['sha256'][:12]}-{name}";_,p=_file(root,rel)

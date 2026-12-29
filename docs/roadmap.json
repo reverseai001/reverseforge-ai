@@ -750,7 +750,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.9",
-      "note": "Plan G2. PresentMon 1.x, 2.x and current columns. Synthetic files only. A real capture needs Windows and a GPU."
+      "note": "Plan G2. PresentMon 1.x, 2.x and current columns. Since 4.6.0 recording and comparison are in the window. Synthetic files and a stand-in only. A real capture needs Windows and a GPU."
     },
     {
       "id": "graphics-advice",
@@ -1185,7 +1185,7 @@
     },
     {
       "id": "texture-adapters",
-      "title": "Optional chaiNNer and ComfyUI adapters with fixed workflows",
+      "title": "Optional adapters: a material seen in Blender first, then chaiNNer and ComfyUI with fixed workflows",
       "area": "mods",
       "priority": 4,
       "depends": [
@@ -1194,7 +1194,7 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Step F. Pinned versions; no workflow from untrusted sources."
+      "note": "Step F. Pinned versions; no workflow from untrusted sources. See texture-tool-adapters."
     },
     {
       "id": "capture-import",
@@ -1261,7 +1261,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "later",
-      "note": "Texture lab with comparison, static inspection, APK identity and one frame report work. Mods, builds, releases and frame comparison show their commands. Still wanted from the plan: asset provenance, workflow editing, quality validation and output delivery."
+      "note": "Texture lab with comparison, inspection, APK identity, mods, builds, releases and, since 4.6.0, the frame comparison work in the window. Still wanted from the plan: asset provenance, workflow editing, quality validation and output delivery."
     },
     {
       "id": "mcp-queries",
@@ -1462,10 +1462,10 @@
         "texture-classes",
         "texture-quality"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.9",
-      "note": "Pinned model provenance, channel-aware profiles, Lanczos baseline, color/alpha/seams, VRAM/time and visual review. No universal best model claim."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "Page Texturas IA, Testar metodos: up to 4 color textures of the folder, by Lanczos, x4plus with both kinds of colors, and x2plus. Seconds for a megapixel, and the difference to the original after a texture was made smaller and enlarged again. The person decides; nothing is called the best. The real models run in the hosted check on a CPU."
     },
     {
       "id": "texture-sample-review",
@@ -1476,10 +1476,10 @@
         "studio-core",
         "texture-model-benchmark"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "3.0",
-      "note": "Show source and candidate outputs, alpha/normal previews and selection. Shared settings and receipts; queue only approved scope. No fake inference."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "Sample, comparison with synchronized zoom and single channels, and a decision for each texture: classic method or left out. The rest starts only by a click."
     },
     {
       "id": "texture-game-validation",
@@ -1699,10 +1699,10 @@
         "asset-reference-map",
         "texture-model-benchmark"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Example: only the characters, twice the size, same look. Confirmed, probable and unknown files; samples first, large batches after approval. Classification is never presented as certain."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "Page Texturas IA, Diga o que quer: size, format, method and which textures, from a sentence in Portuguese or English. Fixed words, no model and no tokens. The window shows what was understood and examples of both sides before anything changes. Subjects come from names only, so they are called likely."
     },
     {
       "id": "python-environments",
@@ -1751,10 +1751,10 @@
       "depends": [
         "agent-account-profiles"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Finds existing programs, shows the official way and size before anything is installed, official sign-in only."
+      "note": "4.6. Shows version, size, address and checksum, then runs the maker's own installer. Really installed both on a hosted Windows (run 52430996212), without a sign-in. Not yet done on the owner's computer."
     },
     {
       "id": "studio-drive-setup",
@@ -1764,10 +1764,10 @@
       "depends": [
         "drive-provider"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
+      "note": "4.6. Client file and folder chosen in the window, exact list before each upload, progress, speed, pause, go on, restore of missing files, own space apart from the account. Tested with a stand-in for Google; no real upload yet."
     },
     {
       "id": "studio-scale",
@@ -1777,9 +1777,9 @@
       "depends": [
         "studio-core"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.7",
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
       "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."
     },
     {
@@ -1790,9 +1790,9 @@
       "depends": [
         "agent-chat-ui"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.7",
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
       "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."
     },
     {
@@ -1803,10 +1803,10 @@
       "depends": [
         "studio-workflows"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.7",
-      "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
+      "status": "review",
+      "owner": "claude",
+      "target": "4.9",
+      "note": "Asked by the owner. In the window now: which mods BepInEx, UE4SS and SKSE of a linked game would start, the limit for the cloud, copies of results. The commands of the page Android go with android-guided. Not tested with a real game."
     },
     {
       "id": "studio-comparison-divider",
@@ -1894,10 +1894,10 @@
       "depends": [
         "account-names"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.8",
-      "note": "Asked by the owner. Only official documents, sign-in and limits. Chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps as far as officially supported. Look at Gemini CLI for business users."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "Asked by the owner. The unchanged agy program over its documented Agent Client Protocol: chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps. The real program was driven without an account, with a local stand-in for the model. The limits of the plan are not told and shown as unknown. Gemini CLI serves only companies and paid keys since June 2026, so it was not added. The test with a real account is the owner's."
     },
     {
       "id": "studio-integrations",
@@ -1907,10 +1907,10 @@
       "depends": [
         "account-names"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Add, test, replace and remove keys of Nexus Mods, GitHub, Gemini API and others in the window. Official links, status, limits if the provider tells them. Secrets only in the store of the system. Sign-in of Claude Code and Codex stays. No paid call without a yes."
+      "note": "4.6. Six services with add, test, replace and remove, reached from Configurações and Armazenamento. Official links and the limits that GitHub and Nexus tell. Secrets only in the store of the system. Stand-ins and refused keys tested; no real key yet."
     },
     {
       "id": "mod-search-sources",
@@ -1921,10 +1921,10 @@
         "studio-integrations",
         "mod-search-window"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. The first five sites are done, see mod-search-window. These need a key of the owner, saved on the page for integrations. ModDB has no public interface and stays a link."
+      "note": "4.6. Written after the documentation of each service, tested with stand-ins; the real services were asked with false keys only. The Workshop needs the number of the game. ModDB has no public interface and stays a link."
     },
     {
       "id": "mod-tools-window",
@@ -2054,10 +2054,10 @@
       "depends": [
         "studio-integrations"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Official ways only; else the page opens. Shows the file and size first. Keeps hash and origin. Nothing is run or installed by itself."
+      "note": "4.6.0. Modrinth, Thunderstore, GitHub, GameBanana, CurseForge, mod.io, and Nexus for premium; else the page opens and the person adds the file. File, size and scan first; checksum and origin kept. Real files loaded from three sites."
     },
     {
       "id": "mod-library",
@@ -2068,10 +2068,49 @@
         "mod-downloads",
         "mod-compatibility"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Trials in a copy, as in mod-stack-rehearse. Originals stay."
+      "note": "4.6.0. List for each project with origin, versions, notes, history, search for newer files, and a ZIP copy that another project can read with every checksum tested. Trials in a copy are mod-stack-rehearse; installing is mod-install."
+    },
+    {
+      "id": "mod-inventory",
+      "title": "Mods that are already in a linked game, from Mod Organizer 2 and Vortex",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-library"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.6",
+      "note": "4.6.0. Read only: active, disabled, version, shared files, missing masters. The search marks them. Tested with files in the form of those programs, not with a real installation. r2modman and the Nexus Mods App are not read."
+    },
+    {
+      "id": "package-draft",
+      "title": "A package is filled in from what the project knows, with separate states",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "studio-releases"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.6",
+      "note": "4.6.0, issue 68. Unknown rights, tests and compatibility stay undeclared. Integrity, review, test and export are apart. Not used on Windows by the owner yet."
+    },
+    {
+      "id": "token-history",
+      "title": "Use of tokens by phase and model, kept without the words when a conversation goes",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "token-budget"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.6",
+      "note": "4.6.0, issue 69. One row for one answer, export, deletion, a limit for a task. The calculator task takes three answers with stand-ins. Real tokens before and after are not measured: this needs the accounts of the owner."
     },
     {
       "id": "studio-knowledge-import",
@@ -2092,10 +2131,10 @@
       "depends": [
         "tool-needs"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.7",
-      "note": "VISION. Joins toolkit.py, capabilities.py and needs.py. Then one tool at a time as a job: JADX and ILSpy first, Rizin, AssetRipper, Blender and others later. No claim for all games."
+      "status": "review",
+      "owner": "claude",
+      "target": "4.9",
+      "note": "VISION. Built: registry.py, one row for each tool with license, permissions, version and the newest proof on this computer; real checks for JADX, ILSpy and the C# compiler. Not tested on Windows. Rizin, AssetRipper, Blender and others come one at a time when a job uses them. No claim for all games."
     },
     {
       "id": "modernization-advice",
@@ -2106,10 +2145,10 @@
         "game-profile",
         "tool-registry"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "4.8",
-      "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Says what is possible, what is unknown and what is not, before any promise."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Button on a linked game: ten areas with a state, what was seen and what is still needed. Fixed rules over the index, no model, no promise. The judgement about real games is the owner's."
     },
     {
       "id": "token-measure",
@@ -2238,10 +2277,10 @@
         "game-link",
         "mod-compatibility"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Exact list first, backup with hashes, restore tested in a copy. Never without a yes, and not next to an anti-cheat program."
+      "note": "4.6.0. Exact list and approval, backup and files with SHA-256, trial both ways in a copy, everything back after an error, a stop or a crash. Refused with an anti-cheat program or a running game. Tested with real files in a game made for the test, not in a real one."
     },
     {
       "id": "team-build",
@@ -2251,10 +2290,10 @@
       "depends": [
         "mod-workshop-more"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Today a person clicks Compilar after the files were accepted. The job compile needs files of the project; an agent writes in a folder of its own. Only the compiler may run."
+      "note": "4.6.0. The engine compiles after each answer of the builder, returns the errors before a review, stops after three corrections, and keeps the DLL of the approved source. Real compiler, agents are stand-ins. C# only; no real subscription and no game yet."
     },
     {
       "id": "mod-repair",
@@ -2265,10 +2304,10 @@
         "mod-workshop-more",
         "direct-development"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Bugs, updates, speed, graphics, conflicts. Uses teams, decompilation index, mod-stack-rehearse and frame-compare instead of new tools."
+      "note": "4.6.0. Engine and window: findings with evidence, repair by agents with the compiler of the engine, the same check after a change, installation with backup, return and speed. Tested with DLLs of the real C# compiler and stand-in agents. A real mod in a real game is missing."
     },
     {
       "id": "central-flow",
@@ -2284,10 +2323,10 @@
         "agent-file-request",
         "mod-repair"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "5.0",
-      "note": "The flow of docs/VISION.md with the parts that exist by then. The person approves the plan and every step that downloads, runs, deletes or sends."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.1",
+      "note": "The flow of docs/VISION.md with the parts that exist. A work shows one next step up to the package; every state comes from a record. The person approves the plan and every step that downloads, runs, deletes or sends. Waits for a real game and real agents."
     },
     {
       "id": "diagnostics-core",
@@ -2461,6 +2500,253 @@
       "owner": "claude",
       "target": "4.4",
       "note": "4.4.0. Uses only numbers that the programs tell anyway. A pause with a checkpoint between two answers; going on needs a yes."
+    },
+    {
+      "id": "project-backup",
+      "title": "Whole backup of a project with versions, and restore into another folder",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "drive-provider",
+        "run-checkpoints",
+        "storage-policy"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 71. Files, conversations, tasks, checkpoints, decisions, queue and history; not keys, caches or indexes that can be made again. Only new contents travel. Done when: a restored project in a second folder has every file with its SHA-256, a task goes on there, a cut transfer goes on, and a damaged copy is told. Destination: a folder of the computer or Google Drive."
+    },
+    {
+      "id": "backup-automatic",
+      "title": "Backup by itself for one project, after a yes that names what is stored and where",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "project-backup"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 71. Off by default; a local project never sends anything. Storage is one choice and where jobs run is another one. Done when: a changed project is stored at the chosen interval and when a team stops, an unchanged one is not, and an error stays visible."
+    },
+    {
+      "id": "checkpoint-live",
+      "title": "Checkpoints during a long answer, when files are stable, and visible errors of saving",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-checkpoints"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 71. Marks what is accepted and what is unfinished. Done when: the engine is killed in the middle of an answer and the files from before are in a checkpoint. No promise about thoughts of an agent or an answer that never arrived."
+    },
+    {
+      "id": "continuity-proof",
+      "title": "Proof that work goes on after a lost network, a killed process, a limit and another agent",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "project-backup",
+        "checkpoint-live",
+        "run-handover"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 71. Simulated on Linux and Windows for every case; no task runs twice and the last checkpoint stays whole. The real computer and the real Google Drive stay a test of the owner."
+    },
+    {
+      "id": "lifecycle-logs",
+      "title": "Clear the diagnostics by filter, time or all, after a look at the amount",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-page"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 73. Export first if wanted. Safe while the log is written; checkpoints and history of work stay."
+    },
+    {
+      "id": "lifecycle-tasks",
+      "title": "Archive or delete searches of mods, teams and jobs, one or many",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "mod-workshop",
+        "agent-teams",
+        "studio-result-files"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 73. Says what goes and what stays: search, conversation, files. Active work is stopped first; results stay unless the person says otherwise. No old request may appear for something that was deleted."
+    },
+    {
+      "id": "lifecycle-projects",
+      "title": "Take a project off the list, archive it, move it to a trash that can be undone, or delete it for good",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "project-backup"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 73. Four different actions with their size and what is outside. Linked games and other references are never touched; the copy in Drive is separate and nothing there is deleted by this."
+    },
+    {
+      "id": "quota-sources",
+      "title": "Limits of an account with source, date, window and what is unknown",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "quota-alerts"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.7",
+      "note": "Issue 69. Context, use and limit are three things. Only what the programs tell; no call of a model to refresh it; no invented percentage. 4.7.0: each window has its source, time and state; `/usage` of Claude Code 2.1.273 or newer is asked at most once a minute, without a model. Not tested with a real subscription."
+    },
+    {
+      "id": "team-simple",
+      "title": "One simple path for a team: goal, proposal with estimate, team, approval, work, results, next steps",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-dashboard",
+        "lifecycle-tasks"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
+      "note": "Issue 63. The engine proposes the team; the person can change it. Phase, who works, why it waits, last checkpoint; technical history folded. Reuses teams.py."
+    },
+    {
+      "id": "context-economy",
+      "title": "Smaller context for agents by local index, summaries of decisions and only the relevant parts",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "token-history",
+        "folder-index"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
+      "note": "Issue 69. Measured before and after on the same task, with the result compared too. No claim without that measurement."
+    },
+    {
+      "id": "studio-large-projects",
+      "title": "Studio with a large project and at rest: paging, loading on demand, slower sampling, limits of memory",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-core"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
+      "note": "Issue 69. A benchmark with a large made project and with an idle window, before and after."
+    },
+    {
+      "id": "measure-by-task",
+      "title": "Real use of GPU, video memory, processor, memory, disk and time for each task",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "studio-device-choice"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
+      "note": "Issue 67. The test of the GPU says that it is no benchmark. Values that the computer does not tell stay unknown. Needed by the plan of texture batches."
+    },
+    {
+      "id": "cloud-explained",
+      "title": "Temporary cloud worker with requirements, match with the tasks and cost before it is made",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "cloud-provision"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.8",
+      "note": "Issue 66. The ID of the project in Google Cloud is not Google Drive; gcloud and permissions are checked first; local, cloud and hybrid are explained. Nothing is made without a yes."
+    },
+    {
+      "id": "android-guided",
+      "title": "Android step by step in the window: files, facts, analysis, report, specification, tasks",
+      "area": "mobile",
+      "priority": 1,
+      "depends": [
+        "studio-cli-parity",
+        "tool-registry"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.9",
+      "note": "Issue 74. Uses the intake, specification, project and build that exist. A set of APKs is taken apart; notes become requirements; form or pasted answer for functions and logic; build as a job. No device, emulator or Apktool. Tested with own APKs."
+    },
+    {
+      "id": "reverse-guided",
+      "title": "Reverse engineering step by step: file, format, tool with its reason, analysis as a task, index, evidence",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "studio-cli-parity",
+        "tool-registry"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.9",
+      "note": "Asked by the owner (#74). Steps with tool, reason, state and progress; index in pages; evidence tied to an entry; report; excerpt for the chat. Tested with own files and a real worker, not with a program of the owner or a real agent."
+    },
+    {
+      "id": "texture-folder",
+      "title": "A whole folder of textures: groups by material with certainty, a plan for each group, unknown ones to review together",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-classes",
+        "texture-quality",
+        "lifecycle-tasks"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.9",
+      "note": "Issue 72. Page Texturas IA, Usar uma pasta inteira. Read in the Python of the jobs, one row for each file, goes on after a stop. Certain, likely and unknown are kept apart; unknown ones are settled as a group. The plan never gives data to a model and says when the model is missing. Tested with computed pictures; no folder of a real game yet."
+    },
+    {
+      "id": "texture-batch",
+      "title": "Batch that goes on: checkpoint for each file, pause, only what is missing again, limits, memory errors handled",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-folder",
+        "measure-by-task"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.9",
+      "note": "Issue 72. Job type texture-set. A sample of each group, times measured here as a range, then only what is missing. One step for each texture, go on inside a texture with the model, one failure does not stop the others, a full disk stops the job. The device is chosen and never exchanged. Copy with relative places. With the real model on a CPU in the hosted run; the RTX of the owner is missing."
+    },
+    {
+      "id": "texture-tool-adapters",
+      "title": "Study of the automation of chaiNNer, ComfyUI, Blender and texconv",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "texture-batch"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "docs/TEXTURE_TOOLS.md. texconv is in use; Blender (bpy 5.2.6) drew a material without a window here and kept a script inside a file from running. chaiNNer and ComfyUI are known from their documents only. The adapters are texture-adapters."
     }
   ]
 }

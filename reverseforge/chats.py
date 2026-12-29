@@ -19,7 +19,7 @@ import time
 import unicodedata
 import uuid
 from pathlib import Path
-from . import agents,artifacts,budget,diagnostics,notes,policy,projects,stores
+from . import agents,artifacts,budget,diagnostics,needs,notes,policy,projects,stores,usagelog
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -76,7 +76,7 @@ class Usage:
 
 class Run:
     """One message that is being answered."""
-    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
+    def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.waited=0;self.waiting=None;self.model=None;self.heard=time.monotonic();self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
 
 class Chats:
     def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock()
@@ -217,6 +217,18 @@ class Chats:
         files=list(dict.fromkeys(f"{f['name']} ({f['id']})" if f.get("id") else f["name"] for e in rows if e.get("kind")=="user" for f in e.get("files",[])))[-20:]
         parts=["First wish: "+short(asked[0],1200),*(["Later wishes:\n"+"\n".join("- "+short(t,400) for t in asked[1:][-4:])] if len(asked)>1 else []),*(["Files: "+", ".join(files)] if files else []),*(["Last answer:\n"+short(said[-1],3000)] if said else [])]
         return d["title"] or short(asked[0],80),"\n".join(parts)
+    def moved(self,root):
+        """The project came back from a backup. The programs of the agents know their sessions by folder and computer, so each conversation starts a new one, with an extract of what was said. How many."""
+        n=0;base=_inside(root,FOLDER)[1]
+        for p in sorted(base.iterdir()) if base.is_dir() else []:
+            if not IDENT.fullmatch(p.name) or is_link(p):continue
+            with contextlib.suppress(OSError,ValueError,KeyError,TypeError):
+                d=self._load(root,p.name)
+                if not d["session"]:continue
+                try:before=self._extract(root,p.name)[1]
+                except ValueError:before=""
+                self._save(root,{**d,"session":None,"before":before});n+=1
+        return n
     @contextlib.contextmanager
     def _still(self,root,ident,needed):
         """What a turn uses changes only while no turn holds the lock, whatever the state in the file says."""
@@ -284,15 +296,16 @@ class Chats:
             if why:kept.append({**base,"why":why});continue
             _,history,_,copies,size,own=self._parts(root,i);rows.append({**base,"history":history,"attachments":copies,"bytes":history+size,"written":own,"folder":str(_inside(root,f"runs/agents/{i}")[1]) if own else None})
         return {"remove":rows,"kept":kept,"bytes":sum(r["bytes"] for r in rows),"approve":policy.ticket("remove-chats",projects.status(root)["project_id"],[[r["id"],r["history"],r["attachments"],r["bytes"]] for r in rows]) if rows else None}
-    def remove(self,root,idents,approve,held=(),*,authorized):
+    def remove(self,root,idents,approve,held=(),*,tasks=None,authorized):
         if not authorized:raise ValueError("Explicit authorization required")
-        done=[];kept=[];left=[]
+        done=[];kept=[];left=[];tasks=tasks or {}
         with self.lock,projects._lock(root):
             plan=self.remove_plan(root,idents,held)
             if plan["approve"] is None or plan["approve"]!=approve:raise ValueError("The list changed since it was shown. Look at the new one")
             for r in plan["remove"]:
                 i=r["id"];folder=self._folder(root,i)
                 if (str(root),i) in self.runs or (fd:=self._reserve(folder)) is None:kept.append({"id":i,"title":r["title"],"why":"running"});continue
+                with contextlib.suppress(OSError,ValueError):usagelog.sync(root,[{**self._load(root,i),"task":tasks.get(i)}],lambda x:folder)  # the numbers stay, the words go
                 # Without thread.json nobody can start an answer any more. The lock is held until then, so no answer is running either.
                 try:os.replace(folder/"thread.json",folder/GONE)
                 except PermissionError:kept.append({"id":i,"title":r["title"],"why":"open"});continue
@@ -344,13 +357,13 @@ class Chats:
                         to=own/f"{i[2:10]}-{name}";_copy(q,to,r["sha256"]);told.append(f"- {name}: attachments/{label}/{to.name}"+(f", whole text:\n<file name={json.dumps(name,ensure_ascii=False)}>\n{text}\n</file>" if no_reader and len(text)<=60000 else ""))
                 else:told.append(f"- {name}: {size} bytes, file ID {i}. Its content is not attached")
                 shown.append({"id":i,"name":name,"size":size,"as":kind})
-        for name,p,sha in handed:  # files that another agent of a team wrote
+        for name,p,sha,*change in handed:  # files that another agent of a team wrote, whole or as the change since this conversation saw them
             with tempfile.TemporaryDirectory(prefix="files-",dir=private) as t:q=Path(t)/"copy";size=_copy(p,q,sha);text=_text_of(q)
             if text is None:raise ValueError("A file of the other agent is not text any more: "+name)
-            told.append(f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{text}\n</file>");shown.append({"id":None,"name":name,"size":size,"as":"text"})
+            told.append(f"- {name}, changes:\n<changes name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{change[0]}\n</changes>" if change else f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{text}\n</file>");shown.append({"id":None,"name":name,"size":size,"as":"text"})
         if sum(len(d) for _,d in pictures)>20*MIB:raise ValueError("The pictures are too large together. Attach fewer")
         return pictures,told,shown
-    def send(self,root,ident,text,files=(),handed=()):
+    def send(self,root,ident,text,files=(),handed=(),about=None):
         """First the turn is reserved, so that a message that is refused changes nothing. Then come the files, then the program."""
         folder=self._folder(root,ident);text=text.strip();key=(str(root),ident)
         if not text or len(text)>MOST_TEXT:raise ValueError(f"A message has 1 to {MOST_TEXT} characters")
@@ -371,16 +384,16 @@ class Chats:
                     from .mcp_server import Grants
                     # Only this conversation gets this permission: the list of the project's other clients is not touched.
                     Grants(folder).allow(root,types=s["jobs"],index=s["engine"],data=s["data"],take=not s["reader"],web=s["web"]!="off",authorized=True);settings.update(project=inside["project_id"],grants=str(folder),jobs=[*(["job_submit"] if s["jobs"] and s["mode"]=="autonomous" and not s["ask_jobs"] else []),*(["research"] if s["web"]=="auto" else [])])
-                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.turn.hold=fd;run.held=held;run.op=settings["op"]=diagnostics.current();run.began=time.monotonic();run.tools=0;run.used=None
+                run.turn=agents.Turn(profile,settings,work,folder,d["session"],lambda kind,data:self._emit(root,ident,folder,run,profile,kind,data),lambda:self._allowed(root,provider,ids.get(provider)));run.turn.hold=fd;run.held=held;run.op=settings["op"]=diagnostics.current();run.clock=time.monotonic();run.tools=0;run.used=None
             except BaseException:self.profiles.release(held);os.close(fd);raise
             self.runs[key]=run
         try:
             pictures,told,shown=self._attach(root,folder,work,s["mode"]=="chat",files,f"{run.first:05d}-{uuid.uuid4().hex[:8]}",handed,provider=="codex" and not s["commands"])  # without commands, Codex has no tool to read a file
-            first=_start(inside["title"],s,notes.told(root,budget.PROFILES[s["context"]]["notes"]),_now(root) if s["data"] else "",d.get("before",""),s["data"] and _game(root)) if not d["session"] else "";added="Attached files:\n"+"\n".join(told) if told else ""
+            first=_start(None if needs.no_project(root) else inside["title"],s,notes.told(root,budget.PROFILES[s["context"]]["notes"]),_now(root) if s["data"] else "",d.get("before",""),s["data"] and _game(root)) if not d["session"] else "";added="Attached files:\n"+"\n".join(told) if told else ""
             whole="\n\n".join(x for x in (first,text,added) if x);sent={"studio":len(first.encode()),"message":len(text.encode()),"files":len(added.encode("utf-8","replace")),"pictures":len(pictures)}
             run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);log=folder/"events.jsonl";size=log.stat().st_size if log.is_file() else 0
             with run.change:
-                self._add(folder,run,"user",{"text":text,"files":shown,"sent":sent})
+                self._add(folder,run,"user",{"text":text,"files":shown,"sent":sent,**({"about":{**about,"model":s["model"],"effort":s["effort"]}} if about else {})})
                 try:self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.thread.start()
                 except BaseException:os.truncate(log,size);raise  # nothing was sent, so nothing may look like it
                 run.rev+=1;run.change.notify_all()
@@ -394,6 +407,7 @@ class Chats:
     def _emit(self,root,ident,folder,run,profile,kind,data):
         if kind=="end":self._finish(root,ident,folder,run,data);return
         with run.change:
+            run.heard=time.monotonic()
             if kind=="text":run.text[data["id"]]=run.text.get(data["id"],"")+data["delta"];run.thinking=False
             elif kind=="thinking":run.thinking=True
             elif kind=="limits":self._seen(profile["id"],run.turn.who,data)
@@ -402,14 +416,16 @@ class Chats:
                     run.new["session"]=data["id"]  # also tried again at the end: without it, the agent would forget everything
                     try:self._change(root,ident,session=data["id"])
                     except (OSError,ValueError) as e:raise _not_saved(e) from None
-                self._add(folder,run,"session",{"model":data.get("model")})
+                run.model=data.get("model") or None;self._add(folder,run,"session",{"model":data.get("model")})
             elif kind=="retry":run.retry=data;diagnostics.log("WARNING","answer.retry",part="agents",task=ident,op=run.op)
             else:
                 if kind=="message":run.text.clear();run.retry=None
                 if kind=="tool":run.tools+=1
                 if kind=="tokens":run.used=data
-                if kind=="ask":run.asks[data["id"]]=True
-                if kind=="asked":run.asks.pop(data["id"],None)
+                if kind=="ask":run.asks[data["id"]]=True;run.waiting=run.waiting or time.monotonic()
+                if kind=="asked":
+                    run.asks.pop(data["id"],None)
+                    if run.waiting and not run.asks:run.waited+=time.monotonic()-run.waiting;run.waiting=None
                 run.thinking=kind in ("tool_end","asked");self._add(folder,run,kind,data)
             run.rev+=1;run.change.notify_all()
     def _finish(self,root,ident,folder,run,data):
@@ -418,6 +434,7 @@ class Chats:
         def failed(why):return {**data,"state":"failed","code":"storage","text":str(why)[:500]}
         with run.change:
             try:
+                if run.waiting:run.waited+=time.monotonic()-run.waiting;run.waiting=None
                 run.asks.clear();rows=[{"kind":"message","at":int(time.time()),"id":"part","text":part,"part":True}] if (part:="".join(run.text.values()).strip()) else [];run.text.clear();why=None
                 try:self._write(folder,[*run.unsaved,*rows,*([] if run.unsaved else [{"kind":"end","at":int(time.time()),**data}])])
                 except Exception as e:why=e
@@ -436,7 +453,7 @@ class Chats:
                     new["state"]="failed";left["new"]=new
                 for r in rows:run.rows.append({**r,"n":run.first+len(run.rows)})
             finally:
-                bad=data["state"] in ("failed","limit");diagnostics.log("INFO" if not bad else "ERROR" if data["state"]=="failed" else "WARNING","answer.end",data.get("text") if bad else None,part="agents",task=ident,op=run.op,ms=1000*(time.monotonic()-run.began),data={"state":data["state"],"code":data.get("code"),"tools":run.tools,"account":run.profile,"tokens":run.used})
+                bad=data["state"] in ("failed","limit");diagnostics.log("INFO" if not bad else "ERROR" if data["state"]=="failed" else "WARNING","answer.end",data.get("text") if bad else None,part="agents",task=ident,op=run.op,ms=1000*(time.monotonic()-run.clock),data={"state":data["state"],"code":data.get("code"),"tools":run.tools,"account":run.profile,"tokens":run.used})
                 run.over=True;run.rev+=1;run.change.notify_all()  # who waits goes on when this lock is free
                 with self.lock:
                     self.runs.pop(key,None)
@@ -453,8 +470,8 @@ class Chats:
         del self.unsaved[(str(root),ident)]
     def _seen(self,profile,who,data):
         # Each window keeps the time when it was told: a turn of Claude Code often tells only one of them.
-        rows=[{**w,"observed_at":data["observed_at"]} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
-        try:self.usage.keep(profile,who,{**data,"windows":[*(w for w in (self.usage.get(profile,who) or {}).get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
+        rows=[{**w,"observed_at":data["observed_at"],"source":"last_turn"} for w in data["windows"]];new={(w["name"],w["minutes"]) for w in rows}
+        try:old=self.usage.get(profile,who) or {};self.usage.keep(profile,who,{**({"credits":old["credits"]} if old.get("credits") else {}),**data,"windows":[*(w for w in old.get("windows",[]) if (w.get("name"),w.get("minutes")) not in new),*rows]})
         except (OSError,ValueError):pass  # numbers for the window are no reason to lose an answer
     def show(self,root,ident,since=None,before=None,rev=None,wait=0):
         """Events after `since`, or the last page. With `rev`, waits until something is new."""
@@ -463,7 +480,7 @@ class Chats:
             with run.change:
                 if rev is not None and rev==run.rev and wait:run.change.wait_for(lambda:run.rev!=rev or run.over,wait)
             time.sleep(0.03)  # several small parts of a text go together
-            with run.change:live={"text":"".join(run.text.values()),"thinking":run.thinking,"rev":run.rev,"began":run.began,"asks":list(run.asks),"retry":run.retry};over=run.over;rows=list(run.rows)
+            with run.change:live={"text":"".join(run.text.values()),"thinking":run.thinking,"rev":run.rev,"began":run.began,"waited":round(run.waited+(time.monotonic()-run.waiting if run.waiting else 0)),"asks":list(run.asks),"retry":run.retry,"used":run.turn.meter.row() if run.turn and run.turn.meter.calls else None};over=run.over;rows=list(run.rows)
             if over:live=None
         if run and since is not None and since>=run.first-1:events=[r for r in rows if r["n"]>since];total=run.first-1+len(rows)
         else:
@@ -491,7 +508,8 @@ class Chats:
         """Copy one file of the agent to the recorded files of the project."""
         self._folder(root,ident);d=self._load(root,ident);return artifacts.bring(root,_inside(root,f"runs/agents/{ident}/{path}")[1],authorized=True,origin=f"written by {agents.PROVIDERS[d['provider']]} in conversation {ident}")
 
-    def tokens(self,root,teams=()):return budget.project(root,self.list(root)["chats"],teams)
+    def tokens(self,root,teams=()):return budget.project(root,self.list(root)["chats"],teams,{i for r,i in list(self.runs) if r==str(root)})
+    def tokens_forget(self,root,*,authorized):return usagelog.forget(root,[c["id"] for c in self.list(root)["chats"]],authorized=authorized)
     def close(self):
         """The window closes: stop every answer, and leave time to save what was said."""
         with self.lock:runs=list(self.runs.values())
@@ -551,9 +569,9 @@ def _game(root):
 
 def _start(title,s,known="",now="",before="",game=""):
     """What an agent learns first. The person sees this text in docs/AGENTS_STUDIO.md."""
-    return "\n".join(["<reverseforge>",f"You work inside ReverseForge Studio on the project {json.dumps(title,ensure_ascii=False)}. Answer in the language of the person.",
+    return "\n".join(["<reverseforge>",("You work inside ReverseForge Studio in a conversation of no project. The person's projects are not shared with you; if you need one, ask to continue in a conversation of that project." if title is None else f"You work inside ReverseForge Studio on the project {json.dumps(title,ensure_ascii=False)}.")+" Answer in the language of the person.",
         "This conversation has no tools for files or commands." if s["mode"]=="chat" else "You can read the current folder and change nothing. Attached files are in attachments/." if s["reader"] else "The current folder is yours: write only here. Attached files are in attachments/. The recorded files of the project are elsewhere and must not change.",
-        *(["The tools named reverseforge answer questions about "+" and ".join([*(["this project (files, jobs, results, logs, workers; start with state)"] if s["data"] else []),*(["the index of its analyzed programs"] if s["engine"] else [])])+(", and can queue its jobs" if s["jobs"] else "")+". Ask narrow questions; no command or attachment is needed for this."] if s["engine"] or s["data"] else []),
+        *(["The tools named reverseforge answer questions about "+" and ".join([*([("this conversation's folder (files," if title is None else "this project (files,")+" jobs, results, logs, workers; start with state)"] if s["data"] else []),*(["the index of its analyzed programs"] if s["engine"] else [])])+(", and can queue its jobs" if s["jobs"] else "")+". Ask narrow questions; no command or attachment is needed for this."] if s["engine"] or s["data"] else []),
         *(["research finds mods, projects, packages, documentation and answers. Use it before you build what may exist, and name what you reuse with its license; the person need not know which files, libraries or tools are needed."] if s["web"]!="off" and (s["engine"] or s["data"]) else []),
         *(["When this conversation began: "+now+"."] if now else []),
         *(["The project is about an installed game: "+game+". Find its files with game_files"+("" if s["reader"] else " and ask for copies with game_take")+"; the person need not know which files matter."] if game else []),

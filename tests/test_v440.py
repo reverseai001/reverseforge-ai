@@ -49,9 +49,9 @@ class StepTests(Dev):
         first,second,third=self.texts("claude");self.assertIn("<task>",first);self.assertIn("Step 1: Write the notes",first);self.assertNotIn("<task>",second);self.assertIn("Step 2: WRITE the summary",second);self.assertIn("note1.txt has no title",third);self.assertLess(len(second),900)
     def test_only_new_files_are_reviewed_again(self):
         self.allow();self.script("codex",OK,OK);t=self.make(goal="Two",steps=[{"title":"WRITE notes"},{"title":"More","after":[1]}]);send=self.s.chats.send
-        def more(root,chat,text,files=(),handed=()):
+        def more(root,chat,text,files=(),handed=(),**kw):
             if "Step 2: More" in text and not handed and "reviewer" not in text and "review this step" not in text:(root/"runs/agents"/chat/"third.txt").write_text("new")
-            return send(root,chat,text,files,handed=handed)
+            return send(root,chat,text,files,handed=handed,**kw)
         with patch.object(self.s.chats,"send",more):v=self.go(t)
         self.assertEqual((v["state"],[f["path"] for f in v["result"]]),("ready",["note0.txt","note1.txt","third.txt"]));a,b=self.texts("codex");self.assertIn('<file name="note0.txt"',a);self.assertNotIn('<file name="note0.txt"',b);self.assertIn('<file name="third.txt"',b);self.assertIn("Unchanged since they were approved: note0.txt, note1.txt",b)
         s=v["steps"][1];self.assertEqual(self.do("compare",t,before=s["from"],after=s["to"])["files"],[{"path":"third.txt","change":"added","before":None,"after":3}])
@@ -119,9 +119,9 @@ class ControlTests(Dev):
         self.allow();t=self.make(goal="SLOW");self.do("start",t);self.busy(t);self.do("stop",t);v=self.wait(t);self.assertEqual((v["reason"],self.marks(t)[0]["why"]),("stopped","stopped"));p=self.state(t);d=json.loads(p.read_text(encoding="utf-8"));d["goal"]="Quick";p.write_text(json.dumps(d),encoding="utf-8",newline="\n");self.script("codex",OK);self.assertEqual(self.go(t)["state"],"ready")
     def test_a_handover_between_both_programs(self):
         self.allow();self.script("codex",OK);t=self.make(goal="Two",steps=[{"title":"WRITE notes"},{"title":"Finish","check":"HALT","after":[1]}]);send=self.s.chats.send
-        def first(root,chat,text,files=(),handed=()):
+        def first(root,chat,text,files=(),handed=(),**kw):
             if "HALT" in text:self.s.teams.active[(str(self.root),t)]["stop"].set()
-            return send(root,chat,text,files,handed=handed)
+            return send(root,chat,text,files,handed=handed,**kw)
         with patch.object(self.s.chats,"send",first):v=self.go(t)
         self.assertEqual((v["state"],v["step"]),("paused",2));old=v["chats"]["build"];v=self.do("hand",t,profile="codex",text="Mind the title");self.assertEqual(v["members"]["build"],"codex");self.script("codex","Finished",OK);n=len(self.texts("codex"));v=self.go(t);self.assertEqual((v["state"],v["problem"]),("ready",None))
         told=self.texts("codex")[n];self.assertTrue(all(x in told for x in ("<task>\nTwo","Step 1: WRITE notes: done, approved by codex","Step 2: Finish","work of another agent","Mind the title","note0.txt")),told);self.assertNotIn(old,told)
@@ -166,10 +166,12 @@ class SameFileTests(Dev):
 
 class QuotaTests(Dev):
     def test_stops_before_the_limit_and_keeps_the_work(self):
+        self.s.teams.fresh=lambda p:None  # only what an answer tells; the question before it is in test_v484
         self.allow();self.script("codex",OK);self.assertEqual(self.call("agents.alerts"),quota.USUAL);self.call("agents.alert_set",warn=30,stop=40);t=self.make();v=self.go(t)  # the stand-in tells 42 % while it builds
         self.assertEqual((v["state"],v["next"]),("ready","review"));self.do("change",t,text="more")
         self.assertRaisesRegex(ValueError,"at its limit",self.do,"start",t);self.assertEqual(self.call("agents.alert_set",warn=30),{"warn":30,"stop":None});self.script("codex",OK);v=self.go(t);self.assertEqual(v["state"],"ready");self.assertIn((42.0,"claude"),[(r["used_percent"],r["account"]) for r in self.rows(t,"quota_near")]);self.assertEqual(self.marks(t)[0]["why"],"reviewed")
     def test_a_run_pauses_between_two_answers(self):
+        self.s.teams.fresh=lambda p:None  # only what an answer tells; the question before it is in test_v484
         self.allow();self.call("agents.alert_set",warn=30,stop=40);self.script("codex",OK,OK);t=self.make(steps=[{"title":"WRITE a"},{"title":"b"}]);v=self.go(t);self.assertEqual((v["state"],v["reason"],v["quota"]["used_percent"],v["quota"]["profile"],[s["state"] for s in v["steps"]]),("paused","quota",42.0,"claude",["done","doing"]));self.assertEqual(len(self.texts("claude")),1)
         self.assertEqual(self.go(t,anyway=True)["state"],"ready")  # the person decides, and it counts until the window starts again
     def test_a_reached_limit_starts_nothing(self):

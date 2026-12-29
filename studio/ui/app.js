@@ -1,11 +1,11 @@
 "use strict";
 const App = {
-  version: "4.5.0", name: null, page: null, lab: null, team: null, detail: null,
+  version: "5.1.0", touched: Date.now(), REST: 60000, resting: false, name: null, page: null, lab: null, team: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
     $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#menu").setAttribute("aria-expanded", "false");
-    this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh();
+    this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh(); Act.draw();
   },
   refresh() {
     const list = S.projects || []; if (!project(S.current)) S.current = null; if (!S.current && list.length) S.current = (list.find(p => p.state === "ok") || list[0]).id;
@@ -41,18 +41,40 @@ $$(".nav").forEach(b => { b.onclick = () => { App.detail = null; App.go(b.datase
 $("#menu").onclick = () => { const open = $("#side").classList.toggle("open"); $("#menu").setAttribute("aria-expanded", String(open)); };
 $("#project").onchange = e => { S.current = e.target.value; if (App.detail) App.detail = S.current; App.go(App.name); };
 $$("#mode button").forEach(b => { b.onclick = () => App.setMode(b.dataset.mode); });
+$("#working").onclick = () => Act.openList();
+// The size of everything and the width of the pages. Without a choice, nothing changes.
+const Look = { SIZES: [90, 100, 110, 125, 150], size: 100, wide: false,
+  read() { try { const v = JSON.parse(localStorage.getItem("look") || "{}"); if (this.SIZES.includes(v.size)) this.size = v.size; this.wide = v.wide === true; } catch { /* storage can be off */ } document.body.classList.toggle("wide", this.wide); if (this.size !== 100) rf.zoom(this.size / 100).catch(() => {}); },
+  async set(change) {
+    if (change.size && change.size !== this.size) { if (!await rf.zoom(change.size / 100).catch(() => false)) { toast("O tamanho só muda na janela do Studio.", true); return false; } this.size = change.size; }
+    if ("wide" in change) this.wide = change.wide; document.body.classList.toggle("wide", this.wide); try { localStorage.setItem("look", JSON.stringify({ size: this.size, wide: this.wide })); } catch { /* storage can be off */ } App.refresh(); return true;
+  },
+  step(n) { const i = this.SIZES.indexOf(this.size) + n, v = n ? this.SIZES[i] : 100; if (v && v !== this.size) this.set({ size: v }).then(ok => ok && toast(`Tamanho da interface: ${v}%`)); },
+  dialog() {
+    modal("", close => [h("h2", {}, "Aparência"), h("p", {}, "Vale para este computador. A escala do Windows continua valendo por cima."),
+      h("label", { htmlFor: "look-size" }, "Tamanho da interface"), h("select", { id: "look-size", onchange: async e => { const el = e.target; await this.set({ size: Number(el.value) }); el.value = this.size; } }, this.SIZES.map(v => h("option", { value: v, selected: v === this.size }, v + "%" + (v === 100 ? " (padrão)" : "")))), h("p.note", {}, "Também com Ctrl e +, Ctrl e -, e Ctrl e 0 para voltar ao padrão."),
+      h("label.check-row", { htmlFor: "look-wide" }, h("input", { type: "checkbox", id: "look-wide", checked: this.wide, onchange: e => this.set({ wide: e.target.checked }) }), h("span", {}, "Usar toda a largura em monitores grandes", h("small", {}, "Sem isto, as páginas param em 1600 pixels e ficam no centro."))),
+      h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]);
+  } };
+addEventListener("keydown", e => { if (!e.ctrlKey || e.altKey || e.metaKey) return; const n = e.key === "+" || e.key === "=" ? 1 : e.key === "-" ? -1 : e.key === "0" ? 0 : null; if (n === null) return; e.preventDefault(); Look.step(n); });
+Look.read();
 $(".skip").onclick = e => { e.preventDefault(); $("#content").focus(); };
 rf.onOnline(on => { $("#offline").hidden = on; App.refresh(); });
 $("#reconnect").onclick = e => busy(e.currentTarget, async () => { await rf.restart(); await App.start(); if (rf.online) toast("Motor reconectado."); });
 $("#rescue").onclick = e => busy(e.currentTarget, async () => { const p = await rf.rescue(); if (p) toast(`Diagnóstico salvo em ${p}. Nada foi enviado.`); });
 (async () => {
-  App.go("overview"); await App.start(); let n = 0;
+  App.go("overview"); await App.start(); let n = 0, timer, busyNow = false;
+  // At rest the window asks five times less often: nothing works, and nobody touched it for a minute. A touch brings it back at once.
+  const resting = () => Date.now() - App.touched > App.REST && App.name !== "graphics" && !Act.works() && !(S.jobs && (S.jobs.counts.running || S.jobs.counts.queued));
   const loop = async () => {
+    busyNow = true;
     if (!document.hidden && rf.online) {
-      const active = S.jobs && (S.jobs.counts.running || S.jobs.counts.queued); if (active || n % 3 === 0) await App.tick();
-      try { S.hw.push(await rf.call("hardware.sample")); if (S.hw.length > 60) S.hw.shift(); App.refresh(); } catch { /* the banner says it */ }
+      Act.look(); const active = S.jobs && (S.jobs.counts.running || S.jobs.counts.queued); if (active || n % 3 === 0) await App.tick();
+      try { S.hw.push({ ...await rf.call("hardware.sample"), seen: Date.now() }); while (S.hw.length > 60 || Date.now() - S.hw[0].seen > 125000) S.hw.shift(); App.refresh(); } catch { /* the banner says it */ }
     }
-    n++; setTimeout(loop, 2000);
+    n++; busyNow = false; App.resting = resting(); clearTimeout(timer); timer = setTimeout(loop, App.resting ? 10000 : 2000);
   };
+  const touch = () => { App.touched = Date.now(); if (App.resting && !busyNow) { App.resting = false; clearTimeout(timer); loop(); } };
+  for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "focus"]) addEventListener(e, touch, { capture: true, passive: true }); document.addEventListener("visibilitychange", () => { if (!document.hidden) touch(); });
   loop();
 })();

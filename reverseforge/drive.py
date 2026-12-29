@@ -190,7 +190,7 @@ def client(path):
     if not isinstance(d,dict) or not isinstance(d.get("client_id"),str) or not re.fullmatch(r"[A-Za-z0-9.\-]{10,200}\.apps\.googleusercontent\.com",d["client_id"]) or not isinstance(d.get("client_secret"),str) or not re.fullmatch(r"[\x21-\x7e]{10,200}",d["client_secret"]):raise ValueError("Use the JSON file of an OAuth client of the type Desktop app")
     return {k:d[k] for k in ("client_id","client_secret")}
 
-def authorize(app,*,pick,folder=None,show,timeout=300):
+def authorize(app,*,pick,folder=None,show,timeout=300,stop=None):
     """Sign in with the system browser, PKCE and a loopback address. Returns (refresh token, IDs chosen in the picker)."""
     state=secrets.token_urlsafe(32);verifier=secrets.token_urlsafe(64);got={}
     class Page(BaseHTTPRequestHandler):
@@ -206,7 +206,8 @@ def authorize(app,*,pick,folder=None,show,timeout=300):
         q={"client_id":app["client_id"],"redirect_uri":back,"response_type":"code","scope":SCOPE,"access_type":"offline","prompt":"consent","state":state,"code_challenge":base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode(),"code_challenge_method":"S256"}
         if pick:q.update(trigger_onepick="true",allow_folder_selection="true",mimetypes=FOLDER,**({"file_ids":folder} if folder else {}))
         show(AUTH+"?"+urllib.parse.urlencode(q));end=time.monotonic()+timeout
-        while not got and time.monotonic()<end:server.handle_request()
+        while not got and time.monotonic()<end and not (stop and stop.is_set()):server.handle_request()
+    if not got and stop and stop.is_set():raise ValueError("The sign-in was cancelled or refused. Nothing was saved")
     if not got:raise ValueError("No sign-in arrived in time. Nothing was saved")
     if "code" not in got:raise ValueError("The sign-in was cancelled or refused. Nothing was saved")
     a=_form(TOKEN,{**app,"code":got["code"],"code_verifier":verifier,"grant_type":"authorization_code","redirect_uri":back})
@@ -226,10 +227,10 @@ def probe(s,folder):
     finally:s.call("DELETE","/drive/v3/files/"+f["id"])
     return m.get("name")
 
-def connect(client_file,*,folder=None,own=False,show=webbrowser.open,timeout=300):
+def connect(client_file,*,folder=None,own=False,show=webbrowser.open,timeout=300,stop=None,step=lambda s:None):
     """Connect the folder that the user selects, or with own a new folder that the app makes. Never changes between the two by itself."""
     if own and folder:raise ValueError("Choose either an existing folder or an own one")
-    app=client(client_file);credentials.backend();want=folder_id(folder) if folder else None;token,picked=authorize(app,pick=not own,folder=want,show=show,timeout=timeout);s=Session({**app,"refresh_token":token})
+    app=client(client_file);credentials.backend();want=folder_id(folder) if folder else None;token,picked=authorize(app,pick=not own,folder=want,show=show,timeout=timeout,stop=stop);step("check");s=Session({**app,"refresh_token":token})
     if own:
         rows=s.list(f"mimeType='{FOLDER}' and appProperties has {{ key='rfKind' and value='root' }}")
         if len(rows)>1:raise ValueError("Drive has more than one ReverseForge folder of this app. Select one with --folder")
@@ -247,8 +248,8 @@ def _space(s):
     return int(q.get("usage",0)),int(q["limit"]) if q.get("limit") else None
 
 def status():
-    r=_record();s=Session(r);m=s.meta(r["folder"]);used,limit=_space(s);rows=s.list(f"'{r['folder']}' in parents and mimeType='{FOLDER}' and appProperties has {{ key='rfKind' and value='store' }}")
-    return {"status":"ok" if not m.get("trashed") else "in_trash","folder":m.get("name"),"made_by_app":r["own"],"project_folders":[x.get("name") for x in rows],"used_bytes":used,"limit_bytes":limit}
+    r=_record();s=Session(r);m=s.meta(r["folder"]);used,limit=_space(s);mine=[f for f in s.list("trashed=false") if (f.get("appProperties") or {}).get("rfKind")];rows=s.list(f"'{r['folder']}' in parents and mimeType='{FOLDER}' and appProperties has {{ key='rfKind' and value='store' }}")
+    return {"status":"ok" if not m.get("trashed") else "in_trash","folder":m.get("name"),"made_by_app":r["own"],"project_folders":[x.get("name") for x in rows],"own_bytes":sum(int(f["size"]) for f in mine if str(f.get("size","")).isdigit()),"own_files":sum(str(f.get("size","")).isdigit() for f in mine),"used_bytes":used,"limit_bytes":limit}
 
 def disconnect():
     """End the permission and forget it. Files in Drive stay."""
@@ -382,7 +383,7 @@ class DriveStore:
         if size==0:
             if source.stat().st_size or digest_bytes(b"")!=sha:raise ValueError("The source does not match the recorded hash")
             self._add(sha,self.s.small(sha,self.places["objects"],b"",{"rfKind":"object"}));return True,0,0
-        state=self._state(sha);d,at,done=self._resume(sha,size) or (self._start(sha,size),0,None);uri=d["uri"];kept=at//part;copied=stuck=0;h=hashlib.sha256()
+        state=self._state(sha);d,at,done=self._resume(sha,size) or (self._start(sha,size),0,None);uri=d["uri"];kept=at//part;copied=stuck=0;h=hashlib.sha256();stores._tell(budget,sha,at)
         def wrong():
             state.unlink(missing_ok=True)
             try:self.s.raw("DELETE",uri,again=False)
@@ -413,7 +414,7 @@ class DriveStore:
                 stuck=stuck+1 if done is None and new==at else 0
                 if stuck>=TRIES:raise OSError("The upload makes no progress; try again later")
                 if new>at:h.update(b[:new-at]);copied+=1
-                at=new
+                at=new;stores._tell(budget,sha,at)
         # From here on the upload is finished at Google, so its address is of no use any more.
         state.unlink(missing_ok=True)
         self._add(sha,self.s.checked(done,sha,d["folder"],d["nonce"],sha,size));return True,copied,kept
@@ -447,3 +448,12 @@ class DriveStore:
         if not re.fullmatch(r"[0-9a-f]{16,64}",name):raise ValueError("Invalid receipt name")
         self._json(name,self.places["receipts"],"receipt",doc)
     def manifest(self,doc):self._json("manifest",self.home,"manifest",doc)
+    def snapshot(self,doc):self._json("backup",self.home,"backup",doc)
+    def snapshots(self,n):
+        def read(x):
+            size=int(x[3].get("size") or 0)
+            if not x[2] or not 0<size<=stores.MIB:return {}
+            data=self.s.read(x[1],0,size-1)
+            try:return json.loads(data) if digest_bytes(data)==x[3]["sha256Checksum"] else {}
+            except ValueError:return {}
+        rows=self._versions(self.home,"backup","backup");return [read(x) for x in rows[:n]],len(rows)>n

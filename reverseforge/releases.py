@@ -12,6 +12,7 @@ MAX_FILE=32*1024*1024
 MAX_TOTAL=128*1024*1024
 TAGS={"AI-Generated Content","AI Media","AI Assisted"}
 RIGHTS={"original","permission","licensed"}
+OPEN="undeclared"  # nobody said yet why this file may be passed on. The package stays a draft
 RESERVED={"CON","PRN","AUX","NUL",*(f"COM{i}" for i in range(1,10)),*(f"LPT{i}" for i in range(1,10))}
 
 def _text(v,limit=4000):
@@ -49,9 +50,14 @@ def validate(d,*,max_files=MAX_FILES):
     if d.get("schema_version")!=1 or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",d.get("id","")) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?",d.get("version","")):
         raise ValueError("Invalid ID/version/schema")
     if d.get("channel") not in ("common","nexus"):raise ValueError("Invalid channel")
-    for k in ("title","game","summary","distribution_rights"):_text(d.get(k))
+    if d.get("use","game") not in ("game","general") or d.get("language","en") not in ("en","pt-BR"):raise ValueError("Invalid use or language of the package")
+    general=d.get("use")=="general"  # files for any use: a game, its versions and platforms are not needed, and not invented
+    for k in ("title","game","summary","distribution_rights"):
+        if k!="game" or not general or d.get(k):_text(d.get(k))
     for k in ("game_versions","platforms","changelog"):
-        if not _strings(d.get(k)):raise ValueError("Required release metadata: "+k)
+        if not _strings(d.get(k,[]) if general and k!="changelog" else d.get(k)) and not (general and k!="changelog"):raise ValueError("Required release metadata: "+k)
+    made=d.get("made",[])
+    if not isinstance(made,list) or len(made)>50 or any(not isinstance(x,str) or not x.strip() or len(x)>600 for x in made):raise ValueError("Invalid notes about how the files were made")
     i=d["installation"]
     if i["method"] not in ("manual","vortex","mo2","game-sdk","other"):raise ValueError("Unknown installation method")
     for k in ("steps","uninstall"):
@@ -92,7 +98,7 @@ def validate(d,*,max_files=MAX_FILES):
         _path(f["source"]);dest=_path(f["destination"]).casefold()
         if any(dest==p or dest.startswith(p+"/") or p.startswith(dest+"/") for p in destinations):raise ValueError("Conflicting archive paths")
         destinations.add(dest)
-        if f["rights"] not in RIGHTS:raise ValueError("Missing file rights")
+        if f["rights"] not in RIGHTS and not (f["rights"]==OPEN and d["channel"]=="common"):raise ValueError("Missing file rights")
         _text(f["provenance"])
     if d["channel"]=="nexus" and any(f["rights"]!="original" for f in files) and not d["nexus"]["credits"]:
         raise ValueError("Third-party files require explicit credits and permission references")
@@ -105,6 +111,32 @@ def _source(root, rel):
         if is_link(p):raise ValueError("Payload symlinks forbidden")
     if not p.is_file():raise ValueError("Payload must be a regular file")
     return p
+
+def eligible(d):
+    """Reviewed by a person, every test passed, and the rights of every file declared."""
+    return d["human_review"] and all(t["status"]=="passed" for t in d["tests"]) and all(f["rights"]!=OPEN for f in d["files"])
+
+_RIGHT={"original":"feito por quem distribui","permission":"com permissão do autor","licensed":"a licença permite","undeclared":"ainda não declarado"}
+_STATE={"passed":"passou","failed":"falhou","not_tested":"não testado"}
+def _portuguese(d,archive,ok):
+    i=d["installation"];section=lambda title,rows:["","## "+title,*rows] if rows else []
+    where=[*(["Jogo ou programa: "+d["game"]] if d.get("game") else ["Uso geral, sem um jogo definido"]),*(["Versões: "+", ".join(d["game_versions"])] if d.get("game_versions") else []),*(["Plataformas: "+", ".join(d["platforms"])] if d.get("platforms") else [])]
+    return "\n".join(["# "+d["title"],"","Situação: "+("revisado e testado por quem fez" if ok else "RASCUNHO: falta revisão, teste ou declaração de direitos"),"",d["summary"],"",*["- "+x for x in where],"- Versão do pacote: "+d["version"],"- Arquivo: "+archive,
+        *section("Requisitos",[f"- {v['name']} ({v['version']}), {'obrigatório' if v['required'] else 'opcional'}: {v['url']}. {v['notes']}" for v in d["dependencies"]]),
+        *section("Como instalar",[f"{n}. {v}" for n,v in enumerate(i["steps"],1)]),*section("Como remover",[f"{n}. {v}" for n,v in enumerate(i["uninstall"],1)]),
+        *section("Como foi feito",["- "+x for x in d.get("made",[])]),
+        *section("Inteligência artificial",["- Ferramentas: "+", ".join(d["ai"]["tools"]),"- O que foi feito: "+", ".join(d["ai"]["outputs"]),*(["- Histórico: "+d["ai"]["history"]] if d["ai"]["history"] else [])] if d["ai"]["tags"] else ["- Nenhuma ferramenta de IA declarada."]),
+        *section("Direitos",[d["distribution_rights"],"",*[f"- {f['destination']}: {_RIGHT[f['rights']]}. Origem: {f['provenance']}" for f in d["files"]]]),
+        *section("Testes declarados",[f"- {v['name']}: {_STATE[v['status']]}"+(f". {v['evidence']}" if v.get("evidence") else "") for v in d["tests"]]),
+        *section("Mudanças",["- "+v for v in d["changelog"]]),"","O recibo permite conferir que os arquivos não mudaram. Ele não prova direitos, segurança ou compatibilidade.",""])
+
+def documents(d, archives, parts=False):
+    """The texts that go beside the archives, by file name. They can be written again after a review; the archives stay."""
+    ok=eligible(d);pt=d.get("language")=="pt-BR";text=_portuguese(d,", ".join(archives),ok) if pt and d["channel"]=="common" else _render(d,", ".join(archives),ok);nexus=text
+    if parts:text+="\n"+("Cada ZIP é independente. Instale todos os que forem necessários, sem juntar os arquivos." if pt and d["channel"]=="common" else "All archives are independent ZIPs. Install all required parts following the game's loader instructions. Do not concatenate them.")+"\n"
+    out={"INSTALL_AND_RELEASE.md":text,"CHANGELOG.md":("# Mudanças\n\n" if pt else "# Changelog\n\n")+"\n".join("- "+v for v in d["changelog"])+"\n"}
+    if d["channel"]=="nexus":out["NEXUS_DRAFT.md"]=nexus+"\n## Before uploading\nReview the current Nexus rules and game-specific archive layout; verify the game page, category, images, required links, permissions and AI tags. No upload performed.\n"
+    return out
 
 def _render(d, archive, eligible):
     i=d["installation"]
@@ -143,16 +175,11 @@ def package(manifest, payload, output, *, authorized):
         for name,raw in items:
             info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0));info.create_system=3;info.external_attr=0o100644<<16
             z.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
-    eligible=d["human_review"] and all(t["status"]=="passed" for t in d["tests"])
-    listing=_render(d,archive,eligible)
-    (out/"INSTALL_AND_RELEASE.md").write_text(listing,encoding="utf-8",newline="\n")
-    (out/"CHANGELOG.md").write_text("# Changelog\n\n"+"\n".join("- "+v for v in d["changelog"])+"\n",encoding="utf-8",newline="\n")
-    if d["channel"]=="nexus":
-        (out/"NEXUS_DRAFT.md").write_text(listing+"\n## Before uploading\nReview the current Nexus rules and game-specific archive layout; verify the game page, category, images, required links, permissions and AI tags. No upload performed.\n",encoding="utf-8",newline="\n")
+    for n,text in documents(d,[archive]).items():(out/n).write_text(text,encoding="utf-8",newline="\n")
     receipt={"schema_version":1,"id":d["id"],"version":d["version"],"channel":d["channel"],"archive":archive,
              "archive_sha256":digest_bytes(read_bounded(out/archive,MAX_TOTAL+1024*1024)),
              "files":[{"path":n,"size":len(r),"sha256":digest_bytes(r)} for n,r in items],
-             "status":"candidate_for_review" if eligible else "draft",
+             "status":"candidate_for_review" if eligible(d) else "draft",
              "limitations":"Metadata/test claims are author declarations; no malware scan, game compatibility, mod-manager test or Nexus approval."}
     (out/"release-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
     return receipt

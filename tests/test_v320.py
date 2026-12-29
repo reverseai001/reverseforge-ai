@@ -133,6 +133,10 @@ class StudioTests(Cloud):
         super().setUp();secrets=self.root/"secrets";secrets.mkdir();(secrets/"google-drive").write_text(self.vault.get("google-drive"));local=str(self.root/"local");os.environ.update(REVERSEFORGE_HOME=str(self.root/"home"),REVERSEFORGE_SECRETS_DIR=str(secrets),XDG_STATE_HOME=local,LOCALAPPDATA=local)
         # The separate process sees the real folders of these variables, so this one has to use the same.
         p=patch.object(drive,"state_home",REAL_HOME);p.start();self.addCleanup(p.stop);n=patch.object(cloud,"newest",lambda:"c"*40);n.start();self.addCleanup(n.stop);self.s=studio.Service();self.pid=self.ok("projects.open",True,folder=str(self.p))["id"]
+        # A process of its own frees its lock a moment before it ends. Windows keeps its log open until then, so the folder waits.
+        real=subprocess.Popen;made=[]
+        def start(*args,**kw):made.append(real(*args,**kw));return made[-1]
+        o=patch.object(subprocess,"Popen",start);o.start();self.addCleanup(lambda:[x.wait(30) for x in made]);self.addCleanup(o.stop)
     def ok(self,m,confirmed=False,**p):r=studio.answer(self.s,json.dumps({"id":1,"method":m,"params":{**p,**({"confirmed":True} if confirmed else {})}}));self.assertNotIn("error",r);return r["result"]
     def end(self):
         for _ in range(600):

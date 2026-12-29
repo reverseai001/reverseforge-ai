@@ -16,7 +16,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime,timezone
 from pathlib import Path
-from . import __version__,credentials,diagnostics,net,policy,projects,stores
+from . import __version__,credentials,diagnostics,jobs,net,policy,projects,stores
 from .evidence import load_object
 from .largefiles import MIB
 
@@ -165,6 +165,57 @@ def newest():
     if not m:raise ValueError("The version of the main branch could not be read")
     if m[1]!=__version__:raise ValueError(f"The main branch has version {m[1]} and this engine {__version__}. A worker needs the same version: update this engine, or name a commit with --commit")
     return sha
+
+# ---- before a plan: what is missing, and what such a machine could do
+
+GIB=1024**3
+RAM={"e2-standard-2":8*GIB,"e2-standard-4":16*GIB}
+CAN={"tools":["ghidra"],"packages":["pillow","numpy","etcpak"]}  # what scripts/setup-worker.py puts there; a test compares it
+FREE=20*GIB  # of the disk of 30 GB, after Debian and the tools. An assumption
+
+def fitting(root,machine="e2-standard-2"):
+    """The waiting tasks of a project and whether such a machine could do them, by what they need."""
+    if machine not in RAM:raise ValueError("Invalid machine type")
+    q=jobs.Queue(root);rows=[];caps={"engine":__version__,"ram_bytes":RAM[machine],"disk_free_bytes":FREE,"gpu_check":None,**CAN}
+    for r in q.list("queued",away=False)[:200]:
+        spec=q.show(r["job_id"])["spec"];rows.append({"job_id":r["job_id"],"type":spec["type"],"local":spec["mode"]=="local","why":jobs.why_not({**spec,"mode":"hybrid"},caps,"cloud")})
+    return {"waiting":len(rows),"fit":sum(not r["why"] for r in rows),"local":sum(r["local"] and not r["why"] for r in rows),"rows":[r for r in rows if r["why"]][:20]}
+
+def ready(root,cloud=None,machine="e2-standard-2",*,ask=False):
+    """Each thing that a cloud worker needs: ok, missing, or unknown. Nothing is changed. Google and GitHub are asked only with ask; without it gcloud only reads what it has on this computer."""
+    root=projects._root(root)
+    if cloud is not None and not (isinstance(cloud,str) and _CLOUD.fullmatch(cloud)):raise ValueError("Invalid Google Cloud project ID")
+    out=[];say=lambda i,state,text=None:out.append({"id":i,"state":state,"text":text});mode=policy.settings(root)["mode"];mine=None;who=None
+    say("mode","ok" if mode!="local" else "missing",mode)
+    try:say("drive","ok" if credentials.get("google-drive") is not None else "missing")
+    except (ValueError,OSError) as e:say("drive","unknown",_clean(e))
+    if shutil.which("gcloud") is None:say("gcloud","missing");signed=False
+    else:
+        say("gcloud","ok");signed=False
+        try:
+            code,text,err=gcloud(["auth","list","--filter=status:ACTIVE","--format=json"],timeout=60);rows=json.loads(text or "[]") if code==0 else None
+            if rows is None:say("login","unknown",err)
+            else:signed=bool(rows);who=rows[0].get("account") if rows else None;say("login","ok" if rows else "missing")
+            code,text,_=gcloud(["config","get-value","project"],timeout=60);mine=text.strip() if code==0 and _CLOUD.fullmatch(text.strip()) else None
+        except (ValueError,OSError,AttributeError) as e:say("login","unknown",_clean(e))
+    if ask:
+        try:newest();say("version","ok",__version__)
+        except (ValueError,OSError) as e:say("version","missing" if "has version" in str(e) else "unknown",_clean(e))
+        if signed and cloud:out+=_look(cloud,who)
+    return {"checks":out,"asked":ask,"project":mine,"mode":mode,"tasks":fitting(root,machine),"prices":[{"machine":m,"hours":h,"usd":round(price(m,h,30),2)} for m in HOUR for h in range(1,13)],"prices_from":PRICES_FROM}
+def _look(cloud,who):
+    """Three questions to Google that change nothing. That a right is there is said only if it is seen."""
+    out=[]
+    def one(ident,argv,judge):
+        try:
+            code,text,err=gcloud([*argv,"--format=json"],timeout=60)
+            if code:out.append({"id":ident,"state":"missing" if ident=="project" and re.search(r"permission|not found|does not exist",err,re.I) else "unknown","text":err});return False
+            state,said=judge(json.loads(text));out.append({"id":ident,"state":state,"text":said});return state=="ok"
+        except (ValueError,OSError,AttributeError,TypeError,KeyError) as e:out.append({"id":ident,"state":"unknown","text":_clean(e)});return False
+    if not one("project",["projects","describe",cloud],lambda d:("ok",str(d.get("name") or cloud)[:100]) if d.get("lifecycleState")=="ACTIVE" else ("missing",str(d.get("lifecycleState"))[:40])):return out
+    one("billing",["billing","projects","describe",cloud],lambda d:("ok" if d.get("billingEnabled") is True else "missing",None))
+    one("rights",["projects","get-iam-policy",cloud],lambda d:("ok" if who and any(b.get("role")=="roles/owner" and "user:"+who in (b.get("members") or []) for b in d.get("bindings") or []) else "unknown",None))
+    return out
 
 # ---- create, watch, remove
 

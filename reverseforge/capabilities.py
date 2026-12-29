@@ -7,6 +7,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 MIB=1024*1024
@@ -103,16 +104,20 @@ def probe_gpu(timeout=120):
             except ValueError:break
     return judge_probe({"failed":f"The probe ended with code {p.returncode}"})
 
+def _tested():
+    """A new calculation, with when and where it ran, so that nobody takes an older answer for it."""
+    start=time.monotonic();r=probe_gpu();return {**r,"at":int(time.time()),"ms":round(1000*(time.monotonic()-start)),"python":platform.python_version()}
 def discover(folder=".",*,probe=False):
     """Facts about this computer, without its name, user or paths."""
     tools=sorted(k for k,v in TOOLS.items() if shutil.which(v))
     if ghidra_home():tools.append("ghidra")
     from .dds import texconv_here
+    from .needs import sdk
     from .modbuild import compiler
     from .upscale import found
-    tools+=found()+(["texconv"] if texconv_here() else [])+(["csc"] if compiler() else [])
+    tools+=found()+(["texconv"] if texconv_here() else [])+(["csc"] if compiler() else [])+(["android-sdk"] if sdk() else [])
     packages=sorted(k for k,v in PACKAGES.items() if importlib.util.find_spec(v))
     from . import __version__
     return {"schema_version":1,"engine":__version__,"os":platform.system().lower(),"arch":platform.machine().lower(),"python":platform.python_version(),"cpus":os.cpu_count() or 1,"ram_bytes":memory(),"disk_free_bytes":shutil.disk_usage(folder).free,
-            "tools":sorted(tools),"packages":packages,"gpus":gpus(),"gpu_check":probe_gpu() if probe else None,
+            "tools":sorted(tools),"packages":packages,"gpus":gpus(),"gpu_check":_tested() if probe else None,
             "scope":"Tools were only found, not started. A listed GPU is not proof that a program can use it; use --probe-gpu for a real calculation."}

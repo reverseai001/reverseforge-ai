@@ -13,7 +13,7 @@ def _line(v,limit,empty=False):
 
 def load(path):
     doc=load_object(Path(path),1024*1024)
-    if doc.get("schema_version")!=1 or not isinstance(doc.get("roles"),dict) or not doc["roles"] or not isinstance(doc.get("tasks"),list) or len(doc["tasks"])>200:raise ValueError("Unsupported roadmap")
+    if doc.get("schema_version")!=1 or not isinstance(doc.get("roles"),dict) or not doc["roles"] or not isinstance(doc.get("tasks"),list) or len(doc["tasks"])>500:raise ValueError("Unsupported roadmap")
     _line(doc.get("project"),100)
     for k,v in doc["roles"].items():
         if not re.fullmatch(r"[a-z]{2,16}",k):raise ValueError("Invalid role")
@@ -21,7 +21,7 @@ def load(path):
     tasks={}
     for t in doc["tasks"]:
         if not isinstance(t,dict) or set(t)!=_KEYS or not isinstance(t["id"],str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",t["id"]) or t["id"] in tasks:raise ValueError("Invalid or duplicate roadmap task")
-        _line(t["title"],160);_line(t["target"],16);_line(t["note"],300,empty=True)
+        _line(t["title"],160);_line(t["target"],16);_line(t["note"],500,empty=True)
         if t["area"] not in AREAS or t["status"] not in STATES or type(t["priority"]) is not int or not 1<=t["priority"]<=5:raise ValueError("Invalid roadmap area, status or priority: "+t["id"])
         if t["owner"] is not None and t["owner"] not in doc["roles"]:raise ValueError("Unknown roadmap owner: "+t["id"])
         if t["status"] in ("in_progress","review") and t["owner"] is None:raise ValueError("Active roadmap task needs an owner: "+t["id"])
