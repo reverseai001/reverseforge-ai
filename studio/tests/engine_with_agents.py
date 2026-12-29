@@ -51,7 +51,7 @@ gamesfake.install(state/"pc")
 import webbrowser
 webbrowser.open=lambda url:True
 if os.environ.get("REVERSEFORGE_TEST_GOOGLE"):
-    # Google Drive is a server on this computer, and a person who agrees at once. Each part waits, so that the progress can be seen.
+    # Google Drive is a server on this computer, and a person who agrees after two seconds: the window looks every 0.7 s. Each part waits, so that the progress can be seen.
     import json,threading,time,urllib.request
     import fake_google
     from reverseforge import credentials,drive,stores
@@ -59,7 +59,11 @@ if os.environ.get("REVERSEFORGE_TEST_GOOGLE"):
     drive.API,drive.TOKEN,drive.REVOKE=g.url,g.url+"/token",g.url+"/revoke";net.ORIGINS={g.url};credentials.backend=lambda:vault;stores.PART=256*1024;os.environ.update(NO_PROXY="127.0.0.1",no_proxy="127.0.0.1")
     def slow(budget,sha,at):real(budget,sha,at);time.sleep(.3)
     stores._tell=slow
-    def agree(url):threading.Thread(target=lambda:(time.sleep(.5),urllib.request.urlopen(g.browse(url,pick=[folder]),timeout=10).read()),daemon=True).start();return True
+    def agree(url):threading.Thread(target=lambda:(time.sleep(2),urllib.request.urlopen(g.browse(url,pick=[folder]),timeout=10).read()),daemon=True).start();return True
     webbrowser.open=agree
     (state/"client.json").write_text(json.dumps({"installed":fake_google.CLIENT}))
+# PresentMon runs as another program, as the real one would, and one program with a window is open.
+from reverseforge import framecapture
+_run=framecapture.Captures._run;framecapture.Captures._run=lambda s,args,**kw:_run(s,[sys.executable,*args],**kw);framecapture._places=lambda:[]
+framecapture.programs=lambda folders=():{"supported":True,"programs":[{"pid":4242,"name":"jogo.exe","title":"Jogo de teste","game":True}]}
 raise SystemExit(studio.main([]))

@@ -183,6 +183,11 @@ class Teams:
             if d["state"] not in ("accepted","closed"):out|={x for x in d["chats"].values() if x}|{x["chat"] for x in d.get("past",[])}
         return out
     def _provider(self,profile):return self.chats.profiles.get(profile)["provider"]
+    def _seat(self,d,role,profile):
+        """Another account for a role. The models of one program mean nothing to another one, so a choice stays only within the same."""
+        old=d["members"].get(role)
+        if old is not None and self._provider(old)!=self._provider(profile):d["models"].pop(role,None)
+        d["members"][role]=profile;d["met"].pop(role,None)
     def _view(self,root,d):
         d=self._now(root,d);state=d["state"]
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
@@ -282,7 +287,7 @@ class Teams:
         with self._alone(root,ident):
             d=self._load(root,ident)
             if role not in d["members"] or d["state"] in ("accepted","closed"):raise ValueError("This role cannot be changed now")
-            d["models"].pop(role,None);d["models"].update(self._models({role:{"model":model,"effort":effort}},d["members"]));self._log(root,ident,"person","model",role=role,model=model,effort=effort);self._save(root,d);return self._view(root,d)
+            d["models"].pop(role,None);d["met"].pop(role,None);d["models"].update(self._models({role:{"model":model,"effort":effort}},d["members"]));self._log(root,ident,"person","model",role=role,model=model,effort=effort);self._save(root,d);return self._view(root,d)
     def rename(self,root,ident,title):
         """The name that the person sees. The task itself stays as it was written."""
         title=re.sub(r"\s+"," ",title).strip() if isinstance(title,str) else ""
@@ -358,7 +363,7 @@ class Teams:
                 elif role in ("review","check") and d["state"]=="ready":d.update(state="paused",reason="decided",next=role)
                 self._log(root,ident,"person","member",role=role,provider=provider);self._save(root,d);return self._view(root,d)
             if role=="build":return self._hand_over(root,d,profile,0,"")
-            self._retire(d,role,"member");d["members"][role]=profile;d["told"].pop(role,None)
+            self._retire(d,role,"member");self._seat(d,role,profile);d["told"].pop(role,None)
             self._log(root,ident,"person","member",role=role,provider=provider);self._save(root,d);return self._view(root,d)
     def without(self,root,ident,role):
         """Go on without a second look by an agent. Then the person reviews."""
@@ -404,7 +409,7 @@ class Teams:
         self._mark(root,d,"handover")
         if s:s["by"]=profile
         else:
-            d["members"]["build"]=profile
+            self._seat(d,"build",profile)
             for x in d["steps"]:
                 if x["state"] in ("todo","doing","failed"):x["by"]=None
         if d["chats"].get("build") and (not s or s["state"]=="doing"):d["fresh"]=True
@@ -708,15 +713,16 @@ class Teams:
             rows=self._all(root,d);d.update(result=[r for r in rows if d["approved"].get(r["path"])==r["sha256"]],unseen=[r["path"] for r in rows if d["approved"].get(r["path"])!=r["sha256"]])
         d.update(state="ready",next="review")
     def _new_chat(self,root,d,role,profile):
-        s=self._open_step(d);chat=self.chats.create(root,profile,self._settings(d,role))["id"];self.chats.update(root,chat,title=f"{ {'plan':'Plano','build':'Execução','review':'Revisão','check':'Validação'}[role]}: {d['title']}"[:150]);return chat
-    def _settings(self,d,role):
-        left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else [],"web":d.get("web","ask"),"model":None,"effort":None,**d["models"].get(role,{})}
+        s=self._open_step(d);chat=self.chats.create(root,profile,self._settings(d,role,profile))["id"];self.chats.update(root,chat,title=f"{ {'plan':'Plano','build':'Execução','review':'Revisão','check':'Validação'}[role]}: {d['title']}"[:150]);return chat
+    def _settings(self,d,role,profile):
+        own=d["models"].get(role,{}) if self._provider(profile)==self._provider(d["members"][role]) else {}  # one step can go to another program
+        left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else [],"web":d.get("web","ask"),"model":None,"effort":None,**own}
     def _step(self,root,d,run):
         role=d["next"];s=None if d["final"] or role=="plan" else self._open_step(d);profile=self._who(d);provider=self._provider(profile);chat=d["chats"].get(role);files=[]
         if role=="build" and chat and (d["fresh"] or (d["builder"] or d["members"]["build"])!=profile):
             new=self._new_chat(root,d,role,profile);self._bring(root,chat,new);self._retire(d,role,"handover");d["chats"][role]=chat=new;d.update(fresh=False,handover=new);d["told"].pop(role,None);self._save(root,d);files=d["files"]
         elif chat is None:chat=self._new_chat(root,d,role,profile);d["chats"][role]=chat;d["fresh"]=False;self._save(root,d);files=d["files"]
-        else:self.chats.update(root,chat,settings=self._settings(d,role))
+        else:self.chats.update(root,chat,settings=self._settings(d,role,profile))
         if role=="build":d["builder"]=profile
         handed=[];same=[];known=d["approved"] if s else {}
         if role in ("review","check"):

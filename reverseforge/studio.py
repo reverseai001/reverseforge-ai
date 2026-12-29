@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -114,10 +114,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.downloads=modlibrary.Downloads();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.moves.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
+        self.moves.close();self.captures.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"python":".".join(map(str,sys.version_info[:3])),"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -137,11 +137,15 @@ class Service:
     def tools(self,again=False,probe=False):
         """What a worker of this computer can do. It can use another Python than this service, see needs.worker_python."""
         if again or probe or self.caps is None:
-            python=needs.worker_python();caps=needs.facts(probe,python);card=lambda c:[(g["name"],g.get("driver")) for g in c["gpus"]]
+            python=needs.worker_python();caps=self._probe(python) if probe else needs.facts(False,python);card=lambda c:[(g["name"],g.get("driver")) for g in c["gpus"]]
             # A calculation that this Python did on this card still counts after another look.
             if not probe and self.caps and self.caps["gpu_check"] and self.python==python and card(self.caps)==card(caps) and self.caps["packages"]==caps["packages"]:caps["gpu_check"]=self.caps["gpu_check"]
             self.caps=caps;self.python=python
         return self.caps
+    def _probe(self,python):
+        """A new calculation on the GPU, with a beginning and an end in the log that belong together."""
+        with diagnostics.operation("gpu.test",begin="INFO",part="hardware",expected=(ValueError,OSError,subprocess.SubprocessError)) as seen:
+            r=needs.facts(True,python);g=r["gpu_check"] or {};p=g.get("probe") or {};seen.update({"status":str(g.get("status") or "unknown"),**{k:str(v) for k,v in (("device",p.get("name")),("python",g.get("python")),("torch",p.get("torch")),("cuda",p.get("cuda"))) if v}});return r
     def credential_status(self):return credentials.overview()
     def credential_save(self,service,value):return {"status":"saved","saved_in":credentials.put(service,value)}
     def credential_check(self,service):return credentials.probe(service)
@@ -218,6 +222,13 @@ class Service:
     def frames(self,project,file):
         from .presentmon import report
         r=report(self._artifact(self.projects.root(project),file)[1]);return {k:v for k,v in r.items() if k!="definitions"}
+    def frames_compare(self,project,before,after):return modrepair.captures(self.projects.root(project),before,after)
+    def capture_state(self):return self.captures.state()
+    def capture_tools(self,project):
+        rows=self.games.list(self.projects.root(project))["games"];return {"tool":framecapture.tool(),**framecapture.programs([g["folder"] for g in rows if g["here"]])}
+    def capture_choose(self,path):return {"tool":framecapture.choose(path)}
+    def capture_start(self,project,pid,name_,seconds=60,delay=5,side="other"):return self.captures.start(self.projects.root(project),project,pid,name_,seconds,delay,side,authorized=True)
+    def capture_stop(self):return self.captures.stop()
     def _artifact(self,root,ident):
         row=next((r for r in _load(root)["items"] if r["id"]==ident),None)
         if row is None:raise NotFound("Unknown file")
@@ -930,7 +941,7 @@ METHODS={
     "hello":Method("hello"),"activity.now":Method("activity_now"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
     "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
-    "files.list":Method("files",project=PROJECT),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),
+    "files.list":Method("files",project=PROJECT),"captures.state":Method("capture_state"),"captures.tools":Method("capture_tools",project=PROJECT),"captures.choose":Method("capture_choose",True,path=_path),"captures.start":Method("capture_start",True,project=PROJECT,pid=_whole(5,2**31),name_=_text(120,"name"),seconds=_whole(10,600),delay=_whole(0,60),side=_one(*framecapture.SIDES)),"captures.stop":Method("capture_stop",True),"files.frames-compare":Method("frames_compare",project=PROJECT,before=_some,after=_some),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),
     "packages.list":Method("package_list",project=PROJECT),"packages.make":Method("package_make",True,project=PROJECT,manifest=_object,files=_entries),"packages.draft":Method("package_draft",project=PROJECT,files=_entries),"packages.declare":Method("package_declare",True,project=PROJECT,package=PACKAGE,reviewed=_flag,test=_text(20,"test"),evidence=_text(3000,"evidence"),right=_text(20,"right"),why=_text(3000,"reason")),"packages.export-plan":Method("package_export_plan",project=PROJECT,package=PACKAGE,folder=_path),"packages.verify":Method("package_verify",project=PROJECT,package=PACKAGE),"packages.open":Method("package_open",project=PROJECT,package=PACKAGE,file=_text(240,"file"),reveal=_flag),"packages.export":Method("package_export",True,project=PROJECT,package=PACKAGE,folder=_path,what=_text(10,"what")),"packages.remove-plan":Method("package_remove_plan",project=PROJECT,package=PACKAGE),"packages.remove":Method("package_remove",True,project=PROJECT,package=PACKAGE,approve=_match("[0-9a-f]{12}","approval")),
     "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
@@ -981,11 +992,11 @@ METHODS={
 }
 
 _PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
-_OFTEN={"activity.now","hardware.sample","drive.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+_OFTEN={"activity.now","captures.state","hardware.sample","drive.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
 def _told(name,m,service,params):
     """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
     p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}
-    with diagnostics.operation(name,level="INFO" if m.changes else "TRACE" if name in _OFTEN else "DEBUG",slow=None if name=="chats.show" else 3,task=task,**who) as seen:
+    with diagnostics.operation(name,level="INFO" if m.changes else "TRACE" if name in _OFTEN else "DEBUG",slow=None if name=="chats.show" else 3,quiet=(NotFound,) if name=="images.show" else (),task=task,**who) as seen:  # a small picture can be asked for while its file is being removed
         r=m.call(service,params)
         if isinstance(r,dict):seen.update({k:r[k] for k in ("status","total") if isinstance(r.get(k),(str,int))});new=r.get("job_id") or r.get("chat") or r.get("id");seen.update({"task":new} if task is None and isinstance(new,str) and re.fullmatch("[A-Z]-[0-9a-f]{16,24}",new) else {})
         return r

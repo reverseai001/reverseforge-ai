@@ -3,9 +3,9 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (29/12/2026)
-- **Versão pronta:** 4.5.0, testada aqui e no GitHub. **Em desenvolvimento:** 4.6.0. O número da versão só muda quando ela terminar.
+- **Versão pronta:** 4.6.0, à espera do teste no computador do dono. **Próxima:** 4.7.0, ainda não começada.
 - **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. Tudo enviado.
-- **Pedidos do dono em andamento:** issues #63 a #69. Cada uma tem comentários com o que foi feito e como foi testado.
+- **Pedidos do dono:** issues #63 a #69, abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
 - **Último instalador com validação completa:** 4.5.0, [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169), commit `47cce6f80c43d6cec4ad2cc1e008fcf5206f974b`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `b2c2b5852835e1a319251a0287563f383492f98a6f5ec0c1ffdcfa5ef1521071`.
 - **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
 
@@ -56,15 +56,14 @@ A 4.4.0 passou inteira na [execução 52416435588](https://github.com/reverseai0
 ## Para retomar
 1. Parta do topo de `claude/v460-integrations`.
 2. Leia os resultados do dono antes de começar. Uma falha dele vem antes de função nova.
-3. **4.6:** Integrações e APIs na janela, Google Drive na janela, downloads e biblioteca de mods, instalação controlada com backup e restauração, correção e atualização guiadas (`mod-repair`), agentes que compilam o que escrevem (`team-build`).
-4. **4.7 e 4.8:** registro de ferramentas; modernização; Antigravity. **5.0:** o fluxo central inteiro.
+3. **4.7 e 4.8:** registro de ferramentas; modernização; Antigravity. **5.0:** o fluxo central inteiro.
 
 O dono pediu a 4.3 e a 4.4 antes do que estava planejado; por isso as antigas 4.3 a 4.6 são hoje 4.5 a 4.8.
 
 Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
 
 ## Onde está o código novo
-- 4.6.0: `integrations`, `drive`, `modlibrary.py`, `modinstall.py`, `agentsetup.py`; `proof.py` e `proof_run.py` (testes dos agentes), `activity.py` (o que trabalha e o que espera), `startup.py` (início do worker), `modrepair.py` e `dotnet_links.py` (diagnóstico de mods), `modinventory.py` (gerenciadores de mods), `packdraft.py` (sugestões do pacote), `usagelog.py` (consumo sem texto), `tests/test_v460.py` a `test_v469.py`.
+- 4.6.0: `integrations`, `drive`, `modlibrary.py`, `modinstall.py`, `agentsetup.py`; `proof.py` e `proof_run.py` (testes dos agentes), `activity.py` (o que trabalha e o que espera), `startup.py` (início do worker), `modrepair.py`, `dotnet_links.py` e `studio/ui/repairs.js` (diagnóstico e correção de mods), `framecapture.py` (gravação com o PresentMon), `modinventory.py` (gerenciadores de mods), `packdraft.py` (sugestões do pacote), `usagelog.py` (consumo sem texto), `scripts/verify-update.py` (atualização por cima), `tests/test_v460.py` a `test_v469.py`.
 - 4.5.0: `reverseforge/outline.py` (mapa de programas), `research.py` (pesquisa e cache), `choice.py` (ferramentas e motivos), `modbuild.py` (compilação), `archives.py` (7z e RAR), `studio/ui/research.js`, `tests/test_v450.py`, `tests/webfake.py`. A execução do plano é `workshop.carry`.
 - Oficina: `reverseforge/workshop.py`, `survey.py`, `modcheck.py`, `studio/ui/workshop.js`, `tests/test_v400.py`.
 - Jogos: `reverseforge/gamefind.py`, `games.py`, `compat.py`, `studio/ui/games.js`, `tests/test_v420.py`, `tests/gamesfake.py`.
@@ -74,8 +73,7 @@ Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e depe
 
 ## Como verificar rápido
 ```bash
-python -m unittest discover -s tests            # cerca de 4 minutos
-ls tests/test_*.py | sed 's#/#.#;s#.py$##' | xargs -n1 -P4 python -m unittest   # o mesmo em partes, cerca de 2 minutos
+python scripts/run-tests.py                  # todos os testes do motor, um módulo por processo, cerca de 2 minutos
 node studio/tests/ui.test.js                    # com Playwright, cerca de 2 minutos; ONLY="texto" roda parte
 node studio/tests/visual.test.js
 python scripts/verify-nexus-live.py --allow-network --others     # sites reais, 20 segundos

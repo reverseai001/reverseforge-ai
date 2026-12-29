@@ -104,4 +104,10 @@ class Flow(test_v330.Team):
     def test_model_and_name(self):
         t=self.task(models={"build":{"model":"opus","effort":"low"}},prove="never");self.script("codex",OK,OK);self.go(t);a=next(r["args"] for r in self.log("claude") if "text" in r);self.assertEqual((a[a.index("--model")+1],a[a.index("--effort")+1]),("opus","low"));self.do("model",t,role="build",effort="high");self.do("change",t,text="x");self.go(t);a=[r["args"] for r in self.log("claude") if "text" in r][-1];self.assertNotIn("--model",a);self.assertIn("high",a)
         self.assertEqual(self.do("rename",t,title="  Minha   calculadora ")["title"],"Minha calculadora");self.assertRaises(ValueError,self.do,"rename",t,title="a"*81);self.assertRaises(ValueError,self.make,models={"plan":{"model":"x"}})
+    def test_a_model_stays_with_its_program(self):
+        """"opus" means nothing to Codex, and what a program told before a change says nothing about the next one."""
+        t=self.task(models={"build":{"model":"opus"},"review":{"model":"gpt-x"}},prove="never");self.script("codex",OK,OK);self.go(t);d=self.s.teams._load(self.root,t);self.assertEqual((d["met"]["build"],d["met"]["review"]),("opus","gpt-x"))
+        self.assertEqual(self.s.teams._settings(d,"build",d["members"]["review"])["model"],None);self.assertEqual(self.s.teams._settings(d,"build",d["members"]["build"])["model"],"opus")
+        self.do("change",t,text="x");self.do("model",t,role="review",model="gpt-y");self.do("hand",t,profile="codex");d=self.s.teams._load(self.root,t);self.assertEqual((d["models"],d["met"]),({"review":{"model":"gpt-y","effort":None}},{}))
+        self.do("member",t,role="review",profile="claude");self.assertEqual(self.s.teams._load(self.root,t)["models"],{})
 if __name__=="__main__":unittest.main()

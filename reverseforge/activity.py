@@ -56,6 +56,8 @@ class Activity:
                 if r==here:add("index","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
         for kind,x in (("drive",s.moves.state()),("download",s.downloads.state())):
             if x["state"] in ("running","stopping"):add(kind,"working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",title=x.get("name"))
+        x=s.captures.state()
+        if x["state"] in ("running","stopping"):add("capture","working" if x["state"]=="running" else "stopping",x["started"],what=x["step"],project=x["project"],title=x["name"],done=x["seconds_done"],total=x["seconds_total"],unit="seconds")
         for ident,x in list(s.logins.items()):
             if x.state=="waiting":add("login","waits",x.since,id=ident,provider=x.profile["provider"],reason="login")
         if s.setup_since():add("setup","working",s.setup_since())

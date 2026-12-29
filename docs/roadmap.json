@@ -750,7 +750,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.9",
-      "note": "Plan G2. PresentMon 1.x, 2.x and current columns. Synthetic files only. A real capture needs Windows and a GPU."
+      "note": "Plan G2. PresentMon 1.x, 2.x and current columns. Since 4.6.0 recording and comparison are in the window. Synthetic files and a stand-in only. A real capture needs Windows and a GPU."
     },
     {
       "id": "graphics-advice",
@@ -1261,7 +1261,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "later",
-      "note": "Texture lab with comparison, static inspection, APK identity and one frame report work. Mods, builds, releases and frame comparison show their commands. Still wanted from the plan: asset provenance, workflow editing, quality validation and output delivery."
+      "note": "Texture lab with comparison, inspection, APK identity, mods, builds, releases and, since 4.6.0, the frame comparison work in the window. Still wanted from the plan: asset provenance, workflow editing, quality validation and output delivery."
     },
     {
       "id": "mcp-queries",
@@ -2304,10 +2304,10 @@
         "mod-workshop-more",
         "direct-development"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.6",
-      "note": "4.6.0. The engine is done: references against the game as it is now, Harmony targets, dependencies, installation, loader log, PresentMon, and the same check after a change. The window is missing. Bugs, updates, speed, graphics and conflicts stay in the scope."
+      "note": "4.6.0. Engine and window: findings with evidence, repair by agents with the compiler of the engine, the same check after a change, installation with backup, return and speed. Tested with DLLs of the real C# compiler and stand-in agents. A real mod in a real game is missing."
     },
     {
       "id": "central-flow",

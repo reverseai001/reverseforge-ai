@@ -186,14 +186,14 @@ def log(level,event,text=None,*,part=None,project=None,task=None,ms=None,op=None
 def failure(event,e,text=None,*,level="ERROR",stack=True,**kw):
     log(level,event,text,error={"type":type(e).__name__,"text":str(e),"stack":"".join(traceback.format_exception(type(e),e,e.__traceback__)) if stack else None},**kw)
 @contextlib.contextmanager
-def operation(event,*,level="INFO",slow=None,expected=(ValueError,),task=None,data=None,**kw):
+def operation(event,*,level="INFO",slow=None,expected=(ValueError,),quiet=(),begin="TRACE",task=None,data=None,**kw):
     """One piece of work with its duration. An expected error is a warning without a stack trace, any other one an error with it.
-    slow: tell it with at least INFO when it took more seconds than that. The caller may add facts to what it gets, and a task."""
-    op=current() or uuid.uuid4().hex[:12];t=_op.set(op);start=time.monotonic();more={**(data or {})};log("TRACE",event+".start",task=task,data=data,**kw)
+    begin: level of the row that says it began; INFO for what takes long. quiet: errors that are no fault at all. slow: tell it with at least INFO when it took more seconds than that. The caller may add facts to what it gets, and a task."""
+    op=current() or uuid.uuid4().hex[:12];t=_op.set(op);start=time.monotonic();more={**(data or {})};log(begin,event+".start",task=task,data=data,**kw)
     try:yield more
     except BaseException as e:
         ms=1000*(time.monotonic()-start);task=more.pop("task",None) or task;known=isinstance(e,expected)
-        if isinstance(e,Exception):failure(event,e,level="WARNING" if known else "ERROR",stack=not known,ms=ms,task=task,data=more or None,**kw)
+        if isinstance(e,Exception):failure(event,e,level="DEBUG" if isinstance(e,quiet) else "WARNING" if known else "ERROR",stack=not known,ms=ms,task=task,data=more or None,**kw)
         raise
     else:
         ms=1000*(time.monotonic()-start);task=more.pop("task",None) or task;late=slow is not None and ms>1000*slow;log("INFO" if late and level in ("TRACE","DEBUG") else level,event,"Slow" if late else None,ms=ms,task=task,data=more or None,**kw)

@@ -2,17 +2,17 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 4.5.0
+## Ordem para a versão 4.6.0
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
-| A. Instalar | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
-| B. Sem agentes | 5g, 5f, 5c, 7 (uma textura) | não | Diagnóstico, jogos, pesquisa e texturas |
-| C. Agentes, um por vez | 1, 3, 4, 5, 5b | sim, pouco | Se o resto dos testes com agentes faz sentido |
-| D. Desenvolvimento e tokens | 5h, 5d, 5j | sim, mais | Pausa, transferência, checkpoints, limites e consumo |
-| E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Oficina, do pedido ao mod, e Google Drive |
+| A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
+| B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
+| C. Sem agentes | 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Diagnóstico, jogos, pacote, correção de mods e desempenho |
+| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5d | sim, mais | Pausa, transferência, checkpoints e limites |
+| E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
 
-- A etapa **5g vem antes** porque, se algo falhar depois, a página **Diagnóstico** já sabe gerar o pacote para mostrar o erro.
-- Se A falhar, pare e mande o erro. Se a etapa 3 falhar, teste só o Codex, e o contrário. A etapa 5h precisa dos dois.
+- **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
+- Se A falhar, pare e mande o erro. Se algo falhar depois, a página **Diagnóstico** gera o pacote para mostrar o erro.
 
 **Regras**
 - Nada pago: não ative faturamento, créditos extras nem chaves de API pagas.
@@ -46,8 +46,8 @@ python -m reverseforge.cli capabilities
 ```
 Enquanto os PRs não estiverem integrados, a `main` é a 3.1.2. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
 ```powershell
-git fetch origin claude/v450-tools-and-research
-git switch claude/v450-tools-and-research
+git fetch origin claude/v460-integrations
+git switch claude/v460-integrations
 git pull
 ```
 
@@ -60,7 +60,7 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
-5. Em **Configurações**, Studio e Motor devem mostrar **4.5.0**.
+5. Em **Configurações**, Studio e Motor devem mostrar **4.6.0**.
 6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
@@ -203,6 +203,25 @@ Os passos 1 a 4 não usam a sua assinatura. Use um jogo Unity seu, sem anti-chea
 
 **Passou se** você não precisou dizer quais arquivos ou ferramentas usar, os motivos fazem sentido, e nada foi instalado no jogo.
 
+## 5k. Corrigir um mod e medir o desempenho (versão 4.6.0 ou mais nova)
+Use um jogo Unity seu, sem anti-cheat, e um mod em DLL que parou de funcionar ou que você queira conferir. Só o passo 3 usa a sua assinatura.
+1. Em **Mods & jogos**, vincule o jogo. Em **Importar mod existente**, use **Diagnosticar um mod** e escolha a DLL. Nada muda no jogo.
+2. Leia os achados. Cada um deve mostrar a evidência, e o que é só indício deve dizer isso.
+3. Se quiser, peça a correção aos agentes, aprove o plano e veja a conferência: resolvido, continua e novo.
+4. Instale, abra o jogo, veja se o mod funciona e depois tire o mod. Os arquivos do jogo devem voltar.
+5. Baixe o programa de console na [página oficial do PresentMon](https://github.com/GameTechDev/PresentMon/releases). Em **Gráficos & GPU**, **Gravar**, escolha o arquivo e o jogo aberto. Grave a mesma cena três vezes como **Antes** e três como **Depois**.
+6. Se o Windows não deixar gravar, a mensagem ensina a entrar no grupo certo. O Studio não pede administrador sozinho.
+7. **Comparar capturas** deve abrir com os lados já marcados. Confira se o FPS médio parece com o que você viu.
+
+**Passou se** os achados fazem sentido, o jogo voltou ao que era, e as seis gravações foram comparadas.
+
+## 5l. Pacote pré-preenchido (versão 4.6.0 ou mais nova)
+1. Em **Builds & releases**, crie um pacote com uma textura ampliada. O formulário deve abrir preenchido, sem direitos nem testes declarados por você.
+2. Confira que revisão, integridade e exportação aparecem separadas.
+3. Exporte duas vezes para a mesma pasta. Na segunda, o Studio deve avisar que o nome já existe e usar outro, sem gravar por cima.
+
+**Passou se** nada foi inventado no formulário e a primeira cópia ficou como estava.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell
@@ -223,6 +242,8 @@ Não é preciso instalar mais nada nem repetir o teste. O ambiente `venv-textura
 ```
 Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação. Se o seu nome de usuário do Windows tiver acento, veja também a seção 1b.
 
+**Falta, com o worker do Studio:** na 4.4.0 o worker com Python 3.11 não começou. Em **Workers**, inicie o worker local; ele deve mostrar o Python e ficar ligado. Se não ligar, a tela diz o motivo e a tarefa espera na fila.
+
 **Falta, com texturas suas:** no Studio, amplie uma textura em **Texturas IA** e olhe o resultado no comparador, com zoom, nas bordas e na transparência. O original não é alterado.
 
 **Passou se** o resultado parece com o original, sem emendas nem mudança de cor. Anote se o computador ficou utilizável durante o trabalho.
@@ -236,6 +257,8 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 3. Claude Code | | |
 | 4. Codex | | |
 | 5g. Diagnóstico | | |
+| 5k. Corrigir um mod e desempenho | | |
+| 5l. Pacote | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

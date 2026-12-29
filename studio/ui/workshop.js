@@ -33,7 +33,7 @@ const COVER = { consulted: ["Consultada", "teal"], partial: ["Parcial", "amber"]
 const COVER_HOW = { part: "reconhecido por uma parte do título", edition: "reconhecido sem o nome da edição", only: "único jogo com esse nome no site", person: "escolhido por você", words: "sem catálogo de jogos: a busca usa só palavras" };
 const HAVE = { active: ["Já está ativo", "teal"], update: ["Instalado, há versão mais nova", "violet"], disabled: ["Instalado, desativado", "amber"], absent: ["Não está instalado", ""] };
 const haveTag = f => f.have && (HAVE[f.have.state] ? tag(...HAVE[f.have.state]) : f.have.why === "same_name" && tag("Talvez já instalado", "amber"));
-const modsAt = { part: "home", work: null, project: null, bring: null, link: null, find: null, goal: null };
+const modsAt = { part: "home", work: null, project: null, bring: null, link: null, find: null, goal: null, repair: null, fixes: null };
 
 // -- files of the person: single ones, or parts of a folder. The originals are never changed.
 async function bringNames(pid, folder, names, el) {
@@ -149,7 +149,7 @@ function workView(pid, id, go) {
 
 Pages.mods = { title: "Mods & jogos", mount() {
   let part = null, sig = null, view = null; const body = h("div"), nav = h("div.chips.parts", { role: "group", "aria-label": "Seções de Mods & jogos" }), top = h("div");
-  const go = (name, more = {}) => { Object.assign(modsAt, { part: name, work: null, bring: null, link: null, find: null, goal: null, project: S.current }, more); part = null; page.refresh(); $("#scroll").scrollTop = 0; }, open = (pid, id) => { if (pid !== S.current) { S.current = pid; App.refresh(); } go("work", { work: id }); };
+  const go = (name, more = {}) => { Object.assign(modsAt, { part: name, work: null, bring: null, link: null, find: null, goal: null, repair: null, fixes: name === "import" && more.repair || null, project: S.current }, more); part = null; page.refresh(); $("#scroll").scrollTop = 0; }, open = (pid, id) => { if (pid !== S.current) { S.current = pid; App.refresh(); } go("work", { work: id }); };
   modsNav.go = go;
   const workRow = (w, where) => h("div.store-row", {}, h("div", {}, h("b", {}, w.name), " ", tag(...WORK_STATE[w.state]), h("small", {}, [w.game, where && w.project_title, w.choice && CHOICE[w.choice][0], w.found != null && plural(w.found, "mod achado", "mods achados"), ago(Math.max(0, Date.now() / 1000 - w.updated))].filter(Boolean).join(" · "))), button("Abrir", null, () => open(w.project || S.current, w.id), "small", { "aria-label": "Abrir " + w.name, data: { key: w.id } }));
   const loaded = (el, ask, build) => { el.replaceChildren(waiting()); ask().then(r => el.replaceChildren(...[build(r)].flat(9).filter(Boolean)), e => el.replaceChildren(problem(e))); return el; };
@@ -157,14 +157,15 @@ Pages.mods = { title: "Mods & jogos", mount() {
 
   const tiles = () => h("div.projects.hub", {}, Object.entries(PARTS).map(([k, [t, i, x]]) => h("button.project", { type: "button", data: { key: k }, onclick: () => go(k) }, icon(i), h("strong", {}, t), h("small", {}, x))));
   const SHOW = {
-    home: () => ({ el: h("div.stack", {}, tiles(), card("Trabalhos deste projeto", null, works(() => true, "Nenhum trabalho ainda. Comece por Criar novo mod."))) }),
+    home: () => ({ el: h("div.stack", {}, tiles(), card("Trabalhos deste projeto", null, works(() => true, "Nenhum trabalho ainda. Comece por Criar novo mod.")), repairsCard(go, true)) }),
     form(kind, intro, label) {
-      const el = h("div", {}, waiting()), pid = S.current, bring = modsAt.bring, wanted = modsAt.link, wish = modsAt.goal || "";
-      Promise.all([rf.call("agents.list"), rf.call("games.list", { project: pid })]).then(([r, g]) => { const f = workForm(kind, r.accounts, null, g.games, wanted, wish), send = button(label, "arrow-right", async e => { const b = e.currentTarget, w = await busy(b, () => rf.change("workshop.create", { project: pid, kind, fields: f.values() })); if (w) { toast("Trabalho criado."); go("work", { work: w.id }); } }, "primary"); f.fit = ok => { send.disabled = !ok; }; f.check(); if (bring) { $("#w-rights", f.el).checked = true; f.take(bring); }
-        el.replaceChildren(card(PARTS[part][0], tag("Projeto: " + current().title, "violet"), h("p.note.pad", {}, intro), f.el, h("div.pad", {}, h("div.actions", {}, send, button("Outro projeto…", "folder-kanban", newProject)), h("p.note", {}, "Nada é pesquisado nem enviado agora. O próximo passo mostra o que vai para onde.")))); f.name.isConnected && f.name.focus(); }, e => el.replaceChildren(problem(e))); return { el };
+      const el = h("div", {}, waiting()), pid = S.current, bring = modsAt.bring, wanted = modsAt.link, wish = modsAt.goal || "", fixes = modsAt.fixes, label_ = PARTS[modsAt.part][0];
+      Promise.all([rf.call("agents.list"), rf.call("games.list", { project: pid })]).then(([r, g]) => { const f = workForm(kind, r.accounts, null, g.games, wanted, wish), send = button(label, "arrow-right", async e => { const b = e.currentTarget, w = await busy(b, () => rf.change("workshop.create", { project: pid, kind, fields: f.values() })); if (w) { if (fixes) await busy(b, () => rf.change("repairs.work", { project: pid, repair: fixes, work: w.id })); toast("Trabalho criado."); go("work", { work: w.id }); } }, "primary"); f.fit = ok => { send.disabled = !ok; }; f.check(); if (bring) { $("#w-rights", f.el).checked = true; f.take(bring); }
+        el.replaceChildren(card(label_, tag("Projeto: " + current().title, "violet"), h("p.note.pad", {}, intro), f.el, h("div.pad", {}, h("div.actions", {}, send, button("Outro projeto…", "folder-kanban", newProject)), h("p.note", {}, "Nada é pesquisado nem enviado agora. O próximo passo mostra o que vai para onde.")))); f.name.isConnected && f.name.focus(); }, e => el.replaceChildren(problem(e))); return { el };
     },
     create: () => SHOW.form("new", "Descreva o que quer e, se tiver, traga arquivos. O Studio analisa, procura o que já existe e recomenda um caminho.", "Criar trabalho"),
-    import: () => SHOW.form("existing", "Para um mod seu ou que você pode alterar. Diga o que melhorar ou corrigir.", "Importar e criar trabalho"),
+    import: () => { const list = !modsAt.fixes && repairsCard(go), f = SHOW.form("existing", "Para um mod seu ou que você pode alterar. Diga o que melhorar ou corrigir.", "Importar e criar trabalho"); return { el: h("div.stack", {}, list, f.el) }; },
+    repair: () => repairView(S.current, modsAt.repair, go),
     research: () => { const f = SHOW.form("research", "Só pesquisa e recomendação. Escolha um agente em “Pesquisar e recomendar”; sem agente, as buscas usam as áreas e as suas palavras.", "Criar pesquisa"); return { el: h("div.stack", {}, findView(S.current, modsAt.find ? { ...modsAt.find, go: true } : {}), f.el, card("Pesquisas com recomendação", null, works(w => w.found != null, "Nenhuma pesquisa ainda."))) }; },
     analyse() {
       const out = h("div", {}, empty("microscope", "Escolha uma pasta ou um arquivo", "O Studio lê nomes, tamanhos e cabeçalhos. Nada é aberto, executado ou alterado.")), pid = S.current;
@@ -205,9 +206,9 @@ Pages.mods = { title: "Mods & jogos", mount() {
   const page = { el: h("div", {}, top, nav, body), refresh() {
     const p = current(), now = p ? p.id + p.state : S.projects ? "none" : ""; if (part && now === sig) { if (view && view.refresh) view.refresh(); return; } if (!S.projects) return;
     // A work belongs to one project; every other section can stay open.
-    if (modsAt.work && (!p || modsAt.project !== p.id)) Object.assign(modsAt, { part: "home", work: null, bring: null }); sig = now; part = modsAt.part; if (view && view.stop) view.stop();
-    const need = !["home", "explore", "library"].includes(part); view = part === "home" && (!p || p.state !== "ok") ? { el: h("div.stack", {}, tiles(), p ? problem(new Error(p.problem)) : noProject()) } : need && (!p || p.state !== "ok") ? { el: p ? problem(new Error(p.problem)) : card("Escolha um projeto", null, noProject()) } : SHOW[part](); modsAt.bring = modsAt.link = modsAt.find = modsAt.goal = null;
-    top.replaceChildren(heading("Mods & jogos", part === "home" ? "Crie, importe, analise, pesquise e teste mods, com um plano que você aprova." : part === "work" ? "Pedido, pesquisa, recomendação, plano e resultados em um só lugar." : PARTS[part][2], ...(view.action ? [view.action] : part === "home" ? [button("Criar novo mod", "plus", () => go("create"), "primary")] : [])));
+    if ((modsAt.work || modsAt.repair) && (!p || modsAt.project !== p.id)) Object.assign(modsAt, { part: "home", work: null, repair: null, bring: null }); sig = now; part = modsAt.part; if (view && view.stop) view.stop();
+    const need = !["home", "explore", "library"].includes(part); view = part === "home" && (!p || p.state !== "ok") ? { el: h("div.stack", {}, tiles(), p ? problem(new Error(p.problem)) : noProject()) } : need && (!p || p.state !== "ok") ? { el: p ? problem(new Error(p.problem)) : card("Escolha um projeto", null, noProject()) } : SHOW[part](); modsAt.bring = modsAt.link = modsAt.find = modsAt.goal = modsAt.fixes = null;
+    top.replaceChildren(heading("Mods & jogos", part === "home" ? "Crie, importe, analise, pesquise e teste mods, com um plano que você aprova." : part === "work" ? "Pedido, pesquisa, recomendação, plano e resultados em um só lugar." : part === "repair" ? "O que está errado, a mudança, e a mesma conferência antes e depois." : PARTS[part][2], ...(view.action ? [view.action] : part === "home" ? [button("Criar novo mod", "plus", () => go("create"), "primary")] : [])));
     nav.hidden = part === "home"; nav.replaceChildren(...[["home", "Início"], ...Object.entries(PARTS).map(([k, [t]]) => [k, t])].map(([k, t]) => h("button.chip", { type: "button", "aria-pressed": String(k === part), onclick: () => go(k) }, t))); body.replaceChildren(view.el); if (view.refresh) view.refresh();
   } };
   return page;

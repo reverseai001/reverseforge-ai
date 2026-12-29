@@ -5,6 +5,12 @@ on:
       only:
         description: Run one job by its name, or all when empty
         default: ''
+      old:
+        description: 'For the job update: the run with the older installer'
+        default: ''
+      new:
+        description: 'For the job update: the run with the newer installer'
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -19,7 +25,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e '.[textures,bc7]'
       - run: python -c 'import PIL; print(PIL.__version__)'
-      - run: python -m unittest discover -s tests -v
+      - run: python scripts/run-tests.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -56,7 +62,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e ".[textures,bc7]"
-      - run: python -m unittest discover -s tests --durations 12
+      - run: python scripts/run-tests.py
 
   # A worker can use another Python than the engine, and the engine of the Studio is a newer one. Both have to read every file and start.
   # REVERSEFORGE_TEST_PYTHON is the other one: tests/test_v464.py starts a worker of it from this engine and lets it do a job.
@@ -87,7 +93,7 @@ jobs:
         env:
           OTHER: ${{ steps.other.outputs.python-path }}
       - run: python -m pip install -e ".[textures,bc7]"
-      - run: python -m unittest discover -s tests
+      - run: python scripts/run-tests.py
         env:
           REVERSEFORGE_TEST_PYTHON: ${{ steps.other.outputs.python-path }}
 
@@ -104,6 +110,32 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/verify-agent-setup.py --authorized
+
+  # An installer over an older one, with both real files of earlier runs. Only when asked for, because those files expire.
+  update:
+    if: inputs.only == 'update'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PYTHONUTF8: '1'
+      GH_TOKEN: ${{ github.token }}
+      OLD: ${{ inputs.old }}
+      NEW: ${{ inputs.new }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          [[ "$OLD" =~ ^[0-9]+$ && "$NEW" =~ ^[0-9]+$ ]]
+          for n in old new; do id=$([ $n = old ] && echo "$OLD" || echo "$NEW"); gh run download "$id" -R "$GITHUB_REPOSITORY" -n studio-installer-windows -D "$RUNNER_TEMP/$n"; (cd "$RUNNER_TEMP/$n" && ls && sha256sum -c SHA256.txt); done
+      - run: |
+          dir="$LOCALAPPDATA/ReverseForge Studio"; state="$RUNNER_TEMP/estado"; engine=(--python "$dir/engine/python/python.exe" --app "$dir/engine/app"); do_() { "$dir/engine/python/python.exe" scripts/verify-update.py "$1" "$state" "${engine[@]}"; }
+          MSYS2_ARG_CONV_EXCL='*' "$RUNNER_TEMP"/old/*-setup.exe /S; cat "$dir/engine/app/reverseforge/__init__.py"; do_ make
+          MSYS2_ARG_CONV_EXCL='*' "$RUNNER_TEMP"/new/*-setup.exe /S; cat "$dir/engine/app/reverseforge/__init__.py"; do_ check
 
   # Jobs and workers with real Ghidra. The hosted Windows computer stands in for a local worker.
   jobs:

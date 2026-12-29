@@ -342,3 +342,6 @@ button[aria-busy=true]{opacity:.8}button[aria-busy=true] .icon{display:none}butt
 @keyframes turn{to{transform:rotate(360deg)}}
 @media(max-width:1100px){#working{max-width:190px}.cols .card-head:has(>button){flex-wrap:wrap}}@media(max-width:900px){.banner.needs{flex-wrap:wrap}.banner.needs .actions{flex-wrap:wrap}}
 dialog.wide>details{margin-top:12px}dialog.wide>details>summary{cursor:pointer;color:var(--soft);font-size:13px}.out small .tag{margin:4px 4px 0 0}
+.found-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line2);font-size:13px;align-items:start}.found-row b{overflow-wrap:anywhere}.found-row small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.found-row .log.small{margin:6px 0 0;max-height:140px;font-size:11px}.steps.ways li{grid-template-columns:minmax(0,1fr)}.steps.ways li>.actions{grid-column:1}.earlier>summary{cursor:pointer;color:var(--soft);font-size:13px;margin-bottom:10px}.metric b{white-space:nowrap}[data-part] h3{font-size:12px;color:var(--soft);margin:16px 0 4px}
+/* A button in the head of a card that had none when its picture was approved: the head stays as high as it was. */
+.card-head > .slim { margin-block: -6px; }

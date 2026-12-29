@@ -47,12 +47,16 @@ class Runner:
         with self.lock:self.now.update(facts)
     def _work(self,what,f,project):
         try:
-            with diagnostics.operation(f"{self.PART}.{what}",part=self.PART,project=project) as told:r=f(self._tell) or {};told.update({"status":r.get("state","done")})
+            with diagnostics.operation(f"{self.PART}.{what}",begin="INFO",part=self.PART,project=project) as told:
+                try:r=f(self._tell) or {}
+                except Exception as e:
+                    if not self.end.is_set() or getattr(e,"loud",False):raise
+                    r={"state":"stopped"}  # a request that was cut off by the person is no fault
+                told.update({"status":r.get("state","done")})
             if r.get("state","done")=="done" and self.now.get("bytes_total") is not None:r["bytes_done"]=self.now["bytes_total"]  # equal files are sent once
             self._tell(**{"state":"done",**r})
         except Exception as e:
-            # A request that was cut off by the person is no fault.
-            quiet=self.end.is_set() and not getattr(e,"loud",False);self._tell(state="stopped" if quiet else "failed",error=None if quiet else str(e)[:500] if isinstance(e,(ValueError,OSError)) else type(e).__name__)
+            self._tell(state="failed",error=str(e)[:500] if isinstance(e,(ValueError,OSError)) else type(e).__name__)
 
     def _count(self,n,fresh=False):
         """n bytes are there now. fresh: what was there before is no speed."""

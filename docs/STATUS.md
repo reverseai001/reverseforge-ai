@@ -720,8 +720,8 @@ Six tasks of the roadmap: `studio-knowledge-import`, `research-wide`, `mod-searc
 - **Limits:** the choice of tools can misunderstand a wish. The map of a native program has no functions; those need Ghidra. Packages from NuGet are not fetched for a build. An agent cannot compile what it writes yet (`team-build`). GitHub, Stack Exchange and others limit questions without an account.
 - **Tested with real tools on Linux:** the C# compiler of SDK 8.0.428, ILSpy 9.1.0.7988, JADX 1.5.3, bsdtar 3.7.2 and 7-Zip 23.01, and the search against the real services. **With stand-ins:** the agents, and the game, whose DLLs were compiled for the test. **Not tested:** a real game, a mod running in one, the real agents, and the installed window on the owner's Windows; step 5i of [TESTES_REAIS.md](TESTES_REAIS.md).
 
-## 4.6.0 — in development, on top of 4.5.0
-Branch `claude/v460-integrations`. The version number changes when the release is complete.
+## 4.6.0 — integrations, mods in and out of a game, guided repair
+Branch `claude/v460-integrations`, on top of 4.5.0. The run on GitHub and the installer are in [HANDOFF.md](HANDOFF.md).
 - **Page Integrações e APIs** (`studio-integrations`): add, test, replace and remove the keys of GitHub, Nexus Mods, CurseForge, mod.io, Steam and Gemini, with the official page of each and what the key is for. A key goes once from the window to the engine and into the store of the system; no answer, log or file has it. A test is one free request, only after a click. The limits of GitHub and Nexus are shown as the service tells them. `studio/ui/integrations.js`, `reverseforge/credentials.py`.
 - **Three more sources** in the search of mods (`mod-search-sources`), only with a key. `reverseforge/modsearch.py`, [MOD_SCOUT.md](MOD_SCOUT.md).
 - **The GitHub token is used now**, in the search of mods, projects and known problems, and only for public repositories.
@@ -730,7 +730,12 @@ Branch `claude/v460-integrations`. The version number changes when the release i
 - **Download of mods** (`mod-downloads`) and **library of mods of a project** (`mod-library`): `reverseforge/modlibrary.py`, `studio/ui/library.js`, [MOD_SCOUT.md](MOD_SCOUT.md#files-of-a-found-mod-and-the-library-460). **Real check:** one file each from Modrinth, Thunderstore and GameBanana; the other sites only with stand-ins.
 - **A mod in the folder of a game, and out again** (`mod-install`): `reverseforge/modinstall.py`, `studio/ui/installs.js`, [MOD_INSTALL.md](MOD_INSTALL.md). Tested with real files in a folder made for the test, not in a real game.
 - **Agents of a team compile what they wrote** (`team-build`): after each answer the engine compiles the C# files of the builder against the DLLs of the linked game and returns the errors before a review. The DLL enters the project with the accepted result, only if it comes from exactly the approved source. On for a team that the workshop starts for a game with C# DLLs, a choice for others. `reverseforge/teams.py`, `reverseforge/modbuild.py`, [AGENT_TEAMS.md](AGENT_TEAMS.md). The compiler in the tests is real, the agents are stand-ins.
-- **What is wrong with a mod, before and after a repair** (`mod-repair`, engine only, **no window yet**): the classes, methods and fields that a .NET mod uses are compared with the libraries of the game as they are now; Harmony targets, missing dependencies, changed files, errors in the log of the loader and captures of PresentMon come along. `reverseforge/modrepair.py`, `reverseforge/dotnet_links.py`. **Real check:** no false finding in 28,465 references of ILSpy's and 28,584 of the C# compiler's own libraries.
+- **What is wrong with a mod, before and after a repair** (`mod-repair`): the classes, methods and fields that a .NET mod uses are compared with the libraries of the game as they are now; Harmony targets, missing dependencies, changed files, errors in the log of the loader and captures of PresentMon come along. `reverseforge/modrepair.py`, `reverseforge/dotnet_links.py`. **Real check:** no false finding in 28,465 references of ILSpy's and 28,584 of the C# compiler's own libraries.
+- **The guided repair in the window** (`studio/ui/repairs.js`, [MOD_INSTALL.md](MOD_INSTALL.md#repair-a-mod-460)): findings with their evidence, what can be done, the work of the agents, the same check on the new file with what was solved, what stays and what is new, installation with backup, return, and speed. `tests/test_v463.py` and one test of the window with DLLs that the real C# compiler made. **Not tested:** a real mod in a real game.
+- **Recording frame times from the window** (issue 67): `reverseforge/framecapture.py`, [FRAME_METRICS.md](FRAME_METRICS.md). `tests/test_v470.py`. PresentMon is a stand-in in the tests, but a real other process; **no real recording was made**.
+- **Smaller parts of issue 67:** the last two minutes of CPU, RAM, GPU, VRAM, temperature and power with units; a test of the GPU has a beginning and an end in the log that belong together, with the card, Python, PyTorch and CUDA; an entry that is no error is exported as a record, not as an error; a small picture of a file that was just removed is no warning any more. Downloads, Google Drive, installations and recordings have a row when they begin and one when they end, and a stop by the person is written as a stop, not as a fault.
+- **A model stays with its program** (issue 63): a model chosen for Claude Code stayed when the role went to Codex, which does not know it. Now the choice ends with the change of the program, and what the earlier program told about its model is forgotten.
+- **An update keeps what is there** (issue 66): `scripts/verify-update.py`. The engines of 3.1.2, 4.4.0 and 4.5.0 made projects, files, a waiting job, accounts, a conversation, a team, a work, notes and limits; the engine of 4.6.0 found all of it and left the files as they were. The job `update` of the checks does the same with two real installers on Windows.
 - **Workers and Python 3.11** (issue 65): `filecare.py` had an f-string that only 3.12 can read, so a worker of 3.11 ended before its first job. Testing an environment starts the program in it, a failed start says why and stays in the project (`reverseforge/startup.py`), and the hosted checks run on 3.11 and 3.13, also mixed.
 - **Tests of an agent run in the engine** (issue 63): `reverseforge/proof.py`, `proof_run.py`. A copy, one process, no network, no programs, limits, exit code, time and output, after a yes of the person. No round without new evidence: a blocked review and the same objection to unchanged files end in a decision of the person.
 - **Teams of one agent, model and effort for each role**, a name that can be changed, a clock without the time that waits for the person, and both versions of a file beside each other.
@@ -744,3 +749,19 @@ Branch `claude/v460-integrations`. The version number changes when the release i
 - **Tested for issue 64:** `tests/test_v467.py` (21 tests) and one test of the window that goes from a linked game to a recommendation. Sites are stand-ins there.
 - **Tested:** `tests/test_v460.py` (35 tests), `tests/test_v461.py` (10 tests), `tests/test_v462.py` (12 tests), `tests/test_v463.py` (8 tests) and seven tests of the window. Agents and services are stand-ins. Real services answered to false keys: all five that need one refused them. **Not tested:** any real key, a real upload or download with Google Drive, and the page on the owner's Windows.
 - The new page has no approved picture; the pages with one did not change beyond the limit.
+
+### What the owner saw in 4.4.0 on Windows (29 December 2026)
+Reported by the owner, with screenshots, in the issues [63 to 69](https://github.com/reverseai001/reverseforge-ai/issues/66).
+| Seen | Result |
+| --- | --- |
+| Update over the older version | worked, the project stayed |
+| Steam and the installed game | recognised |
+| Chat with Claude Code and with Codex | worked |
+| Manual search on Nexus Mods | worked |
+| Diagnosis, export, and the view of changes | worked |
+| Package, ZIP and its hashes, single files and the whole package copied to a folder | worked; the hashes of the copied files were not calculated again, and a folder that is already taken was not tried |
+| Team with `calculadora.py` | **stopped twice**, because no agent could run the test: issue 63 |
+| Worker with Python 3.11 on the RTX 5070 | **did not start**: issue 65 |
+| Delegated search for a mod | **asked the wrong sources**: issue 64 |
+
+The three failures are corrected in 4.6.0 with tests. **None of the corrections was seen on the owner's computer yet**, and the RTX 5070 has not enlarged a texture through the Studio.

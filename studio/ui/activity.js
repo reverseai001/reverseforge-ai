@@ -21,11 +21,12 @@ const Act = (() => {
     if (r.kind === "index") return ["Índice do jogo", "lendo os arquivos", () => open(r, "mods")];
     if (r.kind === "drive") return ["Google Drive", { connect: "conectando", send: "enviando", fetch: "baixando" }[r.what] || "trabalhando", () => open(r, "storage")];
     if (r.kind === "download") return ["Mod" + quoted(r.title), "baixando", () => open(r, "mods")];
+    if (r.kind === "capture") return ["Tempos de quadro de " + (r.title || "um programa"), r.state === "stopping" ? "terminando" : r.what === "wait" ? "esperando para começar" : r.what === "read" ? "lendo a gravação" : "gravando", () => open(r, "graphics")];
     if (r.kind === "login") return [`Login do ${PROVIDERS[r.provider]}`, "espera você terminar no navegador", () => App.go("accounts")];
     if (r.kind === "setup") return ["Ferramentas deste computador", "instalando", () => App.go("settings")];
     return [r.title || r.kind, "em andamento", null];
   }
-  const count = r => r.total ? r.unit === "bytes" ? `${bytes(r.done || 0)} de ${bytes(r.total)}` : `${num(r.done || 0)} de ${num(r.total)}` : r.done ? r.unit === "bytes" ? bytes(r.done) : num(r.done) : "";
+  const count = r => r.total ? r.unit === "bytes" ? `${bytes(r.done || 0)} de ${bytes(r.total)}` : r.unit === "seconds" ? `${num(r.done || 0)} de ${num(r.total)} s` : `${num(r.done || 0)} de ${num(r.total)}` : r.done ? r.unit === "bytes" ? bytes(r.done) : num(r.done) : "";
   const keyOf = r => [r.kind, r.project, r.id, r.reason, r.kind === "team" ? r.round : ""].join("|");
   function all() {
     const jobs = (S.jobs && S.jobs.jobs || []), out = rows.slice(), stuck = {};

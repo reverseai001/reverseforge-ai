@@ -221,8 +221,8 @@ def work(root,ident,name):
     root=projects._root(root)
     with projects._lock(root):d=load(root,ident);d["work"]=name;_save(root,d)
     return show(root,ident)
-def frames(root,ident,before,after):
-    """Captures of the same scene without and with the change. The files are read, and only the numbers are kept."""
+def captures(root,before,after):
+    """Captures of the project from the same scene, without and with a change. The files are read, and only the numbers are kept."""
     from . import presentmon
     root=projects._root(root);have={r["id"]:r for r in artifacts._load(root)["items"]};sides=[]
     for side in (before,after):
@@ -231,8 +231,10 @@ def frames(root,ident,before,after):
         if any(not p.is_file() for p in paths):raise ValueError("A capture is not on this computer now")
         sides.append(paths)
     if set(before)&set(after):raise ValueError("A capture can only stand on one side")
-    r=presentmon.compare(*sides)
-    with projects._lock(root):d=load(root,ident);d["frames"]={**r,"files":{"before":list(before),"after":list(after)},"at":int(time.time())};_save(root,d)
+    return {**presentmon.compare(*sides),"files":{"before":list(before),"after":list(after)},"at":int(time.time())}
+def frames(root,ident,before,after):
+    root=projects._root(root);r=captures(root,before,after)
+    with projects._lock(root):d=load(root,ident);d["frames"]=r;_save(root,d)
     return show(root,ident)
 def forget(root,ident,*,authorized):
     """Delete the record of a repair. The mod, the game, the work and the captures stay."""

@@ -35,3 +35,15 @@ The suggestion comes from the package and the index of the game; every other pla
 - Agents cannot install anything; there is no tool for it.
 
 **Tested:** `tests/test_v461.py` and one test of the window, with real files in a folder made for the test: errors, a stop, a crash in the middle, damaged backups, changed files, links. **Not tested:** a real game.
+
+## Repair a mod (4.6.0)
+**Mods & jogos**, **Importar mod existente**, or **Diagnosticar** on an installed mod. Needs a linked game and a .NET mod; other kinds get only the checks of files and dependencies.
+1. **Diagnosis**, read only: classes, methods and fields that the game does not have any more, Harmony targets, missing or older dependencies, changed files and errors in the log of the loader. Each finding shows what it stands on, and says when it is a hint and no proof.
+2. **Ways out:** a newer file of the mod, a missing dependency, or a repair by agents. The findings go to the agents as data, not as instructions, and the plan still needs a yes. The compiler of the engine decides whether the code compiles, not an agent.
+3. **The same check again** on the new file: solved, still there, new. Nothing counts as repaired because somebody said so.
+4. **Installation** with the exact list and backup from above, and the way back.
+5. **Speed**, only from captures, see [FRAME_METRICS.md](FRAME_METRICS.md).
+
+A mod without findings can still fail in the game. Only the person can say that it works there.
+
+**Tested:** `tests/test_v463.py` and one test of the window, with DLLs from the real C# compiler, made for the test. **Not tested:** a real mod in a real game.

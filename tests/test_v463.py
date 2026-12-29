@@ -2,6 +2,7 @@
 Game, loader and mods are compiled here where a .NET SDK is installed, so the names in the files are real. No game and no loader runs."""
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -37,6 +38,17 @@ class D { void X(){ new Shop().Open(); } }"""
 OTHER="""using BepInEx; using HarmonyLib; [BepInPlugin("outro.mod","Outro","2.0.0")] public class Outro : BaseUnityPlugin {} [HarmonyPatch(typeof(Player),"Update")] class C { [HarmonyPostfix] static void Go(){} }"""
 FIXED=MOD.replace("p.Hit(3)","p.Hit(3,false)").replace('"Move"','"Hit"').replace("new Shop().Open();","").replace("1.0.0","1.1.0")
 
+class Window(unittest.TestCase):
+    def test_no_script_of_the_window_takes_the_name_of_another(self):
+        """All scripts share their top names. A second const with the same name stops a whole file, and nothing says so."""
+        ui=HERE.parent/"studio/ui";seen={}
+        for p in sorted(ui.glob("*.js")):
+            for line in p.read_text(encoding="utf-8").splitlines():
+                m=re.match(r"(?:const|let) (.*)",line);n=re.match(r"(?:async )?function (\w+)",line)
+                names=[n[1]] if n else [m[1].split("=",1)[0].strip()] if m and re.match(r"\w+ *=",m[1]) else []
+                for x in names:self.assertNotIn(x,seen,p.name);seen[x]=p.name
+        self.assertGreater(len(seen),200);page=(ui/"index.html").read_text(encoding="utf-8")
+        for p in ui.glob("*.js"):self.assertIn(f'<script src="{p.name}">',page)
 @unittest.skipUnless(modbuild.compiler(),".NET SDK")
 class Repair(test_v420.Base):
     def setUp(self):

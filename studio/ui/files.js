@@ -64,7 +64,8 @@ const outputRows = (pid, id, o) => [o.image && ["Abrir arquivo", "arrow-right", 
 const fileRows = (pid, f, ids, after) => [f.image && f.local !== "missing" && ["Abrir arquivo", "arrow-right", () => openPlace(pid, { file: f.id })], f.local !== "missing" && [EXPLORER, "folder-open", () => openPlace(pid, { file: f.id, reveal: true })], ["Copiar caminho do arquivo", "copy", () => copyPath(f.place)], f.local !== "missing" && ["Criar pacote com este arquivo…", "package-check", () => packFiles(pid, [f.id])], null, [ids.length > 1 ? `Excluir as ${ids.length} selecionadas…` : "Excluir do projeto…", "trash-2", () => removeFiles(pid, ids, after), true]].filter(x => x !== false);
 // A package of recorded files. It is shown in Builds & releases.
 async function packFiles(pid, ids) { if (await packDialog(pid, ids.map(id => ({ id })))) { S.current = pid; $("#project").value = pid; App.go("releases"); } }
-async function removeFiles(pid, ids, after) { const gone = await removeDialog(pid, ids, []); if (gone && after) after(gone); }
+const removed = new Set();  // so that no picture is asked for that has just gone
+async function removeFiles(pid, ids, after) { const gone = await removeDialog(pid, ids, []); if (gone) ids.forEach(i => removed.add(pid + i)); if (gone && after) after(gone); }
 const fileMenu = (e, pid, f, ids, after) => menu(e, ids.length > 1 ? null : [base(f.path), bytes(f.size), f.place], fileRows(pid, f, ids, after));
 // The trash can on an entry. It lies over the entry and shows with the mouse or the keyboard on it.
 const trash = (name, run) => h("button.trash", { type: "button", title: "Excluir do projeto", "aria-label": "Excluir " + name, onclick: e => { e.stopPropagation(); run(e); } }, icon("trash-2"));
