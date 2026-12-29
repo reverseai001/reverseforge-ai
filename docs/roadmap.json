@@ -1476,8 +1476,8 @@
         "studio-core",
         "texture-model-benchmark"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "5.0",
       "note": "Show source and candidate outputs, alpha/normal previews and selection. Shared settings and receipts; queue only approved scope. No fake inference."
     },
@@ -2718,7 +2718,7 @@
       ],
       "status": "review",
       "owner": "claude",
-      "target": "5.0",
+      "target": "4.9",
       "note": "Issue 72. Page Texturas IA, Usar uma pasta inteira. Read in the Python of the jobs, one row for each file, goes on after a stop. Certain, likely and unknown are kept apart; unknown ones are settled as a group. The plan never gives data to a model and says when the model is missing. Tested with computed pictures; no folder of a real game yet."
     },
     {
@@ -2730,10 +2730,10 @@
         "texture-folder",
         "measure-by-task"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
-      "target": "5.0",
-      "note": "Issue 72. One failed file does not stop the others. The device never changes silently. Time and memory come from a sample on this computer, with a range."
+      "target": "4.9",
+      "note": "Issue 72. Job type texture-set. A sample of each group, times measured here as a range, then only what is missing. One step for each texture, go on inside a texture with the model, one failure does not stop the others, a full disk stops the job. The device is chosen and never exchanged. Copy with relative places. With the real model on a CPU in the hosted run; the RTX of the owner is missing."
     },
     {
       "id": "texture-tool-adapters",

@@ -2,20 +2,20 @@
 // A whole folder of textures: read it, settle what the Studio could not tell, and see the plan of each group. The folder is never changed.
 const TRUST_OF = { sure: ["Certo", "teal"], likely: ["Provável", "violet"], unknown: ["Não reconhecida", "amber"], unreadable: ["Não foi lida", "red"] };
 const LEFT_OF = { unknown: "sem a sua resposta no passo 1", unreadable: "sem leitura possível", left_out: "fora por escolha sua", group_off: "de grupo desligado", too_large: "acima de 8.192 pixels depois de ampliar", nothing_to_do: "já neste tamanho e formato", not_looked: "ainda sem leitura" };
-const textures = n => plural(n, "textura", "texturas"), formOf = f => f === "png" ? "PNG" : "DDS " + (f === "rgba8" ? "sem compressão" : f.toUpperCase());
+const textures = n => plural(n, "textura", "texturas"), lastsOf = s => s < 90 ? `${num(Math.max(1, Math.round(s)))} s` : s < 5400 ? `${num(Math.round(s / 60))} min` : `${num(s / 3600, 1)} h`, formOf = f => f === "png" ? "PNG" : "DDS " + (f === "rgba8" ? "sem compressão" : f.toUpperCase());
 
 function textureFolders() {
-  const el = h("div"); let pid = null, list = [], id = null, data = null, plan = null, timer = 0, turn = 0, lost = null; const shots = {};
+  const el = h("div"); let pid = null, list = [], id = null, data = null, plan = null, made = null, dev = null, timer = 0, turn = 0, lost = null; const shots = {};
   const call = (m, a, ch) => rf[ch ? "change" : "call"]("textures." + m, { project: pid, set: id, ...a });
-  const shot = async (box, path) => { const k = id + path; try { shots[k] = shots[k] || call("picture", { path }); box.append(h("img", { alt: "", src: "data:image/png;base64," + (await shots[k]).png })); } catch { delete shots[k]; box.append(icon("circle-alert")); } };
+  const shot = async (box, path) => { const k = id + path; try { shots[k] = shots[k] || rf.call("images.show", { project: pid, set: id, path, side: 128 }); box.append(h("img", { alt: "", src: "data:image/png;base64," + (await shots[k]).png })); } catch { delete shots[k]; box.append(icon("circle-alert")); } };
   const small = path => { const b = h("div.pic", { title: path }); shot(b, path); return b; };
   const load = async want => {
     const mine = ++turn, at = pid; clearTimeout(timer); if (!at) return;
     try {
       const r = await rf.call("textures.sets", { project: at }); if (mine !== turn) return; list = r.sets; lost = null; if (want) id = want; if (!list.some(x => x.id === id)) id = list.length ? list[0].id : null;
-      if (!id) { data = plan = null; draw(); return; } const d = await call("set"); if (mine !== turn) return; const p = d.looked || d.seen ? await call("plan") : null; if (mine !== turn) return; data = d; plan = p; draw();
-      if (el.isConnected && d.work && d.work.phase !== "failed") timer = setTimeout(load, 900);
-    } catch (e) { if (mine === turn) { lost = e; data = null; draw(); } }
+      if (!id) { data = plan = made = null; draw(); return; } const d = await call("set"); if (mine !== turn) return; const p = d.looked || d.seen ? await call("plan") : null; const m = p ? await call("state", dev ? { device: dev } : {}) : null; if (mine !== turn) return; if (m && !dev && m.device.use) dev = m.device.use; data = d; plan = p; made = m; draw();
+      if (el.isConnected && (d.work && !["failed", "exported"].includes(d.work.phase) || m && m.busy)) timer = setTimeout(load, m && m.busy ? 1500 : 900);
+    } catch (e) { if (mine === turn) { lost = e; data = made = null; draw(); } }
   };
   const act = (m, a) => async e => { if (await busy(e.currentTarget, () => call(m, a, true))) load(); };
   const forget = async e => { const b = e.currentTarget; if (await ask("Esquecer esta pasta?", "A lista, as suas respostas e o plano saem do projeto. As texturas da pasta e os resultados já prontos ficam.", "Esquecer") && await busy(b, () => call("forget", {}, true))) { id = null; load(); } };
@@ -49,18 +49,41 @@ function textureFolders() {
       p.left_out.length > 0 && h("p.note", {}, "Ficam como estão: " + p.left_out.map(x => `${num(x.files)} ${LEFT_OF[x.why] || x.why}`).join("; ") + "."),
       total > 0 && h("p.note", { class: p.disk_bytes_at_most > p.disk_free_bytes ? "red" : "" }, `${textures(total)} no plano, ${num(once)} para calcular. Estimativa de até ${bytes(p.disk_bytes_at_most)} de disco; há ${bytes(p.disk_free_bytes)} livres.`)];
   };
-  const draw = () => { el.hidden = !list.length && !lost; live(el, [pid, id, list, data, plan, lost && String(lost.message)], () => {
+  // The work itself: a sample, then the rest. Only what is missing is made.
+  const run = sample => async e => { const b = e.currentTarget, at = pid; if (!await busy(b, () => call("run", { device: dev || "cpu", sample }, true))) return; const p = project(at); if (p && !p.worker) await busy(b, () => rf.change("workers.start", { project: at })); App.tick(); load(); };
+  const compare = async e => {
+    const r = await busy(e.currentTarget, () => call("results", { limit: 200 })); if (!r || !r.total) return; const view = new Viewer(), pick = h("select", { "aria-label": "Textura mostrada" }, r.results.map((x, i) => h("option", { value: i }, x.path))), about = h("p.note");
+    const show = async () => { const x = r.results[+pick.value]; about.textContent = [CLASSES[x.class], x.scale > 1 ? `${x.scale}× com ${x.backend === "realesrgan" ? "IA" : "Lanczos"}` : "convertida", `${x.width}×${x.height}`, formOf(x.format), `${x.device === "gpu" ? "GPU" : "CPU"}, ${num(x.seconds, 2)} s`].join(" · "); await view.show({ project: pid, set: id, path: x.path }, { project: pid, job: x.job, output: "files/" + x.output }, ["Original", "Resultado"]); };
+    pick.onchange = show; const go = d => { const n = +pick.value + d; if (n >= 0 && n < r.results.length) { pick.value = n; show(); } };
+    modal("wide compare", close => [h("h2", {}, "Original e resultado"), h("div.actions", {}, button("Anterior", null, () => go(-1), "small"), pick, button("Próxima", null, () => go(1), "small")), view.box, view.tools, about, r.total > r.results.length && h("p.note", {}, `Mostrando ${num(r.results.length)} de ${num(r.total)}.`), h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]); show();
+  };
+  const copy = async e => { const b = e.currentTarget, [folder] = await rf.pick("folder") || []; if (folder && await busy(b, () => call("export", { folder }, true))) load(); };
+  const work = (d, p, m) => {
+    const w = d.work || {}, last = m.runs[0], ai = p.ai && p.groups.some(g => g.backend === "realesrgan"), t = m.time, jobs = last ? last.jobs : [], now = jobs.find(j => j.state === "running") || jobs.find(j => ["queued", "cancelling"].includes(j.state)), prog = now && now.progress, done = last ? jobs.reduce((n, j) => n + (j.state === "done" ? j.ready + j.failed : j === now && prog ? prog.done : 0), 0) : 0, lacks = p.groups.some(g => ["color", "cutout"].includes(g.class)) && d.plan.method === "best" && d.plan.scale > 1 && !p.ai;
+    const peak = k => Math.max(0, ...jobs.map(j => j[k] || 0)), use = [peak("memory_peak_bytes") && `${bytes(peak("memory_peak_bytes"))} de RAM`, peak("gpu_memory_peak_bytes") && `${bytes(peak("gpu_memory_peak_bytes"))} de memória da placa`].filter(Boolean).join(" e ");
+    const where = ai && choose("ts-dev", [["gpu", "GPU"], ["cpu", "CPU"]], dev || "cpu"); if (where) { where.dataset.key = "ts-dev"; where.disabled = m.busy; where.options[0].disabled = m.device.use !== "gpu"; where.onchange = () => { dev = where.value; load(); }; }
+    return [!m.wanted ? h("p.note", {}, "O plano ainda não tem o que fazer.") : h("p", { role: "status" }, m.missing ? m.ready ? `${num(m.ready)} de ${num(m.wanted)} prontas.` : `${textures(m.wanted)} para fazer.` : `Tudo pronto: ${textures(m.wanted)}.`),
+      m.busy && [h("p.note", {}, !now || now.state === "queued" ? "Na fila, esperando um worker." : now.state === "cancelling" ? "Pausando depois do trecho em andamento." : `${last.sample ? "Amostra" : "Lote"}: ${num(done)} de ${num(last.files)}. Cada textura pronta fica guardada.`), h("div.progress.teal", {}, filled({ done, total: last.files }))],
+      m.paused && h("p.note.amber", {}, jobs.some(j => j.state === "failed") ? "Parou: " + told((jobs.find(j => j.state === "failed") || {}).error || "") : "Pausado. O que ficou pronto está guardado."),
+      m.missing > 0 && !m.busy && (t.covered ? h("p.note", {}, `Falta entre ${lastsOf(t.low_seconds)} e ${lastsOf(t.high_seconds)}, pelo tempo de ${textures(t.measured)} neste computador.${t.without ? ` ${textures(t.without)} de um tipo ainda sem medida não entram na conta.` : ""}`) : h("p.note", {}, "Ainda sem medida de tempo neste computador. A amostra faz algumas texturas de cada grupo, mede e deixa você comparar antes do lote.")),
+      use && !m.busy && h("p.note", {}, `Maior uso na última vez: ${use}.`),
+      m.failed_count > 0 && h("details", { data: { key: "bad" } }, h("summary", {}, `${plural(m.failed_count, "textura falhou", "texturas falharam")}; as outras não foram afetadas`), m.failed.map(f => h("p.note", {}, h("b", {}, f.path), " ", told(f.problem)))),
+      ai && h("div.controls.row", {}, field("ts-dev", "Onde calcular a IA", where)), ai && m.device.gpu_problem && h("p.note", {}, (CARD[m.device.gpu_problem] || CARD.failed) + " A CPU funciona, mas é bem mais lenta."),
+      h("div.actions.wrap", {}, m.busy ? button("Pausar", "square", act("pause"), "small") : [m.paused && button("Continuar", null, async e => { if (await busy(e.currentTarget, () => call("go-on", {}, true))) { const p = project(pid); if (p && !p.worker) await rf.change("workers.start", { project: pid }).catch(oops); load(); } }, "small primary"), m.missing > 0 && !m.ready && !m.paused && button("Fazer uma amostra", "plus", run(true), "small primary", { disabled: lacks }), m.missing > 0 && !m.paused && button(m.ready ? "Fazer o que falta" : "Fazer tudo", "image-upscale", run(false), m.ready ? "small primary" : "small", { disabled: lacks })], m.ready > 0 && button("Comparar", "search", compare, "small"), m.ready > 0 && !m.busy && button("Copiar para uma pasta", "download", copy, "small", { disabled: w.phase === "export" })),
+      w.phase === "export" && h("div", { role: "status" }, h("p.note", {}, w.total ? `Copiando ${num(w.done)} de ${num(w.total)}.` : "Copiando."), h("div.progress.teal", {}, filled(w))), w.phase === "exported" && h("p.note.teal", {}, `${plural(w.files, "arquivo copiado", "arquivos copiados")} para ${w.folder}.`), w.what === "export" && h("p.note.amber", {}, "A cópia não terminou. " + told(w.problem))];
+  };
+  const draw = () => { el.hidden = !list.length && !lost; live(el, [pid, id, list, data, plan, made, dev, lost && String(lost.message)], () => {
     if (el.hidden) return []; if (!data) return [card("Pasta de texturas", id && button("Esquecer", "x", forget, "small"), lost ? problem(lost) : waiting(2))];
-    const d = data, w = d.work, on = w && w.phase !== "failed";
-    return [list.length > 1 && h("div.chips", {}, list.map(x => button(x.name, null, () => { data = plan = null; load(x.id); }, "chip", { title: x.folder, "aria-pressed": String(x.id === id) }))),
+    const d = data, w = d.work, on = w && ["names", "look"].includes(w.phase);
+    return [list.length > 1 && h("div.chips", {}, list.map(x => button(x.name, null, () => { data = plan = made = null; load(x.id); }, "chip", { title: x.folder, "aria-pressed": String(x.id === id) }))),
       card(d.name, h("div.actions", {}, !d.here && tag("Pasta não encontrada", "red"), on ? button("Parar", "square", act("stop"), "small") : button("Ler de novo", "refresh-cw", act("scan"), "small", { disabled: !d.here }), !on && button("Esquecer", "x", forget, "small")), h("div.pad", {},
         h("p.note", { title: d.folder }, d.files ? `${textures(d.files)}, ${bytes(d.bytes)}${d.different && d.different < d.seen ? `, ${num(d.different)} diferentes` : ""}. A pasta é só lida; nada nela muda.` : on ? "Procurando texturas." : "Nenhuma textura PNG, JPG, TGA, DDS, BMP ou WebP nesta pasta."),
         d.partial && h("p.note.amber", {}, "Parte da pasta ficou de fora: há texturas demais, subpastas fundas demais ou nomes que o Studio não aceita."),
         on && h("div", { role: "status" }, h("p.note", {}, w.phase === "names" ? "Procurando texturas nas subpastas." : `Lendo ${num(w.done)} de ${num(w.total)}. Se parar, continua daqui.`), h("div.progress.teal", {}, filled(w))),
-        w && w.phase === "failed" && h("p.note.amber", {}, "A leitura não terminou. " + told(w.problem), " ", /Pillow|numpy/i.test(w.problem || "") && button("Preparar este computador", null, () => setupDialog("texture", "cpu"), "ghost")),
+        w && w.phase === "failed" && w.what !== "export" && h("p.note.amber", {}, "A leitura não terminou. " + told(w.problem), " ", /Pillow|numpy/i.test(w.problem || "") && button("Preparar este computador", null, () => setupDialog("texture", "cpu"), "ghost")),
         !on && d.seen < d.files && h("p.note.amber", {}, `Faltam ${textures(d.files - d.seen)}. `, button("Continuar", null, act("scan"), "ghost")),
-        d.seen > 0 && guideStep(1, "O que são", what(d)), plan && d.seen > 0 && guideStep(2, "Plano", steps(d, plan)))) ];
+        d.seen > 0 && guideStep(1, "O que são", what(d)), plan && d.seen > 0 && guideStep(2, "Plano", steps(d, plan)), made && !on && guideStep(3, "Fazer", work(d, plan, made)))) ];
   }); };
-  const add = async e => { const b = e.currentTarget; if (!S.current) return toast("Escolha um projeto primeiro.", true); const at = S.current, [path] = await rf.pick("folder") || []; if (!path) return; const r = await busy(b, () => rf.change("textures.add", { project: at, path })); if (!r) return; pid = at; data = plan = null; await load(r.id); el.scrollIntoView({ block: "start" }); };
-  el.hidden = true; return { el, add, refresh() { if (pid !== S.current) { pid = S.current; id = null; list = []; data = plan = lost = null; load(); } } };
+  const add = async e => { const b = e.currentTarget; if (!S.current) return toast("Escolha um projeto primeiro.", true); const at = S.current, [path] = await rf.pick("folder") || []; if (!path) return; const r = await busy(b, () => rf.change("textures.add", { project: at, path })); if (!r) return; pid = at; data = plan = made = null; await load(r.id); el.scrollIntoView({ block: "start" }); };
+  el.hidden = true; return { el, add, refresh() { if (pid !== S.current) { pid = S.current; id = null; list = []; data = plan = made = lost = dev = null; load(); } } };
 }

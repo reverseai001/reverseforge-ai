@@ -238,7 +238,7 @@ class Sets:
     """One scan at a time for each folder, in the Python that does the jobs. It ends with the window, and goes on later."""
     def __init__(self):self.active={};self.failed={};self.lock=threading.RLock();self.closing=False
     def work(self,root,ident):
-        r=self.active.get((str(root),ident));why=self.failed.get((str(root),ident));return dict(r["state"]) if r else {"phase":"failed","problem":why} if why else None
+        r=self.active.get((str(root),ident));why=self.failed.get((str(root),ident));return dict(r["state"]) if r else dict(why) if isinstance(why,dict) else {"phase":"failed","problem":why} if why else None
     def start(self,root,ident):
         with self.lock:
             key=(str(root),ident);d=load(root,ident)
@@ -257,6 +257,22 @@ class Sets:
                 finally:
                     with self.lock:self.active.pop(key,None);self.failed[key]=problem
                     os.close(fd)
+            run["thread"]=threading.Thread(target=work,daemon=True);run["thread"].start()
+        return {"status":"started"}
+    def export(self,root,ident,folder,ai):
+        """Copy the ready results into a new folder. The state says how far it is, and then where they are."""
+        from .texture_runs import export
+        with self.lock:
+            key=(str(root),ident)
+            if self.closing or key in self.active:raise ValueError("This folder is being read or copied")
+            run={"stop":threading.Event(),"since":int(time.time()),"state":{"phase":"export","done":0,"total":None}};self.active[key]=run;self.failed.pop(key,None);op=diagnostics.current()
+            def work():
+                end=None
+                try:
+                    with diagnostics.operation("textures.export",part="textures",task=ident,op=op,expected=(ValueError,OSError)):r=export(root,ident,folder,authorized=True,ai=ai,stop=run["stop"].is_set,say=lambda **k:run["state"].update(k));end={"phase":"exported",**r}
+                except (OSError,ValueError) as e:end={"phase":"failed","what":"export","problem":str(e)[:300] if isinstance(e,ValueError) else type(e).__name__}
+                finally:
+                    with self.lock:self.active.pop(key,None);self.failed[key]=end
             run["thread"]=threading.Thread(target=work,daemon=True);run["thread"].start()
         return {"status":"started"}
     def _run(self,root,ident,run):
@@ -288,6 +304,9 @@ class Sets:
 def main(args):
     """texture-set of the command line."""
     a=args.action
+    if a in ("run","status"):
+        from . import capabilities,texture_runs
+        c=capabilities.discover(args.root);ai="x4plus" in c["tools"] and {"torch","spandrel"}<=set(c["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:threading.Thread(target=lambda:(sys.stdin.read(),stop.set()),daemon=True).start()

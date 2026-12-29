@@ -143,6 +143,23 @@ class Upscale:
             if parts.exists():shutil.rmtree(parts)
         if keep.exists():shutil.rmtree(keep)
 
+class TextureSet:
+    """The plan of a whole texture folder. Every texture is its own step: one that fails does not stop the others."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        if len(inputs)!=1 or not inputs[0]["path"].startswith("inputs/texture-plans/"):raise ValueError("Use the plan of one texture folder")
+        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos","realesrgan")),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95))})
+        if p["backend"]=="realesrgan" and p["scale"]==1 or p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("This plan does not fit its method")
+        return p
+    @staticmethod
+    def needs(params,inputs):
+        ai=params["backend"]=="realesrgan";return _needs(tools=("x4plus",) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if params["bc7"] else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=2*GIB)
+    @staticmethod
+    def run(ctx):
+        from .texture_runs import run
+        run(ctx)
+
 class Outline:
     """Classes, members, calls, texts and dependencies of programs, read by this engine. No other tool is needed."""
     may_be_empty=False
@@ -221,7 +238,7 @@ class AndroidBuild:
         if ctx.out.exists():shutil.rmtree(ctx.out)
         ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
 
-TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale}
+TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
 
 # ---- job process
 
@@ -239,7 +256,7 @@ def _get(path):
 
 class Context:
     def __init__(self,root,base,spec):
-        self.base=base;self.work=base/"work";self.out=self.work/"out";self.params=spec["params"];self.seconds=spec["limits"]["seconds"];self.checkpoint=_get(base/"checkpoint.json");self.inputs=[]
+        self.root=root;self.job=spec["job_id"];self.base=base;self.work=base/"work";self.out=self.work/"out";self.params=spec["params"];self.seconds=spec["limits"]["seconds"];self.checkpoint=_get(base/"checkpoint.json");self.inputs=[]
         for x in spec["inputs"]:
             p=_inside(root,x["path"])[1]
             if stream_hash(p)!={"size":x["size"],"sha256":x["sha256"]}:raise ValueError(f"{x['id']} is missing or changed; record it again")

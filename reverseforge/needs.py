@@ -52,7 +52,7 @@ TASKS={
     "decompile":{"title":"Decompile programs with Ghidra","need":[["java"],["ghidra"]],"extra":[],"lighter":"inspect"},
     "texture":{"title":"Check and convert textures, enlarge without AI","need":[["pillow"],["numpy"]],"extra":[]},
     "texture-bc7":{"title":"Write DDS textures in BC7","need":[["pillow"],["numpy"],["etcpak","texconv"]],"extra":["texconv"]},
-    "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
+    "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus","etcpak"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
     "android-read":{"title":"Read the code of Java and Android programs","need":[["java"],["jadx","android-sdk"]],"extra":[],"lighter":"inspect"},
     "android-build":{"title":"Build Android projects","need":[["java"],["android-sdk"],["gradle"]],"extra":[],"lighter":"android-read"},
     "dotnet":{"title":"Read .NET programs with ILSpy","need":[["ilspycmd"]],"extra":[],"lighter":"inspect"},
@@ -219,6 +219,7 @@ def cuda(version):
 def for_job(type,params=None,tools=()):
     p=params or {}
     if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
+    if type=="texture-set":return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("bc7") else "texture"
     if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 

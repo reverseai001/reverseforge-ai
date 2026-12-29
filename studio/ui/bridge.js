@@ -4,6 +4,18 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The model for colors is not ready/, "A IA para cores ainda não está pronta neste computador. Prepare-o ou escolha o método clássico."],
+  [/^Everything in this plan is ready/, "Tudo neste plano já está pronto."],
+  [/^This folder already has work in the queue/, "Esta pasta já tem trabalho na fila."],
+  [/^Nothing of this folder (is in the queue|waits to go on)/, "O trabalho desta pasta mudou de estado. Atualize e tente de novo."],
+  [/^A texture folder is read on this computer/, "A pasta é lida neste computador, e o projeto está no modo Cloud. Mude o modo do projeto para Local ou Hybrid."],
+  [/^No texture could be done\. The first: (.*)/, "Nenhuma textura pôde ser feita. Veja o motivo no registro da tarefa."],
+  [/^The texture changed since the plan was made/, "A textura mudou depois que a pasta foi lida. Use Ler de novo."],
+  [/^The folder with the textures (is not there now|went away)/, "A pasta das texturas não está mais no lugar. Se ela fica em outro disco, conecte-o e continue."],
+  [/^Choose a folder outside of the project and of the textures/, "Escolha uma pasta fora do projeto e fora da pasta das texturas."],
+  [/^Nothing of this plan is ready yet/, "Nada deste plano está pronto ainda."],
+  [/^The file has a color profile/, "O arquivo tem um perfil de cor. Converta-o para sRGB comum antes."],
+  [/^The model would calculate somewhere else/, "A IA calcularia em outro lugar, não onde você escolheu. Nada foi trocado."],
   [/^Choose a folder outside of the project/, "Escolha uma pasta fora do projeto, que não contenha o projeto."],
   [/^At most \d+ texture folders/, "Este projeto já tem pastas de texturas demais. Esqueça uma delas antes."],
   [/^Unknown texture folder/, "Esta pasta de texturas não está mais na lista do projeto."],

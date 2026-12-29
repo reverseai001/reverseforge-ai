@@ -42,6 +42,16 @@ The model is refused for everything except `color` and `cutout`, because it inve
 | `device`, `precision` | `auto`, `cpu`, `gpu`; `fp32`, or `fp16` with `gpu` for less memory |
 | `memory_percent`, `tile` | share of the free GPU memory (80); largest tile |
 
+## A whole folder
+```bash
+$rf texture-set add $P /path/to/textures --authorized              # the folder is only read; prints the ID
+$rf texture-set scan $P T-... --authorized                         # classes with their certainty; goes on after a stop
+$rf texture-set plan $P T-...                                      # groups, and what stays out
+$rf texture-set run $P T-... --sample --device gpu --authorized    # a few of each group; then the same without --sample
+$rf texture-set status $P T-...                                    # what is ready, failed or missing, and the time as a range
+```
+The page Texturas IA does the same, and there you settle what was not recognized, change the plan, compare and copy the results. Results keep the relative places of the textures. The plan file in `inputs/texture-plans/` names only a folder that you chose; the job refuses another one, and a texture that changed since the plan.
+
 ## Is the result better?
 Look at it before you use it. The model draws plausible details, not recovered ones. Four original materials were halved and enlarged again on a CPU; higher is closer to the original (PSNR in dB):
 
