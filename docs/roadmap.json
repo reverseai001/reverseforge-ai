@@ -2238,10 +2238,10 @@
         "game-link",
         "mod-compatibility"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Exact list first, backup with hashes, restore tested in a copy. Never without a yes, and not next to an anti-cheat program."
+      "note": "4.6.0. Exact list and approval, backup and files with SHA-256, trial both ways in a copy, everything back after an error, a stop or a crash. Refused with an anti-cheat program or a running game. Tested with real files in a game made for the test, not in a real one."
     },
     {
       "id": "team-build",

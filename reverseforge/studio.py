@@ -19,7 +19,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modlibrary,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
+from . import __version__,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modlibrary,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -312,6 +312,25 @@ class Service:
     def library_updates(self,project,mods=None):return modlibrary.updates(self.projects.root(project),mods)
     def library_export(self,project,folder,with_files=True):return self.downloads.export(self.projects.root(project),project,folder,with_files)
     def library_import(self,project,path):return self.downloads.bring_in(self.projects.root(project),project,path)
+
+    # -- mods in the folder of a linked game, see modinstall.py
+    def install_plan(self,project,game,file,way=None,into=None):return {k:v for k,v in modinstall.plan(self.projects.root(project),game,file,way,into).items() if k!="_rows"}
+    def install_apply(self,project,game,file,code,way=None,into=None):
+        root=self.projects.root(project);p=modinstall.plan(root,game,file,way,into);d=self.downloads
+        if p["code"]!=code:raise ValueError("The list changed since it was approved. Look at it again")
+        def work(tell):
+            r=modinstall.apply(root,game,file,code,way,into,authorized=True,stop=d.end.is_set,tell=tell,count=d._count);self._index_again(root,game);return r
+        return d._start("install",work,project=project,game=game,title=p["title"],name=p["name"],step=None,bytes_total=2*p["bytes"]+p["backup_bytes"],bytes_done=0)
+    def _index_again(self,root,game):
+        try:self.games.start(root,game)
+        except (ValueError,OSError):pass  # the person can do it on the page
+    def install_list(self,project,game=None):return modinstall.listing(self.projects.root(project),game)
+    def install_check(self,project,install):return modinstall.check(self.projects.root(project),install)
+    def install_undo(self,project,install,changed="keep"):
+        root=self.projects.root(project);r=modinstall.load(root,install);d=self.downloads
+        def work(tell):x=modinstall.undo(root,install,changed,authorized=True,tell=tell,count=d._count);self._index_again(root,r["game"]);return x
+        return d._start("undo",work,project=project,game=r["game"],title=r["game_title"],name=r["title"],step=None,bytes_total=sum(x["size"] for x in r["rows"]),bytes_done=0)
+    def install_forget(self,project,install):return modinstall.forget(self.projects.root(project),install,authorized=True)
 
     # -- the workshop: a mod from the wish to the result, see workshop.py
     # -- installed games. They stay where they are; a project only knows them.
@@ -828,6 +847,11 @@ def _found(v):
     """A mod as the search told it. modlibrary.py checks the address and the parts again."""
     if not isinstance(v,dict) or not {"provider","url","title"}<=set(v)<={"provider","url","title","id","game"} or v["provider"] not in modlibrary.HOSTS and v["provider"]!="steam":raise ValueError("Invalid mod")
     return {k:_text(1500 if k=="url" else 200,k)(x) for k,x in v.items() if x is not None}
+INSTALL=_match("I-[0-9a-f]{16}","installation")
+def _folder(v):
+    """A folder inside a game. Empty means the folder of the game itself."""
+    if not isinstance(v,str) or len(v)>200 or not v.isprintable():raise ValueError("Invalid folder")
+    return v.strip()
 def _note(v):
     if not isinstance(v,str) or len(v)>2000 or any(ord(c)<32 and c!="\n" for c in v):raise ValueError("Invalid text")
     return v.strip()
@@ -854,6 +878,8 @@ METHODS={
     "research.look":Method("research_look",True,project=PROJECT,kind=_one(*research.KINDS),text=_text(200),game=_text(120,"game"),place=_one(*research.PLACES),version=_text(40,"version"),page=_whole(1,5),again=_flag),"research.read":Method("research_read",True,project=PROJECT,id=_text(300,"id"),offset=_whole(0,1000000)),"research.past":Method("research_past",project=PROJECT),"research.clear":Method("research_clear",True,project=PROJECT),
     "mods.files":Method("mod_files",True,found=_found),"mods.download":Method("mod_download",True,project=PROJECT,file=_match(r"[A-Za-z0-9_.+-]{1,100}","file"),found=_found),"mods.download-state":Method("mod_download_state"),"mods.download-stop":Method("mod_download_stop",True),
     "library.list":Method("library_list",project=PROJECT),"library.attach":Method("library_attach",True,project=PROJECT,path=_path,found=_found),"library.note":Method("library_note",True,project=PROJECT,mod=MOD,text=_note),"library.forget":Method("library_forget",True,project=PROJECT,mod=MOD),"library.updates":Method("library_updates",True,project=PROJECT,mods=_several(MOD,200)),"library.export":Method("library_export",True,project=PROJECT,folder=_path,with_files=_flag),"library.import":Method("library_import",True,project=PROJECT,path=_path),
+    "installs.plan":Method("install_plan",project=PROJECT,game=GAME,file=ARTIFACT,way=_match("[a-z]{1,12}(-[0-9])?","place"),into=_folder),"installs.apply":Method("install_apply",True,project=PROJECT,game=GAME,file=ARTIFACT,code=_match("[0-9a-f]{64}","code"),way=_match("[a-z]{1,12}(-[0-9])?","place"),into=_folder),
+    "installs.list":Method("install_list",project=PROJECT,game=GAME),"installs.check":Method("install_check",project=PROJECT,install=INSTALL),"installs.undo":Method("install_undo",True,project=PROJECT,install=INSTALL,changed=_one("keep","restore")),"installs.forget":Method("install_forget",True,project=PROJECT,install=INSTALL),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),

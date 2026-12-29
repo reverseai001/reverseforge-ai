@@ -134,7 +134,7 @@ def _open(provider,url):
     raise ValueError("The site sends this file in circles")
 
 class Downloads(Runner):
-    PART="workshop";BUSY="Another download is running. Wait for it, or stop it first"
+    PART="workshop";BUSY="Another download or installation is running. Wait for it, or stop it first"
     def start(self,root,project,mod,file):
         """mod: provider, url, id, game and title as the search told them. file: an id from files()."""
         root=_root(root);m,rows,why=_look(mod["provider"],mod["url"],mod.get("id"),mod.get("game"));f=next((f for f in rows if f["id"]==file),None)

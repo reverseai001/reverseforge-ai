@@ -52,7 +52,7 @@ class Runner:
             self._tell(**{"state":"done",**r})
         except Exception as e:
             # A request that was cut off by the person is no fault.
-            self._tell(state="stopped" if self.end.is_set() else "failed",error=None if self.end.is_set() else str(e)[:500] if isinstance(e,(ValueError,OSError)) else type(e).__name__)
+            quiet=self.end.is_set() and not getattr(e,"loud",False);self._tell(state="stopped" if quiet else "failed",error=None if quiet else str(e)[:500] if isinstance(e,(ValueError,OSError)) else type(e).__name__)
 
     def _count(self,n,fresh=False):
         """n bytes are there now. fresh: what was there before is no speed."""

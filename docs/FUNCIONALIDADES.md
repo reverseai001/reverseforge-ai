@@ -57,7 +57,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |
 | Compatibilidade em quatro estados | Aguarda validação | 4.2.0; declarada, inferida, desconhecida ou comprovada pelo seu teste, que deixa de valer quando o jogo muda |
 | Baixar os arquivos de um mod achado | Aguarda validação | 4.6.0; lista, tamanho e verificação do site antes, soma conferida depois. Arquivos reais baixados do Modrinth, Thunderstore e GameBanana; GitHub, CurseForge, mod.io e Nexus só com simulados. Nexus entrega arquivos só a contas Premium; nos outros casos a página abre e você adiciona o arquivo |
-| Biblioteca: mods do projeto, trabalhos e pacotes | Aguarda validação | 4.6.0; origem, versões, anotações, histórico, busca de arquivos mais novos e cópia em ZIP para outro projeto. Instalar no jogo ainda falta (`mod-install`) |
+| Biblioteca: mods do projeto, trabalhos e pacotes | Aguarda validação | 4.6.0; origem, versões, anotações, histórico, busca de arquivos mais novos e cópia em ZIP para outro projeto |
+| Instalar um mod no jogo, conferir e tirar, com backup | Aguarda validação | 4.6.0; lista exata antes, ensaio em cópia, originais guardados e devolvidos. Testado em uma pasta de jogo feita para o teste, não em um jogo real. Recusa jogos com anti-cheat reconhecido. Saves não entram no backup |
 | Importar mod e áreas selecionáveis | Aguarda validação | 4.0.0; ZIP, arquivos e pastas; 7z e RAR na 4.5.0, com o `tar` do Windows ou o 7-Zip |
 
 ## Requisitos permanentes

@@ -254,7 +254,10 @@ class Games:
         import shutil
         with self.lock:
             if (str(root),ident) in self.active:raise ValueError("The files of this game are being indexed. Stop it first")
-            load(root,ident);at=_path(root,ident).parent;gone=at.with_name(".gone-"+uuid.uuid4().hex)
+            load(root,ident)
+            from .modinstall import blocks
+            if inside:=blocks(root,ident):raise ValueError("Mods of this project are in this game. Take them out first: "+", ".join(inside)[:200])
+            at=_path(root,ident).parent;gone=at.with_name(".gone-"+uuid.uuid4().hex)
             with projects._lock(root):patient(os.replace,at,gone)  # an agent may just be reading the index
         shutil.rmtree(gone,ignore_errors=True);return {"status":"forgotten"}
     def start(self,root,ident):
