@@ -98,7 +98,7 @@ def job_list(root,*,job=None,state=None,limit=20,offset=0):
         if r is None:raise ValueError("No such job")
         s=_spec(r);names=_names(root);d,made=_made(root,job) if r["state"]=="done" else (None,[])
         return {"job":job,"type":s["type"],"state":_state(r),"attempt":r["attempt"],"created":_day(r["created"]),"updated":_day(r["updated"]),"asked":s["params"],"inputs":[{"id":x["id"],"name":names.get(x["id"],Path(x["path"]).name)} for x in s["inputs"][:30]],"input_count":len(s["inputs"]),
-            **({"progress":json.loads(r["progress"])} if r["progress"] and r["state"]=="running" else {}),**({"error":clean(root,r["error"])[:1500]} if r["error"] else {}),**({"seconds":d["seconds"],"really_used":(filecare.used(root,job) or {}).get("runs",[]),"output_files":len(made)} if d else {})}
+            **({"progress":json.loads(r["progress"])} if r["progress"] and r["state"]=="running" else {}),**({"error":clean(root,r["error"])[:1500]} if r["error"] else {}),**({"seconds":d["seconds"],"really_used":(u:=filecare.used(root,job) or {}).get("runs",[]),"sizes":u.get("sizes",[])[:10],"output_files":len(made)} if d else {})}
     rows=[r for r in rows if state in (None,_state(r),r["state"])]
     def line(r):
         s=_spec(r);return {"job":r["id"],"type":s["type"],"state":_state(r),"files":len(s["inputs"]),"updated":_day(r["updated"]),**({"error":clean(root,r["error"])[:160]} if r["error"] else {})}

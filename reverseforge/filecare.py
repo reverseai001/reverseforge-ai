@@ -78,7 +78,7 @@ def used(root,job):
     """How a texture result was really made, from its receipts: method, device and program, not what was asked for."""
     root=_root(root);p=_inside(root,f"runs/jobs/{job}/job.json")[1]
     if not p.is_file():return None
-    d=load_object(p,64*MIB);files=check_record(d,job);out={"seconds":d["seconds"],"location":d["location"],"attempt":d["attempt"],"runs":[]}
+    d=load_object(p,64*MIB);files=check_record(d,job);out={"seconds":d["seconds"],"location":d["location"],"attempt":d["attempt"],"runs":[],"sizes":[]}
     for f in files:
         if d["spec"]["type"]!="texture-upscale" or not re.fullmatch(r"A-[0-9a-f]{16}/receipt\.json",f["path"]):continue
         at=_inside(root,f"runs/jobs/{job}/out/{f['path']}")[1]
@@ -86,6 +86,9 @@ def used(root,job):
         try:r=load_object(at,MIB);t=r["runtime"];device=t.get("device") or ("cpu" if r["backend"]=="lanczos" else None);row={"method":r["backend"],"device":None if device is None else "gpu" if device=="cuda" else "cpu","name":t.get("gpu"),"model":t.get("model"),"precision":t.get("precision")}
         except (ValueError,KeyError,TypeError,AttributeError):continue
         if row not in out["runs"]:out["runs"].append(row)
+        try:size={"from":[r["input"]["width"],r["input"]["height"]],"to":[r["output"]["width"],r["output"]["height"]]}
+        except (KeyError,TypeError):continue  # a receipt without sizes still tells the method and the device
+        if size not in out["sizes"] and len(out["sizes"])<50:out["sizes"].append(size)
     return out
 
 # ---- open
@@ -124,9 +127,10 @@ def show(path,reveal=False):
 
 # ---- copy out
 
-def _name(root,job,output):
+def _name(root,job,output):return shown_name(load_object(_inside(root,f"runs/jobs/{job}/job.json")[1],64*MIB)["spec"],job,output)
+def shown_name(d,job,output):
     """A name that a person knows: the texture it was made from. All results are called image.png in their own folders."""
-    d=load_object(_inside(root,f"runs/jobs/{job}/job.json")[1],64*MIB)["spec"];tail=output.rsplit("/",1)[-1];m=re.fullmatch(r"(A-[0-9a-f]{16})/image(\.\w+)",output)
+    tail=output.rsplit("/",1)[-1];m=re.fullmatch(r"(A-[0-9a-f]{16})/image(\.\w+)",output)
     source=m and next((x["path"] for x in d["inputs"] if x["id"]==m[1]),None)
     if source:return f"{Path(source).stem}_{d['params'].get('scale',1)}x{m[2]}" if d["params"].get("scale",1)!=1 else Path(source).stem+m[2]
     return f"{job[2:8]}-{output.replace('/','-')}" if "/" in output else f"{job[2:8]}-{tail}"
