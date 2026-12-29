@@ -1,12 +1,13 @@
 """The original app inside a project: from notes about an APK to files for a build. The APK is our own; no SDK is needed here."""
 import json
+import os
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
 from reverseforge import android_app as m
-from reverseforge import android_apk,artifacts,guide,jobs,knowledge,outline,projects
+from reverseforge import android_apk,artifacts,flow,guide,jobs,knowledge,outline,projects,worker
 from tests.test_v24 import DEX,EXAMPLE,app,axml
 
 PILOT=json.loads((EXAMPLE/"spec.json").read_text(encoding="utf-8"));LOGIC=(EXAMPLE/"Logic.kt").read_text(encoding="utf-8")
@@ -86,5 +87,13 @@ class DraftTests(Base):
             out=self.root/"runs"/status;out.mkdir()
             with patch("reverseforge.android_build.build",return_value={"status":status,"tests":{"failed":[{"name":"toMilesCase0"}],"passed":[]},"log_tail":"x"}),self.assertRaisesRegex(ValueError,word):m.make(inputs,out,None,sdk=self.root,seconds=100)
             self.assertTrue((out/"project/spec.json").is_file())
+    def test_the_job_process_finds_an_sdk_in_another_folder(self):
+        """The real queue, worker and job process: only the variables of a fixed list reach a job. The SDK here is an empty one, so the job must get as far as asking for its platform."""
+        s=self.draft()["slug"];m.take(self.root,s,self.functions());m.take(self.root,s,"```kotlin\n"+LOGIC+"```");files=m.freeze(self.root,s,authorized=True)["files"];sdk=self.root.parent/"sdk";(sdk/"cmdline-tools").mkdir(parents=True);tools=self.root.parent/"bin";tools.mkdir()
+        for n in ("java","gradle"):p=tools/(n+(".cmd" if os.name=="nt" else ""));p.write_text("@exit /b 0\n" if os.name=="nt" else "#!/bin/sh\nexit 0\n",encoding="utf-8");p.chmod(0o755)
+        with patch.dict(os.environ,{"ANDROID_HOME":str(sdk),"PATH":str(tools)+os.pathsep+os.environ["PATH"]}):
+            j=flow.start(self.root,"android-build",files,params={"trusted":True},authorized=True);worker.work(self.root,location="local",authorized=True,max_jobs=1,keep_free=1)
+        row=next(x for x in jobs.Queue(self.root).list() if x["job_id"]==j["job_id"]);self.assertEqual("failed",row["state"],row);self.assertIn("Android platform",json.dumps(row))
+        with self.assertRaisesRegex(ValueError,"ANDROID_HOME"):m.make([],None,None,sdk=None,seconds=100)
 
 if __name__=="__main__":unittest.main()

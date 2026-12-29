@@ -4,6 +4,8 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The Android SDK was not found/, "O Android SDK não foi encontrado. Instale-o na pasta padrão ou indique a pasta dele na variável ANDROID_HOME."],
+  [/^Android platform (\d+) is not installed/, "Falta uma parte do Android SDK: a plataforma que o app usa. Instale a plataforma 36 pelo SDK Manager e tente de novo."],
   [/^Keep at least one observed or inferred note about a class/, "Guarde primeiro uma evidência observada ou inferida sobre uma classe deste APK: em Engenharia reversa, abra um item do índice e use Guardar como evidência."],
   [/^An app with this name exists/, "Já existe um aplicativo com este nome neste projeto."],
   [/^The new app needs its own package name/, "O aplicativo novo precisa de um nome de pacote próprio, diferente do analisado."],

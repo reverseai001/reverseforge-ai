@@ -184,6 +184,7 @@ def freeze(root,slug,*,authorized):
 def make(inputs,out,work,*,sdk,seconds):
     """The build job: project, Gradle, examples as tests, and the checks of the finished APK. inputs: (path, name)."""
     from .android_build import build,verify
+    if sdk is None:raise ValueError("The Android SDK was not found. Install it in its usual folder, or name its folder in ANDROID_HOME")
     at={Path(n).name:p for p,n in inputs};android_project.scaffold(at["spec.json"],at["packet.json"],out/"project",authorized=True,logic=at["Logic.kt"])
     r=build(out/"project",out/"build",sdk=sdk,gradle=shutil.which("gradle") or "gradle",authorized=True,trusted=True,allow_network=True,run_tests=True,packet=at["packet.json"],timeout=max(60,min(3600,seconds)))
     if r["status"] not in ("built_and_tested","built_untested"):raise ValueError({"dependencies_unavailable":"Gradle could not get its libraries","tests_failed":"An example of the specification failed: "+", ".join(x["name"] for x in (r["tests"] or {}).get("failed",[])[:5]),"tests_incomplete":"The tests did not finish"}.get(r["status"],"Gradle reported an error")+". "+r["log_tail"][-600:])

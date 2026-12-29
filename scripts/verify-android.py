@@ -40,7 +40,7 @@ def in_the_window(base,apk,sdk,exe):
     for f in spec["functions"]:f["requirements"]=[ids.get(next(r["statement"] for r in spec["requirements"] if r["id"]==x),x) for x in f["requirements"]]
     android_app.take(root,d["slug"],json.dumps({"requirements":[{**spec["requirements"][2]}],"functions":spec["functions"]}));d=android_app.take(root,d["slug"],"```kotlin\n"+(HERE/"pilot/Logic.kt").read_text()+"```");assert d["complete"],d
     j=flow.start(root,"android-build",android_app.freeze(root,d["slug"],authorized=True)["files"],params={"trusted":True},authorized=True);worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1024**3);state={x["job_id"]:x["state"] for x in jobs.Queue(root).list()}[j["job_id"]]
-    assert state=="done",(state,(root/"runs/jobs"/j["job_id"]/"log.txt").read_text()[-3000:] if (root/"runs/jobs"/j["job_id"]/"log.txt").is_file() else None);out=root/"runs/jobs"/j["job_id"]/"out/build";v=json.loads((out/"verification.json").read_text());assert v["status"]=="verified" and (out/"app-debug.apk").is_file()
+    assert state=="done",(state,(root/"private/jobs"/j["job_id"]/"log.txt").read_text()[-3000:],[x["error"] for x in jobs.Queue(root).list()]);out=root/"runs/jobs"/j["job_id"]/"out/build";v=json.loads((out/"verification.json").read_text());assert v["status"]=="verified" and (out/"app-debug.apk").is_file()
     print("7 window path ok:",len(d["spec"]["requirements"]),"requirements, job",state,",",len(v["checks"]),"checks")
 
 def main():
