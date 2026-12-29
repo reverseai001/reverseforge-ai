@@ -463,7 +463,7 @@ def swapped(run,target,name,only=None,runs=True):
             if not runs:return row
             back=u["head"].split(u["name"]+"(")[0].strip();gives={"void":0,"float":4,"double":4,"rf_wide":3}.get(prog.number(back),1)
             c.write_text(u["c"]+f"\n__attribute__((visibility(\"hidden\"))) const unsigned long rf_at=0x{at:x},rf_linked=0x{base:x};__attribute__((visibility(\"hidden\"))) void *const rf_new=(void *){u['name']};__attribute__((visibility(\"hidden\"))) const int rf_gives={gives};\n")
-            q=subprocess.run(["gcc",*pseudo.FLAGS,"-fPIC","-shared",c,td/"swap.o","-lm","-o",so],capture_output=True,text=True);c.unlink()
+            q=subprocess.run(["gcc",*pseudo.FLAGS,"-fPIC","-fvisibility=hidden","-shared",c,td/"swap.o","-lm","-o",so],capture_output=True,text=True);c.unlink()
             if q.returncode:return {**row,"placed":False,"why":"not placed: "+re.sub(r"[‘’']","'",(re.findall(r"(?:error|undefined reference to|relocation): ?(.*)",q.stderr) or ["?"])[0])[:120]}
             after=next((s for s in starts if s>at),at+99);row["placed"]=after-at>=5
             if row["placed"]:

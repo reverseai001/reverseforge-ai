@@ -627,12 +627,13 @@ public class RFExport extends GhidraScript {
     private final Map<Address,Boolean> settledCalls = new HashMap<>();
     // A call through a pointer in the data: the decompiler guesses its arguments, and loses those that the code used before. When the pointer
     // starts with a function whose signature is known, such as free, every call through it has that signature.
+    // A signature that was only worked out here is a guess, and one guess does not overrule what the call itself shows.
     private java.util.Set<Address> throughPointers(Map<Address,Row> rows) {
         java.util.Set<Address> callers = new java.util.LinkedHashSet<>(); Memory memory = currentProgram.getMemory(); int size = currentProgram.getDefaultPointerSize();
         for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.through) try {
             Address place = (Address)c[1]; if (settledCalls.containsKey(place)) continue;
             Address to = spot(word((Address)c[0], size)); Function f = to == null ? null : functionAt(to), caller = functionAt(r.at); if (f != null && f.isThunk()) f = f.getThunkedFunction(true);
-            if (f == null || caller == null || f.hasVarArgs() || f.getSignatureSource() == ghidra.program.model.symbol.SourceType.DEFAULT || f.getParameterCount() == (Integer)c[2]) continue;
+            if (f == null || caller == null || f.hasVarArgs() || f.getSignatureSource() == ghidra.program.model.symbol.SourceType.DEFAULT || signed.containsKey(f.getEntryPoint()) || f.getReturnType() == ghidra.program.model.data.DataType.DEFAULT || f.getParameterCount() == (Integer)c[2]) continue;
             settledCalls.put(place, true); ghidra.program.model.pcode.HighFunctionDBUtil.writeOverride(caller, place, f.getSignature()); callers.add(r.at);
         } catch (MemoryAccessException | ghidra.util.exception.InvalidInputException | RuntimeException e) { continue; }
         return callers;

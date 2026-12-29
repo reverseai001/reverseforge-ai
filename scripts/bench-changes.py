@@ -80,7 +80,7 @@ def main():
             if real is None:continue
             n,v=real;same=v in named.get(n,());tally[state,"same" if same else "changed" if n in named else "new"]+=1
             if state=="same" and r["a"][r["pairs"][j][0]]["offset"]-base in A and A[r["a"][r["pairs"][j][0]]["offset"]-base][0]!=n:tally["paired with another name"]+=1
-            if state=="same" and not same:bad.append([n,A[r["a"][r["pairs"][j][0]]["offset"]-base][0]])
+            if state=="same" and not same:bad.append([n,A.get(r["a"][r["pairs"][j][0]]["offset"]-base,("not in the symbols",))[0]])
             if state!="same" and same:why[reason or state]+=1
         rows={q["address"]:len(q["pseudo_c"]) for q in bench.rows_of(runs[y])};own=[j for j in r["state"]];total=sum(rows[r["b"][j]["address"]] for j in own);left=sum(rows[r["b"][j]["address"]] for j in own if r["state"][j][0]!="same")
         right=tally["same","same"];said=sum(v for k,v in tally.items() if k[0]=="same" and type(k) is tuple);true=sum(v for k,v in tally.items() if type(k) is tuple and k[1]=="same")
