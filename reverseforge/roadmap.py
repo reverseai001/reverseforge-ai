@@ -76,7 +76,9 @@ def prompt(path,agent,project=None):
     if project is None:
         head.append("Run `python -m reverseforge.cli roadmap --agent "+agent+"` and take the first available tasks, in this order today:")
         head+=[f"- {t['id']}: {t['title']}" for t in s["available"][:5]] or ["- none available; review active work instead"]
-        if s["active"]:head.append("Waiting for review or in progress: "+", ".join(f"{t['id']} ({t['owner']})" for t in s["active"])+".")
+        # What somebody works on now comes first. The rest of a long list is one command away, so the prompt stays short.
+        active=sorted(s["active"],key=lambda t:t["status"]!="in_progress")
+        if active:head.append("Waiting for review or in progress: "+", ".join(f"{t['id']} ({t['owner']})" for t in active[:20])+(f", and {len(active)-20} more: see docs/ROADMAP.md" if len(active)>20 else "")+".")
     else:
         from .projects import status as ledger
         p=ledger(project)
