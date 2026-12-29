@@ -3,16 +3,20 @@ import contextlib
 import io
 import json
 import re
+import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import parse_qs,urlsplit
-from reverseforge import credentials,diagnostics,gamefind,mod_scout,modsearch as m,net,research,studio
-
 HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+from reverseforge import artifacts,credentials,drive,gamefind,mod_scout,modsearch as m,moves,net,projects,research,stores,studio
+import test_v28
 KEYS={"curseforge":"$2a$10$"+"Abc./def"*6,"modio":"0a"*16,"steam":"0A"*16,"nexus":"nexuskey"*8,"github":"github_pat_"+"a"*40}
 class Store:
     type="Test Store"
@@ -132,5 +136,83 @@ class Keys(Base):
         for u in ("https://steamcommunity.com/sharedfiles/filedetails/?id=1","https://www.curseforge.com/minecraft/mc-mods/hud","https://mod.io/g/a/m/b"):self.assertEqual(mod_scout._safe_url(u),u);self.assertIn(urlsplit(u).hostname,sites)
         for u in ("https://steamcommunity.com/sharedfiles/filedetails/?id=1&a=b","https://steamcommunity.com/openid/login?x=1"):
             with self.assertRaises(ValueError):mod_scout._safe_url(u)
+
+class Drive(unittest.TestCase,test_v28.Fake):
+    """The window's way to Drive, against the stand-in for Google of test_v28."""
+    PART=256*1024
+    def setUp(self):
+        self.google();p=patch.object(stores,"PART",self.PART);p.start();self.addCleanup(p.stop);t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()/"p";projects.init(self.root,"demo","Demo",authorized=True)
+        with patch.dict("os.environ",{"REVERSEFORGE_HOME":str(self.home)}):self.s=studio.Service(studio.Register(self.home/"home"));self.pid=self.s.projects.add(self.root)
+        self.addCleanup(self.s.close);self.m=self.s.moves
+    def call(self,method,**p):r=studio.answer(self.s,json.dumps({"id":1,"method":method,"params":{**p,"confirmed":True} if studio.METHODS[method].changes else p}));return r.get("result") or r["error"]
+    def wait(self):
+        self.m.thread.join(30);self.assertFalse(self.m.busy());return self.call("drive.now",project=self.pid)
+    def file(self,name="a.bin",parts=4):
+        p=self.root/"inputs"/name;p.parent.mkdir(exist_ok=True);n=parts*self.PART;p.write_bytes((name.encode()*n)[:n]);return artifacts.add(self.root,f"inputs/{name}",authorized=True,origin="test")["id"]
+    def sign_in(self,show=None,own=True):
+        with patch.object(moves.webbrowser,"open",show or self.browser(pick=[] if own else [self.folder])):r=self.call("drive.connect",client=str(self.client),own=own);self.assertEqual(r,{"status":"started"});return self.wait()
+    def ready(self):self.sign_in();self.call("projects.storage",project=self.pid,storage="manual")
+    def objects(self):return [f for f in self.g.files.values() if f["appProperties"].get("rfKind")=="object"]
+    def test_sign_in(self):
+        self.assertEqual(self.call("drive.now"),{"what":None,"state":"idle","unfinished":None});self.assertEqual(self.call("drive.connect",client=str(self.root/"project.json"),own=True)["code"],"invalid");self.assertIsNone(self.m.thread)
+        r=self.sign_in(own=False);self.assertEqual((r["state"],r["folder"],r["made_by_app"],r["url"]),("done","My private folder",False,None));self.assertTrue(self.call("drive.status")["connected"]);self.assertNotIn("refresh",json.dumps(r))
+        self.assertEqual(self.call("drive.disconnect")["status"],"disconnected");self.assertFalse(self.call("drive.status")["connected"]);self.assertTrue(self.g.files[self.folder])
+    def test_sign_in_refused_or_given_up(self):
+        r=self.sign_in(show=self.browser(deny=True));self.assertEqual(r["state"],"failed");self.assertIn("Nothing was saved",r["error"])
+        # The browser does not open: the window shows the address, and the person gives up.
+        self.assertEqual(self.m.connect(str(self.client),True,lambda u:False)["status"],"started");end=time.monotonic()+10
+        while not (n:=self.call("drive.now")).get("url") and time.monotonic()<end:time.sleep(.01)
+        self.assertTrue(n["url"].startswith(drive.AUTH));self.assertEqual(self.call("drive.connect",client=str(self.client),own=True)["code"],"invalid");self.assertEqual(self.call("drive.disconnect")["code"],"invalid")
+        self.assertEqual(self.call("drive.stop")["status"],"stopping");self.assertEqual(self.wait()["state"],"stopped");self.assertEqual(self.call("drive.stop")["status"],"nothing_to_stop");self.assertEqual(self.vault.d,{})
+    def test_exact_list_then_progress_and_no_second_copy(self):
+        self.sign_in();a,b=self.file(),self.file("b.bin",2);self.assertIn("local-only",self.call("drive.plan",project=self.pid,files=[a])["message"]);self.call("projects.storage",project=self.pid,storage="manual");self.assertEqual(self.objects(),[])
+        p=self.call("drive.plan",project=self.pid,files=[a,b]);self.assertEqual((p["to_copy"],p["private_files"],p["leaves_this_computer"]),([a,b],2,True));self.assertEqual(self.objects(),[]);self.assertIsNone(self.call("drive.now",project=self.pid)["unfinished"])
+        self.assertEqual(self.call("drive.send",project=self.pid,plan=p["plan"])["status"],"started");r=self.wait();size=p["bytes_to_copy"];self.assertEqual((r["state"],r["files_done"],r["bytes_done"],r["bytes_total"],r["unfinished"]),("done",2,size,size,None));self.assertEqual(len(self.objects()),2)
+        p=self.call("drive.plan",project=self.pid,files=[a,b]);self.assertEqual((p["to_copy"],p["already_stored"]),([],2));self.call("drive.send",project=self.pid,plan=p["plan"]);self.assertEqual(self.wait()["state"],"done");self.assertEqual(len(self.objects()),2)
+        s=self.call("drive.status",online=True);self.assertEqual(s["own_bytes"],sum(len(f["data"]) for f in self.files() if f["data"] is not None));self.assertGreater(s["used_bytes"],s["own_bytes"])
+        for bad in ("private/transfers/../x.json","project.json",p["plan"]+"x"):self.assertEqual(self.call("drive.send",project=self.pid,plan=bad)["code"],"invalid")
+    def test_stop_go_on_and_a_lost_engine(self):
+        self.ready();a=self.file(parts=6);p=self.call("drive.plan",project=self.pid,files=[a]);real=stores._tell
+        def tell(budget,sha,at):
+            real(budget,sha,at)
+            if at==3*self.PART:self.m.stop()
+        with patch.object(stores,"_tell",tell):self.call("drive.send",project=self.pid,plan=p["plan"]);r=self.wait()
+        self.assertEqual((r["state"],r["bytes_done"],r["error"]),("stopped",3*self.PART,None));self.assertEqual((r["unfinished"]["plan"],r["unfinished"]["state"]),(p["plan"],"stopped"));self.assertEqual(self.objects(),[])
+        # Another engine later: it knows the unfinished transfer, and Google gets only the other parts.
+        self.m._note(self.root,p["plan"],"running");self.s.moves=self.m=moves.Moves();self.assertEqual(self.call("drive.now",project=self.pid)["unfinished"]["state"],"cut_off");seen=[]
+        def tell(budget,sha,at):real(budget,sha,at);seen.append((at//self.PART,self.m.now["bytes_done"]//self.PART))
+        with patch.object(stores,"_tell",tell):self.call("drive.send",project=self.pid,plan=p["plan"]);self.assertEqual(self.wait()["state"],"done")
+        self.assertEqual(seen,[(i,i) for i in (3,4,5,6)]);self.assertEqual(len(self.objects()),1)
+    def test_what_an_earlier_try_sent_counts(self):
+        self.ready();a,b=self.file(parts=2),self.file("b.bin",4);p=self.call("drive.plan",project=self.pid,files=[a,b]);real=stores._tell;sums=[]
+        def tell(budget,sha,at):
+            real(budget,sha,at);sums.append(self.m.now["bytes_done"]//self.PART)
+            if len(sums)==5:self.m.stop()
+        with patch.object(stores,"_tell",tell):
+            self.call("drive.send",project=self.pid,plan=p["plan"]);self.assertEqual(self.wait()["state"],"stopped");self.assertEqual(sums,[0,1,2,2,3]);self.call("drive.send",project=self.pid,plan=p["plan"]);self.assertEqual(self.wait()["state"],"done")
+        self.assertEqual(sums[5:],[2,3,4,5,6])
+        # Two files with the same content are one object, and the bar still ends full.
+        (self.root/"inputs/c.bin").write_bytes(b"same"*99);(self.root/"inputs/d.bin").write_bytes(b"same"*99);two=[artifacts.add(self.root,f"inputs/{n}.bin",authorized=True,origin="test")["id"] for n in "cd"];p=self.call("drive.plan",project=self.pid,files=two);self.call("drive.send",project=self.pid,plan=p["plan"]);r=self.wait();self.assertEqual((r["state"],r["bytes_done"]),("done",r["bytes_total"]));self.assertEqual(len(self.objects()),3)
+    def test_a_failure_is_told_and_can_be_repeated(self):
+        self.ready();a=self.file(parts=2);p=self.call("drive.plan",project=self.pid,files=[a])
+        with patch.object(drive.DriveStore,"put",side_effect=OSError("Google Drive: storageQuotaExceeded")):self.call("drive.send",project=self.pid,plan=p["plan"]);r=self.wait()
+        self.assertEqual((r["state"],r["error"],r["unfinished"]["state"]),("failed","Google Drive: storageQuotaExceeded","failed"));self.call("drive.send",project=self.pid,plan=p["plan"]);self.assertEqual(self.wait()["state"],"done")
+        # The plan no longer fits the files: it is not offered again.
+        self.m._note(self.root,p["plan"],"failed");self.assertTrue(self.m.last(self.root,self.pid));d=json.loads((self.root/p["plan"]).read_text());d["files"][0]["size"]+=1;(self.root/p["plan"]).write_text(json.dumps(d));self.assertIsNone(self.m.last(self.root,self.pid))
+    def test_bring_back_what_is_missing(self):
+        self.ready();a,b=self.file(parts=3),self.file("b.bin",2);p=self.call("drive.plan",project=self.pid,files=[a,b]);self.call("drive.send",project=self.pid,plan=p["plan"]);self.wait();data=(self.root/"inputs/a.bin").read_bytes()
+        self.assertEqual(self.call("drive.fetch",project=self.pid,files=[a])["code"],"invalid");(self.root/"inputs/a.bin").unlink()
+        rows={x["name"]:x for x in self.call("drive.files",project=self.pid)["files"]};self.assertEqual((rows["inputs/a.bin"]["here"],rows["inputs/a.bin"]["stored"],rows["inputs/a.bin"]["missing"],rows["inputs/b.bin"]["missing"]),(False,True,[a],[]))
+        self.call("drive.fetch",project=self.pid,files=[a]);r=self.wait();self.assertEqual((r["state"],r["files_done"],r["bytes_done"]),("done",1,len(data)));self.assertEqual((self.root/"inputs/a.bin").read_bytes(),data)
+        # Drive lost a file, also if the register still names it. A file that another computer stored is counted.
+        next(f for f in self.objects() if f["data"]==data)["trashed"]=True;r=self.call("drive.files",project=self.pid,online=True);self.assertEqual({x["name"]:x["stored"] for x in r["files"]},{"inputs/a.bin":False,"inputs/b.bin":True});self.assertEqual((r["checked"],r["elsewhere"]),(True,0))
+        d=artifacts._load(self.root);d["items"]=[x for x in d["items"] if x["id"]!=b];artifacts._write(self.root,self.root/artifacts.REGISTER,d);self.assertEqual(self.call("drive.files",project=self.pid,online=True)["elsewhere"],1)
+    def test_a_download_does_not_hold_up_the_project(self):
+        self.ready();a=self.file(parts=3);p=self.call("drive.plan",project=self.pid,files=[a]);self.call("drive.send",project=self.pid,plan=p["plan"]);self.wait();(self.root/"inputs/a.bin").unlink();real=stores._tell;added=[]
+        def tell(budget,sha,at):
+            real(budget,sha,at)
+            if at==self.PART:t=threading.Thread(target=lambda:added.append(self.file("c.bin",1)));t.start();t.join(10)
+        with patch.object(stores,"_tell",tell):self.call("drive.fetch",project=self.pid,files=[a]);self.assertEqual(self.wait()["state"],"done")
+        self.assertEqual(len(added),1)
 
 if __name__=="__main__":unittest.main()

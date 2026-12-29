@@ -102,7 +102,7 @@ def plan(root,dest,ids,*,authorized,max_bytes=10*1024*MIB):
     p={"schema_version":1,"kind":"transfer-plan","project_id":project,"destination":{**store.describe(),"store_id":store.id},"files":files,"to_copy":[f["id"] for f in todo],"bytes_to_copy":total,"already_stored":len(files)-len(todo),"part_bytes":stores.PART,"parts":sum(_parts(f["size"]) for f in todo),"max_bytes":max_bytes,"cost":store.cost}
     p["plan_id"]=digest_object(p);rel=f"private/transfers/{p['plan_id'][:16]}.json";_,where=_inside(root,rel)
     if not where.exists():_write(root,where,p)
-    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,"private_files":sum(rows[i]["sensitivity"]=="private" for i in ids),**{k:p[k] for k in ("plan_id","files","bytes_to_copy","already_stored","parts","cost")}}
+    return {"status":"planned","plan":rel,"leaves_this_computer":store.remote,"private_files":sum(rows[i]["sensitivity"]=="private" for i in ids),**{k:p[k] for k in ("plan_id","files","to_copy","bytes_to_copy","already_stored","parts","cost")}}
 
 def _check_plan(p,items):
     """Every field, also against the register and against each other. The hash only finds damage: anyone can compute a new one."""
@@ -123,7 +123,7 @@ def _check_plan(p,items):
     sizes=[known[i]["size"] for i in todo]
     if not whole(p["bytes_to_copy"],sum(sizes),sum(sizes)) or sum(sizes)>p["max_bytes"] or not whole(p["parts"],sum(map(_parts,sizes)),sum(map(_parts,sizes))) or not whole(p["already_stored"],len(ids)-len(todo),len(ids)-len(todo)):fail()
 
-def run(root,plan_path,*,authorized,max_parts=None):
+def run(root,plan_path,*,authorized,max_parts=None,budget=None):
     """Carry out a plan. Running it again continues after the last good part."""
     if not authorized:raise ValueError("Explicit authorization required")
     if max_parts is not None and (type(max_parts) is not int or max_parts<1):raise ValueError("Use at least one part")
@@ -131,7 +131,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
     if rel!=f"private/transfers/{p['plan_id'][:16]}.json":raise ValueError("Use the plan file in private/transfers that transfer-plan wrote")
     if p["project_id"]!=project:raise ValueError("The plan belongs to a different project")
     from .policy import allow
-    store=open_store(allow(root,p["destination"]),project,root);done=[];left=[];copied=kept=0;budget=[max_parts]
+    store=open_store(allow(root,p["destination"]),project,root);done=[];left=[];copied=kept=0;budget=[max_parts] if budget is None else budget
     with store.lock():
         # Look again under the lock. Everything is checked before the first write, because the store can differ from the time of the plan.
         store.open()
@@ -141,7 +141,9 @@ def run(root,plan_path,*,authorized,max_parts=None):
         for f in p["files"]:
             if f not in todo:
                 if not store.verify(f["sha256"],f["size"]):raise ValueError(f"The stored copy of {f['id']} is damaged or was moved; look at it in the store, and remove it by hand if it is damaged")
-                done.append(f["id"]);continue
+                done.append(f["id"])
+                if f["id"] in p["to_copy"]:stores._tell(budget,f["sha256"],f["size"])  # an earlier try of this plan sent it
+                continue
             _,source=_inside(root,f["path"])
             if not source.is_file() or source.stat().st_size!=f["size"]:raise ValueError(f"{f['id']} is missing or changed; record it again")
             need+=f["size"]-store.pending(f["sha256"],f["size"])
@@ -161,7 +163,7 @@ def run(root,plan_path,*,authorized,max_parts=None):
         _write(root,root/REGISTER,d)
     return {"status":"paused" if left else "complete","store_id":store.id,"stored":done,"remaining":left,"parts_copied":copied,"parts_kept":kept,"cost":0}
 
-def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
+def fetch(root,dest,ident,out=None,*,authorized,max_parts=None,budget=None):
     """Bring one stored file back to a new path below inputs/ or runs/, by default into the managed cache."""
     if not authorized:raise ValueError("Explicit authorization required")
     root=_root(root);d=_load(root);r=next((r for r in d["items"] if r["id"]==ident),None)
@@ -173,9 +175,10 @@ def fetch(root,dest,ident,out=None,*,authorized,max_parts=None):
     from .policy import allow
     store=open_store(allow(root,stores.place(dest)),d["project_id"],None)
     if store.id is None or not store.has(r["sha256"],r["size"]):raise ValueError("The store does not have this artifact")
-    with _lock(root):
+    # A download can take long. The lock of the project would hold up everything else in it.
+    with store.lock() if store.remote else _lock(root):
         if final.exists():raise ValueError("Use a new path below inputs/ or runs/")
-        _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts])
+        _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts] if budget is None else budget)
     return {"status":"restored" if ok else "paused","id":ident,"path":rel,"size":r["size"],"sha256":r["sha256"],"parts_copied":copied,"parts_kept":kept}
 
 def bring(root,source,*,authorized,sensitivity="private",origin=None):

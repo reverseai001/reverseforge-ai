@@ -170,7 +170,7 @@ fn pick(app: AppHandle, kind: String) -> Vec<String> {
 }
 
 /// Sites whose pages the window may open in the browser of the person.
-const SITES: [&str; 21] = ["aistudio.google.com", "console.curseforge.com", "www.curseforge.com", "mod.io", "steamcommunity.com", "store.steampowered.com", "steamdb.info", "thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com", "www.nuget.org", "www.npmjs.com", "central.sonatype.com", "crates.io", "pypi.org", "learn.microsoft.com", "stackoverflow.com", "reverseengineering.stackexchange.com"];
+const SITES: [&str; 22] = ["console.cloud.google.com", "aistudio.google.com", "console.curseforge.com", "www.curseforge.com", "mod.io", "steamcommunity.com", "store.steampowered.com", "steamdb.info", "thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com", "www.nuget.org", "www.npmjs.com", "central.sonatype.com", "crates.io", "pypi.org", "learn.microsoft.com", "stackoverflow.com", "reverseengineering.stackexchange.com"];
 
 fn allowed(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };

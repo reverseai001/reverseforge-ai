@@ -18,7 +18,7 @@ cloud.newest=lambda:"c"*40
 # So are the sites with mods: no test asks a real one.
 from reverseforge import modsearch
 def row(provider,ident,title,**more):return {**modsearch._row(provider,ident,title,{"github":"https://github.com/","nexus":"https://www.nexusmods.com/lab/mods/"}[provider]+ident),"summary":"Stand-in for the tests <b>x</b>","author":"Ana",**more}
-def games(name,*,allow_network):return {"sources":[{"provider":p,"status":"ok","games":[{"id":g,"name":name,"mods":2}] if g else [],"match":g} for p,g in (("nexus","lab"),("thunderstore",None),("modrinth",None),("gamebanana",None),("github",name))]}
+def games(name,*,installed=False,allow_network):return {"sources":[{"provider":p,"status":"ok","games":[{"id":g,"name":name,"mods":2}] if g else [],"match":g} for p,g in (("nexus","lab"),("thunderstore",None),("modrinth",None),("gamebanana",None),("github",name))]}
 def search(q,*,allow_network):
     rows=[] if q["text"]=="nothing" else [row("github","ana/clear-hud","Clear HUD",license="MIT",downloads=40),row("nexus","7","Big HUD",game_versions=["1.2"],downloads=900)]
     return {"results":[r for r in rows if r["provider"] in q["sources"]],"sources":[{"provider":p,"status":"ok","total":1} for p in q["sources"]]}
@@ -32,4 +32,16 @@ import gamesfake
 gamesfake.install(state/"pc")
 import webbrowser
 webbrowser.open=lambda url:True
+if os.environ.get("REVERSEFORGE_TEST_GOOGLE"):
+    # Google Drive is a server on this computer, and a person who agrees at once. Each part waits, so that the progress can be seen.
+    import json,threading,time,urllib.request
+    import fake_google
+    from reverseforge import credentials,drive,stores
+    g=fake_google.Google();folder=g.add("Pasta do teste");vault=type("Vault",(dict,),{"type":"Test","set":dict.__setitem__,"delete":lambda s,k:s.pop(k,None)})();real=stores._tell
+    drive.API,drive.TOKEN,drive.REVOKE=g.url,g.url+"/token",g.url+"/revoke";net.ORIGINS={g.url};credentials.backend=lambda:vault;stores.PART=256*1024;os.environ.update(NO_PROXY="127.0.0.1",no_proxy="127.0.0.1")
+    def slow(budget,sha,at):real(budget,sha,at);time.sleep(.3)
+    stores._tell=slow
+    def agree(url):threading.Thread(target=lambda:(time.sleep(.5),urllib.request.urlopen(g.browse(url,pick=[folder]),timeout=10).read()),daemon=True).start();return True
+    webbrowser.open=agree
+    (state/"client.json").write_text(json.dumps({"installed":fake_google.CLIENT}))
 raise SystemExit(studio.main([]))

@@ -37,7 +37,10 @@ Se já tem a pasta, use `git pull` na `main`. O último comando deve mostrar `Wi
 3. Em **Google Auth platform > Clients > Create Client**, escolha **Desktop app** e baixe o JSON. Guarde-o fora da pasta do ReverseForge.
 4. Em **Audience**, veja o status de publicação. Com "Testing", inclua sua conta em "Test users"; o acesso termina a cada 7 dias. Com "In production", isso não acontece, e o Google pode mostrar um aviso de app não verificado.
 
-### No seu computador
+### Pelo Studio (4.6.0)
+Em **Armazenamento > Conectar ao Google Drive**, escolha o JSON e se quer usar uma pasta sua ou uma pasta nova. O navegador abre a página do Google. Depois, em **Enviar ou restaurar**, marque os arquivos, confira a lista e aprove. Dá para pausar; fechar o Studio também pausa, e **Continuar** segue de onde parou. **Restaurar** traz de volta só o que falta neste computador e não substitui nada. Os comandos abaixo continuam funcionando.
+
+### Por comando
 ```powershell
 python -m reverseforge.cli drive-connect --client-file C:\caminho\client_secret.json --folder "LINK_DA_PASTA" --allow-network
 ```

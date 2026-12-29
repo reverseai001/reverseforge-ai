@@ -144,7 +144,7 @@ th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padd
 .steps li>.dot{margin-top:6px;justify-self:center}
 .steps li>.tag{align-self:start}
 .steps li>button{align-self:center}
-.steps.keys .actions{margin-top:9px;flex-wrap:wrap}
+.steps.keys .actions,.actions.wrap{margin-top:12px;flex-wrap:wrap}.move p{margin:6px 0}.move .progress{margin:8px 0}dialog ol{margin:8px 0 12px;padding-left:20px;font-size:12px;color:var(--muted)}
 .note+button{margin-top:12px}
 .steps small{color:var(--muted);display:block;font-size:12px}
 

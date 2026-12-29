@@ -1764,10 +1764,10 @@
       "depends": [
         "drive-provider"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
+      "note": "4.6. Client file and folder chosen in the window, exact list before each upload, progress, speed, pause, go on, restore of missing files, own space apart from the account. Tested with a stand-in for Google; no real upload yet."
     },
     {
       "id": "studio-scale",

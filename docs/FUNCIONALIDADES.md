@@ -129,8 +129,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Função | Estado | Observação |
 | --- | --- | --- |
 | Conectar ao Drive e consultar espaço | Validada | Por comando, na conta do dono |
-| Enviar, baixar, retomar e verificar arquivos | Só por comando | Só testado com um Drive simulado |
-| Drive completo na janela | Ausente | `studio-drive-setup` |
+| Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0, na página Armazenamento e por comando; só testado com um Drive simulado |
+| Conectar, ver o espaço próprio e desconectar pela janela | Aguarda validação | 4.6.0; ainda falta um envio real na conta do dono |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
 | Página Integrações e APIs | Aguarda validação | 4.6.0, em desenvolvimento; adicionar, testar, trocar e remover chaves de seis serviços |
 | Token do GitHub para mais pesquisas | Aguarda validação | 4.6.0; usado só para o que é público |

@@ -118,6 +118,12 @@ def _pending(folder,sha,size):
     """Bytes of an unfinished copy that are already there."""
     data,_=_partial(folder,sha);return min(data.stat().st_size,size) if data.exists() else 0
 
+class Budget(list):
+    """A budget without a limit for transfers that a person watches: it tells how much of a file is there after each part, and ends when stop is set."""
+    def __init__(self,tell,stop):super().__init__([None]);self.tell=tell;self.stop=stop
+    def __getitem__(self,i):return 0 if self.stop.is_set() else super().__getitem__(i)
+def _tell(budget,sha,at):
+    if isinstance(budget,Budget):budget.tell(sha,at)
 def _copy(base,source,final,partial,size,sha,budget):
     """Copy in parts with a journal. After an interruption, parts that still match their recorded hash are kept.
 
@@ -142,14 +148,14 @@ def _copy(base,source,final,partial,size,sha,budget):
                 kept+=1
     good=good[:kept];copied=0
     with journal.open("w",encoding="utf-8",newline="\n") as j,data.open("r+b" if data.exists() else "w+b") as t,source.open("rb") as s:
-        os.chmod(data,0o600);j.write("".join(json.dumps(x)+"\n" for x in ({"sha256":sha,"size":size,"part_bytes":PART},*good)));j.flush();os.fsync(j.fileno());at=min(kept*PART,size);t.truncate(at);t.seek(at);s.seek(at)
+        os.chmod(data,0o600);j.write("".join(json.dumps(x)+"\n" for x in ({"sha256":sha,"size":size,"part_bytes":PART},*good)));j.flush();os.fsync(j.fileno());at=min(kept*PART,size);t.truncate(at);t.seek(at);s.seek(at);_tell(budget,sha,at)
         while at<size:
             if budget[0] is not None:
                 if budget[0]<=0:return False,copied,kept
                 budget[0]-=1
             part=_read_part(s,min(PART,size-at))
             if len(part)!=min(PART,size-at):break
-            t.write(part);t.flush();os.fsync(t.fileno());j.write(json.dumps(digest_bytes(part))+"\n");j.flush();os.fsync(j.fileno());at+=len(part);copied+=1
+            t.write(part);t.flush();os.fsync(t.fileno());j.write(json.dumps(digest_bytes(part))+"\n");j.flush();os.fsync(j.fileno());at+=len(part);copied+=1;_tell(budget,sha,at)
     # Read back everything that was written. This also finds a source that changed between two attempts.
     if stream_hash(data)!={"size":size,"sha256":sha}:
         data.unlink();journal.unlink();raise ValueError("The copy does not match the recorded hash. The source changed or a read failed; the partial copy was removed")
