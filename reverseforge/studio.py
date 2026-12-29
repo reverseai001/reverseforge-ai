@@ -512,6 +512,8 @@ class Service:
     def work_carry(self,project,work):return self.workshop.carry(self.projects.root(project),work)
     def work_halt(self,project,work):return self.workshop.halt(self.projects.root(project),work)
     def work_include(self,project,work,search,result):return self.workshop.include(self.projects.root(project),work,search,result)
+    def work_built(self,project,work,job):return self.workshop.built(self.projects.root(project),work,job)
+    def work_frames(self,project,work,before,after):return self.workshop.frames(self.projects.root(project),work,before,after)
     def work_close(self,project,work):return self.workshop.close_work(self.projects.root(project),work)
     def mod_template(self,project,template,slug):
         with self.write:return workshop.template(self.projects.root(project),template,slug,authorized=True)
@@ -1153,7 +1155,7 @@ METHODS={
     "compat.check":Method("compat_check",project=PROJECT,game=GAME,file=ARTIFACT,work=WORK,mod=MOD),"compat.record":Method("compat_record",True,project=PROJECT,game=GAME,result=_one("works","broken"),note=_text(500),file=ARTIFACT,work=WORK,mod=MOD),
     "folders.survey":Method("folder_survey",folder=_path),"files.import-folder":Method("folder_import",True,project=PROJECT,folder=_path,names=_several(_text(400,"name"),workshop.AT_ONCE)),"files.facts":Method("file_facts",project=PROJECT,file=ARTIFACT),
     "workshop.list":Method("work_list",project=PROJECT),"workshop.library":Method("work_library"),"workshop.show":Method("work_show",project=PROJECT,work=WORK),"workshop.create":Method("work_create",True,project=PROJECT,kind=_one(*workshop.KINDS),fields=_work),"workshop.update":Method("work_update",True,project=PROJECT,work=WORK,fields=_work),
-    "workshop.start":Method("work_start",True,project=PROJECT,work=WORK,network=_flag),"workshop.stop":Method("work_stop",True,project=PROJECT,work=WORK),"workshop.review":Method("work_review",True,project=PROJECT,work=WORK,mod=MOD,record=_object),
+    "workshop.built":Method("work_built",True,project=PROJECT,work=WORK,job=JOB),"workshop.frames":Method("work_frames",True,project=PROJECT,work=WORK,before=_some,after=_some),"workshop.start":Method("work_start",True,project=PROJECT,work=WORK,network=_flag),"workshop.stop":Method("work_stop",True,project=PROJECT,work=WORK),"workshop.review":Method("work_review",True,project=PROJECT,work=WORK,mod=MOD,record=_object),
     "workshop.plan":Method("work_plan",True,project=PROJECT,work=WORK,choice=_one(*workshop.CHOICES),uses=_several(MOD,8),template=_one(*workshop.modding.SCAFFOLDS)),"workshop.approve":Method("work_approve",True,project=PROJECT,work=WORK,plan=_match("[0-9a-f]{16}","plan"),steps=_several(_match("s[0-9]{1,3}","step"),100)),
     "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.carry":Method("work_carry",True,project=PROJECT,work=WORK),"workshop.halt":Method("work_halt",True,project=PROJECT,work=WORK),"workshop.include":Method("work_include",True,project=PROJECT,work=WORK,search=_match("[0-9a-f]{24}","search"),result=_text(300,"result")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
     "mods.build-plan":Method("mod_build_plan",project=PROJECT,files=_ids,game=GAME),"mods.build":Method("mod_build",True,project=PROJECT,files=_ids,game=GAME,title=_match("[A-Za-z_][A-Za-z0-9_.-]{0,63}","name"),approve=_match("[0-9a-f]{12}","approval")),"files.open-package":Method("archive_open",True,project=PROJECT,file=ARTIFACT),

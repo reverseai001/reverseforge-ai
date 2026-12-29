@@ -118,6 +118,8 @@ const MESSAGES = [
   [/^Permission needed/, "Um mod incluído ainda não permite alterações. Registre a permissão do autor antes."],
   [/^The plan changed since it was shown/, "O plano mudou. Veja a versão nova antes de aprovar."],
   [/^Choose at least one step/, "Marque ao menos uma etapa do plano."],
+  [/^This work is closed/, "Este trabalho está encerrado."],
+  [/^Unknown output of this job/, "Este resultado não existe mais. Ele pode ter sido excluído."],
   [/^This step was not approved/, "Esta etapa não foi aprovada."],
   [/^A team needs at least who builds/, "Uma equipe precisa de quem executa e de quem revisa."],
   [/^Choose at most \d+ recorded files/, "São até 1.000 arquivos, e todos precisam estar no projeto."],

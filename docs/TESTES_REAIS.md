@@ -266,6 +266,11 @@ Os passos 1 a 7 não usam agentes. Use só um jogo, um APK e texturas que você 
 
 **Passou se** nenhum programa analisado foi aberto, a lista de mods bate com o jogo, a pasta de texturas original não mudou, nada foi refeito depois da pausa e nada foi enviado sem o seu clique. **Compilar e testar** precisa do Android SDK e do Gradle; deixe para depois se você não os tem.
 
+## 5s. Do pedido ao pacote (versão 5.1.0 ou mais nova)
+1. **Mods & jogos → Criar novo mod**, com um jogo vinculado. Use um jogo de um jogador e sem anti-cheat.
+2. Siga só o cartão **Próximo passo**, até o fim. Anote onde você não soube o que fazer.
+3. Abra o jogo e registre o resultado de verdade, bom ou ruim. Depois tire o mod em **Biblioteca de mods** e confira se o jogo voltou ao que era.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.

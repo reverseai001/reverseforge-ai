@@ -2323,10 +2323,10 @@
         "agent-file-request",
         "mod-repair"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "5.1",
-      "note": "The flow of docs/VISION.md with the parts that exist by then. The person approves the plan and every step that downloads, runs, deletes or sends."
+      "note": "The flow of docs/VISION.md with the parts that exist. A work shows one next step up to the package; every state comes from a record. The person approves the plan and every step that downloads, runs, deletes or sends. Waits for a real game and real agents."
     },
     {
       "id": "diagnostics-core",

@@ -17,7 +17,7 @@ import time
 import uuid
 import xml.etree.ElementTree
 from pathlib import Path
-from . import archives,artifacts,choice as tools,compat,diagnostics,engine_profile,filecare,flow,games,jobs,mod_scout,modbuild,modding,modinventory,modsearch,notes,projects,research,stores,survey
+from . import archives,artifacts,choice as tools,compat,diagnostics,engine_profile,filecare,flow,games,jobs,mod_scout,modbuild,modding,modinventory,modsearch,notes,projects,research,stores,survey,workroad
 from .artifacts import _inside
 from .chats import GONE
 from .evidence import digest_object,is_link,load_object
@@ -176,6 +176,8 @@ class Workshop:
         d["suggested"]=suggest(d["analysis"]);d.setdefault("sources",[]);inv=modinventory.known(root,d["link"]) if d.get("link") else None
         d["inventory"]={"at":inv["at"],"mods":len(inv["mods"])} if inv else None
         if d["research"]:d["research"]["found"]=[{**f,"allowed":allowed(f,d["reviews"]),**({"have":modinventory.state(inv,f,d["sites"].get("nexus"))} if inv else {})} for f in d["research"]["found"]]
+        d["road"]=workroad.road(root,d)
+        for r in d["runs"]:r.pop("_sha",None)
         return d
     def _result(self,root,r):
         """What became of a step: its state now, what it made, and what was tested. An answer of an agent is no test."""
@@ -183,7 +185,7 @@ class Workshop:
         try:
             if r["kind"]=="job":
                 if r["queue"]!="local":return {**out,"state":"elsewhere"}
-                j=jobs.Queue(root).show(r["job"]);made=filecare.outputs(root,r["job"]) if j["state"]=="done" else [];out.update(state=j["state"],problem=j["error"],progress=j["progress"],files=[{"path":f["path"],"size":f["size"],"here":f["here"]} for f in made[:100]],count=len(made))
+                j=jobs.Queue(root).show(r["job"]);made=filecare.outputs(root,r["job"]) if j["state"]=="done" else [];out.update(state=j["state"],problem=j["error"],progress=j["progress"],files=[{"path":f["path"],"size":f["size"],"here":f["here"]} for f in made[:100]],count=len(made),_sha={f["path"]:f["sha256"] for f in made})
                 if made:out["tests"]=[{"what":"hashes","passed":all(f["here"] for f in made),"by":"worker"}]
                 if r["type"]=="compile" and made:b=load_object(_inside(root,f"runs/jobs/{r['job']}/out/build.json")[1],MIB);out["build"]={"name":b["name"],"loader":b["loader"],"warnings":len(b["warnings"]),"base":b["base"]};out["tests"].append({"what":"compiled","passed":True,"by":"compiler"})
             elif r["kind"]=="team":
@@ -281,6 +283,22 @@ class Workshop:
             r["found"].insert(0,{"id":ident_,"provider":x["source"],"title":x["title"],"url":x["url"],"author":x["by"],"version":x["version"],"license":x["license"],"downloads":x["downloads"],"likes":x["likes"],"updated":x["updated"],"deprecated":x["archived"],"summary":_clean(x["summary"],300),"game_versions":x.get("game_versions") or [],"game_version":_version({"game_versions":x.get("game_versions") or []},d["version"]) if x["kind"]=="mods" else None,"found_by":["own"]})
             if d["advice"] is None:d["advice"]=self._rules(d)
             d.update(plan=None,approved=None,carry=None,state="advised");self._save(root,d);return {"status":"ok"}
+    def built(self,root,ident,job):
+        """The person compiled something for this work. It belongs to its results, and to the way to the game."""
+        with self._alone(root,ident) as d:
+            if d["state"]!="approved":raise ValueError("This step was not approved")
+            if any(r.get("job")==job for r in d["runs"]):return {"status":"unchanged"}
+            try:kind=jobs.Queue(root).show(job)["type"];queue="local"
+            except ValueError:kind=flow._shared(root).show(job)["type"];queue="shared"
+            if kind!="compile":raise ValueError("Unknown job")
+            d["runs"].append({"plan":d["plan"]["plan_id"],"step":None,"kind":"job","type":"compile","job":job,"queue":queue,"at":int(time.time())});self._save(root,d);return {"status":"added"}
+    def frames(self,root,ident,before,after):
+        """Captures of the same scene without and with the result of this work. Only the numbers are kept."""
+        from . import modrepair
+        r=modrepair.captures(root,before,after)
+        with self._alone(root,ident) as d:
+            if d["state"]=="closed":raise ValueError("This work is closed")
+            d["frames"]=r;self._save(root,d);return {"status":"compared"}
     def close_work(self,root,ident):
         self._still(root,ident)
         with self._alone(root,ident) as d:d["state"]="closed";self._save(root,d);return {"state":"closed"}

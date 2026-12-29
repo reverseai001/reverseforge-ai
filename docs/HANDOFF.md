@@ -79,6 +79,7 @@ Já existe e não deve ser refeito: checkpoints, pausa, troca de agente e travas
 Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
 
 ## Onde está o código novo
+- 5.1: `workroad.py` (o próximo passo de um trabalho, lido do que o projeto já registrou), cartão `road` em `studio/ui/workshop.js`, `tests/test_v530.py`.
 - 5.0: `antigravity.py` (programa `agy` pelo Agent Client Protocol; `scripts/verify-antigravity.py` usa o programa real com um modelo simulado), `modernize.py` (o que dá para modernizar em um jogo), `texture_runs.compared`, `texture_sets.wish`, [TEXTURE_TOOLS.md](TEXTURE_TOOLS.md), `tests/test_v520.py`, `tests/test_v521.py`.
 - 4.9.0: `registry.py`, `guide.py`, `studio/ui/guide.js`, `studio/ui/androidapp.js`, `texture_sets.py`, `texture_runs.py`, `studio/ui/texturesets.js`, `tests/test_v500.py` a `tests/test_v511.py`.
 - 4.8.0: `teams.propose` (equipe e estimativa propostas por regras e pelas medidas do projeto), `studio/ui/teams.js` (`flowOf`, `nowOf`, janela da nova tarefa), `scripts/measure-studio.py` (projeto grande e janela parada), `artifacts._recorded`, `teams._lessen` (só o que é novo para cada agente), `scripts/measure-team.py`, `usage.py` (o que cada tarefa usou do computador), `cloud.ready` (o que falta para um worker na nuvem), `Register.general` e o nome `general` (conversas sem projeto), `Look` em `app.js` e o comando `zoom` da janela (tamanho e largura), `tests/test_v490.py` a `tests/test_v494.py`.

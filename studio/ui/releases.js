@@ -23,7 +23,8 @@ function packWords(d, use, id, version, folder) {
     steps: same ? same.installation.steps.join("\n").replaceAll(`${same.id}-${same.version}.zip`, `${id}-${version}.zip`) : [use === "game" ? "Feche o jogo ou programa e guarde uma cópia dos arquivos que serão substituídos." : "Guarde uma cópia dos arquivos que serão substituídos.", `Abra ${id}-${version}.zip.`, `Copie o conteúdo ${where} para o lugar em que ${use === "game" ? "o jogo ou programa usa estes arquivos" : "você usa estes arquivos"}.`].join("\n"),
     undo: same ? same.installation.uninstall.join("\n") : [`Apague os arquivos copiados: ${names}.`, "Devolva a cópia que você guardou."].join("\n"), log: same && same.id === id ? `Arquivos atualizados desde a versão ${same.version}.` : "Primeira versão.", from: d.origins.slice(0, 4).map(o => packOrigin(o.text)).filter((x, i, v) => v.indexOf(x) === i).join("; ") || `Projeto ${d.project}`, made: [...d.made.slice(0, 20).map(how), size && !d.made.some(m => m.type !== "texture-upscale") && `Tamanho: ${size.from.join("×")} para ${size.to.join("×")}.`].filter(Boolean).join("\n"), ai: d.ai.filter(x => x !== "Real-ESRGAN").join(", ") };
 }
-async function packDialog(pid, files) {
+// proof: what the person already recorded about a test of these files. It can be changed.
+async function packDialog(pid, files, proof) {
   const entries = files.map(f => f.job ? { job: f.job, output: f.path } : { file: f.id }), d = await busy(null, () => rf.call("packages.draft", { project: pid, files: entries }), "Preparar pacote"); if (!d) return null;
   const mine = new Set(), get = id => $("#pk-" + id).value.trim(), touch = (id, more) => () => { mine.add(id); note(); if (more) more(); }, input = (id, label, more = {}, then) => field("pk-" + id, label, h("input", { type: "text", id: "pk-" + id, maxLength: 300, ...more, oninput: touch(id, then) })), area = (id, label, rows = 2) => field("pk-" + id, label, h("textarea", { id: "pk-" + id, rows, maxLength: 3000, oninput: touch(id) }));
   const list = h("div.send-list", { tabIndex: 0 }), wrong = h("p.note.red", { role: "alert" }), said = h("p.note"), shown = d.files.map(f => ({ ...f, path: f.name })), drawList = () => { const names = packNames(shown, get("dir")); list.replaceChildren(...shown.slice(0, 200).map((f, i) => h("div.pair", {}, h("span", {}, names[i]), h("b", {}, shape(f)))), ...(shown.length > 200 ? [h("p.note", {}, `E mais ${shown.length - 200}.`)] : [])); };
@@ -60,7 +61,7 @@ async function packDialog(pid, files) {
     h("details", {}, h("summary", {}, "Avançado"), h("div.half.tight", {}, input("id", "Identificador", { maxLength: 64 }, suggest), input("dir", "Pasta dentro do pacote", {}, suggest), field("pk-channel", "Preparar para", choose("pk-channel", [["common", "Uso geral"], ["nexus", "Nexus Mods (só o rascunho, em inglês)"]])), input("ai", ai ? "Real-ESRGAN já será declarado. Outras ferramentas de IA" : "Ferramentas de IA usadas, com vírgulas"))),
     h("label.check-row", { htmlFor: "pk-seen" }, h("input", { type: "checkbox", id: "pk-seen" }), h("span", {}, "Revisei o conteúdo deste pacote", h("small", {}, "Sem revisão, teste aprovado ou direitos declarados, ele fica como rascunho. Você pode declarar isso depois."))), wrong,
     h("div.dialog-actions", {}, button("Voltar", null, () => m.close(null)), button("Criar pacote", "package-check", make, "primary"))]);
-  $("#pk-right").onchange = rights; suggest(); rights(); $("#pk-title").focus(); return m.answer;
+  $("#pk-right").onchange = rights; suggest(); rights(); if (proof) { $("#pk-tested").value = "passed"; $("#pk-proof").value = proof.slice(0, 300); } $("#pk-title").focus(); return m.answer;
 }
 // What the person says about a finished package. The ZIP does not change.
 async function declarePack(pid, p) {
