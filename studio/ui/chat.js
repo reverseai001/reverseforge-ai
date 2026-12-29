@@ -260,11 +260,11 @@ Pages.chat = { title: "Chat com IA", mount() {
   };
   const older = () => { const first = events.length ? events[0].n : 1; if (first > 1) log.prepend(h("div.center", {}, button("Mostrar mensagens anteriores", null, async e => { const r = await busy(e.currentTarget, () => rf.call("chats.show", { project: S.current, chat: open, before: first })); if (!r) return; const keep = events; const height = feed.scrollHeight; events = []; seq = 0; log.replaceChildren(); tools.clear(); asks.clear(); append([...r.events, ...keep]); older(); feed.scrollTop = feed.scrollHeight - height; }, "ghost"))); };
   const remember = id => { try { id ? sessionStorage.setItem("chat-" + S.current, id) : sessionStorage.removeItem("chat-" + S.current); } catch { /* storage can be off */ } };
-  const select = async id => {
+  const select = async (id, kept) => {  // kept: it was remembered, and can be gone by now
     turn++; open = id; chat = null; events = []; seq = total = 0; live = null; tools.clear(); asks.clear(); log.replaceChildren(); now.replaceChildren(); files = []; drawChips(); stick = true; remember(id);
     if (!id) { newDraft(); drawTop(); drawSetup(true); drawWelcome(); drawFiles(); if (list) drawList(); loadOptions(); text.focus(); return; }
     if (list) drawList(); log.replaceChildren(waiting());
-    try { const r = await rf.call("chats.show", { project: S.current, chat: id }); if (open !== id) return; log.replaceChildren(); chat = r.chat; live = r.live; total = r.total; append(r.events); older(); drawNow(); drawTop(); drawSetup(true); drawWelcome(); down(); drawFiles(); loadOptions(); if (live) watch(); } catch (e) { log.replaceChildren(problem(e)); }
+    try { const r = await rf.call("chats.show", { project: S.current, chat: id }); if (open !== id) return; log.replaceChildren(); chat = r.chat; live = r.live; total = r.total; append(r.events); older(); drawNow(); drawTop(); drawSetup(true); drawWelcome(); down(); drawFiles(); loadOptions(); if (live) watch(); } catch (e) { if (open !== id) return; if (kept && list && !list.chats.some(c => c.id === id)) select(null); else log.replaceChildren(problem(e)); }
   };
   const loadList = async () => { const pid = S.current; try { const r = await rf.call("chats.list", { project: pid }); if (pid === S.current) { list = r; drawList(); if (chat || draft) drawSetup(); } } catch (e) { threads._was = null; threads.replaceChildren(problem(e)); } };
   const box = h("form.composer", { onsubmit: e => { e.preventDefault(); submit(); } }, chips, text, h("div.composer-foot", {}, clip, hint, stop, send)); chips.hidden = true; changesCard.hidden = quotaCard.hidden = true;
@@ -274,6 +274,6 @@ Pages.chat = { title: "Chat com IA", mount() {
     if (told && !quotaCard.hidden && minute !== Math.floor(Date.now() / 60000)) { minute = Math.floor(Date.now() / 60000); quota.replaceChildren(...usageRows(told)); }
     const p = current(), sig = p ? p.id + p.state : S.projects ? "none" : ""; if (sig === was || !S.projects) return; was = sig; all.hidden = !p || p.state !== "ok"; none.hidden = !all.hidden; if (none.hidden === false) { turn++; none.replaceChildren(p ? problem(new Error(p.problem)) : noProject()); return; }
     list = null; finding = picking = false; seek.value = ""; found = null; looking++; marked.clear(); Object.assign(sift, { account: "", agent: "", state: "" }); newDraft(); let id = null; try { id = sessionStorage.getItem("chat-" + p.id); } catch { /* storage can be off */ }
-    drawTop(); loadList().then(() => { if (id && list && list.chats.some(c => c.id === id)) select(id); else select(null); }); loadAccounts().catch(e => { setup.replaceChildren(problem(e)); });
+    drawTop(); loadList().then(() => select(id, true));  /* also when the list came without it: its file can be in use for a moment */ loadAccounts().catch(e => { setup.replaceChildren(problem(e)); });
   } }; return page;
 } };

@@ -749,6 +749,7 @@ Branch `claude/v460-integrations`, on top of 4.5.0. The run on GitHub and the in
 - **Tested for issue 64:** `tests/test_v467.py` (21 tests) and one test of the window that goes from a linked game to a recommendation. Sites are stand-ins there.
 - **Tested:** `tests/test_v460.py` (35 tests), `tests/test_v461.py` (10 tests), `tests/test_v462.py` (12 tests), `tests/test_v463.py` (8 tests) and seven tests of the window. Agents and services are stand-ins. Real services answered to false keys: all five that need one refused them. **Not tested:** any real key, a real upload or download with Google Drive, and the page on the owner's Windows.
 - The new page has no approved picture; the pages with one did not change beyond the limit.
+- **The hosted run [52448272462](https://github.com/reverseai001/reverseforge-ai/actions/runs/52448272462) failed on Windows** in three tests. Two did not stand the load of four modules at once: a fight for one file, and a folder that was removed while its worker still ended. In the third the page of the chat did not show a conversation. A real weakness was found and corrected there: when the list came without a conversation for a moment, the page forgot it and opened an empty one. The screen of that run was not kept, so this is **not proved** to be the cause; a failed test now leaves its screen and its last requests.
 
 ### What the owner saw in 4.4.0 on Windows (29 December 2026)
 Reported by the owner, with screenshots, in the issues [63 to 69](https://github.com/reverseai001/reverseforge-ai/issues/66).

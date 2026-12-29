@@ -65,12 +65,16 @@ class ServiceTests(Studio):
         job=self.ok("jobs.start",True,project=pid,type="inspect",files=[f])["job_id"];self.assertEqual(self.ok("jobs.cancel",True,project=pid,job=job)["state"],"cancelled");self.assertEqual(self.ok("jobs.retry",True,project=pid,job=job)["state"],"queued")
         code="import sys\nsys.path.insert(0,sys.argv[1])\nfrom reverseforge import studio\nstudio.WORKER_IDLE=3\nraise SystemExit(studio.main(sys.argv[2:]))"
         real=subprocess.Popen
-        def quick(args,**kw):return real([args[0],"-c",code,str(HERE.parent),*args[3:]],**kw) if "--worker" in args else real(args,**kw)
+        made=[]
+        def quick(args,**kw):
+            if "--worker" not in args:return real(args,**kw)
+            made.append(real([args[0],"-c",code,str(HERE.parent),*args[3:]],**kw));return made[-1]
         with patch.object(subprocess,"Popen",quick):self.assertEqual(self.ok("workers.start",True,project=pid)["status"],"started")
         self.assertTrue(self.ok("projects.show",project=pid)["worker"]);self.assertEqual(self.ok("workers.start",True,project=pid)["status"],"running");end=time.monotonic()+60
         while (s:=self.ok("jobs.show",project=pid,job=job))["state"]!="done" and time.monotonic()<end:time.sleep(.1)
         self.assertEqual(s["state"],"done",s);self.assertGreater(s["output_count"],0);self.assertIn("attempt 1",s["log"]);self.assertEqual(self.ok("jobs.list",project=pid,state="done")["counts"],{"done":1});self.assertEqual(self.ok("workers.list")["projects"][0]["history"][0]["location"],"local")
         while self.ok("projects.show",project=pid)["worker"] and time.monotonic()<end:time.sleep(.1)
+        made[0].wait(30)  # the lock is free a moment before the process ends, and Windows keeps its log open until then
         self.assertFalse(studio.worker_running(self.root/"demo"));self.ok("projects.mode",True,project=pid,mode="cloud",storage="manual");self.assertIn("cloud mode",self.bad("invalid","workers.start",True,project=pid))
     @unittest.skipUnless(IMAGING,"needs Pillow and NumPy")
     def test_pictures(self):
