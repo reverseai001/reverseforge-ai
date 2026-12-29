@@ -415,23 +415,23 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - **Pending:** the first real test with Google Drive. On 2026-12-28 the owner finished the settings in Google Cloud (Drive API, desktop client, `drive.file`, test user), but is away from the computer. All Drive tests are still simulated.
 - [Run 52251269252](https://github.com/reverseai001/reverseforge-ai/actions/runs/52251269252) on `f7e97b0`: all six jobs passed on hosted Linux and Windows. In review as PR #36, on top of #34 and #33.
 
-## 2.9.0 — enlarging textures (awaiting review, on top of 2.8.3)
+## 2.9.0 — enlarging textures (in main)
 - New job type `texture-upscale` and the commands `texture-upscale`, `texture-classify` and `texture-models`, see [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md). Real-ESRGAN only for colors; own rules for alpha, holes, normal maps and data.
 - **Implemented and tested with the real models, on a CPU:** 2 and 4 times, tiles, halved `x4plus`, a job, pinned weights.
 - **Simulated only:** out-of-memory errors, choice of tiles from free GPU memory.
 - **Not tested:** the RTX 5070, `fp16`, speed. `scripts/verify-upscale.py --device gpu` is ready for the owner. No statement about GPU speed or compatibility is made.
 - Found: `x2plus` changes colors and contrast clearly, and its result depends on the tile size. `x4plus` halved was closer to the original in all four checked materials, so it is the default. On these computed materials Lanczos was closer still; the model invents details.
 
-## 2.9.1 — DDS with mipmaps (awaiting review, on top of 2.9.0)
+## 2.9.1 — DDS with mipmaps (in main)
 - `texture-dds`, `texture-dds-info` and the `format` parameter of `texture-upscale` jobs: BC1, BC3, BC4, BC5, BC7 and uncompressed, see [DDS.md](DDS.md). Mipmaps follow the kind of texture.
 - Tested with original textures and two separate decoders. BC7 with etcpak on Linux; texconv runs only on Windows and is checked by the cloud run.
 - Not tested: any game or engine, very large files.
 
-## 2.9.2 — frame times from PresentMon (awaiting review, on top of 2.9.1)
+## 2.9.2 — frame times from PresentMon (in main)
 - `frame-report` and `frame-compare`, see [FRAME_METRICS.md](FRAME_METRICS.md). A difference counts only if at least three runs on each side do not overlap.
 - Tested with synthetic files in the three documented column sets. A real capture needs the owner's Windows computer and a game.
 
-## 3.0.0 — ReverseForge Studio (awaiting review, on top of 2.9.2)
+## 3.0.0 — ReverseForge Studio (in main)
 - A Tauri window in Brazilian Portuguese over the engine, see [STUDIO.md](STUDIO.md): decision between Tauri and PySide6 with measurements, state of each page and the parts. New commands: `studio-engine`, `studio-projects`, `monitor`, `artifact-import`.
 - The setup assistant for Windows uses `scripts/setup-worker.py` and shows its plan first.
 - **Tested:** 13 checks of the interface in a browser with the real engine and with a stand-in: six window sizes and scales, contrast, keyboard, lost engine, empty and failed answers, text that looks like HTML. The window itself on Linux.
@@ -441,24 +441,24 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Found by the hosted Windows run and fixed in 2.9.0: loading NumPy could hang forever while a thread waited on the standard input. All eight jobs of 2.9.0 ([run 52259102184](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259102184)) and 2.9.2 with 2.9.1 ([run 52259104791](https://github.com/reverseai001/reverseforge-ai/actions/runs/52259104791)) then passed on Linux and Windows.
 - Open for the owner, as before: real Google Drive, RTX 5070, a real PresentMon capture.
 
-## 3.0.1 — read-only questions through MCP (awaiting review, on top of 3.0.0)
+## 3.0.1 — read-only questions through MCP (in main)
 - `mcp-allow`, `mcp-deny`, `mcp-list` and `mcp-serve`, see [MCP.md](MCP.md). Four tools read the knowledge index of projects that the owner allowed. No port, no path, no change.
 - Tested with the official Python client 2.4.1, in the current protocol and in the older one with `initialize`.
 - Not tested: a conversation of a real agent through it.
 
-## 3.0.2 — known jobs through MCP (awaiting review, on top of 3.0.1)
+## 3.0.2 — known jobs through MCP (in main)
 - `mcp-allow --jobs TYPE,TYPE` lets an agent queue only those types, with recorded files and checked parameters, see [MCP.md](MCP.md). Only the queue on this computer; the owner starts the worker.
 - Tested: a job queued through the server and finished by a real worker process; refused types, files, parameters, cloud mode and a full queue; the official Python client.
 - Not tested: a conversation of a real agent through it. Jobs through the shared queue in Google Drive are refused on purpose.
 - **Fixed after review:** the limit of 20 waiting jobs could be passed by several agents at once (21 of 20 in a test with 8 processes). Looking and inserting are now one transaction. Two processes could also post the same job twice to the shared queue in Drive; one lock per project folder stops that. Two computers can still do it; then every side picks the same file. `tests/test_races.py` has both, with real processes for the first.
 
-## 3.0.3 — research of existing mods (awaiting review, on top of 3.0.2)
+## 3.0.3 — research of existing mods (in main)
 - `mod-scout` also searches Thunderstore, reads up to three pages per source and reports rate limits. New: `mod-versions`, the releases of one mod and what they declare about a game version, see [MOD_SCOUT.md](MOD_SCOUT.md).
 - Fixed: the GitHub search sorted by date and also matched READMEs, so it returned unrelated repositories. Now the best match comes first.
 - Real requests on 2026-12-28: Thunderstore, Modrinth and the GitHub search. **Mock only:** GitHub releases (this environment refused the request), rate limits. **Open:** Nexus with the owner's key.
 - The page **Mods & jogos** of the Studio has this search now. Checked with real answers of Thunderstore and GitHub.
 
-## 3.0.4 — Windows junctions (awaiting review, on top of 3.0.3)
+## 3.0.4 — Windows junctions (in main)
 - Commands that read single files or mod folders now refuse Windows junctions like symlinks: 59 checks in 30 files use the one check that private project folders already used. A test keeps the weaker check out.
 - `bepinex-review` no longer walks into a junction on Python before 3.12.
 
@@ -468,7 +468,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Plan official provider integration, interactive chat, manual account profiles, actual quota windows and alerts, bounded autonomy, on-demand dependencies, asset mapping and texture benchmarking. No live credentials, API calls, software installs or cloud provisioned by this planning change.
 - Next: preserve pending PRs #33–39; incorporate visual reference #35, merge the planning PR in stack order and implement the storage policy correction first. Drive/GPU pilots still await the owner. Full engine suite not rerun; roadmap validation and regeneration checked.
 
-## 3.0.5 — storage policy and protected files (awaiting review, on top of 3.0.4 and #40)
+## 3.0.5 — storage policy and protected files (in main)
 - Corrects 2.8.3 as the owner asked, see [STORAGE.md](STORAGE.md). A project is `local-only` until its owner chooses `manual` or `sync-keep-local`. Every upload shows its exact list first and needs the code of that list.
 - Nothing is removed by itself, here or in Drive. `cache-clean` lost `--apply`: it now needs the code of a preview, which works once. New: `artifact-pin`. A full disk budget pauses work.
 - Projects with older settings start local, with a notice of what was set before.
@@ -478,12 +478,12 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - All 10 hosted jobs passed on Linux and Windows: [run 52266109662](https://github.com/reverseai001/reverseforge-ai/actions/runs/52266109662).
 - Two changes of the settings at once no longer undo each other (`tests/test_races.py`).
 
-## Look of the Studio is fixed (awaiting review, on top of 3.0.5)
+## Look of the Studio is fixed (in main)
 - The owner approved the interface of PR #41 as permanent. The rule is in AGENTS.md, and `studio/tests/visual.test.js` checks it: exact values, the navigation, and pictures of 12 pages.
 - The interface of PR #41 itself was checked against the new baseline: the same, except for the new content on two pages. Three small changes made on purpose were all found.
 - After review: bright and dark parts that changed places inside of a block were not seen, because only the mean color was compared. Now the pixels count too. No picture of the baseline was changed for this.
 
-## 3.1.0 — Claude Code and Codex as installed programs (awaiting review, on top of the visual tests)
+## 3.1.0 — Claude Code and Codex as installed programs (in main)
 - `reverseforge/agents.py` starts the programs of the makers with the sign-in that they already have, see [AGENTS_STUDIO.md](AGENTS_STUDIO.md). No key or token is read, stored or passed on; a sign-in that is not a subscription is refused before a message is sent.
 - Three modes, questions before changes and commands, limits of time and steps, a clean stop, pictures, more accounts in separate folders, official usage numbers. The MCP server can be limited to one project.
 - Found with the real Claude Code and fixed: its mode `acceptEdits` also ran a command without a question. The Studio now gives every yes itself.
@@ -491,7 +491,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - There is no window for it yet; that is the next change.
 - After review: long commands and changes were cut in a question while the yes allowed all of them. Now a question is whole or refused. Also fixed: a wrong answer used up the question; a file that Codex moves out of the folder counted as a change inside; options such as "replace all" were not shown; jobs from Codex were asked without their content. A decision could be missing in the list when the program ended at once. Six new tests fail with the old code. Second review: the end of an answer was told while the program was still ending, and a Codex that did not answer held a stop for up to a minute; both are fixed and tested. On Windows, a helper could outlive a program that ended by itself: each program now starts inside a Windows job object, which ends as a whole, also if the engine itself ends. A browser that a sign-in opened stays open. Windows also refused to replace a small file of the project while another part read it, which could make a change fail now and then; reading and writing now wait for each other for a moment. Still simulated for Codex.
 
-## 3.1.1 — chat with Claude Code and Codex in the Studio (awaiting review, on top of 3.1.0)
+## 3.1.1 — chat with Claude Code and Codex in the Studio (in main)
 - New page **Chat com IA**, made of the existing parts: text as it is written, history per project, attachments, model and effort, stop and go on, cards that ask before a change or a command, and the files that the agent wrote. See [AGENTS_STUDIO.md](AGENTS_STUDIO.md).
 - Nothing goes to a provider before the person allowed it for the project. An official sign-in can be started from the page.
 - The look of the other 12 pages is unchanged; the visual tests found and stopped one accidental change. The chat page is a new picture in the baseline.
@@ -499,7 +499,7 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - Open: accounts page, usage of the subscription, jobs that an agent may queue, longer autonomous work.
 - After review: taking back the permission now stops a running answer, also in another window; attached text is copied anew and checked by SHA-256 for each message, after the turn is reserved; a question shows every line. Found on the way: a message sent right after a change of the permissions could run with the older ones. All four are reproduced by tests that fail with the old code. Second review: another window could change the settings while the files of a message were prepared; the end of an answer was reported without being confirmed; a new permission right after taking it back could revive an older answer. All three are fixed, with tests for a Codex that hangs. Third review: a full disk at the end of an answer kept the conversation and its account busy. Now the locks are always given back, the page says that the answer was not saved completely, and what is missing is kept in the window and saved before the next message or when it closes. **Simulated:** the full disk is injected, in the middle of a line and for both agents. No picture of the 12 existing pages changed.
 
-## 3.1.2 — accounts, usage and jobs of agents (awaiting review, on top of 3.1.1)
+## 3.1.2 — accounts, usage and jobs of agents (in main)
 - New page **Contas de IA**: official sign-in and sign-out, more accounts in separate folders, and the five-hour and weekly windows as far as the program tells them, with source, time and reset. Nothing is estimated and no account changes by itself.
 - In a chat, the person chooses the types of job that an agent may queue through MCP. The autonomous mode can queue them without a question only if that is chosen too. Never through Google Drive or a cloud worker.
 - **Simulated:** both programs. **Not tested:** real accounts and their limits.
@@ -509,3 +509,9 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - **First real result on the owner's RTX 5070 (2026-12-28, from a screenshot of the output):** `capabilities --probe-gpu` of 2.8.0 on Windows with Python 3.11.9, PyTorch 2.9.1+cu128 and driver 621.47. A matrix product and a convolution on the card match the CPU; `bf16` is there. This validates detection and basic calculation, not the texture models, their speed, memory or `fp16`. PyTorch 2.9.1 is newer than the pinned 2.8.0; the real models pass `verify-upscale.py --device cpu` with it on Linux.
 - **Real, later the same day, `verify-upscale.py --device gpu` on that card:** `x2plus` enlarged 512 to 1024 pixels in 0.4 s with a peak of 1.94 GiB; the card differs from the CPU by at most 2 of 255; `fp16` took 0.2 s with a mean difference of 0.085. Then the check itself stopped: it allowed 1.2 GiB to force a lack of memory, and the model needed less. It now allows less until that happens, and still fails if it never does. The correlation with the original was 0.966 and steps at tile borders 1.03. NumPy 2.3.5 in that environment conflicts with an OpenCV 4.12 of the owner, which needs less than 2.3; with NumPy 2.2.6, Pillow 12.0.0 and that OpenCV, the models give the same numbers on a CPU. **Still open on the card:** that recovery, both runs of `x4plus`, a job, and `UPSCALE_OK (gpu)`.
 - A second Studio did not notice that the first one signed out: it kept the old state for up to a minute, and an answer on the way could bring the old numbers back. Now both notice, also a page that is only open. Tested with two engines as separate programs. **Prepared, not run:** `scripts/agents-pilot.py` for the real programs, and [TESTES_REAIS.md](TESTES_REAIS.md) with all real tests for 20 to 30 GB of free space.
+
+## Integration of 2.8.1 to 3.1.2 (2026-12-28)
+- The owner asked for the integration after the last fix was checked. PRs #33, #34, #36 to #39 and #41 to #50 are in `main`, in order, with merge commits. #35 (reference pictures) and #40 (plan) stay open.
+- `main` at `9bbde5e` has exactly the files of `f771c6b`, where all ten hosted jobs passed ([run 52360415311](https://github.com/reverseai001/reverseforge-ai/actions/runs/52360415311)). The Windows installer of that run has the SHA-256 `3e6b82135b0c8bd3dc7dd187adb514a1749752537ee265623b6146784721a56f` and is kept until 2027-01-04.
+- The reviewer had not yet looked at the last fix (locks after a full disk, in #49 and #50) when it was integrated. That review is still welcome; findings go into a new PR.
+- **Still untested for real:** the installer on a normal Windows 11, real answers and limits of Claude Code and Codex, Google Drive, and the rest of the texture check on the RTX 5070. The steps are in docs/TESTES_REAIS.md.
