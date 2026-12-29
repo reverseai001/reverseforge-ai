@@ -4,6 +4,8 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^No texture of this folder has a name that fits/, "Nenhum nome de pasta ou de arquivo combina com esse pedido. Escolha pelos grupos do passo 1."],
+  [/^Nothing in this sentence was understood/, "O Studio não entendeu este pedido. Diga o tamanho, o formato ou quais texturas; por exemplo: só as armas, 2x."],
   [/^The model for colors is not ready/, "A IA para cores ainda não está pronta neste computador. Prepare-o ou escolha o método clássico."],
   [/^Everything in this plan is ready/, "Tudo neste plano já está pronto."],
   [/^This folder already has work in the queue/, "Esta pasta já tem trabalho na fila."],

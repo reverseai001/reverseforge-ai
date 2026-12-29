@@ -354,3 +354,4 @@ dialog .line{display:flex;gap:8px;align-items:center;margin-top:8px}dialog .line
 @media(max-width:900px){.controls.row{grid-template-columns:minmax(0,1fr)}.store-row.ask-tex{grid-template-columns:auto minmax(0,1fr)}.ask-tex .actions{grid-column:1/-1}}
 .pad>.note+.guide-step{margin-top:14px}
 dialog.compare .view{margin:12px 0 8px}dialog.compare select{flex:1;min-width:0;margin:0}.guide-step>.controls.row{max-width:none}.guide-step>p{margin:6px 0}
+.line.wish{display:flex;gap:10px;align-items:center;margin:8px 0 4px}.line.wish label{margin:0;white-space:nowrap}.line.wish input{flex:1;min-width:0;margin:0}

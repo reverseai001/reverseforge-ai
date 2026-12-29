@@ -236,6 +236,49 @@ def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,t
     with projects._lock(root):d=load(root,ident);d["plan"].update({k:v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones)) if v is not None});_save(root,d)
     return d["plan"]
 
+# ---- a wish in plain words
+
+# subject: (words of a wish, words of folders and file names). A name is a clue, so what it finds is likely and never certain.
+SUBJECTS={"characters":("personagem personagens pessoa pessoas npc npcs character characters people","character characters char chars chara npc npcs actor actors player hero human humans body bodies face faces head heads hair skin eye eyes hand hands"),
+    "creatures":("criatura criaturas monstro monstros inimigo inimigos animal animais creature creatures monster monsters enemy enemies animals","creature creatures monster monsters enemy enemies beast animal animals dragon"),
+    "clothes":("roupa roupas armadura armaduras clothes clothing armor armour","clothes clothing cloth armor armour outfit boots gloves helmet"),
+    "weapons":("arma armas espada espadas weapon weapons","weapon weapons wpn gun guns sword swords rifle pistol bow axe ammo"),
+    "buildings":("casa casas construção construções prédio prédios parede paredes interior interiores building buildings wall walls","building buildings house houses wall walls floor floors roof door doors window windows architecture interior brick bricks"),
+    "ground":("chão terreno terrenos paisagem paisagens cenário cenários rocha rochas ground terrain landscape landscapes environment","ground terrain landscape landscapes environment env rock rocks stone stones sand dirt mud snow road cliff"),
+    "plants":("planta plantas árvore árvores vegetação grama folhas plant plants tree trees vegetation grass","plant plants tree trees grass leaf leaves foliage bush flower flowers bark vegetation"),
+    "vehicles":("veículo veículos carro carros vehicle vehicles car cars","vehicle vehicles car cars truck bike ship plane"),
+    "effects":("efeito efeitos fumaça fogo effect effects","effect effects fx vfx smoke fire particle particles spark sparks glow"),
+    "interface":("interface menu menus ícone ícones hud icons icon","ui hud icon icons menu menus font cursor")}
+_NOT=re.compile(r"(?i)\b(?:exceto|menos|sem|fora|tirando|except|without|but not)\b")
+_WISH=(("scale",4,r"\b4 ?x|x ?4\b|quatro vezes|quádruplo|quadruplo|four times"),("scale",2,r"\b2 ?x|x ?2\b|dobro|duas vezes|dobrar|twice|double"),("scale",1,r"sem ampliar|só converter|apenas converter|mesmo tamanho|only convert|same size"),
+    ("format","dds",r"\bdds\b"),("format","png",r"\bpng\b"),("method","classic",r"clássico|classico|lanczos|sem ia\b|without ai"),("method","best",r"\bcom ia\b|usando ia|real-?esrgan|with ai"),("tones","source",r"mesm[ao]s? (?:aparência|aparencia|cor|cores|visual|estilo)|cores originais|same (?:look|colors)"))
+def _words(rel):return {w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",rel.rsplit(".",1)[0])}
+def _wish(d,rows,text):
+    """What the words mean here: settings, subjects, and for each texture whether it belongs. No model is asked."""
+    if not isinstance(text,str) or not text.strip() or len(text)>500 or not text.isprintable():raise ValueError("Write what you want in one line of at most 500 letters")
+    low=text.lower();plan={};said=[]
+    for k,v,p in _WISH:
+        if k not in plan and (m:=re.search(p,low)):plan[k]=v;said.append({"what":k,"value":v,"words":m[0]})
+    cut=_NOT.search(low);parts=(low[:cut.start()],low[cut.end():]) if cut else (low,"");subjects=[[s for s,(w,_) in SUBJECTS.items() if set(w.split())&set(re.findall(r"[^\W\d_]+",p))] for p in parts]
+    # Words that are a folder of this very set count too: "só a pasta casa".
+    folders={x.casefold() for r in rows for x in Path(r["path"]).parts[:-1]};named=[[w for w in re.findall(r"(?:pasta|folder) [\"'“]?([\w -]*?[\w-]+)(?=[\"'”,.;]|$| e | and | com | with )",p) if w in folders] for p in parts]
+    hit=lambda r,i:any(_words(r["path"])&set(SUBJECTS[s][1].split()) for s in subjects[i]) or any(n in {x.casefold() for x in Path(r["path"]).parts[:-1]} for n in named[i])
+    only=bool(subjects[0] or named[0]);but=bool(subjects[1] or named[1]);take=[(not only or hit(r,0)) and not (but and hit(r,1)) for r in rows]
+    return plan,said,{"only":subjects[0]+named[0],"not":subjects[1]+named[1]},take,only or but
+def wish(root,ident,text,*,apply=False):
+    """A plan from a sentence. Without apply nothing changes, and the person sees which textures it would take."""
+    d=load(root,ident)
+    with closing(_db(root,ident)) as db:
+        rows=db.execute("SELECT path,skip FROM files WHERE problem IS NULL ORDER BY path").fetchall();plan,said,subjects,take,chosen=_wish(d,rows,text);yes=[r["path"] for r,t in zip(rows,take) if t];no=[r["path"] for r,t in zip(rows,take) if not t]
+        if chosen and not yes:raise ValueError("No texture of this folder has a name that fits. Decide by the groups instead")
+        if not said and not chosen:raise ValueError("Nothing in this sentence was understood. Say the size, the format or which textures")
+        if apply:
+            if chosen:db.executemany("UPDATE files SET skip=? WHERE path=?",[(int(not t),r["path"]) for r,t in zip(rows,take)])
+            db.commit()
+    if apply:settle(root,ident,**plan)
+    some=lambda v:[v[i] for i in sorted({round(j*(len(v)-1)/4) for j in range(5)})] if v else []
+    return {"plan":plan,"understood":said,"subjects":subjects,"chosen":chosen,"take":len(yes),"leave":len(no) if chosen else 0,"examples":{"take":some(yes) if chosen else [],"leave":some(no) if chosen else []},"certainty":"likely","applied":apply}
+
 # ---- in the background of the window
 
 class Sets:

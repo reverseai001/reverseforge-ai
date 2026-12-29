@@ -1699,10 +1699,10 @@
         "asset-reference-map",
         "texture-model-benchmark"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "5.0",
-      "note": "Example: only the characters, twice the size, same look. Confirmed, probable and unknown files; samples first, large batches after approval. Classification is never presented as certain."
+      "note": "Page Texturas IA, Diga o que quer: size, format, method and which textures, from a sentence in Portuguese or English. Fixed words, no model and no tokens. The window shows what was understood and examples of both sides before anything changes. Subjects come from names only, so they are called likely."
     },
     {
       "id": "python-environments",
@@ -2743,8 +2743,8 @@
       "depends": [
         "texture-batch"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "5.0",
       "note": "Issue 72. First the proof that the tool runs without its window, its version and license. No heavy part is required."
     }

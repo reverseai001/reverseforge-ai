@@ -61,6 +61,13 @@ class FolderTests(unittest.TestCase):
         i=self.ready();self.assertEqual(("unchanged",i),tuple(m.add(self.root,self.folder,authorized=True)[k] for k in ("status","id")));m.forget(self.root,i);self.assertEqual([],m.listing(self.root)["sets"]);self.assertEqual(self.before,self.state())
         for x in ("T-"+"0"*16,"../x",None):
             with self.assertRaises(ValueError):m.show(self.root,x)
+    def test_a_wish_becomes_a_plan_that_can_be_looked_at_first(self):
+        for n in ("npc/guard_face_d.png","npc/guard_body_d.png","weapons/sword_d.png"):noise(self.folder/n,len(n))
+        i=self.ready();w=m.wish(self.root,i,"Só os personagens, o dobro do tamanho, com a mesma aparência");self.assertEqual({"scale":2,"tones":"source"},w["plan"]);self.assertEqual((["characters"],2,"likely",False),(w["subjects"]["only"],w["take"],w["certainty"],w["applied"]));self.assertIn("npc/guard_face_d.png",w["examples"]["take"]);self.assertEqual(0,sum(f["skip"] for f in m.files(self.root,i)["files"]))
+        w=m.wish(self.root,i,"4x em DDS, tudo menos as armas",apply=True);self.assertEqual({"scale":4,"format":"dds"},w["plan"]);self.assertEqual((1,["weapons"]),(w["leave"],w["subjects"]["not"]));self.assertEqual(["weapons/sword_d.png"],[f["path"] for f in m.files(self.root,i)["files"] if f["skip"]]);self.assertEqual((4,"dds"),tuple(m.load(self.root,i)["plan"][k] for k in ("scale","format")))
+        self.assertEqual(3,m.wish(self.root,i,"só a pasta muro")["take"]);self.assertEqual({"scale":1,"method":"classic"},m.wish(self.root,i,"sem ampliar, sem IA")["plan"])
+        for bad in ("bonitas","só os carros",""," ","x"*501,"a\nb"):
+            with self.subTest(bad[:9]),self.assertRaises(ValueError):m.wish(self.root,i,bad)
     def test_the_window_scans_in_the_python_of_the_jobs(self):
         s=studio.Service(studio.Register(self.root.parent/"home"));self.addCleanup(s.close);pid=s.projects.add(self.root)
         with patch("reverseforge.needs.worker_python",return_value=sys.executable):
