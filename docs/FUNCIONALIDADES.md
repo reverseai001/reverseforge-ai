@@ -50,6 +50,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
 | Pesquisa automática com fontes escolhidas, e situação de cada fonte | Aguarda validação | 4.6.0; reconhece o jogo pelo título da loja, diz o que foi consultado, falhou ou ficou de fora. Catálogos reais conferidos com um título; a pesquisa inteira só com simulados |
 | Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. Testado com arquivos no formato desses programas, não com uma instalação real. Nexus Mods App e r2modman ainda não são lidos |
+| Conflitos entre mods campo por campo, em JSON e INI, e a junção deles | Aguarda validação | Ciclo do motor. Até 8 mods; um conflito espera a sua decisão. Testado só com exemplos escritos, não em um jogo |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
 | Fluxo da oficina: arquivos, objetivo, análise, pesquisa, recomendação, plano aprovado, tarefa real, resultado | Aguarda validação | 4.0.0; desde a 4.5.0, um clique faz os passos aprovados em ordem e entrega os resultados à equipe |
@@ -131,7 +132,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Mapa de classes, chamadas, textos e dependências, sem ferramenta extra | Aguarda validação | 4.5.0; .NET, Java, Android, PE e ELF. Em programas nativos, só importações, exportações e textos |
 | Código-fonte de .NET e Java pelo Studio | Aguarda validação | 4.5.0; com ILSpy ou JADX instalados. Testado com os dois programas reais |
 | Buscar funções, classes e textos no índice | Aguarda validação | Desde a 4.5.0, em todos os programas do projeto de uma vez |
-| Bibliotecas nativas de um APK | Só por comando | Ciclo do motor. Processador, páginas de 16 KB e a ligação entre métodos Java e funções; a biblioteca extraída segue para o Ghidra |
+| Bibliotecas nativas de um APK | Aguarda validação | Ciclo do motor. Na página Android e por comando: processador, páginas de 16 KB e a ligação entre métodos Java e funções; a biblioteca extraída segue para o Ghidra |
+| APKS, XAPK, APKM e AAB lidos como um aplicativo só | Aguarda validação | Ciclo do motor. Conferido com aapt2 e bundletool em um exemplo original; nenhum arquivo de loja foi testado |
 | javap e pacotes Android | Parcial | Por comando; na janela, identidade do APK, mapa e código |
 | angr, símbolos PDB e DWARF, comparação de comportamento | Só por comando | |
 | Código de máquina, blocos, fluxo de dados e chamadas de uma função, sob demanda | Só por comando | Ciclo do motor. Os agentes pedem pela ferramenta `show`; a janela não mostra |

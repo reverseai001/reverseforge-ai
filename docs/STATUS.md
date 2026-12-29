@@ -854,4 +854,12 @@ Issue 72, the wish for a third agent, and what can be modernized in a game. All 
 - Repeatable benchmark on open-source programs, with the baseline of 5.1.0 saved before the engine changed. Method and numbers: [BENCHMARK.md](BENCHMARK.md).
 - Ghidra export: function starts from `.eh_frame` and from gaps, up to 1024 references for each function without stack slots, tail calls, and `found_by`.
 - `match-runs` compares two runs with BSim signatures, strings and calls, and can write a copy with inferred names.
-- Whole engine suite on Linux: 1328 tests, 32 skipped. Not done yet: Windows, the window, hosted runs. No installer contains this work.
+- **Evidence for one function at a time** (`evidence-ir`): `detail.py`, tests v550. Assembly, blocks, data flow, tables and data. The agents ask with `show`.
+- **Structures, classes, known libraries** (`struct-recovery`, `class-inference`, `library-functions`): `structures.py`, `classes.py`, `libraries.py`. All of it is inferred and marked.
+- **Pseudo-C that stands alone as a C file** (`pseudo-compile`): `pseudo.py`, tests v560. That it compiles does not prove that it does the same; both are measured, and each function tells its doubts.
+- **What changed between two analyses** (`index-incremental`, partial): `changes.py`, and `since` for the agents.
+- **Native libraries of an APK** and **APKS, XAPK and AAB as one app** (`mobile-native`, `mobile-splits`): `android_native.py`, `android_set.py`, tests v580 and v600, also on the Android page. Checked with aapt2, bundletool, d8, readelf and nm on original examples, not with an app of a store.
+- **Conflicts of mods field by field** (`mod-conflicts`, partial): `mod_merge.py`, tests v590. Written examples only.
+- **Found by the hosted run [52576764169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52576764169), and corrected:** a test of the credentials looked for four letters in random bytes and found them by chance. The program was right.
+- **The hosted run [52579274687](https://github.com/reverseai001/reverseforge-ai/actions/runs/52579274687) passed in every job** on Linux and Windows, and the real Ghidra in [52579278166](https://github.com/reverseai001/reverseforge-ai/actions/runs/52579278166), both on commit `232184a`. Later commits: see HANDOFF.
+- No installer contains this work, and the owner has not tested it. Answers of a real model were not measured.

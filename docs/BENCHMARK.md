@@ -3,7 +3,7 @@
 Trabalho em andamento desde 29/12/2026. Os números saíram de execuções reais em Linux x86-64, com 4 processadores e o Ghidra 12.2. Nenhum jogo, conta ou GPU foi usado. O que ainda não foi medido está marcado.
 
 ## Método
-- **Programas:** Lua 5.4.7, cJSON 1.7.18, tinyxml2 10.0.0 e zlib 1.3.1, em um commit fixo (`benchmarks/programs.json`), compilados aqui em O0, O2 e O3, com e sem símbolos, sem a tabela de desenrolamento (`O2-bare`) e para Windows. Programas, perguntas e casos foram gravados no commit `adbbbab`, antes da primeira medida.
+- **Programas:** Lua 5.4.7, cJSON 1.7.18, tinyxml2 10.0.0 e zlib 1.3.1, em um commit fixo (`benchmarks/programs.json`), compilados aqui em O0, O2 e O3, com e sem símbolos, sem a tabela de desenrolamento (`O2-bare`), para Windows e, desde a seção 5, para ARM64. Programas, perguntas e casos foram gravados no commit `adbbbab`, antes da primeira medida.
 - **lz4 1.9.4 e pugixml 1.14** entraram só depois da mudança no motor, para saber se ela não serve apenas aos outros quatro.
 - **Verdade:** símbolos, relocações do ligador e DWARF de um programa gêmeo com o mesmo código, conferido por hash. O motor nunca recebe esse gêmeo.
 - **Medidas:** funções, chamadas, ponteiros, variáveis, tabelas, parâmetros, estruturas; pacotes de contexto para perguntas fixas; pseudo-C recolocado no fonte, compilado e executado com os casos; tempo, processador e memória.
@@ -56,7 +56,7 @@ A precisão das funções ficou entre 99,2 e 100%; a das chamadas, entre 99,3 e 
 
 **Perguntas, sem ganho geral:** na Lua sem símbolos o recall subiu (60 → 75%, 65 → 80%, 37 → 53%), com pacotes 7 a 11 kB maiores. Em zlib O3 caiu de 71 para 65% e em tinyxml2 O3 de 56 para 50%. Nos outros programas sem símbolos ficou igual.
 
-**Sem melhora:** estruturas sem símbolos, e as funções em tabelas do zlib (3 de 9), que o ajuste para linhas que começam com números não resolveu. A compilação do pseudo-C não foi medida de novo.
+**Sem melhora:** estruturas sem símbolos, e as funções em tabelas do zlib (3 de 9), que o ajuste para linhas que começam com números não resolveu. O pseudo-C foi medido de novo na seção 7.
 
 ## 3. Mudança 2: as mesmas funções em dois programas (commit `be16ee0`)
 `match-runs REFERENCIA ANALISE --authorized [--named PASTA_NOVA]` compara duas análises pela assinatura do BSim, textos e chamadas. Com `--named`, grava uma cópia com os nomes conhecidos, marcados como inferidos; a análise original não muda.
@@ -96,3 +96,17 @@ Rodaram isolados, fora do repositório, só com os programas acima. Os scripts e
 | GhidrAssistMCP 3.4.0, `f4e073c` (MIT) | Compilado para o Ghidra 12.2 e iniciado sem janela; respondeu a consultas | 103 ferramentas, muitas delas de edição; só as descrições têm 141 kB | **Utilizar externamente** |
 | ReAgent 0.4.0, `d12cea3` (MIT) | `plan` e `evidence`, sem modelo, sobre o Ghidra Bridge | 17 funções em 4,8 s e 226 kB. `reverse` e `parity` não rodaram | **Em aberto.** Estudar a ordem por dependências e o limite por alvo |
 | DecompileBench, `2c6eaa8` (sem licença) | Só o método publicado | Compilação e comportamento medidos separadamente | **Adaptar conceitos.** Nenhum código copiado |
+
+## 5. Estruturas e classes em programas sem símbolos
+`structures.py` infere campos pelos deslocamentos usados a partir de um ponteiro, dentro de uma função e pelas chamadas. `classes.py` lê o RTTI. Conferidos contra o DWARF, que o motor não vê. "Campo exato": mesmo lugar e mesmo tamanho.
+
+| Programa sem símbolos, O2 | Tipos encontrados | Campos exatos | Campos errados | Campos do tipo que apareceram |
+| --- | --- | --- | --- | --- |
+| cJSON | 4 de 4 | 76% | 0 de 45 | 82% |
+| zlib | 7 de 8 | 73% | **71 de 454** | 59% |
+| Lua | 29 de 33 | 92% | 55 de 1090 | 67% |
+| tinyxml2 | 15 de 16 | 80% | 5 de 421 | 48% |
+
+- O resto dos campos cobre vários campos pequenos de uma vez ou só parte de um; 52 dos 86 inexatos do tinyxml2 saem marcados como duvidosos; no zlib só 18 de 122 e na Lua 6 de 88. Ou seja, a falta de marca não garante o campo.
+- **Um tipo sai em vários pedaços** (4 a 6,5 por tipo): o motor não sabe que dois ponteiros mostram o mesmo tipo. O tamanho total quase nunca é conhecido, e os nomes nunca são.
+- **Classes C++ do tinyxml2, O2 sem símbolos:** 16 de 16 classes, 12 de 12 heranças e 173 de 173 funções virtuais, nenhuma errada. Só o RTTI do GCC foi medido; sem RTTI, ou com o compilador da Microsoft, nada foi medido.
