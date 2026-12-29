@@ -56,6 +56,8 @@ class Activity:
                 step=d["steps"][-1] if d["steps"] and d["state"]=="working" else None;carry=d.get("carry") or {};add("work","working",step["at"] if step else carry.get("at") or d["updated"],id=ident,title=d["name"],what=step["name"] if step else "carry",jobs=carry.get("waits"),**on)
             for (r,ident),v in list(s.games.active.items()):
                 if r==here:add("index","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
+            for (r,ident),v in list(s.sets.active.items()):
+                if r==here:add("textures","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
         for kind,x in (("drive",s.moves.state()),("download",s.downloads.state())):
             if x["state"] in ("running","stopping"):add(kind,"working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",title=x.get("name"))
         x=s.backups.state()

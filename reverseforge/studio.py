@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,registry,research,stores,teams,tidy,trash,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_sets,tidy,trash,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -128,10 +128,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
+        self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.games.close();self.sets.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"python":".".join(map(str,sys.version_info[:3])),"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -228,6 +228,7 @@ class Service:
         for w in self.workshop.list(root)["works"]:
             if w["state"]=="working" or (here,w["id"]) in self.workshop.active or (here,w["id"]) in self.workshop.carried:add("work",w["name"])
         if any(r==here for r,_ in list(self.games.active)):add("index")
+        if any(r==here for r,_ in list(self.sets.active)):add("textures")
         for what,x in (("drive",self.moves.state()),("download",self.downloads.state()),("backup",self.backups.state()),("capture",self.captures.state())):
             if x["state"] in ("running","stopping") and x.get("project") in (project,None):add(what)
         if worker_running(root):add("worker")
@@ -855,6 +856,27 @@ class Service:
         with self.write:return knowledge.gather(self.projects.root(project),job,authorized=True)
 
     # -- textures
+    # -- a whole folder of textures
+    def _ai(self):
+        """Can the model run in the Python that does the jobs? The plan says so; it never goes to the classic method without a word."""
+        c=self.tools();return "x4plus" in c["tools"] and {"torch","spandrel"}<=set(c["packages"])
+    def texture_sets(self,project):
+        root=self.projects.root(project);r=texture_sets.listing(root);return {**r,"sets":[{**x,"work":self.sets.work(root,x["id"])} for x in r["sets"]]}
+    def texture_set(self,project,set):root=self.projects.root(project);return {**texture_sets.show(root,set),"work":self.sets.work(root,set),"ready":{"look":{"pillow","numpy"}<={*self.tools()["packages"]},"ai":self._ai()}}
+    def texture_set_plan(self,project,set):return texture_sets.plan(self.projects.root(project),set,ai=self._ai())
+    def texture_set_files(self,project,set,limit=50,offset=0,kind=None,trust=None,by=None,value=None,paths=None):return texture_sets.files(self.projects.root(project),set,limit=limit,offset=offset,kind=kind,trust=trust,by=by,value=value,paths=paths)
+    def texture_set_picture(self,project,set,path):
+        """A small picture of one texture of the list, so that a person can say what it is."""
+        return picture(texture_sets.place(self.projects.root(project),set,path),128)
+    def texture_set_add(self,project,path):
+        root=self.projects.root(project)
+        with self.write:r=texture_sets.add(root,path,authorized=True)
+        return {**r,"scan":self.sets.start(root,r["id"])["status"]}
+    def texture_set_scan(self,project,set):return self.sets.start(self.projects.root(project),set)
+    def texture_set_stop(self,project,set):return self.sets.stop(self.projects.root(project),set)
+    def texture_set_forget(self,project,set):return self.sets.forget(self.projects.root(project),set)
+    def texture_set_decide(self,project,set,what,kind=None,trust=None,by=None,value=None,paths=None):return texture_sets.decide(self.projects.root(project),set,what,kind=kind,trust=trust,by=by,value=value,paths=paths)
+    def texture_set_settle(self,project,set,scale=None,method=None,format=None,off=None):return texture_sets.settle(self.projects.root(project),set,scale=scale,method=method,format=format,off=off)
     def texture_models(self):
         from . import upscale
         m=upscale.models();return {"models":[{k:x[k] for k in ("id","scale","name","present","size","license")} for x in m["models"]],"classes":upscale.CLASSES}
@@ -1060,6 +1082,7 @@ def _several(check,most):
         if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
         return [check(x) for x in v]
     return f
+TSET=_match("T-[0-9a-f]{16}","texture folder");_CLASS=("color","cutout","data","normal","normal-xy","ui");_WHICH={"kind":_one(*_CLASS,"unknown"),"trust":_one("sure","likely","unknown","unreadable"),"by":_one("word","folder"),"value":lambda v:v if v=="" else _text(400,"value")(v),"paths":_several(_text(400,"name"),200)}
 def _found(v):
     """A mod as the search told it. modlibrary.py checks the address and the parts again."""
     if not isinstance(v,dict) or not {"provider","url","title"}<=set(v)<={"provider","url","title","id","game"} or v["provider"] not in modlibrary.HOSTS and v["provider"]!="steam":raise ValueError("Invalid mod")
@@ -1141,6 +1164,9 @@ METHODS={
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000),kind=_one("function","class","type","fact"),binary=BINARY),"knowledge.browse":Method("browse",project=PROJECT,kind=_one("function","class","type","fact"),offset=_whole(0,10**7),binary=BINARY),"apps.list":Method("apps",project=PROJECT),"apps.show":Method("app",project=PROJECT,app=APP),"apps.begin":Method("app_begin",True,project=PROJECT,file=ARTIFACT,title=_text(40,"name"),package=_text(120,"package")),"apps.save":Method("app_save",True,project=PROJECT,app=APP,part=_part),"apps.ask":Method("app_ask",project=PROJECT,app=APP,what=_one("functions","logic")),"apps.take":Method("app_take",True,project=PROJECT,app=APP,text=_answer),"apps.project":Method("app_project",True,project=PROJECT,app=APP),"apps.freeze":Method("app_freeze",True,project=PROJECT,app=APP),"apps.tasks":Method("app_tasks",True,project=PROJECT),"files.unpack":Method("apk_unpack",True,project=PROJECT,file=ARTIFACT),
     "guide.steps":Method("guide_steps",project=PROJECT,file=ARTIFACT),"guide.report":Method("guide_report",True,project=PROJECT,file=ARTIFACT),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry"),binary=BINARY),"knowledge.gather":Method("gather",True,project=PROJECT,job=JOB),
     "textures.models":Method("texture_models"),
+    "textures.sets":Method("texture_sets",project=PROJECT),"textures.set":Method("texture_set",project=PROJECT,set=TSET),"textures.plan":Method("texture_set_plan",project=PROJECT,set=TSET),"textures.files":Method("texture_set_files",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6),**_WHICH),
+    "textures.picture":Method("texture_set_picture",project=PROJECT,set=TSET,path=_text(400,"name")),"textures.add":Method("texture_set_add",True,project=PROJECT,path=_path),"textures.scan":Method("texture_set_scan",True,project=PROJECT,set=TSET),"textures.stop":Method("texture_set_stop",True,project=PROJECT,set=TSET),"textures.forget":Method("texture_set_forget",True,project=PROJECT,set=TSET),
+    "textures.decide":Method("texture_set_decide",True,project=PROJECT,set=TSET,what=_one(*_CLASS,"skip","auto"),**_WHICH),"textures.settle":Method("texture_set_settle",True,project=PROJECT,set=TSET,scale=_one(1,2,4),method=_one("best","classic"),format=_one("same","png","dds"),off=_several(_one(*_CLASS),6)),
     "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
     "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),
     **{f"diagnostics.{n}":Method(f"diagnostics_{n.replace('-','_')}",n=="clear",**({"until":_moment} if n=="clear" else {}),level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),older=_whole(1,87600)) for n in ("clear-plan","clear")},

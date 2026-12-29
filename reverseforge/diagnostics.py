@@ -30,7 +30,7 @@ from pathlib import Path
 from .evidence import bytes_of,patient
 
 LEVELS=("TRACE","DEBUG","INFO","WARNING","ERROR");RANK={k:i for i,k in enumerate(LEVELS)}
-PARTS=("window","engine","worker","tools","agents","mcp","games","workshop","builds","drive","backup","cloud","network","hardware","setup")
+PARTS=("window","engine","worker","tools","agents","mcp","games","textures","workshop","builds","drive","backup","cloud","network","hardware","setup")
 MIB=1024*1024;PIECE=2*MIB;LIMITS=(10,1000);STANDARD={"limit_mb":50,"level":None,"until":0}
 MOST_TEXT=2000;MOST_STACK=12000;MOST_DETAIL=24*3600
 NAME=re.compile(r"(S-[0-9]{8}-[0-9]{6}-([a-z]+)-([0-9]+)-[0-9a-f]{4})(?:\.([0-9]+))?\.jsonl");WINDOW=re.compile(r"window-[0-9]{8}-[0-9]{6}-[0-9]+\.jsonl")

@@ -2716,10 +2716,10 @@
         "texture-quality",
         "lifecycle-tasks"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "5.0",
-      "note": "Issue 72. Recursive, equal files once, relative places kept. Data maps get no invented details; normal maps stay linear and are made unit length again; alpha, size and mipmaps as the target needs."
+      "note": "Issue 72. Page Texturas IA, Usar uma pasta inteira. Read in the Python of the jobs, one row for each file, goes on after a stop. Certain, likely and unknown are kept apart; unknown ones are settled as a group. The plan never gives data to a model and says when the model is missing. Tested with computed pictures; no folder of a real game yet."
     },
     {
       "id": "texture-batch",
@@ -2730,8 +2730,8 @@
         "texture-folder",
         "measure-by-task"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "5.0",
       "note": "Issue 72. One failed file does not stop the others. The device never changes silently. Time and memory come from a sample on this computer, with a range."
     },

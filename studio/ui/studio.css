@@ -350,3 +350,6 @@ dialog.wide>details{margin-top:12px}dialog.wide>details>summary{cursor:pointer;c
 .cols.guided{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}.chips.pick{padding:0 20px 12px}.drawer .actions+.log,dialog .mono+.log{margin-top:12px}
 @media(max-width:1100px){.cols.guided{grid-template-columns:minmax(0,1fr)}}
 dialog .line{display:flex;gap:8px;align-items:center;margin-top:8px}dialog .line input,dialog .line select{flex:1 1 0;min-width:0;width:auto;margin:0}dialog .line+.button,dialog .line+button{margin-top:10px}
+.controls.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:4px 0 8px}.controls.row label{margin-top:0}.store-row.ask-tex{grid-template-columns:auto minmax(0,1fr) auto}.store-row.tex{grid-template-columns:52px minmax(0,1fr) 210px}.store-row .pic{width:52px;height:52px;border-radius:6px;background:#0a0e15;display:grid;place-items:center;overflow:hidden}.store-row .pic img{width:100%;height:100%;object-fit:cover;display:block}.store-row .pics{display:flex;gap:6px}.ask-tex select.slim{width:150px;margin:0}.store-row.tex select{width:100%;margin:0}
+@media(max-width:900px){.controls.row{grid-template-columns:minmax(0,1fr)}.store-row.ask-tex{grid-template-columns:auto minmax(0,1fr)}.ask-tex .actions{grid-column:1/-1}}
+.pad>.note+.guide-step{margin-top:14px}

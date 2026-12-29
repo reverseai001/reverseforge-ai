@@ -4,6 +4,14 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^Choose a folder outside of the project/, "Escolha uma pasta fora do projeto, que não contenha o projeto."],
+  [/^At most \d+ texture folders/, "Este projeto já tem pastas de texturas demais. Esqueça uma delas antes."],
+  [/^Unknown texture folder/, "Esta pasta de texturas não está mais na lista do projeto."],
+  [/^(The list|The record) of this texture folder is damaged/, "A lista desta pasta de texturas está danificada. Esqueça a pasta e escolha-a de novo; as texturas não mudaram."],
+  [/^This folder is not there now/, "A pasta não está mais no lugar. Se ela fica em outro disco, conecte-o e tente de novo."],
+  [/^Another window is reading this folder/, "Outra janela do Studio está lendo esta pasta."],
+  [/^This folder is (not )?being read/, "A leitura desta pasta mudou de estado. Atualize e tente de novo."],
+  [/TextureForge requires Pillow/, "Falta o pacote de imagens (Pillow) no Python que faz as tarefas."],
   [/^The Android SDK was not found/, "O Android SDK não foi encontrado. Instale-o na pasta padrão ou indique a pasta dele na variável ANDROID_HOME."],
   [/^Android platform (\d+) is not installed/, "Falta uma parte do Android SDK: a plataforma que o app usa. Instale a plataforma 36 pelo SDK Manager e tente de novo."],
   [/^Keep at least one observed or inferred note about a class/, "Guarde primeiro uma evidência observada ou inferida sobre uma classe deste APK: em Engenharia reversa, abra um item do índice e use Guardar como evidência."],
