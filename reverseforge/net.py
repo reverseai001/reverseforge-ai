@@ -31,10 +31,10 @@ class Answer:
         if not isinstance(d,dict):raise ValueError("The service sent an unexpected answer")
         return d
 
-def request(method,url,*,params=None,headers=None,body=None,timeout=60,cap=CAP):
-    """One request. Every status comes back as an answer; only a lost connection raises."""
+def request(method,url,*,params=None,headers=None,body=None,timeout=60,cap=CAP,origins=None):
+    """One request. origins: for public pages without a credential, a list of their own. Every status comes back as an answer; only a lost connection raises."""
     u=urllib.parse.urlsplit(url)
-    if f"{u.scheme}://{u.netloc}" not in ORIGINS:raise ValueError("This address is not on the list of allowed services")
+    if f"{u.scheme}://{u.netloc}" not in (ORIGINS if origins is None else origins):raise ValueError("This address is not on the list of allowed services")
     with diagnostics.web(u.netloc,method,sent=len(body or b"")) as seen:
         a=_request(method,url,u,params,headers,body,timeout,cap);seen.update(status=a.status,bytes=len(a.body));return a
 def _request(method,url,u,params,headers,body,timeout,cap):

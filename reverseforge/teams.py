@@ -21,7 +21,7 @@ import time
 import uuid
 from . import agents,checkpoints,diagnostics,notes,projects,quota,stores
 from .artifacts import _inside
-from .chats import FOLDER,Chats,_copy,_whole_lines
+from .chats import FOLDER,WEB,Chats,_copy,_whole_lines
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -168,7 +168,7 @@ class Teams:
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
         try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"])
         except ValueError:other=False  # an account was removed
-        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined")},"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined")},"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
     def _working(self,root,d,chat):
         """Who works now, or next. The model is None if the account decides."""
         if d["state"] in ("accepted","closed","ready","plan_ready"):return None
@@ -223,7 +223,7 @@ class Teams:
             self._log(root,ident,"person","join" if together else "keep_both",files=[r["path"] for r in rows]);self._save(root,d);return self._view(root,d)
 
     # -- decisions of the person
-    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=()):
+    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask"):
         """members: account for build and review, and if wanted for plan and check. The agent that builds never reviews in the same conversation."""
         from .artifacts import _load
         from .worker import TYPES
@@ -234,11 +234,12 @@ class Teams:
         if mode not in ("assisted","autonomous"):raise ValueError("Unknown mode")
         if type(rounds) is not int or not 1<=rounds<=6 or type(minutes) is not int or not 5<=minutes<=480:raise ValueError("Choose 1 to 6 rounds and 5 to 480 minutes")
         if set(jobs)-set(TYPES):raise ValueError("Unknown job type")
+        if web not in WEB:raise ValueError("Unknown choice for searches")
         have={r["id"] for r in _load(root)["items"]};files=list(files)
         if len(steps)>MOST_STEPS:raise ValueError(f"A plan has at most {MOST_STEPS} steps")
         if len(files)>20 or set(files)-have:raise ValueError("Choose at most 20 recorded files of this project")
         now=int(time.time());ident="T-"+uuid.uuid4().hex[:16]
-        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE))}
+        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE))}
         for x in steps:d["steps"].append(self._new_step(d,**x))
         with projects._lock(root):self._save(root,d)
         self._log(root,ident,"person","created",members=d["members"],limits=d["limits"],mode=mode);return self._view(root,d)
@@ -542,7 +543,7 @@ class Teams:
     def _new_chat(self,root,d,role,profile):
         s=self._open_step(d);chat=self.chats.create(root,profile,self._settings(d,role))["id"];self.chats.update(root,chat,title=f"{ {'plan':'Plano','build':'Execução','review':'Revisão','check':'Validação'}[role]}: {d['title']}"[:150]);return chat
     def _settings(self,d,role):
-        left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else []}
+        left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else [],"web":d.get("web","ask")}
     def _step(self,root,d,run):
         role=d["next"];s=None if d["final"] or role=="plan" else self._open_step(d);profile=self._who(d);provider=self._provider(profile);chat=d["chats"].get(role);files=[]
         if role=="build" and chat and (d["fresh"] or (d["builder"] or d["members"]["build"])!=profile):

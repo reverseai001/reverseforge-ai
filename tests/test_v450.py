@@ -10,16 +10,19 @@ import threading
 import time
 import unittest
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
+import test_v311
 import test_v360
-from reverseforge import diagnostics,flow,jobs,knowledge,outline
+from reverseforge import diagnostics,flow,jobs,knowledge,modsearch,net,outline,projects,research
 from reverseforge.dotnet_metadata import NotManaged
 from test_v22 import managed
 from test_v24 import DEX,dex
 from test_v30 import Studio
+from webfake import PAGES,answers
 
 def java(name,base="java/lang/Object",*,methods=(),calls=(),texts=()):
     """A class file with signatures and a pool, but no code."""
@@ -154,5 +157,68 @@ class Agents(unittest.TestCase):
     def test_agents_search_every_program(self):
         a=self.bring("mod.jar",jar(self.base/"x.jar").read_bytes());b=self.bring("game.exe",native(["Shadow of a demo"]));self.queue("outline",[a,b]);self.work();self.g.allow(self.root,authorized=True);self.only()
         r=self.ask("search",text="demo");self.assertEqual({x["program"] for x in r["results"]},{"mod.jar","game.exe"});x=self.ask("search",text="jumped")["results"][0];self.assertEqual(self.ask("show",ident=x["id"],binary=x["binary"])["kind"],"class")
+
+REQUEST=net.request
+class Research(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()/"lab";projects.init(self.root,"lab","Lab",authorized=True);self.web=[]
+        p=patch.object(net,"request",answers(self.web));p.start();self.addCleanup(p.stop)
+    def look(self,kind="projects",text="il2cpp dumper",**kw):return research.look(self.root,kind,text,allow_network=True,**kw)
+    def test_every_kind(self):
+        for kind,ids in (("projects",["github:ana/dumper"]),("issues",["issue:ana/dumper#3"]),("packages",["nuget:Lib.Harmony","npm:@a/frida","maven:org.ow2.asm:asm","crates:goblin","pypi:lief"]),("docs",["learn:/en-us/windows/win32/present"]),("answers",["stackoverflow:5","reverseengineering:5"])):
+            r=self.look(kind,"lief");self.assertEqual(([x["id"] for x in r["results"]],r["status"],r["kept"]),(ids,"ok",False),kind)
+            for x in r["results"]:self.assertTrue(x["url"].startswith("https://"));self.assertIn(x["terms"],research.RANK)
+        self.assertEqual({x["source"]:x["terms"] for x in self.look("packages","lief")["results"]},{"nuget":"unknown","npm":"weak","maven":"unknown","crates":"unknown","pypi":"open"});self.assertEqual([x["id"] for x in self.look("packages","harmony",place="nuget")["results"]],["nuget:Lib.Harmony"])
+    def test_the_same_question_is_sent_once(self):
+        self.look();n=len(self.web);a=self.look(text="IL2CPP  dumper",by="agent");self.assertEqual((len(self.web),a["kept"],a["by"]),(n,True,"person"));self.look(again=True);self.assertEqual(len(self.web),n+1);self.look(page=2);self.assertEqual(len(self.web),n+2)
+        with ThreadPoolExecutor(6) as pool:list(pool.map(lambda _:self.look(text="new words"),range(6)))
+        self.assertEqual(len(self.web),n+3);self.assertEqual(research.history(self.root)["total"],3);self.assertEqual(research.clear(self.root,authorized=True)["removed"],3);self.assertEqual(research.history(self.root)["total"],0);self.assertRaises(ValueError,research.look,self.root,"projects","il2cpp")
+        with patch.object(research.time,"time",return_value=time.time()+30*86400):self.look();self.look()
+        self.assertEqual(len(self.web),n+4)  # the second time finds the first one still fresh
+    def test_a_service_that_asks_for_a_pause_gets_it(self):
+        with patch.dict(PAGES,{"2.3/search":net.Answer(400,{},b'{"error_id":502,"error_message":"too many requests from this IP, more requests available in 893 seconds","error_name":"throttle_violation"}'),"search/repositories":net.Answer(403,{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":str(int(time.time())+90)},b"{}")}):
+            r=self.look("answers");self.assertEqual((r["status"],[s["status"] for s in r["sources"]],r["sources"][0]["wait"]),("failed",["paused"]*2,893));n=len(self.web);self.assertEqual(self.look("answers","other words")["status"],"failed");self.assertEqual(len(self.web),n)  # nothing is sent during a pause
+            self.assertRaisesRegex(ValueError,"limits requests now",research.read,self.root,"reverseengineering:5",allow_network=True);self.assertLessEqual(self.look()["sources"][0]["wait"],90)
+        self.assertEqual(research.history(self.root)["total"],0)
+    def test_one_failure_does_not_hide_the_others(self):
+        with patch.dict(PAGES,{"/-/v1/search":net.Answer(500,{},b""),"solrsearch":{"odd":1}}):r=self.look("packages","lief");self.assertEqual((r["status"],{s["source"] for s in r["sources"] if s["status"]=="failed"}),("partial",{"npm","maven"}));self.assertEqual(len(r["results"]),3)
+        with patch.object(research.time,"time",return_value=time.time()+700):self.assertEqual(self.look("packages","lief")["status"],"ok")  # asked again soon
+    def test_what_never_leaves(self):
+        for bad in ("mail ana@example.com",r"C:\Users\ana\game crash","token ghp_"+"a"*36,"","x"*201):
+            with self.subTest(bad[:20]),self.assertRaises(ValueError):self.look(text=bad)
+        self.assertEqual(self.web,[]);self.assertRaises(ValueError,self.look,"docs",place="npm");self.assertRaises(ValueError,self.look,"mods")
+        with self.assertRaisesRegex(ValueError,"not on the list"):REQUEST("GET","https://evil.test/a",origins=research.HOSTS)
+    def test_reading(self):
+        r=research.read(self.root,"github:ana/dumper",max_chars=1000,allow_network=True);self.assertEqual((r["license"],r["terms"],r["archived"],r["next_offset"]),("MIT","open",True,1000));n=len(self.web);self.assertEqual(len(research.read(self.root,"github:ana/dumper",offset=9000)["text"]),9);self.assertEqual(len(self.web),n)
+        t=research.read(self.root,"stackoverflow:5",allow_network=True)["text"];self.assertIn("Use `Present`",t);self.assertIn("a  b",t);self.assertNotIn("bad()",t);self.assertIn("accepted",t);self.assertIn("Shows",research.read(self.root,"learn:/en-us/windows/win32/present",allow_network=True)["text"])
+        for bad in ("nexus:7","github:../../x","learn:/en-us/../api","file:/etc/passwd","https://evil.test","npm:../x"):
+            with self.subTest(bad),self.assertRaises(ValueError):research.read(self.root,bad,allow_network=True)
+        self.assertRaisesRegex(ValueError,"HTTP 404",research.read,self.root,"github:no/repo",allow_network=True)
+    def test_licenses(self):
+        for name,t in {"MIT":"open","MIT/Apache-2.0":"open","GPL-3.0 OR MIT":"open","MIT AND GPL-3.0-only":"strong","LGPL-2.1-or-later":"weak","AGPL-3.0":"strong","CC BY-SA 4.0":"strong","CC-BY-NC-4.0":"limited","LicenseRef-Polyform-Shield-1.0.0":"limited","All rights reserved":"unknown","":"unknown",None:"unknown","Apache License, Version 2.0":"open"}.items():
+            with self.subTest(name):self.assertEqual(research.terms(name),t)
+        self.assertEqual(research.may("GPL-3.0"),{"depend":"same","study":"yes","change":"same","share":"same"})
+    def test_mods_say_which_game_they_mean(self):
+        sites=[{"provider":"nexus","status":"ok","games":[{"id":"valheim","name":"Valheim","mods":1}],"match":"valheim"},{"provider":"thunderstore","status":"ok","games":[{"id":"a","name":"A"},{"id":"b","name":"B"}],"match":None},{"provider":"modrinth","status":"ok","games":[],"match":None}];row={"provider":"nexus","id":"7","title":"HUD","url":"https://www.nexusmods.com/valheim/mods/7","author":"ana","summary":"s","version":"1","license":None,"updated":1700000000,"downloads":3,"likes":1,"game_versions":[]}
+        with patch.object(modsearch,"games",return_value={"sources":sites}),patch.object(modsearch,"search",return_value={"results":[row],"sources":[{"provider":"nexus","status":"ok","count":1,"total":1}]}) as s:r=self.look("mods","hud",game="Valheim")
+        self.assertEqual(s.call_args[0][0]["sources"],{"nexus":"valheim"});self.assertEqual([(x["source"],x["status"]) for x in r["sources"]],[("thunderstore","unclear_game"),("modrinth","no_game"),("nexus","ok")]);self.assertEqual(r["results"][0]["updated"],"2023-11-14")
+
+class Asking(test_v311.Case):
+    """An agent searches: the person allows it, or let it do so before, and all agents share the answers."""
+    def setUp(self):
+        super().setUp()  # the server of the agents is another process, so what it finds has to be there already
+        with patch.object(net,"request",answers([])):research.look(self.root,"projects","il2cpp dumper",allow_network=True)
+    def seen(self,p):return [x for x in self.log(p) if "answers" in x][-1]
+    FIND='FIND {"kind":"projects","text":"il2cpp dumper"}'
+    def test_it_asks_first(self):
+        for who in ("claude","codex"):
+            for more in ({},{"reader":True},{"mode":"chat"}):
+                with self.subTest(who,**more):
+                    c=self.chat(who,**more);asked=[];self.say(c,self.FIND);e,_,s=self.follow(c,lambda q:asked.append(q) or {"allow":True});self.assertEqual([(q["what"],q["once"]) for q in asked],[("web",False)]);self.assertIn("il2cpp dumper",asked[0]["detail"]["input"]);self.assertIn("github:ana/dumper",self.seen(who)["answers"]["research"])
+    def test_it_can_be_left_alone_or_off(self):
+        for who in ("claude","codex"):
+            c=self.chat(who,web="auto");asked=[];self.say(c,self.FIND);self.follow(c,lambda q:asked.append(q) or {"allow":False});self.assertEqual(asked,[]);self.assertIn("github:ana/dumper",self.seen(who)["answers"]["research"])
+            c=self.chat(who,web="off");self.say(c,'DATA {"research":{"kind":"projects","text":"il2cpp dumper"}}');self.follow(c);r=self.seen(who);self.assertNotIn("research",r["tools"]);self.assertIn("has not allowed",r["answers"]["research"])
+        told=[x["text"] for x in self.log("claude") if "text" in x];self.assertIn("research finds mods",told[0]);self.assertNotIn("research finds mods",told[-1])
 
 if __name__=="__main__":unittest.main()

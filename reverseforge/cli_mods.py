@@ -1,7 +1,8 @@
-"""Commands that search existing mods in several sites with filters. See docs/MOD_SCOUT.md."""
+"""Commands that search what exists: mods with filters, and projects, packages, documentation and answers. See docs/MOD_SCOUT.md."""
 import json
+from pathlib import Path
 
-COMMANDS=("mod-games","mod-options","mod-search")
+COMMANDS=("mod-games","mod-options","mod-search","research","research-read","research-list","research-clear")
 
 def register(sub):
     kinds=("mod","textures","shaders")
@@ -17,6 +18,12 @@ def register(sub):
     p.add_argument("--dependencies",choices=("with","without"));p.add_argument("--adult",action="store_true",help="Do not leave out adult content");p.add_argument("--deprecated",action="store_true",help="Do not leave out abandoned mods")
     p.add_argument("--page",type=int,default=1);p.add_argument("--per-page",type=int,choices=(10,20,30,50),default=20);p.add_argument("--allow-network",action="store_true")
 
+    from . import research
+    p=sub.add_parser("research",help="Search public services for what already exists; the answer is kept in the project and shared with its agents");p.add_argument("root",type=Path);p.add_argument("kind",choices=research.KINDS);p.add_argument("text");p.add_argument("--game",help="For mods");p.add_argument("--version");p.add_argument("--place",choices=research.PLACES,help="Only one package index");p.add_argument("--page",type=int,default=1);p.add_argument("--again",action="store_true",help="Ask the services again");p.add_argument("--allow-network",action="store_true")
+    p=sub.add_parser("research-read",help="Read the page of one result");p.add_argument("root",type=Path);p.add_argument("id",metavar="SOURCE:NAME");p.add_argument("--offset",type=int,default=0);p.add_argument("--allow-network",action="store_true")
+    p=sub.add_parser("research-list",help="Searches that the project keeps");p.add_argument("root",type=Path)
+    p=sub.add_parser("research-clear",help="Delete the kept searches of the project");p.add_argument("root",type=Path);p.add_argument("--authorized",action="store_true")
+
 def _pair(v):
     site,sep,name=v.partition("=")
     if not sep or not name:raise ValueError(f"Write SITE=NAME instead of {v[:80]}")
@@ -27,9 +34,12 @@ def _groups(rows):
     return out
 
 def run(args,parser):
-    from . import modsearch
+    from . import modsearch,research
     try:
-        if args.command=="mod-games":r=modsearch.games(args.game,allow_network=args.allow_network)
+        if args.command.startswith("research"):
+            from .projects import _root
+            root=_root(args.root);r=research.look(root,args.kind,args.text,game=args.game,place=args.place,version=args.version,page=args.page,again=args.again,allow_network=args.allow_network) if args.command=="research" else research.read(root,args.id,offset=args.offset,allow_network=args.allow_network) if args.command=="research-read" else research.clear(root,authorized=args.authorized) if args.command=="research-clear" else research.history(root)
+        elif args.command=="mod-games":r=modsearch.games(args.game,allow_network=args.allow_network)
         elif args.command=="mod-options":r=modsearch.options(*_pair(args.source),args.kind,allow_network=args.allow_network)
         else:
             q={k:getattr(args,k) for k in ("text","kind","sort","author","game_version","loader","language","license","min_downloads","min_likes","min_size","max_size","dependencies","adult","deprecated","page","per_page")}

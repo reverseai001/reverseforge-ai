@@ -137,7 +137,7 @@ Pages.mods = { title: "Mods & jogos", mount() {
     },
     create: () => SHOW.form("new", "Descreva o que quer e, se tiver, traga arquivos. O Studio analisa, procura o que já existe e recomenda um caminho.", "Criar trabalho"),
     import: () => SHOW.form("existing", "Para um mod seu ou que você pode alterar. Diga o que melhorar ou corrigir.", "Importar e criar trabalho"),
-    research: () => { const f = SHOW.form("research", "Só pesquisa e recomendação. Escolha um agente em “Pesquisar e recomendar”; sem agente, as buscas usam as áreas e as suas palavras.", "Criar pesquisa"); return { el: h("div.stack", {}, f.el, card("Pesquisas feitas", null, works(w => w.found != null, "Nenhuma pesquisa ainda."))) }; },
+    research: () => { const f = SHOW.form("research", "Só pesquisa e recomendação. Escolha um agente em “Pesquisar e recomendar”; sem agente, as buscas usam as áreas e as suas palavras.", "Criar pesquisa"); return { el: h("div.stack", {}, findView(S.current), f.el, card("Pesquisas com recomendação", null, works(w => w.found != null, "Nenhuma pesquisa ainda."))) }; },
     analyse() {
       const out = h("div", {}, empty("microscope", "Escolha uma pasta ou um arquivo", "O Studio lê nomes, tamanhos e cabeçalhos. Nada é aberto, executado ou alterado.")), pid = S.current;
       const folder = async e => { const b = e.currentTarget, [path] = await rf.pick("folder") || []; if (!path) return; const s = await busy(b, () => rf.call("folders.survey", { folder: path })); if (!s) return;

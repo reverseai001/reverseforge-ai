@@ -4,6 +4,10 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The \w+ looks like it has an address, a key or a folder/, "Estas palavras parecem conter um endereço, uma chave ou uma pasta pessoal. A pesquisa vai para serviços públicos: escreva sem isso."],
+  [/^Write the \w+ in one line/, "Escreva em uma linha, com poucas palavras."],
+  [/limits requests now/, "Este site limita os pedidos agora. Tente mais tarde."],
+  [/^This page is only for the browser/, "Esta página só abre no navegador."],
   [/^The subscription of this account is at its limit/, "A assinatura desta conta está no limite. Espere a renovação, transfira para outro agente ou escolha continuar mesmo assim."],
   [/^This checkpoint is damaged/, "Este checkpoint está danificado e não foi usado. Escolha outro."],
   [/^(This checkpoint does not exist|There is no whole checkpoint)/, "Este checkpoint não existe mais."],

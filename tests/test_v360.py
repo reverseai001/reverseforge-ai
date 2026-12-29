@@ -114,7 +114,7 @@ class Agents(test_v311.Case):
         for p in ("claude","codex"):
             with self.subTest(p):
                 c=self.chat(p);self.say(c,ask);e,_,s=self.follow(c);self.assertEqual(s["state"],"done");self.assertNotIn("ask",self.kinds(e));r=self.seen(p)[0];a={k:v if v.startswith("Error") else json.loads(v) for k,v in r["answers"].items()}
-                self.assertEqual((a["state"]["files"]["count"],a["files"]["rows"][0]["pixels"],a["jobs"]["rows"][0]["job"]),(1,"16x8",j));self.assertIn("ask state, files",a["search"]);self.assertEqual(r["tools"],["state","files","jobs","results","log","workers"])
+                self.assertEqual((a["state"]["files"]["count"],a["files"]["rows"][0]["pixels"],a["jobs"]["rows"][0]["job"]),(1,"16x8",j));self.assertIn("ask state, files",a["search"]);self.assertEqual(r["tools"],["state","files","jobs","results","log","workers","research"])
         self.assertIn("start with state",self.log("claude")[-2]["text"]);self.assertFalse((self.base/"home/mcp.json").exists())
         allowed=self.log("claude")[-2]["args"];allowed=allowed[allowed.index("--allowedTools")+1].split(",");self.assertIn("mcp__reverseforge__results",allowed);self.assertNotIn("mcp__reverseforge__job_submit",allowed)
     def test_without_the_permission_nothing_is_told(self):

@@ -19,7 +19,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,quota,stores,teams,worker,workshop
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -249,6 +249,12 @@ class Service:
     def job_cancel(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).cancel(job)}
     def job_retry(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).retry(job)}
 
+    # -- searching for what exists. A search is a click of the person, or a tool that they allowed to an agent
+    def research_look(self,project,kind,text,game=None,place=None,version=None,page=1,again=False):return research.look(self.projects.root(project),kind,text,game=game,place=place,version=version,page=page,again=again,allow_network=True)
+    def research_read(self,project,id,offset=0):return research.read(self.projects.root(project),id,offset=offset,max_chars=20000,allow_network=True)
+    def research_past(self,project):return research.history(self.projects.root(project))
+    def research_clear(self,project):return research.clear(self.projects.root(project),authorized=True)
+
     # -- mods: public pages about existing mods. Both ask the network, so the window sends a click of the person
     def mod_search(self,game,feature,sources,version=None,community=None,gamebanana_id=None,pages=1):
         from . import mod_scout
@@ -471,7 +477,7 @@ class Service:
     # -- several agents on one task, and what all of them should know
     def team_list(self,project):return self.teams.list(self.projects.root(project))
     def team_show(self,project,team):return self.teams.show(self.projects.root(project),team)
-    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [])
+    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None,web="ask"):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [],web=web)
     def team_start(self,project,team,rounds=0,minutes=0,anyway=False):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes,anyway=anyway)
     def team_pause(self,project,team):return self.teams.pause(self.projects.root(project),team)
     def team_hand(self,project,team,profile,step=0,text=""):return self.teams.hand(self.projects.root(project),team,profile,step,text)
@@ -770,6 +776,7 @@ METHODS={
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
+    "research.look":Method("research_look",True,project=PROJECT,kind=_one(*research.KINDS),text=_text(200),game=_text(120,"game"),place=_one(*research.PLACES),version=_text(40,"version"),page=_whole(1,5),again=_flag),"research.read":Method("research_read",True,project=PROJECT,id=_text(300,"id"),offset=_whole(0,1000000)),"research.past":Method("research_past",project=PROJECT),"research.clear":Method("research_clear",True,project=PROJECT),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
@@ -790,7 +797,7 @@ METHODS={
     "chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
-    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds,steps=_plan_steps),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480),anyway=_flag),
+    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds,steps=_plan_steps,web=_one("off","ask","auto")),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480),anyway=_flag),
     "teams.pause":Method("team_pause",True,project=PROJECT,team=TEAM),"teams.hand":Method("team_hand",True,project=PROJECT,team=TEAM,profile=PROFILE,step=_whole(0,999),text=_maybe),"teams.add":Method("team_add",True,project=PROJECT,team=TEAM,title=_text(200,"step"),check=_maybe,after=_numbers,parts=_short),"teams.step":Method("team_step",True,project=PROJECT,team=TEAM,step=_whole(1,999),what=_one("repeat","skip","fail"),text=_maybe),"teams.join":Method("team_join",True,project=PROJECT,team=TEAM,together=_flag),
     "teams.checkpoint":Method("team_checkpoint",True,project=PROJECT,team=TEAM,title=_maybe),"teams.checkpoints":Method("team_checkpoints",project=PROJECT,team=TEAM),"teams.verify":Method("team_verify",project=PROJECT,team=TEAM,checkpoint=MARK),"teams.forget":Method("team_forget",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.restore":Method("team_restore",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.recover":Method("team_recover",True,project=PROJECT,team=TEAM),"teams.compare":Method("team_compare",project=PROJECT,team=TEAM,before=_side,after=_side),"teams.diff":Method("team_diff",project=PROJECT,team=TEAM,before=_side,after=_side,path=_message),
     "agents.alerts":Method("agent_alerts"),"agents.alert_set":Method("agent_alert_set",True,warn=_whole(10,100),stop=_whole(10,100)),

@@ -93,6 +93,8 @@ def claude():
         tool("Edit",{"file_path":str(Path.cwd()/"a.txt"),"old_string":"a","new_string":"b","replace_all":True},lambda:None);tool("Bash",{"command":"echo hi \u202e","run_in_background":True},lambda:None);tool("Bash",{"command":""},lambda:Path("bad").write_text(""))
     engine(json.loads(Path(value("--mcp-config")).read_text())["mcpServers"].get("reverseforge"),text)
     if "JOB" in text:tool("mcp__reverseforge__job_submit",{"type":"inspect"},lambda:None)
+    if "FIND " in text:
+        given=json.JSONDecoder().raw_decode(text.split("FIND ",1)[1])[0];tool("mcp__reverseforge__research",given,lambda:engine(json.loads(Path(value("--mcp-config")).read_text())["mcpServers"]["reverseforge"],"DATA "+json.dumps({"research":given})))
     if "TAKE " in text:
         given={"reason":"Preciso ler a configuração",**json.JSONDecoder().raw_decode(text.split("TAKE ",1)[1])[0]};tool("mcp__reverseforge__game_take",given,lambda:engine(json.loads(Path(value("--mcp-config")).read_text())["mcpServers"]["reverseforge"],"DATA "+json.dumps({"game_take":given})))
     if "MANY" in text:
@@ -161,6 +163,11 @@ def codex():
                 f=Path(s["cwd"]).parent/"out.txt";item={"type":"fileChange","id":"o1","status":"inProgress","changes":[{"path":str(f),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/fileChange/requestApproval",**base,itemId="o1",startedAtMs=0)["decision"]=="accept"
                 if ok:f.write_text("hi")
                 out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
+            if "FIND " in text:
+                given=json.JSONDecoder().raw_decode(text.split("FIND ",1)[1])[0];item={"type":"mcpToolCall","id":"w1","server":"reverseforge","tool":"research","arguments":given,"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}})
+                ok=ask("mcpServer/elicitation/request",threadId=t,turnId="T1",serverName="reverseforge",mode="form",message="Allow?",requestedSchema={"type":"object","properties":{}},_meta={"tool_name":"research","tool_params":given})["action"]=="accept"
+                if ok:engine(s["config"]["mcp_servers"]["reverseforge"],"DATA "+json.dumps({"research":given}))
+                out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "failed"}}})
             if "TAKE " in text:
                 given={"reason":"Preciso ler a configuração",**json.JSONDecoder().raw_decode(text.split("TAKE ",1)[1])[0]};item={"type":"mcpToolCall","id":"t1","server":"reverseforge","tool":"game_take","arguments":given,"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}})
                 ok=ask("mcpServer/elicitation/request",threadId=t,turnId="T1",serverName="reverseforge",mode="form",message="Allow?",requestedSchema={"type":"object","properties":{}},_meta={"tool_name":"game_take","tool_params":given})["action"]=="accept"

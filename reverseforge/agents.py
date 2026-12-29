@@ -482,13 +482,13 @@ class Turn:
         self._permitted()
         if title is None:refuse("unclear","The request does not say everything that it would do, so nobody can agree to it");return
         with self.lock:
-            if not self.stop.is_set() and (kind in self.always or self.s["mode"]=="autonomous" and kind=="edit" or kind=="job" and title in self.s.get("jobs",())):act(True);return
+            if not self.stop.is_set() and (kind in self.always or self.s["mode"]=="autonomous" and kind=="edit" or kind in ("job","web") and title in self.s.get("jobs",())):act(True);return
         title=_visible(title);detail={k:_visible(v) if isinstance(v,str) else v for k,v in detail.items()};texts=[title,*(v if isinstance(v,str) else json.dumps(v,ensure_ascii=False) for v in detail.values())];size=sum(map(len,texts));lines=sum(t.count("\n") for t in texts)
         if size>MOST_ASKED or lines>MOST_ASKED_LINES:refuse("too_long",f"This is too long for a person to check: {size} characters, {lines} lines. Do it in smaller steps of at most {MOST_ASKED} characters and {MOST_ASKED_LINES} lines",size=size,lines=lines);return
         with self.lock:self.questions[ident]=(kind,act)
         if self.stop.is_set():self.answer(ident,False);return
-        self.emit("ask",id=ident,what=kind,title=title,detail=detail,once=kind!="edit")
-    def _may(self,kind):return not self.s.get("reader") and (self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind in ("job","take"))
+        self.emit("ask",id=ident,what=kind,title=title,detail=detail,once=kind not in ("edit","web"))
+    def _may(self,kind):return kind=="web" or not self.s.get("reader") and (self.s["mode"]!="chat" and (kind!="command" or bool(self.s.get("commands"))) or kind in ("job","take"))
     def answer(self,ident,allow,rest=False):
         if type(allow) is not bool or type(rest) is not bool:raise ValueError("Expected true or false")
         if allow:self._permitted()
@@ -496,7 +496,7 @@ class Turn:
         with self.lock:
             q=self.questions.get(ident)
             if q is None:raise ValueError("This question is not open any more")
-            if allow and rest and q[0]!="edit":raise ValueError("Only changes of files can be allowed for the whole turn")
+            if allow and rest and q[0] not in ("edit","web"):raise ValueError("Only changes of files and searches can be allowed for the whole turn")
             del self.questions[ident];allow=allow and not self.stop.is_set()  # after a stop there is no yes
             if allow and rest:self.always.add("edit")
             try:q[1](allow)
@@ -581,7 +581,7 @@ class Turn:
         for f in sorted(gate.glob("ask-*.json")):
             try:q=agent_gate.read(f);f.unlink()
             except (OSError,ValueError):continue
-            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind=self._where([given.get("file_path") or given.get("notebook_path")]) if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else {"mcp__reverseforge__job_submit":"job","mcp__reverseforge__game_take":"take"}.get(tool,"other")
+            tool=str(q["tool"]);given=q["input"] if isinstance(q["input"],dict) else {};kind=self._where([given.get("file_path") or given.get("notebook_path")]) if tool in ("Edit","Write","NotebookEdit") else "command" if tool=="Bash" else {"mcp__reverseforge__job_submit":"job","mcp__reverseforge__game_take":"take","mcp__reverseforge__research":"web"}.get(tool,"other")
             act=lambda ok,why=None,i=q["id"]:agent_gate.write(gate/f"answer-{i}.json",{"id":i,"allow":True} if ok else {"id":i,"allow":False,"why":why or "The person did not allow this"})
             self.ask(q["id"],kind,*self._describe(tool,given),act)
     def _where(self,paths):
@@ -625,7 +625,7 @@ class Turn:
                 if b.get("type")=="text" and b.get("text"):self.emit("message",id=str(d.get("uuid")),text=b["text"])
                 elif b.get("type")=="tool_use":
                     self._step();name=str(b.get("name"));title,detail=_short(*self._describe(name,b.get("input") if isinstance(b.get("input"),dict) else {}));state["tools"][b.get("id")]=name
-                    self.emit("tool",id=str(b.get("id")),what="edit" if name in ("Edit","Write") else "command" if name=="Bash" else "read" if name in ("Read","Glob","Grep") else "engine" if name.startswith("mcp__reverseforge__") else "other",name=name,title=title or name,detail=detail)
+                    self.emit("tool",id=str(b.get("id")),what="edit" if name in ("Edit","Write") else "command" if name=="Bash" else "read" if name in ("Read","Glob","Grep") else "web" if name=="mcp__reverseforge__research" else "engine" if name.startswith("mcp__reverseforge__") else "other",name=name,title=title or name,detail=detail)
         elif k=="user":
             for b in m.get("content") or [] if isinstance(m.get("content"),list) else []:
                 if b.get("type")=="tool_result":
@@ -644,7 +644,7 @@ class Turn:
             a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
-            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit","game_take"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
+            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit","game_take","research"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
             common={"cwd":str(self.cwd),"approvalPolicy":"on-request" if write else "untrusted","approvalsReviewer":"user","sandbox":"workspace-write" if write else "read-only","config":config,**({"model":s["model"]} if s.get("model") else {})}
             r=v.call("thread/resume",60,threadId=self.session,excludeTurns=True,**common) if self.session else v.call("thread/start",60,**common)
             self.session=r["thread"]["id"];self.emit("session",id=self.session,model=str(r.get("model") or s.get("model") or "")[:100]);items={};files=[]
@@ -682,7 +682,7 @@ class Turn:
                 # The tool and what it gets are in the call that Codex started just before. With two calls at once, only the request itself can tell.
                 calls=[x for x in items.values() if x.get("type")=="mcpToolCall" and x.get("server")=="reverseforge" and x.get("status")=="inProgress"];call=calls[0] if len(calls)==1 else {}
                 tool=meta.get("tool_name") or call.get("tool");given=meta["tool_params"] if isinstance(meta.get("tool_params"),dict) else call.get("arguments")
-                self.ask(i,{"job_submit":"job","game_take":"take"}.get(tool,"other"),tool if isinstance(tool,str) and isinstance(given,dict) else None,{"input":json.dumps(given,ensure_ascii=False)},lambda ok,why=None:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
+                self.ask(i,{"job_submit":"job","game_take":"take","research":"web"}.get(tool,"other"),tool if isinstance(tool,str) and isinstance(given,dict) else None,{"input":json.dumps(given,ensure_ascii=False)},lambda ok,why=None:v.reply(m["id"],{"action":"accept" if ok else "decline","content":{} if ok else None}))
             else:v.reply(m["id"],{"action":"decline","content":None})
         elif k=="item/permissions/requestApproval":v.reply(m["id"],{"permissions":{},"scope":"turn"})  # nothing beyond the sandbox
         else:v.reply(m["id"],refuse="ReverseForge Studio does not support this request")
@@ -712,7 +712,7 @@ class Turn:
             elif t in ("commandExecution","fileChange","mcpToolCall","webSearch"):
                 if k=="item/started":
                     self._step();title,detail=_short(*(self._changes(item) if t=="fileChange" else (str(item.get("command")),{}) if t=="commandExecution" else (str(item.get("tool") or item.get("query")),{"input":json.dumps(item.get("arguments"),ensure_ascii=False)} if t=="mcpToolCall" else {})))
-                    self.emit("tool",id=i,what={"commandExecution":"command","fileChange":"edit","mcpToolCall":"engine" if item.get("server")=="reverseforge" else "other","webSearch":"other"}[t],name=t,title=title or "?",detail=detail)
+                    self.emit("tool",id=i,what={"commandExecution":"command","fileChange":"edit","mcpToolCall":"other" if item.get("server")!="reverseforge" else "web" if item.get("tool")=="research" else "engine","webSearch":"other"}[t],name=t,title=title or "?",detail=detail)
                 else:
                     r=item.get("result");text=item.get("aggregatedOutput") or (json.dumps(item["error"],ensure_ascii=False) if item.get("error") else "\n".join(str(x.get("text")) for x in (r.get("content") or []) if isinstance(x,dict)) if isinstance(r,dict) else "")
                     if t=="mcpToolCall" and item.get("server")=="reverseforge":self.meter.tools+=len(str(text).encode("utf-8","replace"))
