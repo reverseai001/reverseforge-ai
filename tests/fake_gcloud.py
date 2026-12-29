@@ -26,6 +26,10 @@ def main(argv):
         if hit[1]=="lose":lose=True
         else:save(d);fail(hit[1])
     if words[:2]==["auth","list"]:save(d);print(json.dumps([{"account":"someone@example.com"}] if d["signed_in"] else []));return
+    if words[:3]==["config","get-value","project"]:save(d);print(d.get("project",""));return
+    if words[:2] in (["projects","describe"],["projects","get-iam-policy"]) or words[:3]==["billing","projects","describe"]:
+        save(d);assert words[-1]=="example-project",argv
+        print(json.dumps({"describe":{"projectId":"example-project","name":"Exemplo","lifecycleState":"ACTIVE"},"get-iam-policy":{"bindings":[{"role":d.get("role","roles/owner"),"members":["user:someone@example.com"]}]}}[words[1]] if words[0]=="projects" else {"billingEnabled":d.get("billing",True)}));return
     assert flags["project"]=="example-project",argv
     if words[:2]==["services","enable"]:
         save(d)

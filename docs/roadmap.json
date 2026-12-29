@@ -1790,8 +1790,8 @@
       "depends": [
         "agent-chat-ui"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.8",
       "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."
     },
@@ -2673,7 +2673,7 @@
       "depends": [
         "cloud-provision"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.8",
       "note": "Issue 66. The ID of the project in Google Cloud is not Google Drive; gcloud and permissions are checked first; local, cloud and hybrid are explained. Nothing is made without a yes."
