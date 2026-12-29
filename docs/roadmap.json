@@ -2860,6 +2860,20 @@
       "target": "engine",
       "note": "Issue #29. Both ran on an open program: docs/BENCHMARK.md, section 4. Proposal: use them externally, no integration.",
       "proof": "researched"
+    },
+    {
+      "id": "drive-speed",
+      "title": "True speed and time left of a transfer, and small files in one request",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "drive-provider"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-48 of docs/QA_STUDIO_5_1.md. Speed over 30 seconds and time left over two minutes, across files. Files up to 5 MiB in one request on a kept connection. Simulated Drive only; the owner tests the real one.",
+      "proof": "partial"
     }
   ]
 }

@@ -171,7 +171,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Função | Estado | Observação |
 | --- | --- | --- |
 | Conectar ao Drive e consultar espaço | Validada | Por comando, na conta do dono |
-| Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0, na página Armazenamento e por comando; só testado com um Drive simulado |
+| Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0. Na 5.1.0 o dono enviou 22 arquivos, fez um backup e o restaurou no Drive real; retomar depois de uma queda ainda não foi testado lá |
+| Velocidade e tempo que falta de um envio | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Na 5.1.0 os números estavam errados. A correção só foi testada com um Drive simulado |
 | Conectar, ver o espaço próprio e desconectar pela janela | Aguarda validação | 4.6.0; ainda falta um envio real na conta do dono |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
 | Página Integrações e APIs | Aguarda validação | 4.6.0; adicionar, testar, trocar e remover chaves de seis serviços |

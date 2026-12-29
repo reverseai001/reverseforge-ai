@@ -17,19 +17,23 @@ from .evidence import load_object
 LAST="private/transfers/last.json"  # the transfer of this project that the person started last
 PLAN=r"private/transfers/[0-9a-f]{16}\.json"
 WINDOW=30  # seconds that the speed looks back
+LONG=120  # and the time that is left: long enough that one large file among small ones does not turn it over
 
 class Runner:
     """One long action at a time in a thread of the engine, with facts for the window."""
     PART="drive";BUSY="Google Drive is busy with something else. Wait for it, or stop it first"
-    def __init__(self):self.lock=threading.Lock();self.end=threading.Event();self.thread=None;self.now=None;self.seen=[]
+    def __init__(self):self.lock=threading.Lock();self.end=threading.Event();self.thread=None;self.now=None;self.seen=[];self.at=0
     def busy(self):return self.thread is not None and self.thread.is_alive()
     def state(self):
         """What goes on, or how the last one ended. Speed and time are None until they can be known."""
         with self.lock:
             if self.now is None:return {"what":None,"state":"idle"}
-            d={k:v for k,v in self.now.items() if k!="_"};active=d["state"] in ("running","stopping");now=time.monotonic();old=[x for x in self.seen if x[0]>=now-WINDOW]
-            speed=(old[-1][1]-old[0][1])/(now-old[0][0]) if active and len(old)>1 and now-old[0][0]>1 else None
-            return {**d,"speed":int(speed) if speed is not None else None,"seconds_left":int((d["bytes_total"]-d["bytes_done"])/speed) if speed and d.get("bytes_total") else None}
+            d={k:v for k,v in self.now.items() if k!="_"};active=d["state"] in ("running","stopping");speed,steady=(self._pace(x) if active else None for x in (WINDOW,LONG))
+            return {**d,"speed":int(speed) if speed is not None else None,"seconds_left":int((d["bytes_total"]-d["bytes_done"])/steady) if steady and d.get("bytes_total") else None}
+    def _pace(self,seconds):
+        """Bytes a second of the whole action, with the pauses between its files. None until there is something to compare."""
+        now=time.monotonic();old=[x for x in self.seen if x[0]<now-seconds][-1:] or self.seen[:1]
+        return (self.seen[-1][1]-old[0][1])/(now-old[0][0]) if len(self.seen)>1 and now-old[0][0]>1 else None
     def stop(self):
         with self.lock:
             if not self.busy():return {"status":"nothing_to_stop"}
@@ -41,7 +45,7 @@ class Runner:
         """f gets a function that changes the facts. Its answer is added to them."""
         with self.lock:
             if self.busy():raise ValueError(self.BUSY)
-            self.end.clear();self.seen=[];self.now={"what":what,"state":"running","started":int(time.time()),"error":None,**facts}
+            self.end.clear();self.seen=[];self.at=0;self.now={"what":what,"state":"running","started":int(time.time()),"error":None,**facts}
             self.thread=threading.Thread(target=self._work,args=(what,f,facts.get("project")),daemon=True);self.thread.start()
         return {"status":"started"}
     def _tell(self,**facts):
@@ -59,9 +63,14 @@ class Runner:
         except Exception as e:
             self._tell(state="failed",error=str(e)[:500] if isinstance(e,(ValueError,OSError)) else type(e).__name__)
 
-    def _count(self,n,fresh=False):
-        """n bytes are there now. fresh: what was there before is no speed."""
-        with self.lock:t=self.now["bytes_total"];self.now["bytes_done"]=n if t is None else min(n,t);self.seen=[*([] if fresh else self.seen[-99:]),(time.monotonic(),n)]
+    def _count(self,n,fresh=False,again=False):
+        """n bytes are there now. fresh: the ones since the last call were there before, so they are no speed. again: another phase, with a speed of its own.
+
+        seen holds (time, bytes that really moved). It goes on from file to file: the time between two files is part of the speed."""
+        with self.lock:
+            t=self.now["bytes_total"];self.now["bytes_done"]=n if t is None else min(n,t);now=time.monotonic();v=[] if again else self.seen;moved=v[-1][1]+(0 if fresh else max(0,n-self.at)) if v else 0;self.at=n
+            if len(v)>1 and v[-1][0]-v[-2][0]<.25:v=v[:-1]  # many small files: a few looks a second are enough, and the first one stays
+            self.seen=[*(x for i,x in enumerate(v) if i+1==len(v) or v[i+1][0]>=now-LONG),(now,moved)]
 
 class Moves(Runner):
     # -- sign-in
@@ -76,19 +85,23 @@ class Moves(Runner):
         return drive.disconnect()
 
     # -- transfers
-    def _budget(self,base=0):
-        """Counts what each file has, also what an earlier try already sent."""
-        have={}
+    def _budget(self,base=0,sizes=None,before=0):
+        """Counts what each file has, also what an earlier try already sent. sizes: {hash: sizes of the files with it}, to tell how many are over; before: files that are over already."""
+        have={};over=[before]
         def step(sha,at):
-            first=sha not in have;have[sha]=at;self._count(base+sum(have.values()),first)
+            first=sha not in have
+            if first and sizes:self._tell(files_done=over[0]);over[0]+=len(sizes.get(sha,()))  # the file before this one was checked
+            have[sha]=at;self._count(base+sum(have.values()),first)
         return stores.Budget(step,self.end)
     def send(self,root,project,plan):
         root=_root(root)
         if not isinstance(plan,str) or not re.fullmatch(PLAN,plan):raise ValueError("Unknown plan")
-        p=load_object(_inside(root,plan)[1],16*stores.MIB);artifacts._check_plan(p,_load(root)["items"]);total=p["bytes_to_copy"];policy.allow(root,p["destination"])
+        p=load_object(_inside(root,plan)[1],16*stores.MIB);artifacts._check_plan(p,_load(root)["items"]);total=p["bytes_to_copy"];policy.allow(root,p["destination"]);sizes={}
+        for f in p["files"]:
+            if f["id"] in p["to_copy"]:sizes.setdefault(f["sha256"],[]).append(f["size"])
         def work(tell):
             self._note(root,plan,"running")
-            try:r=artifacts.run(root,plan,authorized=True,budget=self._budget())
+            try:r=artifacts.run(root,plan,authorized=True,budget=self._budget(sizes=sizes,before=len(p["files"])-len(p["to_copy"])))
             except BaseException:self._note(root,plan,"stopped" if self.end.is_set() else "failed");raise
             done=r["status"]=="complete";self._note(root,plan,"done" if done else "stopped");return {"state":"done" if done else "stopped","files_done":len(r["stored"])}
         return self._start("send",work,project=project,plan=plan,files_total=len(p["files"]),files_done=0,bytes_total=total,bytes_done=0)
@@ -123,12 +136,13 @@ class Backups(Runner):
     PART="backup";BUSY="Another backup is running. Wait for it, or stop it first"
     def __init__(self):super().__init__();self.quit=threading.Event();self.told={}
     def _budget(self,base=0):
-        def step(sha,at):self._count(base+at)
+        have=set()
+        def step(sha,at):self._count(base+at,sha not in have);have.add(sha)
         return stores.Budget(step,self.end)
     def _step(self,tell):
         def step(**k):
             tell(**{x:v for x,v in k.items() if x!="bytes_done"})
-            if "bytes_done" in k:self._count(k["bytes_done"],"bytes_total" in k)
+            if "bytes_done" in k:self._count(k["bytes_done"],again="bytes_total" in k)
         return step
     @staticmethod
     def _facts(**k):return {"phase":"look","files_total":None,"files_done":0,"bytes_total":None,"bytes_done":0,**k}

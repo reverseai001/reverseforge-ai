@@ -16,7 +16,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 ## Ordem proposta
 | Ordem | Item | Por quê |
 | --- | --- | --- |
-| 1 (P0) | RF-48, velocidade e envio do Google Drive | Número errado na tela, com a causa confirmada no código |
+| 1 (P0) | RF-48, velocidade e envio do Google Drive | Número errado na tela, com a causa confirmada no código. **Corrigido em 29/12/2026**, falta o Drive real |
 | 2 (P0) | RF-27, 6.13, 6.27, issue #69: pergunta simples sem gastar uma equipe | Gasta a cota do dono |
 | 3 (P1, defeito) | RF-62 e RF-42 (resumo falso no pacote) | São pequenos e mostram informação errada |
 | 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado |
@@ -74,7 +74,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-45 plano claro | Parcial | `texture_runs.state` informa feitas e faltantes, mas o plano continua dizendo "N para calcular" depois de pronto (`texturesets.js:52`). A comparação de métodos existe |
 | RF-46 memória e progresso | Parcial | O uso real por tarefa existe (`usage.py`). A estimativa por modelo e tamanho não usa essas medidas |
 | RF-47 organização no Drive | Parcial | `moves.files` agrupa por tarefa, com nomes legíveis. Faltam filtros, pesquisa e separação por tipo |
-| RF-48 velocidade e previsão erradas | Falta corrigir | **Causa confirmada:** `Runner._count` (`moves.py`) apaga as amostras a cada arquivo, e `state` aplica a velocidade do arquivo atual a tudo o que resta. O envio usa ao menos três pedidos por arquivo (`DriveStore.put`), cada um com conexão nova (`net._request`) |
+| RF-48 velocidade e previsão erradas | Corrigido depois desta conferência, aguarda o Drive real | Agora a velocidade é a dos últimos 30 s e a previsão a dos últimos 2 min, somando os arquivos; arquivos até 5 MiB vão em um pedido, pela mesma conexão (`tests/test_v640.py`, Drive simulado). **Causa que havia:** `Runner._count` (`moves.py`) apaga as amostras a cada arquivo, e `state` aplica a velocidade do arquivo atual a tudo o que resta. O envio usa ao menos três pedidos por arquivo (`DriveStore.put`), cada um com conexão nova (`net._request`) |
 | RF-49 abrir no Google Drive | Falta | Nenhum link para o Drive em `studio/ui` nem no motor |
 | RF-50 backup compreensível | Parcial | Fases e conferência existem (`backup.py`, `backup.js:3-4`). Falta o resumo que fica depois de Conferir |
 | RF-51 Voltar nos painéis | Falta | Nenhum Voltar nos painéis de armazenamento e backup |
@@ -136,7 +136,7 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #67 retorno das operações | Parcial: RF-52 e RF-58 |
 | #68 pacotes | Parcial: RF-42 |
 | #69 tokens | Parcial: RF-27 |
-| #71 continuidade e backup | Já existe; faltam RF-48 e RF-50 |
+| #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |
 | #72 texturas | Parcial: RF-43 a RF-46 |
 | #73 ciclo de vida | Já existe |
 | #74 Android e engenharia reversa | Parcial: RF-60 a RF-62 |

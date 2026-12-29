@@ -30,6 +30,8 @@ REVOKE="https://oauth2.googleapis.com/revoke"
 SCOPE="https://www.googleapis.com/auth/drive.file"
 FOLDER="application/vnd.google-apps.folder"
 TRIES=6
+SMALL=5*1024*1024  # up to here Google takes a file in one request; a larger one goes in parts that can go on after a break
+FACTS="id,name,mimeType,size,sha256Checksum,trashed,parents,appProperties"
 FREE={"estimate":0,"limit":0,"basis":"Uses space of the connected Google Drive. The standard tier of the Drive API does not charge"}
 _FID=re.compile(r"[A-Za-z0-9_\-]{10,200}")
 _sleep=time.sleep
@@ -106,7 +108,7 @@ class Session:
     def maybe(self,ident):
         """A file by ID, or None if there is none."""
         if not isinstance(ident,str) or not _FID.fullmatch(ident):return None
-        a=self.raw("GET",API+"/drive/v3/files/"+ident,params={"fields":"id,name,mimeType,size,sha256Checksum,trashed,parents,appProperties"})
+        a=self.raw("GET",API+"/drive/v3/files/"+ident,params={"fields":FACTS})
         if a.status==404:return None
         if a.status!=200:raise _failure(a)
         return a.json()
@@ -119,7 +121,7 @@ class Session:
         a=self.raw(method,API+path,params=params,body=body,headers=headers,again=again,**kw)
         if a.status not in (200,204):raise _failure(a)
         return a
-    def meta(self,ident,fields="id,name,mimeType,size,sha256Checksum,trashed,parents,appProperties"):return self.call("GET","/drive/v3/files/"+ident,{"fields":fields}).json()
+    def meta(self,ident,fields=FACTS):return self.call("GET","/drive/v3/files/"+ident,{"fields":fields}).json()
     def list(self,q,fields="id,name,size,sha256Checksum,appProperties"):
         out=[];page=None
         for _ in range(1000):
@@ -135,7 +137,7 @@ class Session:
         """Create a small file. Nothing is ever replaced: a damaged answer must not cost an older version."""
         b=uuid.uuid4().hex;nonce=uuid.uuid4().hex;meta={"name":name,"parents":[parent],"appProperties":{**(props or {}),"rfNonce":nonce}}
         body=(f"--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{json.dumps(meta)}\r\n--{b}\r\nContent-Type: application/octet-stream\r\n\r\n").encode()+data+f"\r\n--{b}--\r\n".encode()
-        a=self.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"multipart","fields":"id"},headers={"Content-Type":"multipart/related; boundary="+b},body=body,again=False)
+        a=self.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"multipart","fields":FACTS},headers={"Content-Type":"multipart/related; boundary="+b},body=body,again=False)
         if a.status!=200:raise _failure(a)
         return self.checked(a.json(),name,parent,nonce,digest_bytes(data),len(data))
     def page(self,ident,data):
@@ -148,11 +150,11 @@ class Session:
         """Is this really the file that the engine just made, and still in its place?"""
         p=meta.get("appProperties");return meta.get("name")==name and meta.get("parents")==[parent] and isinstance(p,dict) and p.get("rfNonce")==nonce and not meta.get("trashed")
     def checked(self,answer,name,parent,nonce,sha,size):
-        """Ask for the finished file and compare its place and the checksum that Google calculated."""
+        """Compare the place of the finished file and the checksum that Google calculated. Asks for them if the answer to the upload does not have all."""
         ident=answer.get("id")
         if not isinstance(ident,str) or not _FID.fullmatch(ident):raise ValueError("Google Drive sent an unexpected answer")
         for n in range(4):
-            meta=self.meta(ident)
+            meta=answer if n==0 and all(k in answer for k in FACTS.split(",")) else self.meta(ident)
             if not self.ours(meta,name,parent,nonce):raise ValueError("Google Drive named another file than the one that was uploaded. Nothing was removed")
             if meta.get("sha256Checksum"):break
             _sleep(n+1)  # the checksum can appear a moment later than the file
@@ -371,7 +373,7 @@ class DriveStore:
             if k not in self.places:self.places[k]=self.s.folder(k,self.home,{"rfKind":k})
         return self.id
     def _start(self,sha,size):
-        nonce=uuid.uuid4().hex;a=self.s.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"resumable","fields":"id"},headers={"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Type":"application/octet-stream","X-Upload-Content-Length":str(size)},body=json.dumps({"name":sha,"parents":[self.places["objects"]],"appProperties":{"rfKind":"object","rfNonce":nonce}}).encode())
+        nonce=uuid.uuid4().hex;a=self.s.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"resumable","fields":FACTS},headers={"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Type":"application/octet-stream","X-Upload-Content-Length":str(size)},body=json.dumps({"name":sha,"parents":[self.places["objects"]],"appProperties":{"rfKind":"object","rfNonce":nonce}}).encode())
         if a.status!=200:raise _failure(a)
         uri=a.headers.get("Location") or ""
         if not uri.startswith(API+"/upload/"):raise ValueError("Google Drive sent an unexpected upload address")
@@ -383,6 +385,12 @@ class DriveStore:
         if size==0:
             if source.stat().st_size or digest_bytes(b"")!=sha:raise ValueError("The source does not match the recorded hash")
             self._add(sha,self.s.small(sha,self.places["objects"],b"",{"rfKind":"object"}));return True,0,0
+        if size<=min(SMALL,part) and not self._state(sha).exists():
+            if budget[0] is not None and budget[0]<=0:return False,0,0
+            stores._tell(budget,sha,0)
+            if self._whole(source,sha,size):
+                if budget[0] is not None:budget[0]-=1
+                stores._tell(budget,sha,size);return True,1,0
         state=self._state(sha);d,at,done=self._resume(sha,size) or (self._start(sha,size),0,None);uri=d["uri"];kept=at//part;copied=stuck=0;h=hashlib.sha256();stores._tell(budget,sha,at)
         def wrong():
             state.unlink(missing_ok=True)
@@ -418,6 +426,16 @@ class DriveStore:
         # From here on the upload is finished at Google, so its address is of no use any more.
         state.unlink(missing_ok=True)
         self._add(sha,self.s.checked(done,sha,d["folder"],d["nonce"],sha,size));return True,copied,kept
+    def _whole(self,source,sha,size):
+        """A small file in one request. False if no answer arrived and Google does not have it: then it goes the longer way, which can ask how much arrived."""
+        with source.open("rb") as f:data=f.read(size+1)
+        if len(data)!=size or digest_bytes(data)!=sha:raise ValueError("The copy does not match the recorded hash. The source changed or a read failed; nothing was sent")
+        try:self._add(sha,self.s.small(sha,self.places["objects"],data,{"rfKind":"object"}));return True
+        except OSError:
+            _sleep(1+random.random());rows=self.objects[sha]=[f for f in self._listed() if f.get("name")==sha]
+            if self.has(sha,size):return True
+            if any(not f.get("sha256Checksum") and str(f.get("size"))==str(size) for f in rows):raise  # it arrived, and only its checksum is missing: no second copy
+            return False
     def _add(self,sha,meta):self.objects.setdefault(sha,[]).append(meta)
     def get(self,sha,size,base,final,partial,budget):
         f=next((f for f in self.objects.get(sha,()) if self._good(f,sha,size)),None)
