@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zlib
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent))
@@ -51,8 +52,13 @@ class Folder(Base):
         r=self.save();left=dict(map(tuple,r["left"]));self.assertEqual({k:v for k,v in left.items() if v!="link"},{".env":"key","inputs/server.pem":"key","docs/notes.txt":"key_inside","docs/url.txt":"key_inside"})
         self.back();copy=self.base/"copy";self.assertTrue((copy/".env.example").is_file() and (copy/"runs/jobs/J-1/out/node_modules/a.js").is_file())
         for x in (*left,"runs/cache","runs/agents/T/node_modules","docs/link"):self.assertFalse((copy/x).exists(),x)
-        self.assertEqual(sum(b"ghp_" in p.read_bytes() for p in self.objects()),0)
-        backup.configure(self.root,include=["docs/notes.txt"]);self.assertNotIn("docs/notes.txt",dict(map(tuple,self.save()["left"])))
+        # The whole key, because four letters also turn up by chance in the random bytes of big.bin. Small files travel compressed. With leave of the person the key is found, so this look works.
+        def kept():
+            for p in self.objects():
+                raw=p.read_bytes();yield raw
+                with contextlib.suppress(zlib.error):yield zlib.decompress(raw)
+        key=b"ghp_"+b"a"*36;self.assertFalse(any(key in raw for raw in kept()))
+        backup.configure(self.root,include=["docs/notes.txt"]);self.assertNotIn("docs/notes.txt",dict(map(tuple,self.save()["left"])));self.assertTrue(any(key in raw for raw in kept()))
     def test_a_cut_backup_goes_on_and_the_last_version_stays_good(self):
         a=self.save();(self.root/"inputs/more.bin").write_bytes(os.urandom(4*MIB));real=stores._copy;calls=[]
         with patch.object(stores,"PART",MIB):

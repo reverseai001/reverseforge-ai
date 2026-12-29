@@ -433,11 +433,12 @@ def stub(prog,address):
     """A jump to a function of another library, which the linker made. It is no code of this program."""
     d=prog.detail;asm=[x[1] for x in d.function(address)["asm"]] if address in d.index["functions"] else [""]
     return len(asm)<=3 and re.match(r"(?:BND )?JMP (?:qword|dword) ptr \[(?:RIP|0x)",asm[-1]) is not None
-def swapped(run,target,name,only=None):
+def swapped(run,target,name,only=None,runs=True):
     """Every function of a program, which may be without symbols, as a C file that stands alone (reverseforge/pseudo.py). Two questions, told apart:
-    does the file compile, and does the program still give the same output when the compiled function takes the place of the original?"""
+    does the file compile, and does the program still give the same output when the compiled function takes the place of the original?
+    runs: whether the program can run here. One for Windows or ARM64 cannot, and then only the first question gets an answer."""
     from reverseforge import pseudo
-    p=PLAN["programs"][name];prog=pseudo.Program(run);kind=int.from_bytes(target.read_bytes()[16:18],"little");base=int(prog.detail.program["image_base"],16) if kind==3 else 0
+    p=PLAN["programs"][name];prog=pseudo.Program(run);kind=int.from_bytes(target.read_bytes()[16:18],"little") if runs else 0;base=int(prog.detail.program["image_base"],16) if kind==3 else 0
     own=[r for r in prog.rows.values() if ":" not in r["address"] and r["status"]=="ok" and "bad instruction" not in r["pseudo_c"] and r["name"] not in RUNTIME|{"_DT_INIT","_DT_FINI","entry"} and not stub(prog,r["address"])]
     if only:own=[r for r in own if r["address"] in only]
     others=[cc for cc in ("gcc-14","clang") if shutil.which(cc)]  # what one compiler accepts, a newer one may refuse
@@ -447,8 +448,8 @@ def swapped(run,target,name,only=None):
         def go(so=None,trap="0"):
             try:r=subprocess.run([*quiet,"prlimit","--as=3000000000","--cpu=10","--core=0",*(["env","RF_TRAP="+trap,f"LD_PRELOAD={so}"] if so else []),*line],capture_output=True,timeout=12,cwd="/tmp");return r.returncode,r.stdout
             except subprocess.TimeoutExpired:return "timeout",b""
-        good=go()
-        if good[0] or good!=go():raise SystemExit(f"{name}: the original does not pass its own cases: {good[0]}")
+        good=go() if runs else (0,b"")
+        if runs and (good[0] or good!=go()):raise SystemExit(f"{name}: the original does not pass its own cases: {good[0]}")
         def one(r):
             row={"function":r["name"],"address":r["address"]};c,so=td/(r["address"]+".c"),td/(r["address"]+".so");at=int(r["address"],16);old=SUPPORT+r["pseudo_c"]
             row["as_exported"]=subprocess.run(["gcc",*pseudo.FLAGS,"-fsyntax-only","-x","c","-"],input=old.encode(),capture_output=True).returncode==0
@@ -459,6 +460,7 @@ def swapped(run,target,name,only=None):
                 x=subprocess.run([cc,*pseudo.FLAGS,"-fsyntax-only","-x","c","-"],input=alone["c"].encode(),capture_output=True);row[cc]=x.returncode==0
                 if x.returncode:row.setdefault("why_"+cc,re.sub(r"[‘’']","'",(re.findall(r"error: (.*)",x.stderr.decode()) or ["?"])[0])[:120])
             if q.returncode:return {**row,"why":re.sub(r"[‘’']","'",(re.findall(r"error: (.*)",q.stderr.decode()) or ["?"])[0])[:120]}
+            if not runs:return row
             back=u["head"].split(u["name"]+"(")[0].strip();gives={"void":0,"float":4,"double":4,"rf_wide":3}.get(back,1)
             c.write_text(u["c"]+f"\n__attribute__((visibility(\"hidden\"))) const unsigned long rf_at=0x{at:x},rf_linked=0x{base:x};__attribute__((visibility(\"hidden\"))) void *const rf_new=(void *){u['name']};__attribute__((visibility(\"hidden\"))) const int rf_gives={gives};\n")
             q=subprocess.run(["gcc",*pseudo.FLAGS,"-fPIC","-shared",c,td/"swap.o","-lm","-o",so],capture_output=True,text=True);c.unlink()
@@ -497,7 +499,7 @@ def main():
             if "types" in stages and t["base"] and (run/"detail.json").is_file():r["types"]=structures(run,t,made[name,b][1])
             if "query" in stages and name in ASKED:r["query"]=query(run,t,name,b,td)
             if "compile" in stages and PLAN["programs"][name]["sample"] and not PLAN["builds"][b]["strip"]:r["compile"]=compiled(work,run,t,name,b,made[name,b][1])
-            if "swap" in stages and "compiler" not in PLAN["builds"][b] and (run/"detail.json").is_file():r["swap"]=swapped(run,made[name,b][0],name)
+            if "swap" in stages and (run/"detail.json").is_file():r["swap"]=swapped(run,made[name,b][0],name,runs="compiler" not in PLAN["builds"][b])
             out["results"][f"{name} {b}"]=r;show(name,b,r)
             if a.out:a.out.write_text(json.dumps({**out,"unfinished":True},indent=1,sort_keys=True)+"\n")  # a stop loses nothing
     out["own_peak_mib"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024
