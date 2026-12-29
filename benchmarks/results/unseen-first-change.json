@@ -1,0 +1,317 @@
+{
+ "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+ "engine": "5.1.0",
+ "export": "248b8b1c7a76",
+ "ghidra": "12.2",
+ "note": "Two analyses ran at the same time. peak_mib is the largest single process.",
+ "own_peak_mib": 93,
+ "processors": 4,
+ "results": {
+  "lz4 O2-bare": {
+   "cost": {
+    "cpu_seconds": 34.3,
+    "peak_mib": 779,
+    "seconds": 20.6,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 263,
+     "hit": 263,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 263
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 0,
+    "export_bytes": 759804,
+    "exported": 188,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 157,
+     "hit": 157,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 157
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 148,
+     "right": 119,
+     "share": 0.8041
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 18
+    },
+    "variables": {
+     "found": 29,
+     "hit": 29,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 29
+    }
+   },
+   "size": 133336
+  },
+  "lz4 O2-stripped": {
+   "cost": {
+    "cpu_seconds": 35.4,
+    "peak_mib": 640,
+    "seconds": 18.3,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 263,
+     "hit": 263,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 263
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 0,
+    "export_bytes": 760527,
+    "exported": 188,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 157,
+     "hit": 157,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 157
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 148,
+     "right": 119,
+     "share": 0.8041
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 18
+    },
+    "variables": {
+     "found": 29,
+     "hit": 29,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 29
+    }
+   },
+   "size": 141528
+  },
+  "lz4 O3-stripped": {
+   "cost": {
+    "cpu_seconds": 47.7,
+    "peak_mib": 784,
+    "seconds": 31.1,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 298,
+     "hit": 298,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 298
+    },
+    "calls_through_pointers_with_a_target": 9,
+    "cut_reference_lists": 0,
+    "export_bytes": 1029475,
+    "exported": 180,
+    "failed": 0,
+    "function_pointers": {
+     "found": 15,
+     "hit": 15,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 15
+    },
+    "functions": {
+     "found": 149,
+     "hit": 149,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 149
+    },
+    "functions_in_tables": {
+     "found": 5,
+     "hit": 0,
+     "precision": 0.0,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 142,
+     "right": 118,
+     "share": 0.831
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 18
+    },
+    "variables": {
+     "found": 30,
+     "hit": 30,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 30
+    }
+   },
+   "size": 223448
+  },
+  "pugixml O2-stripped": {
+   "cost": {
+    "cpu_seconds": 44.3,
+    "peak_mib": 774,
+    "seconds": 23.0,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 990,
+     "hit": 985,
+     "precision": 0.9949,
+     "recall": 0.986,
+     "true": 999
+    },
+    "calls_through_pointers_with_a_target": 127,
+    "cut_reference_lists": 0,
+    "export_bytes": 1381391,
+    "exported": 649,
+    "failed": 1,
+    "function_pointers": {
+     "found": 28,
+     "hit": 25,
+     "precision": 0.8929,
+     "recall": 1.0,
+     "true": 25
+    },
+    "functions": {
+     "found": 472,
+     "hit": 472,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 472
+    },
+    "functions_in_tables": {
+     "found": 105,
+     "hit": 105,
+     "precision": 1.0,
+     "recall": 0.9906,
+     "true": 106
+    },
+    "parameter_count": {
+     "checked": 385,
+     "right": 336,
+     "share": 0.8727
+    },
+    "structures": {
+     "named": 3,
+     "same_layout": 3,
+     "true": 89
+    },
+    "variables": {
+     "found": 126,
+     "hit": 124,
+     "precision": 0.9841,
+     "recall": 0.9841,
+     "true": 126
+    }
+   },
+   "size": 207168
+  },
+  "pugixml O3-stripped": {
+   "cost": {
+    "cpu_seconds": 50.8,
+    "peak_mib": 680,
+    "seconds": 26.9,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 940,
+     "hit": 933,
+     "precision": 0.9926,
+     "recall": 0.9883,
+     "true": 944
+    },
+    "calls_through_pointers_with_a_target": 253,
+    "cut_reference_lists": 0,
+    "export_bytes": 1587545,
+    "exported": 634,
+    "failed": 1,
+    "function_pointers": {
+     "found": 29,
+     "hit": 25,
+     "precision": 0.8621,
+     "recall": 1.0,
+     "true": 25
+    },
+    "functions": {
+     "found": 452,
+     "hit": 452,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 452
+    },
+    "functions_in_tables": {
+     "found": 120,
+     "hit": 120,
+     "precision": 1.0,
+     "recall": 0.9836,
+     "true": 122
+    },
+    "parameter_count": {
+     "checked": 373,
+     "right": 336,
+     "share": 0.9008
+    },
+    "structures": {
+     "named": 3,
+     "same_layout": 3,
+     "true": 89
+    },
+    "variables": {
+     "found": 147,
+     "hit": 143,
+     "precision": 0.9728,
+     "recall": 0.9662,
+     "true": 148
+    }
+   },
+   "size": 223552
+  }
+ },
+ "schema_version": 1
+}

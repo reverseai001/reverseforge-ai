@@ -108,7 +108,7 @@ public class RFExport extends GhidraScript {
                             Address target = form == 1 ? to.add(v) : to.getAddressSpace().getAddress(v);
                             if (v != 0 && memory.contains(target) && note(target, "table", strings, code)) { good++; bad = 0; }
                             else if (form == 0 && v != 0 && isLooseCode(target)) { loose.add(target); bad = 0; }
-                            else if (i == 0) break;
+                            else if (i == 0 && form == 1) break;  // A row of a table can begin with numbers.
                             else bad++;
                         } catch (MemoryAccessException | RuntimeException e) { break; }
                     }

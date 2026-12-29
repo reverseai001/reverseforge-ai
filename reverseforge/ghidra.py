@@ -24,7 +24,7 @@ def java_hint():
     return "" if java.isascii() else "The folder of the JDK has a letter outside A-Z, which stops Ghidra on Windows. Use a JDK in a folder like C:\\ReverseForge"
 
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
-              max_functions: int=100, timeout: int=300, max_types: int=500) -> dict:
+              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True) -> dict:
     if not authorized:
         raise ValueError("Authorization required")
     if not (1<=max_functions<=5000 and 30<=timeout<=1800):
@@ -50,12 +50,13 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
     with tempfile.TemporaryDirectory(prefix="reverseforge-ghidra-") as td:
         tmp=Path(td)
         export=tmp/"functions.jsonl"
-        types=tmp/"types.jsonl"
+        types=tmp/"types.jsonl";signed=tmp/"signatures.jsonl"
         # A distinct disposable Ghidra project prevents contamination across analyses.
         result=run_tool([str(exe),str(tmp),"RFProject","-import",str(target),
                          "-scriptPath",str(scripts),"-postScript","RFExport.java",
                          str(export),str(max_functions),
-                         *(["-postScript","RFTypes.java",str(types),str(max_types)] if max_types else []),"-analysisTimeoutPerFile",str(timeout-20),
+                         *(["-postScript","RFTypes.java",str(types),str(max_types)] if max_types else []),
+                         *(["-postScript","RFSign.java",str(signed),str(max_functions)] if signatures else []),"-analysisTimeoutPerFile",str(timeout-20),
                          "-deleteProject"],timeout=timeout)
         if export.is_file():
             rows=[]
@@ -85,6 +86,12 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
             else:
                 (output/"types.jsonl").write_bytes(raw)
                 result.update(types_sha256=digest_bytes(raw),types_exported=len(rows),types_complete=complete)
+        if signatures:
+            # As with types: useful for match-runs, and never a reason to lose the functions.
+            from .match import read_signatures
+            try:raw=read_bounded(signed,MAX_EXPORT);n=len(read_signatures(raw))
+            except (ValueError,OSError,TypeError,KeyError) as e:result["signatures_error"]=str(e)[:300]
+            else:(output/"signatures.jsonl").write_bytes(raw);result.update(signatures_sha256=digest_bytes(raw),signatures_exported=n)
         if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
             why=java_hint()

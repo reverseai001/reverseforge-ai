@@ -89,6 +89,7 @@ def _item(row,number,code,compact=False):
         item["xrefs"]=refs[:8]
         item["xref_partial"]=bool(row.get("xref_partial")) or len(refs)>8
     if row.get("found_by") in ("unwind_table","data_reference","gap"):item["found_by"]=row["found_by"]
+    if isinstance(row.get("name_from"),dict):item["name_from"]={k:row["name_from"].get(k) for k in ("method","similarity")}
     if compact:
         from .callgraph import constants
         strings,code_refs=constants(row)

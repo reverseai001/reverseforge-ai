@@ -116,6 +116,8 @@ def main(argv=None):
     pd.add_argument("--damage",type=int,required=True);pd.add_argument("--practice",action="store_true");pd.add_argument("--qol",action="store_true");pd.add_argument("--online",action="store_true")
     cg=sub.add_parser("callgraph",help="Build verified static call/reference graph")
     cg.add_argument("run",type=Path);cg.add_argument("--out",type=Path,required=True);cg.add_argument("--authorized",action="store_true")
+    mr=sub.add_parser("match-runs",help="Find the same functions in two Ghidra runs, for example two versions")
+    mr.add_argument("reference",type=Path,help="Run of the program whose names are known");mr.add_argument("run",type=Path);mr.add_argument("--report",type=Path);mr.add_argument("--named",type=Path,help="New folder: a copy of RUN with the names of the reference");mr.add_argument("--weak",action="store_true",help="Also carry names found only by their place");mr.add_argument("--authorized",action="store_true")
     bug=sub.add_parser("bug-review",help="Compare baseline and revised regression observations")
     bug.add_argument("before",type=Path);bug.add_argument("after",type=Path);bug.add_argument("--out",type=Path,required=True);bug.add_argument("--authorized",action="store_true")
     bd=sub.add_parser("bug-demo",help="Compile and test original intentionally buggy/fixed fixtures")
@@ -257,6 +259,15 @@ def main(argv=None):
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0 if r["status"]=="equivalent_in_model" else 1
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command=="match-runs":
+        from .match import compare,carry
+        try:
+            if args.report and args.report.exists():raise ValueError("Choose a fresh report file")
+            r=carry(args.reference,args.run,args.named,authorized=args.authorized,weak=args.weak) if args.named else compare(args.reference,args.run,authorized=args.authorized)
+            if args.report:args.report.write_text((args.named/"match.json").read_text(encoding="utf-8") if args.named else json.dumps(r,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+            print(json.dumps({k:v for k,v in r.items() if k not in ("functions","only_a","only_b")},indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("callgraph","bug-review","bug-demo"):
         from .callgraph import graph
         from .bugforge import review,demo

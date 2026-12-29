@@ -210,7 +210,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
         for x in code_refs:
             if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
         cut=bool(r.get("truncated")) or refs!="available" or not usable;partial|=cut
-        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"unknown" if not usable else "inferred" if r.get("found_by")=="gap" else "observed",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text))
+        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"unknown" if not usable else "inferred" if r.get("found_by")=="gap" or r.get("name_from") else "observed",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text))
     for i,(path,t) in enumerate(sorted(types.items()),1):
         text=t["record"]+f" size {t['size']}: "+"; ".join(f"+{f['offset']} {f['type'][:80]} {f['name'] or '?'}" for f in t["fields"][:200]);ident=f"T{i:04d}"
         entries.append((ident,i,"type",t["name"][:512],path[:512],"inferred",True,t["fields_total"]>200,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(ident,t["name"][:512],text)

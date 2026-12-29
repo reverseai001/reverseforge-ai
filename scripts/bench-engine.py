@@ -46,7 +46,7 @@ def build(work,name,b,tag=None):
     cc=pre+("g++" if p["language"]=="c++" else "gcc");files=[src/s for s in p["sources"]]+([BENCH/"drivers"/p["driver"]] if p["driver"] else []);objs=[]
     if pre:files=[f for f in files if f.name!="zlib_driver.c"]
     with ThreadPoolExecutor(4) as pool:
-        for f in files:o=to/(f.name+".o");objs.append(o);pool.submit(sh,cc,"-c","-g","-w","-ffunction-sections",*q["flags"],*p["flags"],"-I",src,f,"-o",o)
+        for f in files:o=to/(f.name+".o");objs.append(o);pool.submit(sh,cc,"-c","-g","-w","-ffunction-sections",*q["flags"],*p["flags"],"-I",src,*(x for i in p.get("include",[]) for x in ("-I",src/i)),f,"-o",o)
     link=[cc,*q["flags"],*objs,*p["libraries"]]
     if pre:sh(*link,"-static","-o",str(full)+".exe");Path(str(full)+".exe").rename(full);sh(pre+"strip","-o",target,full)
     else:
