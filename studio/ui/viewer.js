@@ -11,17 +11,23 @@ class Viewer {
     this.channel = h("select", { "aria-label": "Canal mostrado", onchange: () => this.load() }, [["", "Cor"], ["r", "Vermelho (R)"], ["g", "Verde (G)"], ["b", "Azul (B)"], ["a", "Alfa (A)"]].map(([v, t]) => h("option", { value: v }, t)));
     this.tools = h("div.view-tools", {}, this.range, button("Ajustar", "maximize", () => this.fit(), "small"), button("1:1", null, () => this.zoomTo(1), "small", { title: "Um pixel do resultado para cada pixel da tela" }), button("", "zoom-out", () => this.zoomTo(this.zoom / 1.5), "small icon-only", { "aria-label": "Diminuir zoom" }), button("", "zoom-in", () => this.zoomTo(this.zoom * 1.5), "small icon-only", { "aria-label": "Aumentar zoom" }), this.channel, this.info);
     this.split = 0.5; this.zoom = 1; this.x = this.y = 0.5; this.sides = [null, null]; this.turn = 0;
-    const c = this.box; let drag = null;
-    c.addEventListener("pointerdown", e => { drag = { split: e.target.closest(".split") != null, x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); });
-    c.addEventListener("pointermove", e => {
-      if (!drag) return; const r = c.getBoundingClientRect();
-      if (drag.split) { this.split = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); this.range.value = this.split * 100; this.draw(); return; }
-      const [w, H] = this.size(); this.x -= (e.clientX - drag.x) / w; this.y -= (e.clientY - drag.y) / H; drag.x = e.clientX; drag.y = e.clientY; this.moved();
-    });
-    for (const n of ["pointerup", "pointercancel"]) c.addEventListener(n, () => { drag = null; });
+    const c = this.box;
+    // The divider and the picture have their own drags. Each keeps the point where it was taken hold of, so that nothing jumps.
+    this.drag(this.line, e => { const at = this.at(e) - this.split; return m => { this.split = Math.max(0, Math.min(1, this.at(m) - at)); this.range.value = this.split * 100; this.draw(); }; });
+    this.drag(c, e => { let { clientX, clientY } = e; return m => { const [w, H] = this.size(); this.x -= (m.clientX - clientX) / w; this.y -= (m.clientY - clientY) / H; ({ clientX, clientY } = m); this.moved(); }; });
+    // Selected text would start a drag of the browser, which takes the pointer away in the middle of a movement.
+    c.addEventListener("dragstart", e => e.preventDefault());
     c.addEventListener("wheel", e => { e.preventDefault(); this.zoomTo(this.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
     this.canvas.addEventListener("keydown", e => { const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (s) { const [w, H] = this.size(); this.x += s[0] * 40 / w; this.y += s[1] * 40 / H; this.moved(); } else if (e.key === "+" || e.key === "=") this.zoomTo(this.zoom * 1.2); else if (e.key === "-") this.zoomTo(this.zoom / 1.2); else if (e.key === "0") this.fit(); else return; e.preventDefault(); });
     this.watch = new ResizeObserver(() => this.fitted ? this.fit() : this.draw()); this.watch.observe(this.box);
+  }
+  // Position of the pointer over the picture, 0 to 1. The border does not count.
+  at(e) { return (e.clientX - this.box.getBoundingClientRect().left - this.box.clientLeft) / this.box.clientWidth; }
+  drag(el, start) {
+    let move = null, id = null;
+    el.addEventListener("pointerdown", e => { if (move || e.button) return; e.stopPropagation(); id = e.pointerId; move = start(e); el.setPointerCapture(id); });
+    el.addEventListener("pointermove", e => { if (move && e.pointerId === id) move(e); });
+    for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(n, e => { if (e.pointerId === id) move = null; });
   }
   size() { const o = this.whole || [1, 1], r = devicePixelRatio || 1; return [o[0] * this.zoom / r, o[1] * this.zoom / r]; }
   async show(before, after, labels) { this.source = [before, after]; this.left.textContent = labels[0]; this.right.textContent = labels[1]; this.whole = null; this.fitted = true; await this.load(); }
@@ -49,7 +55,7 @@ class Viewer {
   }
   draw() {
     const c = this.canvas, r = devicePixelRatio || 1, W = this.box.clientWidth, H = this.box.clientHeight; if (!W) return;
-    c.width = W * r; c.height = H * r; const g = c.getContext("2d"); g.scale(r, r); const cut = this.split * W; this.line.style.left = cut + "px";
+    c.width = Math.round(W * r); c.height = Math.round(H * r); const g = c.getContext("2d"); g.scale(c.width / W, c.height / H); const cut = this.split * W; this.line.style.left = cut + "px";
     if (!this.whole || !this.sides[0]) return;
     const [w, hh] = this.size(), x = W / 2 - this.x * w, y = H / 2 - this.y * hh;
     this.sides.forEach((s, i) => {
