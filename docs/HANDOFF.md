@@ -72,7 +72,7 @@ O dono testou a 4.4 e abriu as issues #71 a #74. A ordem dele é estabilidade, c
 | 5.1 | `agent-antigravity`, `modernization-advice` | |
 | 5.2 | `central-flow` | |
 
-**4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas; a seguir, 4.9 com `tool-registry`. Detalhes e limites em [STATUS.md](STATUS.md).
+**4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas. **4.9, estado:** `tool-registry` pronta (`reverseforge/registry.py`, `toolsDrawer` em `studio/ui/pages.js`, `tests/test_v500.py`); a seguir, `studio-cli-parity`. Detalhes e limites em [STATUS.md](STATUS.md).
 
 Já existe e não deve ser refeito: checkpoints, pausa, troca de agente e travas (`teams.py`, `checkpoints.py`); envio de arquivos e resultados ao Drive (`drive.py`, `moves.py`); planos de remoção de arquivos e resultados (`filecare.py`); classificador, modelos, blocos e DDS de texturas; motor de Android e de engenharia reversa.
 

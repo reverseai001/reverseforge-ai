@@ -267,6 +267,10 @@ class Queue:
             self._expire(c);self._away(c);rows=c.execute("SELECT * FROM jobs "+("" if away else "WHERE id NOT IN (SELECT job FROM away) ")+"ORDER BY created DESC,id LIMIT 1000").fetchall()
             begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
             return [{**self._row(r),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
+    def done_here(self,most=300):
+        """The newest jobs that a worker of this computer ended well: (job, when, the tools and packages that it needed)."""
+        with self._tx() as c:rows=c.execute("SELECT j.id,j.spec,j.updated FROM jobs j JOIN workers w ON w.id=j.worker WHERE j.state='done' AND w.location='local' ORDER BY j.updated DESC LIMIT ?",(most,)).fetchall()
+        return [(r["id"],r["updated"],[*n["tools"],*n["packages"]]) for r in rows for n in (json.loads(r["spec"])["needs"],)]
     def show(self,job):
         with self._tx() as c:
             self._expire(c)

@@ -2131,10 +2131,10 @@
       "depends": [
         "tool-needs"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.9",
-      "note": "VISION. Joins toolkit.py, capabilities.py and needs.py. Then one tool at a time as a job: JADX and ILSpy first, Rizin, AssetRipper, Blender and others later. No claim for all games."
+      "note": "VISION. Built: registry.py, one row for each tool with license, permissions, version and the newest proof on this computer; real checks for JADX, ILSpy and the C# compiler. Not tested on Windows. Rizin, AssetRipper, Blender and others come one at a time when a job uses them. No claim for all games."
     },
     {
       "id": "modernization-advice",

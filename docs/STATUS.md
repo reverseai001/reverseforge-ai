@@ -800,3 +800,8 @@ Issues 63, 69, 67 and 66. All stages wait for the test of the owner.
 | Memory of the engine | 43 MB | 42 MB |
 
   The register of files checked each folder again for each file; now each folder once and each file always, with the same rule. A window that nobody touched for a minute, while nothing works, also asks every 10 seconds instead of 2; that is not in the table. **Not measured:** Windows, and the processor and memory of the window itself.
+
+## 4.9 — in development
+Issue 74. The version number stays 4.8.0 until these stages are ready.
+
+- **One list of the outside tools** (`tool-registry`): `reverseforge/registry.py`, 25 rows that join `capabilities.py`, `needs.py` and the job types: what this engine really does with each, files, license, what it may touch, version, and the newest proof on this computer. Page Workers, **Ver ferramentas**; commands `tools-list` and `tools-try`; methods `tools.registry` and `tools.try`. A proof is a finished job or a real run on a small program of our own whose answer is known (JADX, ILSpy, C# compiler); "told its version" and "was loaded" are shown as less. A proof belongs to one version of the tool. **Real, on Linux:** JADX 1.5.3 and ILSpy 9.1.0.7988 wrote the right source, the compiler of .NET SDK 8.0.428 made a right DLL, Java, CMake and Gradle told their versions. **Not tested:** any of them on Windows through this list; Ghidra, texconv, Visual C++ and the Android SDK have no check of their own. Apktool is listed as known only: nothing uses it.

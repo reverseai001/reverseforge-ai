@@ -717,6 +717,16 @@ print('csc' if c else 'none')`, g, out], { cwd: REPO, encoding: "utf8" }).trim()
     // The window at 150% on a common screen is what a page of 960 by 600 is; all pages fit there.
     await Promise.all([[960, 600, false], [3440, 1440, true]].map(async ([w, height, wide]) => { const q = await open({ width: w, height }); if (wide) await q.evaluate(() => Look.set({ wide: true })); for (const n of PAGES) { await q.go(n); const over = await q.evaluate(() => [document.documentElement.scrollWidth - innerWidth, $("#scroll").scrollWidth - $("#scroll").clientWidth]); assert.ok(over[0] <= 0 && over[1] <= 0, `${n} at ${w}: ${over}`); } if (wide) { await q.go("queue"); await shot(q, "tela-larga"); } clean(q); await q.context().close(); }));
   });
+  await test("the tools say what they are used for, and found is not shown as tested", async () => {
+    const p = await open(), pillow = ".tool-list li:has(b:text-matches('^Pillow'))"; await p.go("workers"); await p.click("button:has-text('Ver ferramentas')"); await p.waitForSelector(".tool-list"); assert.strictEqual(await p.locator(".tool-list > li").count(), 25);
+    await p.waitForSelector(".tool-list li:has-text('Apktool') .tag:text-is('Só conhecida')"); await p.click("button[aria-label='Detalhes de Apktool']"); await p.waitForSelector("text=O ReverseForge ainda não usa esta ferramenta");
+    await p.click(".tool-list button[aria-label='Detalhes de Pillow']"); const before = await p.innerText(pillow); for (const x of ["MIT-CMU", "Ampliação", "Só lê o arquivo dado"]) assert.ok(before.includes(x), x + "\n" + before);
+    await p.click("button[aria-label='Testar Pillow']"); await p.waitForSelector("#toast:has-text('foi carregada no Python das tarefas')"); await p.waitForSelector(`${pillow}:has-text('Último teste')`); await shot(p, "ferramentas");
+    await p.setViewportSize({ width: 960, height: 600 }); assert.ok(await p.evaluate(() => $(".drawer-in").scrollWidth <= $(".drawer-in").clientWidth + 1)); clean(p); await p.context().close();
+    // A failed test is shown as one, with its reason.
+    const row = { id: "jadx", name: "JADX", group: "reverse", does: "x", use: "job", jobs: ["source"], files: ["APK"], license: "Apache-2.0", touches: "reads", here: true, state: "failed", version: null, check: { ok: false, at: 1.79e9, note: "ValueError: The tool ended with code 1", version: null, how: "run", ms: 5, old: false }, job: null, can_check: true, source: "https://github.com/skylot/jadx", get: "own" };
+    const q = await open({ shell: fake({ "tools.registry": { tools: [row], at: 1 } }) }); await q.go("workers"); await q.click("button:has-text('Ver ferramentas')"); await q.waitForSelector(".tool-list .tag.red:text-is('Teste falhou')"); await q.click("button[aria-label='Detalhes de JADX']"); await q.waitForSelector("text=The tool ended with code 1"); clean(q); await q.context().close();
+  });
   await browser.close(); engine.p.stdin.end(); try { fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a temporary folder */ }
   console.log(`${count} passed`); if (process.exitCode) console.log("UI_FAILED"); else console.log("UI_OK"); process.exit();
 })();
