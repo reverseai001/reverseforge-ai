@@ -19,7 +19,8 @@ def run_of(folder,**functions):
     """name=(pseudo-C, more for the detail record). Addresses follow the order of the names."""
     folder.mkdir(parents=True);rows=[];records=[HEAD]
     for i,(name,(text,more)) in enumerate(functions.items()):
-        at=f"{0x101000+i*0x100:08x}";rows.append({"name":name,"address":at,"status":"ok","pseudo_c":text.replace("SELF",name),"xrefs":[],"xref_partial":False,"strings":[],"code_refs":[],"found_by":"analysis","truncated":False})
+        more=dict(more)
+        at=f"{0x101000+i*0x100:08x}";rows.append({"name":more.pop("name",name),"address":at,"status":"ok","pseudo_c":text.replace("SELF",name),"xrefs":[],"xref_partial":False,"strings":[],"code_refs":[],"found_by":"analysis","truncated":False})
         records.append(function(at,**{"asm":[[at,"RET"]],"blocks":[[at,at,[]]],**more}))
     body="".join(json.dumps(x)+"\n" for x in rows).encode();(folder/"functions.jsonl").write_bytes(body);meta={"status":"ok","limit_reached":False,"tool_version":"12.2","functions_sha256":digest_bytes(body),"input":{"sha256":"a"*64,"format":"ELF"}}
     with tempfile.TemporaryDirectory() as t:p=Path(t)/"d";p.write_text("".join(json.dumps(x)+"\n" for x in (*records,*CELLS,{"record":"end"})));meta.update(detail.pack(p,folder,meta["functions_sha256"]))
@@ -68,6 +69,28 @@ class Files(Base):
             meta=json.loads((run/"ghidra-run.json").read_text());meta["types_sha256"]=digest_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps(meta));p=pseudo.Program(run);u=pseudo.unit(p,"00101000");self.assertIn("typedef long (*PHOOK)();",u["c"])
             self.assertIn("extern code *DAT_00104010;",u["c"]);self.assertEqual(u["doubts"],[])
             if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p),{"compiles":True},u["c"])
+    def types(self,run,*rows):
+        raw="".join(json.dumps(x)+"\n" for x in rows).encode();(run/"types.jsonl").write_bytes(raw);meta=json.loads((run/"ghidra-run.json").read_text());meta["types_sha256"]=digest_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps(meta));return pseudo.Program(run)
+    def read(self,program,address="00101000"):
+        u=pseudo.unit(program,address)
+        if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],program),{"compiles":True},u["c"])
+        return u
+    def test_other_names_of_numbers_and_members_keep_their_kind(self):
+        # Seen in Lua: lua_Number is a double, and a union holds the same bits as a whole number.
+        names=({"record":"typedef","name":"num","of":"double"},{"record":"union","name":"Val","size":8,"undefined":False,"fields":[{"name":"n","offset":0,"size":8,"type":"num"},{"name":"i","offset":0,"size":8,"type":"long"},{"name":"f","offset":0,"size":8,"type":"Call"}]},{"record":"struct","name":"Box","size":8,"undefined":False,"fields":[{"name":"v","offset":0,"size":8,"type":"Val"}]},{"record":"function_type","name":"back"},{"record":"typedef","name":"Call","of":"back *"})
+        run=run_of(self.root/"n",FUN_a=("\nvoid SELF(Box *param_1,num param_2,Box *param_3)\n\n{\n  (param_1->v).i = (long)(param_3->v).n;\n  if ((param_1->v).f[3] == (back)0xff) {\n    FUN_b(param_2);\n  }\n  return;\n}\n",{"takes":["RDI:8","XMM0:8","RSI:8"],"gives":"","flow":[]}),FUN_b=("\nvoid SELF(num param_1)\n\n{\n  return;\n}\n",{"takes":["XMM0:8"],"gives":""}))
+        u=self.read(self.types(run,*names));self.assertIn("(Box *param_1,num param_2,",u["head"]);self.assertIn("FUN_b(param_2)",u["c"]);self.assertIn("RF_BITS((param_3->v).n)",u["c"]);self.assertIn("((undefined1 *)(param_1->v).f)[3] == (undefined1)0xff",u["c"]);self.assertEqual(u["doubts"],[])
+    def test_what_only_looks_right_is_told(self):
+        def doubts(text,more={},**others):return " ".join(self.unit(text,more,**others)["doubts"])
+        turn=[[0,"00101000","TRUNC","1:8",["2:8"]]]
+        two="\nlong SELF(double param_1)\n\n{\n  return (long)param_1 + (long)param_1;\n}\n";self.assertIn("may only read the bits",doubts(two,{"flow":turn}));self.assertNotIn("bits",doubts(two,{"flow":turn*2}))
+        self.assertIn("iVar1 is used and never gets a value",doubts("\nint SELF(void)\n\n{\n  int iVar1;\n  \n  return iVar1;\n}\n"))
+        self.assertIn("writes to DAT_00103000",doubts("\nvoid SELF(void)\n\n{\n  DAT_00103000 = 5;\n  return;\n}\n"));self.assertIn("ends at its first zero",doubts("\nint SELF(long param_1)\n\n{\n  return (int)\"\\b\\n\"[param_1];\n}\n"))
+        callee=("\nint SELF(int param_1)\n\n{\n  return param_1;\n}\n",{"takes":["RDI:4"],"gives":"RAX:4","asm":[["00101100","PUSH RBX"],["00101101","AND EDX,0x3f"],["00101104","RET"]]});call="\nint SELF(int param_1)\n\n{\n  return FUN_b(param_1);\n}\n"
+        self.assertIn("FUN_b reads a register",doubts(call,FUN_b=callee));callee[1]["asm"][1][1]="XOR EDX,EDX";self.assertEqual(doubts(call,FUN_b=callee),"")
+    def test_a_function_that_the_compiler_cut_in_two(self):
+        run=run_of(self.root/"c",FUN_a=("\nint twice(int param_1)\n\n{\n  if (param_1 == 1) {\n    return 0;\n  }\n  return twice(param_1);\n}\n",{"name":"twice","asm":[["00101000","JMP 0x00101100"]]}),FUN_b=("\nint twice(int param_1)\n\n{\n  return param_1;\n}\n",{"name":"twice"}))
+        u=self.read(pseudo.Program(run));self.assertIn("return twice_00101100(param_1)",u["c"]);self.assertEqual((u["functions"],u["doubts"]),({"twice_00101100":"00101100"},[]))
     def test_the_cases_of_a_switch_can_be_addresses(self):
         text="\nint SELF(long param_1)\n\n{\n  switch((long)*(int *)(param_1 + 8) + param_1) {\n  case 0x101007:\n    return 1;\n  case 0x101010:\n    return 2;\n  }\n  return 0;\n}\n"
         u=self.unit(text);self.assertIn("addresses of the program",u["doubts"][0]);p=pseudo.Program(next(self.root.iterdir()));self.assertIn("+ param_1)-(long)rf_base)",pseudo.unit(p,"00101000",placed=True)["c"])
