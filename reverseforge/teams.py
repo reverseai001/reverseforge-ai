@@ -25,7 +25,7 @@ import shutil
 from . import agents,budget,checkpoints,diagnostics,modbuild,notes,projects,proof,quota,stores
 from .artifacts import _inside
 from .chats import FOLDER,GONE,WEB,Chats,_copy,_whole_lines
-from .evidence import is_link,load_object
+from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
 IDENT=re.compile("T-[0-9a-f]{16}")
@@ -38,7 +38,7 @@ STEP_STATES=("todo","doing","done","failed","skipped");MOST_STEPS=40;MOST_PARTS=
 _STEP=re.compile(r"^\W*STEP (\d{1,3}):\s*(\S.*?)\W*$");_AFTER=re.compile(r"^\W*AFTER:\s*(.*?)\s*$");_CHECK=re.compile(r"^\W*CHECK:\s*(\S.*?)\s*$");_PART=re.compile(r"^\W*PART:\s*(\S.*?)\s*$")
 _PARTS=re.compile(r"^\W*PART (\d{1,2}):\s*(done|open)\b[ \t,.:;-]*(.*?)[ \t]*$",re.M|re.I);_TEST=re.compile(r"^\W*TEST \((passed|failed|not run)\):[ \t]*(\S.*?)[ \t]*$",re.M|re.I)
 # What a task has besides what older versions wrote.
-_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None,"used_tokens":0,"saved":None,"archived":False}
+_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"shown":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None,"used_tokens":0,"saved":None,"archived":False}
 LIVE={"look":5,"quiet":10,"every":60}  # seconds, while an agent works: how often its files are looked at, how long they must rest, and how long between two checkpoints
 PROVE=("ask","always","never")  # may the engine run the tests that the agents write: after a yes for these files, for the whole task, or not at all
 WAITS=("permission","evidence","consent")  # reasons of a pause that only the person can end. No agent is called before that
@@ -72,17 +72,29 @@ def verdict(text):
 _NOTES="If you learned something that everybody on this project should know, add lines like `NOTE (observed): text`. Kinds: decision, observed, inferred, hypothesis, todo. The person decides whether they are kept."
 def _task(d):return f"The task of the person:\n<task>\n{d['goal']}\n</task>"
 def _end(what):return f"End your answer with one line of its own, exactly `VERDICT: APPROVE` or `VERDICT: CHANGES`. Approve only if {what}. If you found no mistake, but something important can be checked only with a tool or a permission that is missing here, name it and write `VERDICT: BLOCKED`. Do not ask for changes because of it: the builder cannot do it either."
-def words(role,d,text,files):
-    """What the engine tells an agent for one step. Answers of the other agents are data for it."""
-    plan=f"The plan that the person agreed to:\n<plan>\n{d['plan']}\n</plan>" if d["plan"] else None
+_AGAIN="The task of the person and the plan are the same as in your first message."
+def _about(d):return digest_object({"goal":d["goal"],"plan":d["plan"]})
+def _files_words(files,less):
+    """How the files of the builder come: whole, as a change, or not again because this conversation has them."""
+    if not less:return "The files are below, whole." if files else "The builder made no files. Its answer is all there is."
+    out=[]
+    if less["whole"]:out.append("New files, and files that changed a lot, are below, whole.")
+    if less["changed"]:out.append("Of files that you know, only the changes are below, against the version that you saw last. Judge the whole file with them.")
+    if less["same"]:out.append("Unchanged since you saw them, so not sent again: "+", ".join(less["same"][:60])+(f" and {len(less['same'])-60} more" if len(less["same"])>60 else "")+". They are part of your approval too.")
+    if less["gone"]:out.append("Not there any more: "+", ".join(less["gone"][:60])+".")
+    return " ".join(out)
+def words(role,d,text,files,known=False,less=None):
+    """What the engine tells an agent for one step. Answers of the other agents are data for it. known: this conversation has the task and the plan already."""
+    if known:d={**d,"plan":""}
+    task=_AGAIN if known else _task(d);plan=f"The plan that the person agreed to:\n<plan>\n{d['plan']}\n</plan>" if d["plan"] else None
     if role=="plan":return "\n\n".join([_task(d),"You are the planner of a team. Do not change files. Write a short plan: steps, files to make, how each step can be checked, risks, and what is not known. Another agent builds it, and a third one reviews it.","If the work has parts that can be built and reviewed one after the other, write each as lines of exactly this form, as few as make sense. A small task needs none:\nSTEP 1: title\nAFTER: none, or the numbers of steps it needs\nCHECK: how to see that it is done\nPART: a part of this step, if it has some",*([f"The person wants another plan:\n{text}"] if text else []),_NOTES])
     if role=="build":
-        if text:return "\n\n".join([_task(d),*([plan] if plan else []),f"Your work needs changes. What was found:\n<findings>\n{text}\n</findings>\n\nCheck each point yourself. Change what is right about it, and say why if you do not agree. Then list the files you changed and what you tested."])
-        return "\n\n".join(x for x in (_task(d),plan,"You are the builder of a team, the only one who writes. Put the results as files in your folder. Another agent reviews them. At the end, list the files, what you tested and what you did not.",_NOTES) if x)
-    seen="The files are below, whole." if files else "The builder made no files. Its answer is all there is."
+        if text:return "\n\n".join([task,*([plan] if plan else []),f"Your work needs changes. What was found:\n<findings>\n{text}\n</findings>\n\nCheck each point yourself. Change what is right about it, and say why if you do not agree. Then list the files you changed and what you tested."])
+        return "\n\n".join(x for x in (task,plan,"You are the builder of a team, the only one who writes. Put the results as files in your folder. Another agent reviews them. At the end, list the files, what you tested and what you did not.",_NOTES) if x)
+    seen=_files_words(files,less)
     said=f"What the builder said about it:\n<answer>\n{text}\n</answer>"
-    if role=="review":return "\n\n".join(x for x in (_task(d),plan,"You are the reviewer. "+seen+" Look for mistakes, missing parts and claims without evidence. Name file and place for each finding, the worst ones first.",said,_NOTES,_end("the work does what the task asks and you found no real mistake")) if x)
-    return "\n\n".join(x for x in (_task(d),plan,"You do the last check, after a review by another agent. "+seen+" Go through the task point by point: is each one done, and what is the evidence? Separate what was tested, what is only claimed, and what is missing.",said,_end("each point of the task is done")) if x)
+    if role=="review":return "\n\n".join(x for x in (task,plan,"You are the reviewer. "+seen+" Look for mistakes, missing parts and claims without evidence. Name file and place for each finding, the worst ones first.",said,"" if known else _NOTES,_end("the work does what the task asks and you found no real mistake")) if x)
+    return "\n\n".join(x for x in (task,plan,"You do the last check, after a review by another agent. "+seen+" Go through the task point by point: is each one done, and what is the evidence? Separate what was tested, what is only claimed, and what is missing.",said,_end("each point of the task is done")) if x)
 
 _REPORT="Then report with lines of their own, only what is true: `TEST (passed): what and how`, `TEST (failed): …` or `TEST (not run): …` for each check, and `PART 2: done` or `PART 2: open, why` for each numbered part."
 _CUT="Your last answer on this was cut off. Look first at what is in your folder already, and go on from there."
@@ -98,7 +110,7 @@ def brief(d,files):
     if d["tests"]:out.append("Tests as the agents told them:\n"+"\n".join(f"- {t['result']}: {t['text']} (step {t['step']}, {t['by']})" if t["step"] else f"- {t['result']}: {t['text']} ({t['by']})" for t in d["tests"][-20:]))
     if files:out.append("Files so far:\n"+"\n".join(f"- {f['path']}, {f['size']} bytes" for f in files[:100])+(f"\n- and {len(files)-100} more" if len(files)>100 else ""))
     return "\n\n".join(out)
-def step_words(role,d,s,text,handed,same,files,fresh,moved):
+def step_words(role,d,s,text,handed,same,files,fresh,moved,less=None):
     """One step of a plan. An agent that worked on the step before gets only what is new, so nothing is paid for twice."""
     start=[brief(d,files)] if fresh else []
     if role=="build":
@@ -106,7 +118,7 @@ def step_words(role,d,s,text,handed,same,files,fresh,moved):
         else:start+=["You are the builder of a team, the only one who writes. Put the results as files in your folder. Another agent reviews each step."] if fresh else []
         what=f"Your work on this step needs changes. What was found:\n<findings>\n{text}\n</findings>\n\nCheck each point yourself. Change what is right about it, and say why if you do not agree." if text else "Do this step now, and only this one."
         return "\n\n".join(x for x in (*start,_named(s),what,"At the end, list the files you changed. "+_REPORT,_NOTES if fresh else "") if x)
-    seen="The files that are new or changed since the last approval are below, whole." if handed else "The builder changed no file. Its answer is all there is."
+    seen="These files are new or changed since the last approval. "+_files_words(handed,less) if less else "The files that are new or changed since the last approval are below, whole." if handed else "The builder changed no file. Its answer is all there is."
     return "\n\n".join(x for x in (*start,"You are the reviewer. Look only at this step."if fresh else "Now review this step.",_named(s),seen+(" Unchanged since they were approved: "+", ".join(same[:60])+(" and more" if len(same)>60 else "")+"." if same else "")+" Look for mistakes, missing parts and claims without evidence. Name file and place for each finding, the worst ones first.",f"What the builder said about it:\n<answer>\n{text}\n</answer>",_NOTES if fresh else "",_end("the step is done as described and you found no real mistake")) if x)
 
 _COMPILES="After each of your answers the engine compiles all .cs files of your folder together, with at most one .csproj, against the DLLs of the linked game and its loader. You get the errors back. You cannot start the compiler, so do not say that it compiles. Packages from NuGet are not there."
@@ -468,7 +480,7 @@ class Teams:
                     d=self._load(root,p.name)
                     if d["state"] in ("accepted","closed","new"):continue
                     for r in [r for r in d["chats"] if r!="build"]:self._retire(d,r,"restored")
-                    d.update(told={},fresh="build" in d["chats"],quota=None)
+                    d.update(told={},shown={},fresh="build" in d["chats"],quota=None)
                     if d["state"]=="running":d.update(state="paused",reason="recovered",cut=True)
                     self._log(root,d["id"],"engine","moved");self._save(root,d);n+=1
         return n
@@ -542,7 +554,7 @@ class Teams:
             k=checkpoints.load(root,ident,checkpoint);t=k["team"]
             if b:=checkpoints.bad(root,ident,k):raise ValueError("Files of this checkpoint are missing or damaged: "+", ".join(b[:5]))
             files,whole=self._files(root,now);checkpoints.save(root,ident,now,self._work_of(root,now),files,why="before_restore",whole=whole)
-            d={**json.loads(json.dumps(_MORE)),**t,"id":ident,"created":now["created"],"used_seconds":now["used_seconds"],"used_tokens":now.get("used_tokens",0),"limits":now["limits"],"members":now["members"],"past":now["past"],"chats":now["chats"],"quota":None,"quota_ok":now["quota_ok"],"told":{},"fresh":False,"cut":False,"problem":None}
+            d={**json.loads(json.dumps(_MORE)),**t,"id":ident,"created":now["created"],"used_seconds":now["used_seconds"],"used_tokens":now.get("used_tokens",0),"limits":now["limits"],"members":now["members"],"past":now["past"],"chats":now["chats"],"quota":None,"quota_ok":now["quota_ok"],"told":{},"shown":{},"fresh":False,"cut":False,"problem":None}
             for r in list(d["chats"]):self._retire(d,r,"restored")
             if k["files"]:
                 chat=self._new_chat(root,d,"build",d["members"]["build"]);checkpoints.put(root,ident,k,_inside(root,f"runs/agents/{chat}")[1]);d["chats"]["build"]=chat;d.update(builder=d["members"]["build"],handover=chat)
@@ -811,9 +823,12 @@ class Teams:
         if run["stop"].is_set() or run["pause"].is_set():return False
         self._log(root,d["id"],"engine","step",role=role,round=d["round"],provider=provider,chat=chat,step=s and s["id"],files=[{k:f[k] for k in ("path","size","sha256")} for f in d["result"]] if role in ("review","check") else [])
         fresh=d["told"].get(role)!=chat;moved=bool(d["handover"]) and role=="build"
+        # What this conversation has read already is not sent again. In doubt it is: after a cut answer, in another session, or when its window is rather full and the program may have shortened it.
+        had=d["shown"].get(role) or {};has=not fresh and not d["cut"] and had.get("chat")==chat and had["memory"]==self._memory(root,chat) and not had["full"];again=has and had["about"]==_about(d);less=None;given={n:h for n,_,h in handed};fresh=fresh or bool(had.get("full"))
+        if has and role in ("review","check") and handed:handed,less=self._lessen(root,d,handed,had["files"])
         if d["join"] and role=="build":text="\n\n".join([*([brief(d,self._files(root,d)[0])] if fresh else []),"Another task of this project made its own version of files that you made too. The other versions are below. Join both in your folder: keep what each of them needs, and say what you had to decide.\n"+"\n".join("- "+r["path"] for r in d["join"]),_REPORT])
-        elif s:text=step_words(role,d,s,d["text"],handed,same,self._files(root,d)[0],fresh,moved)
-        else:text=words(role,d,d["text"],handed);text+="\n\nYou go on with the work of another agent. Its files lie in your folder now. Check them before you build on them." if moved and self._files(root,d)[0] else ""
+        elif s:text=step_words(role,d,s,d["text"],handed,same,self._files(root,d)[0],fresh,moved,less)
+        else:text=words(role,d,d["text"],handed,again,less);text+="\n\nYou go on with the work of another agent. Its files lie in your folder now. Check them before you build on them." if moved and self._files(root,d)[0] else ""
         if role=="build" and fresh and d["compile"]:text+="\n\n"+_COMPILES
         if role=="build" and fresh:text+="\n\n"+_PROVES
         if role in ("review","check") and (x:=proof_words(d,[f["path"] for f in self._files(root,d)[0]])):text+="\n\n"+x
@@ -842,6 +857,8 @@ class Teams:
             if why=="limit":d["quota"]=self._near({**d,"quota_ok":[]},profile)
             return
         d["cut"]=False;d["told"][role]=chat
+        told=again or not s and not (role=="build" and d["join"]) or fresh and len(d["plan"] or "")<=8000  # the task and the whole plan were in it. brief() cuts a long plan
+        d["shown"][role]={"chat":chat,"memory":self._memory(root,chat),"about":_about(d) if told else had.get("about") if has else None,"files":{**(had["files"] if has else {}),**given},"full":any(budget._count(e.get("largest"))>0.6*(budget._count(e.get("window")) or 200_000) for e in rows if e["kind"]=="tokens")}
         if role=="build":
             d.update(handover=None,remark="")
             for r in d["join"]:d["joined"][f"{r['team']}/{r['path']}"]=r["sha256"]
@@ -891,6 +908,23 @@ class Teams:
         work=_inside(root,f"runs/agents/{new}")[1];stores._make(root,work)
         for f in got["files"]:
             p=_inside(root,f"runs/agents/{old}/{f['path']}")[1];to=_inside(root,f"runs/agents/{new}/{f['path']}")[1];stores._make(root,to.parent);_copy(p,to,stream_hash(p)["sha256"])
+    def _memory(self,root,chat):
+        """A mark of the session in which the program remembers this conversation. The state of a task never holds the session itself."""
+        return digest_object({"session":self.chats._load(root,chat)["session"]})[:16]
+    def _lessen(self,root,d,handed,seen):
+        """Of the files for a reviewer, what its conversation does not have yet: (what to send, how it is sent). The old version comes from the checkpoints; without it, the file goes whole."""
+        there={f["path"] for f in self._files(root,d)[0]};out=[];less={"whole":[],"changed":[],"same":[],"gone":sorted(set(seen)-there)}
+        for name,p,sha in handed:
+            old=seen.get(name)
+            if old==sha:less["same"].append(name);continue
+            change=None
+            if old:
+                with contextlib.suppress(OSError,ValueError):
+                    before=checkpoints._object(root,d["id"],old)
+                    if stream_hash(before)["sha256"]==old and not (r:=checkpoints.diff(before,p,name))["cut"]:change=r["text"]
+            if change and len(change.encode())<p.stat().st_size/2:less["changed"].append(name);out.append((name,p,sha,change))
+            else:less["whole"].append(name);out.append((name,p,sha))
+        return out,less if less["same"] or less["changed"] or less["gone"] else None
     def _hand(self,root,chat,known={},same=None):
         """Files of the builder: (what to copy, the list with SHA-256, names that a reviewer does not see)."""
         got=self.chats.files(root,chat);handed=[];rows=[];unseen=[];size=0

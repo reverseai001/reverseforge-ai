@@ -782,6 +782,7 @@ Issues 71, 73 and the first part of 69. All stages wait for the test of the owne
 
 ## 4.8.0 — in progress
 - **One simple path for a team** (`team-simple`, issue 63): the person writes the goal, and the engine proposes who works, the limits, the number of answers, and what tasks with the same team used in this project, or that there is no measure yet. Plain rules, no model. All choices of before are under "Ajustar". The task shows its way, who is next, the round, the last checkpoint and the last event; the rest of the history is folded. `teams.propose`, `studio/ui/teams.js`, `tests/test_v490.py`. **Not tested:** real accounts, and whether the proposal suits real tasks.
+- **A team does not read the same thing twice** (`context-economy`, issue 69): later rounds get only what is new; in doubt everything is sent whole. The same made task with three rounds: 140,150 bytes before, 52,882 after, with the same files at the end; one round: no change. Details in [TOKENS.md](TOKENS.md). The index of files, the paging of answers and the notes of the project were there before and were not made again. `tests/test_v491.py`, `scripts/measure-team.py`. **Not tested:** real models, so neither real tokens nor the quality of a review.
 - **A large project and a window at rest** (`studio-large-projects`, issue 69): `scripts/measure-studio.py`, on the same computer before and after, with 5000 files, 600 finished jobs, 80 conversations and 20 teams.
 
 | Measured on Linux with Python 3.13 | Before | After |

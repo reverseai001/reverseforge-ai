@@ -357,10 +357,10 @@ class Chats:
                         to=own/f"{i[2:10]}-{name}";_copy(q,to,r["sha256"]);told.append(f"- {name}: attachments/{label}/{to.name}"+(f", whole text:\n<file name={json.dumps(name,ensure_ascii=False)}>\n{text}\n</file>" if no_reader and len(text)<=60000 else ""))
                 else:told.append(f"- {name}: {size} bytes, file ID {i}. Its content is not attached")
                 shown.append({"id":i,"name":name,"size":size,"as":kind})
-        for name,p,sha in handed:  # files that another agent of a team wrote
+        for name,p,sha,*change in handed:  # files that another agent of a team wrote, whole or as the change since this conversation saw them
             with tempfile.TemporaryDirectory(prefix="files-",dir=private) as t:q=Path(t)/"copy";size=_copy(p,q,sha);text=_text_of(q)
             if text is None:raise ValueError("A file of the other agent is not text any more: "+name)
-            told.append(f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{text}\n</file>");shown.append({"id":None,"name":name,"size":size,"as":"text"})
+            told.append(f"- {name}, changes:\n<changes name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{change[0]}\n</changes>" if change else f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{text}\n</file>");shown.append({"id":None,"name":name,"size":size,"as":"text"})
         if sum(len(d) for _,d in pictures)>20*MIB:raise ValueError("The pictures are too large together. Attach fewer")
         return pictures,told,shown
     def send(self,root,ident,text,files=(),handed=(),about=None):

@@ -2634,8 +2634,8 @@
         "token-history",
         "folder-index"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.8",
       "note": "Issue 69. Measured before and after on the same task, with the result compared too. No claim without that measurement."
     },
@@ -2660,8 +2660,8 @@
       "depends": [
         "studio-device-choice"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.8",
       "note": "Issue 67. The test of the GPU says that it is no benchmark. Values that the computer does not tell stay unknown. Needed by the plan of texture batches."
     },
