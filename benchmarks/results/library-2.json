@@ -1,0 +1,604 @@
+{
+ "export": "c359e4e01617",
+ "programs": {
+  "cjson O2-stripped with zlib 1.3.1, zlib old, lua, lz4, libc": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 162,
+   "in_program": 0,
+   "libraries": {
+    "libc glibc": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": false,
+    "zlib 1.2.11": false,
+    "zlib 1.3.1": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 0.9,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host clang O2 with zlib 1.3.1, cjson, lua": {
+   "alone": 4,
+   "ambiguous": 0,
+   "functions": 287,
+   "in_program": 208,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "zlib 1.3.1": true
+   },
+   "missed": 150,
+   "precision": 1.0,
+   "recall": 0.2788,
+   "right": 58,
+   "seconds": 0.4,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host clang O2 with zlib old": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 287,
+   "in_program": 117,
+   "libraries": {
+    "zlib 1.2.11": true
+   },
+   "missed": 60,
+   "precision": 1.0,
+   "recall": 0.4872,
+   "right": 57,
+   "seconds": 0.1,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O1 with zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 309,
+   "in_program": 219,
+   "libraries": {
+    "cjson 1.7.18": true,
+    "lua 5.4.7": false,
+    "zlib 1.3.1": true
+   },
+   "missed": 121,
+   "precision": 1.0,
+   "recall": 0.4475,
+   "right": 98,
+   "seconds": 0.4,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O1 with zlib old": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 309,
+   "in_program": 125,
+   "libraries": {
+    "zlib 1.2.11": true
+   },
+   "missed": 50,
+   "precision": 1.0,
+   "recall": 0.6,
+   "right": 75,
+   "seconds": 0.1,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O2 with libc": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 295,
+   "in_program": 0,
+   "libraries": {
+    "libc glibc": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 0.8,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O2 with zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 295,
+   "in_program": 220,
+   "libraries": {
+    "cjson 1.7.18": true,
+    "lua 5.4.7": false,
+    "zlib 1.3.1": true
+   },
+   "missed": 69,
+   "precision": 1.0,
+   "recall": 0.6864,
+   "right": 151,
+   "seconds": 0.4,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O2 with zlib old": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 295,
+   "in_program": 126,
+   "libraries": {
+    "zlib 1.2.11": true
+   },
+   "missed": 29,
+   "precision": 1.0,
+   "recall": 0.7698,
+   "right": 97,
+   "seconds": 0.1,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O3 with zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 284,
+   "in_program": 209,
+   "libraries": {
+    "cjson 1.7.18": true,
+    "lua 5.4.7": false,
+    "zlib 1.3.1": true
+   },
+   "missed": 110,
+   "precision": 1.0,
+   "recall": 0.4737,
+   "right": 99,
+   "seconds": 0.5,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc O3 with zlib old": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 284,
+   "in_program": 121,
+   "libraries": {
+    "zlib 1.2.11": true
+   },
+   "missed": 43,
+   "precision": 1.0,
+   "recall": 0.6446,
+   "right": 78,
+   "seconds": 0.1,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc Os with zlib 1.3.1, cjson, lua": {
+   "alone": 4,
+   "ambiguous": 0,
+   "functions": 305,
+   "in_program": 219,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "zlib 1.3.1": true
+   },
+   "missed": 137,
+   "precision": 1.0,
+   "recall": 0.3744,
+   "right": 82,
+   "seconds": 0.4,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host gcc Os with zlib old": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 305,
+   "in_program": 125,
+   "libraries": {
+    "zlib 1.2.11": true
+   },
+   "missed": 51,
+   "precision": 0.9867,
+   "recall": 0.592,
+   "right": 74,
+   "seconds": 0.1,
+   "wrong": 1,
+   "wrong_names": [
+    [
+     "send_tree",
+     [
+      "compress_block"
+     ],
+     "zlib 1.2.11",
+     "calls",
+     0.3201,
+     62.62
+    ]
+   ]
+  },
+  "host static O2 with libc, zlib 1.3.1, cjson": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 1331,
+   "in_program": 1285,
+   "libraries": {
+    "cjson 1.7.18": true,
+    "libc glibc": true,
+    "zlib 1.3.1": true
+   },
+   "missed": 208,
+   "precision": 0.9972,
+   "recall": 0.8381,
+   "right": 1077,
+   "seconds": 2.2,
+   "wrong": 3,
+   "wrong_names": [
+    [
+     "__strtof128_nan",
+     [
+      "__strtod_nan"
+     ],
+     "libc glibc",
+     "calls",
+     0.5948,
+     48.4
+    ],
+    [
+     "__isoc23_sscanf",
+     [
+      "__isoc99_sscanf"
+     ],
+     "libc glibc",
+     "signature",
+     0.7464,
+     27.29
+    ],
+    [
+     "__strtod_nan",
+     [
+      "__strtof128_nan"
+     ],
+     "libc glibc",
+     "signature",
+     0.7219,
+     60.45
+    ]
+   ]
+  },
+  "host static O2 with zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 1331,
+   "in_program": 220,
+   "libraries": {
+    "cjson 1.7.18": true,
+    "lua 5.4.7": false,
+    "zlib 1.3.1": true
+   },
+   "missed": 88,
+   "precision": 1.0,
+   "recall": 0.6,
+   "right": 132,
+   "seconds": 1.2,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host static O2 with zlib old": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 1331,
+   "in_program": 126,
+   "libraries": {
+    "zlib 1.2.11": true
+   },
+   "missed": 34,
+   "precision": 1.0,
+   "recall": 0.7302,
+   "right": 92,
+   "seconds": 0.5,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host2 clang O2 with lz4, zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 184,
+   "in_program": 146,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": true,
+    "zlib 1.3.1": false
+   },
+   "missed": 123,
+   "precision": 0.92,
+   "recall": 0.1575,
+   "right": 23,
+   "seconds": 0.8,
+   "wrong": 2,
+   "wrong_names": [
+    [
+     "LZ4F_compressBlock",
+     [
+      "LZ4F_compressBlock_continue"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.4709,
+     7.86
+    ],
+    [
+     "LZ4F_initStream",
+     [
+      "LZ4F_compressBlockHC"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.4656,
+     17.95
+    ]
+   ]
+  },
+  "host2 gcc O1 with lz4, zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 208,
+   "in_program": 154,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": true,
+    "zlib 1.3.1": false
+   },
+   "missed": 105,
+   "precision": 0.98,
+   "recall": 0.3182,
+   "right": 49,
+   "seconds": 0.6,
+   "wrong": 1,
+   "wrong_names": [
+    [
+     "LZ4HC_compress_generic_dictCtx",
+     [
+      "LZ4HC_compress_generic"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.5631,
+     1705.32
+    ]
+   ]
+  },
+  "host2 gcc O2 with lz4, zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 195,
+   "in_program": 156,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": true,
+    "zlib 1.3.1": false
+   },
+   "missed": 58,
+   "precision": 1.0,
+   "recall": 0.6282,
+   "right": 98,
+   "seconds": 0.7,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "host2 gcc O3 with lz4, zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 188,
+   "in_program": 148,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": true,
+    "zlib 1.3.1": false
+   },
+   "missed": 82,
+   "precision": 0.9706,
+   "recall": 0.4459,
+   "right": 66,
+   "seconds": 0.8,
+   "wrong": 2,
+   "wrong_names": [
+    [
+     "LZ4F_initStream",
+     [
+      "LZ4F_compressBlockHC"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.3919,
+     12.85
+    ],
+    [
+     "LZ4F_flush",
+     [
+      "LZ4F_compressEnd"
+     ],
+     "lz4 1.9.4",
+     "signature",
+     0.702,
+     72.09
+    ]
+   ]
+  },
+  "host2 gcc Os with lz4, zlib 1.3.1, cjson, lua": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 201,
+   "in_program": 154,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": true,
+    "zlib 1.3.1": false
+   },
+   "missed": 110,
+   "precision": 0.9167,
+   "recall": 0.2857,
+   "right": 44,
+   "seconds": 0.5,
+   "wrong": 4,
+   "wrong_names": [
+    [
+     "LZ4_decompress_safe",
+     [
+      "LZ4_decompress_safe_withSmallPrefix"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.5793,
+     366.09
+    ],
+    [
+     "LZ4_decompress_safe_forceExtDict",
+     [
+      "LZ4_decompress_safe"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.4768,
+     311.69
+    ],
+    [
+     "LZ4_decompress_safe_withSmallPrefix",
+     [
+      "LZ4_decompress_safe_forceExtDict"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.4333,
+     251.86
+    ],
+    [
+     "LZ4_loadDictHC",
+     [
+      "LZ4HC_setExternalDict"
+     ],
+     "lz4 1.9.4",
+     "calls",
+     0.5018,
+     42.16
+    ]
+   ]
+  },
+  "lua O2-stripped with zlib 1.3.1, zlib old, cjson, lz4, libc": {
+   "alone": 4,
+   "ambiguous": 0,
+   "functions": 856,
+   "in_program": 0,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "libc glibc": false,
+    "lz4 1.9.4": false,
+    "zlib 1.2.11": false,
+    "zlib 1.3.1": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 1.2,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "lz4 O2-stripped with zlib 1.3.1, zlib old, cjson, lua, libc": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 188,
+   "in_program": 0,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "libc glibc": false,
+    "lua 5.4.7": false,
+    "zlib 1.2.11": false,
+    "zlib 1.3.1": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 1.8,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "pugixml O2-stripped with zlib 1.3.1, zlib old, cjson, lua, lz4, libc": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 649,
+   "in_program": 0,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "libc glibc": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": false,
+    "zlib 1.2.11": false,
+    "zlib 1.3.1": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 1.7,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "tinyxml2 O2-stripped with zlib 1.3.1, zlib old, cjson, lua, lz4, libc": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 357,
+   "in_program": 0,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "libc glibc": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": false,
+    "zlib 1.2.11": false,
+    "zlib 1.3.1": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 0.9,
+   "wrong": 0,
+   "wrong_names": []
+  },
+  "zlib O2-stripped with cjson, lua, lz4, libc": {
+   "alone": 0,
+   "ambiguous": 0,
+   "functions": 196,
+   "in_program": 0,
+   "libraries": {
+    "cjson 1.7.18": false,
+    "libc glibc": false,
+    "lua 5.4.7": false,
+    "lz4 1.9.4": false
+   },
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "seconds": 1.2,
+   "wrong": 0,
+   "wrong_names": []
+  }
+ },
+ "references": {
+  "cjson": 117,
+  "libc": 1266,
+  "lua": 689,
+  "lz4": 155,
+  "zlib 1.3.1": 129,
+  "zlib old": 127
+ },
+ "schema_version": 1
+}

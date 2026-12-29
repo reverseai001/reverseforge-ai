@@ -110,3 +110,19 @@ Rodaram isolados, fora do repositório, só com os programas acima. Os scripts e
 - O resto dos campos cobre vários campos pequenos de uma vez ou só parte de um; 52 dos 86 inexatos do tinyxml2 saem marcados como duvidosos; no zlib só 18 de 122 e na Lua 6 de 88. Ou seja, a falta de marca não garante o campo.
 - **Um tipo sai em vários pedaços** (4 a 6,5 por tipo): o motor não sabe que dois ponteiros mostram o mesmo tipo. O tamanho total quase nunca é conhecido, e os nomes nunca são.
 - **Classes C++ do tinyxml2, O2 sem símbolos:** 16 de 16 classes, 12 de 12 heranças e 173 de 173 funções virtuais, nenhuma errada. Só o RTTI do GCC foi medido; sem RTTI, ou com o compilador da Microsoft, nada foi medido.
+
+## 6. Bibliotecas conhecidas
+`library-make` grava uma referência feita de um programa com símbolos; `library-find` procura as funções dela em outro programa. Medido com `scripts/bench-library.py`: dois programas nossos que embutem zlib e cJSON, ou LZ4, compilados de vários modos e sem símbolos. A referência vem de outro programa, feito com GCC O2. Números em `benchmarks/results/library-2.json`.
+
+| Programa | zlib 1.3.1 + cJSON: certas de quantas, erradas | zlib 1.2.11 | LZ4, não visto antes |
+| --- | --- | --- | --- |
+| GCC O2, como a referência | 151 de 220, 0 | 97 de 126, 0 | 98 de 156, 0 |
+| GCC O1 | 98 de 219, 0 | 75 de 125, 0 | 49 de 154, 1 |
+| GCC O3 | 99 de 209, 0 | 78 de 121, 0 | 66 de 148, 2 |
+| GCC Os | 82 de 219, 0 | 74 de 125, 1 | 44 de 154, 4 |
+| Clang O2 | 58 de 208, 0 | 57 de 117, 0 | 23 de 146, 2 |
+
+- **Falsos positivos:** em seis programas que não têm a biblioteca (Lua, tinyxml2, pugixml, lz4, cJSON, zlib), nenhuma biblioteca foi dada como presente e nenhuma função recebeu nome.
+- **O que falta:** com Os e Clang a cJSON não foi reconhecida; o zlib foi. Fora do mesmo compilador e nível, mais da metade das funções costuma ficar sem nome.
+- **Erros:** quase todos entre funções irmãs da mesma biblioteca, como `LZ4_decompress_safe` e `LZ4_decompress_safe_withSmallPrefix`.
+- **Custo:** 0,1 a 2,4 s por programa, depois da análise do Ghidra. Uma referência tem de 23 a 620 kB.
