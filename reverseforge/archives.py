@@ -37,7 +37,9 @@ def _size(folder):
             if is_link(Path(d,x)):raise ValueError("The package contains a link")
         for x in files:
             n+=1
-            with contextlib.suppress(FileNotFoundError):total+=os.lstat(os.path.join(d,x)).st_size
+            with contextlib.suppress(FileNotFoundError):
+                s=os.lstat(os.path.join(d,x));total+=s.st_size
+                if s.st_nlink>1:raise ValueError("The package contains a link")  # a second name of a file, inside or outside
     if n>MOST or total>MOST_BYTES:raise ValueError(f"The package holds too much: at most {MOST} files and {MOST_BYTES//(1024*MIB)} GB")
     return n,total
 

@@ -12,6 +12,7 @@ const MESSAGES = [
   [/^The .NET SDK is not installed/, "Falta o SDK do .NET neste computador."],
   [/^The compiler found/, "O compilador achou erros no código."],
   [/^These files hold several C# projects/, "Há mais de um projeto C# aqui. Escolha os arquivos de um só."],
+  [/^This source asks the compiler to open a key/, "Este código pede ao compilador um arquivo de chave. Retire AssemblyKeyFile ou AssemblyKeyName."],
   [/^There is no C# source code/, "Não há código C# nestes arquivos."],
   [/^No program on this computer opens 7z/, "Nenhum programa deste computador abre 7z ou RAR. O Windows 11 atualizado já abre; o 7-Zip também serve."],
   [/^The package could not be opened/, "O pacote não abriu. Pode estar danificado ou ter senha."],

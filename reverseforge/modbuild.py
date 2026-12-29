@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import unicodedata
 import xml.etree.ElementTree
 import zipfile
 from pathlib import Path,PurePosixPath
@@ -59,6 +60,15 @@ def settings(raw):
     return {"name":said["AssemblyName"] if NAME.fullmatch(said.get("AssemblyName","")) else None,"unsafe":yes("AllowUnsafeBlocks"),"nullable":yes("Nullable"),"usings":yes("ImplicitUsings"),"target":said.get("TargetFramework") or None,
         "defines":[x for x in re.split(r"[;,\s]+",said.get("DefineConstants","")) if re.fullmatch(r"[A-Za-z_]\w{0,80}",x)][:50],"ignored":sorted(ignored)[:20]}
 
+def _opens(raw):
+    """True if this source makes the compiler open a file by itself: a key for a signature. The path can lead to another computer."""
+    for mark,code in ((b"\xff\xfe\0\0","utf-32"),(b"\0\0\xfe\xff","utf-32"),(b"\xff\xfe","utf-16"),(b"\xfe\xff","utf-16")):
+        if raw.startswith(mark):break
+    else:code="utf-8"
+    # C# reads escapes in a name, and skips characters that cannot be seen.
+    text=re.sub(r"\\u([0-9A-Fa-f]{4})|\\U([0-9A-Fa-f]{8})",lambda m:chr(n) if (n:=int(m[1] or m[2],16))<0x110000 else m[0],raw.decode(code,"replace"));text="".join(c for c in text if c.isascii() or unicodedata.category(c)!="Cf")
+    return "AssemblyKey" in re.sub(r'AssemblyKey(File|Name)(Attribute)?\s*\(\s*""\s*\)',"",text)
+
 def _entries(path,name):
     """What one input gives: (name, size, open) of its C# files, project files and DLLs."""
     end=Path(name).suffix.lower()
@@ -84,7 +94,9 @@ def _read(inputs,dll=None):
             if size>MOST_SOURCE or total>MOST_TEXT or len(texts)>=MOST_SOURCES:raise ValueError("Too much source code for one build")
             with get() as f:raw=f.read(MOST_SOURCE+1)
             if end==".csproj":project.append((n,settings(raw)))
-            elif end==".cs":texts.append((n,raw))
+            elif end==".cs":
+                if _opens(raw):raise ValueError("This source asks the compiler to open a key file. Take AssemblyKeyFile or AssemblyKeyName out of "+n[:200])
+                texts.append((n,raw))
     if not texts:raise ValueError("There is no C# source code in these files")
     if len(project)>1:raise ValueError("These files hold several C# projects. Choose the files of one: "+", ".join(n for n,_ in project)[:300])
     return texts,project[0][1] if project else None
@@ -92,7 +104,7 @@ def _read(inputs,dll=None):
 # ---- references from the game
 
 _FOLDERS=((re.compile(r"(?i)(^|/)[^/]+_Data/Managed/[^/]+\.dll$"),"managed"),(re.compile(r"(?i)^BepInEx/core/[^/]+\.dll$"),"bepinex"),(re.compile(r"(?i)^BepInEx/(interop|unhollowed)/[^/]+\.dll$"),"interop"),
-    (re.compile(r"(?i)^MelonLoader/(net\d+/|Managed/)?[^/]+\.dll$"),"melonloader"),(re.compile(r"(?i)^MelonLoader/(Il2CppAssemblies|Managed)/[^/]+\.dll$"),"interop"),(re.compile(r"(?i)^dotnet/[^/]+\.dll$"),"runtime"))
+    (re.compile(r"(?i)^MelonLoader/(net\d+/)?[^/]+\.dll$"),"melonloader"),(re.compile(r"(?i)^MelonLoader/(Il2CppAssemblies|Managed)/[^/]+\.dll$"),"interop"),(re.compile(r"(?i)^dotnet/[^/]+\.dll$"),"runtime"))
 def uses(texts):
     """Loaders that the source names."""
     all_=b"\n".join(raw for _,raw in texts);return {k for k,w in (("bepinex",rb"\b(BepInEx|HarmonyLib)\b"),("melonloader",rb"\b(MelonLoader|HarmonyLib)\b")) if re.search(w,all_)}|({"melonloader-only"} if re.search(rb"\bMelonLoader\b",all_) and not re.search(rb"\bBepInEx\b",all_) else set())

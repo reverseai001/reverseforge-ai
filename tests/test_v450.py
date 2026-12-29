@@ -289,6 +289,7 @@ class Packages(test_v400.Work):
                 else:
                     with zipfile.ZipFile(self.root/z["path"]) as f:self.assertFalse([x for x in f.namelist() if ".." in x])
                 self.assertEqual([x for x in self.base.rglob("out.txt")],[]);self.assertEqual(list((self.root/"private/opening").iterdir()),[])
+        d=self.base/"twice";write(d,{"a":b"x"});(d/"b").hardlink_to(d/"a");self.assertRaisesRegex(ValueError,"contains a link",archives._size,d)
         with patch.object(archives,"MOST",1):self.assertRaisesRegex(ValueError,"too much",archives.as_zip,self.root,self.bring_in(self.packed("e.7z")),authorized=True)
 
 STUBS=HERE/"fixtures/bepinex/Stubs.cs"
@@ -298,6 +299,11 @@ class Settings(unittest.TestCase):
         self.assertEqual((s["name"],s["unsafe"],s["nullable"],s["defines"],s["ignored"]),("Meu.Mod",True,False,["A"],["Exec","PackageReference: Evil"]))
         for bad in (b"<!DOCTYPE x [<!ENTITY a 'b'>]><x/>",b"<x>",b"\xff\xfe<x/>"):
             with self.subTest(bad),self.assertRaises(ValueError):modbuild.settings(bad)
+    def test_a_source_cannot_make_the_compiler_open_a_file(self):
+        for t in ('[assembly: AssemblyKeyFile(@"\\\\host\\k")]','[assembly: Assembly\\u004BeyFile("k")]','using K=System.Reflection.AssemblyKeyNameAttribute;','[assembly: Assembly\u200bKeyFile("k")]','[assembly: AssemblyKeyFile("")][assembly: AssemblyKeyFile("k")]'):
+            for code in ("utf-8","utf-16"):
+                with self.subTest(t,code=code):self.assertTrue(modbuild._opens(t.encode(code)))
+        for t in ('[assembly: AssemblyKeyFile("")]','class A{}','[assembly: AssemblyKeyNameAttribute( "" )]'):self.assertFalse(modbuild._opens(t.encode()),t)
     def test_words_of_the_compiler(self):
         self.assertEqual(modbuild.errors("/x/src/1.cs(3,5): error CS0103: The name 'a: b' is bad\nerror CS5001: No Main\nnoise",["A.cs","B.cs"]),[{"kind":"error","code":"CS0103","text":"The name 'a: b' is bad","file":"B.cs","line":3},{"kind":"error","code":"CS5001","text":"No Main","file":None,"line":None}])
 
@@ -334,6 +340,7 @@ class Build(test_v420.Base):
         for d in ("BepInEx","MelonLoader"):shutil.rmtree(self.lab/d,ignore_errors=True)
         i=self.ready();self.assertEqual(modbuild.missing(self.root,i,"bepinex",{"tools":["csc"]}),["no_loader"]);self.assertEqual(modbuild.missing(self.root,None,"bepinex",{"tools":[]}),["missing csc","no_references"])
         shutil.rmtree(self.lab/"Lab_Data/Managed");write(self.lab,{"MelonLoader/net6/MelonLoader.dll":b"x","MelonLoader/Il2CppAssemblies/Assembly-CSharp.dll":b"x"});self.index(i);self.assertEqual(modbuild.missing(self.root,i,"melonloader"),[]);self.assertEqual(modbuild.missing(self.root,i,"bepinex6-il2cpp"),["no_loader"])
+        shutil.rmtree(self.lab/"MelonLoader");write(self.lab,{"MelonLoader/MelonLoader.dll":b"x","MelonLoader/Managed/Assembly-CSharp.dll":b"x"});self.index(i);self.assertEqual(modbuild.missing(self.root,i,"melonloader"),[])
 
 class Direct(test_v400.Work):
     """From a wish to work without a search by the person, and a plan that is carried out in order."""
