@@ -140,7 +140,7 @@ class Profiles:
         if set(d)!={"schema_version","profiles"} or d["schema_version"]!=1 or not isinstance(rows,list) or len(rows)>20 or any(not isinstance(r,dict) or set(r)!={"id","provider","name"} or r["provider"] not in PROVIDERS or not isinstance(r["name"],str) or not re.fullmatch("P-[0-9a-f]{12}",str(r["id"])) for r in rows):raise ValueError("The list of accounts is damaged: "+str(self.path))
         return rows
     def list(self):
-        with self.lock:return [*({"id":p,"provider":p,"name":PROVIDERS[p],"folder":None} for p in PROVIDERS),*({**r,"folder":str(self.base/r["id"])} for r in self._more())]
+        with self.lock:own=self._names();return [*({"id":p,"provider":p,"name":own.get(p,PROVIDERS[p]),"folder":None} for p in PROVIDERS),*({**r,"folder":str(self.base/r["id"])} for r in self._more())]
     def get(self,ident):
         for r in self.list():
             if r["id"]==ident:return r
@@ -156,6 +156,25 @@ class Profiles:
         i="P-"+uuid.uuid4().hex[:12]
         def f(rows):(self.base/i).mkdir(mode=0o700);return [*rows,{"id":i,"provider":provider,"name":name}]
         self._change(f);return self.get(i)
+    # The names of the two main accounts are in a file of their own: an older Studio still reads profiles.json, and only misses the names.
+    def _names(self):
+        p=self.base/"names.json"
+        try:d=load_object(p,MIB) if p.exists() else {}
+        except (OSError,ValueError):return {}
+        return {k:v for k,v in d.items() if k in PROVIDERS and isinstance(v,str) and 0<len(v)<=60}
+    def rename(self,ident,name):
+        """Only the name that the person sees. The ID, the sign-in, the folder and everything that refers to the account stay."""
+        name=" ".join(name.split());r=self.get(ident)
+        if not name:raise ValueError("Write a name for the account")
+        if any(x["id"]!=ident and x["name"].casefold()==name.casefold() for x in self.list()):raise ValueError("Another account has this name already")
+        if r["folder"]:self._change(lambda rows:[{**x,"name":name} if x["id"]==ident else x for x in rows])
+        else:
+            self.base.mkdir(parents=True,exist_ok=True);base=self.base.resolve()
+            with self.lock,projects._lock(base):
+                d=self._names();d.pop(ident,None)
+                if name!=PROVIDERS[ident]:d[ident]=name
+                stores._write(base,base/"names.json",d)
+        return self.get(ident)
     def forget(self,ident):
         """Only the entry goes. The folder with settings and conversations of the program stays."""
         r=self.get(ident)

@@ -253,7 +253,7 @@ class Service:
     def _account(self,p,again):
         """What the program says, or why it cannot be used. Asking takes a moment, so the answer is kept for a minute."""
         old=self.accounts.get(p["id"]);before=self.chats.profiles.mark(p["id"]);who=None
-        if old and not again and time.monotonic()-old[0]<60 and old[3]==before:return old[1]
+        if old and not again and time.monotonic()-old[0]<60 and old[3]==before:return {**old[1],"name":p["name"]}
         r={"id":p["id"],"provider":p["provider"],"name":p["name"],"own":p["folder"] is None,"state":"error","plan":None,"method":None,"version":None,"problem":None}
         try:r["version"]=agents.program(p["provider"])["version"];a=agents.account(p);who=a.pop("who");r.update(a)
         except agents.Unavailable as e:r.update(state=e.code if e.code in ("missing","old") else "error",problem=str(e)[:300])
@@ -306,9 +306,10 @@ class Service:
         if x and self.chats.usage.read().get(profile,{}).get("who",x[2])!=x[2]:state=self._account(p,True)["state"];x=self.accounts.get(profile)  # an answer saw somebody else: ask again
         seen=self.chats.usage.get(profile,x[2]) if x and state=="subscription" else None;same()
         return agents.current({**agents.usage({**p,"provider":"claude"},seen),"provider":p["provider"],"page":agents.USAGE_PAGE[p["provider"]]})
+    def agent_rename(self,profile,title):r=self.chats.profiles.rename(profile,title);return {"id":r["id"],"name":r["name"]}
     def agent_marks(self):
         """For a page that is open: what it shows about an account is old when its mark is another one. No program is asked."""
-        return {"marks":{p["id"]:self.chats.profiles.mark(p["id"]) for p in self.chats.profiles.list()}}
+        rows=self.chats.profiles.list();return {"marks":{p["id"]:self.chats.profiles.mark(p["id"]) for p in rows},"names":{p["id"]:p["name"] for p in rows}}
     def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
     def agent_login(self,profile):
         """The provider's own page opens in the browser. The answer goes to the provider's program."""
@@ -337,6 +338,10 @@ class Service:
     def chat_show(self,project,chat,since=None,before=None,rev=None,wait=0):return self.chats.show(self.projects.root(project),chat,since,before,rev,wait)
     def chat_create(self,project,profile,settings=None):return self.chats.create(self.projects.root(project),profile,settings)
     def chat_update(self,project,chat,title=None,archived=None,settings=None,profile=None):return self.chats.update(self.projects.root(project),chat,title,archived,settings,profile)
+    def chat_search(self,project,text):return self.chats.search(self.projects.root(project),text)
+    def chat_archive(self,project,chats,archived):return self.chats.archive(self.projects.root(project),chats,archived)
+    def chat_remove_plan(self,project,chats):root=self.projects.root(project);return self.chats.remove_plan(root,chats,self.teams.holding(root))
+    def chat_remove(self,project,chats,approve):root=self.projects.root(project);return self.chats.remove(root,chats,approve,self.teams.holding(root),authorized=True)
     def chat_consent(self,project,provider,allow):return self.chats.allow(self.projects.root(project),provider,allow)
     def chat_send(self,project,chat,text,files=None):return self.chats.send(self.projects.root(project),chat,text,files or [])
     def chat_answer(self,project,chat,question,allow,rest=False):return self.chats.answer(self.projects.root(project),chat,question,allow,rest)
@@ -544,6 +549,9 @@ def _message(v):
     if not isinstance(v,str) or not 0<len(v.strip())<=chats.MOST_TEXT or "\0" in v:raise ValueError(f"A message has 1 to {chats.MOST_TEXT} characters")
     return v
 PACKAGE=_match(packages.NAME.pattern,"package")
+def _chats(v):
+    if not isinstance(v,list) or not 1<=len(v)<=1000:raise ValueError("Choose 1 to 1000 conversations")
+    return [CHAT(x) for x in v]
 def _object(v):
     if not isinstance(v,dict) or len(json.dumps(v))>200000:raise ValueError("Expected an object")
     return v
@@ -581,10 +589,11 @@ METHODS={
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
-    "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
+    "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
-    "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
+    "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.search":Method("chat_search",project=PROJECT,text=_text(200,"text")),"chats.archive":Method("chat_archive",True,project=PROJECT,chats=_chats,archived=_flag),"chats.remove-plan":Method("chat_remove_plan",project=PROJECT,chats=_chats),"chats.remove":Method("chat_remove",True,project=PROJECT,chats=_chats,approve=_match("[0-9a-f]{12}","approval")),
+    "chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
     "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480)),"teams.stop":Method("team_stop",True,project=PROJECT,team=TEAM),"teams.plan":Method("team_plan",True,project=PROJECT,team=TEAM,agree=_flag,text=_maybe),"teams.change":Method("team_change",True,project=PROJECT,team=TEAM,text=_message),"teams.member":Method("team_member",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),profile=PROFILE),"teams.accept":Method("team_accept",True,project=PROJECT,team=TEAM),"teams.finish":Method("team_finish",True,project=PROJECT,team=TEAM),

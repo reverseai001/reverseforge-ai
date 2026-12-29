@@ -46,6 +46,8 @@ const MESSAGES = [
   [/list changed since it was shown/, "A lista mudou depois de aberta. Nada foi excluído. Confira de novo."],
   [/not on this computer now|result file is not here/, "Este arquivo não está mais neste computador."],
   [/more than 1000 files/, "Este resultado tem mais de 1000 arquivos. Abra a pasta de saída e copie por lá."],
+  [/Another account has this name/, "Outra conta já tem este nome. Escolha um nome diferente."],
+  [/Unknown conversation/, "Esta conversa não existe mais. Ela pode ter sido excluída em outra janela."],
   [/package with this name and version exists/, "Já existe um pacote com este identificador e esta versão. Mude a versão."],
   [/file of this package is open/, "Um arquivo deste pacote está aberto em outro programa. Feche-o e tente de novo."],
   [/More than 2 GB/, "São mais de 2 GB. Divida em pacotes menores ou use o comando mod-package-parts."],

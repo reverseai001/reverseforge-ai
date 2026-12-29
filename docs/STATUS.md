@@ -607,3 +607,9 @@ Found by the owner with the real Claude Code 2.1.358 on Windows: the chat works,
 - The commands stay under "Opção avançada".
 - **Look:** same cards, rows and colors, but the content of this page is new, so 11.4% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture "releases" was replaced.
 - **Tested:** `tests/test_v370.py` (10 tests) and a test of the window with the real engine on Linux. **Not tested:** the page in the installed window on Windows, and a package in a game.
+
+## 3.8.0 — conversations are managed, accounts have names (awaiting review, on top of 3.7.0)
+- **Conversations:** rename, archive, restore, delete for good, search in title and text, filters, and work with many at once. See [AGENTS_STUDIO.md](AGENTS_STUDIO.md).
+- **Deleting:** list with sizes first, then approval of exactly this list. Only the history and the attached copies go. Under the lock of the conversation, `thread.json` is renamed first, so no window can start an answer in it. Links are not followed.
+- **Names:** every account, also Claude Code and Codex themselves. Sign-in, ID, history, permissions and usage are not touched; a test compares all other files byte by byte.
+- **Tested:** `tests/test_v380.py` (12 tests) and two tests of the window with the real engine and stand-ins for both agents, on Linux. **Not tested:** the installed window on Windows and the real agents.
