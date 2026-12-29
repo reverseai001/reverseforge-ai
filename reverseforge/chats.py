@@ -217,6 +217,18 @@ class Chats:
         files=list(dict.fromkeys(f"{f['name']} ({f['id']})" if f.get("id") else f["name"] for e in rows if e.get("kind")=="user" for f in e.get("files",[])))[-20:]
         parts=["First wish: "+short(asked[0],1200),*(["Later wishes:\n"+"\n".join("- "+short(t,400) for t in asked[1:][-4:])] if len(asked)>1 else []),*(["Files: "+", ".join(files)] if files else []),*(["Last answer:\n"+short(said[-1],3000)] if said else [])]
         return d["title"] or short(asked[0],80),"\n".join(parts)
+    def moved(self,root):
+        """The project came back from a backup. The programs of the agents know their sessions by folder and computer, so each conversation starts a new one, with an extract of what was said. How many."""
+        n=0;base=_inside(root,FOLDER)[1]
+        for p in sorted(base.iterdir()) if base.is_dir() else []:
+            if not IDENT.fullmatch(p.name) or is_link(p):continue
+            with contextlib.suppress(OSError,ValueError,KeyError,TypeError):
+                d=self._load(root,p.name)
+                if not d["session"]:continue
+                try:before=self._extract(root,p.name)[1]
+                except ValueError:before=""
+                self._save(root,{**d,"session":None,"before":before});n+=1
+        return n
     @contextlib.contextmanager
     def _still(self,root,ident,needed):
         """What a turn uses changes only while no turn holds the lock, whatever the state in the file says."""

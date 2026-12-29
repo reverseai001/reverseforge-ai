@@ -14,6 +14,8 @@ in Google Drive is in drive.py.
     get(sha,size,...)           the same in the other direction, to a new local file
     receipt(name,doc)           keep a small JSON record
     manifest(doc)               replace the readable list of files in the store
+    snapshot(doc)               add the record of a backup of the whole project; older ones stay
+    snapshots(n)                (the newest n records, newest first, a damaged one as {}; whether there are more)
     type, cost, remote, valid() name, price, whether files leave this computer, and form of a place
 """
 import json
@@ -29,7 +31,7 @@ from .projects import _lock
 
 PART=8*MIB
 RESERVE=64*MIB
-FOLDERS=("objects","partial","receipts")
+FOLDERS=("objects","partial","receipts","backups")
 _ID=re.compile(r"[0-9a-f]{32}")
 
 def _make(base,folder):
@@ -189,6 +191,14 @@ class FolderStore:
         if not re.fullmatch(r"[0-9a-f]{16,64}",name):raise ValueError("Invalid receipt name")
         _write(self.path,self.path/"receipts"/(name+".json"),doc)
     def manifest(self,doc):_write(self.path,self.path/"manifest.json",doc)
+    def _backups(self):
+        b=self.path/"backups";return sorted((p for p in b.iterdir() if re.fullmatch(r"[0-9]{6}\.json",p.name)),reverse=True) if b.is_dir() else []
+    def snapshot(self,doc):old=self._backups();_write(self.path,self.path/"backups"/f"{int(old[0].stem)+1 if old else 1:06d}.json",doc)
+    def snapshots(self,n):
+        def read(p):
+            try:return load_object(p,MIB)
+            except (OSError,ValueError):return {}
+        rows=self._backups();return [read(p) for p in rows[:n]],len(rows)>n
 
 def provider(kind):
     if kind=="folder":return FolderStore

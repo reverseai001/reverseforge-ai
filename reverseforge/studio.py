@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,tidy,trash,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -83,6 +83,9 @@ def _whole(low,high):
         if type(v) is not int or not low<=v<=high:raise ValueError(f"Expected a whole number from {low} to {high}")
         return v
     return check
+def _moment(v):
+    if type(v) not in (int,float) or not 0<=v<=10**11:raise ValueError("Expected a time")
+    return v
 def _one(*options):
     def check(v):
         if v not in options or isinstance(v,bool):raise ValueError("Expected one of: "+", ".join(map(str,options)))
@@ -114,10 +117,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.moves.close();self.captures.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
+        self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.games.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"python":".".join(map(str,sys.version_info[:3])),"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -165,17 +168,74 @@ class Service:
     def drive_send(self,project,plan):return self.moves.send(self.projects.root(project),project,plan)
     def drive_fetch(self,project,files):return self.moves.fetch(self.projects.root(project),project,files)
 
+    # -- backups of whole projects
+    def backup_overview(self,project,online=False):return backup.overview(self.projects.root(project),online=online)
+    def backup_now(self):return self.backups.state()
+    def backup_stop(self):return self.backups.stop()
+    def backup_settings(self,project,auto=None,place=None,every=None,include=None):
+        with self.write:return backup.configure(self.projects.root(project),**{k:v for k,v in {"auto":auto,"place":place,"every":every,"include":include}.items() if v is not None})
+    def backup_plan(self,project,place,include=None):return self.backups.plan(self.projects.root(project),project,place,include)
+    def backup_save(self,project,place,anyway=False):return self.backups.save(self.projects.root(project),project,place,anyway)
+    def backup_check(self,project,place,version=None):return self.backups.check(self.projects.root(project),project,place,version)
+    def _backup_place(self,place,source):
+        r=next((x for x in backup.places(place) if x["project"]==source),None)
+        if r is None:raise ValueError("There is no backup in this place")
+        return r
+    def backup_places(self,place):return {"projects":[{"project":x["project"],"name":x["name"]} for x in backup.places(place)]}
+    def backup_versions(self,place,source):
+        x=self._backup_place(place,source);v=backup.versions(stores.open_store(x["place"],source));return {"versions":[{k:r.get(k) for k in ("id","at","title","slug","files","bytes","engine","whole")}|{"left":len(r.get("left") or [])} for r in v["versions"]],"more":v["more"],"damaged":v["damaged"]}
+    def backup_restore(self,place,source,folder,name_,version=None):
+        """Into a new folder. A copy whose original is still open here is not put in its place without a yes of its own."""
+        def done(r):
+            old=next((x for x in self.projects.rows() if x["id"]==r["project"]),None);there=old is not None and Path(old["root"]).is_dir()
+            if not there:self.projects.add(r["folder"])
+            return {"opened":not there}
+        return self.backups.restore(self._backup_place(place,source),str(Path(folder)/name_),version,done)
+
     # -- projects
     def _summary(self,row):
         try:
-            root=self.projects.root(row["id"]);o=flow.overview(root);items=_load(root)["items"];p=projects.status(root)
-            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":sum(x["size"] for x in items if x["stored"]),"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root)}
+            root=self.projects.root(row["id"]);o=flow.overview(root);items=_load(root)["items"];p=projects.status(root);b=backup.last(root)
+            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":sum(x["size"] for x in items if x["stored"]),"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root),"backup":b and {"at":b.get("stored_at"),"failed":b["state"]=="failed"}}
         except (ValueError,OSError,KeyError,TypeError) as e:return {"id":row["id"],"folder":row["root"],"state":"missing" if not Path(row["root"]).is_dir() else "error","title":Path(row["root"]).name,"problem":str(e)[:300]}
     def project_list(self):return {"projects":[self._summary(x) for x in self.projects.rows()]}
     def project_create(self,parent,slug,title):
         root=Path(parent)/slug;projects.init(root,slug,title,authorized=True);return {"id":self.projects.add(root)}
     def project_open(self,folder):return {"id":self.projects.add(folder)}
-    def project_forget(self,project):self.projects.forget(project);return {"status":"forgotten","note":"No file was changed."}
+    def project_forget(self,project):
+        try:root=self.projects.root(project)
+        except (OSError,ValueError,KeyError,TypeError):root=None  # the folder is gone or damaged: only the entry goes
+        if root and self._active(project,root):raise ValueError("Something still works in this project. Stop it first")
+        self.projects.forget(project);return {"status":"forgotten","note":"No file was changed."}
+    def _active(self,project,root):
+        """What works in a project now, also from another window or on another worker: {what, title}."""
+        out=[];here=str(root);add=lambda what,title=None:out.append({"what":what,"title":title})
+        for t in self.teams.list(root)["teams"]:
+            if t["state"]=="running" or (here,t["id"]) in self.teams.active:add("team",t["title"])
+        for c in self.chats.list(root)["chats"]:
+            if c["state"] in ("running","elsewhere"):add("chat",c["title"])
+        for w in self.workshop.list(root)["works"]:
+            if w["state"]=="working" or (here,w["id"]) in self.workshop.active or (here,w["id"]) in self.workshop.carried:add("work",w["name"])
+        if any(r==here for r,_ in list(self.games.active)):add("index")
+        for what,x in (("drive",self.moves.state()),("download",self.downloads.state()),("backup",self.backups.state()),("capture",self.captures.state())):
+            if x["state"] in ("running","stopping") and x.get("project") in (project,None):add(what)
+        if worker_running(root):add("worker")
+        if _inside(root,"private/queue.db")[1].is_file():out+=[{"what":"job","title":r["type"]} for r in jobs.Queue(root).list() if r["state"] in ("running","cancelling")]
+        return out
+    @property
+    def trash(self):return trash.Trash(self.projects,self._active)
+    def project_trash_plan(self,project):return self.trash.plan(project)
+    def project_trash(self,project,approve):
+        with self.write:return self.trash.put(project,approve)
+    def project_trashed(self):return self.trash.list()
+    def project_untrash(self,item,folder=None,name_=None):
+        """At another place, the programs of the agents do not know their sessions, so conversations go on with an extract."""
+        if (folder is None)!=(name_ is None):raise ValueError("Give the folder and the name of the project folder")
+        with self.write:r=self.trash.restore(item,str(Path(folder)/name_) if folder else None)
+        if not r["same"]:root=self.projects.root(r["project"]);self.chats.moved(root);self.teams.moved(root)
+        return r
+    def project_erase(self,item,title):
+        with self.write:return self.trash.erase(item,title)
     def project_show(self,project):
         root=self.projects.root(project);p=projects.status(root);keys=("id","title","status","priority","depends","owner","round")
         return {**self._summary({"id":project,"root":str(root)}),"settings":flow.settings(root),"revision":p["revision"],"next_available":p["next_available"],"ledger":[{k:t[k] for k in keys} for t in p["tasks"]][:500]}
@@ -255,7 +315,7 @@ class Service:
             if project not in (None,x["id"]):continue
             try:
                 root=self.projects.root(x["id"]);title=projects.status(root)["title"];q=jobs.Queue(root);running=worker_running(root);failed=None if running else (s["why"] if (s:=last_start(root)) and s["state"]=="failed" else None)
-                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running,"worker_failed":failed,"place":str(root/"runs/jobs"/r["job_id"]/"out") if r["state"]=="done" else None} for r in q.list(state)]
+                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running,"worker_failed":failed,"place":str(root/"runs/jobs"/r["job_id"]/"out") if r["state"]=="done" else None} for r in q.list(state,away=False)]
             except (ValueError,OSError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
         rank={"running":0,"cancelling":0,"queued":1};out.sort(key=lambda r:rank.get(r["state"],2));n={}
         for r in out:n[r["state"]]=n.get(r["state"],0)+1
@@ -613,6 +673,16 @@ class Service:
     def team_member(self,project,team,role,profile):return self.teams.member(self.projects.root(project),team,role,profile)
     def team_accept(self,project,team):
         with self.write:return self.teams.accept(self.projects.root(project),team)
+    # -- put away and delete what is over
+    def _tidy(self):return tidy.Tidy(self.chats,self.teams,self.workshop)
+    def tidy_archive(self,project,items,archived):return self._tidy().archive(self.projects.root(project),items,archived)
+    def tidy_plan(self,project,items,chats=False,written=False):return self._tidy().plan(self.projects.root(project),items,chats,written)
+    def tidy_remove(self,project,items,approve,chats=False,written=False):
+        root=self.projects.root(project)
+        with self.write:return self._tidy().remove(root,items,approve,chats,written,tasks=self._tasks_of(root),authorized=True)
+    def job_clear_plan(self,project,jobs_,results=False):return self._tidy().jobs_plan(self.projects.root(project),jobs_,results)
+    def job_clear(self,project,jobs_,approve,results=False):
+        with self.write:return self._tidy().jobs_clear(self.projects.root(project),jobs_,approve,results,authorized=True)
     def team_finish(self,project,team):return self.teams.finish(self.projects.root(project),team)
     def note_list(self,project):return notes.show(self.projects.root(project))
     def note_add(self,project,kind,text):return notes.add(self.projects.root(project),kind,text)
@@ -684,6 +754,10 @@ class Service:
         if r is None:raise NotFound("This report is not here any more")
         return r
     def diagnostics_change(self,limit_mb=None,level=None,minutes=None):return diagnostics.change(limit_mb=limit_mb,level=level,minutes=minutes)
+    @staticmethod
+    def _chosen(level,part,project,op,text,hours,older):return {"level":level,"part":part,"project":project,"op":op,"text":text,"since":time.time()-hours*3600 if hours else None,"older":older*3600 if older else None}
+    def diagnostics_clear_plan(self,level="TRACE",part=None,project=None,op=None,text=None,hours=None,older=None):return diagnostics.clear_plan(**self._chosen(level,part,project,op,text,hours,older))
+    def diagnostics_clear(self,until,level="TRACE",part=None,project=None,op=None,text=None,hours=None,older=None):return diagnostics.clear(until=until,**self._chosen(level,part,project,op,text,hours,older))
     def diagnostics_seen(self):diagnostics.seen();return {"status":"seen"}
     def diagnostics_open(self):p=diagnostics.folder();p.mkdir(parents=True,exist_ok=True);filecare.show(p);return {"path":str(p)}
     def diagnostics_report(self,error):
@@ -887,6 +961,9 @@ def _settings(v):
 PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
 TEAM=_match("T-[0-9a-f]{16}","team task")
 MARK=_match("K-[0-9]{5}-[0-9a-f]{8}","checkpoint")
+def _tasks(v):
+    if not isinstance(v,list) or not 1<=len(v)<=500 or any(not isinstance(x,str) or not re.fullmatch("[TW]-[0-9a-f]{16}",x) for x in v):raise ValueError("Choose 1 to 500 tasks")
+    return v
 def _side(v):return v if v in ("now","start") else MARK(v)
 def _numbers(v):
     if not isinstance(v,list) or len(v)>teams.MOST_STEPS or any(type(x) is not int or not 1<=x<=999 for x in v):raise ValueError("Expected numbers of steps")
@@ -937,10 +1014,18 @@ def _sources(v):
     known=("thunderstore","modrinth","github","gamebanana")
     if not isinstance(v,list) or not v or any(x not in known for x in v) or len(set(v))!=len(v):raise ValueError("Choose sources: "+", ".join(known))
     return v
+VERSION=_match("B-[0-9a-f]{16}","backup")
+def _place(v):return v if v=="gdrive:" else _path(v)
+def _paths(v):
+    if not isinstance(v,list) or len(v)>1000 or any(not isinstance(x,str) or not 0<len(x)<=500 for x in v):raise ValueError("Invalid list of files")
+    return v
 METHODS={
     "hello":Method("hello"),"activity.now":Method("activity_now"),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
     "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
-    "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
+    "backup.overview":Method("backup_overview",project=PROJECT,online=_flag),"backup.now":Method("backup_now"),"backup.stop":Method("backup_stop",True),"backup.settings":Method("backup_settings",True,project=PROJECT,auto=_flag,place=_place,every=_one(*backup.EVERY),include=_paths),
+    "backup.plan":Method("backup_plan",True,project=PROJECT,place=_place,include=_paths),"backup.save":Method("backup_save",True,project=PROJECT,place=_place,anyway=_flag),"backup.check":Method("backup_check",True,project=PROJECT,place=_place,version=VERSION),
+    "backup.places":Method("backup_places",True,place=_place),"backup.versions":Method("backup_versions",True,place=_place,source=PROJECT),"backup.restore":Method("backup_restore",True,place=_place,source=PROJECT,folder=_path,name_=_match(r"(?![. ])[^\x00-\x1f<>:\"/\\|?*]{1,80}(?<![. ])","folder name"),version=VERSION),
+    "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.trash-plan":Method("project_trash_plan",project=PROJECT),"projects.trash":Method("project_trash",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),"projects.trashed":Method("project_trashed"),"projects.untrash":Method("project_untrash",True,item=_match("[0-9a-f]{12}","entry"),folder=_path,name_=projects._slug),"projects.erase":Method("project_erase",True,item=_match("[0-9a-f]{12}","entry"),title=_text(150,"title")),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
     "files.list":Method("files",project=PROJECT),"captures.state":Method("capture_state"),"captures.tools":Method("capture_tools",project=PROJECT),"captures.choose":Method("capture_choose",True,path=_path),"captures.start":Method("capture_start",True,project=PROJECT,pid=_whole(5,2**31),name_=_text(120,"name"),seconds=_whole(10,600),delay=_whole(0,60),side=_one(*framecapture.SIDES)),"captures.stop":Method("capture_stop",True),"files.frames-compare":Method("frames_compare",project=PROJECT,before=_some,after=_some),"files.import":Method("file_import",True,project=PROJECT,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results),"places.open":Method("place_open",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),
     "packages.list":Method("package_list",project=PROJECT),"packages.make":Method("package_make",True,project=PROJECT,manifest=_object,files=_entries),"packages.draft":Method("package_draft",project=PROJECT,files=_entries),"packages.declare":Method("package_declare",True,project=PROJECT,package=PACKAGE,reviewed=_flag,test=_text(20,"test"),evidence=_text(3000,"evidence"),right=_text(20,"right"),why=_text(3000,"reason")),"packages.export-plan":Method("package_export_plan",project=PROJECT,package=PACKAGE,folder=_path),"packages.verify":Method("package_verify",project=PROJECT,package=PACKAGE),"packages.open":Method("package_open",project=PROJECT,package=PACKAGE,file=_text(240,"file"),reveal=_flag),"packages.export":Method("package_export",True,project=PROJECT,package=PACKAGE,folder=_path,what=_text(10,"what")),"packages.remove-plan":Method("package_remove_plan",project=PROJECT,package=PACKAGE),"packages.remove":Method("package_remove",True,project=PROJECT,package=PACKAGE,approve=_match("[0-9a-f]{12}","approval")),
     "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
@@ -975,6 +1060,8 @@ METHODS={
     "chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
+    "tidy.archive":Method("tidy_archive",True,project=PROJECT,items=_tasks,archived=_flag),"tidy.plan":Method("tidy_plan",project=PROJECT,items=_tasks,chats=_flag,written=_flag),"tidy.remove":Method("tidy_remove",True,project=PROJECT,items=_tasks,approve=_match("[0-9a-f]{12}","approval"),chats=_flag,written=_flag),
+    "jobs.clear-plan":Method("job_clear_plan",project=PROJECT,jobs_=_results,results=_flag),"jobs.clear":Method("job_clear",True,project=PROJECT,jobs_=_results,approve=_match("[0-9a-f]{12}","approval"),results=_flag),
     "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds,steps=_plan_steps,web=_one("off","ask","auto"),compile=GAME,prove=_one(*teams.PROVE),models=_models,tokens=_whole(5000,10**8)),"teams.prove":Method("team_prove",True,project=PROJECT,team=TEAM,answer=_one("once","always","never","ask","skip","waive")),"teams.without":Method("team_without",True,project=PROJECT,team=TEAM,role=_one("review","check")),"teams.model":Method("team_model",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),model=_match(agents.MODEL.pattern,"model"),effort=_match(agents.EFFORT.pattern,"effort")),"teams.rename":Method("team_rename",True,project=PROJECT,team=TEAM,title=_text(80,"name")),"teams.compile":Method("team_compile",True,project=PROJECT,team=TEAM,game=GAME),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,tokens=_whole(0,10**8),rounds=_whole(0,6),minutes=_whole(0,480),anyway=_flag),
     "teams.pause":Method("team_pause",True,project=PROJECT,team=TEAM),"teams.hand":Method("team_hand",True,project=PROJECT,team=TEAM,profile=PROFILE,step=_whole(0,999),text=_maybe),"teams.add":Method("team_add",True,project=PROJECT,team=TEAM,title=_text(200,"step"),check=_maybe,after=_numbers,parts=_short),"teams.step":Method("team_step",True,project=PROJECT,team=TEAM,step=_whole(1,999),what=_one("repeat","skip","fail"),text=_maybe),"teams.join":Method("team_join",True,project=PROJECT,team=TEAM,together=_flag),
     "teams.checkpoint":Method("team_checkpoint",True,project=PROJECT,team=TEAM,title=_maybe),"teams.checkpoints":Method("team_checkpoints",project=PROJECT,team=TEAM),"teams.verify":Method("team_verify",project=PROJECT,team=TEAM,checkpoint=MARK),"teams.forget":Method("team_forget",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.restore":Method("team_restore",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.recover":Method("team_recover",True,project=PROJECT,team=TEAM),"teams.compare":Method("team_compare",project=PROJECT,team=TEAM,before=_side,after=_side),"teams.diff":Method("team_diff",project=PROJECT,team=TEAM,before=_side,after=_side,path=_message),
@@ -987,12 +1074,13 @@ METHODS={
     "textures.models":Method("texture_models"),
     "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
     "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),
+    **{f"diagnostics.{n}":Method(f"diagnostics_{n.replace('-','_')}",n=="clear",**({"until":_moment} if n=="clear" else {}),level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),older=_whole(1,87600)) for n in ("clear-plan","clear")},
     "diagnostics.change":Method("diagnostics_change",True,limit_mb=_whole(*diagnostics.LIMITS),level=_one("INFO","DEBUG","TRACE"),minutes=_whole(1,1440)),"diagnostics.seen":Method("diagnostics_seen",True),
     "diagnostics.prepare":Method("diagnostics_prepare",True,ref=REF,hours=_whole(1,8760),project=PROJECT),"diagnostics.look":Method("diagnostics_look",pack=PACK,part=_text(120,"part"),offset=_whole(0,10**8)),"diagnostics.save":Method("diagnostics_save",True,pack=PACK,parts=_several(_text(120,"part"),20),folder=_path),
 }
 
-_PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
-_OFTEN={"activity.now","captures.state","hardware.sample","drive.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+_PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","backup":"backup","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
+_OFTEN={"activity.now","captures.state","hardware.sample","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
 def _told(name,m,service,params):
     """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
     p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}
@@ -1024,7 +1112,8 @@ def answer(service,line):
 
 def serve(source,target,service=None):
     """Answer until the input ends. Answers can come in another order than the questions."""
-    service=service or Service();lock=threading.Lock();pool=ThreadPoolExecutor(8)  # one can wait for the next part of an answer
+    if service is None:service=Service();service.backups.watch(service.projects)
+    lock=threading.Lock();pool=ThreadPoolExecutor(8)  # one can wait for the next part of an answer
     def work(line):
         data=(json.dumps(answer(service,line),ensure_ascii=True)+"\n").encode()
         with lock:

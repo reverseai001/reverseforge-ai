@@ -19,6 +19,7 @@ import xml.etree.ElementTree
 from pathlib import Path
 from . import archives,artifacts,choice as tools,compat,diagnostics,engine_profile,filecare,flow,games,jobs,mod_scout,modbuild,modding,modinventory,modsearch,notes,projects,research,stores,survey
 from .artifacts import _inside
+from .chats import GONE
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -163,12 +164,12 @@ class Workshop:
     def _all(self,root):
         base=_inside(root,FOLDER)[1];out=[];bad=0
         for p in sorted(base.iterdir()) if base.is_dir() else []:
-            if not IDENT.fullmatch(p.name) or is_link(p):continue
+            if not IDENT.fullmatch(p.name) or is_link(p) or (p/GONE).exists():continue
             try:out.append(self._now(root,self._load(root,p.name)))
             except (OSError,ValueError,KeyError,TypeError):bad+=1
         out.sort(key=lambda d:(-d["updated"],d["id"]));return out,bad
     def list(self,root):
-        rows,bad=self._all(root);return {"works":[{**{k:d[k] for k in ("id","name","kind","game","version","state","areas","created","updated")},"files":len(d["files"]),"choice":(d["plan"] or d["advice"] or {}).get("choice"),"found":len(d["research"]["found"]) if d["research"] else None} for d in rows],"damaged":bad}
+        rows,bad=self._all(root);return {"works":[{**{k:d[k] for k in ("id","name","kind","game","version","state","areas","created","updated")},"files":len(d["files"]),"archived":bool(d.get("archived")),"choice":(d["plan"] or d["advice"] or {}).get("choice"),"found":len(d["research"]["found"]) if d["research"] else None} for d in rows],"damaged":bad}
     def show(self,root,ident):
         d=self._now(root,self._load(root,ident));d["here"]=(str(root),ident) in self.active;d.setdefault("way","delegated");d.setdefault("web","ask");d["carry"]=self._carry_now(root,d)
         d["runs"]=[self._result(root,r) for r in d["runs"]]
@@ -188,7 +189,9 @@ class Workshop:
             elif r["kind"]=="team":
                 v=self.teams.show(root,r["team"]);t=v["team"];kept=next((x["files"] for x in reversed(v["log"]) if x["what"]=="accepted"),None);last=next((x for x in reversed(v["log"]) if x["what"]=="verdict"),None)
                 out.update(state=t["state"],problem=t["problem"],round=t["round"],asks=t["asks"],files=[{"path":f["path"],"id":f["id"],"here":True} for f in kept] if kept is not None else [{**f,"here":False} for f in t["result"]],reviewed={k:last[k] for k in ("verdict","by","role")} if last else None)
-        except (OSError,ValueError,KeyError,TypeError) as e:out.update(state="failed",problem=str(e)[:300])
+        except (OSError,ValueError,KeyError,TypeError) as e:
+            if str(e) in ("Unknown job","Unknown team task"):out.update(state="deleted")  # by the person
+            else:out.update(state="failed",problem=str(e)[:300])
         return out
 
     # -- what the person writes
@@ -299,7 +302,7 @@ class Workshop:
                 if network and not d["game"]:raise ValueError("Name the game or program for the search")
                 who=None if direct else d["agents"].get("research")
                 if who and (what:=self.chats.missing(root,p:=self.chats.profiles.get(who)["provider"],{"data":True})):return {"status":"needs_consent","provider":p,"what":what}
-                d.update(state="working",problem=None,steps=[],plan=None,approved=None,advice=None);self._save(root,d)
+                d.update(state="working",problem=None,steps=[],plan=None,approved=None,advice=None,archived=False);self._save(root,d)
                 run={"stop":threading.Event(),"chat":None};self.active[(str(root),ident)]=run;threading.Thread(target=self._work,args=(root,d,run,fd,network),daemon=True).start();fd=None
             finally:
                 if fd is not None:os.close(fd)

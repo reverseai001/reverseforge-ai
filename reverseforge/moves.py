@@ -4,12 +4,13 @@ The rules are the ones of artifacts.py, stores.py and drive.py; this adds only t
 was stopped, failed or was cut off goes on from the last good part, because its plan stays in the project. Nothing is sent without a
 plan that the person saw, and nothing in Drive is changed or removed.
 """
+import contextlib
 import json
 import re
 import threading
 import time
 import webbrowser
-from . import artifacts,diagnostics,drive,filecare,jobs,policy,projects,stores
+from . import artifacts,backup,diagnostics,drive,filecare,jobs,policy,projects,stores
 from .artifacts import _inside,_load,_root,_write
 from .evidence import load_object
 
@@ -116,6 +117,61 @@ class Moves(Runner):
             p=load_object(_inside(root,d["plan"])[1],16*stores.MIB);artifacts._check_plan(p,_load(root)["items"])
             return {"plan":d["plan"],"state":"cut_off" if d["state"]=="running" else d["state"],"at":d["at"],"files":len(p["files"]),"bytes":p["bytes_to_copy"]}
         except (OSError,ValueError,KeyError,TypeError):return None
+
+class Backups(Runner):
+    """Backups of whole projects, by the person or by themselves. One at a time."""
+    PART="backup";BUSY="Another backup is running. Wait for it, or stop it first"
+    def __init__(self):super().__init__();self.quit=threading.Event();self.told={}
+    def _budget(self,base=0):
+        def step(sha,at):self._count(base+at)
+        return stores.Budget(step,self.end)
+    def _step(self,tell):
+        def step(**k):
+            tell(**{x:v for x,v in k.items() if x!="bytes_done"})
+            if "bytes_done" in k:self._count(k["bytes_done"],"bytes_total" in k)
+        return step
+    @staticmethod
+    def _facts(**k):return {"phase":"look","files_total":None,"files_done":0,"bytes_total":None,"bytes_done":0,**k}
+    def plan(self,root,project,place,include=None):
+        root=_root(root);return self._start("plan",lambda tell:{"plan":backup.plan(root,place,include=include,end=self.end,step=self._step(tell)),"bytes_total":None},**self._facts(project=project))
+    def save(self,root,project,place,anyway=False,by="person"):
+        root=_root(root);backup._where(root,place);old=backup.last(root) or {};kept={k:old[k] for k in ("stored_at","stored_id") if k in old}
+        def work(tell):
+            backup.note(root,"running",by=by,place=place,**kept)
+            try:r=backup.save(root,place,authorized=True,budget=self._budget,anyway=anyway,by=by,end=self.end,step=self._step(tell))
+            except BaseException as e:
+                backup.note(root,"cut_off" if self.quit.is_set() else "stopped" if self.end.is_set() else "failed",by=by,place=place,error=None if self.end.is_set() else str(e)[:500],**kept);raise
+            if r is None:backup.note(root,"same",by=by,place=place,**kept);return {"same":True,"bytes_total":None}
+            f={k:r[k] for k in ("files","bytes","sent","whole")};backup.note(root,"done",by=by,place=place,stored_at=r["at"],stored_id=r["id"],left=len(r["left"]),**f);return {"same":False,"id":r["id"],"left":len(r["left"]),**f}
+        return self._start("save",work,**self._facts(project=project,by=by))
+    def check(self,root,project,place,ident=None):
+        root=_root(root)
+        def work(tell):r=backup.check(backup._open(root,place),ident,folder=backup._partial(root),end=self.end,step=self._step(tell));return {"check":r}
+        return self._start("check",work,**self._facts(project=project,phase="check"))
+    def restore(self,where,folder,ident=None,done=lambda r:{}):
+        def work(tell):r=backup.restore(where,folder,ident,authorized=True,budget=self._budget,end=self.end,step=self._step(tell));return {"restored":{**r,**done(r)},"files_done":r["files"]}
+        return self._start("restore",work,**self._facts(project=None,folder=str(folder)))
+    def close(self):self.quit.set();super().close()
+    # -- by themselves, only for projects where the person said yes to it
+    def turn(self,register):
+        """One look at all projects. Starts at most one backup."""
+        for row in register.rows():
+            if self.busy():return None
+            try:
+                root=register.root(row["id"])
+                if not backup.due(root):continue
+                self.save(root,row["id"],backup.settings(root)["place"],by="engine");self.told.pop(row["id"],None);return row["id"]
+            except (OSError,ValueError,KeyError,TypeError) as e:
+                why=str(e)[:300]
+                if self.told.get(row["id"])!=why:
+                    self.told[row["id"]]=why;diagnostics.failure("backup.automatic",e,part="backup",project=row["id"])
+                    with contextlib.suppress(OSError,ValueError):root=register.root(row["id"]);old=backup.last(root) or {};backup.note(root,"failed",by="engine",error=why,**{k:old[k] for k in ("place","stored_at","stored_id") if k in old})
+        return None
+    def watch(self,register,pause=60):
+        def work():
+            while not self.quit.wait(pause):
+                with contextlib.suppress(Exception):self.turn(register)
+        threading.Thread(target=work,daemon=True).start()
 
 def _names(root):
     """Results under the names that a person knows: {path in the project: name}."""

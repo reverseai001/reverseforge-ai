@@ -448,3 +448,12 @@ class DriveStore:
         if not re.fullmatch(r"[0-9a-f]{16,64}",name):raise ValueError("Invalid receipt name")
         self._json(name,self.places["receipts"],"receipt",doc)
     def manifest(self,doc):self._json("manifest",self.home,"manifest",doc)
+    def snapshot(self,doc):self._json("backup",self.home,"backup",doc)
+    def snapshots(self,n):
+        def read(x):
+            size=int(x[3].get("size") or 0)
+            if not x[2] or not 0<size<=stores.MIB:return {}
+            data=self.s.read(x[1],0,size-1)
+            try:return json.loads(data) if digest_bytes(data)==x[3]["sha256Checksum"] else {}
+            except ValueError:return {}
+        rows=self._versions(self.home,"backup","backup");return [read(x) for x in rows[:n]],len(rows)>n

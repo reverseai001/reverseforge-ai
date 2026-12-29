@@ -2511,8 +2511,8 @@
         "run-checkpoints",
         "storage-policy"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
       "note": "Issue 71. Files, conversations, tasks, checkpoints, decisions, queue and history; not keys, caches or indexes that can be made again. Only new contents travel. Done when: a restored project in a second folder has every file with its SHA-256, a task goes on there, a cut transfer goes on, and a damaged copy is told. Destination: a folder of the computer or Google Drive."
     },
@@ -2524,10 +2524,10 @@
       "depends": [
         "project-backup"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
-      "note": "Issue 71. Off by default; a local project never sends anything. Storage is one choice and where jobs run is another one. Done when: a changed project is stored after a checkpoint and at closing, an unchanged one is not, and an error stays visible."
+      "note": "Issue 71. Off by default; a local project never sends anything. Storage is one choice and where jobs run is another one. Done when: a changed project is stored at the chosen interval and when a team stops, an unchanged one is not, and an error stays visible."
     },
     {
       "id": "checkpoint-live",
@@ -2537,8 +2537,8 @@
       "depends": [
         "run-checkpoints"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
       "note": "Issue 71. Marks what is accepted and what is unfinished. Done when: the engine is killed in the middle of an answer and the files from before are in a checkpoint. No promise about thoughts of an agent or an answer that never arrived."
     },
@@ -2552,8 +2552,8 @@
         "checkpoint-live",
         "run-handover"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
       "note": "Issue 71. Simulated on Linux and Windows for every case; no task runs twice and the last checkpoint stays whole. The real computer and the real Google Drive stay a test of the owner."
     },
@@ -2565,8 +2565,8 @@
       "depends": [
         "diagnostics-page"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
       "note": "Issue 73. Export first if wanted. Safe while the log is written; checkpoints and history of work stay."
     },
@@ -2580,8 +2580,8 @@
         "agent-teams",
         "studio-result-files"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
       "note": "Issue 73. Says what goes and what stays: search, conversation, files. Active work is stopped first; results stay unless the person says otherwise. No old request may appear for something that was deleted."
     },
@@ -2593,8 +2593,8 @@
       "depends": [
         "project-backup"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.7",
       "note": "Issue 73. Four different actions with their size and what is outside. Linked games and other references are never touched; the copy in Drive is separate and nothing there is deleted by this."
     },

@@ -20,6 +20,7 @@ const Act = (() => {
     if (r.kind === "work") return ["Trabalho" + quoted(r.title), r.what === "carry" ? r.jobs ? `esperando ${plural(r.jobs, "tarefa", "tarefas")} do plano` : "executando o plano" : (WORK_STEP[r.what] || "trabalhando").toLowerCase(), () => open(r, "mods")];
     if (r.kind === "index") return ["Índice do jogo", "lendo os arquivos", () => open(r, "mods")];
     if (r.kind === "drive") return ["Google Drive", { connect: "conectando", send: "enviando", fetch: "baixando" }[r.what] || "trabalhando", () => open(r, "storage")];
+    if (r.kind === "backup") return ["Backup", { plan: "olhando o que mudou", save: r.by === "engine" ? "guardando o projeto sozinho" : "guardando o projeto", check: "conferindo uma versão", restore: "restaurando um projeto" }[r.what] || "trabalhando", () => open(r, "storage")];
     if (r.kind === "download") return ["Mod" + quoted(r.title), "baixando", () => open(r, "mods")];
     if (r.kind === "capture") return ["Tempos de quadro de " + (r.title || "um programa"), r.state === "stopping" ? "terminando" : r.what === "wait" ? "esperando para começar" : r.what === "read" ? "lendo a gravação" : "gravando", () => open(r, "graphics")];
     if (r.kind === "login") return [`Login do ${PROVIDERS[r.provider]}`, "espera você terminar no navegador", () => App.go("accounts")];

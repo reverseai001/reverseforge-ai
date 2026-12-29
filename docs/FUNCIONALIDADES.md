@@ -103,6 +103,10 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Agentes compilam o que escrevem e corrigem pelos erros | Aguarda validação | 4.6.0; C# para jogos Unity, na Equipe de IA e na oficina. Compilador real, agentes simulados. Só o compilador roda; compilar não prova que funciona no jogo |
 | Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
 | Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
+| Checkpoint enquanto o agente ainda escreve | Aguarda validação | 4.7.0, em desenvolvimento; só quando os arquivos estão parados. Texto que não chegou e raciocínio interno não são recuperáveis |
+| Backup do projeto inteiro, restauração em outra pasta | Aguarda validação | 4.7.0, em desenvolvimento; pasta de verdade nos testes, **Google Drive só simulado** |
+| Limpar registros, trabalhos, equipes e fila | Aguarda validação | 4.7.0, em desenvolvimento; mostra o que sai antes, e resultados ficam a menos que você escolha |
+| Tirar um projeto da lista, mover para a lixeira, restaurar, excluir de vez | Aguarda validação | 4.7.0, em desenvolvimento; o jogo vinculado, os backups e o Google Drive não são tocados. Nada é apagado sozinho |
 | Testes de recuperação | Aguarda validação | 4.4.0; motor morto de verdade, escrita interrompida, estado e checkpoint danificados, duas tarefas ao mesmo tempo. O desligamento do computador só foi simulado |
 
 ## Engenharia reversa e ferramentas

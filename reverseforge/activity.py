@@ -18,8 +18,9 @@ class Activity:
             f=p/"team.json"
             try:
                 stamp=f.stat();key=(stamp.st_mtime_ns,stamp.st_size);old=self.seen.get(str(f))
-                if not old or old[0]!=key:d=self.s.teams._load(root,p.name);old=self.seen[str(f)]=(key,{k:d[k] for k in ("id","title","state","reason","updated","next","round")}|{"command":(d["proof"] or {}).get("command") if d["reason"]=="permission" else None})
+                if not old or old[0]!=key:d=self.s.teams._load(root,p.name);old=self.seen[str(f)]=(key,{k:d[k] for k in ("id","title","state","reason","updated","next","round","archived")}|{"command":(d["proof"] or {}).get("command") if d["reason"]=="permission" else None})
             except (OSError,ValueError,KeyError,TypeError):continue
+            if old[1]["archived"]:continue
             if old[1]["state"] in ("plan_ready","ready") or old[1]["state"]=="paused" and old[1]["reason"] not in ("paused","stopped","decided","agreed","restored"):out.append(old[1])
         return out
     def _answer(self,run):
@@ -56,6 +57,8 @@ class Activity:
                 if r==here:add("index","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
         for kind,x in (("drive",s.moves.state()),("download",s.downloads.state())):
             if x["state"] in ("running","stopping"):add(kind,"working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",title=x.get("name"))
+        x=s.backups.state()
+        if x["state"] in ("running","stopping"):add("backup","working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",by=x.get("by"))
         x=s.captures.state()
         if x["state"] in ("running","stopping"):add("capture","working" if x["state"]=="running" else "stopping",x["started"],what=x["step"],project=x["project"],title=x["name"],done=x["seconds_done"],total=x["seconds_total"],unit="seconds")
         for ident,x in list(s.logins.items()):

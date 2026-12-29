@@ -24,7 +24,7 @@ import hashlib
 import shutil
 from . import agents,budget,checkpoints,diagnostics,modbuild,notes,projects,proof,quota,stores
 from .artifacts import _inside
-from .chats import FOLDER,WEB,Chats,_copy,_whole_lines
+from .chats import FOLDER,GONE,WEB,Chats,_copy,_whole_lines
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -38,7 +38,8 @@ STEP_STATES=("todo","doing","done","failed","skipped");MOST_STEPS=40;MOST_PARTS=
 _STEP=re.compile(r"^\W*STEP (\d{1,3}):\s*(\S.*?)\W*$");_AFTER=re.compile(r"^\W*AFTER:\s*(.*?)\s*$");_CHECK=re.compile(r"^\W*CHECK:\s*(\S.*?)\s*$");_PART=re.compile(r"^\W*PART:\s*(\S.*?)\s*$")
 _PARTS=re.compile(r"^\W*PART (\d{1,2}):\s*(done|open)\b[ \t,.:;-]*(.*?)[ \t]*$",re.M|re.I);_TEST=re.compile(r"^\W*TEST \((passed|failed|not run)\):[ \t]*(\S.*?)[ \t]*$",re.M|re.I)
 # What a task has besides what older versions wrote.
-_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None,"used_tokens":0}
+_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None,"used_tokens":0,"saved":None,"archived":False}
+LIVE={"look":5,"quiet":10,"every":60}  # seconds, while an agent works: how often its files are looked at, how long they must rest, and how long between two checkpoints
 PROVE=("ask","always","never")  # may the engine run the tests that the agents write: after a yes for these files, for the whole task, or not at all
 WAITS=("permission","evidence","consent")  # reasons of a pause that only the person can end. No agent is called before that
 MOST_FIXES=3  # answers in a row that only have to make the source compile or its tests pass. Then the person decides
@@ -193,7 +194,7 @@ class Teams:
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
         try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"]) if {"build","review"}<=set(d["members"]) else None
         except ValueError:other=False  # an account was removed
-        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","used_tokens","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes","prove","proof","models")},"compiling":bool(run and run.get("compiling")),"testing":bool(run and run.get("testing")),"blocked":state=="paused" and d["reason"] in WAITS,"since":run["since"] if run else None,"waited":round(turn.waited+(time.monotonic()-turn.waiting if turn.waiting else 0)) if turn else 0,"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","used_tokens","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes","prove","proof","models","saved","archived")},"compiling":bool(run and run.get("compiling")),"testing":bool(run and run.get("testing")),"blocked":state=="paused" and d["reason"] in WAITS,"since":run["since"] if run else None,"waited":round(turn.waited+(time.monotonic()-turn.waiting if turn.waiting else 0)) if turn else 0,"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
     def _working(self,root,d,chat):
         """Who works now, or next. The model is None if the account decides."""
         if d["state"] in ("accepted","closed","ready","plan_ready"):return None
@@ -204,8 +205,8 @@ class Teams:
     def list(self,root):
         base=_inside(root,FOLDER)[1];out=[];bad=0;broken=[]
         for p in sorted(base.iterdir()) if base.is_dir() else []:
-            if not IDENT.fullmatch(p.name) or is_link(p):continue
-            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here")},"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
+            if not IDENT.fullmatch(p.name) or is_link(p) or (p/GONE).exists():continue
+            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here","archived")},"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
             except (OSError,ValueError,KeyError,TypeError):
                 bad+=1
                 with contextlib.suppress(OSError,ValueError):broken.append({"id":p.name,"checkpoint":(checkpoints.newest(root,p.name) or {}).get("at")})
@@ -321,7 +322,7 @@ class Teams:
                     d["quota_ok"]=[*d["quota_ok"],self._key(self._who(d),w)][-20:]
                 if d["state"]=="running":d["cut"]=True;self._mark(root,d,"interrupted")  # the engine ended in the middle
                 if (why:=self._over(d)):raise ValueError({"rounds":"All rounds are used. Allow another one first","time":"The time is used up. Allow more first","tokens":"The tokens for this task are used up. Allow more first"}[why])
-                d.update(state="running",reason=None,problem=None,quota=None);self._log(root,ident,"person","started",rounds=rounds,minutes=minutes,**({"tokens":tokens} if tokens else {}));self._save(root,d)
+                d.update(state="running",reason=None,problem=None,quota=None,archived=False);self._log(root,ident,"person","started",rounds=rounds,minutes=minutes,**({"tokens":tokens} if tokens else {}));self._save(root,d)
                 run={"chat":None,"stop":threading.Event(),"pause":threading.Event(),"mark":None,"thread":None,"since":int(time.time())};run["thread"]=threading.Thread(target=self._work,args=(root,d,run,fd),daemon=True);self.active[key]=run;run["thread"].start();fd=None
             finally:
                 if fd is not None:os.close(fd)
@@ -432,6 +433,21 @@ class Teams:
         if old:=d["chats"].pop(role,None):d["past"]=[*d["past"],{"role":role,"chat":old,"why":why,"step":d["step"],"at":int(time.time())}][-200:]
         return old
 
+    def moved(self,root):
+        """The project came back from a backup: every open task waits for the person, and its agents get their work and the state again. No file and no finished step changes."""
+        n=0;base=_inside(root,FOLDER)[1]
+        for p in sorted(base.iterdir()) if base.is_dir() else []:
+            if not IDENT.fullmatch(p.name) or is_link(p):continue
+            with contextlib.suppress(OSError,ValueError,KeyError,TypeError):
+                with self._alone(root,p.name):
+                    d=self._load(root,p.name)
+                    if d["state"] in ("accepted","closed","new"):continue
+                    for r in [r for r in d["chats"] if r!="build"]:self._retire(d,r,"restored")
+                    d.update(told={},fresh="build" in d["chats"],quota=None)
+                    if d["state"]=="running":d.update(state="paused",reason="recovered",cut=True)
+                    self._log(root,d["id"],"engine","moved");self._save(root,d);n+=1
+        return n
+
     # -- steps
     @staticmethod
     def _step_of(d,n):
@@ -478,11 +494,10 @@ class Teams:
     # -- checkpoints
     def _mark(self,root,d,why,by="engine",title=""):
         """A checkpoint by itself. That it could not be made is written down, and the work goes on: the files are still where they are."""
-        try:files,whole=self._files(root,d);k=checkpoints.save(root,d["id"],d,self._work_of(root,d),files,why=why,by=by,title=title,whole=whole);return k["id"]
+        try:files,whole=self._files(root,d);k=checkpoints.save(root,d["id"],d,self._work_of(root,d),files,why=why,by=by,title=title,whole=whole);d["saved"]={"at":k["at"],"why":why,"error":None};return k["id"]
         except (OSError,ValueError) as e:
             if by=="person":raise
-            with contextlib.suppress(OSError,ValueError):self._log(root,d["id"],"engine","no_checkpoint",text=str(e)[:300])
-            return None
+            self._unsaved(root,d,e);return None
     def checkpoint(self,root,ident,title=""):
         """By the person. While an agent answers, it is made right after the answer: a half-written file is no good state."""
         title=re.sub(r"\s+"," ",title).strip()[:120]
@@ -717,6 +732,29 @@ class Teams:
     def _settings(self,d,role,profile):
         own=d["models"].get(role,{}) if self._provider(profile)==self._provider(d["members"][role]) else {}  # one step can go to another program
         left=d["limits"]["minutes"]*60-d["used_seconds"];return {"mode":d["mode"] if role=="build" else "assisted","reader":role!="build","minutes":max(1,min(30,math.ceil(left/60))),"steps":200 if role=="build" else 60,"jobs":d["jobs"] if role=="build" else [],"web":d.get("web","ask"),"model":None,"effort":None,**own}
+    def _stamps(self,root,d):
+        """Name, size and time of each file of the builder, or None while that cannot be read."""
+        work=self._work_of(root,d);out=[]
+        try:
+            for f in self._files(root,d)[0]:s=(work/f["path"]).stat();out.append((f["path"],s.st_size,s.st_mtime_ns))
+        except OSError:return None
+        return sorted(out)
+    def _live(self,root,d,was):
+        """While the builder works: keep what lies in its folder when nothing there has moved for a while. It is no approved state, and the next look comes later the more there were."""
+        now=time.monotonic()
+        if now<was["next"]:return
+        was["next"]=now+LIVE["look"];s=self._stamps(root,d)
+        if s!=was["seen"]:was.update(seen=s,since=now);return
+        if not s or s==was["kept"] or now-was["since"]<LIVE["quiet"] or now-was["at"]<LIVE["every"]*2**min(was["n"]//10,5):return
+        try:files,whole=self._files(root,d);k=checkpoints.save(root,d["id"],{**d,"cut":True},self._work_of(root,d),files,why="live",whole=whole)
+        except (FileNotFoundError,PermissionError):return  # the agent moved or holds a file just now: no fault, the next look tries again
+        except (OSError,ValueError) as e:
+            if not was["told"] and "changed while" not in str(e):was["told"]=True;self._unsaved(root,d,e);self._save(root,d)
+            return
+        was.update(at=time.monotonic(),n=was["n"]+1,kept=s);d["saved"]={"at":k["at"],"why":"live","error":None};self._save(root,d)
+    def _unsaved(self,root,d,e):
+        d["saved"]={**(d["saved"] or {"at":None,"why":None}),"error":str(e)[:300],"failed":int(time.time())}
+        with contextlib.suppress(OSError,ValueError):self._log(root,d["id"],"engine","no_checkpoint",text=str(e)[:300])
     def _step(self,root,d,run):
         role=d["next"];s=None if d["final"] or role=="plan" else self._open_step(d);profile=self._who(d);provider=self._provider(profile);chat=d["chats"].get(role);files=[]
         if role=="build" and chat and (d["fresh"] or (d["builder"] or d["members"]["build"])!=profile):
@@ -754,9 +792,12 @@ class Teams:
         if r["status"]!="started":d.update(state="paused",reason="consent");return
         first=r["first"];turn=self.chats.runs.get((str(root),chat))
         if run["stop"].is_set():self._halt(root,run)  # it was pressed while the program started
-        if turn is not None:
+        was={"next":0,"seen":self._stamps(root,d) if role=="build" else None,"since":time.monotonic(),"at":time.monotonic(),"n":0,"told":False};was["kept"]=was["seen"]
+        while turn is not None:
             with turn.change:
-                while not turn.over:turn.change.wait(1)
+                if turn.over:break
+                turn.change.wait(1)
+            if role=="build":self._live(root,d,was)
         run["chat"]=None;spent=max(1,round(time.time()-began-(turn.waited if turn is not None else 0)));d["used_seconds"]+=spent;rows=[e for e in self.chats.show(root,chat,since=first-1)["events"]];end=next((e for e in reversed(rows) if e["kind"]=="end"),{"state":"failed","text":"No end was recorded"})
         if s:s["seconds"]+=spent
         d["used_tokens"]+=sum(budget.fresh({k:budget._count(e.get(k)) for k in ("input","cached","output")}) for e in rows if e["kind"]=="tokens")
