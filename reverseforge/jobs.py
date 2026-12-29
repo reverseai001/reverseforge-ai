@@ -18,7 +18,7 @@ from .projects import _root,status as ledger
 QUEUE="private/queue.db"
 MODES=("cloud","local","hybrid")
 LOCATIONS=("cloud","local")
-STATES=("queued","running","done","failed","cancelled")
+STATES=("queued","running","done","failed","cancelled","removed")  # removed: the person removed the result of a finished job
 LEASE=60
 SEEN=300
 GIB=1024**3
@@ -126,9 +126,10 @@ class Queue:
         with self._tx() as c:
             self._expire(c)
             old=c.execute("SELECT state FROM jobs WHERE id=?",(spec["job_id"],)).fetchone()
-            if old:return {"status":"unchanged","job_id":spec["job_id"],"state":old[0]}
+            if old and old[0]!="removed":return {"status":"unchanged","job_id":spec["job_id"],"state":old[0]}
             if most_waiting is not None and (n:=c.execute("SELECT COUNT(*) FROM jobs WHERE state='queued'").fetchone()[0])>=most_waiting:raise Full(f"{n} jobs are waiting already. The owner has to work on them first")
             self._present(spec)
+            if old:self._set(c,spec["job_id"],"queued again","its result had been removed",state="queued",priority=priority,attempt=0,cancel=0,error=None,progress=None);return {"status":"queued","job_id":spec["job_id"],"state":"queued"}
             t=_now();c.execute("INSERT INTO jobs(id,spec,state,priority,created,updated) VALUES(?,?,'queued',?,?,?)",(spec["job_id"],json.dumps(spec,ensure_ascii=False),priority,t,t));self._event(c,spec["job_id"],"submitted")
         return {"status":"queued","job_id":spec["job_id"],"state":"queued"}
     def _present(self,spec):
@@ -146,6 +147,14 @@ class Queue:
         with self._tx() as c:
             if path in self._pins(c) or any(x["path"]==path for r in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(r["spec"])["inputs"]):return False
             action();return True
+    def drop_result(self,job,prefix,action):
+        """Move the result of a finished job away, in one step that no job can enter. Returns whether that was done."""
+        with self._tx() as c:
+            r=c.execute("SELECT state FROM jobs WHERE id=?",(job,)).fetchone();used=self._pins(c)|{x["path"] for s in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(s["spec"])["inputs"]}
+            if r and r["state"] in ("queued","running") or any(x.startswith(prefix) for x in used):return False
+            action()
+            if r and r["state"]=="done":self._set(c,job,"result removed","by the person",state="removed")
+            return True
     def _pins(self,c):
         c.execute("CREATE TABLE IF NOT EXISTS pins(path TEXT NOT NULL,owner TEXT NOT NULL,until REAL NOT NULL)");c.execute("DELETE FROM pins WHERE until<?",(_now(),));return {r[0] for r in c.execute("SELECT path FROM pins")}
     def pinned(self):
@@ -227,9 +236,9 @@ class Queue:
         with self._tx() as c:
             self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
-            if r is None or r["state"] not in ("failed","cancelled"):raise ValueError("Only failed or cancelled jobs can be repeated")
+            if r is None or r["state"] not in ("failed","cancelled","removed"):raise ValueError("Only failed or cancelled jobs can be repeated")
             self._present(json.loads(r["spec"]))
-            self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None)
+            self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None,**({"progress":None} if r["state"]=="removed" else {}))
         return "queued"
     def _row(self,r):
         spec=json.loads(r["spec"]);return {"job_id":r["id"],"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":r["error"]}

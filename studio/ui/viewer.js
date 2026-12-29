@@ -38,7 +38,7 @@ class Viewer {
   }
   async load() {
     if (!this.source) return; const turn = ++this.turn; this.info.textContent = "Carregando…";
-    try { const s = await Promise.all(this.source.map(x => this.get(x))); if (turn !== this.turn) return; this.sides = s; this.whole = [s[1].width, s[1].height]; if (this.fitted) this.fit(); else this.moved(); }
+    try { const s = await Promise.all(this.source.map((x, i) => this.get(x).catch(e => { if (i || e.code !== "not_found") throw e; return null; }))); if (turn !== this.turn) return; if (!s[0]) this.left.textContent = "O original não está mais no projeto"; this.sides = s; this.whole = [s[1].width, s[1].height]; if (this.fitted) this.fit(); else this.moved(); }
     catch (e) { if (turn === this.turn) { this.sides = [null, null]; this.draw(); this.info.textContent = explain(e).text; } }
   }
   fit() { if (!this.whole) return; const r = devicePixelRatio || 1; this.zoom = Math.min(this.box.clientWidth * r / this.whole[0], this.box.clientHeight * r / this.whole[1]); this.x = this.y = 0.5; this.moved(); this.fitted = true; }
@@ -56,15 +56,16 @@ class Viewer {
   draw() {
     const c = this.canvas, r = devicePixelRatio || 1, W = this.box.clientWidth, H = this.box.clientHeight; if (!W) return;
     c.width = Math.round(W * r); c.height = Math.round(H * r); const g = c.getContext("2d"); g.scale(c.width / W, c.height / H); const cut = this.split * W; this.line.style.left = cut + "px";
-    if (!this.whole || !this.sides[0]) return;
+    if (!this.whole || !this.sides[1]) return;
     const [w, hh] = this.size(), x = W / 2 - this.x * w, y = H / 2 - this.y * hh;
     this.sides.forEach((s, i) => {
+      if (!s) return;
       g.save(); g.beginPath(); i ? g.rect(cut, 0, W - cut, H) : g.rect(0, 0, cut, H); g.clip();
       g.beginPath(); g.rect(x, y, w, hh); g.clip(); g.fillStyle = "#1b2433"; g.fillRect(0, 0, W, H); g.fillStyle = "#141b27"; for (let a = 0; a < W; a += 12) for (let b = (a / 12 % 2) * 12; b < H; b += 24) g.fillRect(a, b, 12, 12);
       g.imageSmoothingEnabled = w * r / s.width < 3; g.imageSmoothingQuality = "high"; g.drawImage(s.img, x, y, w, hh);
       const d = s.detail; if (d) g.drawImage(d.img, x + d.box[0] / d.width * w, y + d.box[1] / d.height * hh, (d.box[2] - d.box[0]) / d.width * w, (d.box[3] - d.box[1]) / d.height * hh);
       g.restore();
     });
-    const [a, b] = this.sides; this.info.textContent = `${a.width}×${a.height} → ${b.width}×${b.height} · zoom ${num(this.zoom * 100, 0)}%`;
+    const [a, b] = this.sides; this.info.textContent = `${a ? `${a.width}×${a.height} → ` : ""}${b.width}×${b.height} · zoom ${num(this.zoom * 100, 0)}%`;
   }
 }

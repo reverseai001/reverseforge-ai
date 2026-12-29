@@ -39,6 +39,13 @@ const MESSAGES = [
   [/no Python environment/, "Esta pasta não tem um ambiente Python. Escolha a pasta do ambiente, por exemplo venv-texturas."],
   [/Python 3\.11 or newer/, "Este Python é antigo. É preciso o 3.11 ou mais novo."],
   [/Python of the worker/, "O Python deste ambiente não respondeu. Ele não foi escolhido."],
+  [/Choose a folder outside/, "Escolha uma pasta fora da pasta do projeto."],
+  [/Choose a folder that exists/, "Esta pasta não existe mais."],
+  [/No program on this computer opens/, "Nenhum programa deste computador abre este tipo de arquivo. Instale um visualizador ou abra a pasta."],
+  [/Files of this type are not opened/, "Este tipo de arquivo não é aberto pelo Studio. Use a pasta dele."],
+  [/list changed since it was shown/, "A lista mudou depois de aberta. Nada foi excluído. Confira de novo."],
+  [/not on this computer now|result file is not here/, "Este arquivo não está mais neste computador."],
+  [/more than 1000 files/, "Este resultado tem mais de 1000 arquivos. Abra a pasta de saída e copie por lá."],
   [/no analysis|knowledge index|import .* first|nothing.*indexed/i, "Este projeto ainda não tem um índice de funções."],
 ];
 const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };

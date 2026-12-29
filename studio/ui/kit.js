@@ -58,7 +58,7 @@ function live(el, data, build) {
 function modal(cls, build) {
   const d = h("dialog", { class: cls }); let done;
   const answer = new Promise(r => { done = r; }), close = v => { done(v); d.close(); };
-  d.append(...[build(close)].flat()); d.addEventListener("close", () => { done(undefined); d.remove(); });
+  d.append(...[build(close)].flat(9).filter(x => x != null && x !== false)); d.addEventListener("close", () => { done(undefined); d.remove(); });
   d.addEventListener("click", e => { if (e.target === d && cls === "drawer") d.close(); });
   document.body.append(d); d.showModal(); return { answer, close, el: d };
 }

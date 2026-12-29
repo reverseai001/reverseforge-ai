@@ -11,7 +11,7 @@ Both pictures show the real engine with projects and textures made for the tests
 | Page | Works in the window | Only by command for now |
 |---|---|---|
 | Visão geral, Projetos, Fila | projects, search, mode, jobs with log, cancel, retry | |
-| Texturas IA | choose files, check the combination and the computer, queue, compare original and result | DDS preview |
+| Texturas IA | choose and remove files, choose GPU or CPU, check the combination and the computer, queue, compare original and result, open, copy out and remove results | DDS preview |
 | Engenharia reversa, Android | static inspection, functions in the index, identity of an APK | import of a decompilation, clean app work |
 | Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU, one PresentMon report | comparison before and after |
 | Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant | sign-in to Google Drive, saving keys, sending results, cleaning up |

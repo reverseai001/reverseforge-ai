@@ -31,6 +31,7 @@ A job for cloud workers also sends its description, progress and result through 
 - When the disk budget is full, `work-here` pauses before the next job and says so. The running job is finished first.
 - `cache-clean` offers only fetched copies and recorded results. Each needs an intact copy in the store, checked for the preview and again before the removal. Files in `inputs/`, pinned files, files with a date in `keep_until` and files that a job reads are never offered. A code works once, for one day.
 - `artifact-pin $P ID` protects a file or the whole result of a job. `--off` ends that.
+- `file-remove $P --id A-... --result J-...` shows what would be removed: imported copies in `inputs/` and whole results. With `--approve CODE --authorized` it removes exactly that list. It needs no copy in the store, so the window asks the person first. What stays is named with its reason. Copies in Drive are never touched.
 - An upload with a wrong checksum stays in Drive, does not count as a copy, and is named in the error.
 - `drive-connect` removes the one small test file that it wrote just before. The pilots leave their test folder in Drive, unless you use `--trash-pilot-folder`.
 

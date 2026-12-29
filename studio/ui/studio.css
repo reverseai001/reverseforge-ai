@@ -246,6 +246,25 @@ dialog .working{margin-top:16px}
 .usage+.usage{border-top:1px solid var(--line2);padding-top:16px}.usage .metric small{margin-top:5px}
 .chat .controls .choices{margin-top:14px}.chat .controls .check-row{margin-top:14px}.chat .choices .check-row{margin-top:8px}.chat .controls .pair{align-items:center;margin-top:14px}
 
+/* files and results: they lie over what is there and take no room */
+.cell{position:relative;min-width:0;display:grid}
+.trash{position:absolute;padding:5px;border-radius:7px;background:#0b1019e6;color:var(--danger);opacity:0}
+.trash:hover:not(:disabled){border-color:var(--danger);background:#2c1a22}
+.trash .icon{width:14px;height:14px;display:block}
+.cell:hover>.trash,.cell:has(:focus-visible)>.trash,tr:hover .trash,.trash:focus-visible{opacity:1}
+@media(hover:none){.trash{opacity:1}}
+.thumbs .trash{top:10px;left:10px}.rows .trash{right:28px;top:50%;margin-top:-13px}td.cell-end{position:relative}td .trash{right:8px;top:50%;margin-top:-13px}
+.actions.mid{align-items:center}button.bin{padding:0 6px;color:var(--danger)}button.bin:hover{color:var(--danger);text-decoration:underline}
+.fits button{display:inline;padding:0;font-size:inherit;margin-right:10px;text-decoration:underline}
+.out{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #1e2737;font-size:12px}
+.out b{font-weight:550;overflow-wrap:anywhere}.out small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere;user-select:text}
+.popup{position:fixed;z-index:25;min-width:220px;max-width:360px;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);margin:0}
+.popup button{display:flex;width:100%;justify-content:flex-start;padding:8px 10px;gap:9px;color:var(--ink);border-radius:7px;font-size:13px}
+.popup button.danger{color:var(--danger)}
+.popup button:hover,.popup button:focus-visible{background:#302a50;color:#e2daff}.popup button.danger:hover,.popup button.danger:focus-visible{background:#2c1a22;color:var(--danger)}
+.popup hr{border:0;border-top:1px solid var(--line2);margin:5px 4px}
+.popup-about{padding:7px 10px 9px;border-bottom:1px solid var(--line2);margin-bottom:5px;font-size:12px}.popup-about b{overflow-wrap:anywhere;font-weight:600}.popup-about small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+
 /* dialogs */
 dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(92%,460px);padding:24px;box-shadow:0 30px 100px #0009}
 dialog::backdrop{background:#05070bc7}
