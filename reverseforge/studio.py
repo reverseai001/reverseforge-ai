@@ -101,7 +101,7 @@ def _options(v):
 def _region(v):
     if not isinstance(v,list) or len(v)!=4 or any(type(x) not in (int,float) or not 0<=x<=1 for x in v) or v[2]<=0 or v[3]<=0 or v[0]+v[2]>1.000001 or v[1]+v[3]>1.000001:raise ValueError("Invalid region")
     return v
-PROJECT=_match("[0-9a-f]{32}","project ID");JOB=_match("J-[0-9a-f]{24}","job ID");ARTIFACT=_match("A-[0-9a-f]{16}","file ID")
+PROJECT=_match("[0-9a-f]{32}","project ID");JOB=_match("J-[0-9a-f]{24}","job ID");ARTIFACT=_match("A-[0-9a-f]{16}","file ID");BINARY=_match("[0-9a-f]{4,64}","program")
 
 # ---- service
 
@@ -242,7 +242,7 @@ class Service:
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
         p=spec["params"];ai=p.get("backend")=="realesrgan"
         if ai and p["device"]!="cpu" and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
-        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":needs.device(caps,p["device"],ai) if type=="texture-upscale" else None}
+        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"],spec["needs"]["tools"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":needs.device(caps,p["device"],ai) if type=="texture-upscale" else None}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
         with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
@@ -582,10 +582,12 @@ class Service:
     def diagnostics_save(self,pack,parts,folder):return diagnostics.save(pack,parts,folder)
 
     # -- knowledge
-    def knowledge(self,project):return knowledge.overview(self.projects.root(project))
-    def search(self,project,text,offset=0):
-        root=self.projects.root(project);return knowledge.search(root,text,limit=30,offset=offset)
-    def entry(self,project,id):return knowledge.show(self.projects.root(project),id,max_chars=20000)
+    def knowledge(self,project):
+        root=self.projects.root(project);r=knowledge.overview(root);return {**r,"waiting":[x for x in knowledge.results(root) if not x["indexed"]]}
+    def search(self,project,text,offset=0,kind=None,binary=None):return knowledge.find(self.projects.root(project),text,limit=30,offset=offset,kind=kind,binary=binary)
+    def entry(self,project,id,binary=None):return knowledge.show(self.projects.root(project),id,max_chars=20000,binary=binary)
+    def gather(self,project,job=None):
+        with self.write:return knowledge.gather(self.projects.root(project),job,authorized=True)
 
     # -- textures
     def texture_models(self):
@@ -796,7 +798,7 @@ METHODS={
     "notes.list":Method("note_list",project=PROJECT),"notes.add":Method("note_add",True,project=PROJECT,kind=_one(*notes.KINDS),text=_text(notes.LONG,"note")),"notes.decide":Method("note_decide",True,project=PROJECT,note=_match("N-[0-9a-f]{12}","note"),state=_one("accepted","dropped")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
-    "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
+    "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000),kind=_one("function","class","type","fact"),binary=BINARY),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry"),binary=BINARY),"knowledge.gather":Method("gather",True,project=PROJECT,job=JOB),
     "textures.models":Method("texture_models"),
     "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
     "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),

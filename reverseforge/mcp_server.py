@@ -168,9 +168,9 @@ def _submit(root,types,type,files,params=None):
 
 TOOLS={
     "projects":_tool("Projects","Projects that the owner allows here, what may be read, and their indexed binaries and runs.",_projects),
-    "search":_tool("Search","Find functions, types and facts of analyzed programs by words or numbers. Returns ids, names and one matching line.",_on(knowledge.search),("project","text"),of=("queries",),
-        text=_WORD("words, a name, a string or a number"),kind={"type":"string","enum":["function","type","fact"]},limit=_NUMBER(1,20,10),offset=_NUMBER(0,100000,0)),
-    "show":_tool("Show one entry","One function, type or fact with its text and its direct callers and callees.",_on(knowledge.show),("project","ident"),of=("queries",),
+    "search":_tool("Search","Find functions, classes, types and facts (dependencies, imports, texts) of all analyzed programs by words or numbers. Returns ids, names and one matching line.",_on(knowledge.find),("project","text"),of=("queries",),
+        text=_WORD("words, a name, a string or a number"),kind={"type":"string","enum":["function","class","type","fact"]},limit=_NUMBER(1,20,10),offset=_NUMBER(0,100000,0)),
+    "show":_tool("Show one entry","One function, class, type or fact with its text and its direct callers and callees.",_on(knowledge.show),("project","ident"),of=("queries",),
         ident=_WORD("id from search"),max_chars=_NUMBER(100,12000,4000),offset=_NUMBER(0,100000000,0,"next_offset of the last answer")),
     "neighbors":_tool("Neighbors","Functions around one function in the call graph, without their code.",_on(knowledge.neighbors),("project","ident"),of=("queries",),
         ident=_WORD("id of a function"),depth=_NUMBER(1,4,1),direction={"type":"string","enum":["callees","callers","both"],"default":"both"},limit=_NUMBER(1,100,40)),

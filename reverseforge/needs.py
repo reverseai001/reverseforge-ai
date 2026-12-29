@@ -52,7 +52,7 @@ TASKS={
     "texture":{"title":"Check and convert textures, enlarge without AI","need":[["pillow"],["numpy"]],"extra":[]},
     "texture-bc7":{"title":"Write DDS textures in BC7","need":[["pillow"],["numpy"],["etcpak","texconv"]],"extra":["texconv"]},
     "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
-    "android-read":{"title":"Read the code of Android apps","need":[["java"],["jadx","android-sdk"]],"extra":[],"lighter":"inspect"},
+    "android-read":{"title":"Read the code of Java and Android programs","need":[["java"],["jadx","android-sdk"]],"extra":[],"lighter":"inspect"},
     "android-build":{"title":"Build Android projects","need":[["java"],["android-sdk"],["gradle"]],"extra":[],"lighter":"android-read"},
     "dotnet":{"title":"Read .NET programs with ILSpy","need":[["ilspycmd"]],"extra":[],"lighter":"inspect"},
     "native-build":{"title":"Build C and C++ code","need":[["cl","gcc"] if WINDOWS else ["gcc"]],"extra":["cmake"]},
@@ -194,8 +194,9 @@ def cuda(version):
     """CUDA number of a PyTorch version: 128 for 2.9.1+cu128, 0 for a build without it, None if the version does not say."""
     m=re.search(r"\+(?:cu(\d{2,3})|(cpu))",version or "");return None if not m else 0 if m[2] else int(m[1])
 
-def for_job(type,params=None):
+def for_job(type,params=None,tools=()):
     p=params or {}
+    if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
     if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 

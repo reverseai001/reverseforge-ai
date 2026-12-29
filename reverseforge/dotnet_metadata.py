@@ -51,7 +51,7 @@ class Assembly:
             o,s=_get("II",raw,p);e=raw.find(b"\0",p+8,p+41)
             if e<0 or o+s>size:raise ValueError("Invalid .NET stream")
             found.setdefault(raw[p+8:e].decode("ascii",errors="replace"),raw[at+o:at+o+s]);p+=8+((e-p-8)//4+1)*4
-        self.strings=found.get("#Strings",b"");self.blobs=found.get("#Blob",b"");table=found.get("#~")
+        self.strings=found.get("#Strings",b"");self.blobs=found.get("#Blob",b"");self.texts=found.get("#US",b"");table=found.get("#~")
         if table is None:raise ValueError("Unsupported .NET table stream")
         self._tables(table)
     def _tables(self,t):

@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("knowledge-import","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-show","knowledge-neighbors","knowledge-pack")
+COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-show","knowledge-neighbors","knowledge-pack")
 
 def register(sub):
     def add(name,help_text,*more,authorized=False,choose=False):
@@ -11,10 +11,11 @@ def register(sub):
         if authorized:p.add_argument("--authorized",action="store_true")
         if choose:p.add_argument("--binary",help="First characters of the binary's SHA-256, when several are indexed");p.add_argument("--run",help="First characters of a run ID; the newest run is the default")
         return p
-    add("knowledge-import","Index one Ghidra or Android run from the project's runs folder","source",authorized=True)
+    add("knowledge-import","Index one run of Ghidra, an Android run or an outline from the project's runs folder","source",authorized=True)
+    p=add("knowledge-gather","Index the results of finished jobs that are not in the index yet",authorized=True);p.add_argument("--job",help="Only this job")
     add("knowledge-rebuild","Build the project's indexes again from its runs",authorized=True)
     p=add("knowledge-status","List indexed binaries and runs");p.add_argument("--verify",action="store_true",help="Compare the index with the run files")
-    p=add("knowledge-search","Find functions, types and facts by words or numbers","text",choose=True);p.add_argument("--kind",choices=("function","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
+    p=add("knowledge-search","Find functions, types and facts by words or numbers","text",choose=True);p.add_argument("--kind",choices=("function","class","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
     p=add("knowledge-show","Show one entry with its direct callers and callees","id",choose=True);p.add_argument("--max-chars",type=int,default=6000);p.add_argument("--offset",type=int,default=0)
     p=add("knowledge-neighbors","List functions around one function, without their code","id",choose=True);p.add_argument("--limit",type=int,default=100);q=[p]
     p=add("knowledge-pack","Write or reuse a bounded evidence packet for one question",authorized=True,choose=True);q.append(p)
@@ -27,9 +28,10 @@ def run(args,parser):
     try:
         c=args.command;pick={"binary":getattr(args,"binary",None),"run":getattr(args,"run",None)}
         if c=="knowledge-import":r=k.add(args.root,args.source,authorized=args.authorized)
+        elif c=="knowledge-gather":r=k.gather(args.root,args.job,authorized=args.authorized)
         elif c=="knowledge-rebuild":r=k.rebuild(args.root,authorized=args.authorized)
         elif c=="knowledge-status":r=k.overview(args.root,verify=args.verify)
-        elif c=="knowledge-search":r=k.search(args.root,args.text,kind=args.kind,limit=args.limit,offset=args.offset,**pick)
+        elif c=="knowledge-search":r=k.find(args.root,args.text,kind=args.kind,limit=args.limit,offset=args.offset,**pick)
         elif c=="knowledge-show":r=k.show(args.root,args.id,max_chars=args.max_chars,offset=args.offset,**pick)
         elif c=="knowledge-neighbors":r=k.neighbors(args.root,args.id,depth=args.depth,direction=args.direction,limit=args.limit,**pick)
         else:r=k.pack(args.root,authorized=args.authorized,ids=args.ids,text=args.search,seeds=args.seeds,depth=args.depth,direction=args.direction,max_bytes=args.max_bytes,role=args.role,layouts=args.layout,**pick)
