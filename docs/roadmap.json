@@ -1751,10 +1751,10 @@
       "depends": [
         "agent-account-profiles"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Finds existing programs, shows the official way and size before anything is installed, official sign-in only."
+      "note": "4.6. Shows version, size, address and checksum, then runs the maker's own installer. Really installed both on a hosted Windows (run 52430996212), without a sign-in. Not yet done on the owner's computer."
     },
     {
       "id": "studio-drive-setup",
