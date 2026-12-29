@@ -1,0 +1,517 @@
+{
+ "export": "9f324dfddcee",
+ "pairs": {
+  "cjson O0 -> cjson O2-stripped": {
+   "in_both": 119,
+   "precision": 0.9756,
+   "recall": 0.3361,
+   "right": 40,
+   "right_by": {
+    "calls": 39,
+    "signature": 1
+   },
+   "seconds": 0.06,
+   "wrong": 1,
+   "wrong_by": {
+    "calls": 1
+   },
+   "wrong_pairs": [
+    [
+     "decode_patch_operation",
+     "apply_patch",
+     "calls",
+     26.73,
+     0.1393
+    ]
+   ]
+  },
+  "cjson O2 -> cjson O3-stripped": {
+   "in_both": 108,
+   "precision": 0.9605,
+   "recall": 0.6759,
+   "right": 73,
+   "right_by": {
+    "calls": 32,
+    "order": 16,
+    "signature": 25
+   },
+   "seconds": 0.15,
+   "wrong": 3,
+   "wrong_by": {
+    "calls": 3
+   },
+   "wrong_pairs": [
+    [
+     "add_item_to_object",
+     "cJSON_AddItemToObjectCS",
+     "calls",
+     47.07,
+     0.6742
+    ],
+    [
+     "apply_patch",
+     "cJSONUtils_ApplyPatches",
+     "calls",
+     82.94,
+     0.2788
+    ],
+    [
+     "detach_path",
+     "cJSONUtils_ApplyPatchesCaseSensitive",
+     "calls",
+     57.07,
+     0.2584
+    ]
+   ]
+  },
+  "lua O2 -> lua O2-bare": {
+   "in_both": 688,
+   "precision": 1.0,
+   "recall": 0.9985,
+   "right": 687,
+   "right_by": {
+    "calls": 190,
+    "order": 2,
+    "signature": 495
+   },
+   "seconds": 0.36,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  },
+  "lua O2 -> lua O3-stripped": {
+   "in_both": 619,
+   "precision": 0.9732,
+   "recall": 0.9402,
+   "right": 582,
+   "right_by": {
+    "calls": 272,
+    "order": 3,
+    "signature": 307
+   },
+   "seconds": 0.52,
+   "wrong": 16,
+   "wrong_by": {
+    "calls": 14,
+    "signature": 2
+   },
+   "wrong_pairs": [
+    [
+     "funcnamefromcall",
+     "luaG_callerror",
+     "signature",
+     110.89,
+     0.7285
+    ],
+    [
+     "iter_aux",
+     "iter_auxstrict",
+     "signature",
+     77.65,
+     0.8662
+    ],
+    [
+     "lookforfunc",
+     "ll_loadlib",
+     "calls",
+     43.72,
+     0.4047
+    ],
+    [
+     "allocupvalue",
+     "singlevaraux",
+     "calls",
+     46.77,
+     0.3329
+    ],
+    [
+     "push_onecapture",
+     "push_captures",
+     "calls",
+     28.5,
+     0.2075
+    ],
+    [
+     "aux_lines",
+     "f_lines",
+     "calls",
+     49.88,
+     0.4099
+    ],
+    [
+     "freeexps",
+     "finishbinexpval",
+     "calls",
+     49.45,
+     0.6217
+    ],
+    [
+     "auxupvalue",
+     "db_getupvalue",
+     "calls",
+     30.0,
+     0.1657
+    ],
+    [
+     "pushstr",
+     "addstr2buff",
+     "calls",
+     36.85,
+     0.4183
+    ],
+    [
+     "luaK_exp2nextreg",
+     "codearith",
+     "calls",
+     72.44,
+     0.5354
+    ],
+    [
+     "load_aux",
+     "luaB_loadfile",
+     "calls",
+     37.46,
+     0.3686
+    ],
+    [
+     "save",
+     "luaM_saferealloc_",
+     "calls",
+     54.02,
+     0.2232
+    ],
+    [
+     "auxsetstr",
+     "lua_setglobal",
+     "calls",
+     70.46,
+     0.5793
+    ],
+    [
+     "internshrstr",
+     "luaS_init",
+     "calls",
+     66.6,
+     0.3313
+    ],
+    [
+     "freestack",
+     "luaE_freethread",
+     "calls",
+     28.84,
+     0.4968
+    ],
+    [
+     "resizebox",
+     "boxgc",
+     "calls",
+     16.07,
+     0.2614
+    ]
+   ]
+  },
+  "lua O2 -> zlib O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.23,
+   "wrong": 1,
+   "wrong_by": {
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "luaO_pushfstring",
+     "gzprintf",
+     "signature",
+     27.05,
+     0.8121
+    ]
+   ]
+  },
+  "lz4 O2 -> lz4 O3-stripped": {
+   "in_both": 149,
+   "precision": 0.9725,
+   "recall": 0.7114,
+   "right": 106,
+   "right_by": {
+    "calls": 36,
+    "order": 23,
+    "signature": 47
+   },
+   "seconds": 0.29,
+   "wrong": 3,
+   "wrong_by": {
+    "calls": 3
+   },
+   "wrong_pairs": [
+    [
+     "LZ4F_flush",
+     "LZ4F_compressEnd",
+     "calls",
+     62.34,
+     0.6461
+    ],
+    [
+     "LZ4F_initStream",
+     "LZ4F_compressBlockHC",
+     "calls",
+     33.1,
+     0.3931
+    ],
+    [
+     "LZ4F_compressBlockHC",
+     "LZ4F_compressBlockHC_continue",
+     "calls",
+     14.54,
+     0.0
+    ]
+   ]
+  },
+  "lz4 old O2 -> lz4 O2-stripped": {
+   "in_both": 147,
+   "precision": 0.981,
+   "recall": 0.7007,
+   "right": 103,
+   "right_by": {
+    "calls": 39,
+    "order": 21,
+    "signature": 43
+   },
+   "seconds": 0.12,
+   "wrong": 2,
+   "wrong_by": {
+    "calls": 2
+   },
+   "wrong_pairs": [
+    [
+     "LZ4F_compressUpdate",
+     "LZ4F_compressUpdateImpl",
+     "calls",
+     58.72,
+     0.4339
+    ],
+    [
+     "LZ4F_createCDict",
+     "LZ4F_createCDict_advanced",
+     "calls",
+     17.68,
+     0.145
+    ]
+   ]
+  },
+  "pugixml O2 -> pugixml O3-stripped": {
+   "in_both": 437,
+   "precision": 0.9885,
+   "recall": 0.7849,
+   "right": 343,
+   "right_by": {
+    "calls": 116,
+    "order": 102,
+    "signature": 125
+   },
+   "seconds": 0.35,
+   "wrong": 4,
+   "wrong_by": {
+    "calls": 3,
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node13optimize_selfEPNS1_15xpath_allocatorE",
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node8optimizeEPNS1_15xpath_allocatorE",
+     "signature",
+     321.78,
+     0.9425
+    ],
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_112xpath_parser10alloc_nodeENS1_10ast_type_tENS_16xpath_value_typeEPNS1_14xpath_ast_nodeES6_",
+     "_ZN4pugi4impl12_GLOBAL__N_115xpath_allocator8allocateEm",
+     "calls",
+     38.14,
+     0.5758
+    ],
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node15apply_predicateERNS1_18xpath_node_set_rawEmRKNS1_11xpath_stackEb",
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node16apply_predicatesERNS1_18xpath_node_set_rawEmRKNS1_11xpath_stackENS1_14nodeset_eval_tE",
+     "calls",
+     33.39,
+     0.2042
+    ],
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_118new_xpath_variableENS_16xpath_value_typeEPKc",
+     "_ZN4pugi18xpath_variable_set3setEPKcS2_",
+     "calls",
+     17.09,
+     0.1557
+    ]
+   ]
+  },
+  "pugixml O2 -> tinyxml2 O2-stripped": {
+   "in_both": 1,
+   "precision": 0.3333,
+   "recall": null,
+   "right": 1,
+   "right_by": {
+    "calls": 1
+   },
+   "seconds": 0.12,
+   "wrong": 2,
+   "wrong_by": {
+    "calls": 2
+   },
+   "wrong_pairs": [
+    [
+     "_ZN4pugi13xml_attributeaSEb",
+     "_ZN8tinyxml27XMLUtil5ToStrEbPci",
+     "calls",
+     12.11,
+     0.1171
+    ],
+    [
+     "_ZNK4pugi12xml_document4saveERSoPKcjNS_12xml_encodingE",
+     "_ZN8tinyxml212XMLAttribute12SetAttributeEd",
+     "calls",
+     20.8,
+     0.6318
+    ]
+   ]
+  },
+  "pugixml old O2 -> pugixml O2-stripped": {
+   "in_both": 453,
+   "precision": 0.9978,
+   "recall": 0.9823,
+   "right": 445,
+   "right_by": {
+    "calls": 121,
+    "order": 128,
+    "signature": 196
+   },
+   "seconds": 0.27,
+   "wrong": 1,
+   "wrong_by": {
+    "calls": 1
+   },
+   "wrong_pairs": [
+    [
+     "_GLOBAL__sub_I__ZN4pugi15xml_writer_fileC2EPv",
+     "_GLOBAL__sub_I__ZN4pugi10xml_writerD2Ev",
+     "calls",
+     25.2,
+     1.0
+    ]
+   ]
+  },
+  "tinyxml2 O2 -> pugixml O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.1,
+   "wrong": 1,
+   "wrong_by": {
+    "calls": 1
+   },
+   "wrong_pairs": [
+    [
+     "_ZN8tinyxml27XMLUtil5ToStrEbPci",
+     "_ZN4pugi13xml_attributeaSEb",
+     "calls",
+     12.15,
+     0.1171
+    ]
+   ]
+  },
+  "tinyxml2 O2 -> tinyxml2 O3-stripped": {
+   "in_both": 276,
+   "precision": 0.9957,
+   "recall": 0.837,
+   "right": 231,
+   "right_by": {
+    "calls": 142,
+    "order": 25,
+    "signature": 64
+   },
+   "seconds": 0.14,
+   "wrong": 1,
+   "wrong_by": {
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "_ZN8tinyxml210XMLElement7SetTextEPKc",
+     "_ZN8tinyxml210XMLElement20InsertNewDeclarationEPKc",
+     "signature",
+     167.37,
+     0.7539
+    ]
+   ]
+  },
+  "zlib O2 -> cjson O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.05,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  },
+  "zlib O2 -> lua O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.07,
+   "wrong": 1,
+   "wrong_by": {
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "gzprintf",
+     "lua_pushfstring",
+     "signature",
+     30.18,
+     0.8284
+    ]
+   ]
+  },
+  "zlib O2 -> zlib O3-stripped": {
+   "in_both": 127,
+   "precision": 1.0,
+   "recall": 0.9134,
+   "right": 116,
+   "right_by": {
+    "calls": 32,
+    "order": 16,
+    "signature": 68
+   },
+   "seconds": 0.08,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  },
+  "zlib old O2 -> zlib O2-stripped": {
+   "in_both": 128,
+   "precision": 1.0,
+   "recall": 0.9453,
+   "right": 121,
+   "right_by": {
+    "calls": 20,
+    "order": 7,
+    "signature": 94
+   },
+   "seconds": 0.07,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  }
+ },
+ "schema_version": 1
+}

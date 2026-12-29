@@ -33,7 +33,8 @@ Completa em `benchmarks/results/5.1.0.json` e `unseen-5.1.0.json`.
 - Perguntas: o pacote traz 37 a 94% das funções necessárias, em 14 a 31 kB. Tokens são estimados por bytes ÷ 3, não medidos.
 - Custo: 11 a 64 s e 480 a 1373 MiB por programa; Lua O0, 165 s e 2269 MiB.
 
-## 2. Mudança 1: inícios de função e listas completas (commit `8342f7b`)
+## 2. Mudança 1: inícios de função e listas completas (commit `8342f7b`, medida no `be16ee0`)
+Medição completa das 30 compilações: `benchmarks/results/engine-cycle-1.json`.
 O Ghidra não cria uma função que ninguém chama, mas o ELF sem símbolos guarda o início dela na tabela `.eh_frame`. O motor agora a lê. Sem a tabela, procura código inteiro entre funções conhecidas e marca o achado como suposição (`found_by: gap`). Variáveis na pilha não gastam mais o limite de referências, e um salto para outra função conta como chamada.
 
 | Programa sem símbolos | Funções antes → depois | Chamadas antes → depois |
@@ -43,6 +44,7 @@ O Ghidra não cria uma função que ninguém chama, mas o ELF sem símbolos guar
 | tinyxml2 O2 | 63,8 → 100% | 61,6 → 100% |
 | cJSON, sem a tabela | 78,1 → 100% | 77,2 → 100% |
 | zlib, sem a tabela | 69,9 → 100% | 76,8 → 100% |
+| Lua O2 | 75,6 → 100% | 63,4 → 98,7% |
 | Lua, sem a tabela | 78,0 → 99,7% | 66,0 → 98,5% |
 | **lz4 O2, não visto antes** | 45,9 → 100% | 54,8 → 100% |
 | **lz4 O3, não visto antes** | 43,0 → 100% | 49,0 → 100% |
@@ -50,7 +52,11 @@ O Ghidra não cria uma função que ninguém chama, mas o ELF sem símbolos guar
 | **pugixml O2, não visto antes** | 37,3 → 100% | 50,5 → 98,6% |
 | **pugixml O3, não visto antes** | 32,3 → 100% | 44,3 → 98,8% |
 
-A precisão das funções ficou entre 99,2 e 100%. **O que não melhorou:** as perguntas (o recall ficou igual e o pacote cresceu até uns 3 kB), porque sem símbolos faltam nomes, e as estruturas.
+A precisão das funções ficou entre 99,2 e 100%; a das chamadas, entre 99,3 e 100%. Tempo e memória ficaram parecidos em quase todos, já com as assinaturas da mudança 2; pugixml O2 e O3 e lz4 O2, sem símbolos, levaram de 44 a 80% mais tempo.
+
+**Perguntas, sem ganho geral:** na Lua sem símbolos o recall subiu (60 → 75%, 65 → 80%, 37 → 53%), com pacotes 7 a 11 kB maiores. Em zlib O3 caiu de 71 para 65% e em tinyxml2 O3 de 56 para 50%. Nos outros programas sem símbolos ficou igual.
+
+**Sem melhora:** estruturas sem símbolos, e as funções em tabelas do zlib (3 de 9), que o ajuste para linhas que começam com números não resolveu. A compilação do pseudo-C não foi medida de novo.
 
 ## 3. Mudança 2: as mesmas funções em dois programas (commit `be16ee0`)
 `match-runs REFERENCIA ANALISE --authorized [--named PASTA_NOVA]` compara duas análises pela assinatura do BSim, textos e chamadas. Com `--named`, grava uma cópia com os nomes conhecidos, marcados como inferidos; a análise original não muda.
@@ -65,11 +71,18 @@ Os nomes certos saem dos símbolos, que o comparador não vê. BinDiff 8: todos 
 | tinyxml2 O2 → O3 (276) | 231 / 1 | 185 / 70 · 169 / 17 |
 | cJSON O2 → O3 (108) | 73 / 3 | 67 / 39 · 57 / 6 |
 | cJSON O0 → O2 (119) | 40 / 1 | 15 / 52 · 2 / 1 |
+| **zlib 1.2.11 → 1.3.1, O2 (128)** | 121 / 0 | 124 / 1 · 120 / 0 |
+| **lz4 1.9.2 → 1.9.4, O2 (147), não visto antes** | 103 / 2 | não medido |
+| **lz4 O2 → O3 (149), não visto antes** | 106 / 3 | não medido |
+| **pugixml 1.11 → 1.14, O2 (453), não visto antes** | 445 / 1 | não medido |
+| **pugixml O2 → O3 (437), não visto antes** | 343 / 4 | não medido |
 | zlib → Lua, sem relação | 0 / 1 | 0 / 97 · 0 / 9 |
 | zlib → cJSON, sem relação | 0 / 0 | 0 / 53 · 0 / 8 |
 | Lua → zlib, sem relação | 0 / 1 | 0 / 91 · 0 / 11 |
+| tinyxml2 → pugixml, sem relação | 0 / 1 | não medido |
+| pugixml → tinyxml2, sem relação | 1 / 2 (uma função da biblioteca C++ está nos dois) | não medido |
 
-O destino está sempre sem símbolos. **Ainda não medido:** versão antiga → nova (zlib 1.2.11 → 1.3.1, em que o BinDiff acertou 124 de 128, com 1 erro; lz4 e pugixml), o comparador nos programas não vistos e as perguntas depois de trazer os nomes. Limites: uma função embutida em outra não tem par, e funções pequenas parecidas podem ser trocadas.
+O destino está sempre sem símbolos; os pares completos estão em `benchmarks/results/engine-cycle-1-pairs.json`. O BinDiff acha um pouco mais entre as duas versões do zlib. **Ainda não medido:** as perguntas depois de trazer os nomes, e o BinDiff nos programas não vistos. Limites: uma função embutida em outra não tem par, e funções pequenas parecidas podem ser trocadas.
 
 ## 4. Pilotos da issue #29
 Rodaram isolados, fora do repositório, só com os programas acima. Os scripts estão em `benchmarks/pilots/`, como registro: os caminhos são da sessão em que rodaram.

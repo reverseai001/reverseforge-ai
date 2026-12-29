@@ -608,7 +608,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Commit be16ee0: match.py, RFSign.java, match-runs. Measured against BinDiff: docs/BENCHMARK.md, section 3. Open: old to new versions with scripts/bench-match.py, questions after names are carried, a way to use it from MCP and the window. Names are marked as inferred; no code or offset is carried.",
+      "note": "Commit be16ee0: match.py, RFSign.java, match-runs. Measured against BinDiff, with old and new versions: docs/BENCHMARK.md, section 3. Open: questions after names are carried, use from MCP and the window. Names are marked as inferred; no code or offset is carried.",
       "proof": "partial"
     },
     {
@@ -1326,7 +1326,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Issue #29. Baseline of 5.1.0 measured on four open programs and two added later: docs/BENCHMARK.md. Open: the full measurement after both changes, saved in benchmarks/results/, and the compile stage again.",
+      "note": "Issue #29. Baseline of 5.1.0 and the measurement after the first changes, on four open programs and two added later: docs/BENCHMARK.md. Open: the compile stage again, and the questions after names are carried.",
       "proof": "partial"
     },
     {

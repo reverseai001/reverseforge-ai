@@ -854,4 +854,4 @@ Issue 72, the wish for a third agent, and what can be modernized in a game. All 
 - Repeatable benchmark on open-source programs, with the baseline of 5.1.0 saved before the engine changed. Method and numbers: [BENCHMARK.md](BENCHMARK.md).
 - Ghidra export: function starts from `.eh_frame` and from gaps, up to 1024 references for each function without stack slots, tail calls, and `found_by`.
 - `match-runs` compares two runs with BSim signatures, strings and calls, and can write a copy with inferred names.
-- Not done yet: whole test suite, Windows, hosted runs, old to new versions. No installer contains this work.
+- Whole engine suite on Linux: 1328 tests, 32 skipped. Not done yet: Windows, the window, hosted runs. No installer contains this work.

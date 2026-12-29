@@ -321,7 +321,7 @@ def main():
         for name,b in todo:
             run,cost=runs[name,b];t=truth(made[name,b][1],"compiler" in PLAN["builds"][b]);r={"size":made[name,b][0].stat().st_size,"cost":cost}
             if "find" in stages:r["find"]=find(run,t)
-            if "query" in stages:r["query"]=query(run,t,name,b,td)
+            if "query" in stages and name in ASKED:r["query"]=query(run,t,name,b,td)
             if "compile" in stages and PLAN["programs"][name]["sample"] and not PLAN["builds"][b]["strip"]:r["compile"]=compiled(work,run,t,name,b,made[name,b][1])
             out["results"][f"{name} {b}"]=r;show(name,b,r)
     out["own_peak_mib"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024

@@ -19,13 +19,13 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 4. Pilotos da issue #29, executados de verdade, e o roadmap com a coluna **Real state**.
 
 **Não verificado**
-- Só rodaram os módulos de teste `test_v11`, `v14`, `v19`, `v22`, `v24`, `v25`, `v26` e `v540`, no Linux, e nem todos depois da última mudança. Falta o conjunto inteiro e o Windows.
-- A parte nova de `scripts/verify-ghidra.sh` (`examples/unwind.c`) foi escrita e **nunca executada**.
+- Conjunto inteiro do motor no Linux: `TESTS_OK`, 88 módulos, 1328 testes, 32 ignorados. Falta o Windows e a janela depois destas mudanças.
+- `scripts/verify-ghidra.sh`, com a parte nova (`examples/unwind.c`), passou aqui com o Ghidra 12.2 real; no GitHub ainda falta.
 - Nada deste ciclo está no instalador: a versão continua 5.1.0 e o instalador validado é anterior a ele.
 
 **Próximos passos, nesta ordem**
-1. `python scripts/run-tests.py` e `bash scripts/verify-ghidra.sh`; corrija o que falhar.
-2. Medição completa com `scripts/bench-engine.py` e `scripts/bench-match.py`; grave em `benchmarks/results/` e complete as tabelas. O principal que falta é versão antiga → nova. Não ajuste o comparador aos pares de lz4 e pugixml: eles são a prova independente.
+1. Confira as execuções do GitHub anotadas no comentário mais novo da issue #29; corrija o que falhar.
+2. A medição completa já está em `benchmarks/results/engine-cycle-1.json` e `engine-cycle-1-pairs.json`. Falta repetir a etapa `compile`. Não ajuste o comparador aos pares de lz4 e pugixml: eles são a prova independente.
 3. Medir as perguntas de novo depois de `match-runs --named`. É onde o ganho para os agentes deve aparecer, e ainda não foi medido.
 4. Execuções no GitHub: **ReverseForge checks** e **Ghidra integration smoke test**, na branch.
 5. Tarefa seguinte: `evidence-ir`, depois `struct-recovery` e `library-functions` ([ROADMAP.md](ROADMAP.md)). ModForge e Android voltam depois disso.
