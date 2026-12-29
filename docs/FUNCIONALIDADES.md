@@ -131,7 +131,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Levar a decompilação ao índice | Aguarda validação | 4.5.0; sozinho, quando a tarefa termina |
 | Mapa de classes, chamadas, textos e dependências, sem ferramenta extra | Aguarda validação | 4.5.0; .NET, Java, Android, PE e ELF. Em programas nativos, só importações, exportações e textos |
 | Código-fonte de .NET e Java pelo Studio | Aguarda validação | 4.5.0; com ILSpy ou JADX instalados. Testado com os dois programas reais |
-| Buscar funções, classes e textos no índice | Aguarda validação | Desde a 4.5.0, em todos os programas do projeto de uma vez |
+| Buscar funções, classes e textos no índice | Aguarda validação | Desde a 4.5.0, em todos os programas do projeto de uma vez. No ciclo do motor: se nada tem todas as palavras, mostra o que tem a maioria |
 | Bibliotecas nativas de um APK | Aguarda validação | Ciclo do motor. Na página Android e por comando: processador, páginas de 16 KB e a ligação entre métodos Java e funções; a biblioteca extraída segue para o Ghidra |
 | APKS, XAPK, APKM e AAB lidos como um aplicativo só | Aguarda validação | Ciclo do motor. Conferido com aapt2 e bundletool em um exemplo original; nenhum arquivo de loja foi testado |
 | javap e pacotes Android | Parcial | Por comando; na janela, identidade do APK, mapa e código |
@@ -141,7 +141,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Classes C++ em programas sem símbolos | Só por comando | Ciclo do motor. Só com RTTI no programa |
 | Funções de bibliotecas conhecidas | Só por comando | Ciclo do motor. Precisa de uma referência feita com `library-make`; o produto não traz nenhuma |
 | Pseudo-C que compila sozinho | Só por comando | Ciclo do motor. Compilar não prova que faz o mesmo; as ressalvas de cada função dizem onde duvidar |
-| O que mudou entre duas versões de um programa | Só por comando | Ciclo do motor. Também para os agentes, com `since` |
+| O que mudou entre duas versões de um programa, e as anotações que continuam valendo | Aguarda validação | Ciclo do motor. Na página Engenharia reversa, por comando e para os agentes. As duas versões precisam ter sido decompiladas |
+| Pacote de evidências para uma pergunta | Só por comando | Ciclo do motor, `knowledge-pack`; medido em [BENCHMARK.md](BENCHMARK.md), seção 9. Os agentes ainda não o recebem |
 | Tarefas, tamanhos e instalação só do que falta | Aguarda validação | 3.4.0 |
 | Registro com capacidade, licença, permissões e teste | Parcial | `tools-needs` e `capabilities` cobrem parte; `tool-registry` |
 | BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura por comando; os modelos estão na janela. Não rodam em um jogo |

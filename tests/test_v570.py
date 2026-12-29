@@ -1,7 +1,7 @@
 """What changed between two programs. The runs are written by hand; scripts/bench-changes.py measures real programs against what the linker knows."""
 import json
 import unittest
-from reverseforge import changes,detail,guide,knowledge,mcp_server,notes
+from reverseforge import changes,detail,guide,knowledge,mcp_server,notes,studio
 from reverseforge.evidence import digest_bytes
 from reverseforge.projects import init
 from tests.test_v560 import Base,run_of
@@ -49,6 +49,12 @@ class Changes(Base):
         code_,out,_=self.cli("notes-carry",self.p,"--since","aaaa","--binary","bbbb","--authorized");self.assertEqual((code_,json.loads(out)["written"]),(0,1));self.assertEqual(guide.carry(self.p,"aaaa","bbbb",write=True)["written"],0)
         new=[n for n in notes.show(self.p,"accepted")["notes"] if n["text"]=="starts it"];self.assertEqual({n["source"]["entry"] for n in new},{"F0002","F0003"});n=next(n for n in new if "from" in n["source"]);self.assertEqual((n["source"]["index"],n["source"]["from"]),("b"*16,{"index":"a"*16,"entry":"F0002"}));self.assertIn("index entry F0003 of bbbb",notes.told(self.p))
         notes.decide(self.p,n["id"],"dropped");self.assertEqual(guide.carry(self.p,"aaaa","bbbb",write=True)["written"],0)
+    def test_the_window_shows_the_same_and_takes_the_notes(self):
+        self.two({"one":(TEXT%"param_1 + 7",code("00101000",*self.BODY)),"two":(TEXT%"one(param_1)",code("00101100","MOV EDI,0x1","CALL 0x00101000","NOP","RET"))},
+            {"one":(TEXT%"param_1 + 8",code("00101000",*(l.replace("0x7","0x8") for l in self.BODY))),"two":(TEXT%"one(param_1)",code("00101100","MOV EDI,0x1","CALL 0x00101000","NOP","RET"))})
+        guide.note(self.p,"observed","starts it","F0002","aaaa");s=studio.Service.__new__(studio.Service);s.projects=type("P",(),{"root":lambda _,project:self.p})()
+        r=s.changes("x","bbbb","aaaa");self.assertEqual((r["counts"]["same"],[x["id"] for x in r["rows"]],[n["text"] for n in r["notes"]["same"]]),(1,["F0001"],["starts it"]));self.assertNotIn("notes",s.changes("x","bbbb","aaaa",offset=1))
+        self.assertIn("+  return param_1 + 8;",s.entry("x","F0001",binary="bbbb",since="aaaa")["text"]);self.assertEqual((s.note_carry("x","bbbb","aaaa")["written"],s.note_carry("x","bbbb","aaaa")["written"]),(1,0))
     def test_no_machine_code_is_never_the_same(self):
         r=self.two({"one":(TEXT%"1",{**code("00101000",*self.BODY),"asm_cut":True})},{"one":(TEXT%"1",code("00101000",*self.BODY))});self.assertEqual(self.states(r)["one"][0],"changed")
 if __name__=="__main__":unittest.main()

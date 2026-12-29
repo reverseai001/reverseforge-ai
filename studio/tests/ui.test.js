@@ -754,6 +754,23 @@ print('csc' if c else 'none')`, g, out], { cwd: REPO, encoding: "utf8" }).trim()
     const t = await p.innerText("#content"); for (const x of ["1. Mapa", "não está ligado em mods.txt nem em enabled.txt", "está em mods.txt, mas não na pasta", "Iniciar não prova que o mod funciona"]) assert.ok(t.includes(x), x + "\n" + t); await shot(p, "carregadores");
     await p.go("workers"); await p.click("button:has-text('Mudar limite')"); await p.fill("#gc-limit", "301"); assert.ok(await p.isDisabled("button:has-text('Guardar limite')")); await p.fill("#gc-limit", "7"); await p.click("button:has-text('Guardar limite')"); await p.waitForSelector("#content :text('de US$ 7,00')"); clean(p); await p.context().close(); await engine.call("games.unlink", { project: pid, game: made.result.id, confirmed: true });
   });
+  await test("two versions of a program: what changed, only the changed lines, and the notes that follow", async () => {
+    const pid = await labProject("versoes"); execFileSync(PY, ["-c", `import sys;sys.path[:0]=['tests','.']
+from pathlib import Path
+from reverseforge import guide,knowledge
+from tests.test_v560 import run_of
+from tests.test_v570 import TEXT,code,moved
+p=Path(sys.argv[1]);(p/'runs').mkdir(exist_ok=True);B=('PUSH RBX','MOV EAX,0x7','ADD EAX,EDI','POP RBX','RET');two=lambda at,to:(TEXT%'soma(param_1)',code(at,'MOV EDI,0x1','CALL 0x'+to,'NOP','RET'))
+a=run_of(p/'runs/a',soma=(TEXT%'param_1 + 7',code('00101000',*B)),comeco=two('00101100','00101000'),antiga=(TEXT%'9',code('00101200','MOV EAX,0x9','NOP','NOP','NOP','RET')))
+b=run_of(p/'runs/b',nova=(TEXT%'0',code('00101000','XOR EAX,EAX','NOP','NOP','NOP','RET')),soma=(TEXT%'param_1 + 8',code('00101100',*(x.replace('0x7','0x8') for x in B))),comeco=two('00101200','00101100'))
+for r,s in ((a,'a'),(b,'b')):knowledge.add(p,moved(r,s),authorized=True)
+guide.note(p,'observed','Começa a conta','F0002','aaaa');guide.note(p,'observed','Soma sete','F0001','aaaa')`, path.join(demo.base, "versoes")], { cwd: REPO });
+    const p = await open(); await p.waitForFunction(id => App.tick().then(() => S.projects.some(x => x.id === id)), pid); await p.project(pid); await p.go("reverse"); await p.waitForSelector("#k-was"); assert.strictEqual(await p.inputValue("#k-now"), "b".repeat(64));
+    await p.selectOption("#k-was", "b".repeat(64)); await p.click("button:has-text('Comparar')"); await p.waitForSelector("#toast:has-text('Escolha dois programas diferentes')"); await p.selectOption("#k-was", "a".repeat(64)); await p.click("button:has-text('Comparar')"); await p.waitForSelector("text=1 função igual · 1 mudou · 1 nova · 1 saiu");
+    const t = await p.innerText("#content"); assert.ok(t.includes("1 anotação é sobre uma função igual e continua valendo") && t.includes("Confira de novo, porque a função mudou: “Soma sete”") && t.includes("outras instruções"), t);
+    await p.click(".job:has-text('soma')"); await p.waitForSelector("pre.log:has-text('+  return param_1 + 8;')"); assert.ok((await p.innerText("pre.log")).includes("-  return param_1 + 7;")); await shot(p, "versoes"); await p.click("button:has-text('Ver a função inteira')"); await p.waitForSelector("pre.log:has-text('return param_1 + 8;')"); await p.click(".job:has-text('antiga')"); await p.waitForSelector(".card h2:text-is('antiga')");
+    await p.click("button:has-text('Levar 1 anotação')"); await p.waitForSelector("#toast:has-text('1 anotação foi levada')"); await p.click("button:has-text('Levar 1 anotação')"); await p.waitForSelector("#toast:has-text('já estavam na versão nova')"); assert.strictEqual((await engine.call("notes.list", { project: pid })).result.notes.length, 3); clean(p); await p.context().close();
+  });
   await test("a program goes step by step from its header to evidence, a report and a question for an agent", async () => {
     const src = path.join(demo.base, "passos-origem"); fs.mkdirSync(src, { recursive: true }); execFileSync(PY, ["-c", "import sys;sys.path[:0]=['tests','.'];from pathlib import Path;from test_v450 import jar,native;d=Path(sys.argv[1]);jar(d/'mod.jar');(d/'game.exe').write_bytes(native(['Shadow of a demo']))", src], { cwd: REPO });
     const p = await open(), pid = await labProject("passos"); for (const n of ["mod.jar", "game.exe"]) await engine.call("files.import", { project: pid, path: path.join(src, n), confirmed: true }); await p.evaluate(() => App.tick()); await p.waitForFunction(id => S.projects.some(x => x.id === id), pid); await p.project(pid); await p.go("reverse"); await p.waitForSelector("text=Nada anotado ainda");
