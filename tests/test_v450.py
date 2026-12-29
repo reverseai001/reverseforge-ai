@@ -1,6 +1,7 @@
 """v4.5.0: programs read into the index, tools that fit the wish, a search for every agent, and work without a manual search.
 Programs here are built byte by byte, or by a compiler of this computer. No tool for source code is needed: a stand-in writes the files."""
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -21,7 +22,7 @@ import test_v360
 import test_v400
 import test_v420
 from gamesfake import write
-from reverseforge import archives,choice,diagnostics,flow,jobs,knowledge,mcp_server,modbuild,modding,modsearch,net,outline,projects,research,workshop
+from reverseforge import archives,choice,diagnostics,flow,jobs,knowledge,mcp_server,modbuild,modding,modsearch,net,outline,projects,research,worker,workshop
 from reverseforge.dotnet_metadata import NotManaged
 from test_v22 import managed
 from test_v24 import DEX,dex
@@ -380,5 +381,14 @@ class Direct(test_v400.Work):
         g=self.game/"Jogo_Data/il2cpp_data/Metadata/global-metadata.dat";g.parent.mkdir(parents=True);g.write_bytes(b"x");(self.game/"GameAssembly.dll").write_bytes(test_v400.pe(seed=9))
         with patch.object(net,"request",answers([])):w=self.new(files=self.bring("Jogo.exe","GameAssembly.dll","UnityPlayer.dll","Jogo_Data/il2cpp_data/Metadata/global-metadata.dat"),areas=["gameplay"]);v=self.look(w);n=len(self.asked);self.look(w)
         h=v["research"]["help"];self.assertEqual((h[0]["why"],[x["id"] for x in h[0]["results"]]),("il2cpp",["github:ana/dumper"]));self.assertEqual(len(self.asked),n)
+
+class WorkerStop(unittest.TestCase):
+    def test_a_dropped_interrupt_still_stops_the_worker(self):
+        # Python can drop the one interrupt. The closed input must be enough, during the wait and before a next job.
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t).resolve()/"p";projects.init(root,"demo","Demo",authorized=True);r,w=os.pipe();timer=threading.Timer(.7,os.close,[w]);timer.start()
+            with patch.object(worker,"take_input",lambda:r),patch.object(worker._thread,"interrupt_main") as lost:
+                start=time.monotonic();d=worker.work(root,location="local",authorized=True,idle_seconds=30,log=lambda m:None,follow_stdin=True)
+            os.close(r);lost.assert_called_once();self.assertEqual(d["ended"],"stopped");self.assertLess(time.monotonic()-start,15)
 
 if __name__=="__main__":unittest.main()
