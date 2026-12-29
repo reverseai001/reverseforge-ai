@@ -21,7 +21,7 @@ Direction set by the owner on 2026-12-28. This page is a plan. What is implement
 | C | Credentials in the store of the operating system | implemented in 2.8.0 |
 | D | Worker installation for Windows and for a cloud environment | implemented in 2.8.2 for Windows, Linux and containers, see [WORKERS.md](WORKERS.md); Google Cloud needs approval |
 | E | A queue that a cloud and a local worker share | implemented in 2.8.2 in Google Drive, against a fake server; the real test is open |
-| F | Texture pipeline on the GPU | enlarging implemented in 2.9.0, see [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md); the run on the RTX 5070 is open |
+| F | Texture pipeline on the GPU | enlarging implemented in 2.9.0, see [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md); checked on the RTX 5070, textures of a real project are open |
 | G | ReverseForge Studio | 3.0, planned below |
 | H | MCP server | 3.0, read-only first |
 
@@ -112,4 +112,4 @@ A Windows desktop app over the same engine. Each action calls the same functions
 | Drive sign-in, once, with the existing folder selected in the picker ([steps](CONFIGURACAO.md)) | first real upload |
 | OAuth app status "In production" | unattended cloud work |
 | Approval of an exact resource list | any Google Cloud resource |
-| A run on the RTX 5070 | every statement about GPU speed or compatibility |
+| Textures of a real project on the RTX 5070 | statements about looks and large batches; the models themselves are checked |

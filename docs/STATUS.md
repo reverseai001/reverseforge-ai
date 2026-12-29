@@ -514,4 +514,24 @@ Not tested: files of many gigabytes, a full disk during a download, two computer
 - The owner asked for the integration after the last fix was checked. PRs #33, #34, #36 to #39 and #41 to #50 are in `main`, in order, with merge commits. #35 (reference pictures) and #40 (plan) stay open.
 - `main` at `9bbde5e` has exactly the files of `f771c6b`, where all ten hosted jobs passed ([run 52360415311](https://github.com/reverseai001/reverseforge-ai/actions/runs/52360415311)). The Windows installer of that run has the SHA-256 `3e6b82135b0c8bd3dc7dd187adb514a1749752537ee265623b6146784721a56f` and is kept until 2027-01-04.
 - The reviewer had not yet looked at the last fix (locks after a full disk, in #49 and #50) when it was integrated. That review is still welcome; findings go into a new PR.
-- **Still untested for real:** the installer on a normal Windows 11, real answers and limits of Claude Code and Codex, Google Drive, and the rest of the texture check on the RTX 5070. The steps are in docs/TESTES_REAIS.md.
+- **Still untested for real:** the installer on a normal Windows 11, real answers and limits of Claude Code and Codex, Google Drive. The steps are in docs/TESTES_REAIS.md. (The texture check on the RTX 5070 was still open at that time; see the next section.)
+
+## The texture models on the RTX 5070 (2026-12-28, real)
+The owner ran `scripts/verify-upscale.py --device gpu --authorized` to its end: **`UPSCALE_OK (gpu)`**. Reported by the owner, not repeated by an agent.
+- **Computer:** Windows 11 x64, GeForce RTX 5070 with 12 GB, driver 621.47, about 32 GB of memory, 12 logical processors. Python 3.11.9, PyTorch 2.9.1+cu128, Torchvision 0.24.1+cu128, NumPy 2.2.6, Spandrel 0.4.1. `pip check`: no broken requirements.
+
+| Model, scale | Size | `fp32` | `fp16` | Peak memory |
+| --- | --- | --- | --- | --- |
+| `x2plus`, 2x | 512 to 1024 | 0.4 s | 0.2 s | 1.94 GiB |
+| `x4plus`, 2x | 512 to 1024 | 1.2 s | 0.5 s | 6.20 GiB |
+| `x4plus`, 4x | 512 to 2048 | 2.1 s | 0.7 s | 5.26 GiB |
+
+- **Validated on the card:** the results agree with the CPU, smaller tiles and batches when memory is short, recovery after a lack of memory, and a whole job with a real model.
+- **Not validated by this:** textures of a real project or game, large batches, looks, long runs, and work while a game uses the card. The pictures of the check are computed. These belong to `texture-game-validation`, `texture-model-benchmark` and `texture-sample-review`.
+- The environment is complete. PyTorch does not have to be installed again, and the CUDA Toolkit is not needed: PyTorch brings its own CUDA libraries.
+
+## Continuation after 3.1.2
+- `main` at `9bbde5e`: all ten hosted jobs passed ([run 52362188551](https://github.com/reverseai001/reverseforge-ai/actions/runs/52362188551)). There is no review finding after the last fix of #49 and #50.
+- The changes of the plan PR #40 are already in `main`, commit by commit. #35 stays as the visual reference.
+- Roadmap: no task was removed. Tasks whose code is in `main` and does not wait for a real test are `done`. What waits for the real Google Drive, a real account of an agent or a game stays in `review` or `blocked`. New: `cloud-provision`, `cloud-watch`, `gpu-remote`, `agent-teams`, `agent-shared-context`, `tool-needs`, `texture-request`.
+- **Next:** `cloud-provision` and `cloud-watch`, then `agent-teams`, then `tool-needs` and `tool-manager`. The owner tests the installer, the accounts and Google Drive meanwhile.

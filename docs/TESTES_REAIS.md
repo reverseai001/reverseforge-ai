@@ -1,6 +1,6 @@
 # Roteiro de testes reais no Windows
 
-Para o dono do projeto, no computador com a RTX 5070. Exceto o cálculo básico na RTX 5070 (etapa 7), tudo aqui ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Faça uma etapa por vez, na ordem. Você pode parar depois de qualquer uma.
+Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Faça uma etapa por vez, na ordem. Você pode parar depois de qualquer uma.
 
 **Regras**
 - Nada pago: não ative faturamento, créditos extras nem chaves de API pagas.
@@ -14,7 +14,7 @@ Para o dono do projeto, no computador com a RTX 5070. Exceto o cálculo básico 
 | 2. Studio, pelo instalador pronto | 130 MB | 100 MB |
 | 3 e 4. Pilotos do Claude Code e do Codex | alguns MB | nada |
 | 6. Google Drive | cerca de 200 MB | nada no computador; 40 MB no Drive |
-| 7. RTX 5070, com o ambiente que já está pronto | 13 MB | nada a mais |
+| 7. RTX 5070, com o ambiente que já está pronto | nada a mais | nada a mais |
 
 - Os tamanhos do Claude Code, do Codex, do Python e do Git não estão na tabela. Instale só o que ainda não tem.
 - Não instale Rust, Node.js nem as ferramentas de C++ da Microsoft para este roteiro. Elas só servem para gerar o instalador, que já vem pronto. O Ghidra também não é necessário aqui.
@@ -93,27 +93,17 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 **Passou se** aparecem `DRIVE_OK` e `SHARED_OK`, e o envio interrompido continua de onde parou. As pastas dos pilotos ficam no Drive até você decidir.
 
 ## 7. RTX 5070
-**Já validado em 28/12/2026 no computador do dono:** `capabilities --probe-gpu`, com ReverseForge 2.8.0, Python 3.11.9, PyTorch 2.9.1+cu128 e driver 621.47. A placa fez os cálculos de teste e o resultado bateu com o do processador. Não baixe o PyTorch de novo.
+**Validado em 28/12/2026 no computador do dono.** `scripts/verify-upscale.py --device gpu` terminou com `UPSCALE_OK (gpu)`: os dois modelos, 2x e 4x, `fp16`, recuperação quando falta memória de vídeo e um job completo. Tempos e memória estão em [STATUS.md](STATUS.md). As imagens desse teste são geradas por cálculo; falta testar com texturas de um projeto real.
 
-**Também validado no mesmo dia:** o ambiente `venv-texturas` está pronto, e o modelo `x2plus` ampliou de 512 para 1024 pixels em 0,4 s. O teste parou depois disso por um limite mal calibrado no próprio script, que já foi corrigido.
-
-**NumPy:** o ambiente ficou com o 2.3.5, e o OpenCV que já existe no seu Python pede um menor que 2.3. A versão certa ali é a 2.2.6, a mesma do seu Python. Os modelos dão os mesmos números com ela. Só o ambiente `venv-texturas` muda; o PyTorch e o seu Python ficam como estão.
-
-**Falta** repetir o teste até o fim. Na pasta do projeto:
+Não é preciso instalar mais nada nem repetir o teste. O ambiente `venv-texturas` fica como está, e o CUDA Toolkit não é necessário. Para repetir depois de uma atualização de driver:
 ```powershell
-git switch main
-git pull
-& "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" -m pip install --no-cache-dir numpy==2.2.6
-& "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" -m pip check
 & "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
 ```
-Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação.
+Em outro computador, sem PyTorch, use a seção 1c de [CONFIGURACAO.md](CONFIGURACAO.md). Ela precisa de 16 GB livres durante a instalação. Se o seu nome de usuário do Windows tiver acento, veja também a seção 1b.
 
-Se o seu nome de usuário do Windows tiver acento, veja a seção 1b de [CONFIGURACAO.md](CONFIGURACAO.md).
+**Falta, com texturas suas:** no Studio, amplie uma textura em **Texturas IA** e olhe o resultado no comparador, com zoom, nas bordas e na transparência. O original não é alterado.
 
-Depois, no Studio, amplie uma textura sua em **Texturas IA** e olhe o resultado no comparador, com zoom, nas bordas e na transparência. O original não é alterado.
-
-**Passou se** aparece `UPSCALE_OK (gpu)`. Anote tempo, memória de vídeo e se o computador ficou utilizável.
+**Passou se** o resultado parece com o original, sem emendas nem mudança de cor. Anote se o computador ficou utilizável durante o trabalho.
 
 ## Resultado
 Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
@@ -126,7 +116,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5. Agentes no Studio | | |
 | 5. Duas janelas | | |
 | 6. Google Drive | | |
-| 7. RTX 5070 | | |
+| 7. Uma textura sua | | |
 | GB livres no início e no fim | | |
 
 Uma falha não estraga o resto: pare naquela etapa, copie a mensagem e siga para a próxima que não depende dela.

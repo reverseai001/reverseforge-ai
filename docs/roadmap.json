@@ -697,7 +697,7 @@
       "area": "mods",
       "priority": 5,
       "depends": [],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.9",
       "note": "Plan G1. texture-classify and the class parameter of texture-upscale. A class is suggested only if name and pixels agree."
@@ -710,7 +710,7 @@
       "depends": [
         "texture-classes"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.9",
       "note": "Plan G1. Alpha coverage, vectors, light-correct mipmaps, tiles and a Lanczos reference."
@@ -723,7 +723,7 @@
       "depends": [
         "texture-quality"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.9",
       "note": "Plan G1. BC1, BC3, BC4, BC5, BC7. etcpak, or pinned texconv on Windows. No game tested."
@@ -736,7 +736,7 @@
       "depends": [
         "texture-classes"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.9",
       "note": "Plan G1. Enlarge, mipmaps and DDS in one job that continues inside an image. The job ID covers files, parameters, limits and engine, so the same work is not done twice."
@@ -774,10 +774,10 @@
       "depends": [
         "texture-tiles"
       ],
-      "status": "blocked",
-      "owner": null,
-      "target": "later",
-      "note": "The owner's RTX 5070 passed capabilities --probe-gpu and x2plus on 2026-12-28 with PyTorch 2.9.1+cu128. Open: the rest of scripts/verify-upscale.py --device gpu (docs/TESTES_REAIS.md). Remote GPU workers still need a spending limit approved by the owner. The CPU path stays."
+      "status": "done",
+      "owner": "claude",
+      "target": "2.9",
+      "note": "Real on the owner's RTX 5070 (2026-12-28): UPSCALE_OK (gpu) with x2plus and x4plus, fp16, recovery after memory errors and a whole job. Computed test pictures only; textures of real projects belong to texture-game-validation. A GPU in the cloud is gpu-remote."
     },
     {
       "id": "asset-delivery",
@@ -904,7 +904,7 @@
         "job-spec",
         "texture-jobs"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.9",
       "note": "Plan C2. The texture-upscale job can need a GPU with enough memory. Real GPU runs belong to texture-gpu."
@@ -1072,7 +1072,7 @@
       "status": "blocked",
       "owner": null,
       "target": "2.8",
-      "note": "PENDING: owner configured Drive API, OAuth desktop, drive.file and test user. Real synthetic pilot needs owner's PC; no real project upload/cleanup until new storage policy passes."
+      "note": "PENDING: the owner configured the Drive API, desktop client, drive.file and test user, and tests it now. The storage policy of 3.0.5 is in main. Steps in docs/TESTES_REAIS.md."
     },
     {
       "id": "link-checks",
@@ -1082,7 +1082,7 @@
       "depends": [
         "windows-core"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.8",
       "note": "Private project folders already refuse them. Found in the review of PR #31. Now every command uses the same check."
@@ -1177,7 +1177,7 @@
       "depends": [
         "job-queue"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "2.9",
       "note": "Step F. Tested with a simulated memory limit and with the real models on a CPU."
@@ -1216,7 +1216,7 @@
       "depends": [
         "job-queue"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "3.0",
       "note": "Step G. Measured on Linux: Tauri 3.6 MB with the web view of the system, PySide6 with its own browser 668 MB. Tauri chosen, see docs/STUDIO.md. Still wanted from the plan: agent workspace and storage screens."
@@ -1229,7 +1229,7 @@
       "depends": [
         "studio-prototype"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "3.0",
       "note": "Every method of the engine has a command; a test checks it."
@@ -1270,7 +1270,7 @@
       "depends": [
         "knowledge-query"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "3.0",
       "note": "Step H and issue #29. Four reading tools, permission per project, bounded answers. Comparison with GhidrAssistMCP and REA by their documentation in docs/MCP.md."
@@ -1402,7 +1402,8 @@
       "priority": 2,
       "depends": [
         "tool-versions",
-        "capabilities"
+        "capabilities",
+        "tool-needs"
       ],
       "status": "todo",
       "owner": null,
@@ -1600,10 +1601,107 @@
       "depends": [
         "studio-core"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "3.0",
       "note": "Permanent owner requirement. Exact style values, order of the navigation and pictures of 12 pages. A new baseline needs the owner's agreement."
+    },
+    {
+      "id": "gpu-remote",
+      "title": "Texture jobs on a GPU in the cloud",
+      "area": "cloud",
+      "priority": 5,
+      "depends": [
+        "gpu-worker",
+        "gcp-pilot"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "later",
+      "note": "The Google Cloud trial has no GPUs. Needs another account state or provider and a spending limit chosen by the owner. The RTX 5070 does this work today."
+    },
+    {
+      "id": "cloud-provision",
+      "title": "Create and remove a temporary cloud worker from the engine, after approval of the exact list",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "worker-setup",
+        "queue-shared"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.2",
+      "note": "Plan with a code that stands for exactly that list, fixed end time, removal with a check that nothing is left. Uses the installed gcloud and its sign-in. Tested with a stand-in; a real run is gcp-pilot."
+    },
+    {
+      "id": "cloud-watch",
+      "title": "See machines, use, estimated cost and jobs of cloud workers, also while the own computer is off",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "cloud-provision",
+        "storage-policy"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.2",
+      "note": "Idle machines end by themselves. A page in the owner's Drive shows progress on a phone. Estimates are not a bill, and a budget alert is not a limit."
+    },
+    {
+      "id": "agent-teams",
+      "title": "Several agents plan, build, review and check one task in turns",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "agent-chat-ui",
+        "agent-autonomy"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.3",
+      "note": "Roles, limits of rounds and time, cross review by another provider, decisions of the owner. One writer at a time. Never changes accounts by itself."
+    },
+    {
+      "id": "agent-shared-context",
+      "title": "Shared memory of a project for all agents: decisions, facts and open questions",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "mcp-queries"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.3",
+      "note": "Small, dated entries with author and evidence. Agents can propose, the owner decides. Continues between sessions and providers."
+    },
+    {
+      "id": "tool-needs",
+      "title": "Say what a task really needs before anything is installed",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "tool-versions",
+        "capabilities"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "3.4",
+      "note": "Required and optional parts, what is already there, download and disk size, lighter choices. First part of tool-manager."
+    },
+    {
+      "id": "texture-request",
+      "title": "From a wish in plain words to a checked texture plan",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "asset-reference-map",
+        "texture-model-benchmark"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "later",
+      "note": "Example: only the characters, twice the size, same look. Confirmed, probable and unknown files; samples first, large batches after approval. Classification is never presented as certain."
     }
   ]
 }
