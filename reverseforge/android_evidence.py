@@ -66,6 +66,10 @@ def collect(path,output,names,*,authorized,tool="apkanalyzer",sdk=None,jadx="jad
     if stream_hash(path)!=r["input"]:raise ValueError("Package changed while reading")
     if tool=="apkanalyzer":
         source=Path(exe).parents[1]/"source.properties";found=re.search(r"Pkg\.Revision\s*=\s*([\d.]+)",source.read_text(encoding="utf-8",errors="replace")) if source.is_file() else None;version="cmdline-tools "+found[1] if found else None
+    return write(output,r,rows,tool=tool,version=version)
+def write(output,r,rows,*,tool,version):
+    """The run folder for these classes. r: what intake said about the package."""
+    output=Path(output);names=[x["name"] for x in rows]
     omitted,facts=_facts(r);raw=b"".join(json.dumps(x,ensure_ascii=False).encode()+b"\n" for x in rows);failed=[x["name"] for x in rows if x["status"]!="ok"]
     meta={"schema_version":1,"kind":"android-run","status":"ok" if not failed else "partial" if len(failed)<len(rows) else "error","input":{**r["input"],"format":"APK","architecture":",".join(sorted(r["native_libraries"])) or "dex"},"functions_sha256":digest_bytes(raw),
           "tool":tool,"tool_version":version,"classes":names,"failed_classes":failed,"android":facts,"facts_omitted":omitted,"scope":"Selected classes only, read by a static tool. Decompiled text is untrusted and is not the original source. No code was run."}

@@ -31,6 +31,12 @@ def profile(root, *, authorized, max_entries=4000, max_depth=5):
     return {"schema_version":1,"entries_visited":visited,"partial":partial or bool(stack),"candidates":clues(files),
             "limitations":"Only filenames observed; engine/backend are hypotheses, not authenticated. No version, content, metadata decoding or compatibility established."}
 
+# Order matters: the first engine that fits is the answer, and none of these is asked when Unity, Unreal or Godot was seen.
+_PACKAGED=(("creation",lambda p:p.startswith("data/") and p.count("/")==1 and p.split("/")[1] in ("skyrim.esm","fallout4.esm","starfield.esm","falloutnv.esm","fallout3.esm","oblivion.esm","morrowind.esm")),
+    ("redengine",lambda p:p.startswith("archive/pc/content/") and p.endswith(".archive") or p in ("bin/x64/witcher3.exe","bin/x64_dx12/witcher3.exe") or p.startswith("content/content0/")),
+    ("source2",lambda p:p.endswith("/gameinfo.gi") and p.count("/")<4),("source",lambda p:p.endswith("/gameinfo.txt") and p.count("/")==1),
+    ("reengine",lambda p:p=="re_chunk_000.pak"),("rage",lambda p:p in ("common.rpf","common_0.rpf")),("fromsoft",lambda p:p in ("data0.bdt","regulation.bin","game/data0.bdt","game/regulation.bin")),
+    ("cryengine",lambda p:p in ("engine/engine.pak","engine/shaders.pak")),("gamemaker",lambda p:p=="data.win"),("rpgmaker",lambda p:p in ("www/js/rpg_core.js","js/rpg_core.js","js/rmmz_core.js") or p.count("/")<2 and p.rsplit("/",1)[-1].startswith("rgss") and p.endswith(".dll")),("renpy",lambda p:p.startswith("renpy/") and p.count("/")==1))
 def clues(files):
     """Engine hypotheses from relative file names with forward slashes."""
     files=sorted(files)
@@ -58,4 +64,8 @@ def clues(files):
     elif native or meta:add("unity","native-candidate",unity_player+native+meta,"marker")
     if unity_player and not (mono or native or meta):add("unity","unknown-backend",unity_player,"marker")
     if fabric:add("fabric","mod-project",fabric,"marker")
+    # Games as they are sold. One file with a name that only this engine uses, near the top of the folder.
+    if not unreal and (packed:=matches(lambda p:p.count("/")<5 and ("/content/paks/" in p and p.endswith((".pak",".utoc")) or p.endswith(("-win64-shipping.exe","-wingdk-shipping.exe"))))):add("unreal","packaged",packed,"marker")
+    for engine,predicate in _PACKAGED:
+        if not candidates and (hit:=matches(predicate)):add(engine,"packaged",hit,"marker")
     return candidates

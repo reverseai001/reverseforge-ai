@@ -118,6 +118,7 @@ class Queue:
     def _event(self,c,job,event,detail=""):
         c.execute("INSERT INTO events(job,at,event,detail) VALUES(?,?,?,?)",(job,_now(),event,detail[:500]))
     def _set(self,c,job,event,detail="",**values):
+        if values.get("state")=="queued":self._away(c);c.execute("DELETE FROM away WHERE job=?",(job,))
         values["updated"]=_now();c.execute("UPDATE jobs SET "+",".join(k+"=?" for k in values)+" WHERE id=?",(*values.values(),job));self._event(c,job,event,detail)
     def submit(self,spec,*,priority=3,most_waiting=None):
         """Add a job once. With most_waiting, a new job is refused if that many wait already; look and insert are one step."""
@@ -126,6 +127,7 @@ class Queue:
         with self._tx() as c:
             self._expire(c)
             old=c.execute("SELECT state FROM jobs WHERE id=?",(spec["job_id"],)).fetchone()
+            self._away(c);c.execute("DELETE FROM away WHERE job=?",(spec["job_id"],))  # asked for again, so it is in the list again
             if old and old[0]!="removed":return {"status":"unchanged","job_id":spec["job_id"],"state":old[0]}
             if most_waiting is not None and (n:=c.execute("SELECT COUNT(*) FROM jobs WHERE state='queued'").fetchone()[0])>=most_waiting:raise Full(f"{n} jobs are waiting already. The owner has to work on them first")
             self._present(spec)
@@ -242,11 +244,33 @@ class Queue:
         return "queued"
     def _row(self,r):
         spec=json.loads(r["spec"]);return {"job_id":r["id"],"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":r["error"]}
-    def list(self,state=None):
+    @staticmethod
+    def _away(c):c.execute("CREATE TABLE IF NOT EXISTS away(job TEXT PRIMARY KEY)")
+    def put_away(self,ids):
+        """Take jobs that ended off the list. One with a result stays known, because its files name it; of the others nothing stays. ({forgotten, hidden}, those that work or wait again)"""
+        out={"forgotten":[],"hidden":[]};busy=[]
+        with self._tx() as c:
+            self._away(c)
+            for i in ids:
+                r=c.execute("SELECT state FROM jobs WHERE id=?",(i,)).fetchone()
+                if r is None:continue
+                if r["state"] in ("queued","running"):busy.append(i)
+                elif r["state"]=="done":c.execute("INSERT OR IGNORE INTO away VALUES(?)",(i,));out["hidden"].append(i)
+                else:
+                    for t,k in (("jobs","id"),("events","job"),("away","job")):c.execute(f"DELETE FROM {t} WHERE {k}=?",(i,))
+                    out["forgotten"].append(i)
+        return out,busy
+    def list(self,state=None,away=True):
+        """away: also those that the person took off the list."""
         if state is not None and state not in STATES:raise ValueError("Unknown state")
         with self._tx() as c:
-            self._expire(c);rows=c.execute("SELECT * FROM jobs ORDER BY created DESC,id LIMIT 1000").fetchall()
-            return [self._row(r) for r in rows if state in (None,r["state"])]
+            self._expire(c);self._away(c);rows=c.execute("SELECT * FROM jobs "+("" if away else "WHERE id NOT IN (SELECT job FROM away) ")+"ORDER BY created DESC,id LIMIT 1000").fetchall()
+            begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
+            return [{**self._row(r),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
+    def done_here(self,most=300):
+        """The newest jobs that a worker of this computer ended well: (job, when, the tools and packages that it needed)."""
+        with self._tx() as c:rows=c.execute("SELECT j.id,j.spec,j.updated FROM jobs j JOIN workers w ON w.id=j.worker WHERE j.state='done' AND w.location='local' ORDER BY j.updated DESC LIMIT ?",(most,)).fetchall()
+        return [(r["id"],r["updated"],[*n["tools"],*n["packages"]]) for r in rows for n in (json.loads(r["spec"])["needs"],)]
     def show(self,job):
         with self._tx() as c:
             self._expire(c)

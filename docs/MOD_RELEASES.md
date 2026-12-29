@@ -62,3 +62,24 @@ Em **Builds & releases**, marque os arquivos e use **Empacotar**. O Studio usa o
 - **Conferir** relê todos os bytes. **Exportar** confere antes e copia para uma pasta sua, sem substituir nada. **Excluir** mostra a lista e só apaga o que o Studio criou.
 - Sem revisão ou sem um teste aprovado, o pacote é um rascunho. O teste informado é a sua declaração; o Studio não testa o jogo.
 - Nada é publicado nem enviado.
+
+### Campos já preenchidos (4.6.0)
+Ao abrir, o formulário traz o que o projeto sabe: nome, identificador, próxima versão livre, resumo, passos de instalação e remoção, origem dos arquivos, método, escala, tamanho e dispositivo. Se os mesmos arquivos já estiveram em um pacote, o novo parte dele. Nenhuma IA é usada (`reverseforge/packdraft.py`).
+
+- Tudo pode ser mudado. O que você escreveu só volta para a sugestão se você pedir e confirmar.
+- **Uso geral** não pede jogo, versão nem plataforma. Um jogo vinculado aparece como opção.
+- Direitos, teste e revisão nunca são preenchidos. Sem declarar os direitos, o pacote pode ser criado, mas fica como rascunho e não vira rascunho do Nexus Mods.
+- Lanczos é um método clássico e não é declarado como IA. O Real-ESRGAN é.
+
+### Situações separadas
+| Situação | Quem decide | O que significa |
+| --- | --- | --- |
+| Rascunho, ou revisado e testado | Você | Só passa com revisão, teste aprovado e direitos declarados |
+| Íntegro ou danificado, com data | O motor | Os arquivos conferem com os hashes do recibo |
+| Exportado, com data | O motor | Uma cópia conferida saiu do projeto |
+
+Elas ficam guardadas em `private/packages.json`. **Revisão, teste e direitos** muda as declarações depois: os textos e o recibo são escritos de novo, e o ZIP não muda. Integridade não prova direitos, segurança nem compatibilidade.
+
+**Exportar pacote** mostra antes a lista de arquivos e o destino, com o pacote completo ou só o ZIP. Nada é substituído: se o nome já existe, a cópia recebe um número.
+
+Também dá para criar um pacote com arquivos do projeto, pelo menu do arquivo, e com o resultado aceito de uma equipe de IA.

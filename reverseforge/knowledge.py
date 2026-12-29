@@ -4,6 +4,7 @@ There is one SQLite file per analyzed binary, in the project's private folder. T
 run files are checked and read again, functions are selected from them and the packet is built from them. A stored pack is used only when
 it is byte for byte that packet, because a digest inside a file cannot prove where the file came from.
 """
+import contextlib
 import json
 import os
 import re
@@ -13,7 +14,7 @@ import tempfile
 from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
-from .callgraph import _xref,constants
+from .callgraph import _xref,constants,MAX_REFERENCES
 from .evidence import is_link,ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
 from .projects import _below,_lock,_root,status as ledger
 
@@ -158,6 +159,12 @@ def _read_run(folder):
         if digest_bytes(data)!=meta["types_sha256"]:raise ValueError("Type export hash mismatch")
         types=parse(data)[1]
     facts=[]
+    if names[0]=="ghidra-run.json" and meta.get("detail_sha256"):
+        # The C++ classes of the program are facts of the run, and their virtual functions are found by the name of the class.
+        from . import classes,detail
+        d=detail.Detail(folder,meta);facts=classes.facts(d);of=classes.members(d)
+        for r in rows:
+            if r["address"] in of:r["method_of"]=of[r["address"]]
     if names[0]=="android-run.json":
         from .android_evidence import check_facts
         facts=check_facts(meta.get("android"))
@@ -168,7 +175,7 @@ def _read_run(folder):
         for r in rows:
             if any(not isinstance(r.get(k),list) or len(r[k])>MAX_CLASSES or any(not isinstance(x,str) for x in r[k]) for k in ("uses","outside")):raise ValueError("Malformed class export")
     tool="Ghidra" if kind=="ghidra" else str(meta.get("tool"))[:64]
-    config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"format":str(source.get("format"))[:100],"architecture":str(source.get("architecture"))[:200],"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached"))}
+    config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"format":str(source.get("format"))[:100],"architecture":str(source.get("architecture"))[:200],"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached")),**({"detail_sha256":str(meta["detail_sha256"])[:64]} if meta.get("detail_sha256") else {})}
     return source["sha256"],config,rows,types,facts
 
 def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
@@ -196,7 +203,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
     for i,r in enumerate(rows,1):
         ident=f"F{i:04d}";text=r["pseudo_c"];usable=r["status"]=="ok" and bool(text.strip());refs="missing"
         if "xrefs" in r:
-            if not isinstance(r["xrefs"],list) or len(r["xrefs"])>64 or type(r.get("xref_partial")) is not bool:raise ValueError("Invalid xref export")
+            if not isinstance(r["xrefs"],list) or len(r["xrefs"])>MAX_REFERENCES or type(r.get("xref_partial")) is not bool:raise ValueError("Invalid xref export")
             refs="partial" if r["xref_partial"] else "available"
             for x in map(_xref,r["xrefs"]):
                 if x["kind"]=="data":
@@ -210,7 +217,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
         for x in code_refs:
             if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
         cut=bool(r.get("truncated")) or refs!="available" or not usable;partial|=cut
-        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"observed" if usable else "unknown",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text))
+        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"unknown" if not usable else "inferred" if r.get("found_by")=="gap" or r.get("name_from") else "observed",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text),*(r.get("method_of",()) if config["kind"]=="ghidra" else ()))
     for i,(path,t) in enumerate(sorted(types.items()),1):
         text=t["record"]+f" size {t['size']}: "+"; ".join(f"+{f['offset']} {f['type'][:80]} {f['name'] or '?'}" for f in t["fields"][:200]);ident=f"T{i:04d}"
         entries.append((ident,i,"type",t["name"][:512],path[:512],"inferred",True,t["fields_total"]>200,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(ident,t["name"][:512],text)
@@ -371,18 +378,92 @@ def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
     return {"status":"found" if every else "no_match","basis":"index","programs":len(found),**({"binary":found[0][:16],"name":names.get(found[0])} if len(found)==1 and found[0] else {}),"total":len(every),"results":[{**x[4],**({"binary":x[1][:12],"program":names.get(x[1])} if many else {})} for x in page],**({"next_offset":offset+limit} if offset+limit<len(every) else {})}
 
 @_query
-def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
-    """One entry with its direct callers and callees."""
+def browse(root,*,kind=None,limit=20,offset=0,binary=None):
+    """Every entry by name, for who does not know a word to look for. As find: the default run of each program."""
+    if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=10**7 or kind not in (None,"function","class","type","fact"):raise ValueError("Invalid search options")
+    base=_root(root);names=_names(base);out=[];total=0;kinds={}
+    for sha in [binary] if binary else [p.stem for p in _indexes(base)]:
+        _,db,sha,r=_open(base,sha)
+        with closing(db):
+            count={_called(k,r["kind"]):(k,n) for k,n in db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind",(r["run"],))}
+            for k,(_,n) in count.items():kinds[k]=kinds.get(k,0)+n
+            if kind and kind not in count:continue
+            here=count[kind][1] if kind else sum(n for _,n in count.values());skip=max(0,offset-total);total+=here
+            if len(out)<limit and skip<here:
+                for i,k,name,address,certainty,partial in db.execute("SELECT id,kind,name,address,certainty,partial FROM entries WHERE run=?"+(" AND kind=?" if kind else "")+" ORDER BY name COLLATE NOCASE,seq LIMIT ? OFFSET ?",(r["run"],*([count[kind][0]] if kind else []),limit-len(out),skip)):
+                    out.append({"id":i,"kind":_called(k,r["kind"]),"name":name,"address":address,"certainty":certainty,**({"partial":True} if partial else {}),"binary":sha[:12],"program":names.get(sha)})
+    return {"status":"found" if total else "no_match","total":total,"kinds":kinds,"results":out,**({"next_offset":offset+limit} if offset+limit<total else {})}
+
+def _asked(root,db,r,ident):d,names=_detail(root,db,r);return d,ident,names
+def _methods(root,db,r):
+    """Which virtual functions belong to which class, or nothing for a run without classes."""
+    from .classes import members
+    return members(_detail(root,db,r)[0]) if db.execute("SELECT 1 FROM entries WHERE run=? AND kind='fact' LIMIT 1",(r["run"],)).fetchone() else {}
+def _structures(root,db,r):
+    from .structures import load
+    d,_=_detail(root,db,r);return load(d.run,d.meta)
+def _detail(root,db,r):
+    """The detail of an indexed run and the names of its functions."""
+    from .detail import Detail
+    folder=Path(root)/_run_path(root,Path(root)/r["path"]);meta=load_object(folder/"ghidra-run.json") if r["kind"]=="ghidra" else {}
+    if meta and json.loads(db.execute("SELECT config FROM runs WHERE run=?",(r["run"],)).fetchone()[0]).get("detail_sha256")!=meta.get("detail_sha256"):raise ValueError("The run changed after it was indexed; import it again")
+    return Detail(folder,meta),dict(db.execute("SELECT address,name FROM entries WHERE run=? AND kind='function'",(r["run"],)))
+@_query
+def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,binary=None,run=None):
+    """One entry with its direct callers and callees. part: asm, cfg, flow, calls, callers or data of a function, instead of its pseudo-C; c is the pseudo-C made ready for a compiler.
+
+    ident can also be the address or name of a variable, a table or a C++ class of the program: then the answer says who uses it, or its bases and virtual functions. "classes" lists the classes and "structures" the inferred structures (S0001…); offset then counts rows."""
     if type(max_chars) is not int or not 100<=max_chars<=100000 or type(offset) is not int or offset<0:raise ValueError("Invalid size options")
-    _,db,sha,r=_open(root,binary,run)
+    from . import detail
+    if part not in ("code","c",*detail.PARTS) or at is not None and not (isinstance(at,str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{1,16}",at)) or find is not None and not (isinstance(find,str) and 0<len(find)<=200):raise ValueError("Use one of these parts: code, c, "+", ".join(detail.PARTS))
+    root,db,sha,r=_open(root,binary,run)
     with closing(db):
+        known=db.execute("SELECT kind,address FROM entries WHERE run=? AND id=?",(r["run"],str(ident))).fetchone();head={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16]}
+        if known is None and r["kind"]=="ghidra" and isinstance(ident,str):
+            try:
+                found=detail.thing(*_asked(root,db,r,ident))
+                if ident=="structures" or re.fullmatch(r"S\d{4,}",ident):
+                    from . import structures
+                    s=_structures(root,db,r);found=structures.listing(s,offset) if ident=="structures" else structures.show(s,ident,_detail(root,db,r)[1])
+                if found is None and ident=="classes":from . import classes;found={"kind":"classes","certainty":"observed",**classes.listing(_detail(root,db,r)[0],offset)}
+            except ValueError as e:
+                if "no assembly" not in str(e) or ident in ("classes","structures"):raise
+                found=None
+            if found:return {**head,"id":ident,"kind":"data",**found}
+        if part!="code":
+            if known is None:raise ValueError("No such entry in this run: "+str(ident)[:40])
+            if known[0]!="function" or r["kind"]!="ghidra":raise ValueError("Only functions of a program analyzed with Ghidra have these parts")
+            d,names=_detail(root,db,r)
+            if part=="c":
+                if at is not None or find is not None:raise ValueError("at and find need another part")
+                from . import pseudo
+                return {**head,"id":ident,"name":names.get(known[1]),"address":known[1],"part":"c",**pseudo.show(pseudo.Program(d.run,detail=d),known[1],max_chars,offset)}
+            callers=[a for a, in db.execute("SELECT DISTINCT n.address FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? AND e.kind IN ('call','computed_call') ORDER BY n.seq LIMIT 40",(r["run"],ident))] if part=="callers" else ()
+            return {**head,"id":ident,"name":names.get(known[1]),"address":known[1],**detail.show(d,known[1],part,names,callers=callers,at=at,find=find,max_chars=max_chars,offset=offset)}
+        if at is not None or find is not None:raise ValueError("at and find need a part other than code")
         e=_entry(db,r["run"],ident);text=e["text"][offset:offset+max_chars];end=offset+len(text)
         out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","name","address","certainty")},"kind":_called(e["kind"],r["kind"]),"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
         if e["kind"]=="function":
+            if offset==0 and r["kind"]=="ghidra" and (of:=_methods(root,db,r)):out.update({"method_of":of[e["address"]]} if e["address"] in of else {})
+            if offset==0 and r["kind"]=="ghidra":
+                with contextlib.suppress(ValueError,OSError):
+                    from .structures import of_function
+                    if s:=of_function(_structures(root,db,r),e["address"]):out["parameter_structures"]=s
             near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
             calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
             out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))
     return out
+
+@_query
+def named(root,name,*,binary):
+    """The class or function with this name in the default run of a program, with its text and tool; None if there is none."""
+    if not isinstance(name,str):return None
+    _,db,sha,r=_open(root,binary)
+    with closing(db):
+        found=db.execute("SELECT id FROM entries WHERE run=? AND kind='function' AND name=?",(r["run"],name)).fetchone()
+        if found is None:return None
+        e=_entry(db,r["run"],found[0]);tool,version=db.execute("SELECT tool,tool_version FROM runs WHERE run=?",(r["run"],)).fetchone()
+        return {"id":e["id"],"name":e["name"],"text":e["text"],"partial":bool(e["partial"]),"tool":tool,"tool_version":version}
 
 def _walk(db,run,seeds,depth,direction,limit):
     """Breadth-first and bounded, so cycles end by themselves. Returns {id: distance} in visiting order and whether it was cut."""

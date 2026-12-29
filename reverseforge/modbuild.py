@@ -3,6 +3,7 @@
     plan(root,files,game)       what would be compiled, with which DLLs, and what is missing. Nothing is changed
     references(root,game,...)   one ZIP in the project with the DLLs of the game that the source needs
     build(inputs,out,work,...)  the job: only the C# compiler of an installed .NET SDK runs
+    in_folder(root,folder,...)  the same for what an agent of a team wrote, before another agent reviews it
 
 MSBuild and NuGet are not used. A project file can start commands, and a package can bring code that runs during a build. The
 compiler gets sources and references only, without analyzers and generators, so no code of the mod or of the game runs here. From
@@ -13,6 +14,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import tempfile
+import time
 import unicodedata
 import xml.etree.ElementTree
 import zipfile
@@ -29,6 +33,11 @@ ENDINGS=(".cs",".csproj",".dll",".zip")
 _SKIP=re.compile(r"(?i)(^|/)(obj|bin|\.git|\.vs)/")
 _ERROR=re.compile(r"^(?:(?P<file>.+?)\((?P<line>\d+),(?P<column>\d+)\): )?(?P<kind>error|warning) (?P<code>[A-Z]+\d+): (?P<text>.*)$")
 _USING="global using System;global using System.Collections.Generic;global using System.IO;global using System.Linq;global using System.Net.Http;global using System.Threading;global using System.Threading.Tasks;\n"
+
+class SourceError(ValueError):
+    """Something in the source itself. Who wrote it can change it, unlike a missing program or DLL."""
+    def __init__(self,text,found=()):super().__init__(text);self.found=list(found)
+class Stopped(Exception):"""The person stopped it."""
 
 # ---- the compiler
 
@@ -48,9 +57,9 @@ def compiler():
 
 def settings(raw):
     """The few settings of a project file that change how C# is read. Everything else in it is ignored, and named."""
-    if len(raw)>MIB or re.search(rb"<!(DOCTYPE|ENTITY)",raw):raise ValueError("This project file cannot be read safely")
+    if len(raw)>MIB or re.search(rb"<!(DOCTYPE|ENTITY)",raw):raise SourceError("This project file cannot be read safely")
     try:tree=xml.etree.ElementTree.fromstring(raw.decode("utf-8-sig"))
-    except (xml.etree.ElementTree.ParseError,UnicodeDecodeError) as e:raise ValueError("The project file is damaged: "+str(e)[:200]) from None
+    except (xml.etree.ElementTree.ParseError,UnicodeDecodeError) as e:raise SourceError("The project file is damaged: "+str(e)[:200]) from None
     said={};ignored=set()
     for e in tree.iter():
         tag=e.tag.rsplit("}",1)[-1];text=(e.text or "").strip()
@@ -91,14 +100,14 @@ def _read(inputs,dll=None):
                 if dll:dll(n,size,get)
                 continue
             total+=size
-            if size>MOST_SOURCE or total>MOST_TEXT or len(texts)>=MOST_SOURCES:raise ValueError("Too much source code for one build")
+            if size>MOST_SOURCE or total>MOST_TEXT or len(texts)>=MOST_SOURCES:raise SourceError("Too much source code for one build")
             with get() as f:raw=f.read(MOST_SOURCE+1)
             if end==".csproj":project.append((n,settings(raw)))
             elif end==".cs":
-                if _opens(raw):raise ValueError("This source asks the compiler to open a key file. Take AssemblyKeyFile or AssemblyKeyName out of "+n[:200])
+                if _opens(raw):raise SourceError("This source asks the compiler to open a key file. Take AssemblyKeyFile or AssemblyKeyName out of "+n[:200])
                 texts.append((n,raw))
-    if not texts:raise ValueError("There is no C# source code in these files")
-    if len(project)>1:raise ValueError("These files hold several C# projects. Choose the files of one: "+", ".join(n for n,_ in project)[:300])
+    if not texts:raise SourceError("There is no C# source code in these files")
+    if len(project)>1:raise SourceError("These files hold several C# projects. Choose the files of one: "+", ".join(n for n,_ in project)[:300])
     return texts,project[0][1] if project else None
 
 # ---- references from the game
@@ -127,6 +136,8 @@ def _wanted(root,game,named):
         if k not in names and size<=MOST_REFERENCE:names.add(k);rows.append((n,size))
     return rows,{"loader":loader,"loader_found":loader is None or bool(groups.get(loader)),"game_found":bool(groups.get("managed") or groups.get("interop"))}
 
+def _name(texts,project):
+    n=(project or {}).get("name") or re.sub(r"[^A-Za-z0-9_.-]+","_",PurePosixPath(texts[0][0]).stem)[:60];return n if NAME.fullmatch(n) else "mod"
 def plan(root,files,game=None,caps=None):
     """What a build of these files would use. Reasons say why it cannot start yet."""
     root=projects._root(root);have={r["id"]:r for r in _load(root)["items"]};rows=[]
@@ -142,8 +153,8 @@ def plan(root,files,game=None,caps=None):
         if not about["loader_found"] and not any(re.search(r"(?i)bepinex|melonloader",x) for x in own):reasons.append("no_loader")
     elif not own:reasons.append("no_references")
     if caps is not None and "csc" not in caps["tools"]:reasons.append("no_compiler")
-    first=next((n for n,_ in texts),"mod");name=(project or {}).get("name") or re.sub(r"[^A-Za-z0-9_.-]+","_",PurePosixPath(first).stem)[:60]
-    return {"files":[i for i in dict.fromkeys(files)],"sources":len(texts),"names":[n for n,_ in texts[:12]],"own_dlls":own[:12],"project":project,"loaders":sorted(named-{"melonloader-only"}),"references":ref,"name":name if NAME.fullmatch(name) else "mod","reasons":reasons,"ready":not reasons}
+    name=_name(texts,project)
+    return {"files":[i for i in dict.fromkeys(files)],"sources":len(texts),"names":[n for n,_ in texts[:12]],"own_dlls":own[:12],"project":project,"loaders":sorted(named-{"melonloader-only"}),"references":ref,"name":name,"reasons":reasons,"ready":not reasons}
 
 def missing(root,game,template,caps=None):
     """Why a mod of this template cannot be compiled here yet, before its source is written."""
@@ -198,7 +209,48 @@ def errors(text,names):
     return out
 def _say(e):return (f"{e['file']}, line {e['line']}: " if e["file"] else "")+f"{e['code']} {e['text']}"
 
-def build(inputs,out,work,*,name=None,seconds):
+def _until(args,seconds,stop):
+    """The compiler, for somebody who may stop it: it ends then, and nothing of it stays."""
+    with tempfile.TemporaryFile() as out,tempfile.TemporaryFile() as err:
+        p=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=out,stderr=err,**({"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}));end=time.monotonic()+seconds
+        try:
+            while p.poll() is None:
+                if stop():raise Stopped
+                if time.monotonic()>end:return {"status":"timeout"}
+                time.sleep(0.05)
+        finally:
+            if p.poll() is None:p.kill();p.wait()
+        out.seek(0);err.seek(0);return {"status":"ok" if p.returncode==0 else "error","stdout":out.read(MIB).decode(errors="replace"),"stderr":err.read(MIB).decode(errors="replace")}
+def is_source(path):return PurePosixPath(path).suffix.lower() in (".cs",".csproj") and not _SKIP.search(path)
+def fits(root,game):
+    """Whether this game has DLLs that a C# mod can use."""
+    try:return _wanted(root,game,set())[1]["game_found"]
+    except (ValueError,OSError):return False
+def in_folder(root,folder,files,game,out,*,dlls=(),stop=lambda:False,seconds=300):
+    """Compile the C# files of a folder against the DLLs of the linked game. The DLLs are read where they are. dlls: (path, name) of others that belong to it.
+    A SourceError is for who wrote the source. Any other ValueError says what this computer or the game does not have."""
+    from . import games
+    root=projects._root(root);own=[(_inside(root,f"{folder}/{f}")[1],f) for f in files if is_source(f)];texts,project=_read(own);have=bool(dlls)
+    if compiler() is None:raise ValueError(SAY["no_compiler"])
+    rows,about=_wanted(root,game,uses(texts));base=Path(games.load(root,game)["folder"]);refs=[]
+    if not about["game_found"]:raise ValueError(SAY["no_game_dlls"])
+    if not about["loader_found"] and not have:raise ValueError(SAY["no_loader"])
+    for n,_ in rows:
+        p=base
+        for part in n.split("/"):
+            p=p/part
+            if is_link(p):raise ValueError("Links are not followed: "+n[:200])
+        if not p.is_file():raise ValueError("The files of this game changed. Index it again")
+        refs.append((p,n))
+    out=Path(out);need=sum(s for _,s in rows)+sum(Path(p).stat().st_size for p,_ in dlls)
+    if shutil.disk_usage(root).free<need+256*MIB:raise ValueError("Not enough free disk space for the copy")
+    work=out.with_name(out.name+"-work");stores._make(root,out)
+    try:
+        try:return build([*own,*dlls,*refs],out,work,name=_name(texts,project),seconds=seconds,stop=stop,quiet=True)
+        finally:shutil.rmtree(work,ignore_errors=True)
+    except BaseException:shutil.rmtree(out,ignore_errors=True);raise
+
+def build(inputs,out,work,*,name=None,seconds,stop=None,quiet=False):
     """Compile and look at the result. inputs: (path, name). Only the compiler runs."""
     from .analysis import run_tool
     from .dotnet_metadata import Assembly
@@ -227,13 +279,13 @@ def build(inputs,out,work,*,name=None,seconds):
     made=out/f"{name}.dll";sources=[work/"src"/f"{i}.cs" for i in range(len(texts))]
     if project.get("usings"):(work/"src/usings.cs").write_text(_USING,encoding="utf-8",newline="\n");sources.append(work/"src/usings.cs")
     lines=["-nologo","-nostdlib+","-target:library","-optimize+","-deterministic+","-debug-","-utf8output","-preferreduilang:en-US","-langversion:latest","-nowarn:1701,1702","-out:"+_quote(made),*(["-unsafe+"] if project.get("unsafe") else []),*(["-nullable:enable"] if project.get("nullable") else []),*(["-define:"+";".join(project["defines"])] if project.get("defines") else []),*("-reference:"+_quote(p) for _,p in refs),*(_quote(p) for p in sources)]
-    (work/"build.rsp").write_text("\n".join(lines)+"\n",encoding="utf-8",newline="\n");t=run_tool([str(c["dotnet"]),str(c["csc"]),"-noconfig","@"+str(work/"build.rsp")],timeout=seconds)
+    (work/"build.rsp").write_text("\n".join(lines)+"\n",encoding="utf-8",newline="\n");args=[str(c["dotnet"]),str(c["csc"]),"-noconfig","@"+str(work/"build.rsp")];t=run_tool(args,timeout=seconds) if stop is None else _until(args,seconds,stop)
     if t["status"]=="timeout":raise ValueError(f"The compiler did not finish in {seconds} seconds")
     said=errors((t.get("stdout") or "")+"\n"+(t.get("stderr") or ""),names);bad=[e for e in said if e["kind"]=="error"]
-    for e in said[:200]:print(e["kind"]+":",_say(e))
+    for e in said[:200] if not quiet else ():print(e["kind"]+":",_say(e))
     if t["status"]!="ok" or not made.is_file():
         if not bad:raise ValueError("The compiler stopped: "+((t.get("stderr") or t.get("stdout") or t.get("error") or "no message").strip())[-300:])
-        raise ValueError(f"The compiler found {len(bad)} error{'s' if len(bad)>1 else ''}. "+"; ".join(_say(e) for e in bad[:3]))
+        raise SourceError(f"The compiler found {len(bad)} error{'s' if len(bad)>1 else ''}. "+"; ".join(_say(e) for e in bad[:3]),[_say(e) for e in bad])
     a=Assembly(made);r={"schema_version":1,"kind":"mod-build","name":name,"assembly":a.identity(),"compiler":"C# compiler of .NET SDK "+c["version"],"base":base,"sources":[{"name":n,"sha256":hashlib.sha256(raw).hexdigest()} for n,raw in texts],"references":sorted(n for n,_ in refs)[:MOST_REFERENCES],"not_managed":left[:50],
         "uses":[x["name"] for x in a.references()][:100],"warnings":[_say(e) for e in said if e["kind"]=="warning"][:50],"ignored":project.get("ignored",[]),"loader":_loader(made),"tested_in_game":False,"scope":"The source compiles against these DLLs. No DLL, loader or game was run, so nothing here proves that the mod works."}
     (out/"build.json").write_text(json.dumps(r,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");return r

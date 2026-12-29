@@ -3,10 +3,11 @@ import re
 import stat
 import struct
 import zipfile
+import zlib
 from pathlib import Path
 from .evidence import is_link
 from .android_binary import Dex,manifest
-from .largefiles import stream_hash
+from .largefiles import MIB,stream_hash
 from .mod_scout import zip_directory
 
 MAX_PACKAGE=2*1024**3
@@ -112,6 +113,26 @@ def intake(path,*,authorized):
         found=frameworks(names,head)
     if stream_hash(path)!=before:raise ValueError("Package changed while reading")
     return {**base,"status":"partial" if problem else "split_only" if split else "read","format":"apk","manifest":info,**({"manifest_problem":problem} if problem else {}),"dex_files":dex,"native_libraries":libraries,"signature_schemes":_signatures(path,start,names),"frameworks":found,**end}
+
+def unpack(path,folder,*,authorized):
+    """Write the APKs of an .apks or .xapk into an empty folder, each under a plain name. Nothing else is taken out."""
+    path,_,z=_open(path,authorized);folder=Path(folder);out=[];used=set()
+    with z:
+        files,_=_members(z);rows=[files[n] for n in sorted(files) if n.lower().endswith(".apk")]
+        if not rows or len(rows)>200 or sum(i.file_size for i in rows)>MAX_PACKAGE:raise ValueError("Expected 1 to 200 APKs of at most 2 GiB together")
+        for i in rows:
+            stem=re.sub(r"[^A-Za-z0-9._-]+","_",i.filename[:-4].replace("/","-")).strip("._")[:80] or "apk";name=stem+".apk";n=2
+            while name.casefold() in used:name=f"{stem}-{n}.apk";n+=1
+            used.add(name.casefold());p=folder/name;left=i.file_size
+            try:
+                with z.open(i) as src,p.open("xb") as dst:
+                    while b:=src.read(min(MIB,left+1)):
+                        left-=len(b)
+                        if left<0:raise ValueError("Unreadable package")
+                        dst.write(b)
+            except (zipfile.BadZipFile,NotImplementedError,EOFError,zlib.error):raise ValueError("Unreadable package") from None
+            out.append(p)
+    return out
 
 def classes(path,*,authorized,contains=None,limit=500):
     """Classes defined in the package, with their method names."""

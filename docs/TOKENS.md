@@ -67,7 +67,46 @@ The four tools for a game add about 3,000 bytes to the list of tools, and one li
 - **The choice of tools** uses rules, so it costs no tokens. The map of a program (`outline`) lets an agent ask for one class instead of reading decompiled files.
 - The totals above were measured with 4.1.0 and not again with the real programs.
 
+## The compiler in a team (4.6.0)
+- One text of 286 characters for the agent that builds, once for each conversation, and 142 characters plus at most ten lines for a review, **only** in a task that compiles against a linked game.
+- **Reason:** without it, a reviewer reads source that does not even compile, and a whole round is paid for that. Errors go back to the builder directly, at most 40 lines, without a review and without telling the task again. It stops after three corrections, or at once if the source did not change.
+
+## A team does not read the same thing twice (4.8.0)
+Until 4.7.0 each round of a team without steps sent the task, the plan and **every file, whole**, again. All of that is new input each time, whatever is in the cache. Now an agent gets what its conversation does not have yet:
+
+- The task and the plan once. Later one sentence says that they are the same.
+- For a reviewer: new files whole, small changes as a change against the version it saw last, and the names of files that did not change or went away. The approval still covers every file.
+- **Everything whole again in doubt:** a new conversation or session, after a cut answer, after a backup came back, when the last answer filled over 60% of the window (the program may have shortened its memory), when the old version is not in the checkpoints, or when the change is more than half of the file.
+
+Measured with `scripts/measure-team.py`, for both versions of the engine: the same made task (three source files, about 12 KB each), the same answers, and stand-ins for the agents.
+
+| Bytes that the Studio sent | 4.7.0 | 4.8.0 | Files at the end |
+|---|---|---|---|
+| One round, 3 answers | 49,373 | 49,373 | the same |
+| Three rounds, 7 answers | 140,150 | 52,882 | the same |
+| Two steps, one with a correction, 7 answers | 52,601 | 40,885 | the same |
+
+**These are bytes, not tokens, and the answers are fixed.** Whether a real reviewer judges as well with a change as with the whole file is **not tested**. The numbers depend on the task: with one round nothing changes.
+
+## Parts of a function (engine 5.2)
+- The tool `show` got three optional arguments (`part`, `at`, `find`) and a longer description. **No new tool**, and nothing is added to an answer that does not ask for a part, except one line `method_of` for a virtual function of a C++ class.
+- **Reason:** without it, an agent that doubts the pseudo-C has to read all of it again or guess. Machine code, blocks, data flow, calls with arguments, callers and variables come one part at a time, with `at` and `find` to cut further, in pages of at most 6,000 characters unless more is asked.
+- The packet format has the same rule: only `method_of` is new, and only where the program itself says so.
+
+## The history of the use (4.6.0)
+- **One row for one answer** in `private/usage/answers.jsonl` of the project (`reverseforge/usagelog.py`): time, conversation, task, phase, account, model that answered and model that was asked for, effort, time taken, and the numbers of the program. **No text and no title.** It never leaves the computer by itself.
+- The rows come from the events of a conversation and have a fixed name (conversation and number of the answer), so reading twice counts nothing twice. Older conversations are taken over the first time. Rows from before 4.1.0 have the last call only and stay marked as incomplete; a phase that was not recorded is called that.
+- **A deleted conversation keeps its numbers**, nothing else. **Apagar estes números** deletes them too. Conversations that still exist stay in the count. Nothing is deleted by age.
+- **Consumo do projeto** shows phase, model, agent, task, conversation and day. **Exportar tabela** writes a CSV without texts and never replaces a file. While an agent works, its new tokens are shown as soon as the program tells them.
+- **A limit for a whole task** is checked before each answer, so the answer that passes it is still finished. A limit for one answer also stops inside it. The quota of the subscription is a different number and is shown apart, with its source and time.
+- **What this costs in tokens:** nothing. No agent sees these numbers.
+
+## The calculator of the owner, as a regression
+In 4.4.0 a team was asked for `calculadora.py` and its test. It used **24,601 new and 86,907 cached tokens** in repeated rounds, because nobody could run the test. Since 4.6.0 the engine runs it. `tests/test_v469.py` plays the same task with stand-ins for the agents and real files and tests: **three answers (plan, build, review), one round**. This proves the number of answers, **not** the number of real tokens. Only a run with real accounts can, see step 5j of [TESTES_REAIS.md](TESTES_REAIS.md). No saving in percent is claimed.
+
 ## Checked
+- `tests/test_v469.py`: rows without text, no double count, deletion of a conversation and of the history, export, a damaged line, phases of a team, the limit of a task.
 - `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.
+- `tests/test_v491.py`: what a second round gets, that the approval covers all files, and each case of doubt.
 - `scripts/measure-context.py` with both real programs: the tables above.
 - **Not checked:** quality and real tokens with an account before and after. The owner can compare with step 5d of [TESTES_REAIS.md](TESTES_REAIS.md).

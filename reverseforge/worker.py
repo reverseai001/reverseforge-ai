@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from pathlib import Path,PurePosixPath
-from . import capabilities,diagnostics,jobs
+from . import capabilities,diagnostics,jobs,monitor,usage,winjob
 from .artifacts import _inside
 from .evidence import canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -30,7 +30,7 @@ MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
-_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
+_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
 # ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
@@ -143,6 +143,23 @@ class Upscale:
             if parts.exists():shutil.rmtree(parts)
         if keep.exists():shutil.rmtree(keep)
 
+class TextureSet:
+    """The plan of a whole texture folder. Every texture is its own step: one that fails does not stop the others."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        if len(inputs)!=1 or not inputs[0]["path"].startswith("inputs/texture-plans/"):raise ValueError("Use the plan of one texture folder")
+        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos","realesrgan")),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95))})
+        if p["backend"]=="realesrgan" and p["scale"]==1 or p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("This plan does not fit its method")
+        return p
+    @staticmethod
+    def needs(params,inputs):
+        ai=params["backend"]=="realesrgan";return _needs(tools=("x4plus",) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if params["bc7"] else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=2*GIB)
+    @staticmethod
+    def run(ctx):
+        from .texture_runs import run
+        run(ctx)
+
 class Outline:
     """Classes, members, calls, texts and dependencies of programs, read by this engine. No other tool is needed."""
     may_be_empty=False
@@ -203,7 +220,25 @@ class Compile:
             if p.exists():shutil.rmtree(p)
         ctx.out.mkdir();print(json.dumps(build([(p,Path(r["path"]).name) for p,r in ctx.inputs],ctx.out,work,name=ctx.params["name"],seconds=max(30,min(1200,ctx.seconds-15))),ensure_ascii=False)[:4000],flush=True);shutil.rmtree(work);ctx.save({},1,1)
 
-TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"texture-2x":Texture,"texture-upscale":Upscale}
+class AndroidBuild:
+    """An original Android app from its specification, evidence packet and logic: project, Gradle, examples as tests, checks of the APK."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        if sorted(Path(r["path"]).name for r in inputs)!=["Logic.kt","packet.json","spec.json"]:raise ValueError("Use spec.json, packet.json and Logic.kt of one app")
+        p=_options(params,{"trusted":(False,lambda v:type(v) is bool)})
+        if not p["trusted"]:raise ValueError("Gradle, its plugins and the tests run as you, without isolation, and Gradle downloads its libraries. Confirm this first")
+        return p
+    @staticmethod
+    def needs(params,inputs):return _needs(tools=("java","gradle","android-sdk"),ram=3*GIB,disk=3*GIB)
+    @staticmethod
+    def run(ctx):
+        from .android_app import make
+        from .needs import sdk
+        if ctx.out.exists():shutil.rmtree(ctx.out)
+        ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
+
+TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
 
 # ---- job process
 
@@ -221,7 +256,7 @@ def _get(path):
 
 class Context:
     def __init__(self,root,base,spec):
-        self.base=base;self.work=base/"work";self.out=self.work/"out";self.params=spec["params"];self.seconds=spec["limits"]["seconds"];self.checkpoint=_get(base/"checkpoint.json");self.inputs=[]
+        self.root=root;self.job=spec["job_id"];self.base=base;self.work=base/"work";self.out=self.work/"out";self.params=spec["params"];self.seconds=spec["limits"]["seconds"];self.checkpoint=_get(base/"checkpoint.json");self.inputs=[]
         for x in spec["inputs"]:
             p=_inside(root,x["path"])[1]
             if stream_hash(p)!={"size":x["size"],"sha256":x["sha256"]}:raise ValueError(f"{x['id']} is missing or changed; record it again")
@@ -262,6 +297,7 @@ def child(root,job):
     except BaseException:
         import traceback
         traceback.print_exc();code=2
+    with contextlib.suppress(Exception):_put(base/usage.OWN,usage.own())  # a number that is missing is no fault of the job
     sys.stdout.flush();sys.stderr.flush();os._exit(code)
 
 # ---- worker
@@ -335,7 +371,9 @@ def _run(q,claimed,location,log=print):
         e={};end=""
         with contextlib.suppress(ValueError,OSError):base=jobs.folder(q.root,job);e=_get(base/"error.json") or {};end=diagnostics.tail(base/"log.txt")
         why={"type":"job","text":e.get("error") or str(state),**({"stack":end[end.rfind("Traceback (most"):]} if "Traceback (most" in end else {})}
-    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state},**who)
+    used={}
+    with contextlib.suppress(ValueError,OSError):used={k:v for k,v in (usage.of(q.root,job) or {}).items() if k in usage.NUMBERS and v is not None}
+    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state,**used},**who)
     if state=="done" and location=="local":_remember(q.root,job,who)
     return state
 def _remember(root,job,who):
@@ -349,7 +387,7 @@ def _remember(root,job,who):
     except (ValueError,OSError,KeyError,TypeError):pass  # told in the log; the window offers it again
 def _attempt(q,claimed,location,log=print):
     """One attempt. Returns the state the job has afterwards, or None if the lease was lost."""
-    spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=None;start=last=time.monotonic()
+    spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=group=gauge=None;start=last=time.monotonic()
     def alive():
         """Keep the lease during long checks, and stop them when the job is cancelled."""
         nonlocal last
@@ -364,14 +402,20 @@ def _attempt(q,claimed,location,log=print):
             except (ValueError,OSError,KeyError,TypeError):return q.fail(job,lease,f"runs/jobs/{job} exists and is not a valid result; look at it and move it away",again=False)
             return q.finish(job,lease,lambda:None)
         q.prepare(spec,alive)
-        for n in ("error.json","progress.json"):(base/n).unlink(missing_ok=True)
+        for n in ("error.json","progress.json",usage.FILE,usage.OWN):(base/n).unlink(missing_ok=True)
         _put(base/"spec.json",spec);env={k:v for k,v in os.environ.items() if k.upper() in _ENV};env.update(PYTHONPATH=os.pathsep.join(x for x in sys.path if x),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1")
         with (base/"log.txt").open("ab") as f:f.write(f"--- attempt {claimed['attempt']}, {location}\n".encode())
         extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=="nt" else {"start_new_session":True}
-        p=subprocess.Popen([sys.executable,*ENTRY,str(root),job],cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**extra)
+        args=[sys.executable,*ENTRY,str(root),job];extra.update(cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT);card=spec["params"].get("backend")=="realesrgan" and spec["params"].get("device")!="cpu";before=monitor.gpus() if card else None
+        if os.name=="nt":
+            try:group=winjob.Job();p=group.start(args,**extra)
+            except OSError:  # without its group a job works as before, and is not measured
+                if group is not None:group.close();group=None
+        if p is None:p=subprocess.Popen(args,**extra)
+        gauge=usage.Gauge(base,p,claimed["attempt"],_put,group,card,before)
         reader=threading.Thread(target=_log,args=(p.stdout,base/"log.txt"),daemon=True);reader.start();beat=0;asked=measured=time.monotonic();stop=None
         while p.poll() is None and stop is None:
-            time.sleep(POLL);now=time.monotonic()
+            time.sleep(POLL);now=time.monotonic();gauge.look()
             if now-beat>=BEAT or beat==0:
                 beat=now
                 if q.heartbeat(job,lease,_get(base/"progress.json")):stop=("Cancelled",False)
@@ -411,6 +455,8 @@ def _attempt(q,claimed,location,log=print):
         except jobs.LostLease:return None
     finally:
         if p is not None and p.poll() is None:_end_tree(p.pid);p.wait()
+        if gauge is not None:gauge.end()
+        if group is not None:group.close()
         if p is not None:p.stdin.close();p.stdout.close()
 
 def _follow():

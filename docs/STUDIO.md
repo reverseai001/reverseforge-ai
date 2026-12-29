@@ -13,9 +13,9 @@ Both pictures show the real engine with projects and textures made for the tests
 | Visão geral, Projetos, Fila | projects, search, mode, jobs with log, cancel, retry | |
 | Texturas IA | choose and remove files, choose GPU or CPU, check the combination and the computer, queue, compare original and result, open, copy out and remove results | DDS preview |
 | Engenharia reversa, Android | static inspection, functions in the index, identity of an APK | import of a decompilation, clean app work |
-| Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU, one PresentMon report | comparison before and after |
-| Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant | sign-in to Google Drive, saving keys, sending results, cleaning up |
-| Mods & jogos | eight sections: new mod, import, analyse, search with filters on five sites, search and advice with an agent, library, tools, tests; a plan that runs real jobs | installing into a game, `mod-stack-plan` with loaders and versions |
+| Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU with the last two minutes, recording with PresentMon, one report, comparison before and after | RenderDoc |
+| Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant, page Integrações e APIs for the keys of services, Google Drive: sign-in, approved uploads with progress and pause, restoring | cleaning up |
+| Mods & jogos | eight sections: new mod, import, analyse, search with filters on five sites, and three more with a key, search and advice with an agent, library, tools, tests; a plan that runs real jobs | installing into a game, `mod-stack-plan` with loaders and versions |
 | Builds & releases | all files that jobs made, with picture, format and size; open, find, export and remove, one or many; make a package, check it, copy it out, remove it | saving to the store of the project; packages above 2 GB; Nexus credits for files of other people |
 
 A command shown there is the one that works on that computer, also when only the installer was used. A value that cannot be measured is shown as unavailable.
@@ -42,7 +42,7 @@ Tauri was chosen for its size, because disk space is limited on the target compu
 ## The look stays
 The owner approved this look as permanent; the rule is in [AGENTS.md](../AGENTS.md). `studio/tests/visual.test.js` checks it against `studio/tests/visual/`:
 - `style.json`: exact colors, type, sizes, spacing and corners of 60 parts, the frame, and the order of the navigation.
-- One picture of each page at 1440×900, compared in blocks: 3% may differ, or 8% on a system with another font. A block differs by its mean color, or by the mean of the differences of its pixels, so parts that changed places are seen too. The test checks this about itself first. Numbers and times are hidden.
+- One picture of each page at 1440×900, compared in blocks: up to 13% of a page may differ, as the owner chose on 2026-12-29. More than that needs the approval of the owner, and so does a new reference picture. A block differs by its mean color, or by the mean of the differences of its pixels, so parts that changed places are seen too. The test checks this about itself first. Numbers and times are hidden.
 
 On 2026-12-28 the interface of PR #41 passed the same checks, except the pages Mods and Storage, which got new content in 3.0.3 and 3.0.5. On the same day the owner approved the pages Chat com IA and Contas de IA as part of the look, and later the new content of Builds & releases (3.7.0) and of Mods & jogos (3.9.0, and again as a workshop in 4.0.0).
 

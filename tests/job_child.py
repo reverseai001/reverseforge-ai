@@ -23,6 +23,11 @@ class Fake:
                 (ctx.out/f"{i}.txt").write_text(f"{os.getpid()}");ctx.save({"i":i+1},i+1,n);time.sleep(0.15)
         elif what=="hang":
             p=subprocess.Popen([sys.executable,"-c","import time;time.sleep(60)"],stdin=subprocess.DEVNULL);(ctx.base/"pids").write_text(f"{os.getpid()} {p.pid}");ctx.save({"i":1},0,1);time.sleep(60)
+        elif what=="load":  # n: seconds of work, half of it in a second program, with 200 MB of memory and 30 MB written and read
+            code="import sys,time\nb=bytearray(200_000_000)\nfor i in range(0,len(b),4096):b[i]=1\nend=time.process_time()+float(sys.argv[1])\nwhile time.process_time()<end:pass\n"
+            subprocess.run([sys.executable,"-c",code,str(n/2)],stdin=subprocess.DEVNULL,check=True);end=time.process_time()+n/2
+            while time.process_time()<end:pass
+            (ctx.out/"done").write_bytes(bytes(30_000_000));(ctx.out/"done").read_bytes()
         elif what=="big":(ctx.out/"big").write_bytes(bytes(n))
         elif what=="noise":sys.stdout.write("x"*n);(ctx.out/"done").write_text("x")
         elif what=="bad":raise ValueError("not possible")

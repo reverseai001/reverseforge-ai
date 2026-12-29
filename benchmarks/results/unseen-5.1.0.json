@@ -1,0 +1,317 @@
+{
+ "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+ "engine": "5.1.0",
+ "export": "1b0eafb73316",
+ "ghidra": "12.2",
+ "note": "Two analyses ran at the same time. peak_mib is the largest single process.",
+ "own_peak_mib": 93,
+ "processors": 4,
+ "results": {
+  "lz4 O2-bare": {
+   "cost": {
+    "cpu_seconds": 33.7,
+    "peak_mib": 726,
+    "seconds": 20.5,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 164,
+     "hit": 164,
+     "precision": 1.0,
+     "recall": 0.6236,
+     "true": 263
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 11,
+    "export_bytes": 733276,
+    "exported": 109,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 78,
+     "hit": 78,
+     "precision": 1.0,
+     "recall": 0.4968,
+     "true": 157
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 73,
+     "right": 65,
+     "share": 0.8904
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 18
+    },
+    "variables": {
+     "found": 19,
+     "hit": 19,
+     "precision": 1.0,
+     "recall": 0.6552,
+     "true": 29
+    }
+   },
+   "size": 133336
+  },
+  "lz4 O2-stripped": {
+   "cost": {
+    "cpu_seconds": 36.5,
+    "peak_mib": 755,
+    "seconds": 18.9,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 144,
+     "hit": 144,
+     "precision": 1.0,
+     "recall": 0.5475,
+     "true": 263
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 10,
+    "export_bytes": 677634,
+    "exported": 103,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 72,
+     "hit": 72,
+     "precision": 1.0,
+     "recall": 0.4586,
+     "true": 157
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 67,
+     "right": 59,
+     "share": 0.8806
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 18
+    },
+    "variables": {
+     "found": 19,
+     "hit": 19,
+     "precision": 1.0,
+     "recall": 0.6552,
+     "true": 29
+    }
+   },
+   "size": 141528
+  },
+  "lz4 O3-stripped": {
+   "cost": {
+    "cpu_seconds": 46.7,
+    "peak_mib": 813,
+    "seconds": 29.8,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 146,
+     "hit": 146,
+     "precision": 1.0,
+     "recall": 0.4899,
+     "true": 298
+    },
+    "calls_through_pointers_with_a_target": 9,
+    "cut_reference_lists": 11,
+    "export_bytes": 809258,
+    "exported": 95,
+    "failed": 0,
+    "function_pointers": {
+     "found": 15,
+     "hit": 15,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 15
+    },
+    "functions": {
+     "found": 64,
+     "hit": 64,
+     "precision": 1.0,
+     "recall": 0.4295,
+     "true": 149
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 61,
+     "right": 55,
+     "share": 0.9016
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 18
+    },
+    "variables": {
+     "found": 18,
+     "hit": 18,
+     "precision": 1.0,
+     "recall": 0.6,
+     "true": 30
+    }
+   },
+   "size": 223448
+  },
+  "pugixml O2-stripped": {
+   "cost": {
+    "cpu_seconds": 46.0,
+    "peak_mib": 734,
+    "seconds": 23.8,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 509,
+     "hit": 505,
+     "precision": 0.9921,
+     "recall": 0.5055,
+     "true": 999
+    },
+    "calls_through_pointers_with_a_target": 77,
+    "cut_reference_lists": 15,
+    "export_bytes": 1078703,
+    "exported": 351,
+    "failed": 0,
+    "function_pointers": {
+     "found": 20,
+     "hit": 19,
+     "precision": 0.95,
+     "recall": 0.76,
+     "true": 25
+    },
+    "functions": {
+     "found": 176,
+     "hit": 176,
+     "precision": 1.0,
+     "recall": 0.3729,
+     "true": 472
+    },
+    "functions_in_tables": {
+     "found": 59,
+     "hit": 59,
+     "precision": 1.0,
+     "recall": 0.5566,
+     "true": 106
+    },
+    "parameter_count": {
+     "checked": 119,
+     "right": 109,
+     "share": 0.916
+    },
+    "structures": {
+     "named": 3,
+     "same_layout": 3,
+     "true": 89
+    },
+    "variables": {
+     "found": 88,
+     "hit": 86,
+     "precision": 0.9773,
+     "recall": 0.6825,
+     "true": 126
+    }
+   },
+   "size": 207168
+  },
+  "pugixml O3-stripped": {
+   "cost": {
+    "cpu_seconds": 48.6,
+    "peak_mib": 674,
+    "seconds": 25.6,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 429,
+     "hit": 418,
+     "precision": 0.9744,
+     "recall": 0.4428,
+     "true": 944
+    },
+    "calls_through_pointers_with_a_target": 146,
+    "cut_reference_lists": 14,
+    "export_bytes": 1098369,
+    "exported": 324,
+    "failed": 0,
+    "function_pointers": {
+     "found": 20,
+     "hit": 19,
+     "precision": 0.95,
+     "recall": 0.76,
+     "true": 25
+    },
+    "functions": {
+     "found": 146,
+     "hit": 146,
+     "precision": 1.0,
+     "recall": 0.323,
+     "true": 452
+    },
+    "functions_in_tables": {
+     "found": 59,
+     "hit": 59,
+     "precision": 1.0,
+     "recall": 0.4836,
+     "true": 122
+    },
+    "parameter_count": {
+     "checked": 100,
+     "right": 93,
+     "share": 0.93
+    },
+    "structures": {
+     "named": 3,
+     "same_layout": 3,
+     "true": 89
+    },
+    "variables": {
+     "found": 92,
+     "hit": 90,
+     "precision": 0.9783,
+     "recall": 0.6081,
+     "true": 148
+    }
+   },
+   "size": 223552
+  }
+ },
+ "schema_version": 1
+}

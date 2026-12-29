@@ -1,0 +1,30 @@
+{
+ "schema_version": 1,
+ "note": "Open-source programs that never guided the engine. Their source is fetched at a fixed commit and is not kept in this repository.",
+ "programs": {
+  "lua": {"url": "https://github.com/lua/lua", "tag": "v5.4.7", "commit": "1ab3208a1fceb12fca8f24ba57d6e13c5bff15e3", "license": "MIT", "language": "c",
+   "sources": ["lapi.c","lcode.c","lctype.c","ldebug.c","ldo.c","ldump.c","lfunc.c","lgc.c","llex.c","lmem.c","lobject.c","lopcodes.c","lparser.c","lstate.c","lstring.c","ltable.c","ltm.c","lundump.c","lvm.c","lzio.c","lauxlib.c","lbaselib.c","lcorolib.c","ldblib.c","liolib.c","lmathlib.c","loadlib.c","loslib.c","lstrlib.c","ltablib.c","lutf8lib.c","linit.c","lua.c"],
+   "flags": [], "libraries": ["-lm"], "driver": null, "run": ["{program}", "{drivers}/lua_driver.lua"], "sample": 5},
+  "cjson": {"url": "https://github.com/DaveGamble/cJSON", "tag": "v1.7.18", "commit": "acc76239bee01d8e9c858ae2cab296704e52d916", "license": "MIT", "language": "c",
+   "sources": ["cJSON.c","cJSON_Utils.c"], "flags": [], "libraries": ["-lm"], "driver": "cjson_driver.c", "run": ["{program}"], "sample": 1},
+  "tinyxml2": {"url": "https://github.com/leethomason/tinyxml2", "tag": "10.0.0", "commit": "321ea883b7190d4e85cae5512a12e5eaa8f8731f", "license": "Zlib", "language": "c++",
+   "sources": ["tinyxml2.cpp"], "flags": [], "libraries": [], "driver": "tinyxml2_driver.cpp", "run": ["{program}"], "sample": 0},
+  "zlib": {"url": "https://github.com/madler/zlib", "tag": "v1.3.1", "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf", "license": "Zlib", "language": "c",
+   "sources": ["adler32.c","compress.c","crc32.c","deflate.c","gzclose.c","gzlib.c","gzread.c","gzwrite.c","infback.c","inffast.c","inflate.c","inftrees.c","trees.c","uncompr.c","zutil.c"],
+   "flags": ["-DHAVE_UNISTD_H","-DHAVE_STDARG_H"], "libraries": [], "driver": "zlib_driver.c", "run": ["{program}"], "sample": 1},
+  "lz4": {"unseen": "Added after the engine was changed, to check that the change is not fitted to the others. It has no questions.", "url": "https://github.com/lz4/lz4", "tag": "v1.9.4", "commit": "5ff839680134437dbf4678f3d0c7b371d84f4964", "license": "BSD-2-Clause (lib)", "language": "c",
+   "sources": ["lib/lz4.c","lib/lz4hc.c","lib/lz4frame.c","lib/xxhash.c"], "include": ["lib"], "flags": [], "libraries": [], "driver": "lz4_driver.c", "run": ["{program}"], "sample": 1},
+  "pugixml": {"unseen": "As above.", "url": "https://github.com/zeux/pugixml", "tag": "v1.14", "commit": "db78afc2b7d8f043b4bc6b185635d949ea2ed2a8", "license": "MIT", "language": "c++",
+   "sources": ["src/pugixml.cpp"], "include": ["src"], "flags": [], "libraries": [], "driver": "pugixml_driver.cpp", "run": ["{program}"], "sample": 0}
+ },
+ "older": {"zlib": {"tag": "v1.2.11", "commit": "cacf7f1d4e3d44d871b605da3b647f07d718623f"},
+  "lz4": {"tag": "v1.9.2", "commit": "fdf2ef5809ca875c454510610764d9125ef2ebbd"}, "pugixml": {"tag": "v1.11", "commit": "7a9da11d8b2b2f06c0904d397864f216bd7c1e14"}},
+ "builds": {
+  "O0": {"flags": ["-O0"], "strip": false},
+  "O2": {"flags": ["-O2"], "strip": false},
+  "O2-stripped": {"flags": ["-O2"], "strip": true},
+  "O2-bare": {"flags": ["-O2","-fno-asynchronous-unwind-tables","-fno-unwind-tables"], "strip": true, "languages": ["c"], "note": "No symbols and no unwind tables, which otherwise tell where functions start."},
+  "O3-stripped": {"flags": ["-O3"], "strip": true},
+  "windows-O2-stripped": {"flags": ["-O2"], "strip": true, "compiler": "x86_64-w64-mingw32-", "programs": ["lua","cjson"]}
+ }
+}

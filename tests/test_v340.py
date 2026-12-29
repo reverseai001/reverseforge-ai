@@ -20,7 +20,7 @@ from reverseforge import __version__,needs,studio,upscale,worker
 RTX={"name":"NVIDIA GeForce RTX 5070","compute_capability":"12.0"}
 
 def caps(*have,gpu=False):
-    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__}
+    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__,"worker":{"ok":True,"python":"3.11.9","failed":[]}}
 
 class Case(unittest.TestCase):
     def setUp(self):
@@ -35,7 +35,7 @@ class Case(unittest.TestCase):
 
 class PlanTests(Case):
     def test_every_job_type_is_covered(self):
-        cases=[("inspect",{}),("outline",{}),("source",{}),("decompile",{}),("compile",{}),("texture-2x",{}),("texture-upscale",{"backend":"lanczos","format":"png"}),("texture-upscale",{"backend":"lanczos","format":"bc7","encoder":"etcpak"}),("texture-upscale",{"backend":"realesrgan","format":"png","model":"x4plus"})];self.assertEqual({t for t,_ in cases},{k for k,v in worker.TYPES.items() if v.__module__=="reverseforge.worker"})
+        cases=[("inspect",{}),("outline",{}),("source",{}),("decompile",{}),("compile",{}),("android-build",{}),("texture-2x",{}),("texture-set",{"backend":"realesrgan","bc7":0}),("texture-set",{"bc7":1}),("texture-set",{"bc7":0}),("texture-upscale",{"backend":"lanczos","format":"png"}),("texture-upscale",{"backend":"lanczos","format":"bc7","encoder":"etcpak"}),("texture-upscale",{"backend":"realesrgan","format":"png","model":"x4plus"})];self.assertEqual({t for t,_ in cases},{k for k,v in worker.TYPES.items() if v.__module__=="reverseforge.worker"})
         for t,p in cases:
             full={"encoder":"etcpak","format":"png","model":"x4plus","device":"gpu","scale":2,"backend":"lanczos",**p};n=worker.TYPES[t].needs(full,[{"size":1,"path":"a.jar"}]);task=needs.for_job(t,p,n["tools"]);have={x for g in needs.TASKS[task]["need"] for x in g}
             with self.subTest(t,**p):self.assertLessEqual({*n["tools"],*n["packages"]},have)

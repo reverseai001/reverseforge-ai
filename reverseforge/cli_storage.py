@@ -5,8 +5,8 @@ import sys
 import webbrowser
 from pathlib import Path
 
-COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","artifact-pin","credential-pipe","project-rebuild")
-NAMES=("gemini","nexus","github")
+COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","artifact-pin","credential-pipe","project-rebuild","backup-make","backup-list","backup-check","backup-restore")
+NAMES=("gemini","nexus","github","curseforge","modio","steam")
 
 def register(sub):
     sub.add_parser("credential-list",help="Show which credentials are saved on this computer, never their values")
@@ -20,6 +20,24 @@ def register(sub):
     p=sub.add_parser("artifact-pin",help="Protect a recorded file or the result of a job from every cleanup");p.add_argument("root",type=Path);p.add_argument("id");p.add_argument("--off",action="store_true",help="Take the protection away");p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("credential-pipe",help="Give a saved credential to another program on its standard input, without showing it");p.add_argument("name",choices=(*NAMES,"google-drive"));p.add_argument("--authorized",action="store_true");p.add_argument("program",nargs="+",help="Program and arguments, after --")
     p=sub.add_parser("project-rebuild",help="Make a project folder on this computer from the connected Google Drive");p.add_argument("root",type=Path);p.add_argument("--project",help="Project ID; without it, the only stored project");p.add_argument("--authorized",action="store_true")
+    where="A private folder, for example on another disk, or gdrive: for the connected Google Drive"
+    p=sub.add_parser("backup-make",help="Store the whole project as one more version; only new contents travel");p.add_argument("root",type=Path);p.add_argument("place",help=where);p.add_argument("--anyway",action="store_true",help="Also when another copy of the project stored a newer version");p.add_argument("--authorized",action="store_true")
+    p=sub.add_parser("backup-list",help="Show the projects of a place, or the versions of one");p.add_argument("place",help=where);p.add_argument("--project",help="Project ID")
+    p=sub.add_parser("backup-check",help="Check that every content of a version is still whole");p.add_argument("root",type=Path);p.add_argument("place",help=where);p.add_argument("--version")
+    p=sub.add_parser("backup-restore",help="Bring a version back into a new folder; the same call goes on after an interruption");p.add_argument("place",help=where);p.add_argument("folder",type=Path);p.add_argument("--project",help="Project ID; without it, the only one there");p.add_argument("--version");p.add_argument("--authorized",action="store_true")
+
+def _backup(args):
+    import os
+    from . import backup,stores
+    place=args.place if args.place=="gdrive:" else os.path.abspath(args.place)
+    if args.command=="backup-make":r=backup.save(args.root,place,authorized=args.authorized,anyway=args.anyway);return {"status":"nothing_changed"} if r is None else {"status":"stored" if r["whole"] else "incomplete",**{k:r[k] for k in ("id","files","bytes","sent","left")}}
+    if args.command=="backup-check":r=backup.check(backup._open(args.root,place),args.version,folder=backup._partial(backup._root(args.root)));return {"status":"incomplete" if r["bad_count"] else "whole",**r}
+    rows=backup.places(place)
+    if args.command=="backup-list" and not args.project:return {"projects":[{"project":x["project"],"name":x["name"]} for x in rows]}
+    rows=[x for x in rows if args.project in (None,x["project"])]
+    if len(rows)!=1:raise ValueError("Choose a project with --project: "+(", ".join(f"{x['project']} ({x['name']})" for x in rows) or "none is stored here"))
+    if args.command=="backup-list":v=backup.versions(stores.open_store(rows[0]["place"],rows[0]["project"]));return {"versions":[{k:x.get(k) for k in ("id","at","files","bytes","engine","whole")} for x in v["versions"]],"more":v["more"],"damaged":v["damaged"]}
+    return {"status":"restored",**backup.restore(rows[0],args.folder.absolute(),args.version,authorized=args.authorized)}
 
 def run(args,parser):
     from . import cache,credentials,drive
@@ -34,6 +52,7 @@ def run(args,parser):
         elif c=="credential-pipe":
             if not args.authorized:raise ValueError("Explicit authorization required")
             code,text=credentials.pipe(args.name,args.program);print(text,end="");return 1 if code else 0
+        elif c.startswith("backup-"):r=_backup(args)
         elif c=="project-rebuild":
             from . import shared
             r=shared.rebuild(args.root,args.project,authorized=args.authorized)

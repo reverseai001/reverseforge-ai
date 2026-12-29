@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-show","knowledge-neighbors","knowledge-pack")
+COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-list","analysis-steps","analysis-report","knowledge-show","knowledge-neighbors","knowledge-pack")
 
 def register(sub):
     def add(name,help_text,*more,authorized=False,choose=False):
@@ -15,8 +15,11 @@ def register(sub):
     p=add("knowledge-gather","Index the results of finished jobs that are not in the index yet",authorized=True);p.add_argument("--job",help="Only this job")
     add("knowledge-rebuild","Build the project's indexes again from its runs",authorized=True)
     p=add("knowledge-status","List indexed binaries and runs");p.add_argument("--verify",action="store_true",help="Compare the index with the run files")
+    p=add("knowledge-list","Every indexed entry by name, in pages",choose=True);p.add_argument("--kind",choices=("function","class","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
+    add("analysis-steps","What a file of the project is, and which analyses fit it and why","file")
+    p=add("analysis-report","Write a Markdown report about a file of the project: facts, analyses, notes","file");p.add_argument("--authorized",action="store_true")
     p=add("knowledge-search","Find functions, types and facts by words or numbers","text",choose=True);p.add_argument("--kind",choices=("function","class","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
-    p=add("knowledge-show","Show one entry with its direct callers and callees","id",choose=True);p.add_argument("--max-chars",type=int,default=6000);p.add_argument("--offset",type=int,default=0)
+    p=add("knowledge-show","Show one entry with its direct callers and callees","id",choose=True);p.add_argument("--max-chars",type=int,default=6000);p.add_argument("--offset",type=int,default=0);p.add_argument("--part",choices=("code","asm","cfg","flow","calls","callers","data","c"),default="code",help="of a function: its pseudo-C, machine code, blocks and loops, data flow, calls with arguments, who calls it with which arguments, the data that it uses, or its pseudo-C made ready for a compiler");p.add_argument("--at",help="start at this address");p.add_argument("--find",help="only lines with this text")
     p=add("knowledge-neighbors","List functions around one function, without their code","id",choose=True);p.add_argument("--limit",type=int,default=100);q=[p]
     p=add("knowledge-pack","Write or reuse a bounded evidence packet for one question",authorized=True,choose=True);q.append(p)
     p.add_argument("--id",dest="ids",action="append",default=[],help="Function ID; repeatable");p.add_argument("--search",help="Start from the best matches of this search instead");p.add_argument("--seeds",type=int,default=1,help="How many search matches to start from")
@@ -31,9 +34,14 @@ def run(args,parser):
         elif c=="knowledge-gather":r=k.gather(args.root,args.job,authorized=args.authorized)
         elif c=="knowledge-rebuild":r=k.rebuild(args.root,authorized=args.authorized)
         elif c=="knowledge-status":r=k.overview(args.root,verify=args.verify)
+        elif c=="knowledge-list":r=k.browse(args.root,kind=args.kind,limit=args.limit,offset=args.offset,binary=args.binary)
+        elif c=="analysis-steps":from .guide import steps;from .capabilities import discover;r=steps(args.root,args.file,discover())
+        elif c=="analysis-report":
+            if not args.authorized:raise ValueError("Explicit authorization required")
+            from .guide import report;r=report(args.root,args.file)
         elif c=="knowledge-search":r=k.find(args.root,args.text,kind=args.kind,limit=args.limit,offset=args.offset,**pick)
-        elif c=="knowledge-show":r=k.show(args.root,args.id,max_chars=args.max_chars,offset=args.offset,**pick)
+        elif c=="knowledge-show":r=k.show(args.root,args.id,max_chars=args.max_chars,offset=args.offset,part=args.part,at=args.at,find=args.find,**pick)
         elif c=="knowledge-neighbors":r=k.neighbors(args.root,args.id,depth=args.depth,direction=args.direction,limit=args.limit,**pick)
         else:r=k.pack(args.root,authorized=args.authorized,ids=args.ids,text=args.search,seeds=args.seeds,depth=args.depth,direction=args.direction,max_bytes=args.max_bytes,role=args.role,layouts=args.layout,**pick)
-        print(json.dumps(r,ensure_ascii=False,separators=(",",":")));return 1 if r["status"] in ("no_match","stale","partial") else 0
+        print(json.dumps(r,ensure_ascii=False,separators=(",",":")));return 1 if r.get("status") in ("no_match","stale","partial") else 0
     except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")

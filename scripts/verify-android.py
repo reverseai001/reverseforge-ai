@@ -3,6 +3,7 @@ Usage: verify-android.py SDK [--gradle PATH] [--jadx PATH] [--gradle-home FOLDER
 Run it only on a disposable machine: Gradle, its plugins and both apps' tests run as the current user. Exit code 3 means that Gradle could not get its dependencies."""
 import argparse
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -30,6 +31,18 @@ def reference(sdk,exe,base,home,java_options):
     rows,bad=results(work/"app/build/test-results/testDebugUnitTest",[("org.reverseforge.sample.trailunits.ExamplesTest",n) for n in ("miles","minutes")]);assert not bad and all(r["passed"] for r in rows),(rows,bad)
     return work/"app/build/outputs/apk/debug/app-debug.apk"
 
+def in_the_window(base,apk,sdk,exe):
+    """The same from notes to APK, as the page Android does it: the engine of the window, its queue and a worker."""
+    from reverseforge import android_app,artifacts,flow,guide,jobs,knowledge,outline,worker
+    os.environ["ANDROID_HOME"]=str(sdk);os.environ["PATH"]=str(Path(exe).resolve().parent)+os.pathsep+os.environ["PATH"];root=base/"window";init(root,"window","Window",authorized=True);shutil.copyfile(apk,root/"inputs/reference.apk")
+    file=artifacts.add(root,"inputs/reference.apk",authorized=True,origin="own app of this repository")["id"];outline.write(root/"inputs/reference.apk",root/"runs/map");knowledge.add(root,root/"runs/map",authorized=True);entry=knowledge.search(root,"TrailConverter",kind="function")["results"][0]["id"]
+    spec=json.loads((HERE/"pilot/spec.json").read_text());[guide.note(root,"observed",r["statement"],entry) for r in reversed(spec["requirements"][:2])];d=android_app.begin(root,file,"Hike Desk",spec["app"]["package"],authorized=True);ids={r["statement"]:r["id"] for r in d["spec"]["requirements"]}
+    for f in spec["functions"]:f["requirements"]=[ids.get(next(r["statement"] for r in spec["requirements"] if r["id"]==x),x) for x in f["requirements"]]
+    android_app.take(root,d["slug"],json.dumps({"requirements":[{**spec["requirements"][2]}],"functions":spec["functions"]}));d=android_app.take(root,d["slug"],"```kotlin\n"+(HERE/"pilot/Logic.kt").read_text()+"```");assert d["complete"],d
+    j=flow.start(root,"android-build",android_app.freeze(root,d["slug"],authorized=True)["files"],params={"trusted":True},authorized=True);worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1024**3);state={x["job_id"]:x["state"] for x in jobs.Queue(root).list()}[j["job_id"]]
+    assert state=="done",(state,(root/"private/jobs"/j["job_id"]/"log.txt").read_text()[-3000:],[x["error"] for x in jobs.Queue(root).list()]);out=root/"runs/jobs"/j["job_id"]/"out/build";v=json.loads((out/"verification.json").read_text());assert v["status"]=="verified" and (out/"app-debug.apk").is_file()
+    print("7 window path ok:",len(d["spec"]["requirements"]),"requirements, job",state,",",len(v["checks"]),"checks")
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("sdk",type=Path);p.add_argument("--gradle",default="gradle");p.add_argument("--jadx");p.add_argument("--gradle-home",type=Path);p.add_argument("--inherit-java-options",action="store_true");p.add_argument("--keep",type=Path);a=p.parse_args();sdk=a.sdk.resolve()
     with tempfile.TemporaryDirectory(prefix="rf-mobile-") as t:
@@ -53,6 +66,7 @@ def main():
         wrong=base/"Wrong.kt";wrong.write_text((HERE/"pilot/Logic.kt").read_text().replace("1.609344","1.6"));scaffold(path,packet_path,base/"bad",authorized=True,logic=wrong)
         w=build(base/"bad",base/"bad-out",sdk=sdk,gradle=a.gradle,authorized=True,trusted=True,gradle_home=home,java_options=a.inherit_java_options,run_tests=True);assert w["status"]=="tests_failed" and {x["name"] for x in w["tests"]["failed"]}=={"toMilesCase1","toMilesCase2"},(w["status"],w["tests"],w["log_tail"])
         shutil.copyfile(apk,base/"bad-out/app-debug.apk");assert verify(base/"bad-out",base/"bad",sdk=sdk,authorized=True)["status"]=="failed";print("6 wrong logic and wrong APK rejected")
+        if not a.gradle_home:in_the_window(base,apk,sdk,gradle_command(a.gradle))
         if a.keep:shutil.copytree(base/"out",a.keep)
     print("ANDROID_PILOT_OK (no device or emulator was used)")
 

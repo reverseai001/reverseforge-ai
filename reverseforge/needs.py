@@ -52,7 +52,7 @@ TASKS={
     "decompile":{"title":"Decompile programs with Ghidra","need":[["java"],["ghidra"]],"extra":[],"lighter":"inspect"},
     "texture":{"title":"Check and convert textures, enlarge without AI","need":[["pillow"],["numpy"]],"extra":[]},
     "texture-bc7":{"title":"Write DDS textures in BC7","need":[["pillow"],["numpy"],["etcpak","texconv"]],"extra":["texconv"]},
-    "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
+    "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus","etcpak"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
     "android-read":{"title":"Read the code of Java and Android programs","need":[["java"],["jadx","android-sdk"]],"extra":[],"lighter":"inspect"},
     "android-build":{"title":"Build Android projects","need":[["java"],["android-sdk"],["gradle"]],"extra":[],"lighter":"android-read"},
     "dotnet":{"title":"Read .NET programs with ILSpy","need":[["ilspycmd"]],"extra":[],"lighter":"inspect"},
@@ -60,7 +60,9 @@ TASKS={
     "native-build":{"title":"Build C and C++ code","need":[["cl","gcc"] if WINDOWS else ["gcc"]],"extra":["cmake"]},
 }
 
+GENERAL="general"
 def home():return Path(os.environ.get("REVERSEFORGE_HOME") or Path.home()/"ReverseForge")
+def no_project(root):return Path(root)==(home()/GENERAL).resolve()
 
 # ---- Python environments: found and read, not started
 
@@ -160,12 +162,28 @@ def worker_env(python=None):
 def _run(python,args,timeout=180):
     try:p=subprocess.run([python,*args],cwd=Path(__file__).resolve().parents[1],env=worker_env(python),stdin=subprocess.DEVNULL,capture_output=True,timeout=timeout)
     except subprocess.TimeoutExpired:raise ValueError("The Python of the worker gave no answer in time") from None
-    if p.returncode:raise ValueError("The Python of the worker does not start: "+p.stderr.decode(errors="replace")[-300:])
+    if p.returncode:raise ValueError("The Python of the worker does not start: "+(p.stderr or b"").decode(errors="replace")[-300:])
     return p.stdout
 
 def facts(probe=False,python=None):
-    """capabilities.discover, answered by the Python that would do the work, with the tools of the setup."""
-    return json.loads(_run(python or worker_python(),["-m","reverseforge.cli","capabilities",*(["--probe-gpu"] if probe else [])]))
+    """capabilities.discover, answered by the Python that would do the work, with the tools of the setup, and whether a worker starts in it."""
+    python=python or worker_python();return {**json.loads(_run(python,["-m","reverseforge.cli","capabilities",*(["--probe-gpu"] if probe else [])])),"worker":starts(python)}
+
+def starts(python=None):
+    """Import everything that a worker imports, in the Python that it would use. Packages that are there do not prove that this program runs in it."""
+    python=python or worker_python()
+    try:
+        p=subprocess.run([python,"-m","reverseforge.startup"],cwd=Path(__file__).resolve().parents[1],env=worker_env(python),stdin=subprocess.DEVNULL,capture_output=True,timeout=120);r=json.loads(p.stdout or b"null")
+        if type(r) is dict and type(r.get("ok")) is bool and type(r.get("failed")) is list:return r
+        why=("NoAnswer","It gave no usable answer")
+    except subprocess.TimeoutExpired:why=("NoAnswer","It gave no answer in time")
+    except OSError as e:why=(type(e).__name__,str(e.strerror or e))
+    except ValueError:why=("NoAnswer",f"It ended with code {p.returncode}: "+(p.stderr or b"").decode(errors="replace")[-300:])
+    return {"ok":False,"python":None,"executable":python,"checked":0,"stopped":0,"failed":[{"module":None,"type":why[0],"text":why[1][:300],"file":None,"line":None}]}
+
+def why_not(r):
+    """The first reason of starts() in one line."""
+    f=r["failed"][0];return f"{f['type']}{' in '+f['file'] if f['file'] else ''}{', line '+str(f['line']) if f['line'] else ''}: {f['text']}"
 
 def use(folder,*,authorized):
     """Work with an environment that is already there, for example one with PyTorch. It is started once to check it, and not changed.
@@ -178,6 +196,7 @@ def use(folder,*,authorized):
         if e["too_old"]:raise ValueError("Python 3.11 or newer is needed")
         caps=facts("torch" in e["packages"],str(_python(p)))  # a real calculation, compared with the CPU
         if tuple(int(x) for x in caps["python"].split(".")[:2])<(3,11):raise ValueError("Python 3.11 or newer is needed")
+        if not caps["worker"]["ok"]:raise ValueError(f"The worker does not start in this environment (Python {caps['python']}): "+why_not(caps["worker"]))
         if "torch" in e["packages"] and caps["gpus"] and not (caps["gpu_check"] or {}).get("usable"):raise ValueError("PyTorch in this environment cannot use the GPU: "+str((caps["gpu_check"] or {}).get("reason")))
     else:p=caps=None
     home().mkdir(parents=True,exist_ok=True);to=home()/CHOICE;new=to.with_name(CHOICE+".new")
@@ -187,10 +206,11 @@ def use(folder,*,authorized):
 
 # ---- what is there and what is missing
 
-def _sdk():
+def sdk():
+    """Folder of the Android SDK, or None."""
     for p in (os.environ.get("ANDROID_HOME"),os.environ.get("ANDROID_SDK_ROOT"),Path.home()/("AppData/Local/Android/Sdk" if WINDOWS else "Android/Sdk")):
-        if p and (Path(p)/"cmdline-tools").is_dir():return True
-    return False
+        if p and (Path(p)/"cmdline-tools").is_dir():return Path(p)
+    return None
 
 def cuda(version):
     """CUDA number of a PyTorch version: 128 for 2.9.1+cu128, 0 for a build without it, None if the version does not say."""
@@ -199,7 +219,8 @@ def cuda(version):
 def for_job(type,params=None,tools=()):
     p=params or {}
     if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
-    if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build"}.get(type,"inspect")
+    if type=="texture-set":return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("bc7") else "texture"
+    if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 
 def plan(task,caps,*,device=None,found=None,environments_here=None):
@@ -209,7 +230,7 @@ def plan(task,caps,*,device=None,found=None,environments_here=None):
     t=TASKS[task];ai=task=="texture-ai";own=chosen();found=versions(own or (home()/"venv" if _python(home()/"venv").is_file() else None)) if found is None else found
     if ai and device is None:device="gpu" if caps["gpus"] else "cpu"
     if not ai:device=None
-    have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if _sdk() else set())|({"cuda-toolkit"} if shutil.which("nvcc") else set());why={}
+    have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if sdk() else set())|({"cuda-toolkit"} if shutil.which("nvcc") else set());why={}
     if "torch" in have and device=="gpu":
         n=cuda(found.get("torch"));new=any((g.get("compute_capability") or "").startswith("12.") for g in caps["gpus"])
         if n==0:have.discard("torch");why["torch"]="cpu_build"
@@ -264,7 +285,8 @@ def check(task,caps,p=None):
             elif ok and k not in ("nvidia",):note="found, not started"
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:ok,note=False,str(e)[:200]
         out.append({"id":k,"required":r["required"],"ok":bool(ok),"note":note})
-    return {"task":task,"ok":all(r["ok"] for r in out if r["required"]),"parts":out}
+    # Every part can be there while this program does not start in that Python. That was so for a worker of 3.11, see issue 65.
+    ready=starts(python);return {"task":task,"ok":ready["ok"] and all(r["ok"] for r in out if r["required"]),"parts":out,"worker":ready}
 
 # ---- installing
 

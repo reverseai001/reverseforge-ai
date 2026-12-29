@@ -120,7 +120,8 @@ def show(path,reveal=False):
                 if getattr(e,"winerror",0)==1155:raise ValueError("No program on this computer opens this type of file") from None
                 raise
         # explorer reads its own command line; a path on Windows cannot hold a quote.
-        subprocess.Popen(f'"{os.path.join(os.environ.get("SystemRoot",r"C:\Windows"),"explorer.exe")}" /select,"{path}"',stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);return
+        explorer=os.path.join(os.environ.get("SystemRoot") or "C:\\Windows","explorer.exe")
+        subprocess.Popen(f'"{explorer}" /select,"{path}"',stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);return
     tool=shutil.which("xdg-open") or shutil.which("open")
     if tool is None:raise ValueError("No program on this computer opens this type of file")
     subprocess.Popen([tool,str(folder if reveal else path)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)

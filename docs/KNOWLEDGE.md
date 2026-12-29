@@ -31,6 +31,9 @@ The run must be inside the project's `runs/` folder. Ghidra runs and Android run
 | Command | Answer |
 |---|---|
 | `knowledge-search` | names, sizes and one matching line; every word must match, also as a prefix |
+| `knowledge-list` | every entry by name, in pages |
+| `analysis-steps FILE` | what a file of the project is, and which analyses fit it and why |
+| `analysis-report FILE --authorized` | a Markdown report: facts, analyses and notes, with observed, inferred and guessed apart |
 | `knowledge-show` | one function, type or fact, with direct callers and callees |
 | `knowledge-neighbors` | names and distances around a function, without code |
 | `knowledge-pack` | an evidence packet for one question |

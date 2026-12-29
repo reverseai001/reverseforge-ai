@@ -56,7 +56,7 @@ class Search(unittest.TestCase):
         r=self.find([mods(nexus(1),nexus(3),total=80)],dependencies="without");s=r["sources"][0];self.assertEqual((r["results"],s["received"],s["total"],s["more"],s["coverage"],s["filters"]["dependencies"]),([],2,80,True,"page","local"))
         m._cache.clear();s=self.find([mods(nexus(1),nexus(2))],dependencies="without")["sources"][0];self.assertEqual((s["count"],s["coverage"]),(1,"all"))
     def test_wrong_requests_send_nothing(self):
-        for bad in ({"sources":{}},{"sources":{"steam":"1"}},{"sources":{"nexus":"../x"}},{"sources":{"gamebanana":"x"}},{"sources":{"modrinth":"skyrim"}},{"sort":"x"},{"page":0},{"page":99},{"per_page":500},{"text":"a\nb"},{"text":"x"*121},{"tags":"x"},{"tags":["x"]*21},{"min_downloads":-1},{"min_downloads":True},{"period":{"of":"x"}},{"period":{"of":"updated","days":7,"from":1}},{"categories":{"nexus":"x"}},{"adult":"no"},{"more":1},{"dependencies":"x"},{"fields":[]}):
+        for bad in ({"sources":{}},{"sources":{"moddb":"1"}},{"sources":{"nexus":"../x"}},{"sources":{"gamebanana":"x"}},{"sources":{"modrinth":"skyrim"}},{"sort":"x"},{"page":0},{"page":99},{"per_page":500},{"text":"a\nb"},{"text":"x"*121},{"tags":"x"},{"tags":["x"]*21},{"min_downloads":-1},{"min_downloads":True},{"period":{"of":"x"}},{"period":{"of":"updated","days":7,"from":1}},{"categories":{"nexus":"x"}},{"adult":"no"},{"more":1},{"dependencies":"x"},{"fields":[]}):
             with self.subTest(bad),self.assertRaises(ValueError):self.find(**bad)
         with self.assertRaises(ValueError):m.search({"sources":{"nexus":"game"}})
         with self.assertRaises(ValueError):m.games("Game")

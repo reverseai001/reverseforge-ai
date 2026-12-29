@@ -27,6 +27,16 @@ def is_link(path)->bool:
     except OSError:return False
     return stat.S_ISLNK(st.st_mode) or bool(getattr(st,"st_reparse_tag",0)&0x20000000)
 
+def bytes_of(paths)->int:
+    """Size of these files together. Folders and links do not count, and neither does a file that is gone since it was listed:
+    a part file gets its real name at any moment while somebody else writes."""
+    n=0
+    for p in paths:
+        try:st=os.lstat(p)
+        except FileNotFoundError:continue
+        if stat.S_ISREG(st.st_mode) and not getattr(st,"st_reparse_tag",0)&0x20000000:n+=st.st_size
+    return n
+
 def digest_bytes(data: bytes)->str:
     return hashlib.sha256(data).hexdigest()
 
@@ -66,9 +76,9 @@ def _item(row,number,code,compact=False):
           "function_sha256":digest_object(row),
           "truncated":bool(row.get("truncated")) or len(code)<len(row["pseudo_c"])}
     if "xrefs" in row:
-        from .callgraph import _xref
+        from .callgraph import _xref,MAX_REFERENCES
         refs=row["xrefs"]
-        if not isinstance(refs,list) or len(refs)>64:raise ValueError("Invalid xref export")
+        if not isinstance(refs,list) or len(refs)>MAX_REFERENCES:raise ValueError("Invalid xref export")
         refs=[_xref(x) for x in refs]
         if compact:
             # The code already shows stack slots and repeated calls. Keep each call target once.
@@ -78,13 +88,16 @@ def _item(row,number,code,compact=False):
             refs=list(once.values())
         item["xrefs"]=refs[:8]
         item["xref_partial"]=bool(row.get("xref_partial")) or len(refs)>8
+    if row.get("found_by") in ("unwind_table","data_reference","gap"):item["found_by"]=row["found_by"]
+    if isinstance(row.get("name_from"),dict):item["name_from"]={k:row["name_from"].get(k) for k in ("method","similarity")}
     if compact:
         from .callgraph import constants
         strings,code_refs=constants(row)
         # Only what the code does not show already.
         texts=[x["text"] for x in strings if json.dumps(x["text"],ensure_ascii=False)[1:-1] not in code]
         if texts:item["strings"]=texts
-        if code_refs:item["code_refs"]=[{"target":x["target"],"target_name":x["target_name"]} for x in code_refs]
+        if code_refs:item["code_refs"]=[{"target":x["target"],"target_name":x["target_name"]} for x in code_refs[:24]]
+        if len(code_refs)>24:item["code_refs_omitted"]=len(code_refs)-24
     return item
 
 def _size(packet):return len(json.dumps(packet,separators=(",",":"),ensure_ascii=False).encode("utf-8"))+100
@@ -148,12 +161,18 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         remaining-=len(code)
         if len(code)<len(row["pseudo_c"]):cut=True
         items.append(_item(row,total,code))
+    if source_file=="ghidra-run.json" and meta.get("detail_sha256"):
+        from . import classes,detail
+        of=classes.members(detail.Detail(run,meta))
+    else:of={}
     if wanted is not None:
         if set(wanted)!=chosen:raise ValueError("A selected function is missing or has no usable code")
         # Provisional: _fit removes what does not fit.
         items=[_item(*wanted[i],wanted[i][0]["pseudo_c"],compact=True) for i in select[:100]];selection={**(selection or {}),"dropped":[{"id":i,"name":wanted[i][0]["name"][:120],"reason":"function_cap"} for i in select[100:]]}
     if not items:
         raise ValueError("No usable function evidence")
+    for x in items:
+        if x["address"] in of:x["method_of"]=of[x["address"]]
     packet={"schema_version":1,"input":{"sha256":source["sha256"],"format":source.get("format"),
               "architecture":source.get("architecture")},"functions_sha256":digest_bytes(raw),
             "run_status":meta.get("status"),"role":role,"total_functions":total,

@@ -46,7 +46,7 @@ def run(args,parser):
     except SystemExit as e:code=e.code;raise
     finally:diagnostics.end(code)
 def _run(args,parser):
-    from . import capabilities,jobs,worker
+    from . import capabilities,jobs,usage,worker
     try:
         c=args.command;bad=False
         def queue():
@@ -82,7 +82,7 @@ def _run(args,parser):
         elif c=="job-fetch":r=queue().fetch(args.job)
         elif c=="job-list":q=jobs.Queue(args.root);r={"jobs":q.list(args.state),"workers":[{"id":w["id"],"location":w["location"],"os":w["caps"]["os"],"tools":w["caps"]["tools"]} for w in q.workers()]}
         elif c=="job-show":
-            q=jobs.Queue(args.root);r=q.show(args.job);log=jobs.folder(q.root,args.job)/"log.txt"
+            q=jobs.Queue(args.root);r=q.show(args.job);r["usage"]=usage.of(q.root,args.job);log=jobs.folder(q.root,args.job)/"log.txt"
             if log.is_file():
                 with log.open("rb") as f:f.seek(max(0,log.stat().st_size-4096));r["log_end"]=f.read().decode(errors="replace")
             if r["state"]=="done":

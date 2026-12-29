@@ -1,0 +1,40 @@
+{
+ "schema_version": 1,
+ "note": "Written from the source code before the first measurement. text is for builds with names; plain_text holds only what a reader sees without names: a message, a format or a number. needed are the functions that a reader needs for the answer; one that the compiler put into its caller does not count.",
+ "questions": {
+  "lua": [
+   {"id": "rep-limit", "question": "When does string.rep refuse to build a result?", "text": "str rep resulting string too large", "plain_text": "resulting string too large", "needed": ["str_rep", "luaL_buffinitsize", "luaL_pushresultsize"]},
+   {"id": "tonumber-base", "question": "How does tonumber read digits in another base?", "text": "tonumber base out of range", "plain_text": "base out of range", "needed": ["luaB_tonumber", "l_str2int", "lua_stringtonumber"]},
+   {"id": "goto-scope", "question": "When is a goto refused because of a local variable?", "text": "jumps into the scope of local", "plain_text": "jumps into the scope of local", "needed": ["jumpscopeerror", "solvegoto", "luaK_semerror"]},
+   {"id": "chunk-check", "question": "What is checked before a compiled chunk is loaded?", "text": "undump check header version mismatch", "plain_text": "version mismatch", "needed": ["luaU_undump", "checkHeader", "fchecksize", "loadFunction"]},
+   {"id": "stack-growth", "question": "How does the stack grow and when does it fail?", "text": "growstack stack overflow", "plain_text": "stack overflow", "needed": ["luaD_growstack", "luaD_reallocstack", "luaG_runerror"]},
+   {"id": "format-q", "question": "How does string.format write a value for %q?", "text": "addliteral no literal form", "plain_text": "value has no literal form", "needed": ["str_format", "addliteral", "addquoted", "quotefloat"]},
+   {"id": "sort-order", "question": "How does table.sort notice an order function that contradicts itself?", "text": "sort invalid order function", "plain_text": "invalid order function for sorting", "needed": ["auxsort", "sort", "sort_comp", "partition"]},
+   {"id": "long-string", "question": "How is a long bracket string read?", "text": "read long string unfinished", "plain_text": "unfinished long", "needed": ["read_long_string", "skip_sep", "llex", "lexerror"]}
+  ],
+  "cjson": [
+   {"id": "number-out", "question": "How is a number turned into text without losing digits?", "text": "print number", "plain_text": "%1.17g", "needed": ["print_number", "ensure", "compare_double"]},
+   {"id": "escape-out", "question": "How are control characters escaped in the output?", "text": "print string ptr escape", "plain_text": "u%04x", "needed": ["print_string_ptr", "ensure"]},
+   {"id": "surrogates", "question": "How are two surrogates of a \\u escape joined?", "text": "utf16 literal to utf8", "plain_text": "0xd800", "needed": ["utf16_literal_to_utf8", "parse_hex4", "parse_string"]},
+   {"id": "nesting", "question": "What stops a file with too many nested arrays?", "text": "parse array", "plain_text": "1000", "needed": ["parse_array", "parse_value", "parse_object"]},
+   {"id": "patch", "question": "How is one operation of a JSON patch applied?", "text": "apply patch decode operation", "plain_text": "replace", "needed": ["apply_patch", "decode_patch_operation", "detach_path", "overwrite_item"]},
+   {"id": "version", "question": "Where does the version text come from?", "text": "cJSON Version", "plain_text": "%i.%i.%i", "needed": ["cJSON_Version"]}
+  ],
+  "tinyxml2": [
+   {"id": "error-text", "question": "How is the text of an error built?", "text": "SetError ErrorIDToName", "plain_text": "Error=%s ErrorID=%d", "needed": ["tinyxml2::XMLDocument::SetError", "tinyxml2::XMLDocument::ErrorIDToName", "tinyxml2::StrPair::SetStr", "tinyxml2::StrPair::Reset"]},
+   {"id": "load-file", "question": "How is a file read and checked before parsing?", "text": "LoadFile", "plain_text": "filename=%s", "needed": ["tinyxml2::XMLDocument::LoadFile", "tinyxml2::XMLDocument::Clear", "tinyxml2::XMLDocument::SetError", "tinyxml2::XMLDocument::Parse"]},
+   {"id": "bool-text", "question": "Which words count as true or false?", "text": "ToBool", "plain_text": "TRUE", "needed": ["tinyxml2::XMLUtil::ToBool"]},
+   {"id": "node-kind", "question": "How is the kind of a node decided?", "text": "Identify node CreateUnlinkedNode", "plain_text": "<![CDATA[", "needed": ["tinyxml2::XMLDocument::Identify", "tinyxml2::XMLUtil::SkipWhiteSpace"]},
+   {"id": "mismatch", "question": "When is a closing tag refused?", "text": "ParseDeep mismatched element", "plain_text": "XMLElement name=%s", "needed": ["tinyxml2::XMLNode::ParseDeep", "tinyxml2::XMLElement::ParseDeep", "tinyxml2::XMLDocument::SetError"]},
+   {"id": "header-out", "question": "How does the printer write the XML declaration?", "text": "XMLPrinter PushHeader PushDeclaration", "plain_text": "xml version", "needed": ["tinyxml2::XMLPrinter::PushHeader", "tinyxml2::XMLPrinter::PushDeclaration", "tinyxml2::XMLPrinter::SealElementIfJustOpened"]}
+  ],
+  "zlib": [
+   {"id": "header", "question": "What is checked in the first bytes of a stream?", "text": "inflate incorrect header check", "plain_text": "incorrect header check", "needed": ["inflate", "crc32", "adler32", "updatewindow"]},
+   {"id": "tables", "question": "How are wrong Huffman tables refused?", "text": "inflate table invalid code lengths set", "plain_text": "invalid code lengths set", "needed": ["inflate", "inflate_table"]},
+   {"id": "far-back", "question": "What happens when a distance points before the window?", "text": "inflate fast distance too far back", "plain_text": "invalid distance too far back", "needed": ["inflate_fast", "inflate"]},
+   {"id": "open-descriptor", "question": "How is an open file descriptor turned into a gzFile?", "text": "gzdopen gz_open", "plain_text": "<fd:%d>", "needed": ["gzdopen", "gz_open", "gz_reset"]},
+   {"id": "read-memory", "question": "How does reading prepare its buffers?", "text": "gz look gz avail out of memory", "plain_text": "out of memory", "needed": ["gz_look", "gz_avail", "gz_load", "gz_error"]},
+   {"id": "write-size", "question": "Which write is refused because of its size?", "text": "gzwrite requested length does not fit", "plain_text": "requested length does not fit in int", "needed": ["gzwrite", "gz_write", "gz_error"]}
+  ]
+ }
+}

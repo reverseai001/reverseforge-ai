@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from . import stores
 from .artifacts import _inside
-from .evidence import is_link,load_object
+from .evidence import bytes_of,is_link,load_object
 from .largefiles import MIB,stream_hash
 
 IDENT=re.compile(r"K-(\d{5})-[0-9a-f]{8}")
@@ -79,7 +79,7 @@ def rows(root,task):
     for i in reversed(_names(root,task)):
         try:d=load(root,task,i);t=d["team"];out.append({**{k:d[k] for k in ("id","n","at","why","by","title","whole")},"ok":True,"files":len(d["files"]),"bytes":sum(f["size"] for f in d["files"]),"step":t.get("step"),"round":t.get("round"),"state":t.get("state"),"next":t.get("next"),"done":sum(1 for s in t.get("steps") or [] if s.get("state")=="done")})
         except (ValueError,KeyError,TypeError,AttributeError):out.append({"id":i,"n":int(IDENT.fullmatch(i)[1]),"ok":False})
-    b=_base(root,task)/"objects";return {"checkpoints":out,"bytes":sum(p.stat().st_size for p in b.iterdir() if p.is_file() and not is_link(p)) if b.is_dir() else 0}
+    b=_base(root,task)/"objects";return {"checkpoints":out,"bytes":bytes_of(b.iterdir()) if b.is_dir() else 0}
 def newest(root,task):
     """The newest one that can be read, with all of its files, or None."""
     for i in reversed(_names(root,task)):

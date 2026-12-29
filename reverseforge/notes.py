@@ -38,7 +38,7 @@ def add(root,kind,text,*,by="person",source=None):
     def f(rows):
         old=next((n for n in rows if n["text"]==text and n["kind"]==kind),None)
         if old:
-            if by=="person":old.update(state="accepted",decided_at=int(time.time()))
+            if by=="person":old.update(state="accepted",decided_at=int(time.time()),**({"source":source} if source else {}))
             return dict(old)
         if len(rows)>=MOST:raise ValueError(f"A project has at most {MOST} notes")
         now=int(time.time());n={"id":"N-"+uuid.uuid4().hex[:12],"kind":kind,"text":text,"by":by,"source":source,"state":"accepted" if by=="person" else "proposed","at":now,"decided_at":now if by=="person" else None};rows.append(n);return dict(n)
@@ -63,7 +63,7 @@ def told(root,most=TOLD):
     except (OSError,ValueError):return ""
     lines=[];size=0
     for n in reversed([n for n in rows if n["state"]=="accepted"]):
-        t=f"- {n['kind']}: {n['text']}"
+        s=n.get("source");t=f"- {n['kind']}: {n['text']}"+(f" (index entry {s['entry']} of {s['index']})" if isinstance(s,dict) and {"entry","index"}<=set(s) else "")
         if size+len(t)>most:break
         size+=len(t)+1;lines.append(t)
     return "\n".join(lines)

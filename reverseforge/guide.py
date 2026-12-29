@@ -1,0 +1,75 @@
+"""The way from one file to what is known about it: what it is, which analysis fits and why, what was found, and a report.
+
+    steps(root, file, caps)   the facts of the file, every analysis with its tool, its reason and its state
+    note(root, ...)           what a person says about one entry of the index, tied to that entry
+    report(root, file)        a Markdown file with facts, analyses and notes; observations and guesses apart
+
+Nothing here starts a program or a job, and nothing is sent. It joins identify, android_apk, choice, registry, knowledge and notes.
+"""
+import re
+import time
+from pathlib import Path
+from . import artifacts,choice,knowledge,notes,registry,stores
+from .artifacts import _inside,_load
+
+TOOL={"inspect":None,"outline":None,"decompile":"ghidra"}  # None: a reader of our own
+GOAL="reverse engineering"
+APK=re.compile(r"(?i)\.(apk|apks|xapk|aab)$")
+
+def _item(root,file):
+    r=next((x for x in _load(root)["items"] if x["id"]==file),None)
+    if r is None:raise ValueError("Unknown file of this project")
+    p=_inside(root,r["path"])[1]
+    if not p.is_file():raise ValueError("This file is not here now")
+    return r,p
+def facts(path):
+    """What the headers say. A package of Android tells more."""
+    from .identify import identify
+    if APK.search(path.name):
+        from .android_apk import intake
+        return {"apk":intake(path,authorized=True),"name":path.name,"size":path.stat().st_size}
+    return identify(path)
+def _runs(root,sha):
+    try:return [r for r in knowledge.overview(root)["runs"] if r["binary"]==sha]
+    except (OSError,ValueError):return []
+def steps(root,file,caps):
+    r,p=_item(root,file);plan=choice.look(root,GOAL,files=[file],caps=caps);have={x["id"]:x for x in registry.look(caps)["tools"]};out=[]
+    from .outline import tool_for
+    for t in plan["tools"]:
+        ident=tool_for(p.name) if t["job"]=="source" else TOOL.get(t["job"]);tool=have.get(ident)
+        out.append({**{k:t[k] for k in ("job","why","on","status","reasons","params")},"task":t.get("task"),"task_id":t.get("task_id"),"tool":tool and {k:tool[k] for k in ("id","name","state","version")}})
+    for t in out:t["why"]=[w for w in t["why"] if w["what"]!="area"]  # the goal is ours here, not a wish of the person
+    return {"file":file,"name":p.name,"facts":facts(p),"analyses":out,"others":plan["others"],"runs":[{k:x[k] for k in ("kind","tool","tool_version","partial","entries","run")} for x in _runs(root,r["sha256"])],"binary":r["sha256"][:16]}
+
+def note(root,kind,text,entry,binary=None):
+    """A note that names the entry of the index it is about, so that everybody can look it up."""
+    e=knowledge.show(root,entry,max_chars=100,binary=binary);return notes.add(root,kind,text,source={"index":e["binary"],"run":e["run"],"entry":e["id"],"name":e["name"][:200]})
+def _about(n,sha):return isinstance(n.get("source"),dict) and n["source"].get("index")==sha[:16]
+
+SAID={"observed":"Observado","inferred":"Inferido","hypothesis":"Hipóteses, ainda sem confirmação","decision":"Decisões","todo":"Pendências"}
+MADE={"ghidra":"Decompilação com Ghidra","outline":"Mapa do programa","code":"Código-fonte","android":"Classes do APK"}
+WHAT={"function":"funções","class":"classes","type":"estruturas","fact":"fatos"}
+def _md(v):return re.sub(r"([\\`*_\[\]<>|#])",r"\\\1"," ".join(str(v).split()))
+def _android(a):
+    m=a.get("manifest") or {};yield "Pacote",m.get("package");yield "Versão",m.get("version_name");yield "Android mínimo e alvo (API)",f"{m.get('min_sdk') or '?'} e {m.get('target_sdk') or '?'}"
+    yield "Bibliotecas nativas para",", ".join(a.get("native_libraries") or {}) or "nenhuma";yield "Permissões pedidas",", ".join(x if isinstance(x,str) else str(x.get("name")) for x in (m.get("permissions") or [])[:80]) or "nenhuma"
+def text(root,file):
+    """The report as Markdown, in the language of the person."""
+    r,p=_item(root,file);sha=r["sha256"];f=facts(p);runs=_runs(root,sha);said=[n for n in notes.show(root,"accepted")["notes"]][::-1];mine=[n for n in said if _about(n,sha)];rest=[n for n in said if not isinstance(n.get("source"),dict)];out=[f"# Relatório: {_md(p.name)}","",f"Feito pelo ReverseForge em {time.strftime('%d/%m/%Y %H:%M')}. Análise estática: o programa não foi executado.","","## O arquivo","",f"- Tamanho: {p.stat().st_size} bytes",f"- SHA-256: `{sha}`",f"- Origem informada: {_md(r['origin'].replace('Chosen by the user','escolhido por você'))}"]
+    if "apk" in f:out+=[f"- {k}: {_md(v)}" for k,v in _android(f["apk"]) if v];guess=[str(x if isinstance(x,str) else x.get("name") or x.get("framework")) for x in f["apk"].get("frameworks") or []]
+    else:out+=[f"- Formato: {_md(f['format'])}",f"- Arquitetura: {'não informada' if f['architecture'] in (None,'unknown') else _md(f['architecture'])}"+(f", {f['bits']} bits" if f["bits"] else ""),"- Código gerenciado (.NET ou Java): "+{True:"sim",False:"não"}.get(f["managed"],"não se sabe")];guess=[]
+    out+=["","## Análises feitas",""]+([f"- {MADE.get(x['kind'],x['kind'])}, com {_md(x['tool'])} {_md(x['tool_version'] or '')}: ".replace(" :",":")+", ".join(f"{n} {WHAT[knowledge._called(k,x['kind'])]}" for k,n in x["entries"].items())+(". Resultado parcial" if x["partial"] else "") for x in runs] or ["Nenhuma ainda."])
+    def section(title,kinds):
+        rows=[n for n in mine if n["kind"] in kinds]
+        if rows:out.extend(["",f"### {title}","",*(f"- {_md(n['text'])} (em `{n['source']['name'].replace('`','')}`, entrada {n['source']['entry']}"+("" if n["by"]=="person" else ", proposta por um agente e aceita")+")" for n in rows)])
+    out+=["","## Evidências anotadas"];n=len(out)
+    for k in ("observed","inferred","hypothesis","decision","todo"):section(SAID[k],(k,))
+    if len(out)==n:out+=["","Nenhuma ainda. No Studio, abra um item do índice e use Guardar como evidência."]
+    if guess:out+=["","## Pistas pelo nome dos arquivos","","São hipóteses, não prova: "+", ".join(map(_md,guess))+"."]
+    if rest:out+=["","## Outras anotações do projeto","",*(f"- {SAID[n['kind']].split(',')[0]}: {_md(n['text'])}" for n in rest[-40:])]
+    return "\n".join(out+["","## Limites","","Observado está nos dados lidos. Inferido decorre deles. Hipótese falta confirmar. O código gerado por ferramentas é uma aproximação do original. Este relatório não dá direito de copiar ou redistribuir o programa.",""])
+def report(root,file):
+    """Write the report into the project as a new file. An older one stays."""
+    body=text(root,file);r,_=_item(root,file);name=re.sub(r"[^A-Za-z0-9._-]+","_",Path(r["path"]).name).strip("._")[:60] or "arquivo";base=f"inputs/relatorios/{name}-{time.strftime('%Y%m%d-%H%M')}";n=1
+    while _inside(root,rel:=f"{base}{'' if n==1 else f'-{n}'}.md")[1].exists():n+=1
+    to=_inside(root,rel)[1];stores._make(root,to.parent);to.write_text(body,encoding="utf-8",newline="\n");a=artifacts.add(root,rel,authorized=True,kind="derived",origin="report of the analysis of "+r["id"]);return {"id":a["id"],"path":rel,"text":body}

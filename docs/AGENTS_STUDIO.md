@@ -1,15 +1,16 @@
-# Claude Code and Codex inside the Studio
+# Claude Code, Codex and Antigravity inside the Studio
 
-The Studio starts the programs that Anthropic and OpenAI publish, with the sign-in that they already have. `reverseforge/agents.py` is this layer. It extends [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md). Sources were read on 2026-12-28.
+The Studio starts the programs that Anthropic, OpenAI and Google publish, with the sign-in that they already have. `reverseforge/agents.py` is this layer. It extends [AGENT_WORKSPACE_PLAN.md](AGENT_WORKSPACE_PLAN.md). Sources were read on 2026-12-28 and, for Antigravity, on 2026-12-29.
 
 ## Decisions
 | Question | Decision | Why |
 |---|---|---|
 | Claude | The installed, unchanged `claude` program with `-p` and JSON lines | Third parties may not offer a Claude.ai sign-in or handle its tokens, but a person may sign in to the unchanged program ([legal](https://code.claude.com/docs/en/legal-and-compliance), [headless](https://code.claude.com/docs/en/headless)) |
 | Codex | The installed `codex app-server` | It is the documented interface for own windows ([app server](https://learn.chatgpt.com/docs/app-server)) |
+| Antigravity | The installed `agy acp` (Agent Client Protocol, `reverseforge/antigravity.py`) | The [terms](https://antigravity.google/terms) allow the unchanged program behind the window of another program, and forbid the use of its sign-in inside of other software |
 | Cost | Only a subscription sign-in is accepted. Keys, tokens and provider settings in the environment are not passed on | An API key in the environment would win over the subscription and cost money for each use |
 | Sign-in | The provider's program opens the provider's page. We never read, store or pass on a password, token or e-mail address | |
-| More accounts | One folder of settings per account (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`). The person changes the account by hand | No change by itself, also not at a limit |
+| More accounts | One folder of settings per account (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`). The person changes the account by hand. Of Antigravity, one account only: its terms forbid to pool accounts, and where it keeps its sign-in is not documented | No change by itself, also not at a limit |
 | Working folder | One folder per conversation inside the private project, never the project folder itself | An agent cannot overwrite inputs, records or results |
 
 **Terms.** OpenAI says that sign-in through the app server has never been permitted for commercial or hosted services ([README](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md)). This integration is for the owner's own use on the owner's own computer. Before the Studio is given to others as a product, both terms need a new look.
@@ -36,6 +37,18 @@ The Studio starts the programs that Anthropic and OpenAI publish, with the sign-
 - After a stop there is no yes any more. A wrong answer does not use up a question.
 - Codex asks for a tool of our server without saying what it gets ([source](https://github.com/openai/codex/blob/main/codex-rs/core/src/mcp_tool_call.rs)). It is taken from the call that Codex announces just before; if that is not clear, the answer is no. A job that needs no question is the same for both programs, and nothing else is.
 - Text from an analyzed file can contain instructions for an agent. That is why changes and commands are asked.
+
+## Antigravity
+What was seen with the real program 1.6.5, without an account and with a local stand-in for the model (`scripts/verify-antigravity.py`):
+- **With its usual settings it changed files without a question, also outside of the working folder.** So the Studio gives it a folder of settings of its own (`--gemini-dir`, in `agents/antigravity`): each change and command is asked, nothing outside of the working folder is allowed, and extra credits are off. The settings of the person in `~/.gemini` were not used then.
+- The tools of a conversation come from an [agent file](https://antigravity.google/docs/custom-agents/): none in `chat`, only reading for a reviewer, no commands while they are off. It has no search of its own here; the search of the Studio can be asked for as with the others.
+- A folder `.agents`, `.agent`, `_agents` or `_agent` in the working folder, or in the repository around it, started programs without a question. An answer is refused while one is there, and nobody can agree to a change inside of one.
+- A yes is always for one time. The answers "always" of the program are not used.
+- An error of the service comes as text of a normal answer. The Studio takes an answer without any call of the model as failed, or as the limit if the text names it. At a limit the program tries again by itself without a word; the time limit of the conversation ends that.
+- The model and the effort are given for each message, because the program forgets them when a conversation goes on.
+- **Limits of the plan are unknown here.** The interface tells no numbers, and its own `agy usage` is not read, because its form with a real account was never seen. The page of the [plans](https://antigravity.google/docs/plans/) is linked.
+- Google says that what is sent with a personal account may be used to improve its products. The window says so before the first yes for a project.
+- **Gemini CLI** was looked at and not added. Since 18 June 2026 it serves no personal account; it goes on for companies with Gemini Code Assist Standard or Enterprise, and with paid keys ([Google](https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/), [page of the change](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)). For a personal subscription, Antigravity is the official way.
 
 ## Usage of the subscription
 | Program | Source | What it gives |
@@ -73,14 +86,21 @@ Each conversation has a context profile and, if the person wants, a limit of new
 - A conversation stays with its account. Closing the window stops the answer; the text so far is kept, and the next message goes on.
 - Up to three conversations can run at once. One conversation cannot run in two windows.
 
+### Conversations of no project
+**Sem projeto** on the page Chat opens conversations that belong to no project. They live in `general` inside the folder of the Studio (`REVERSEFORGE_HOME`), which is a normal private project folder that never appears in the list of projects. The same permissions, modes, limits, counts and yes for each provider hold; the yes of a project does not count here. The engine takes the name `general` only in the methods of conversations, in `files.list`, `files.import` and `places.open`, and always turns off the index of programs and the queue. The tools of the agent see only this folder.
+
+**Limits:** the backup of a project does not hold these conversations, and one cannot be moved into a project. An approved command still runs with the rights of the person, and Codex with commands can read other files of this computer, as said above.
+
 ## Installing the programs
 Nothing is installed by the Studio. The owner decides, after reading the source:
 - Claude Code: https://code.claude.com/docs/en/setup
 - Codex: https://github.com/openai/codex
+- Antigravity: https://antigravity.google/docs/install/ (it updates itself in the background)
 
 ## Checked
 - **Stand-ins** for both programs, written from the documentation and the published schema: `tests/test_v310.py`, on Linux and Windows.
 - **The real Claude Code 2.1.358 on Linux**, with a stand-in for its service on the same computer: text in parts, a second message, questions before a change, a command and anything outside of the folder. Run `python studio/tests/real-claude.py`.
 - **The page** with the real engine and the stand-ins: `studio/tests/ui.test.js`, `tests/test_v311.py`.
 - **For the real programs** there is `scripts/agents-pilot.py`, and the order of all real tests is in [TESTES_REAIS.md](TESTES_REAIS.md) (Portuguese).
-- **Not tested:** a real sign-in, a real subscription and its limits, the real Codex, the real Claude Code on Windows.
+- **The real Antigravity 1.6.5**, driven by the code of the Studio, with a local stand-in for the model: 20 checks in `scripts/verify-antigravity.py`, passed on Linux and, right after a real installation, on a [hosted Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52533305732). The stand-in of the program is in `tests/test_v520.py`.
+- **Not tested:** a real sign-in, the real models of Google and their limits, a real subscription and its limits, the real Codex, the real Claude Code on Windows.

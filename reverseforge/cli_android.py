@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("apk-intake","apk-classes","apk-evidence","app-spec-init","app-spec-check","app-scaffold","app-build","app-verify","app-tasks")
+COMMANDS=("apk-intake","apk-classes","apk-evidence","app-spec-init","app-spec-check","app-scaffold","app-build","app-verify","app-tasks","apk-unpack","app-draft")
 _GOOD=("read","listed","ok","ready","written","added","built_and_tested","built_untested","verified")
 
 def register(sub):
@@ -23,6 +23,9 @@ def register(sub):
     p.add_argument("--trusted-build",action="store_true",help="Required. Confirms that this machine is disposable, that you reviewed the project, and that you trust the SDK, Gradle and its cache. Nothing here is isolated")
     p.add_argument("--gradle-home",type=Path,help="Trusted Gradle cache without settings or init scripts; by default a new empty one is used");p.add_argument("--inherit-java-options",action="store_true",help="Pass JAVA_TOOL_OPTIONS to the build, for example for a proxy");p.add_argument("--packet",type=Path,help="Also check the specification against its evidence packet")
     p=add("app-verify","Check a built APK against its specification with separate tools","build","project");p.add_argument("--sdk",type=Path,required=True);p.add_argument("--packet",type=Path,help="Also check the specification against its evidence packet")
+    p=add("apk-unpack","Take the APKs out of an .apks or .xapk of the project, as new files","root");p.add_argument("file")
+    p=add("app-draft","An original app inside a project: from notes about a program to files for a build","root");p.add_argument("action",choices=("list","show","begin","ask","take","project","freeze"));p.add_argument("app",nargs="?",help="Short name of the app")
+    p.add_argument("--file",help="begin: ID of the APK");p.add_argument("--title",help="begin: name of the new app");p.add_argument("--package",help="begin: its package name");p.add_argument("--what",choices=("functions","logic"),default="functions",help="ask: what an agent shall write");p.add_argument("--text",type=Path,help="take: file with the answer")
     add("app-tasks","Add the Android steps to a private project ledger","root")
 
 def tasks(root,*,authorized):
@@ -35,6 +38,18 @@ def tasks(root,*,authorized):
     before=()
     for name,note in steps:s=change(root,s["project_id"],s["revision"],name,"add","human",note,priority=2,depends=before);before=(name,)
     return {"status":"added","project_id":s["project_id"],"revision":s["revision"],"tasks":[n for n,_ in steps]}
+
+def draft(a):
+    from . import android_app as m
+    if a.action not in ("list","show","ask") and not a.authorized:raise ValueError("Explicit authorization required")
+    if a.action=="list":return {"apps":m.listing(a.root)}
+    if a.action=="begin":return m.begin(a.root,a.file,a.title or "",a.package or "",authorized=True)
+    if a.action=="ask":return {"text":m.ask(a.root,a.app,a.what)}
+    if a.action=="take":
+        from .evidence import read_bounded
+        if a.text is None:raise ValueError("Name the file with the answer: --text")
+        return m.take(a.root,a.app,read_bounded(a.text,1024*1024).decode("utf-8"))
+    return m.show(a.root,a.app) if a.action=="show" else getattr(m,a.action)(a.root,a.app,authorized=True)
 
 def run(args,parser):
     try:
@@ -60,6 +75,10 @@ def run(args,parser):
         elif c=="app-verify":
             from .android_build import verify
             r=verify(args.build,args.project,sdk=args.sdk,authorized=args.authorized,packet=args.packet)
+        elif c=="apk-unpack":
+            from .android_app import unpack
+            r=unpack(args.root,args.file,authorized=args.authorized)
+        elif c=="app-draft":r=draft(args)
         else:r=tasks(args.root,authorized=args.authorized)
-        print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r["status"] in _GOOD else 1
+        print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r.get("status","ok") in _GOOD else 1
     except (ValueError,OSError,KeyError,TypeError) as e:parser.exit(2,f"Error: {e}\n")

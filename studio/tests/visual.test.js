@@ -2,14 +2,16 @@
 // node studio/tests/visual.test.js [--accept [PAGE]] [--ui FOLDER] [--shots FOLDER]
 //
 // Two checks. style.json holds exact values: colors, type, sizes, spacing, corners, and the order of the navigation. The
-// pictures of the pages are compared in blocks of 24 pixels. With the font of the baseline 3% may differ, with another 8%.
+// pictures of the pages are compared in blocks of 24 pixels. 13% may differ, a limit that the owner chose on 2026-12-29; more needs a yes of the owner.
 // New features may add rules, pages and entries. --accept writes a new baseline, or with PAGE only this
 // picture and the exact values: only after the owner agreed to the change.
 "use strict";
 const { chromium } = require("playwright"), { spawn, execFileSync } = require("child_process"), fs = require("fs"), os = require("os"), path = require("path"), { pathToFileURL } = require("url");
 const REPO = path.resolve(__dirname, "../.."), PY = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"), after = n => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
 const UI = after("--ui") || path.join(REPO, "studio/ui"), SHOTS = after("--shots"), ACCEPT = process.argv.includes("--accept"), ONE = ACCEPT && process.argv[process.argv.indexOf("--accept") + 1], BASE = path.join(__dirname, "visual"), BLOCK = 24;
-const PAGES = { overview: "Visão geral", projects: "Projetos", queue: "Fila de tarefas", chat: "Chat com IA", reverse: "Engenharia reversa", android: "Android", mods: "Mods & jogos", textures: "Texturas IA", graphics: "Gráficos & GPU", releases: "Builds & releases", workers: "Workers", accounts: "Contas de IA", storage: "Armazenamento", settings: "Configurações" };
+const PAGES = { overview: "Visão geral", projects: "Projetos", queue: "Fila de tarefas", chat: "Chat com IA", reverse: "Engenharia reversa", android: "Android", mods: "Mods & jogos", textures: "Texturas IA", graphics: "Gráficos & GPU", releases: "Builds & releases", workers: "Workers", accounts: "Contas de IA", storage: "Armazenamento", settings: "Configurações", diagnostics: "Diagnóstico", develop: "Desenvolvimento" };
+// These two show what happened before. They always get the same answers of an engine, so that only a change of the look counts.
+const FIXED = JSON.parse(fs.readFileSync(path.join(BASE, "pages.json"), "utf8")), STILL = { diagnostics: ["diagnostics.overview", "diagnostics.search"], develop: ["teams.show", "teams.checkpoints", "chats.tokens", "agents.list", "agents.usage"] };
 // Where to look for each part, and what must stay the same there.
 const PARTS = {
   overview: ["body", ".shell", ".side", ".brand", ".mark", ".brand b", ".brand small", ".nav-label", ".nav", ".nav.active", ".side-foot", ".dot", ".top", ".crumb", ".pick select", ".mode", ".mode button", ".mode button[aria-pressed=true]", ".content", ".heading", "h1", ".heading p", "button.primary", ".card", ".card-head", ".card-head h2", ".stats", ".stat", ".stat strong", ".cols", ".job", ".job-icon", ".job-title", ".job-meta", ".progress", ".progress i", ".metric", ".tag", ".project", ".project strong"],
@@ -19,7 +21,8 @@ const PARTS = {
 };
 const PROPS = ["color", "backgroundColor", "backgroundImage", "borderTopColor", "borderTopWidth", "borderTopLeftRadius", "boxShadow", "fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight", "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginBottom", "gap", "display"];
 // Numbers and times that change from run to run.
-const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,.usage .cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}";
+const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,.usage .cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}.still .heading p{white-space:nowrap;overflow:hidden}.still .marks small{height:36px;overflow:hidden}";
+// The last two rules: a wider font must not move all that is below by one line. With the font of the baseline they change nothing.
 
 // Two values for each block: the difference of the mean colors, and the mean of the differences of the pixels. The second one
 // also sees parts that changed places, where the first one adds up to nothing. It is higher anyway, because of the edges of letters.
@@ -46,8 +49,8 @@ async function checkTheCheck(page) {
   const call = (method, params) => new Promise(ok => { wait.set(++n, ok); engine.stdin.write(JSON.stringify({ id: n, method, params }) + "\n"); });
   const browser = await chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}), wrong = [];
   try {
-    const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "pt-BR", reducedMotion: "reduce" }), p = await c.newPage(); p.setDefaultTimeout(9000);
-    await p.exposeFunction("__call", call); await p.addInitScript(() => { window.__rfShell = { call: (m, a) => window.__call(m, a), pick: async () => [], restart: async () => {} }; });
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "pt-BR", timezoneId: "UTC", reducedMotion: "reduce" }), p = await c.newPage(); p.setDefaultTimeout(9000);
+    await p.exposeFunction("__call", call); await p.addInitScript(() => { window.__rfShell = { call: async (m, a) => window.__still && window.__still[m] ? { result: window.__still[m] } : window.__call(m, a), pick: async () => [], restart: async () => {} }; });
     await p.goto(pathToFileURL(path.join(UI, "index.html")).href); await p.waitForFunction(() => S.projects && S.jobs && S.tools && S.hw.length > 0); await p.selectOption("#project", demo.ids["texture-lab"]); await p.addStyleTag({ content: MOVING }).catch(async () => { await p.evaluate(t => { const s = new CSSStyleSheet(); s.replaceSync(t); document.adoptedStyleSheets = [s]; }, MOVING); });
     if (!await p.evaluate(() => getComputedStyle($("#engine small")).visibility === "hidden")) await p.evaluate(t => { const s = new CSSStyleSheet(); s.replaceSync(t); document.adoptedStyleSheets = [s]; }, MOVING);
     const known = Object.keys(PAGES), style = { frame: await p.evaluate(known => {
@@ -58,8 +61,9 @@ async function checkTheCheck(page) {
       return { text, side: box(".side"), top: box(".top"), colors: Object.fromEntries(names.map(k => [k, root.getPropertyValue(k).trim()])), modes: $$("#mode button").map(b => b.textContent), nav };
     }, known), parts: {} }, shots = {}; style.text = style.frame.text; delete style.frame.text;
     for (const [name, title] of Object.entries(PAGES)) {
-      await p.click(`.nav[data-page="${name}"]`); await p.mouse.move(700, 890); await p.waitForFunction(t => $("h1").textContent.trim().length && $("#crumb").textContent === t, title);
-      await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "accounts") await p.waitForSelector(".usage .cmd", { state: "attached" }); if (name === "chat") await p.waitForSelector(".ideas"); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
+      await p.evaluate(still => { window.__still = still; document.body.classList.toggle("still", !!still); }, STILL[name] ? Object.fromEntries(STILL[name].map(m => [m, FIXED[m]])) : null);
+      if (name === "develop") await p.evaluate(id => { App.team = id; App.go("develop"); }, FIXED["teams.show"].team.id); else await p.click(`.nav[data-page="${name}"]`); await p.mouse.move(700, 890); await p.waitForFunction(t => $("h1").textContent.trim().length && $("#crumb").textContent === t, title);
+      await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "accounts") await p.waitForSelector(".usage .cmd", { state: "attached" }); if (name === "chat") await p.waitForSelector(".ideas"); if (name === "diagnostics") await p.waitForSelector("[data-key=dg-clear]"); if (name === "develop") await p.waitForSelector(".marks .store-row"); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
       await p.waitForTimeout(150); await p.evaluate(() => document.activeElement && document.activeElement.blur());
       if (PARTS[name]) Object.assign(style.parts, await p.evaluate(([parts, props]) => Object.fromEntries(parts.map(s => { const e = $(s); if (!e) return [s, null]; const c = getComputedStyle(e); return [s, Object.fromEntries(props.filter(k => k !== "marginTop" || s !== ".side-foot").map(k => [k, c[k]]))]; })), [PARTS[name], PROPS]));
       // The sidebar is checked by values, so that a new entry there does not move every picture.
@@ -71,7 +75,7 @@ async function checkTheCheck(page) {
       fs.mkdirSync(BASE, { recursive: true }); fs.writeFileSync(path.join(BASE, "style.json"), JSON.stringify(style, null, 1) + "\n"); for (const [k, v] of Object.entries(shots)) if (!(ONE in PAGES) || k === ONE) fs.writeFileSync(path.join(BASE, k + ".webp"), Buffer.from(await webp(v), "base64")); console.log("New baseline written. It needs the agreement of the owner."); return;
     }
     const compare = (a, b, at) => { if (a && b && typeof a === "object" && typeof b === "object") { for (const k of Object.keys(a)) compare(a[k], b[k], at ? `${at} › ${k}` : k); if (Array.isArray(a) && a.length !== b.length) wrong.push(`${at}: ${b.length} instead of ${a.length}`); } else if (a !== b) wrong.push(`${at}: ${JSON.stringify(b)} instead of ${JSON.stringify(a)}`); };
-    const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = same ? 0.03 : 0.08; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");
+    const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = 0.13; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");
     for (const [k, v] of Object.entries(shots)) {
       const r = await blank.evaluate(DIFFER, ["data:image/webp;base64," + fs.readFileSync(path.join(BASE, k + ".webp")).toString("base64"), "data:image/png;base64," + v.toString("base64"), BLOCK, same ? 20 : 40]);
       console.log(`${k.padEnd(10)} ${(r.share * 100).toFixed(2)}% of the blocks differ, at most ${r.worst.toFixed(1)} in the mean and ${r.moved.toFixed(1)} by pixel${r.where ? " at " + r.where : ""}`); if (process.env.DEBUG_LOOK) console.log([...r.all].sort((a, b) => b - a).slice(0, 60).map(v => v.toFixed(0)).join(' ')); if (r.share > limit) wrong.push(`${k}: ${(r.share * 100).toFixed(1)}% of the picture differs`);
