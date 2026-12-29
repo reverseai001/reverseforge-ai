@@ -14,14 +14,16 @@ from reverseforge import diagnostics,framecapture,moves,studio
 
 class Capture(test_v420.Base):
     def setUp(self):
-        super().setUp();self.exe=self.base/"PresentMon-9.9.9-x64.exe";shutil.copy(HERE/"presentmon_standin.py",self.exe);real=framecapture.Captures._run
-        for p in (patch.object(framecapture.Captures,"_run",lambda s,args,**kw:real(s,[sys.executable,*args],**kw)),patch.object(framecapture,"_places",lambda:[]),patch.object(framecapture,"programs",lambda folders=():{"supported":True,"programs":[{"pid":4242,"name":"jogo.exe","title":"Jogo","game":True}]}),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"home")})):p.start();self.addCleanup(p.stop)
+        super().setUp();self.exe=self.base/"PresentMon-9.9.9-x64.exe";shutil.copy(HERE/"presentmon_standin.py",self.exe);real=framecapture.Captures._run;self.made=[]
+        def run(s,args,**kw):self.made.append(real(s,[sys.executable,*args],**kw));return self.made[-1]
+        for p in (patch.object(framecapture.Captures,"_run",run),patch.object(framecapture,"_places",lambda:[]),patch.object(framecapture,"programs",lambda folders=():{"supported":True,"programs":[{"pid":4242,"name":"jogo.exe","title":"Jogo","game":True}]}),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"home")})):p.start();self.addCleanup(p.stop)
     def choose(self):return self.call("captures.choose",path=str(self.exe))
     def record(self,how="",wait=True,**kw):
+        n=len(self.made)
         with patch.dict(os.environ,{"STANDIN":how}):
             self.assertEqual(self.call("captures.start",project=self.p,pid=4242,name_="jogo.exe",**{"seconds":10,"delay":0,**kw})["status"],"started")
             for _ in range(600):
-                if (s:=self.call("captures.state"))["state"] not in ("running","stopping") or not wait and s["step"]=="record":return s
+                if (s:=self.call("captures.state"))["state"] not in ("running","stopping") or not wait and s["step"]=="record" and len(self.made)>n:return s  # the program itself has to run, with its variable
                 time.sleep(.02)
         self.fail(s)
     def test_found_chosen_and_nothing_else(self):
