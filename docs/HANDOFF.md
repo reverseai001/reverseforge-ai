@@ -24,7 +24,7 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 - Nada deste ciclo está no instalador: a versão continua 5.1.0 e o instalador validado é anterior a ele.
 
 **Próximos passos, nesta ordem**
-1. Confira as execuções do GitHub anotadas no comentário mais novo da issue #29; corrija o que falhar.
+1. Confira as execuções disparadas no commit `fffef71`: [ReverseForge checks 52554620556](https://github.com/reverseai001/reverseforge-ai/actions/runs/52554620556) e [Ghidra integration smoke test 52554623731](https://github.com/reverseai001/reverseforge-ai/actions/runs/52554623731). Corrija o que falhar.
 2. A medição completa já está em `benchmarks/results/engine-cycle-1.json` e `engine-cycle-1-pairs.json`. Falta repetir a etapa `compile`. Não ajuste o comparador aos pares de lz4 e pugixml: eles são a prova independente.
 3. Medir as perguntas de novo depois de `match-runs --named`. É onde o ganho para os agentes deve aparecer, e ainda não foi medido.
 4. Execuções no GitHub: **ReverseForge checks** e **Ghidra integration smoke test**, na branch.
