@@ -16,8 +16,10 @@ const App = {
     live($("#engine"), [rf.online, S.hello && S.hello.engine], ([on, v]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? `Versão ${v} · local` : " ")]);
     if (this.page) try { this.page.refresh(); } catch (e) { console.error(e); rf.fault("refresh", e); }
   },
+  asked: 0, told: 0,
+  // Several looks can be on their way at once. An answer that was asked for before the one on the screen is old news.
   async tick() {
-    try { const [p, j] = await Promise.all([rf.call("projects.list"), rf.call("jobs.list")]); S.projects = p.projects; S.jobs = j; } catch (e) { if (e.code !== "offline") oops(e); }
+    const n = ++this.asked; try { const [p, j] = await Promise.all([rf.call("projects.list"), rf.call("jobs.list")]); if (n < this.told) return; this.told = n; S.projects = p.projects; S.jobs = j; } catch (e) { if (e.code !== "offline") oops(e); }
     this.refresh();
   },
   async start() {
