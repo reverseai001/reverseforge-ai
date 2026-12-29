@@ -414,14 +414,15 @@ def _attempt(q,claimed,location,log=print):
         if p is not None:p.stdin.close();p.stdout.close()
 
 def _follow():
-    """Stop this worker properly when the program that started it closes standard input. Works the same on Windows and Linux."""
-    source=take_input()
+    """Stop this worker properly when the program that started it closes standard input. Works the same on Windows and Linux.
+    Python drops an interrupt that arrives in some places, such as a destructor. The event stays, so the worker still stops before its next step."""
+    source=take_input();closed=threading.Event()
     def watch():
         try:
             while os.read(source,1):pass
         except OSError:pass
-        _thread.interrupt_main()
-    threading.Thread(target=watch,daemon=True).start()
+        closed.set();_thread.interrupt_main()
+    threading.Thread(target=watch,daemon=True).start();return closed
 
 def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False,until=None):
     """Run jobs until the queue has none that fit, or until() is true between two jobs. There is no service: the worker ends by itself."""
@@ -431,16 +432,17 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
     q=queue or jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";q.seen(me,location,caps)
     def stop(*_):raise KeyboardInterrupt
     old=signal.signal(signal.SIGTERM,stop) if threading.current_thread() is threading.main_thread() else None
-    if follow_stdin:_follow()
+    closed=_follow() if follow_stdin else threading.Event()
     try:
         while max_jobs is None or len(done)<max_jobs:
+            if closed.is_set():ended="stopped";break
             if until and until():ended="changed";break
             claimed=q.claim(me,location,caps,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
             if claimed is None:
                 if getattr(q,"pause",None):ended="paused";break
                 if time.monotonic()-idle>=idle_seconds:break
                 wake=time.monotonic()+min(q.poll,max(0.1,idle_seconds/10))
-                while (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
+                while not closed.is_set() and (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
                 continue
             done.append({"job_id":claimed["spec"]["job_id"],"state":_run(q,claimed,location,log)});idle=time.monotonic()
         else:ended="job_limit"
