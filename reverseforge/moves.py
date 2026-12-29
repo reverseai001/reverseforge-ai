@@ -17,7 +17,9 @@ LAST="private/transfers/last.json"  # the transfer of this project that the pers
 PLAN=r"private/transfers/[0-9a-f]{16}\.json"
 WINDOW=30  # seconds that the speed looks back
 
-class Moves:
+class Runner:
+    """One long action at a time in a thread of the engine, with facts for the window."""
+    PART="drive";BUSY="Google Drive is busy with something else. Wait for it, or stop it first"
     def __init__(self):self.lock=threading.Lock();self.end=threading.Event();self.thread=None;self.now=None;self.seen=[]
     def busy(self):return self.thread is not None and self.thread.is_alive()
     def state(self):
@@ -37,7 +39,7 @@ class Moves:
     def _start(self,what,f,**facts):
         """f gets a function that changes the facts. Its answer is added to them."""
         with self.lock:
-            if self.busy():raise ValueError("Google Drive is busy with something else. Wait for it, or stop it first")
+            if self.busy():raise ValueError(self.BUSY)
             self.end.clear();self.seen=[];self.now={"what":what,"state":"running","started":int(time.time()),"error":None,**facts}
             self.thread=threading.Thread(target=self._work,args=(what,f,facts.get("project")),daemon=True);self.thread.start()
         return {"status":"started"}
@@ -45,13 +47,18 @@ class Moves:
         with self.lock:self.now.update(facts)
     def _work(self,what,f,project):
         try:
-            with diagnostics.operation("drive."+what,part="drive",project=project) as told:r=f(self._tell) or {};told.update({"status":r.get("state","done")})
-            if r.get("state","done")=="done" and "bytes_total" in self.now:r["bytes_done"]=self.now["bytes_total"]  # equal files are sent once
+            with diagnostics.operation(f"{self.PART}.{what}",part=self.PART,project=project) as told:r=f(self._tell) or {};told.update({"status":r.get("state","done")})
+            if r.get("state","done")=="done" and self.now.get("bytes_total") is not None:r["bytes_done"]=self.now["bytes_total"]  # equal files are sent once
             self._tell(**{"state":"done",**r})
         except Exception as e:
             # A request that was cut off by the person is no fault.
             self._tell(state="stopped" if self.end.is_set() else "failed",error=None if self.end.is_set() else str(e)[:500] if isinstance(e,(ValueError,OSError)) else type(e).__name__)
 
+    def _count(self,n,fresh=False):
+        """n bytes are there now. fresh: what was there before is no speed."""
+        with self.lock:t=self.now["bytes_total"];self.now["bytes_done"]=n if t is None else min(n,t);self.seen=[*([] if fresh else self.seen[-99:]),(time.monotonic(),n)]
+
+class Moves(Runner):
     # -- sign-in
     def connect(self,client,own,show=None,timeout=600):
         drive.client(client)  # a wrong file is told at once
@@ -60,18 +67,15 @@ class Moves:
             r=drive.connect(client,own=own,show=open_,timeout=timeout,stop=self.end,step=lambda s:tell(step=s,url=None));return {"folder":r["folder"],"made_by_app":r["made_by_app"],"step":None}
         return self._start("connect",work,step="start",url=None)
     def disconnect(self):
-        if self.busy():raise ValueError("Google Drive is busy with something else. Wait for it, or stop it first")
+        if self.busy():raise ValueError(self.BUSY)
         return drive.disconnect()
 
     # -- transfers
-    def _budget(self,tell,total,base=0):
+    def _budget(self,base=0):
         """Counts what each file has, also what an earlier try already sent."""
         have={}
         def step(sha,at):
-            first=sha not in have;have[sha]=at;n=base+sum(have.values());tell(bytes_done=min(n,total))
-            with self.lock:
-                if first:self.seen=[(time.monotonic(),n)]  # what was there before is no speed
-                else:self.seen=[*self.seen[-99:],(time.monotonic(),n)]
+            first=sha not in have;have[sha]=at;self._count(base+sum(have.values()),first)
         return stores.Budget(step,self.end)
     def send(self,root,project,plan):
         root=_root(root)
@@ -79,7 +83,7 @@ class Moves:
         p=load_object(_inside(root,plan)[1],16*stores.MIB);artifacts._check_plan(p,_load(root)["items"]);total=p["bytes_to_copy"];policy.allow(root,p["destination"])
         def work(tell):
             self._note(root,plan,"running")
-            try:r=artifacts.run(root,plan,authorized=True,budget=self._budget(tell,total))
+            try:r=artifacts.run(root,plan,authorized=True,budget=self._budget())
             except BaseException:self._note(root,plan,"stopped" if self.end.is_set() else "failed");raise
             done=r["status"]=="complete";self._note(root,plan,"done" if done else "stopped");return {"state":"done" if done else "stopped","files_done":len(r["stored"])}
         return self._start("send",work,project=project,plan=plan,files_total=len(p["files"]),files_done=0,bytes_total=total,bytes_done=0)
@@ -92,7 +96,7 @@ class Moves:
         def work(tell):
             done=base=0
             for i in ids:
-                r=artifacts.fetch(root,"gdrive:",i,rows[i]["path"],authorized=True,budget=self._budget(tell,total,base))
+                r=artifacts.fetch(root,"gdrive:",i,rows[i]["path"],authorized=True,budget=self._budget(base))
                 if r["status"]!="restored":return {"state":"stopped","files_done":done}
                 done+=1;base+=rows[i]["size"];tell(files_done=done,bytes_done=base)
             return {"files_done":done}

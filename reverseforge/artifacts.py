@@ -181,6 +181,19 @@ def fetch(root,dest,ident,out=None,*,authorized,max_parts=None,budget=None):
         _,partial=_inside(root,"private/partial");_room(root,r["size"]-_pending(partial,r["sha256"],r["size"]));ok,copied,kept=store.get(r["sha256"],r["size"],root,final,partial,[max_parts] if budget is None else budget)
     return {"status":"restored" if ok else "paused","id":ident,"path":rel,"size":r["size"],"sha256":r["sha256"],"parts_copied":copied,"parts_kept":kept}
 
+def _name(text):
+    """A file name that Windows and Linux accept."""
+    name=re.sub(r'[\x00-\x1f<>:"/\\|?*]',"_",text).strip(" .")[-120:] or "file"
+    return "_"+name if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?",name) else name
+def take(root,part,name,*,authorized,origin):
+    """Move a finished file of private/partial into inputs/ and record it. A file that is already there is not kept twice."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);h=stream_hash(part);known=next((r for r in _load(root)["items"] if r["sha256"]==h["sha256"]),None)
+    if known and (root/known["path"]).is_file():Path(part).unlink();return {"status":"unchanged","id":known["id"],"path":known["path"],"size":known["size"]}
+    rel=known["path"] if known else f"inputs/{_name(name)}";_,p=_file(root,rel)
+    if p.exists():rel=f"inputs/{h['sha256'][:12]}-{_name(name)}";_,p=_file(root,rel)
+    _make(root,p.parent);os.replace(part,p);return add(root,rel,authorized=True,origin=origin)
+
 def bring(root,source,*,authorized,sensitivity="private",origin=None):
     """Copy a file into inputs/ of the project and record it. The original stays where it is and is never changed."""
     if not authorized:raise ValueError("Explicit authorization required")
@@ -188,8 +201,7 @@ def bring(root,source,*,authorized,sensitivity="private",origin=None):
     if is_link(source) or not source.is_file():raise ValueError("Expected a regular file, not a link")
     h=stream_hash(source);known=next((r for r in _load(root)["items"] if r["sha256"]==h["sha256"]),None)
     if known and (root/known["path"]).is_file():return {"status":"unchanged","id":known["id"],"path":known["path"],"size":known["size"]}
-    name=re.sub(r'[\x00-\x1f<>:"/\\|?*]',"_",source.name).strip(" .")[-120:] or "file"
-    if re.fullmatch(r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?",name):name="_"+name
+    name=_name(source.name)
     if shutil.disk_usage(root).free<h["size"]+256*MIB:raise ValueError("Not enough free disk space for the copy")
     rel=known["path"] if known else f"inputs/{name}";_,p=_file(root,rel)
     if p.exists():rel=f"inputs/{h['sha256'][:12]}-{name}";_,p=_file(root,rel)

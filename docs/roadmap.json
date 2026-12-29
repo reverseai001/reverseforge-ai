@@ -2054,10 +2054,10 @@
       "depends": [
         "studio-integrations"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Official ways only; else the page opens. Shows the file and size first. Keeps hash and origin. Nothing is run or installed by itself."
+      "note": "4.6.0. Modrinth, Thunderstore, GitHub, GameBanana, CurseForge, mod.io, and Nexus for premium; else the page opens and the person adds the file. File, size and scan first; checksum and origin kept. Real files loaded from three sites."
     },
     {
       "id": "mod-library",
@@ -2068,10 +2068,10 @@
         "mod-downloads",
         "mod-compatibility"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Trials in a copy, as in mod-stack-rehearse. Originals stay."
+      "note": "4.6.0. List for each project with origin, versions, notes, history, search for newer files, and a ZIP copy that another project can read with every checksum tested. Trials in a copy are mod-stack-rehearse; installing is mod-install."
     },
     {
       "id": "studio-knowledge-import",

@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -18,7 +19,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs,urlsplit
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from reverseforge import agentsetup,artifacts,credentials,drive,gamefind,mod_scout,modsearch as m,moves,net,projects,research,stores,studio
+from reverseforge import agentsetup,artifacts,credentials,drive,gamefind,mod_scout,modlibrary,modsearch as m,moves,net,projects,research,stores,studio
 import test_v28
 KEYS={"curseforge":"$2a$10$"+"Abc./def"*6,"modio":"0a"*16,"steam":"0A"*16,"nexus":"nexuskey"*8,"github":"github_pat_"+"a"*40}
 class Store:
@@ -268,5 +269,92 @@ class AgentSetup(unittest.TestCase):
                 out=io.StringIO()
                 with contextlib.redirect_stdout(out):r=studio._main(["--agent","claude",code])
                 self.assertEqual((out.getvalue().strip().splitlines()[-1],r),(want,int(want[-1])))
+
+MR={"provider":"modrinth","url":"https://modrinth.com/mod/hud","title":"HUD","id":"abc"}
+class Library(Base):
+    """Files of found mods, against stand-ins for the sites and for the servers with the files."""
+    def setUp(self):
+        super().setUp();t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.dir=Path(t.name).resolve();self.data=b"mod"*200000;self.asked=[];self.web={}
+        self.root,self.other=(self.dir/n for n in ("p","q"))
+        for r in (self.root,self.other):projects.init(r,r.name,r.name,authorized=True)
+        with patch.dict("os.environ",{"REVERSEFORGE_HOME":str(self.dir/"home")}):self.s=studio.Service(studio.Register(self.dir/"home"/"home"));self.pid,self.oid=(self.s.projects.add(r) for r in (self.root,self.other))
+        self.addCleanup(self.s.close);p=patch.object(modlibrary,"build_opener",lambda *_:SimpleNamespace(open=self.load));p.start();self.addCleanup(p.stop);self.answer=self.modrinth;self.sum=hashlib.sha512(self.data).hexdigest();self.when="2026-01-02T00:00:00Z";self.ident="v1"
+    def modrinth(self,x):
+        if x.path=="/v2/projects":return [{"id":"LIB","title":"Lib","slug":"lib"}]
+        return [{"id":self.ident,"version_number":"1.2","version_type":"release","date_published":self.when,"loaders":["fabric"],"game_versions":["1.21"],"dependencies":[{"project_id":"LIB","dependency_type":"required"}],"files":[{"filename":"extra.jar","url":"https://cdn.modrinth.com/e","size":1},{"filename":"a/../hud.jar","url":"https://cdn.modrinth.com/data/hud.jar","size":len(self.data),"primary":True,"hashes":{"sha1":"0"*40,"sha512":self.sum}}]}]
+    def load(self,req,timeout=None):
+        self.asked.append((req.full_url,dict(req.header_items())));a=self.web.get(req.full_url,self.data)
+        if isinstance(a,str):raise HTTPError(req.full_url,302,"moved",{"Location":a},io.BytesIO())
+        if isinstance(a,int):raise HTTPError(req.full_url,a,"no",{},io.BytesIO())
+        r=io.BytesIO(a);r.headers={"Content-Length":str(len(a))};return contextlib.closing(r) if not hasattr(r,"__enter__") else r
+    def call(self,method,**p):r=studio.answer(self.s,json.dumps({"id":1,"method":method,"params":{**p,"confirmed":True} if studio.METHODS[method].changes else p}));return r.get("result") if "result" in r else r["error"]
+    def wait(self):self.s.downloads.thread.join(30);self.assertFalse(self.s.downloads.busy());return self.call("mods.download-state")
+    def get(self,file="v1",found=MR):self.assertEqual(self.call("mods.download",project=self.pid,found=found,file=file),{"status":"started"});return self.wait()
+    def left(self):p=self.root/"private/partial";return list(p.iterdir()) if p.exists() else []
+    def test_a_file_is_loaded_checked_and_recorded(self):
+        r=self.call("mods.files",found=MR);f=r["files"][0];self.assertIsNone(r["why"]);self.assertEqual((f["id"],f["size"],f["checked"],f["direct"],f["game_versions"],f["needs"][0]["title"]),("v1",600000,"sha512",True,["1.21"],"Lib"));self.assertNotIn("cdn.modrinth.com",json.dumps(r));self.assertEqual(self.asked,[])
+        d=self.get();self.assertEqual((d["state"],d["checked"],d["bytes_done"]),("done","sha512",600000));item=artifacts._load(self.root)["items"][0];self.assertEqual((self.root/item["path"]).read_bytes(),self.data);self.assertEqual(Path(item["path"]).parent.as_posix(),"inputs");self.assertIn("https://modrinth.com/mod/hud",item["origin"]);self.assertEqual(self.left(),[])
+        self.assertEqual({k.lower() for k in self.asked[0][1]},{"user-agent"});self.get();m=self.call("library.list",project=self.pid);self.assertEqual((len(m["mods"]),len(m["mods"][0]["files"]),m["mods"][0]["files"][0]["here"],len(m["history"])),(1,1,True,2));self.assertEqual(len(artifacts._load(self.root)["items"]),1)
+        self.assertEqual(self.call("library.list",project=self.oid)["mods"],[])
+    def test_nothing_wrong_is_kept(self):
+        self.sum="1"*128;d=self.get();self.assertEqual(d["state"],"failed");self.assertIn("checksum",d["error"]);self.sum=hashlib.sha512(self.data).hexdigest()
+        for bad,why in ((self.data[:-1],"cut off"),(self.data+b"x","larger"),("https://evil.example/x","unknown address"),("http://cdn.modrinth.com/x","unknown address"),("https://cdn.modrinth.com/data/hud.jar","circles"),(404,"HTTP 404")):
+            self.web={"https://cdn.modrinth.com/data/hud.jar":bad};d=self.get();self.assertEqual(d["state"],"failed",bad if not isinstance(bad,bytes) else why);self.assertIn(why,d["error"])
+        self.assertEqual((self.left(),artifacts._load(self.root)["items"],self.call("library.list",project=self.pid)["mods"]),([],[],[]));self.assertFalse([u for u,_ in self.asked if "evil" in u])
+        self.assertIn("no longer lists",self.call("mods.download",project=self.pid,found=MR,file="v9")["message"])
+        with patch.object(modlibrary.shutil,"disk_usage",lambda p:SimpleNamespace(free=10**8)):self.assertIn("free disk",self.call("mods.download",project=self.pid,found=MR,file="v1")["message"])
+    def test_stop(self):
+        go=threading.Event();there=threading.Event()
+        class Slow(io.BytesIO):
+            headers={}
+            def read(s,n=-1):there.set();go.wait(10);return b"x"*1000
+        with patch.object(self,"load",lambda *a,**k:Slow()):
+            self.call("mods.download",project=self.pid,found=MR,file="v1");self.assertTrue(there.wait(10));self.assertIn("Another download",self.call("mods.download",project=self.pid,found=MR,file="v1")["message"]);self.assertEqual(self.call("mods.download-stop"),{"status":"stopping"});go.set();self.assertEqual(self.wait()["state"],"stopped")
+        self.assertEqual((self.left(),artifacts._load(self.root)["items"]),([],[]))
+    def test_sites_with_their_own_way(self):
+        ts={"provider":"thunderstore","url":"https://thunderstore.io/c/lab/p/Team/Hud/","title":"Hud"};self.answer=lambda x:{"latest":{"version_number":"2.0.0","date_created":"2026-01-01T00:00:00Z","dependencies":["BepInEx-Pack-5.4.21","odd"]}}
+        self.web={"https://thunderstore.io/package/download/Team/Hud/2.0.0/":"https://gcdn.thunderstore.io/live/hud.zip"};f=self.call("mods.files",found=ts)["files"][0];self.assertEqual((f["size"],f["checked"],[n["id"] for n in f["needs"]]),(None,None,["BepInEx-Pack"]));d=self.get("2.0.0",ts);self.assertEqual((d["state"],d["checked"],d["name"],d["bytes_total"]),("done",None,"Team-Hud-2.0.0.zip",600000))
+        gb={"provider":"gamebanana","url":"https://gamebanana.com/mods/5","title":"G"};row={"_idRow":3,"_sFile":"g.zip","_nFilesize":9,"_tsDateAdded":5,"_sDownloadUrl":"https://gamebanana.com/dl/3","_sMd5Checksum":"0"*32,"_sAnalysisResult":"ok","_sAvState":"done","_sAvResult":"clean"}
+        self.answer=lambda x:{"_aFiles":[row,{**row,"_idRow":4,"_sAvResult":"infected"},{**row,"_idRow":6,"_sAvState":"pending","_sAvResult":None}]};self.assertEqual([f["scan"] for f in self.call("mods.files",found=gb)["files"]],["clean","warned","pending"]);self.answer=lambda x:{"_bIsWithheld":True,"_aFiles":[row]};self.assertEqual(self.call("mods.files",found=gb)["why"],"withdrawn")
+        gh={"provider":"github","url":"https://github.com/ana/hud","title":"H"};a={"id":8,"name":"h.zip","size":600000,"digest":"sha256:"+hashlib.sha256(self.data).hexdigest(),"browser_download_url":"https://github.com/ana/hud/releases/download/1/h.zip"};self.answer=lambda x:[{"tag_name":"1","published_at":"2026-01-01T00:00:00Z","prerelease":True,"assets":[a]}];self.web={a["browser_download_url"]:"https://release-assets.githubusercontent.com/x?sig=a%2Bb"};self.assertEqual(self.get("8",gh)["checked"],"sha256");self.assertTrue(self.asked[-1][0].endswith("sig=a%2Bb"))
+        self.assertEqual(self.call("mods.files",found={"provider":"steam","url":"https://steamcommunity.com/sharedfiles/filedetails/?id=5","title":"W"}),{"provider":"steam","page":"https://steamcommunity.com/sharedfiles/filedetails/?id=5","why":"steam","files":[]})
+    def test_sites_with_a_key(self):
+        nx={"provider":"nexus","url":"https://www.nexusmods.com/lab/mods/7","title":"N"};self.assertEqual(self.call("mods.files",found=nx)["why"],"key");self.assertEqual(self.sent,[]);self.store.v=dict(KEYS);credentials._kept.clear()
+        def site(x):
+            if x.path.endswith("files.json"):return {"files":[{"file_id":1,"file_name":"old.zip","category_name":"OLD_VERSION","size_in_bytes":5,"uploaded_timestamp":9},{"file_id":2,"file_name":"n.zip","category_name":"MAIN","size_in_bytes":600000,"uploaded_timestamp":5,"version":"2"},{"file_id":3,"category_name":"ARCHIVED"}]}
+            return [{"URI":"https://supporter-files.nexus-cdn.com/1/n.zip?md5=x"}]
+        self.answer=site
+        with patch.object(credentials,"probe",lambda p:{"premium":False}):r=self.call("mods.files",found=nx);self.assertEqual((r["why"],[f["id"] for f in r["files"]],r["files"][0]["direct"]),("premium",["2","1"],False));self.assertIn("only be loaded on its page",self.call("mods.download",project=self.pid,found=nx,file="2")["message"])
+        with patch.object(credentials,"probe",lambda p:{"premium":True}):self.assertEqual(self.get("2",nx)["state"],"done")
+        self.assertNotIn(KEYS["nexus"],json.dumps(self.asked));self.assertTrue(all(x.host=="api.nexusmods.com" for x in self.sent))
+        cf={"provider":"curseforge","url":"https://www.curseforge.com/minecraft/mc-mods/hud","title":"C","id":"7","game":"432"};one={"id":4,"fileName":"c.jar","fileLength":600000,"downloadUrl":None,"releaseType":1,"gameVersions":["1.21","Fabric"],"hashes":[{"algo":1,"value":hashlib.sha1(self.data).hexdigest()}]};self.answer=lambda x:{"data":[one]};r=self.call("mods.files",found=cf);self.assertEqual((r["why"],r["files"][0]["game_versions"],r["files"][0]["loaders"]),("author",["1.21"],["fabric"]));one["downloadUrl"]="https://edge.forgecdn.net/files/c.jar";self.assertEqual(self.get("4",cf)["checked"],"sha1")
+        mi={"provider":"modio","url":"https://mod.io/g/lab/m/hud","title":"M","id":"5","game":"12"};self.answer=lambda x:{"data":[{"id":6,"filename":"m.zip","filesize":600000,"virus_status":1,"virus_positive":0,"filehash":{"md5":hashlib.md5(self.data).hexdigest()},"download":{"binary_url":"https://api.mod.io/v1/m.zip"}}]};self.web={"https://api.mod.io/v1/m.zip":"https://binary.modcdn.io/m.zip"};self.assertEqual((self.get("6",mi)["checked"],self.sent[-1].path),("md5","/v1/games/12/mods/5/files"))
+    def test_addresses_that_are_not_a_mod(self):
+        for p,u,i,g in (("modrinth","https://modrinth.com/mod/..",None,None),("github","https://github.com/a/b/c",None,None),("modrinth","https://github.com/a/b",None,None),("nexus","https://www.nexusmods.com/lab/mods/x",None,None),("curseforge","https://www.curseforge.com/minecraft/mc-mods/hud","../7",None),("modio","https://mod.io/g/lab/m/hud","5","1/2")):
+            with self.subTest(u):self.assertRaises(ValueError,modlibrary._mod,p,u,i,g)
+        for u in ("https://cdn.modrinth.com.evil.example/x","https://u:p@cdn.modrinth.com/x","https://cdn.modrinth.com:8443/x","ftp://cdn.modrinth.com/x","https://cdn.modrinth.com:x/","https://xcdn.modrinth.com/a",None):self.assertFalse(modlibrary._allowed("modrinth",u),u)
+        self.assertFalse(modlibrary._allowed("github","https://evilgithubusercontent.com/x"));self.assertEqual(self.call("mods.files",found={"provider":"moddb","url":"x","title":"y"})["code"],"invalid")
+    def test_a_file_from_the_browser(self):
+        p=self.dir/"hud (1).jar";p.write_bytes(self.data);r=self.call("library.attach",project=self.pid,found=MR,path=str(p));self.assertEqual((r["matched"],r["checked"]),(True,"sha512"));self.assertEqual(p.read_bytes(),self.data);f=self.call("library.list",project=self.pid)["mods"][0]["files"][0];self.assertEqual((f["site_file"],f["version"]),("v1","1.2"))
+        q=self.dir/"other.jar";q.write_bytes(b"other");r=self.call("library.attach",project=self.pid,found=MR,path=str(q));self.assertEqual((r["matched"],r["checked"]),(False,None));self.assertEqual(self.asked,[])
+    def test_updates_note_and_list(self):
+        self.get();ask=lambda:self.call("library.updates",project=self.pid)["mods"][0];self.assertEqual(ask()["state"],"current");mod_scout._public.clear();self.when="2026-02-02T00:00:00Z";self.ident="v2";r=ask();self.assertEqual((r["state"],r["newest"]["id"]),("newer","v2"));self.assertEqual(len(self.asked),1)
+        mod_scout._public.clear();self.answer=lambda x:500;self.assertEqual(ask()["state"],"failed");key="modrinth:hud";self.call("library.note",project=self.pid,mod=key,text="Meu\nteste");self.assertEqual(self.call("library.list",project=self.pid)["mods"][0]["note"],"Meu\nteste")
+        self.assertEqual(self.call("library.forget",project=self.pid,mod=key),{"files":1});self.assertEqual(self.call("library.list",project=self.pid)["mods"],[]);self.assertTrue((self.root/artifacts._load(self.root)["items"][0]["path"]).is_file());self.assertIn("not in the library",self.call("library.forget",project=self.pid,mod=key)["message"])
+    def test_a_copy_goes_to_another_project(self):
+        self.get();self.call("library.note",project=self.pid,mod="modrinth:hud",text="nota");out=self.dir/"out";out.mkdir();self.call("library.export",project=self.pid,folder=str(out));r=self.wait();self.assertEqual((r["state"],r["mods"],r["files"]),("done",1,1));z=Path(r["path"]);self.assertEqual([p.name for p in out.iterdir()],[z.name])
+        for n in (1,0):
+            self.call("library.import",project=self.oid,path=str(z));r=self.wait();self.assertEqual((r["state"],r["error"],r["mods"],r["files"]),("done",None,1,n))
+        d=self.call("library.list",project=self.oid)["mods"];self.assertEqual((len(d),d[0]["note"],len(d[0]["files"]),d[0]["files"][0]["here"],d[0]["files"][0]["checked"]),(1,"nota",1,True,"sha512"))
+        # A changed file, a strange name or another list adds nothing.
+        with zipfile.ZipFile(z) as f:sheet=json.loads(f.read("library.json"));name=[n for n in f.namelist() if n!="library.json"][0]
+        third=self.dir/"r";projects.init(third,"r","r",authorized=True);tid=self.s.projects.add(third)
+        for k,(names,s) in enumerate(((({name:b"changed"}),sheet),({"files/../x":b"a"},sheet),({"run.exe":b"a"},sheet),({},{**sheet,"kind":"x"}),({},{**sheet,"mods":[{**sheet["mods"][0],"url":"https://evil.example/mod/hud"}]}),({},{**sheet,"mods":[{**sheet["mods"][0],"key":"modrinth:other"}]}),({},[]))):
+            bad=self.dir/f"bad{k}.zip"
+            with zipfile.ZipFile(bad,"w") as f:
+                f.writestr("library.json",json.dumps(s))
+                for n,b in names.items():f.writestr(n,b)
+            r=self.call("library.import",project=tid,path=str(bad));r=self.wait() if r.get("status")=="started" else r
+            with self.subTest(k):self.assertTrue(r.get("state")=="failed" or r.get("code")=="invalid",r);self.assertEqual((self.call("library.list",project=tid)["mods"],artifacts._load(third)["items"],list((third/"private/partial").iterdir()) if (third/"private/partial").exists() else []),([],[],[]))
 
 if __name__=="__main__":unittest.main()

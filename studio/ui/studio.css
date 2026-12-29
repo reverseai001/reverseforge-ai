@@ -329,3 +329,5 @@ dialog.diag .store-row{padding:4px 0}dialog.diag .check-row{margin:6px 0}dialog.
 /* development of a task */
 .steps.plan li{grid-template-columns:24px minmax(0,1fr)}.steps.plan li>.actions{grid-column:2;margin-top:2px;flex-wrap:wrap}.steps .nr{color:var(--muted);text-align:center}.steps .part{display:flex;gap:6px;align-items:center;margin-top:4px}.steps .part .icon{width:13px;height:13px;flex:none}.develop .card-head .actions{flex-wrap:wrap}.develop .pad>.actions{margin-top:14px;flex-wrap:wrap}.develop .marks{max-height:430px;overflow:auto}.develop .usage{margin-top:12px}
 .diff{max-height:52vh}.diff span{display:block;min-height:1.2em}.diff .in{color:#8fe0b4;background:#10291f}.diff .out{color:#f0a9b5;background:#2c171d}.diff .at{color:var(--muted)}.change+.change{border-top:1px solid var(--line2)}
+.send-list.tall{max-height:46vh}.send-list .tag+.tag{margin-left:4px}.send-list details{font-size:12px;margin-top:4px}.send-list summary{cursor:pointer;color:var(--muted)}
+.send-list.tall{margin-top:14px}.move+.send-list,.move+div .send-list{margin-top:14px}.store-row b~.tag+.tag{margin-left:6px}.actions.wrap{margin:14px 0}

@@ -44,6 +44,26 @@ CurseForge, mod.io and Steam Workshop join the same search when the person saved
 - **Not proven:** these parts follow the documentation of each service and were tested with stand-ins. The real services were asked with false keys, which they refused as expected. Nobody has used a real key here yet.
 - **GitHub:** with a saved token more searches are allowed. It is used only for what everybody can see: a search asks for public repositories, and one repository gets the token only after GitHub said that it is public. An agent can therefore not reach a private repository in this way.
 
+### Files of a found mod, and the library (4.6.0)
+**Baixar** in Explorar mods, or **Arquivos** in a work, lists the files of one mod: name, version, date, size, loaders, versions of the game, dependencies and what the site's own scan says. After a yes, one file goes to `inputs/` of the open project. `reverseforge/modlibrary.py`.
+
+| Site | Files | Checked after the download |
+| --- | --- | --- |
+| Modrinth | direct | size, SHA-512 |
+| Thunderstore | direct, newest version | size told by the server; the site has no checksum |
+| GitHub releases | direct | size, SHA-256 where GitHub has it |
+| GameBanana | direct | size, MD5 |
+| CurseForge | with a key, unless the author forbids it | size, SHA-1 or MD5 |
+| mod.io | with a key | size, MD5 |
+| Nexus Mods | list with a key; the file only for premium members, a rule of Nexus | size told by the site |
+| Steam Workshop | only through Steam | – |
+
+- Where a file cannot come this way, its page opens and **Já baixei: adicionar** takes the file from the browser. It is compared with what the site tells.
+- An address may only lead to the servers of the same site, over HTTPS; each step is checked by hand. A key goes to the API of its site and never to a server with files.
+- A file that is cut off, larger or with another checksum is not kept. Nothing is opened, unpacked, run or installed. MD5 and SHA-1 find broken files, not a planned forgery.
+- **Biblioteca de mods** keeps for each project origin, versions, notes and history in `private/mods/library.json`. **Verificar atualizações** asks the sites for newer files and loads nothing. **Criar cópia** writes one ZIP with the list and the files; **Ler uma cópia** adds it to another project after every checksum was tested. Removing a mod from the list keeps its files.
+- **Real check (2026-12-29):** one file each from Modrinth, Thunderstore and GameBanana, loaded by the engine and recorded. **Only with stand-ins:** GitHub, CurseForge, mod.io and Nexus.
+
 ### More than mods (4.5.0)
 `reverseforge/research.py` is one search for the window, the workshop and every agent of a project:
 

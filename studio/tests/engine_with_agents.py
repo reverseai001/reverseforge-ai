@@ -29,9 +29,18 @@ from reverseforge import modsearch
 def row(provider,ident,title,**more):return {**modsearch._row(provider,ident,title,{"github":"https://github.com/","nexus":"https://www.nexusmods.com/lab/mods/"}[provider]+ident),"summary":"Stand-in for the tests <b>x</b>","author":"Ana",**more}
 def games(name,*,installed=False,allow_network):return {"sources":[{"provider":p,"status":"ok","games":[{"id":g,"name":name,"mods":2}] if g else [],"match":g} for p,g in (("nexus","lab"),("thunderstore",None),("modrinth",None),("gamebanana",None),("github",name))]}
 def search(q,*,allow_network):
-    rows=[] if q["text"]=="nothing" else [row("github","ana/clear-hud","Clear HUD",license="MIT",downloads=40),row("nexus","7","Big HUD",game_versions=["1.2"],downloads=900)]
-    return {"results":[r for r in rows if r["provider"] in q["sources"]],"sources":[{"provider":p,"status":"ok","total":1} for p in q["sources"]]}
+    rows=[] if q.get("text")=="nothing" else [row("github","ana/clear-hud","Clear HUD",license="MIT",downloads=40),row("nexus","7","Big HUD",game_versions=["1.2"],downloads=900)]
+    return {"results":[{**r,"same_title":[]} for r in rows if r["provider"] in q["sources"]],"observed_at":1,"sources":[{"provider":p,"status":"ok","total":1,"count":1,"received":1,"page":1,"more":False,"filters":{},"sorted":True,"coverage":"all"} for p in q["sources"]]}
 modsearch.games=games;modsearch.search=search
+# Their files come from here too, slowly enough to see the progress.
+import hashlib,io,time
+from reverseforge import modlibrary
+data=b"mod"*700000;filed=[modlibrary._file("8","clear-hud-1.2.zip","https://github.com/ana/clear-hud/releases/download/1/c.zip",size=len(data),date="2026-01-02T00:00:00Z",version="1.2",game_versions=["1.2"],hashes={"sha256":hashlib.sha256(data).hexdigest()},needs=[{"kind":"required","title":"Lib","url":"https://github.com/ana/lib","id":"ana/lib","provider":"github"}]),
+    modlibrary._file("7","clear-hud-1.1.zip","https://github.com/ana/clear-hud/releases/download/1/b.zip",size=len(data),date="2025-01-02T00:00:00Z",version="1.1",hashes={"sha256":"0"*64},scan="warned")]
+class Slow(io.BytesIO):
+    headers={}
+    def read(self,n=-1):time.sleep(.25);return super().read(n)
+modlibrary._ASK["github"]=lambda m:(filed,None);modlibrary._open=lambda provider,url:Slow(data)
 import types
 from reverseforge import net,research
 import webfake
