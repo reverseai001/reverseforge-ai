@@ -7,7 +7,7 @@ Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já p
 | --- | --- | --- | --- |
 | A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
 | B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
-| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5p (passos 1 a 7), 5r, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
+| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5p (passos 1 a 7), 5r, 5u, 5v, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
 | D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5p (passo 8), 5q, 5d | sim, mais | Pausa, transferência, checkpoints e limites |
 | E. Oficina e nuvem | 5s, 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
 
@@ -282,6 +282,26 @@ Precisa de um projeto com ao menos uma anotação sobre uma função. Só o pass
 
 **Passou se** os passos 1 e 2 respondem sem agente, o passo 4 usa uma chamada, e o tempo do passo 5 bate com o relógio.
 
+## 5u. Mod Organizer 2 e pacotes (versão depois da 5.1.0; ainda sem instalador)
+1. No projeto ligado ao Skyrim: **Mods & jogos → Biblioteca de mods → Ler de novo**. O Mod Organizer 2 deve aparecer como **Lido**, com o perfil e o número de mods que você vê nele.
+2. Se não aparecer, abra **Onde o Studio procurou** e anote. Depois use **Escolher pasta do Mod Organizer 2** e escolha a pasta do programa.
+3. Se aparecer **Outra pasta deste jogo**, confira se o caminho é a cópia que ele usa e clique em **Usar este**.
+4. Em um projeto ligado ao Final Fantasy XII, repita o passo 1 e veja o que o Vortex diz.
+5. **Engenharia reversa**, com duas análises do mesmo programa: em **Índice de funções e classes** cada uma tem o botão **Ver**. Abra uma função de cada; não pode aparecer "No such entry in this run".
+
+**Passou se** a lista e a ordem são as do Mod Organizer 2 e nada mudou nele.
+
+## 5v. Plano de um mod, sem IA (versão depois da 5.1.0; ainda sem instalador)
+Repete o teste do aviso de inventário, no projeto ligado ao Skyrim. Não gasta cota.
+1. **Mods & jogos → Criar novo mod**, com o mesmo pedido que você usou na 5.1.0, em **Desenvolver direto**. Clique em **Analisar e montar o plano**.
+2. Leia **Plano do mod**. Ele deve falar do seu pedido, com testes, dúvidas, limites e como desfazer. Anote o que está errado ou falta: as regras não entendem o texto.
+3. **Mudar o plano**: troque uma linha e salve. Escolha o modelo **SKSE64**, refaça o plano e veja se a sua linha continua.
+4. Aprove e execute. O próximo passo deve dizer que é **só a estrutura inicial** e que a compilação não foi testada.
+5. Abra a pasta criada: `PLANO.md` tem o seu plano, e `README.md` diz em português o que instalar e os comandos. Se tiver CMake e Visual Studio, rode os dois comandos e anote se a DLL saiu.
+6. **Ferramentas de desenvolvimento**: o modelo do seu jogo deve vir escolhido.
+
+**Passou se** você entendeu, sem ajuda, o que foi feito, o que não foi e o que falta.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -339,6 +359,8 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5o. Novidades da 4.8 (anote os tokens) | | |
 | 5p. Novidades da 4.9 | | |
 | 5t. Perguntas sem IA e Drive (anote tokens e tempo) | | |
+| 5u. Mod Organizer 2 e pacotes | | |
+| 5v. Plano de um mod | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

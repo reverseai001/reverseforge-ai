@@ -14,7 +14,7 @@ import re
 import struct
 import time
 from pathlib import Path,PurePosixPath
-from . import games,modinstall,projects,stores
+from . import gamefind,games,modinstall,projects,stores
 from .evidence import is_link,load_object
 from .largefiles import MIB
 
@@ -54,12 +54,53 @@ def _newer(have,new):
 
 # ---- Mod Organizer 2
 
-def _organizers():
-    base=_local()/"ModOrganizer";return [p/"ModOrganizer.ini" for p in sorted(base.iterdir()) if p.is_dir() and not is_link(p) and (p/"ModOrganizer.ini").is_file()][:50] if base.is_dir() else []
-def _organizer(ini,folder,profile=None):
-    """One instance for this game, or None. profile: another one than the chosen one."""
+# Where people put a portable one: the folder of its installer first. Only these names are looked at; no disk is searched.
+FOLDERS=("Modding/MO2","MO2","ModOrganizer2","ModOrganizer","Mod Organizer 2","Mod Organizer","Games/MO2","Games/Mod Organizer 2","Program Files/Mod Organizer 2","Program Files/ModOrganizer2")
+def _programs():
+    """{name: folder or None} of the installed programs, as Windows lists them. Nothing outside Windows."""
+    return {v["displayname"].casefold():v.get("installlocation","").strip('" ') or None for v in gamefind.registry(r"Software\Microsoft\Windows\CurrentVersion\Uninstall").values() if v.get("displayname")}
+def _below(base):
+    try:return [p for p in sorted(Path(base).iterdir()) if p.is_dir() and not is_link(p)][:200]
+    except OSError:return []
+def _organizers(game,programs):
+    """Files ModOrganizer.ini by what the program itself notes and in the usual folders, and where was looked: ([ini], [{how,places,found}], program)."""
+    base=_local()/"ModOrganizer";program=None;out=[];looked=[];seen=set()
+    def look(how,places,told=None):
+        nonlocal program
+        n=0
+        for p in places:
+            try:
+                if (p/"ModOrganizer.exe").is_file():program=program or str(p)
+                ini=p/"ModOrganizer.ini";key=os.path.normcase(os.path.realpath(ini))
+                if not ini.is_file():continue
+            except (OSError,ValueError):continue
+            n+=1
+            if key not in seen:seen.add(key);out.append(ini)
+        looked.append({"how":how,"places":[str(p) for p in (places if told is None else told)][:60],"found":n})
+    look("instances",_below(base),[base])
+    link=gamefind.registry(r"Software\Classes\nxm\shell\open\command").get("",{}).get("","");m=re.match(r'\s*(?:"([^"]+)"|(.+?\.exe))',link,re.I);exe=Path((m[1] or m[2]).replace("\\\\","\\")) if m else None;handler=exe.parent if exe and exe.name.casefold() in ("nxmhandler.exe","modorganizer.exe") else None
+    noted=[handler] if handler else []
+    for note in (base/"nxmhandler.ini",*([handler/"nxmhandler.ini"] if handler else [])):
+        try:noted+=[Path(x.strip().strip('"').replace("\\\\","\\")).parent for x in re.findall(r"(?im)=\s*(.+?modorganizer\.exe)\b",_text(note))]
+        except (OSError,ValueError):continue
+    look("links",list(dict.fromkeys(noted)));look("installed",[Path(v) for k,v in programs.items() if k.startswith("mod organizer") and v])
+    look("usual",list(dict.fromkeys([d/n for d in gamefind.drives() for n in FOLDERS]+[d/n for d in (game,*list(game.parents)[:3]) for n in FOLDERS[1:6]])))
+    return out[:50],looked,program
+def _chosen(folder):
+    """The files ModOrganizer.ini of a folder that the person chose: in it, one level below, or beside its folder of mods or profiles."""
+    p=Path(folder)
+    for places in ([p],_below(p),[p.parent] if p.name.casefold() in ("mods","profiles","downloads","overwrite") else []):
+        if found:=[x/"ModOrganizer.ini" for x in places if (x/"ModOrganizer.ini").is_file()]:return found
+    return [x/"ModOrganizer.ini" for x in _below(_local()/"ModOrganizer") if (x/"ModOrganizer.ini").is_file()] if (p/"ModOrganizer.exe").is_file() else []
+class _Other(Exception):"""An instance for another folder: (state, name of its game, folder of its game)."""
+def _organizer(ini,folder,profile=None,exe=None,chosen=False):
+    """One instance. For another folder it is refused, unless the person chose it and that folder has the program of this game. profile: another one than the chosen one."""
     d=_ini(ini);g=d.get("general",{});s=d.get("settings",{})
-    if folder is not None and not _same(g.get("gamepath",""),folder):return None
+    where=g.get("gamepath","");copy=None
+    if not _same(where,folder):
+        same=bool(where) and any((Path(where)/n).is_file() and (Path(folder)/n).is_file() for n in ((exe,) if exe else ("Data/"+k.split("/")[1].title().replace(".Esm",".esm") for k in BETHESDA)))
+        if not (same and chosen):raise _Other("other_copy" if same else "other_game",_clean(g.get("gamename")),where)
+        copy=where
     base=Path(s["base_directory"]) if s.get("base_directory") else ini.parent;at=lambda k,n:Path(s[k].replace("%BASE_DIR%",str(base))) if s.get(k) else base/n
     mods=at("mod_directory","mods");profiles=at("profiles_directory","profiles");names=sorted(p.name for p in profiles.iterdir() if p.is_dir()) if profiles.is_dir() else [];now=profile or g.get("selected_profile")
     if now not in names:raise ValueError("The profile of Mod Organizer 2 is not there")
@@ -71,7 +112,7 @@ def _organizer(ini,folder,profile=None):
         except (OSError,ValueError):m={}
         i=m.get("general",{});number=i.get("modid","");number=number if re.fullmatch("[1-9][0-9]{0,8}",number) else None;domain=NEXUS.get((i.get("gamename") or g.get("gamename") or "").replace(" ","").casefold());version=_clean(i.get("version"),60);new=_clean(i.get("newestversion"),60)
         rows.append({"manager":"mo2","name":_clean(name) or "?","state":"active" if line[0]=="+" else "disabled","nexus":number if i.get("repository","Nexus") in ("Nexus","") else None,"domain":domain,"version":version,"newest":new,"update":_newer(version,new) if new else None,"priority":len(lines)-n,"here":(mods/name).is_dir()})
-    return {"manager":"mo2","where":str(ini.parent),"profile":now,"profiles":names,"rows":rows,"_mods":mods,"_profile":profiles/now}
+    return {"manager":"mo2","where":str(ini.parent),"profile":now,"profiles":names,"copy":copy,"rows":rows,"_mods":mods,"_profile":profiles/now}
 def _overlaps(mods,rows):
     """Paths that several active mods bring. The one with the higher priority wins; only names are read."""
     seen={};n=0;partial=False
@@ -93,10 +134,19 @@ def _overlaps(mods,rows):
 
 def _vortex(folder):
     """The notes that Vortex leaves where it deploys. A mod in its folder that is not in them is not in the game now."""
-    found=[]
-    for at in (folder,*(p for p in sorted(Path(folder).iterdir()) if p.is_dir() and not is_link(p))):
-        try:found+=[p for p in sorted(at.iterdir()) if re.fullmatch(r"vortex\.deployment(\.[A-Za-z0-9_-]+)?\.json",p.name) and p.is_file()]
-        except OSError:continue
+    found=[];level=[Path(folder)];left=4000
+    for _ in range(6):  # for example Game/Content/Paks/~mods
+        below=[]
+        for at in level[:left]:
+            try:
+                for e in os.scandir(at):
+                    if e.is_dir(follow_symlinks=False):
+                        if not is_link(e):below.append(Path(e.path))
+                    elif re.fullmatch(r"vortex\.deployment(\.[A-Za-z0-9_-]+)?\.json",e.name) and e.is_file(follow_symlinks=False):found.append(Path(e.path))
+            except OSError:continue
+        left-=len(level[:left]);level=sorted(below)
+        if left<1 or not level:break
+    found.sort(key=lambda p:(len(p.parts),p))
     if not found:return None
     names={};stage=None;when=0
     for p in found[:20]:
@@ -110,6 +160,12 @@ def _vortex(folder):
         # NAME-number-version-time, as the files of Nexus Mods are called. Other names say no number.
         m=re.fullmatch(r"(.+?)-([1-9]\d{0,8})-([\w-]+?)-(1\d{9})(?:\.\d+)?",name);rows.append({"manager":"vortex","name":_clean((m[1] if m else name).replace("_"," ")) or "?","state":state,"nexus":m[2] if m else None,"domain":None,"version":m[3].replace("-",".") if m else None,"newest":None,"update":None,"priority":None,"here":True,"files":names.get(name)})
     return {"manager":"vortex","where":str(folder),"profile":None,"deployed":when or None,"rows":rows}
+
+def _no_vortex(programs):
+    """Without a note in this game: is Vortex on this computer, and for which games does it keep mods in its own folder? Its database is not read."""
+    at=_local("APPDATA","AppData/Roaming")/"Vortex"
+    if not at.is_dir() and "vortex" not in programs:return {"manager":"vortex","state":"not_found"}
+    return {"manager":"vortex","state":"not_deployed","games":[p.name for p in _below(at) if (p/"mods").is_dir()][:50]}
 
 # ---- plugins of the games of Bethesda
 
@@ -152,33 +208,33 @@ def _load_order(folder,profile,mods):
 
 # ---- all of it
 
-def read(root,game,*,folder=None,profile=None,authorized):
-    """Look now and keep the answer for this game. folder: a Mod Organizer 2 that is not in its usual place."""
+def read(root,game,*,folder=None,profile=None,forget=False,authorized):
+    """Look now and keep the answer for this game. folder: a Mod Organizer 2 that the person chose, kept for the next time. forget: look by itself again."""
     if not authorized:raise ValueError("Explicit permission required")
     root=projects._root(root);d=games.load(root,game);at=Path(d["folder"])
     if not at.is_dir():raise ValueError("The folder of this game is not there now")
-    old=known(root,game) or {};folder=folder or old.get("chosen");told=[];rows=[];overlaps=[];part=False;use=None
-    inis=[Path(folder)/"ModOrganizer.ini"] if folder else _organizers()
-    if folder and not inis[0].is_file():raise ValueError("Choose the folder with ModOrganizer.ini")
+    old=known(root,game) or {};folder=folder or (None if forget else old.get("chosen"));told=[];rows=[];overlaps=[];part=False;programs=_programs();looked=[];program=None;exe=d["exe"] or (d["profile"] or {}).get("exe");inis=_chosen(folder) if folder else []
+    if folder and not inis:raise ValueError("Choose the folder with ModOrganizer.ini")
+    if not folder:inis,looked,program=_organizers(at,programs)
+    fits=[]
     for ini in inis:
-        try:x=_organizer(ini,at,profile)
-        except (OSError,ValueError) as e:told.append({"manager":"mo2","state":"failed","where":str(ini.parent),"reason":str(e)[:200]});continue
-        if x is None:
-            if folder:raise ValueError("This Mod Organizer 2 is for another game")
-            continue
-        told.append({"manager":"mo2","state":"read",**{k:x[k] for k in ("where","profile","profiles")},"mods":len(x["rows"])});rows+=x["rows"]
-        if use is None:use=x;overlaps,part=_overlaps(x["_mods"],x["rows"])
-    if not any(t["manager"]=="mo2" for t in told):told.append({"manager":"mo2","state":"not_found"})
+        try:fits.append((ini.stat().st_mtime,_organizer(ini,at,profile,exe,bool(folder))))
+        except _Other as e:told.append({"manager":"mo2","state":e.args[0],"where":str(ini.parent),"game":e.args[1],"folder":e.args[2]})
+        except (OSError,ValueError) as e:told.append({"manager":"mo2","state":"failed","where":str(ini.parent),"reason":str(e)[:200]})
+    if folder and not fits and not any(t["state"]=="failed" for t in told):raise ValueError("This Mod Organizer 2 is for another game")
+    fits.sort(key=lambda x:-x[0]);use=fits[0][1] if fits else None  # the program writes the file when it closes, so the newest one was used last
+    if use:told=[{"manager":"mo2","state":"read",**{k:use[k] for k in ("where","profile","profiles","copy")},"mods":len(use["rows"])},*({"manager":"mo2","state":"other_instance","where":x["where"],"mods":len(x["rows"])} for _,x in fits[1:]),*(t for t in told if t["state"]!="other_game")];rows+=use["rows"];overlaps,part=_overlaps(use["_mods"],use["rows"])
+    if not told:told.append({"manager":"mo2","state":"no_instance" if program else "not_found",**({"where":program} if program else {})})
     try:v=_vortex(at)
     except (OSError,ValueError) as e:v=None;told.append({"manager":"vortex","state":"failed","reason":str(e)[:200]})
-    else:told.append({"manager":"vortex","state":"read","where":v["where"],"deployed":v["deployed"],"mods":len(v["rows"])} if v else {"manager":"vortex","state":"not_found"})
+    else:told.append({"manager":"vortex","state":"read","where":v["where"],"deployed":v["deployed"],"mods":len(v["rows"])} if v else _no_vortex(programs))
     if v:rows+=v["rows"]
-    told.append({"manager":"nexusapp","state":"not_supported"})
+    told+=[{"manager":k,"state":"not_supported","installed":any(p.startswith(n) for p in programs)} for k,n in (("nexusapp","nexus mods app"),("curseforge","curseforge"))]
     for i in modinstall.listing(root,game)["installs"]:
         if i["state"]=="installed":rows.append({"manager":"studio","name":i["title"],"state":"active","nexus":None,"domain":None,"version":None,"newest":None,"update":None,"priority":None,"here":True,"files":i["files"]})
-    try:order=_load_order(at,use and use["_profile"],use and (use["_mods"],[r["name"] for r in sorted(use["rows"],key=lambda r:-r["priority"]) if r["state"]=="active"],[r["name"] for r in use["rows"] if r["state"]!="active"]))
+    try:order=_load_order(Path(use["copy"]) if use and use["copy"] else at,use and use["_profile"],use and (use["_mods"],[r["name"] for r in sorted(use["rows"],key=lambda r:-r["priority"]) if r["state"]=="active"],[r["name"] for r in use["rows"] if r["state"]!="active"]))
     except (OSError,ValueError) as e:order={"note":None,"plugins":[],"missing":[],"problem":str(e)[:200]}
-    out={"schema_version":1,"at":int(time.time()),"chosen":str(folder) if folder else None,"managers":told,"mods":rows,"overlaps":overlaps,"partial":part,"order":order}
+    out={"schema_version":1,"at":int(time.time()),"chosen":str(folder) if folder else None,"managers":told,"looked":looked,"mods":rows,"overlaps":overlaps,"partial":part,"order":order}
     stores._write(root,games._path(root,game,"mods.json"),out);return out
 # ---- what the loaders of the game would start
 

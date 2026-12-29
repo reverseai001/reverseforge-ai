@@ -10,7 +10,7 @@ from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v400,test_v420
-from reverseforge import credentials,engine_profile,modinventory,mod_scout,modsearch as m,research,workshop
+from reverseforge import credentials,engine_profile,gamefind,modinventory,mod_scout,modsearch as m,research,workshop
 
 STORE="The Elder Scrolls V: Skyrim Special Edition"
 NEXUS={"skyrimspecialedition":"Skyrim Special Edition","skyrim":"Skyrim","skyrimnintendoswitch":"Skyrim (Switch)","witcher3":"The Witcher 3: Wild Hunt","fallout4":"Fallout 4","deusex":"Deus Ex: Human Revolution"}
@@ -93,7 +93,8 @@ def plugin(*needs,old=False):
 class Managers(test_v420.Base):
     """The notes of the managers are written here in their documented forms; no manager ran."""
     def setUp(self):
-        super().setUp();self.skyrim=self.base/"Skyrim";test_v420.write(self.skyrim,{"SkyrimSE.exe":b"MZ","Data/Skyrim.esm":plugin(),"Data/Update.esm":plugin("Skyrim.esm")});self.local=self.base/"AppData";p=patch.dict(os.environ,{"LOCALAPPDATA":str(self.local)});p.start();self.addCleanup(p.stop)
+        super().setUp();self.skyrim=self.base/"Skyrim";test_v420.write(self.skyrim,{"SkyrimSE.exe":b"MZ","Data/Skyrim.esm":plugin(),"Data/Update.esm":plugin("Skyrim.esm")});self.local=self.base/"AppData";self.keys={};self.disks=[]
+        for p in (patch.dict(os.environ,{"LOCALAPPDATA":str(self.local),"APPDATA":str(self.base/"Roaming")}),patch.object(gamefind,"registry",side_effect=lambda k:self.keys.get(k,{})),patch.object(gamefind,"drives",side_effect=lambda:self.disks)):p.start();self.addCleanup(p.stop)
         self.id=self.call("games.link",project=self.p,path=str(self.skyrim))["id"]
     def organizer(self,at,folder=None,profile="Default"):
         path=str(folder or self.skyrim).replace("\\","\\\\");test_v420.write(at,{"ModOrganizer.ini":f"[General]\ngameName=Skyrim Special Edition\ngamePath=@ByteArray({path})\nselected_profile=@ByteArray({profile})\n\n[Settings]\nstyle=x\n".encode(),
@@ -101,7 +102,7 @@ class Managers(test_v420.Base):
             "mods/SkyUI/meta.ini":b"[General]\ngameName=SkyrimSE\nmodid=12604\nversion=5.2.0.0\nnewestVersion=5.3\nrepository=Nexus\n","mods/SkyUI/skyui.esp":plugin("Skyrim.esm"),"mods/SkyUI/interface/map.swf":b"a","mods/Unofficial Patch/meta.ini":b"[General]\ngameName=SkyrimSE\nmodid=266\nversion=4.3.2\nnewestVersion=4.3.2.0\n","mods/Unofficial Patch/unofficial.esp":plugin("Skyrim.esm","off.esp","never.esm"),"mods/Unofficial Patch/Interface/Map.swf":b"b","mods/Old Mod/off.esp":plugin(),"mods/Old Mod/meta.ini":b"[General]\nmodid=5\n","mods/Sem n\u00famero/x.txt".encode().decode():b"x"})
     def read(self,**kw):return self.call("games.mods-read",project=self.p,game=self.id,**kw)["inventory"]
     def test_mod_organizer(self):
-        self.organizer(self.local/"ModOrganizer/Skyrim");before={p:p.read_bytes() for p in self.local.rglob("*") if p.is_file()};d=self.read();self.assertEqual([(x["manager"],x["state"]) for x in d["managers"]],[("mo2","read"),("vortex","not_found"),("nexusapp","not_supported")])
+        self.organizer(self.local/"ModOrganizer/Skyrim");before={p:p.read_bytes() for p in self.local.rglob("*") if p.is_file()};d=self.read();self.assertEqual([(x["manager"],x["state"]) for x in d["managers"]],[("mo2","read"),("vortex","not_found"),("nexusapp","not_supported"),("curseforge","not_supported")])
         self.assertEqual([(r["name"],r["state"],r["nexus"],r["version"],r["update"]) for r in d["mods"]],[("Unofficial Patch","active","266","4.3.2",False),("SkyUI","active","12604","5.2.0.0",True),("Old Mod","disabled","5",None,None),("Sem número","active",None,None,None)])
         self.assertEqual(d["overlaps"],[{"winner":"Unofficial Patch","other":"SkyUI","count":1,"files":["interface/map.swf"]}]);self.assertEqual({(x["plugin"],x["needs"],x["why"]) for x in d["order"]["missing"]},{("unofficial.esp","off.esp","mod_disabled"),("unofficial.esp","never.esm","not_there"),("gone.esp",None,"not_there")})
         see=lambda i,t="x":modinventory.state(d,{"id":i,"title":t},"skyrimspecialedition");self.assertEqual([see("nexus:12604")["state"],see("nexus:266")["state"],see("nexus:5")["state"],see("nexus:999"),see("github:a/b"),see("github:a/skyui","SkyUI")["why"]],["update","active","disabled",{"state":"unknown","why":"no_numbers"},{"state":"unknown","why":"other_source"},"same_name"])
@@ -110,9 +111,38 @@ class Managers(test_v420.Base):
         self.assertEqual(before,{p:p.read_bytes() for p in self.local.rglob("*") if p.is_file()})
         x=modinventory.brief(self.read());self.assertEqual((x["active"],x["disabled"]),(["Unofficial Patch 4.3.2","SkyUI 5.2.0.0","Sem número"],1));self.assertIn("gone.esp needs itself",x["missing_masters"])
     def test_a_portable_one_and_one_of_another_game(self):
-        self.organizer(self.local/"ModOrganizer/Outro",folder=self.base);self.assertEqual(self.read()["managers"][0]["state"],"not_found");at=self.base/"MO2";self.organizer(at);self.assertEqual(len(self.read(folder=str(at))["mods"]),4);self.assertEqual(self.read()["chosen"],str(at))
-        self.assertRaisesRegex(ValueError,"another game",self.read,folder=str(self.local/"ModOrganizer/Outro"));self.assertRaisesRegex(ValueError,"ModOrganizer.ini",self.read,folder=str(self.base))
+        self.organizer(self.local/"ModOrganizer/Outro",folder=self.base);self.assertEqual(self.read()["managers"][0]["state"],"other_game");at=self.base/"portátil";self.organizer(at);self.assertEqual(len(self.read(folder=str(at))["mods"]),4);self.assertEqual(self.read()["chosen"],str(at))
+        self.assertRaisesRegex(ValueError,"another game",self.read,folder=str(self.local/"ModOrganizer/Outro"));self.assertRaisesRegex(ValueError,"ModOrganizer.ini",self.read,folder=str(self.skyrim))
         (at/"profiles/Default/modlist.txt").unlink();self.assertEqual(self.read()["managers"][0]["state"],"failed")
+    def mo2(self,**kw):return next(x for x in self.read(**kw)["managers"] if x["manager"]=="mo2")
+    def test_a_portable_one_is_found_by_the_links_the_programs_and_the_usual_folders(self):
+        """The owner had one that was "not found": only the folder of the named instances was read."""
+        link=r"Software\Classes\nxm\shell\open\command";installed=r"Software\Microsoft\Windows\CurrentVersion\Uninstall";at=self.base/"Meus programas/Organizador";self.organizer(at)
+        d=self.read();self.assertEqual(d["managers"][0]["state"],"not_found");self.assertEqual([(x["how"],x["found"]) for x in d["looked"]],[("instances",0),("links",0),("installed",0),("usual",0)])
+        for key,value in ((link,{"":{"":f'"{at/"nxmhandler.exe"}" "%1"'}}),(installed,{"MO":{"displayname":"Mod Organizer 2","installlocation":str(at)}})):
+            self.keys={key:value};x=self.mo2();self.assertEqual((x["state"],x["where"]),("read",str(at)))
+        self.keys={link:{"":{"":'"C:\\other\\browser.exe" "%1"'}}};self.assertEqual(self.mo2()["state"],"not_found")
+        self.keys={};test_v420.write(self.local/"ModOrganizer",{"nxmhandler.ini":f"[handlers]\n1\\games=skyrimse\n1\\executable={at/'ModOrganizer.exe'}\n".encode()});self.assertEqual(self.mo2()["where"],str(at));(self.local/"ModOrganizer/nxmhandler.ini").unlink()
+        self.disks=[self.base/"disco"];usual=self.base/"disco/Modding/MO2";self.organizer(usual);self.assertEqual(self.mo2()["where"],str(usual))
+    def test_no_disk_is_searched(self):
+        self.disks=[self.base];self.organizer(self.base/"a/b/MO2");self.assertEqual(self.mo2()["state"],"not_found")
+    def test_the_program_without_an_instance_and_a_wrong_game_say_so(self):
+        at=self.base/"MO2";test_v420.write(at,{"ModOrganizer.exe":b"MZ"});self.disks=[self.base];self.assertEqual({k:v for k,v in self.mo2().items() if k!="manager"},{"state":"no_instance","where":str(at)})
+        self.organizer(at,folder=self.base);x=self.mo2();self.assertEqual((x["state"],x["game"],x["folder"]),("other_game","Skyrim Special Edition",str(self.base)))
+    def test_another_folder_of_the_same_game_is_read_only_when_chosen(self):
+        copy=self.base/"Stock Game";exe=self.call("games.show",project=self.p,game=self.id)["exe"] or "SkyrimSE.exe";test_v420.write(copy,{exe:b"MZ","Data/Skyrim.esm":plugin()});at=self.base/"lista";self.organizer(at,folder=copy);self.keys={r"Software\Microsoft\Windows\CurrentVersion\Uninstall":{"x":{"displayname":"Mod Organizer","installlocation":str(at)}}}
+        d=self.read();self.assertEqual((d["managers"][0]["state"],d["managers"][0]["folder"],d["mods"]),("other_copy",str(copy),[]));d=self.read(folder=str(at));self.assertEqual((d["managers"][0]["state"],d["managers"][0]["copy"],len(d["mods"])),("read",str(copy),4))
+    def test_the_last_used_of_two_is_read_and_the_other_is_named(self):
+        a=self.local/"ModOrganizer/Velho";b=self.base/"MO2";self.disks=[self.base];self.organizer(a);self.organizer(b,profile="Outro");os.utime(a/"ModOrganizer.ini",(1000,1000));d=self.read();self.assertEqual([(x["state"],x["where"]) for x in d["managers"] if x["manager"]=="mo2"],[("read",str(b)),("other_instance",str(a))]);self.assertEqual(len(d["mods"]),1);self.assertEqual(len(self.read(folder=str(a))["mods"]),4)
+        self.assertEqual(self.read()["chosen"],str(a));self.assertEqual((self.read(forget=True)["chosen"],self.mo2()["where"]),(None,str(b)))
+    def test_what_can_be_chosen(self):
+        at=self.base/"x/MO2";self.organizer(at)
+        for p in (at,at.parent,at/"mods",at/"profiles"):self.assertEqual(self.mo2(folder=str(p))["where"],str(at))
+        only=self.base/"programa";test_v420.write(only,{"ModOrganizer.exe":b"MZ"});self.organizer(self.local/"ModOrganizer/Skyrim");self.assertEqual(self.mo2(folder=str(only))["where"],str(self.local/"ModOrganizer/Skyrim"))
+    def test_vortex_for_other_games_and_deep_folders(self):
+        self.assertEqual(self.vortex(),{"manager":"vortex","state":"not_found"});(self.base/"Roaming/Vortex/finalfantasy12/mods").mkdir(parents=True);(self.base/"Roaming/Vortex/plugins").mkdir();self.assertEqual(self.vortex(),{"manager":"vortex","state":"not_deployed","games":["finalfantasy12"]})
+        test_v420.write(self.skyrim,{"Game/Content/Paks/~mods/vortex.deployment.json":json.dumps({"deploymentTime":1790000000000,"files":[{"source":"Um","relPath":"a"}]}).encode()});self.assertEqual((self.vortex()["state"],self.vortex()["mods"]),("read",1))
+    def vortex(self):return next(x for x in self.read()["managers"] if x["manager"]=="vortex")
     def test_vortex(self):
         stage=self.base/"staging";name="SkyUI_5_2_SE-12604-5-2SE-1541888088"
         for n in (name,"Outro-7-1-0-1600000000","Feito em casa"):(stage/n).mkdir(parents=True)

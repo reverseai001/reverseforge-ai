@@ -17,7 +17,16 @@ def godot_scaffold(output, slug, *, authorized):
     files={
         f"addons/{slug}/plugin.cfg": '[plugin]\n\nname="'+slug+'"\ndescription="Original ReverseForge addon scaffold"\nauthor="Project author"\nversion="0.1.0"\nscript="plugin.gd"\n',
         f"addons/{slug}/plugin.gd": '@tool\nextends EditorPlugin\n\nfunc _enter_tree() -> void:\n\tadd_tool_menu_item("'+slug+' check", _check)\n\tprint("'+slug+' addon registered")\n\nfunc _exit_tree() -> void:\n\tremove_tool_menu_item("'+slug+' check")\n\nfunc _check() -> void:\n\tprint("'+slug+' addon is active")\n',
-        "README.md": "# Original Godot 4 editor addon\n\nCopy the addon into an authorized Godot 4 source project and enable it in Project Settings > Plugins. The menu item prints an activation message. Disable the plugin to remove the item. This is a source-project editor extension, not a runtime mod for an arbitrary compiled game. Test on your own project first.\n"
+        "README.md":'''# Extensão do editor Godot 4 (estrutura inicial)
+
+Para um projeto Godot 4 **seu**. Não é um mod para um jogo já compilado.
+
+1. Copie a pasta `addons` para o projeto.
+2. Ative em Project Settings > Plugins. O item de menu novo só mostra uma mensagem.
+3. Para tirar, desative e apague a pasta.
+
+Teste primeiro em uma cópia do projeto. Ainda não foi testada no seu projeto.
+'''
     }
     for rel,content in files.items():
         (output/rel).write_text(content,encoding="utf-8",newline="\n")
@@ -70,7 +79,16 @@ def unity_scaffold(output, slug, *, authorized):
             "description":"Original configurable scoring helper for an authorized source project"},indent=2)+"\n",
         "Runtime/ReverseForge.asmdef":json.dumps({"name":name,"rootNamespace":name,"autoReferenced":True},indent=2)+"\n",
         "Runtime/ScoreRules.cs":f"namespace {name} {{\n    public static class ScoreRules {{\n        public static int Score(int coins, int pointsPerCoin) {{\n            return System.Math.Max(0, coins) * System.Math.Max(0, pointsPerCoin);\n        }}\n    }}\n}}\n",
-        "README.md":"# Original Unity source package\n\nImport locally through Unity Package Manager, in a project you own or may modify. The scoring helper is plain C# and must be called from your own gameplay code. Remove the package to uninstall. No injection, compiled game patching or runtime compatibility is implied.\n"
+        "README.md":'''# Pacote para Unity (estrutura inicial)
+
+Para um projeto Unity **seu** ou que você pode alterar. Não é um mod para um jogo já compilado.
+
+1. No Package Manager, escolha instalar do disco e aponte para `package.json`.
+2. A conta de pontos é C# comum: chame-a do seu próprio código.
+3. Para tirar, remova o pacote no Package Manager.
+
+Compilação e funcionamento no seu projeto ainda não foram testados.
+'''
     }
     (output/"Runtime").mkdir()
     for rel,content in files.items():(output/rel).write_text(content,encoding="utf-8",newline="\n")
@@ -91,7 +109,16 @@ def unreal_scaffold(output,slug,*,authorized):
             "Modules":[{"Name":module,"Type":"Runtime","LoadingPhase":"Default"}]},indent=2)+"\n",
         f"Source/{module}/{module}.Build.cs":f"using UnrealBuildTool;\npublic class {module} : ModuleRules {{\n    public {module}(ReadOnlyTargetRules Target) : base(Target) {{\n        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;\n        PrivateDependencyModuleNames.Add(\"Core\");\n    }}\n}}\n",
         f"Source/{module}/Private/{module}.cpp":f'#include "Modules/ModuleManager.h"\nIMPLEMENT_MODULE(FDefaultModuleImpl, {module})\n',
-        "README.md":"# Original Unreal source plugin\n\nPlace in Plugins/ within an authorized Unreal source project. Build with its matching engine/toolchain and enable the plugin. Remove the plugin from the source project to uninstall. This is an empty runtime module, not a compiled-game mod or validated gameplay feature.\n"
+        "README.md":'''# Plugin para Unreal (estrutura inicial)
+
+Para um projeto Unreal **seu**, com o código-fonte. É um módulo vazio, não um mod para um jogo já compilado.
+
+1. Copie esta pasta para `Plugins/` do projeto.
+2. Compile com a versão do motor e o compilador que o projeto usa, e ative o plugin.
+3. Para tirar, apague a pasta do plugin.
+
+Compilação e funcionamento ainda não foram testados.
+'''
     }
     for rel,content in files.items():
         p=output/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(content,encoding="utf-8",newline="\n")
@@ -115,7 +142,23 @@ def ue4ss_scaffold(output,slug,*,authorized):
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError("Use a lowercase mod identifier")
     return _write_scaffold(output,slug,"ue4ss-lua-mod",{
         f"Mods/{slug}/scripts/main.lua":f'-- Original ReverseForge starter. Uses only documented UE4SS functions.\nlocal NAME = "{slug}"\n\nprint(string.format("[%s] loaded\\n", NAME))\n\nRegisterKeyBind(Key.F8, {{ModifierKey.CONTROL}}, function()\n    print(string.format("[%s] key pressed\\n", NAME))\nend)\n',
-        "README.md":f"# Original UE4SS Lua mod\n\nFor an offline game that you may mod, with UE4SS already installed. Copy `Mods/{slug}` into the UE4SS `Mods` folder and add the line `{slug} : 1` to `mods.txt`. Ctrl+F8 prints a message. Run `reverseforge ue4ss-review` on the Mods folder to check that it would start. Set the line to 0 or delete the folder to remove the mod. Not tested in a game.\n"})
+        "README.md":f'''# Mod em Lua para UE4SS (estrutura inicial)
+
+**O que faz hoje:** Ctrl+F8 escreve uma mensagem. O que você quer do mod ainda precisa ser escrito em `main.lua`.
+
+## Precisa de
+Um jogo Unreal offline que você pode modificar, com o UE4SS já instalado. Não há nada para compilar.
+
+## Instalar e testar
+1. Copie `Mods/{slug}` para a pasta `Mods` do UE4SS.
+2. Acrescente a linha `{slug} : 1` no `mods.txt`.
+3. Antes de abrir o jogo, confira se ele iniciaria: Mods & jogos > Mods no seu jogo, ou `reverseforge ue4ss-review`.
+
+## Desfazer
+Troque a linha para `{slug} : 0`, ou apague a pasta.
+
+Ainda não foi testado em um jogo.
+'''})
 
 def godot_mod_scaffold(output,slug,*,authorized):
     """Original mod for a Godot game that has the Godot Mod Loader. As a ZIP it goes into the mods folder beside the game."""
@@ -125,7 +168,23 @@ def godot_mod_scaffold(output,slug,*,authorized):
     return _write_scaffold(output,slug,"godot-mod-loader-mod",{
         f"{at}/manifest.json":json.dumps({"name":slug,"namespace":"local_author","version_number":"0.1.0","description":"Original ReverseForge starter","website_url":"","dependencies":[],"extra":{"godot":{"authors":["Mod author"],"optional_dependencies":[],"compatible_game_version":["0.0.0"],"compatible_mod_loader_version":["7.0.1"],"incompatibilities":[],"load_before":[],"tags":[],"config_schema":{},"description_rich":"","image":None}}},indent=2)+"\n",
         f"{at}/mod_main.gd":f'extends Node\n# Original ReverseForge starter. Uses only the public functions of the Godot Mod Loader.\n\nconst NAME := "local_author-{slug}"\n\nfunc _init() -> void:\n\t# To change a script of the game, write one that extends it and name it here:\n\t# ModLoaderMod.install_script_extension("res://mods-unpacked/" + NAME + "/extensions/name.gd")\n\tpass\n\nfunc _ready() -> void:\n\tModLoaderLog.info("ready", NAME)\n',
-        "README.md":f"# Original mod for the Godot Mod Loader\n\nFor an offline Godot 4 game that you may mod and that has the Godot Mod Loader. Change `local_author` to your name in the folder, in `manifest.json` and in `mod_main.gd`: the folder must be called `namespace-name`. Write the version of the game in `compatible_game_version`. Pack the folder `mods-unpacked` as a ZIP and put the ZIP, not its content, into the folder `mods` beside the game. Delete the ZIP to remove the mod. The starter was loaded by Godot Mod Loader 7.0.1 in an original game, not in yours.\n"})
+        "README.md":'''# Mod para o Godot Mod Loader (estrutura inicial)
+
+**O que faz hoje:** carrega e escreve uma linha no log. O que você quer do mod ainda precisa ser escrito em `mod_main.gd`.
+
+## Precisa de
+Um jogo Godot 4 offline que você pode modificar e que tem o Godot Mod Loader. Não há nada para compilar.
+
+## Preparar
+1. Troque `local_author` pelo seu nome na pasta, no `manifest.json` e no `mod_main.gd`. A pasta precisa se chamar `autor-nome`.
+2. Escreva a versão do jogo em `compatible_game_version`.
+3. Compacte a pasta `mods-unpacked` em um ZIP. Este README e o plano ficam fora dele.
+
+## Instalar e desfazer
+Ponha o ZIP, sem extrair, na pasta `mods` ao lado do jogo. Para tirar, apague o ZIP.
+
+Esta estrutura foi carregada pelo Godot Mod Loader 7.0.1 em um jogo original de teste, não no seu.
+'''})
 
 def skse_scaffold(output,slug,*,authorized):
     """Original SKSE64 plugin source. The builder must state the game version; none is assumed."""
@@ -160,7 +219,36 @@ __declspec(dllexport) extern const VersionData SKSEPlugin_Version = {{1, 1, "{sl
 __declspec(dllexport) bool SKSEPlugin_Load(const void* skse) {{ return skse != nullptr; }}
 }}
 ''',
-        "README.md":f"# Original SKSE64 plugin source\n\nBuild with Visual Studio's x64 tools: `cmake -S . -B build -A x64 -DGAME_RUNTIME=1.6.1170`, using the exact version that you tested. The plugin does nothing yet. Check the result with `reverseforge skse-inspect {slug}.dll --runtime 1.6.1170 --authorized`. To install, copy the DLL to `Data/SKSE/Plugins`; delete it to uninstall. Contains no SKSE code. Not tested in the game.\n"})
+        "README.md":f'''# Plugin C++ para SKSE64 (estrutura inicial)
+
+**O que faz hoje:** nada, além de ser reconhecido pelo SKSE64. O que você quer do mod ainda precisa ser escrito em `src/plugin.cpp`.
+
+## Precisa de
+- Windows com Visual Studio ou Build Tools, com "Desenvolvimento para desktop com C++" (x64)
+- CMake 3.21 ou mais novo
+- Skyrim com o SKSE64 da mesma versão. Nos comandos, troque `1.6.1170` pela versão exata do seu jogo
+- Para ler dados do jogo ou mostrar algo na tela: as interfaces do SKSE64 ou uma biblioteca feita sobre elas. Esta pasta não traz nenhuma. Confira a licença antes de usar
+
+## Compilar
+Abra o terminal nesta pasta. O primeiro comando só prepara o projeto; o segundo compila.
+
+```
+cmake -S . -B build -A x64 -DGAME_RUNTIME=1.6.1170
+cmake --build build --config Release
+```
+
+O resultado é `build/Release/{slug}.dll`. O Studio ainda não compila C++.
+
+## Conferir sem abrir o jogo
+```
+reverseforge skse-inspect build/Release/{slug}.dll --runtime 1.6.1170 --authorized
+```
+
+## Instalar, testar e desfazer
+Copie a DLL para `Data/SKSE/Plugins`. Teste com uma cópia do save. Para tirar, feche o jogo e apague a DLL.
+
+Não contém código do SKSE64. Ainda não foi compilado neste computador nem testado no jogo.
+'''})
 
 def bepinex_scaffold(output,slug,*,authorized):
     """Original BepInEx 5 plugin source. The builder points it at the DLLs of a game they may mod; none is included."""
@@ -202,7 +290,30 @@ namespace {name}
     }}
 }}
 ''',
-        "README.md":f"# Original BepInEx 5 plugin source\n\nFor an offline Unity (Mono) game that you may mod, with BepInEx 5 already installed. Build with `dotnet build -c Release -p:BepInExDir=GAME/BepInEx/core -p:ManagedDir=GAME/GAME_Data/Managed`. Games on an old Unity version need another `TargetFramework`, such as net35 or net46. Run `reverseforge bepinex-inspect {slug}.dll --authorized` on the result. To install, copy the DLL to `BepInEx/plugins`; delete it to uninstall. IL2CPP games and BepInEx 6 need a different project. Contains no BepInEx, Unity or game files. Not tested in a game.\n"
+        "README.md":f'''# Plugin C# para BepInEx 5 (estrutura inicial)
+
+**O que faz hoje:** escreve uma linha no log. O que você quer do mod ainda precisa ser escrito em `Plugin.cs`.
+
+## Precisa de
+- Um jogo Unity (Mono) offline que você pode modificar, com o BepInEx 5 já instalado
+- SDK do .NET
+
+Jogos em IL2CPP e o BepInEx 6 usam outro modelo.
+
+## Compilar
+No Studio, com o jogo vinculado: Compilar. Ou no terminal, nesta pasta, trocando `JOGO` pela pasta do jogo:
+
+```
+dotnet build -c Release -p:BepInExDir=JOGO/BepInEx/core -p:ManagedDir=JOGO/JOGO_Data/Managed
+```
+
+O resultado é `{slug}.dll`, em `bin/Release`. Jogos com Unity antigo podem pedir outro `TargetFramework`, como net35 ou net46.
+
+## Conferir, instalar e desfazer
+Confira sem abrir o jogo: `reverseforge bepinex-inspect {slug}.dll --authorized`. Copie a DLL para `BepInEx/plugins`. Para tirar, apague a DLL.
+
+Não contém arquivos do BepInEx, da Unity ou do jogo. Ainda não foi testado em um jogo.
+'''
     })
 
 def _slug(slug,authorized,what):
@@ -248,7 +359,27 @@ namespace {name}
     }}
 }}
 ''',
-        "README.md":f"# Original BepInEx 6 plugin source (IL2CPP)\n\nFor an offline Unity game built with IL2CPP that you may mod, with BepInEx 6 for IL2CPP already installed. Start the game once first: the loader then writes stand-ins for the classes of the game to `BepInEx/interop`. Build in ReverseForge Studio, or with `dotnet build -c Release -p:BepInExDir=GAME/BepInEx`. To install, copy the DLL to `BepInEx/plugins`; delete it to uninstall. BepInEx 6 is still in development, so names can change between its builds. Contains no BepInEx, Unity or game files. Not tested in a game.\n"})
+        "README.md":'''# Plugin C# para BepInEx 6, IL2CPP (estrutura inicial)
+
+**O que faz hoje:** escreve uma linha no log. O que você quer do mod ainda precisa ser escrito em `Plugin.cs`.
+
+## Precisa de
+- Um jogo Unity em IL2CPP, offline, que você pode modificar, com o BepInEx 6 para IL2CPP já instalado
+- O jogo aberto uma vez antes: o BepInEx cria em `BepInEx/interop` as classes que o código usa
+- SDK do .NET
+
+## Compilar
+No Studio, com o jogo vinculado: Compilar. Ou no terminal, nesta pasta, trocando `JOGO` pela pasta do jogo:
+
+```
+dotnet build -c Release -p:BepInExDir=JOGO/BepInEx
+```
+
+## Instalar e desfazer
+Copie a DLL para `BepInEx/plugins`. Para tirar, apague a DLL.
+
+O BepInEx 6 ainda está em desenvolvimento, e nomes podem mudar entre versões. Não contém arquivos do BepInEx, da Unity ou do jogo. Ainda não foi testado em um jogo.
+'''})
 
 def melonloader_scaffold(output,slug,*,authorized):
     """Original MelonLoader mod source for Unity games, Mono or IL2CPP."""
@@ -272,7 +403,22 @@ namespace {name}
     }}
 }}
 ''',
-        "README.md":f"# Original MelonLoader mod source\n\nFor an offline Unity game that you may mod, with MelonLoader 0.5.5 or newer already installed. Build in ReverseForge Studio with the game linked: it takes the DLLs from the `MelonLoader` folder of the game and from its `Managed` folder. To install, copy the DLL to `Mods`; delete it to uninstall. Contains no MelonLoader, Unity or game files. Not tested in a game.\n"})
+        "README.md":'''# Mod C# para MelonLoader (estrutura inicial)
+
+**O que faz hoje:** escreve uma linha no log. O que você quer do mod ainda precisa ser escrito em `Mod.cs`.
+
+## Precisa de
+- Um jogo Unity offline que você pode modificar, com o MelonLoader 0.5.5 ou mais novo, aberto uma vez
+- SDK do .NET
+
+## Compilar
+No Studio, com o jogo vinculado: Compilar. Ele usa as DLLs da pasta `MelonLoader` e da pasta `Managed` do jogo.
+
+## Instalar e desfazer
+Copie a DLL para `Mods`. Para tirar, apague a DLL.
+
+Não contém arquivos do MelonLoader, da Unity ou do jogo. Ainda não foi testado em um jogo.
+'''})
 
 def fabric_scaffold(output,slug,*,authorized):
     """Original Fabric mod source. The builder states the versions; none is assumed."""
@@ -294,7 +440,29 @@ public class {name} implements ModInitializer {{
     }}
 }}
 ''',
-        "README.md":"# Original Fabric mod source\n\nFor Minecraft Java Edition with the Fabric Loader. Fill in `gradle.properties` with the versions of your game first: none is assumed. Before you publish, put the versions that you tested into `depends` of `fabric.mod.json`. Building needs a JDK and Gradle and downloads Minecraft and its mappings, so do it yourself: `gradle build`. The JAR is in `build/libs`; copy it to `mods`, delete it to uninstall. Contains no Minecraft or Fabric files. Not built and not tested in the game.\n"})
+        "README.md":'''# Mod Java para Fabric (estrutura inicial)
+
+**O que faz hoje:** escreve uma linha no log. O que você quer do mod ainda precisa ser escrito no arquivo `.java`.
+
+## Precisa de
+- Minecraft Java Edition com o Fabric Loader
+- JDK e Gradle
+- As versões do seu jogo em `gradle.properties`: nenhuma foi suposta
+
+## Compilar
+O Studio não compila este modelo, porque o Gradle baixa o Minecraft e os mapeamentos. No terminal, nesta pasta:
+
+```
+gradle build
+```
+
+O JAR fica em `build/libs`.
+
+## Instalar e desfazer
+Copie o JAR para `mods`. Para tirar, apague o JAR. Antes de publicar, escreva em `depends`, no `fabric.mod.json`, as versões que você testou.
+
+Não contém arquivos do Minecraft ou do Fabric. Ainda não foi compilado nem testado no jogo.
+'''})
 
 def reshade_scaffold(output,slug,*,authorized):
     """Original ReShade FX effect: exposure, saturation and contrast after the game has drawn its picture."""
@@ -340,7 +508,18 @@ technique {name}
     }}
 }}
 ''',
-        "README.md":f"# Original ReShade effect\n\nFor a game where you use ReShade already. Copy `Shaders/{slug}.fx` to the `reshade-shaders/Shaders` folder of the game and reload the effects. With the values that it starts with, the picture stays the same. Delete the file to remove it. Many online games do not allow ReShade: use it offline. Contains no ReShade code. Not tested in a game.\n"})
+        "README.md":f'''# Efeito para ReShade (estrutura inicial)
+
+**O que faz hoje:** com os valores iniciais, a imagem fica igual. Mude exposição, saturação e contraste no menu do ReShade.
+
+## Precisa de
+Um jogo em que você já usa o ReShade. Não há nada para compilar.
+
+## Instalar e desfazer
+Copie `Shaders/{slug}.fx` para `reshade-shaders/Shaders` do jogo e recarregue os efeitos. Para tirar, apague o arquivo.
+
+Muitos jogos online não permitem o ReShade: use offline. Não contém código do ReShade. Ainda não foi testado em um jogo.
+'''})
 
 SCAFFOLDS={"godot":godot_scaffold,"godot-mod":godot_mod_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold,"bepinex6-il2cpp":bepinex6_scaffold,"melonloader":melonloader_scaffold,"fabric":fabric_scaffold,"reshade":reshade_scaffold}
 COMPILED={"bepinex","bepinex6-il2cpp","melonloader"}  # modbuild.py makes a DLL of these

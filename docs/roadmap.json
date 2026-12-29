@@ -2916,6 +2916,34 @@
       "target": "engine",
       "note": "RF-42. New package or new version is a choice; the summary and the list of changes come from receipts and hashes, and what came from the earlier package is named.",
       "proof": "partial"
+    },
+    {
+      "id": "manager-discovery",
+      "title": "Mod managers found where they are, with the reason when they are not used",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "mod-inventory"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA 6.40 and 6.41. Portable Mod Organizer 2 from the link handler, installed programs and usual folders; Vortex names the games it serves. No real manager was used; the computer of the owner decides.",
+      "proof": "partial"
+    },
+    {
+      "id": "mod-plan",
+      "title": "A plan for a mod from the wish, without an agent",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "manager-discovery"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA 6.35 to 6.39. Rules write behaviour, tests, questions, limits and undo; the person changes any line; the starting points say what they are not. The rules do not understand the wish.",
+      "proof": "partial"
     }
   ]
 }

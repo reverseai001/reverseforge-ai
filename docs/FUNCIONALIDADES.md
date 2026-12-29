@@ -49,7 +49,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | CurseForge, mod.io e Steam Workshop na pesquisa | Aguarda validação | 4.6.0; só com a sua chave. Testada com serviços simulados; nenhuma chave real foi usada |
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
 | Pesquisa automática com fontes escolhidas, e situação de cada fonte | Aguarda validação | 4.6.0; reconhece o jogo pelo título da loja, diz o que foi consultado, falhou ou ficou de fora. Catálogos reais conferidos com um título; a pesquisa inteira só com simulados |
-| Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. Testado com arquivos no formato desses programas, não com uma instalação real. Nexus Mods App e r2modman ainda não são lidos |
+| Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. Depois da 5.1.0: acha também o Mod Organizer 2 portátil, sem vasculhar o disco, e diz onde procurou e por que não usou. Testado com arquivos no formato desses programas, não com uma instalação real; na 5.1.0 o do dono não foi achado. Nexus Mods App, CurseForge e r2modman ainda não são lidos |
 | Conflitos entre mods campo por campo, em JSON e INI, e a junção deles | Aguarda validação | Ciclo do motor. Até 8 mods; um conflito espera a sua decisão. Testado só com exemplos escritos, não em um jogo |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
@@ -58,6 +58,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Compilar mod em C# contra as DLLs do jogo vinculado | Aguarda validação | 4.5.0; precisa do SDK do .NET. Testado com o compilador real e DLLs feitas para o teste, não em um jogo. Dependências do NuGet não são baixadas |
 | Modelos: BepInEx 5 e 6, MelonLoader, Fabric, ReShade, UE4SS e outros | Aguarda validação | Quatro são novos na 4.5.0. Nenhum rodou em um jogo |
 | Mods para jogos Godot com o Godot Mod Loader: reconhecer, criar, instalar, prever o que inicia e tirar | Aguarda validação | Ciclo do motor. Provado com o Godot 4.5.1 e o carregador 7.0.1 reais, em um jogo original feito para o teste no Linux; nenhum jogo de terceiros. A previsão foi igual à do carregador em 150 conjuntos sorteados, com 699 mods |
+| Plano de um mod a partir do pedido, sem IA: o que faz, testes, dúvidas, limites, arquivos e como desfazer | Aguarda validação | Depois da 5.1; por regras, que não entendem o texto. Cada linha pode ser mudada e o plano vai com os arquivos |
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
 | Empacotar | Aguarda validação | 3.7.0; o dono criou e exportou um pacote de textura na 4.4.0. Na 4.6.0 o formulário abre preenchido, uso geral não pede jogo, e revisão, integridade e exportação têm situações separadas |
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |

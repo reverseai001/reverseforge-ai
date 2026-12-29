@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 from .evidence import is_link,digest_bytes,digest_object,read_bounded,load_object
+from . import modplan
 from .releases import _path,_source
 
 def _read(root):
@@ -20,7 +21,7 @@ def _read(root):
     for row in rows:
         if not isinstance(row,dict):raise ValueError("Invalid file record")
         rel=_path(row.get("path"))
-        if rel=="mod-manifest.json" or Path(rel).suffix.lower() not in (".gd",".cfg",".json",".asmdef",".cs",".csproj",".cpp",".h",".uplugin",".md",".lua",".txt") or any(rel.casefold()==x.casefold() or rel.casefold().startswith(x.casefold()+"/") or x.casefold().startswith(rel.casefold()+"/") for x in files):
+        if rel=="mod-manifest.json" or Path(rel).suffix.lower() not in (".gd",".cfg",".json",".asmdef",".cs",".csproj",".cpp",".h",".uplugin",".md",".lua",".txt",".fx",".java",".gradle",".properties") or any(rel.casefold()==x.casefold() or rel.casefold().startswith(x.casefold()+"/") or x.casefold().startswith(rel.casefold()+"/") for x in files):
             raise ValueError("Unexpected or conflicting scaffold path")
         data=read_bounded(_source(root,rel),256*1024)
         if digest_bytes(data)!=row.get("sha256"):raise ValueError("Scaffold hash mismatch")
@@ -39,7 +40,7 @@ def _read(root):
     return manifest,files
 
 def _descriptor(m,files):
-    kind=m["kind"];slug=m["slug"];issues=[];deps={}
+    kind=m["kind"];slug=m["slug"];issues=[];deps={};files={k:v for k,v in files.items() if k!=modplan.NAME}  # the plan of the workshop is no part of the mod
     def doc(path):return json.loads(files[path])
     def require(ok,msg):
         if not ok:issues.append(msg)

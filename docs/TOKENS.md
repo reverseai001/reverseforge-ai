@@ -124,3 +124,6 @@ In 4.4.0 a team was asked for `calculadora.py` and its test. It used **24,601 ne
 - `tests/test_v641.py`: what is a look and what is not, the place of each row, no call for a local answer, one call without tools for only the notes.
 - `scripts/measure-context.py` with both real programs: the tables above.
 - **Not checked:** quality and real tokens with an account before and after. The owner can compare with step 5d of [TESTES_REAIS.md](TESTES_REAIS.md).
+
+## The plan of a mod in the task of a team (after 5.1.0)
+A team that carries out a plan of the workshop reads the plan once, inside its task: behaviour, limits, settings, tests and open questions, at most 2,500 characters for the example of `tests/test_v643.py` and usually about 1,500. The parts for the person (tools, files, how to undo) are not sent. The rules that write the plan use no agent.

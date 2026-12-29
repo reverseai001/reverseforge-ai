@@ -114,6 +114,7 @@ canvas.spark{width:100%;height:64px;display:block;margin-top:10px}
 .project small{font-size:11px;color:var(--muted);display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .project .tag{margin-top:8px}
 .pair{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:7px 0;color:var(--muted)}
+.keep{white-space:nowrap}
 .pair+.pair{border-top:1px solid #1e2737}
 .pair.member{align-items:center}.pair.member b{margin-left:auto}.pair.member .actions{flex-wrap:nowrap;margin:0}
 .pair b{color:var(--ink);font-weight:550;text-align:right;overflow-wrap:anywhere}
@@ -356,3 +357,4 @@ dialog .line{display:flex;gap:8px;align-items:center;margin-top:8px}dialog .line
 dialog.compare .view{margin:12px 0 8px}dialog.compare select{flex:1;min-width:0;margin:0}.guide-step>.controls.row{max-width:none}.guide-step>p{margin:6px 0}
 .line.wish{display:flex;gap:10px;align-items:center;margin:8px 0 4px}.line.wish label{margin:0;white-space:nowrap}.line.wish input{flex:1;min-width:0;margin:0}
 .steps.road{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}@media(max-width:1100px){.steps.road{grid-template-columns:1fr}}
+.lines{margin:4px 0 14px;padding-left:18px;font-size:13px}.lines li{margin:3px 0;overflow-wrap:anywhere}

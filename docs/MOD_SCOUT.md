@@ -162,9 +162,9 @@ A game from a shop has a longer name than the catalog of a site. Each source get
 
 ## Mods that are already in a game (4.6.0)
 `reverseforge/modinventory.py` reads what mod managers wrote down and changes nothing. It runs after a click, and the answer stays in the project.
-- **Mod Organizer 2:** `ModOrganizer.ini`, the profile, `modlist.txt` with order and state, `meta.ini` of each mod, files that two active mods share, and the load order. A folder can be chosen when it is not in the usual place.
-- **Vortex:** the list of deployed files that it leaves in the folder of the game. A mod that is installed there but not deployed is not in that list.
+- **Mod Organizer 2:** `ModOrganizer.ini`, the profile, `modlist.txt` with order and state, `meta.ini` of each mod, files that two active mods share, and the load order. It is looked for in the folder of the named instances, beside the program that opens the links of Nexus Mods, where Windows says it is installed, and in a short list of usual folders (`FOLDERS`). No disk is searched. The answer says where was looked and, for each one found, why it is not used: another game, another folder of the same game, or an older one of two. A person can choose the folder of the program, of the instance, or the one above; the choice is kept until it is forgotten.
+- **Vortex:** the list of deployed files that it leaves in the folder of the game. A mod that is installed there but not deployed is not in that list. Without a list in this game, the window says whether Vortex is on the computer and names the games it keeps mods for, from the names of its folders.
 - **Load order of Bethesda games:** missing masters, with the difference between not there, not active and inside a disabled mod.
-- **Not read:** the Nexus Mods App (a database of its own), r2modman, and saves.
+- **Not read:** the Nexus Mods App (a database of its own), CurseForge, r2modman, and saves.
 
 "There is a newer version" is what the manager noted at its last check. A mod with the same name but no id is only "maybe installed".

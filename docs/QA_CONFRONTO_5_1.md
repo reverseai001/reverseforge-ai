@@ -19,8 +19,8 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 1 (P0) | RF-48, velocidade e envio do Google Drive | Número errado na tela, com a causa confirmada no código. **Corrigido em 29/12/2026**, falta o Drive real |
 | 2 (P0) | RF-27, 6.13, 6.27, issue #69: pergunta simples sem gastar uma equipe | Gasta a cota do dono. **Programado em 29/12/2026**, falta medir com uma conta real |
 | 3 (P1, defeito) | RF-62 e RF-42 (resumo falso no pacote) | São pequenos e mostram informação errada. **Corrigidos em 29/12/2026** |
-| 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado |
-| 5 (P1) | 6.36, plano de mod | Hoje o "plano" só gera um modelo |
+| 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado. **Corrigido em 29/12/2026**, falta o computador do dono |
+| 5 (P1) | 6.36, plano de mod | O "plano" só gerava um modelo. **Programado em 29/12/2026**, com 6.35, 6.37, 6.38 e 6.39; falta o dono |
 | 6 (P1) | RF-43, RF-44 e RF-45, resultados de texturas | |
 | 7 (P1) | RF-52, central de atividades | Serve também aos itens 8 e 9 |
 | 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | |
@@ -36,7 +36,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-02 equipe flexível, um agente só | Já existe | `teams.py`, `studio/ui/teams.js` ("Ninguém: quero só o plano", "Ninguém: eu reviso"); `test_v465.py`, `test_one_agent_alone` |
 | RF-03 medição de tokens | Já existe | `usagelog.py`, `budget.py`; `test_v469.py`. Só o que cada programa informa |
 | RF-04 contexto menor | Parcial | Perfis, páginas e envio só do que mudou existem ([TOKENS.md](TOKENS.md)). O que faltava está em RF-27 |
-| RF-05 inventário de MO2 e Vortex | Parcial | `modinventory.py`, só leitura. Falta o MO2 portátil (ver 6.40), Nexus Mods App e r2modman |
+| RF-05 inventário de MO2 e Vortex | Parcial | `modinventory.py`, só leitura. Faltam Nexus Mods App e r2modman; o MO2 portátil passou a ser achado (ver 6.40) |
 | RF-06 situação de cada mod | Parcial | "Já tenho" à mão (`mods.js`) e inventário ativo/desativado existem separados |
 | RF-07 jogo e versão preenchidos | Já existe | `mods.js:26` preenche com o jogo vinculado; `games.version` diz a fonte |
 | RF-08 compatibilidade por edição | Parcial | `compat.py` tem quatro estados. Edições do Skyrim (SE, AE, VR) não têm regra própria |
@@ -108,12 +108,12 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.28, 6.29 modelo e esforço | Aprovado pelo dono | |
 | 6.30 a 6.33 oficina, começo | Já existe | Formulário longo; diretriz 6.20 |
 | 6.34 áreas deduzidas | Parcial | Regras por palavras; o dono achou áreas a menos e a mais |
-| 6.35 catálogo de modelos | Parcial | Não é filtrado pelo jogo (`workshop.modding.SCAFFOLDS`) |
-| 6.36 plano só gera um modelo | Falta corrigir | Sem agentes, o plano tem um passo, "Gerar modelo" |
-| 6.37 texto diz que compila | Falta corrigir | A trilha afirma que o modelo compila sem ter compilado |
-| 6.38 arquivos do modelo | Parcial | README em inglês e sem comando de compilação; o objetivo não acompanha os arquivos |
-| 6.39 ferramentas soltas do projeto | Parcial | A aba não parte do jogo vinculado |
-| 6.40, 6.41 Mod Organizer 2 não achado | Falta corrigir | **Causa confirmada:** `_organizers` só lê `%LOCALAPPDATA%/ModOrganizer/*/ModOrganizer.ini`. A instalação portátil nunca é achada. Quando o MO2 é de outra pasta de jogo, a tela diz só "Não encontrado" |
+| 6.35 catálogo de modelos | **Programado em 29/12/2026** | Os modelos do jogo vêm primeiro; os outros ficam em um grupo separado (`modplan.fitting`) |
+| 6.36 plano só gera um modelo | **Programado em 29/12/2026** | Card **Plano do mod**: o que faz, testes, dúvidas, limites, arquivos, ferramentas e como desfazer, em três fases: planejar, preparar a estrutura, implementar. Sai por regras, sem IA, e cada linha pode ser mudada (`modplan.py`, `tests/test_v643.py`). As regras não entendem o pedido; quem escreve o código continua sendo você ou uma equipe |
+| 6.37 texto diz que compila | **Corrigido em 29/12/2026** | A trilha diz que é só a estrutura, e que a compilação não foi testada |
+| 6.38 arquivos do modelo | **Programado em 29/12/2026** | READMEs em português, com o que instalar, os comandos e onde sai o arquivo; `PLANO.md` vai junto. Um teste roda os comandos do SKSE64 como estão no README, só no Windows com CMake e Visual Studio |
+| 6.39 ferramentas soltas do projeto | **Programado em 29/12/2026** | A aba sugere o modelo do jogo vinculado e lista as estruturas já feitas no projeto |
+| 6.40, 6.41 Mod Organizer 2 não achado | Corrigido depois desta conferência, aguarda o dono | Procura também no programa dos links da Nexus, nos programas instalados e em pastas comuns, diz onde procurou e por que não usou, e aceita a pasta do programa (`tests/test_v467.py` e um teste da janela, com pastas escritas à mão; nenhum Mod Organizer real rodou). O Vortex diz para quais jogos guarda mods. O CurseForge aparece como não lido. **Causa que havia:** `_organizers` só lê `%LOCALAPPDATA%/ModOrganizer/*/ModOrganizer.ini`. A instalação portátil nunca é achada. Quando o MO2 é de outra pasta de jogo, a tela diz só "Não encontrado" |
 | 6.42 ponto de parada | Feito aqui | Esta página |
 
 ## Tokens: o que acontecia na 5.1.0
@@ -132,7 +132,7 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | Issue | Situação no código |
 | --- | --- |
 | #63 equipe e testes | Já existe; falta repetir com contas reais |
-| #64 fontes e evidências | Já existe, menos o MO2 (6.40) |
+| #64 fontes e evidências | Já existe; o MO2 (6.40) foi corrigido depois desta conferência |
 | #65 worker com Python 3.11 | Já existe (`test_v464.py`) |
 | #66 reteste das integrações | Depende do dono |
 | #67 retorno das operações | Parcial: RF-52 e RF-58 |
