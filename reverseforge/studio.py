@@ -19,7 +19,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modlibrary,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
+from . import __version__,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modrepair,modlibrary,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -331,6 +331,15 @@ class Service:
         def work(tell):x=modinstall.undo(root,install,changed,authorized=True,tell=tell,count=d._count);self._index_again(root,r["game"]);return x
         return d._start("undo",work,project=project,game=r["game"],title=r["game_title"],name=r["title"],step=None,bytes_total=sum(x["size"] for x in r["rows"]),bytes_done=0)
     def install_forget(self,project,install):return modinstall.forget(self.projects.root(project),install,authorized=True)
+
+    # -- what is wrong with a mod, before and after a repair, see modrepair.py
+    def repair_list(self,project):return modrepair.listing(self.projects.root(project))
+    def repair_show(self,project,repair):return modrepair.show(self.projects.root(project),repair)
+    def repair_start(self,project,game,file=None,install=None):return modrepair.start(self.projects.root(project),game,file=file,install=install)
+    def repair_again(self,project,repair,file=None,install=None):return modrepair.again(self.projects.root(project),repair,file=file,install=install)
+    def repair_work(self,project,repair,work):return modrepair.work(self.projects.root(project),repair,work)
+    def repair_frames(self,project,repair,before,after):return modrepair.frames(self.projects.root(project),repair,before,after)
+    def repair_forget(self,project,repair):return modrepair.forget(self.projects.root(project),repair,authorized=True)
 
     # -- the workshop: a mod from the wish to the result, see workshop.py
     # -- installed games. They stay where they are; a project only knows them.
@@ -848,7 +857,7 @@ def _found(v):
     """A mod as the search told it. modlibrary.py checks the address and the parts again."""
     if not isinstance(v,dict) or not {"provider","url","title"}<=set(v)<={"provider","url","title","id","game"} or v["provider"] not in modlibrary.HOSTS and v["provider"]!="steam":raise ValueError("Invalid mod")
     return {k:_text(1500 if k=="url" else 200,k)(x) for k,x in v.items() if x is not None}
-INSTALL=_match("I-[0-9a-f]{16}","installation")
+INSTALL=_match("I-[0-9a-f]{16}","installation");REPAIR=_match("P-[0-9a-f]{16}","repair")
 def _folder(v):
     """A folder inside a game. Empty means the folder of the game itself."""
     if not isinstance(v,str) or len(v)>200 or not v.isprintable():raise ValueError("Invalid folder")
@@ -881,6 +890,7 @@ METHODS={
     "library.list":Method("library_list",project=PROJECT),"library.attach":Method("library_attach",True,project=PROJECT,path=_path,found=_found),"library.note":Method("library_note",True,project=PROJECT,mod=MOD,text=_note),"library.forget":Method("library_forget",True,project=PROJECT,mod=MOD),"library.updates":Method("library_updates",True,project=PROJECT,mods=_several(MOD,200)),"library.export":Method("library_export",True,project=PROJECT,folder=_path,with_files=_flag),"library.import":Method("library_import",True,project=PROJECT,path=_path),
     "installs.plan":Method("install_plan",project=PROJECT,game=GAME,file=ARTIFACT,way=_match("[a-z]{1,12}(-[0-9])?","place"),into=_folder),"installs.apply":Method("install_apply",True,project=PROJECT,game=GAME,file=ARTIFACT,code=_match("[0-9a-f]{64}","code"),way=_match("[a-z]{1,12}(-[0-9])?","place"),into=_folder),
     "installs.list":Method("install_list",project=PROJECT,game=GAME),"installs.check":Method("install_check",project=PROJECT,install=INSTALL),"installs.undo":Method("install_undo",True,project=PROJECT,install=INSTALL,changed=_one("keep","restore")),"installs.forget":Method("install_forget",True,project=PROJECT,install=INSTALL),
+    "repairs.list":Method("repair_list",project=PROJECT),"repairs.show":Method("repair_show",project=PROJECT,repair=REPAIR),"repairs.start":Method("repair_start",True,project=PROJECT,game=GAME,file=ARTIFACT,install=INSTALL),"repairs.again":Method("repair_again",True,project=PROJECT,repair=REPAIR,file=ARTIFACT,install=INSTALL),"repairs.work":Method("repair_work",True,project=PROJECT,repair=REPAIR,work=WORK),"repairs.frames":Method("repair_frames",True,project=PROJECT,repair=REPAIR,before=_some,after=_some),"repairs.forget":Method("repair_forget",True,project=PROJECT,repair=REPAIR),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),

@@ -2265,10 +2265,10 @@
         "mod-workshop-more",
         "direct-development"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Asked by the owner. Bugs, updates, speed, graphics, conflicts. Uses teams, decompilation index, mod-stack-rehearse and frame-compare instead of new tools."
+      "note": "4.6.0. The engine is done: references against the game as it is now, Harmony targets, dependencies, installation, loader log, PresentMon, and the same check after a change. The window is missing. Bugs, updates, speed, graphics and conflicts stay in the scope."
     },
     {
       "id": "central-flow",
