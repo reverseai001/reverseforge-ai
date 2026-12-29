@@ -117,14 +117,15 @@
       "id": "loader-oracles",
       "title": "Compare Quilt and NeoForge results with the official loader APIs in the cloud",
       "area": "mods",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "loader-catalog"
       ],
       "status": "todo",
       "owner": "gpt",
       "target": "2.8",
-      "note": "Same method as scripts/verify-fabric-ranges.py."
+      "note": "Same method as scripts/verify-fabric-ranges.py.",
+      "proof": "pending"
     },
     {
       "id": "skse-metadata",
@@ -249,7 +250,8 @@
       "status": "blocked",
       "owner": null,
       "target": "2.3",
-      "note": "Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4."
+      "note": "Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4.",
+      "proof": "blocked"
     },
     {
       "id": "bepinex-6",
@@ -268,14 +270,15 @@
       "id": "bepinex-5-oracle",
       "title": "Compare the BepInEx 5 rules with its real loader",
       "area": "mods",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "bepinex-review"
       ],
       "status": "todo",
       "owner": null,
       "target": "2.8",
-      "note": "Its chainloader needs Unity assemblies from an authorized project."
+      "note": "Its chainloader needs Unity assemblies from an authorized project.",
+      "proof": "pending"
     },
     {
       "id": "graphics-sdk",
@@ -286,7 +289,8 @@
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Plan G4. Needs an authorized SDK, project and supported GPU to validate."
+      "note": "Plan G4. Needs an authorized SDK, project and supported GPU to validate.",
+      "proof": "blocked"
     },
     {
       "id": "cli-split",
@@ -366,14 +370,15 @@
       "id": "mobile-splits",
       "title": "Read AAB, APKS and XAPK packages as complete apps",
       "area": "mobile",
-      "priority": 4,
+      "priority": 2,
       "depends": [
         "mobile-intake"
       ],
       "status": "todo",
       "owner": null,
-      "target": "later",
-      "note": "Plan Mobile 2.5."
+      "target": "after engine",
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-flutter",
@@ -386,7 +391,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.5."
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-hermes",
@@ -399,20 +405,22 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.5."
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-native",
       "title": "Native library evidence through the existing Ghidra adapter",
       "area": "mobile",
-      "priority": 3,
+      "priority": 2,
       "depends": [
         "mobile-pilot"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.7",
-      "note": "Plan Mobile 2.5. Includes the ELF segment alignment check."
+      "target": "after engine",
+      "note": "Plan Mobile 2.5. Includes the ELF segment alignment check.",
+      "proof": "pending"
     },
     {
       "id": "mobile-unity",
@@ -425,7 +433,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.5."
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-ui-state",
@@ -438,7 +447,8 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Plan Mobile 2.6."
+      "note": "Plan Mobile 2.6.",
+      "proof": "pending"
     },
     {
       "id": "mobile-robolectric",
@@ -451,7 +461,8 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429)."
+      "note": "Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429).",
+      "proof": "pending"
     },
     {
       "id": "mobile-emulator",
@@ -464,20 +475,22 @@
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it."
+      "note": "Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it.",
+      "proof": "blocked"
     },
     {
       "id": "mobile-backend",
       "title": "Independent backend from a documented data contract",
       "area": "mobile",
-      "priority": 4,
+      "priority": 5,
       "depends": [
         "mobile-ui-state"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.6."
+      "note": "Plan Mobile 2.6.",
+      "proof": "pending"
     },
     {
       "id": "mobile-query",
@@ -490,7 +503,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plans Mobile and D4 ask for the same service, so this is one task."
+      "note": "Plans Mobile and D4 ask for the same service, so this is one task.",
+      "proof": "pending"
     },
     {
       "id": "knowledge-index",
@@ -572,40 +586,45 @@
       "id": "library-functions",
       "title": "Label known library functions, and keep ambiguous matches visible",
       "area": "reverse",
-      "priority": 3,
+      "priority": 1,
       "depends": [
-        "knowledge-index"
+        "version-diff"
       ],
       "status": "todo",
       "owner": null,
-      "target": "later",
-      "note": "Plan D2 and issue #29. Evaluate Ghidra BSim with its H2 database, one process at a time. Measure wrong labels. Windows programs carry about 500 library functions."
+      "target": "engine",
+      "note": "Issue #29. Use match.py with reference runs of known libraries. Keep ambiguous matches visible and measure wrong labels on programs that do not contain the library.",
+      "proof": "pending"
     },
     {
       "id": "version-diff",
       "title": "Compare two versions of a program and reuse verified matches",
       "area": "reverse",
-      "priority": 3,
+      "priority": 1,
       "depends": [
-        "knowledge-index"
+        "knowledge-index",
+        "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Plans D3 and M4, issue #29. Evaluate BinDiff with BinExport. A high score is a hint, not proof; nothing is carried over by score alone."
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Commit be16ee0: match.py, RFSign.java, match-runs. Measured against BinDiff: docs/BENCHMARK.md, section 3. Open: old to new versions with scripts/bench-match.py, questions after names are carried, a way to use it from MCP and the window. Names are marked as inferred; no code or offset is carried.",
+      "proof": "partial"
     },
     {
       "id": "class-inference",
       "title": "Infer C++ classes from RTTI and virtual tables without symbols",
       "area": "reverse",
-      "priority": 4,
+      "priority": 2,
       "depends": [
-        "dwarf-classes"
+        "dwarf-classes",
+        "evidence-ir"
       ],
       "status": "todo",
       "owner": null,
-      "target": "later",
-      "note": "Plan D4."
+      "target": "engine",
+      "note": "Plan D4. RTTI and virtual tables. The benchmark has 14 true tables in tinyxml2; the Ghidra Bridge pilot found none of them.",
+      "proof": "pending"
     },
     {
       "id": "model-research",
@@ -618,7 +637,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU."
+      "note": "Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU.",
+      "proof": "pending"
     },
     {
       "id": "game-profile",
@@ -646,50 +666,54 @@
       "id": "loader-runtime",
       "title": "Build, load, check and remove original mods in real loaders",
       "area": "mods",
-      "priority": 4,
+      "priority": 2,
       "depends": [
         "game-profile",
         "mod-starters"
       ],
       "status": "todo",
       "owner": null,
-      "target": "2.8",
-      "note": "Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine."
+      "target": "after engine",
+      "note": "Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine.",
+      "proof": "pending"
     },
     {
       "id": "mod-conflicts",
       "title": "Find conflicting fields inside structured mod files and preview a merge",
       "area": "mods",
-      "priority": 4,
+      "priority": 2,
       "depends": [],
       "status": "todo",
       "owner": null,
-      "target": "2.8",
-      "note": "Plan M4. Extends the existing stack rehearsal, which compares whole files."
+      "target": "after engine",
+      "note": "Plan M4. Extends the existing stack rehearsal, which compares whole files.",
+      "proof": "pending"
     },
     {
       "id": "release-formats",
       "title": "Thunderstore and FOMOD release drafts",
       "area": "mods",
-      "priority": 4,
+      "priority": 5,
       "depends": [],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan M4. The common and Nexus ZIP stays the default."
+      "note": "Plan M4. The common and Nexus ZIP stays the default.",
+      "proof": "pending"
     },
     {
       "id": "engine-data",
       "title": "Data adapters for single engines, one at a time",
       "area": "mods",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "game-profile"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result."
+      "note": "Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result.",
+      "proof": "pending"
     },
     {
       "id": "texture-classes",
@@ -940,18 +964,33 @@
       "id": "knowledge-adapters",
       "title": "Index ILSpy, JADX and javap reports and shared data",
       "area": "reverse",
-      "priority": 2,
+      "priority": 3,
       "depends": [
         "knowledge-more-sources"
       ],
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Split from knowledge-more-sources."
+      "note": "Split from knowledge-more-sources.",
+      "proof": "pending"
     },
     {
       "id": "desktop-files",
       "title": "Desktop cases with input and output files",
+      "area": "reverse",
+      "priority": 3,
+      "depends": [
+        "desktop-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "The kit and the containers handle only arguments and standard streams today.",
+      "proof": "pending"
+    },
+    {
+      "id": "desktop-independent",
+      "title": "Repeat the desktop pilot with an open-source program and a second author",
       "area": "reverse",
       "priority": 2,
       "depends": [
@@ -960,20 +999,8 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "The kit and the containers handle only arguments and standard streams today."
-    },
-    {
-      "id": "desktop-independent",
-      "title": "Repeat the desktop pilot with an open-source program and a second author",
-      "area": "reverse",
-      "priority": 1,
-      "depends": [
-        "desktop-pilot"
-      ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
-      "note": "Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons."
+      "note": "Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons.",
+      "proof": "pending"
     },
     {
       "id": "windows-core",
@@ -1294,14 +1321,13 @@
       "id": "benchmark-suite",
       "title": "Repeatable benchmark on original and open-source programs",
       "area": "reverse",
-      "priority": 2,
-      "depends": [
-        "desktop-independent"
-      ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
-      "note": "Issue #29, after the method of DecompileBench: compilation, behavior on held-out cases, recall, size, time and memory."
+      "priority": 1,
+      "depends": [],
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. Baseline of 5.1.0 measured on four open programs and two added later: docs/BENCHMARK.md. Open: the full measurement after both changes, saved in benchmarks/results/, and the compile stage again.",
+      "proof": "partial"
     },
     {
       "id": "ghidra-bridge",
@@ -1309,38 +1335,41 @@
       "area": "reverse",
       "priority": 2,
       "depends": [
-        "knowledge-adapters"
+        "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.8",
-      "note": "Issue #29. Pinned version, read-only, small pilot before any adoption."
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. Version 0.2.0 ran on three programs: docs/BENCHMARK.md, section 4. Proposal: adapt the idea in evidence-ir, no dependency.",
+      "proof": "researched"
     },
     {
       "id": "reagent-pilot",
       "title": "Try ReAgent against the current sessions on original programs",
       "area": "reverse",
-      "priority": 4,
+      "priority": 2,
       "depends": [
         "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Issue #29. Its overlay is not a sandbox. No paid provider."
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. plan and evidence ran without a model. Not run: reverse and parity, which need a model or a source tree. No paid provider without permission.",
+      "proof": "researched"
     },
     {
       "id": "angr-cases",
       "title": "Generate harmless test cases for original functions with angr",
       "area": "reverse",
-      "priority": 5,
+      "priority": 3,
       "depends": [
         "benchmark-suite"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Issue #29. Limits for states, time and memory."
+      "note": "Issue #29. Limits for states, time and memory.",
+      "proof": "pending"
     },
     {
       "id": "storage-policy",
@@ -2747,6 +2776,90 @@
       "owner": "claude",
       "target": "5.0",
       "note": "docs/TEXTURE_TOOLS.md. texconv is in use; Blender (bpy 5.2.6) drew a material without a window here and kept a script inside a file from running. chaiNNer and ComfyUI are known from their documents only. The adapters are texture-adapters."
+    },
+    {
+      "id": "engine-starts",
+      "title": "Function starts from the unwind table and from gaps, whole reference lists, tail calls",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Commit 8342f7b. Measured: docs/BENCHMARK.md, section 2. Open: hosted run of tests.yml and ghidra-smoke.yml, ELF files without section headers, ARM and Windows programs without unwind data.",
+      "proof": "partial"
+    },
+    {
+      "id": "evidence-ir",
+      "title": "P-code, control flow, assembly, globals and virtual tables as bounded evidence for each function",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "engine-starts"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "The Ghidra Bridge pilot shows the use and the cost: 7 to 12 times more bytes when everything is written. Store it per function and hand out only what is asked.",
+      "proof": "researched"
+    },
+    {
+      "id": "struct-recovery",
+      "title": "Structures and types in programs without symbols",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "evidence-ir"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "The baseline finds almost none of them without symbols. Field offsets used through the same pointer are the evidence. Measure against DWARF.",
+      "proof": "pending"
+    },
+    {
+      "id": "pseudo-compile",
+      "title": "More pseudo-C that compiles and behaves the same",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Baseline: 57 to 91% compiles, 78 to 96% of the reached functions behave the same. Main reasons: partial field access such as ._0_4_, undeclared names, type names without struct.",
+      "proof": "pending"
+    },
+    {
+      "id": "index-incremental",
+      "title": "Technical index that only reads again what changed between two analyses",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "version-diff"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "match.py already says which functions have the same code or data flow.",
+      "proof": "pending"
+    },
+    {
+      "id": "mcp-query-pilot",
+      "title": "Compare REA and GhidrAssistMCP as optional query services",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. Both ran on an open program: docs/BENCHMARK.md, section 4. Proposal: use them externally, no integration.",
+      "proof": "researched"
     }
   ]
 }

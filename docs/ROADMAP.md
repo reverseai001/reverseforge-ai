@@ -11,19 +11,25 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 
 | Task | Status | Real state | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **desktop-independent**: Repeat the desktop pilot with an open-source program and a second author | todo | - | 1 | - | 2.7 | desktop-pilot | Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons. |
-| **benchmark-suite**: Repeatable benchmark on original and open-source programs | todo | - | 2 | - | 2.7 | desktop-independent | Issue #29, after the method of DecompileBench: compilation, behavior on held-out cases, recall, size, time and memory. |
-| **desktop-files**: Desktop cases with input and output files | todo | - | 2 | - | 2.7 | desktop-pilot | The kit and the containers handle only arguments and standard streams today. |
-| **ghidra-bridge**: Compare Ghidra Bridge as an optional evidence source with the current export | todo | - | 2 | - | 2.8 | knowledge-adapters | Issue #29. Pinned version, read-only, small pilot before any adoption. |
-| **knowledge-adapters**: Index ILSpy, JADX and javap reports and shared data | todo | - | 2 | - | 2.7 | knowledge-more-sources | Split from knowledge-more-sources. |
-| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | - | 3 | - | later | knowledge-index | Plan D2 and issue #29. Evaluate Ghidra BSim with its H2 database, one process at a time. Measure wrong labels. Windows programs carry about 500 library functions. |
-| **version-diff**: Compare two versions of a program and reuse verified matches | todo | - | 3 | - | later | knowledge-index | Plans D3 and M4, issue #29. Evaluate BinDiff with BinExport. A high score is a hint, not proof; nothing is carried over by score alone. |
-| **class-inference**: Infer C++ classes from RTTI and virtual tables without symbols | todo | - | 4 | - | later | dwarf-classes | Plan D4. |
-| **reagent-pilot**: Try ReAgent against the current sessions on original programs | todo | - | 4 | - | later | benchmark-suite | Issue #29. Its overlay is not a sandbox. No paid provider. |
-| **angr-cases**: Generate harmless test cases for original functions with angr | todo | - | 5 | - | later | benchmark-suite | Issue #29. Limits for states, time and memory. |
-| **model-research**: Evaluate decompilation models and semantic search on original functions | todo | - | 5 | - | later | knowledge-benchmark | Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU. |
+| **evidence-ir**: P-code, control flow, assembly, globals and virtual tables as bounded evidence for each function | todo | Only researched | 1 | - | engine | engine-starts | The Ghidra Bridge pilot shows the use and the cost: 7 to 12 times more bytes when everything is written. Store it per function and hand out only what is asked. |
+| **library-functions**: Label known library functions, and keep ambiguous matches visible | todo | Pending | 1 | - | engine | version-diff | Issue #29. Use match.py with reference runs of known libraries. Keep ambiguous matches visible and measure wrong labels on programs that do not contain the library. |
+| **struct-recovery**: Structures and types in programs without symbols | todo | Pending | 1 | - | engine | evidence-ir | The baseline finds almost none of them without symbols. Field offsets used through the same pointer are the evidence. Measure against DWARF. |
+| **class-inference**: Infer C++ classes from RTTI and virtual tables without symbols | todo | Pending | 2 | - | engine | dwarf-classes, evidence-ir | Plan D4. RTTI and virtual tables. The benchmark has 14 true tables in tinyxml2; the Ghidra Bridge pilot found none of them. |
+| **desktop-independent**: Repeat the desktop pilot with an open-source program and a second author | todo | Pending | 2 | - | 2.7 | desktop-pilot | Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons. |
+| **index-incremental**: Technical index that only reads again what changed between two analyses | todo | Pending | 2 | - | engine | version-diff | match.py already says which functions have the same code or data flow. |
+| **pseudo-compile**: More pseudo-C that compiles and behaves the same | todo | Pending | 2 | - | engine | benchmark-suite | Baseline: 57 to 91% compiles, 78 to 96% of the reached functions behave the same. Main reasons: partial field access such as ._0_4_, undeclared names, type names without struct. |
+| **angr-cases**: Generate harmless test cases for original functions with angr | todo | Pending | 3 | - | later | benchmark-suite | Issue #29. Limits for states, time and memory. |
+| **desktop-files**: Desktop cases with input and output files | todo | Pending | 3 | - | 2.7 | desktop-pilot | The kit and the containers handle only arguments and standard streams today. |
+| **knowledge-adapters**: Index ILSpy, JADX and javap reports and shared data | todo | Pending | 3 | - | 2.7 | knowledge-more-sources | Split from knowledge-more-sources. |
+| **model-research**: Evaluate decompilation models and semantic search on original functions | todo | Pending | 5 | - | later | knowledge-benchmark | Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU. |
+| **benchmark-suite**: Repeatable benchmark on original and open-source programs | in_progress | Implemented in part | 1 | claude | engine | - | Issue #29. Baseline of 5.1.0 measured on four open programs and two added later: docs/BENCHMARK.md. Open: the full measurement after both changes, saved in benchmarks/results/, and the compile stage again. |
+| **version-diff**: Compare two versions of a program and reuse verified matches | in_progress | Implemented in part | 1 | claude | engine | knowledge-index, benchmark-suite | Commit be16ee0: match.py, RFSign.java, match-runs. Measured against BinDiff: docs/BENCHMARK.md, section 3. Open: old to new versions with scripts/bench-match.py, questions after names are carried, a way to use it from MCP and the window. Names are marked as inferred; no code or offset is carried. |
+| **reagent-pilot**: Try ReAgent against the current sessions on original programs | in_progress | Only researched | 2 | claude | engine | benchmark-suite | Issue #29. plan and evidence ran without a model. Not run: reverse and parity, which need a model or a source tree. No paid provider without permission. |
+| **engine-starts**: Function starts from the unwind table and from gaps, whole reference lists, tail calls | review | Implemented in part | 1 | claude | engine | benchmark-suite | Commit 8342f7b. Measured: docs/BENCHMARK.md, section 2. Open: hosted run of tests.yml and ghidra-smoke.yml, ELF files without section headers, ARM and Windows programs without unwind data. |
 | **reverse-guided**: Reverse engineering step by step: file, format, tool with its reason, analysis as a task, index, evidence | review | - | 1 | claude | 4.9 | studio-cli-parity, tool-registry | Asked by the owner (#74). Steps with tool, reason, state and progress; index in pages; evidence tied to an entry; report; excerpt for the chat. Tested with own files and a real worker, not with a program of the owner or a real agent. |
 | **studio-knowledge-import**: A finished decompilation enters the index from the window | review | - | 1 | claude | 4.5 | - | 4.5.0. Every finished analysis enters the index by itself. New jobs: outline (classes, calls, texts, without a tool) and source (ILSpy, JADX). Search over all programs of a project. |
+| **ghidra-bridge**: Compare Ghidra Bridge as an optional evidence source with the current export | review | Only researched | 2 | claude | engine | benchmark-suite | Issue #29. Version 0.2.0 ran on three programs: docs/BENCHMARK.md, section 4. Proposal: adapt the idea in evidence-ir, no dependency. |
+| **mcp-query-pilot**: Compare REA and GhidrAssistMCP as optional query services | review | Only researched | 2 | claude | engine | benchmark-suite | Issue #29. Both ran on an open program: docs/BENCHMARK.md, section 4. Proposal: use them externally, no integration. |
 | **tool-choice**: The engine picks the tools for a goal and says why | review | - | 2 | claude | 4.5 | folder-index, tool-needs | 4.5.0. Rules without AI take the wish, files, engine, this computer and earlier results, and give the reason of each tool. In Engenharia reversa, in the plan of the workshop, tools-for, and the state tool of agents. |
 | **tool-registry**: Registry of tools: real abilities, version, license, permissions and the check that passed | review | - | 2 | claude | 4.9 | tool-needs | VISION. Built: registry.py, one row for each tool with license, permissions, version and the newest proof on this computer; real checks for JADX, ILSpy and the C# compiler. Not tested on Windows. Rizin, AssetRipper, Blender and others come one at a time when a job uses them. No claim for all games. |
 | **behavior-comparison**: Compare two proposals on the same bounded inputs in isolated containers | done | - | 1 | claude | 2.1 | source-form-comparison | Docker 29.4.2 gcc:14 original fixtures passed including six isolation probes. Use disposable VM for proposals. |
@@ -43,25 +49,25 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **pdb-types**: Read class layouts from PDB files | done | - | 2 | claude | 2.2 | dwarf-classes | Cloud original fixtures for x64, x86 and ARM64 passed; Claude reports public PDB oracle comparison. No game PDB tested. |
 | **template-types**: Write template instances in draft headers | done | - | 2 | claude | 2.2 | dwarf-classes | Cloud Clang 21 regression fixed; original C++ and template tests pass. Parameter packs and member templates remain out of scope. |
 | **tool-versions**: Record analysis tool versions in reports | done | - | 2 | claude | 1.9 | - | Reviewed and tested; live Ghidra pending. |
-| **oracle-vm**: Run the oracle kit in a real Windows VM with an original program | blocked | - | 2 | - | 2.3 | behavior-oracle | Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4. |
+| **oracle-vm**: Run the oracle kit in a real Windows VM with an original program | blocked | Blocked | 2 | - | 2.3 | behavior-oracle | Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4. |
 
 ## mods
 
 | Task | Status | Real state | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **asset-reference-map**: Game asset inventory and evidence-based model-material-texture mapping | todo | - | 2 | - | 2.9 | game-profile, engine-data | Start one authorized/open format at a time; track IDs, shared textures, material slots and hashes. Explicit confirmed/probable/unknown classes; uncertain items require review. |
+| **loader-runtime**: Build, load, check and remove original mods in real loaders | todo | Pending | 2 | - | after engine | game-profile, mod-starters | Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine. |
+| **mod-conflicts**: Find conflicting fields inside structured mod files and preview a merge | todo | Pending | 2 | - | after engine | - | Plan M4. Extends the existing stack rehearsal, which compares whole files. |
+| **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | Pending | 3 | - | 2.8 | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
+| **engine-data**: Data adapters for single engines, one at a time | todo | Pending | 3 | - | later | game-profile | Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result. |
+| **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | Pending | 3 | gpt | 2.8 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
 | **texture-game-validation**: Validate selected texture mods and performance in an authorized game | todo | - | 3 | - | 3.0 | asset-reference-map, texture-dds, frame-metrics | Check references, formats, selected characters, shared assets, installation/removal and performance. Report untested areas; live game and GPU may need owner. |
-| **bepinex-5-oracle**: Compare the BepInEx 5 rules with its real loader | todo | - | 4 | - | 2.8 | bepinex-review | Its chainloader needs Unity assemblies from an authorized project. |
 | **capture-import**: Read RenderDoc captures of original or authorized scenes | todo | - | 4 | - | later | frame-metrics | Plan G2. Import only. |
-| **engine-data**: Data adapters for single engines, one at a time | todo | - | 4 | - | later | game-profile | Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result. |
 | **game-profile**: Game profile with versions, evidence, unknowns and a recommended way to mod | todo | - | 4 | - | 2.8 | - | Plan M1. Extends the engine inventory and mod planner. Original folder fixtures only. |
-| **loader-oracles**: Compare Quilt and NeoForge results with the official loader APIs in the cloud | todo | - | 4 | gpt | 2.8 | loader-catalog | Same method as scripts/verify-fabric-ranges.py. |
-| **loader-runtime**: Build, load, check and remove original mods in real loaders | todo | - | 4 | - | 2.8 | game-profile, mod-starters | Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine. |
-| **mod-conflicts**: Find conflicting fields inside structured mod files and preview a merge | todo | - | 4 | - | 2.8 | - | Plan M4. Extends the existing stack rehearsal, which compares whole files. |
-| **release-formats**: Thunderstore and FOMOD release drafts | todo | - | 4 | - | later | - | Plan M4. The common and Nexus ZIP stays the default. |
 | **texture-adapters**: Optional adapters: a material seen in Blender first, then chaiNNer and ComfyUI with fixed workflows | todo | - | 4 | - | later | texture-jobs | Step F. Pinned versions; no workflow from untrusted sources. See texture-tool-adapters. |
 | **asset-delivery**: Private staging and modular delivery of large texture packs | todo | - | 5 | - | later | texture-dds, engine-data, transfer-local | Plans M5, G5 and C3. Uses the existing multipart ZIP and the shared transfer code. Never publishes by itself. |
 | **graphics-advice**: Graphics profile and recommendations with their missing requirements | todo | - | 5 | - | later | game-profile, frame-metrics | Plans G2 and G3. Drafts only; nothing is injected into a game. |
+| **release-formats**: Thunderstore and FOMOD release drafts | todo | Pending | 5 | - | later | - | Plan M4. The common and Nexus ZIP stays the default. |
 | **direct-development**: Development without a search first, as a choice of its own | review | - | 1 | claude | 4.5 | mod-workshop | 4.5.0. Three ways at the start: direct, search first, or the person searches. The engine carries out an approved plan in order and stops when it needs an answer. |
 | **folder-index**: Local index of a linked folder: hashes, engine, libraries, formats; only changed files are read again | review | - | 1 | claude | 4.2 | game-link | 4.2.0. Names, sizes, times; SHA-256 and headers for programs and texts. Large asset packs have no hash. |
 | **game-detection**: Installed games with version, edition, engine and technologies, or set by hand | review | - | 1 | claude | 4.2 | game-profile | 4.2.0. Steam, Epic, GOG, Xbox, or a folder or program. Tested with made-up notes of the stores; the owner's Windows is step 5f of TESTES_REAIS. |
@@ -97,28 +103,28 @@ Generated from `docs/roadmap.json` with `reverseforge roadmap --markdown`. Edit 
 | **texture-gpu**: Measure texture inference on a GPU against the CPU result | done | - | 5 | claude | 2.9 | texture-tiles | Real on the owner's RTX 5070 (2026-12-28): UPSCALE_OK (gpu) with x2plus and x4plus, fp16, recovery after memory errors and a whole job. Computed test pictures only; textures of real projects belong to texture-game-validation. A GPU in the cloud is gpu-remote. |
 | **texture-jobs**: Resumable jobs with several stages and a cache keyed by every input | done | - | 5 | claude | 2.9 | texture-classes | Plan G1. Enlarge, mipmaps and DDS in one job that continues inside an image. The job ID covers files, parameters, limits and engine, so the same work is not done twice. |
 | **texture-quality**: Linear-light mipmaps, alpha coverage, normal vectors and tiled inference | done | - | 5 | claude | 2.9 | texture-classes | Plan G1. Alpha coverage, vectors, light-correct mipmaps, tiles and a Lanczos reference. |
-| **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | - | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
+| **graphics-sdk**: DLSS, Ray Reconstruction and Blackwell integration | blocked | Blocked | 5 | - | later | - | Plan G4. Needs an authorized SDK, project and supported GPU to validate. |
 
 ## mobile
 
 | Task | Status | Real state | Priority | Owner | Target | Depends on | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **mobile-native**: Native library evidence through the existing Ghidra adapter | todo | - | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.5. Includes the ELF segment alignment check. |
-| **mobile-robolectric**: Screen tests of generated apps with Robolectric | todo | - | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429). |
-| **mobile-ui-state**: Generated apps with several screens and saved data | todo | - | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.6. |
-| **mobile-backend**: Independent backend from a documented data contract | todo | - | 4 | - | later | mobile-ui-state | Plan Mobile 2.6. |
-| **mobile-flutter**: Flutter evidence for compatible Dart AOT versions | todo | - | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
-| **mobile-hermes**: React Native evidence: Hermes bytecode and plain bundles | todo | - | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
-| **mobile-splits**: Read AAB, APKS and XAPK packages as complete apps | todo | - | 4 | - | later | mobile-intake | Plan Mobile 2.5. |
-| **mobile-unity**: Unity Android profile, Mono and IL2CPP | todo | - | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
-| **mobile-query**: Read-only query service over the knowledge index, possibly MCP | todo | - | 5 | - | later | knowledge-query | Plans Mobile and D4 ask for the same service, so this is one task. |
+| **mobile-native**: Native library evidence through the existing Ghidra adapter | todo | Pending | 2 | - | after engine | mobile-pilot | Plan Mobile 2.5. Includes the ELF segment alignment check. |
+| **mobile-splits**: Read AAB, APKS and XAPK packages as complete apps | todo | Pending | 2 | - | after engine | mobile-intake | Plan Mobile 2.5. |
+| **mobile-robolectric**: Screen tests of generated apps with Robolectric | todo | Pending | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429). |
+| **mobile-ui-state**: Generated apps with several screens and saved data | todo | Pending | 3 | - | 2.7 | mobile-pilot | Plan Mobile 2.6. |
+| **mobile-flutter**: Flutter evidence for compatible Dart AOT versions | todo | Pending | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
+| **mobile-hermes**: React Native evidence: Hermes bytecode and plain bundles | todo | Pending | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
+| **mobile-unity**: Unity Android profile, Mono and IL2CPP | todo | Pending | 4 | - | later | mobile-pilot | Plan Mobile 2.5. |
+| **mobile-backend**: Independent backend from a documented data contract | todo | Pending | 5 | - | later | mobile-ui-state | Plan Mobile 2.6. |
+| **mobile-query**: Read-only query service over the knowledge index, possibly MCP | todo | Pending | 5 | - | later | knowledge-query | Plans Mobile and D4 ask for the same service, so this is one task. |
 | **android-guided**: Android step by step in the window: files, facts, analysis, report, specification, tasks | review | - | 1 | claude | 4.9 | studio-cli-parity, tool-registry | Issue 74. Uses the intake, specification, project and build that exist. A set of APKs is taken apart; notes become requirements; form or pasted answer for functions and logic; build as a job. No device, emulator or Apktool. Tested with own APKs. |
 | **mobile-build**: Generate, build and verify an original Kotlin app | done | - | 1 | claude | 2.4 | mobile-spec | Debug APK only. Tests run on a Java VM, not on a device. |
 | **mobile-evidence**: Evidence runs from apkanalyzer or JADX for selected classes | done | - | 1 | claude | 2.4 | mobile-intake | - |
 | **mobile-intake**: Static APK intake: contents, manifest, classes and framework clues | done | - | 1 | claude | 2.4 | - | 64 open-source APKs agree with aapt2, dexdump and apksigner. Split, AAB and XAPK files are recognized only. |
 | **mobile-pilot**: Whole path on two original apps | done | - | 1 | claude | 2.4 | mobile-build | Passed locally and in GitHub Actions run 52217144755 with an empty cache and Java 17. No device or emulator. |
 | **mobile-spec**: App specification tied to evidence, with testable examples | done | - | 1 | claude | 2.4 | mobile-evidence | - |
-| **mobile-emulator**: Emulator tests in a disposable environment | blocked | - | 3 | - | later | mobile-robolectric | Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it. |
+| **mobile-emulator**: Emulator tests in a disposable environment | blocked | Blocked | 3 | - | later | mobile-robolectric | Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it. |
 
 ## cloud
 

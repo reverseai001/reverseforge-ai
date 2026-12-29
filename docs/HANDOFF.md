@@ -3,11 +3,37 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (29/12/2026)
-- **Versão pronta:** 5.1.0, validada no GitHub, à espera do teste no computador do dono. O plano de 29/12/2026 está todo escrito. O dono aprovou o visual das telas novas da 4.8 à 5.1 em 29/12/2026 (referências de android, reverse, accounts e workers trocadas). **Nova prioridade do dono, 29/12/2026: aprofundar o motor**, não a janela. Primeiro a linha de base de `benchmarks/`, depois os pilotos da issue #29, depois a capacidade com maior benefício medido.
+- **Versão pronta:** 5.1.0, validada no GitHub, à espera do teste no computador do dono. O plano de 29/12/2026 está todo escrito. O dono aprovou o visual das telas novas da 4.8 à 5.1 em 29/12/2026 (referências de android, reverse, accounts e workers trocadas). **Nova prioridade do dono, 29/12/2026: aprofundar o motor**, não a janela. O estado está em **Retome aqui**, logo abaixo.
 - **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
 - **Último instalador com validação completa:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
 - **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
+
+## Retome aqui: ciclo do motor (em andamento)
+Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
+
+**Pronto e enviado**
+1. Linha de base da 5.1.0: `3b15979`.
+2. Inícios de função e listas completas: `8342f7b`, em `reverseforge/ghidra_scripts/RFExport.java`.
+3. Assinaturas e comparação de duas análises: `be16ee0`, em `RFSign.java`, `reverseforge/match.py`, comando `match-runs`, `tests/test_v540.py`.
+4. Pilotos da issue #29, executados de verdade, e o roadmap com a coluna **Real state**.
+
+**Não verificado**
+- Só rodaram os módulos de teste `test_v11`, `v14`, `v19`, `v22`, `v24`, `v25`, `v26` e `v540`, no Linux, e nem todos depois da última mudança. Falta o conjunto inteiro e o Windows.
+- A parte nova de `scripts/verify-ghidra.sh` (`examples/unwind.c`) foi escrita e **nunca executada**.
+- Nada deste ciclo está no instalador: a versão continua 5.1.0 e o instalador validado é anterior a ele.
+
+**Próximos passos, nesta ordem**
+1. `python scripts/run-tests.py` e `bash scripts/verify-ghidra.sh`; corrija o que falhar.
+2. Medição completa com `scripts/bench-engine.py` e `scripts/bench-match.py`; grave em `benchmarks/results/` e complete as tabelas. O principal que falta é versão antiga → nova. Não ajuste o comparador aos pares de lz4 e pugixml: eles são a prova independente.
+3. Medir as perguntas de novo depois de `match-runs --named`. É onde o ganho para os agentes deve aparecer, e ainda não foi medido.
+4. Execuções no GitHub: **ReverseForge checks** e **Ghidra integration smoke test**, na branch.
+5. Tarefa seguinte: `evidence-ir`, depois `struct-recovery` e `library-functions` ([ROADMAP.md](ROADMAP.md)). ModForge e Android voltam depois disso.
+6. No fim do ciclo, o dono pediu um relatório com 8 itens: linha de base, upstreams testados, comparação, capacidade implementada, testes reais e simulados separados, limites, commits e próxima tarefa.
+
+**Regras do dono para este ciclo:** nada de versões só visuais, abas sem capacidade nova, provedores de IA novos sem necessidade ou catálogos sem piloto. A janela só muda para expor uma capacidade nova do motor. Não integrar PRs à `main`, não reescrever o histórico, não usar serviços pagos nem contas sem autorização, não apresentar simulação como teste real.
+
+As análises e ferramentas dos pilotos ficaram na máquina temporária da sessão e se perdem com ela. Tudo se refaz com os comandos de BENCHMARK.md.
 
 ## PRs abertos, na ordem de integração
 | PR | Conteúdo | Base hoje | Teste no GitHub |
