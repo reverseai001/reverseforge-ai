@@ -394,9 +394,9 @@ def replaced(s,a,m,z,name,code,support=SUPPORT):
     return s[:a]+s[a:m].rstrip()+b";\n"+s[z:]+(support+f'\n{new} __asm__("{name}");\n{new}\n{sep}{body}\n').encode()
 def compiled(work,run,t,name,b,full):
     """Put the pseudo-C of one function in the place of the original, compile the file, link it and run the fixed cases. A trap in the same place tells whether the cases reach the function."""
-    p,q=PLAN["programs"][name],PLAN["builds"][b];src=source(work,name);objs=full.parent.parent;files=[src/s for s in p["sources"]];flags=["-w",*p["flags"]];where={}
+    p,q=PLAN["programs"][name],PLAN["builds"][b];src=source(work,name);objs=full.parent.parent;files=[src/s for s in p["sources"]];own=[*p["flags"],*(x for d in p.get("include",[]) for x in ("-I",str(src/d)))];flags=["-w",*own];where={}
     with ThreadPoolExecutor(4) as pool:
-        for f,found in zip(files,pool.map(lambda f:places(src,f,p["flags"]),files)):where.update({n:(f,v) for n,v in found.items()})
+        for f,found in zip(files,pool.map(lambda f:places(src,f,own),files)):where.update({n:(f,v) for n,v in found.items()})
     code={t["functions"][a][0]:r for r in rows_of(run) if (a:=int(r["address"].split(":")[-1],16)-t["base"]) in t["functions"]} if t["base"] else {}
     names=[n for n in sorted(code) if n in where and int(hashlib.sha256(n.encode()).hexdigest(),16)%p["sample"]==0];others={f:[o for g in [*files,*([BENCH/"drivers"/p["driver"]] if p["driver"] else [])] if (o:=objs/(g.name+".o")).name!=f.name+".o"] for f in files}
     quiet=["setpriv","--reuid=65534","--regid=65534","--clear-groups"] if os.geteuid()==0 and shutil.which("setpriv") else []
