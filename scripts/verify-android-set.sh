@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks android_set.py with real tools on an original example: aapt2 makes the manifests, bundletool the app bundle and the set of APKs, d8 the DEX file and gcc the libraries.
-# Needs javac, aarch64-linux-gnu-gcc, R8_JAR (r8), AAPT2 (the program) and BUNDLETOOL_JAR, all from Google's public pages. No Android SDK, no device; nothing of the app is run.
+# Needs javac, aarch64-linux-gnu-gcc, R8_JAR (r8), AAPT2 (the program) and BUNDLETOOL_JAR (scripts/install-android-check-tools.sh gets the last three). No Android SDK, no device; nothing of the app is run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${R8_JAR:?}" "${AAPT2:?}" "${BUNDLETOOL_JAR:?}"

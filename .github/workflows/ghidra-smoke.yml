@@ -24,3 +24,22 @@ jobs:
       - run: bash scripts/verify-ghidra.sh
         env:
           RF_SYNTAX_IMAGE: gcc:14
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: python -m pip install -e .
+      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+      - run: bash scripts/install-android-check-tools.sh "$RUNNER_TEMP/android"
+      - run: |
+          export R8_JAR="$RUNNER_TEMP/android/r8.jar" AAPT2="$RUNNER_TEMP/android/aapt2" BUNDLETOOL_JAR="$RUNNER_TEMP/android/bundletool.jar"
+          bash scripts/verify-android-native.sh
+          bash scripts/verify-android-set.sh

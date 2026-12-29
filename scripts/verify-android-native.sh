@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks android_native.py with real tools on an original example: the DEX file comes from d8, the names from javac -h, the libraries from gcc for ARM64 and the facts from readelf and nm.
-# Needs javac, aarch64-linux-gnu-gcc and R8_JAR (r8 of Google's Maven repository). Nothing of the package is run.
+# Needs javac, aarch64-linux-gnu-gcc and R8_JAR (scripts/install-android-check-tools.sh gets it). Nothing of the package is run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${R8_JAR:?Name the r8 jar with R8_JAR}"
