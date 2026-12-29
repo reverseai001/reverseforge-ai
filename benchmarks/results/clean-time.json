@@ -1,0 +1,209 @@
+{
+ "note": "The two engines on the same files, one after the other with nothing else running, twice. A test suite of 34 s ran during the first round of tinyxml2 (now) and lua (5.1.0).",
+ "results": {
+  "cjson O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 243198,
+     "cpu_seconds": 24.7,
+     "peak_mib": 634,
+     "seconds": 12.5,
+     "status": "ok"
+    },
+    {
+     "bytes": 243198,
+     "cpu_seconds": 22.2,
+     "peak_mib": 460,
+     "seconds": 11.5,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 733147,
+     "cpu_seconds": 26.5,
+     "peak_mib": 581,
+     "seconds": 14.3,
+     "status": "ok"
+    },
+    {
+     "bytes": 733147,
+     "cpu_seconds": 25.6,
+     "peak_mib": 592,
+     "seconds": 14.2,
+     "status": "ok"
+    }
+   ]
+  },
+  "lua O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 1394317,
+     "cpu_seconds": 67.1,
+     "peak_mib": 808,
+     "seconds": 36.7,
+     "status": "ok"
+    },
+    {
+     "bytes": 1394318,
+     "cpu_seconds": 68.6,
+     "peak_mib": 1267,
+     "seconds": 38.3,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 4789571,
+     "cpu_seconds": 103.5,
+     "peak_mib": 1056,
+     "seconds": 55.9,
+     "status": "ok"
+    },
+    {
+     "bytes": 4789032,
+     "cpu_seconds": 120.1,
+     "peak_mib": 1083,
+     "seconds": 64.2,
+     "status": "ok"
+    }
+   ]
+  },
+  "lz4 O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 701892,
+     "cpu_seconds": 39.3,
+     "peak_mib": 711,
+     "seconds": 21.0,
+     "status": "ok"
+    },
+    {
+     "bytes": 701892,
+     "cpu_seconds": 39.7,
+     "peak_mib": 789,
+     "seconds": 20.2,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 2397024,
+     "cpu_seconds": 50.9,
+     "peak_mib": 741,
+     "seconds": 23.0,
+     "status": "ok"
+    },
+    {
+     "bytes": 2397024,
+     "cpu_seconds": 50.3,
+     "peak_mib": 652,
+     "seconds": 22.6,
+     "status": "ok"
+    }
+   ]
+  },
+  "pugixml O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 1104563,
+     "cpu_seconds": 51.2,
+     "peak_mib": 763,
+     "seconds": 25.0,
+     "status": "ok"
+    },
+    {
+     "bytes": 1104563,
+     "cpu_seconds": 49.8,
+     "peak_mib": 664,
+     "seconds": 23.5,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 3829212,
+     "cpu_seconds": 70.8,
+     "peak_mib": 786,
+     "seconds": 30.0,
+     "status": "ok"
+    },
+    {
+     "bytes": 3829211,
+     "cpu_seconds": 68.2,
+     "peak_mib": 804,
+     "seconds": 29.6,
+     "status": "ok"
+    }
+   ]
+  },
+  "tinyxml2 O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 431493,
+     "cpu_seconds": 26.2,
+     "peak_mib": 525,
+     "seconds": 14.1,
+     "status": "ok"
+    },
+    {
+     "bytes": 431493,
+     "cpu_seconds": 27.1,
+     "peak_mib": 525,
+     "seconds": 14.3,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 1386797,
+     "cpu_seconds": 31.8,
+     "peak_mib": 575,
+     "seconds": 17.6,
+     "status": "ok"
+    },
+    {
+     "bytes": 1386797,
+     "cpu_seconds": 29.6,
+     "peak_mib": 538,
+     "seconds": 16.4,
+     "status": "ok"
+    }
+   ]
+  },
+  "zlib O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 419926,
+     "cpu_seconds": 28.3,
+     "peak_mib": 706,
+     "seconds": 14.5,
+     "status": "ok"
+    },
+    {
+     "bytes": 419926,
+     "cpu_seconds": 29.4,
+     "peak_mib": 626,
+     "seconds": 15.1,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 1412254,
+     "cpu_seconds": 35.8,
+     "peak_mib": 639,
+     "seconds": 17.8,
+     "status": "ok"
+    },
+    {
+     "bytes": 1412254,
+     "cpu_seconds": 35.3,
+     "peak_mib": 662,
+     "seconds": 17.7,
+     "status": "ok"
+    }
+   ]
+  }
+ }
+}

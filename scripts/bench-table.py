@@ -8,6 +8,7 @@ from pathlib import Path
 R=Path(__file__).resolve().parents[1]/"benchmarks/results"
 load=lambda n:json.loads((R/n).read_text(encoding="utf-8"))["results"]
 OLD={**load("5.1.0.json"),**load("unseen-5.1.0.json")};NOW=load("engine-cycle-2.json");FIRST=load("pseudo-first-sight.json")
+ASKED=json.loads((R/"questions-2.json").read_text(encoding="utf-8"))
 ORDER=["cjson","lua","tinyxml2","zlib","lz4","pugixml"];BUILDS=["O0","O2","O2-bare","O2-stripped","O3-stripped","windows-O2-stripped","arm64-O2-stripped"]
 KEYS=sorted(NOW,key=lambda k:(ORDER.index(k.split()[0]),BUILDS.index(k.split()[1])))
 def name(k):p,b=k.split();return f"**{p} {b}**" if p in ("lz4","pugixml") else f"{p} {b}"
@@ -30,6 +31,6 @@ def main():
         rows.append((name(k),n["functions"],f"{n['compiled_as_exported']} → {f['compiled'] if f else '–'} → {n['compiled']}",pair(same(f) if f else "–",same(n)) if ran else "não roda aqui",pair(f"{f['without_doubts']} ({quiet(f)})" if f else "–",f"{n['without_doubts']} ({quiet(n)})") if ran else "–"))
     table(("Compilação","Funções","Compilam: Ghidra → primeira medida → agora","Mesma saída: primeira medida → agora","Sem ressalva (silenciosas): primeira medida → agora"),rows)
     print("### Custo e perguntas\n")
-    table(("Compilação","Segundos","MiB","Funções necessárias no pacote, %","Pacote, kB"),[(name(k),pair(number(at(OLD,k,"cost","seconds")),number(at(NOW,k,"cost","seconds"))),pair(at(OLD,k,"cost","peak_mib") or "–",at(NOW,k,"cost","peak_mib")),*((pair(share(at(OLD,k,"query","recall")),share(NOW[k]["query"]["recall"])),pair(number((at(OLD,k,"query","mean_bytes") or 0)/1000) if at(OLD,k,"query") else "–",number(NOW[k]["query"]["mean_bytes"]/1000))) if at(NOW,k,"query","recall") is not None else ("sem perguntas","–"))) for k in KEYS])
+    table(("Compilação","Segundos","MiB","Funções necessárias no pacote, %: 5.1.0 → ciclo → agora","Inteiras, %: ciclo → agora","Pacote, kB: ciclo → agora"),[(name(k),pair(number(at(OLD,k,"cost","seconds")),number(at(NOW,k,"cost","seconds"))),pair(at(OLD,k,"cost","peak_mib") or "–",at(NOW,k,"cost","peak_mib")),*((f"{share(at(OLD,k,'query','recall'))} → {share(b['recall'])} → {share(a['recall'])}",pair(share(b["recall_whole"]),share(a["recall_whole"])),pair(number(b["mean_bytes"]/1000),number(a["mean_bytes"]/1000))) if (b:=ASKED["before"].get(k)) and (a:=ASKED["after"].get(k)) else ("–",)*3)) for k in KEYS])
 
 if __name__=="__main__":main()

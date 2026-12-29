@@ -5,12 +5,14 @@ run files are checked and read again, functions are selected from them and the p
 it is byte for byte that packet, because a digest inside a file cannot prove where the file came from.
 """
 import contextlib
+import functools
 import json
 import os
 import re
 import shutil
 import sqlite3
 import tempfile
+from collections import Counter
 from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
@@ -19,7 +21,8 @@ from .evidence import is_link,ROLES,digest_bytes,digest_object,load_object,prepa
 from .projects import _below,_lock,_root,status as ledger
 
 SCHEMA=3
-PACK_FORMAT=3
+PACK_FORMAT=4
+MAX_SEEDS=4  # functions that match equally well and start one pack together
 FOLDER="private/knowledge"
 PACKS="runs/packs"
 RUNS={"ghidra-run.json":"ghidra","android-run.json":"android","outline-run.json":"outline","code-run.json":"code"}
@@ -42,21 +45,29 @@ CREATE INDEX callers ON edges(run,target);
 CREATE TABLE terms(run INTEGER NOT NULL,term TEXT NOT NULL,id TEXT NOT NULL,named INTEGER NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(run,term,id)) WITHOUT ROWID;
 """
 
-def words(text):
-    """Search terms: whole identifiers and numbers, plus the parts of snake_case and camelCase names."""
-    for m in _WORD.finditer(text):
-        w=m[0];whole=w.casefold()[:64];yield whole
-        if whole.startswith("0x"):
-            # Ghidra can print 0xedb88320 as -0x12477ce0. Index the unsigned forms too.
-            if text[m.start()-1:m.start()]=="-" and len(whole)<=18:yield from (hex((1<<bits)-int(whole,16)) for bits in (32,64) if 0<int(whole,16)<=1<<bits-1)
-            # Decompilers switch between 540 and 0x21c, so both find each other.
-            if len(whole)<=18 and len(whole)>2:yield str(int(whole,16))
-            continue
-        if w.isdecimal() and w.isascii() and len(w)<=19:
-            if len(w)>1:yield hex(int(w))
-            continue
+@functools.lru_cache(1<<16)
+def _terms(w,minus):
+    """The search terms of one word of a text. The same words come again and again, in every function."""
+    whole=w.casefold()[:64];out=[whole]
+    if whole.startswith("0x"):
+        # Ghidra can print 0xedb88320 as -0x12477ce0. Index the unsigned forms too.
+        if minus and len(whole)<=18:out+=[hex((1<<bits)-int(whole,16)) for bits in (32,64) if 0<int(whole,16)<=1<<bits-1]
+        # Decompilers switch between 540 and 0x21c, so both find each other.
+        if len(whole)<=18 and len(whole)>2:out.append(str(int(whole,16)))
+    elif w.isdecimal() and w.isascii() and len(w)<=19:
+        if len(w)>1:out.append(hex(int(w)))
+    else:
         parts=[p.casefold()[:64] for p in _PART.findall(w)]
-        if len(parts)>1:yield from (p for p in parts if len(p)>1)
+        if len(parts)>1:out+=[p for p in parts if len(p)>1]
+    return tuple(out)
+@functools.lru_cache(1<<16)
+def _noisy(term):return _NOISE.fullmatch(term) is not None
+def words(text):
+    """How often each search term is in a text: whole identifiers and numbers, plus the parts of snake_case and camelCase names."""
+    out={}
+    for (w,minus),n in Counter((m[0],text[m.start()-1:m.start()]=="-") for m in _WORD.finditer(text)).items():
+        for t in _terms(w,minus):out[t]=out.get(t,0)+n
+    return out
 
 def is_stub(text):
     """Whether a function only forwards to an imported one. A guess from the shape of Ghidra's output."""
@@ -196,9 +207,9 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
         if not terms_too:return
         count={}
         for named,part in ((1,name),(0,text),*((0,x) for x in more)):
-            for w in words(part):
-                if not named and _NOISE.fullmatch(w):continue
-                n=count.setdefault(w,[0,0]);n[0]|=named;n[1]+=1
+            for w,times in words(part).items():
+                if not named and _noisy(w):continue
+                n=count.setdefault(w,[0,0]);n[0]|=named;n[1]+=times
         for w,(named,n) in count.items():terms[w,ident]=(named,n)
     for i,r in enumerate(rows,1):
         ident=f"F{i:04d}";text=r["pseudo_c"];usable=r["status"]=="ok" and bool(text.strip());refs="missing"
@@ -329,15 +340,21 @@ def _scored(db,run,text,kind=None):
     asked=[w for w in asked if not _NOISE.fullmatch(w)]
     if not asked:raise ValueError("Use a more specific word; decompiler names and C keywords are not indexed")
     if len(asked)>10:raise ValueError("Use up to 10 words")
-    both=None
-    for w in asked:
-        got={i:(named,exact,n) for i,named,exact,n in db.execute("SELECT id,max(named),max(term=?),sum(n) FROM terms WHERE run=? AND term>=? AND term<? GROUP BY id",(w,run,w,w+"\U0010ffff"))}
-        both=got if both is None else {i:(both[i][0]&got[i][0],both[i][1]&got[i][1],both[i][2]+got[i][2]) for i in both.keys()&got.keys()}
-    rows=[]
-    for i,(named,exact,n) in both.items():
-        seq,k,name,address,certainty,usable,partial,size=db.execute("SELECT seq,kind,name,address,certainty,usable,partial,length(text) FROM entries WHERE run=? AND id=?",(run,i)).fetchone()
+    found=[{i:(named,exact,n) for i,named,exact,n in db.execute("SELECT id,max(named),max(term=?),sum(n) FROM terms WHERE run=? AND term>=? AND term<? GROUP BY id",(w,run,w,w+"\U0010ffff"))} for w in asked]
+    ids=set.intersection(*map(set,found));least=len(asked)
+    if not ids and len(asked)>1:
+        # No entry has every word: the ones with the most words, if that is at least half of them. A word of one or two letters is in too many names.
+        found=[{} if len(w)<3 and not w.isdigit() else g for w,g in zip(asked,found)];count={}
+        for g in found:
+            for i in g:count[i]=count.get(i,0)+1
+        least=max(count.values(),default=0);ids={i for i,n in count.items() if n==least} if 2*least>=len(asked) else set()
+    rows=[];phrase=" ".join(text.split())
+    for i in ids:
+        # Of entries with as many words, the one with the rarer words is the better one.
+        has=[(g[i],len(g)) for g in found if i in g];named,exact,n=min(x[0][0] for x in has),min(x[0][1] for x in has),sum(x[0][2] for x in has);common=0 if least==len(asked) else sum(x[1] for x in has)
+        seq,k,name,address,certainty,usable,partial,size,said=db.execute("SELECT seq,kind,name,address,certainty,usable,partial,length(text),instr(text,?) FROM entries WHERE run=? AND id=?",(phrase,run,i)).fetchone()
         if kind is None or k==kind:
-            whole=name.casefold() in ("_".join(asked),"".join(asked));rows.append(((not whole,not named,not exact,-n,k,seq),{"id":i,"kind":k,"name":name,"address":address,"certainty":certainty,"chars":size,**({"partial":True} if partial else {}),"in":"name" if named else "text"}))
+            whole=name.casefold() in ("_".join(asked),"".join(asked));rows.append(((len(asked)-least,common,not whole,not named,not said,not exact,-n,k,seq),{"id":i,"kind":k,"name":name,"address":address,"certainty":certainty,"chars":size,**({"partial":True} if partial else {}),"in":"name" if named else "text",**({"words":[w for w,g in zip(asked,found) if i in g]} if least<len(asked) else {})}))
     return asked,sorted(rows,key=lambda x:x[0])
 def _lines(db,run,asked,rows):
     """For a match inside a text, the line that has it."""
@@ -353,7 +370,7 @@ def _entry(db,run,ident):
 
 @_query
 def search(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
-    """Entries that contain every word, best matches first. Words also match as prefixes."""
+    """Entries that contain every word, best matches first. Words also match as prefixes. If no entry has every word, the ones with the most words, and words names them."""
     if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=100000 or kind not in (None,"function","type","fact"):raise ValueError("Invalid search options")
     _,db,sha,r=_open(root,binary,run)
     with closing(db):
@@ -370,7 +387,9 @@ def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
         with closing(db):
             if kind in ("function","class") and (kind=="class")!=(r["kind"] in CLASSES):asked=[];continue
             asked,rows=_scored(db,r["run"],text,"function" if kind=="class" else kind);every+=[(score,sha,r["run_id"],r["run"],{**x,"kind":_called(x["kind"],r["kind"])}) for score,x in rows]
-    every.sort(key=lambda x:(x[0],x[1]));page=every[offset:offset+limit]
+    every.sort(key=lambda x:(x[0],x[1]))
+    if every and not every[0][0][0]:every=[x for x in every if not x[0][0]]  # one program has every word
+    page=every[offset:offset+limit]
     for sha in {x[1] for x in page}:
         mine=[x for x in page if x[1]==sha];_,db,_,_=_open(base,sha,mine[0][2])
         with closing(db):_lines(db,mine[0][3],asked,[x[4] for x in mine])
@@ -546,7 +565,7 @@ def _around(db,run,seeds,depth,limit):
             inner[c]=min(depth,1) if depth else 1
             for i,d in _walk(db,run,[c],1,"callees",limit)[0].items():
                 if d and i not in inner:inner[i]=2 if depth>=2 else depth+1
-    return {**inner,**{i:d for i,d in seen.items() if i not in inner}},cut
+    far={**inner,**{i:d for i,d in seen.items() if i not in inner}};return dict(sorted(far.items(),key=lambda x:x[1])),cut  # nearest first
 
 def _direction(depth,direction,extra=()):
     if type(depth) is not int or not 0<=depth<=8 or direction not in ("callees","callers","both",*extra):raise ValueError("Use a depth from 0 to 8 and callees, callers or both")
@@ -609,23 +628,24 @@ def _check_cached(out,new,rel):
         if not same:raise ValueError(wrong)
 
 @_query
-def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="around",max_bytes=32000,role="reconstruct",layouts=(),binary=None,run=None):
-    """Evidence packet for one question: the chosen functions, then their neighbors, nearest first, within a size limit."""
+def pack(root,*,authorized,ids=(),text=None,seeds=None,depth=3,direction="around",max_bytes=32000,role="reconstruct",layouts=(),binary=None,run=None):
+    """Evidence packet for one question: the chosen functions, then their neighbors, nearest first, within a size limit. Without seeds, every function that matches the text as well as the best one starts it, up to four."""
     if not authorized:raise ValueError("Explicit authorization required")
     _direction(depth,direction,("around",));ids=list(dict.fromkeys(ids))
     if bool(ids)==(text is not None):raise ValueError("Choose functions by ID or by one search text")
-    if len(ids)>20 or type(seeds) is not int or not 1<=seeds<=20 or type(max_bytes) is not int or not 4000<=max_bytes<=1000000 or role not in ROLES:raise ValueError("Invalid pack options")
+    if len(ids)>20 or seeds is not None and (type(seeds) is not int or not 1<=seeds<=20) or type(max_bytes) is not int or not 4000<=max_bytes<=1000000 or role not in ROLES:raise ValueError("Invalid pack options")
     root,db,sha,r=_open(root,binary,run);db.close();source=root/_run_path(root,root/r["path"]);found=_read_run(source)
     if found[0]!=sha or _run_id(*found[:2])!=r["run_id"]:raise ValueError("The run changed after it was indexed; import it again")
     # Select from the checked run, not from the stored index: the choice and the names left out are part of the evidence.
     with closing(_fresh(*found,terms_too=text is not None)) as db:
         if text is not None:
-            _,hits=_hits(db,1,text,"function");ids=[h["id"] for h in hits if db.execute("SELECT usable FROM entries WHERE run=1 AND id=?",(h["id"],)).fetchone()[0]][:seeds]
+            _,hits=_scored(db,1,text,"function");hits=[(score[:6],h["id"]) for score,h in hits if db.execute("SELECT usable FROM entries WHERE run=1 AND id=?",(h["id"],)).fetchone()[0]];ids=[i for score,i in hits if seeds or score==hits[0][0]][:seeds or MAX_SEEDS]
             if not ids:return {"status":"no_match","binary":sha[:16],"run":r["run_id"][:16],"text":text}
         for i in ids:
             e=_entry(db,1,i)
             if e["kind"]!="function" or not e["usable"]:raise ValueError("Not a usable function: "+i)
         # One step further than asked, so the pack can name what lies just outside.
+        focus=list(dict.fromkeys(w.casefold() for w in (*(_WORD.findall(text) if text else ()),*(db.execute("SELECT name FROM entries WHERE run=1 AND id=?",(i,)).fetchone()[0] for i in ids))))
         seen,cut=_around(db,1,ids,depth,1000) if direction=="around" else _walk(db,1,ids,min(depth+1,9),direction,1000);order=[];outside=[]
         for i,d in seen.items():
             name,usable,stub=db.execute("SELECT name,usable,stub FROM entries WHERE run=1 AND id=?",(i,)).fetchone()
@@ -633,13 +653,13 @@ def pack(root,*,authorized,ids=(),text=None,seeds=1,depth=3,direction="around",m
             if reason:outside.append({"id":i,"name":name[:120],"reason":reason})
             else:order.append(i)
     digests=[digest_object(load_object(Path(p),4*1024*1024)) for p in layouts]
-    request={"format":PACK_FORMAT,"run":r["run_id"],"functions":ids,"depth":depth,"direction":direction,"max_bytes":max_bytes,"role":role,"layouts":digests}
+    request={"format":PACK_FORMAT,"run":r["run_id"],"functions":ids,"depth":depth,"direction":direction,"max_bytes":max_bytes,"role":role,"layouts":digests,"focus":focus}
     key=digest_object(request);rel=f"{PACKS}/{key[:32]}";out=root/rel
     for p in (root/"runs",root/PACKS,out):
         if is_link(p):raise ValueError("Symlinks are not allowed in a run path")
     (root/PACKS).mkdir(mode=0o700,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".rf-pack-",dir=root/PACKS) as t:
-        new=Path(t)/"pack";packet=prepare(source,new,authorized=True,role=role,layouts=layouts,select=order,max_bytes=max_bytes,selection={"key":key,"request":request,"outside":outside,"search_was_cut":cut})
+        new=Path(t)/"pack";packet=prepare(source,new,authorized=True,role=role,layouts=layouts,select=order,max_bytes=max_bytes,selection={"key":key,"request":request,"outside":outside,"search_was_cut":cut},focus=focus)
         # prepare read the files again, so make sure that it saw the same run and layouts.
         facts=packet.get("android",[])
         if packet["input"]["sha256"]!=sha or packet["functions_sha256"]!=r["functions_sha256"] or facts!=found[4][:len(facts)] or [x["report_sha256"] for x in packet.get("layouts",[])]!=digests or _run_id(*_read_run(source)[:2])!=r["run_id"]:raise ValueError("The run or a layout changed while it was read; try again")

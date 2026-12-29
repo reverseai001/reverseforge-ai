@@ -13,6 +13,7 @@ import re
 import time
 
 MAX_INPUT=40*1024*1024
+LONG=6000  # bytes; a shorter function is never cut to make room for others
 ROLES={
     "reconstruct": "Propose readable original source for the selected authorized functions. Cite evidence IDs, identify assumptions, and avoid claiming unverified equivalence.",
     "review": "Independently review a reconstruction proposal against the packet. Identify contradictory evidence, unknowns and tests needed.",
@@ -102,15 +103,53 @@ def _item(row,number,code,compact=False):
 
 def _size(packet):return len(json.dumps(packet,separators=(",",":"),ensure_ascii=False).encode("utf-8"))+100
 
-def _fit(packet,selection,max_bytes):
-    """Drop whole functions from the end until the packet fits, and name what was left out. Only the first one may be shortened."""
+def _excerpt(code,room,words):
+    """The first lines of a long function and the lines around what was asked, in at most room bytes of JSON. Says where lines are left out."""
+    lines=code.splitlines();cost=[len(json.dumps(l,ensure_ascii=False).encode("utf-8","replace")) for l in lines];gap=lambda n:f"/* {n} lines left out */"
+    head=next((i for i,l in enumerate(lines[:12]) if l.strip()=="{"),0)+1;asked=[w for w in dict.fromkeys(w.casefold() for w in words) if w]
+    found={w:[i for i,l in enumerate(lines) if w in l.casefold()] for w in asked};spots=[]
+    # Each word gets its first places in turn, the rarest word first, so that one frequent word does not take all the room.
+    for k in range(6):spots+=[found[w][k] for w in sorted(asked,key=lambda w:len(found[w])) if k<len(found[w])]
+    spots=list(dict.fromkeys(spots))
+    def shown(spots,wide):return sorted({*range(min(head,len(lines))),*(i for s in spots for i in range(max(0,s-wide),min(len(lines),s+wide+1)))}) if spots else list(range(min(len(lines),head+wide)))
+    def size(keep):return sum(cost[i] for i in keep)+34*(1+sum(b-a>1 for a,b in zip(keep,keep[1:])))
+    while spots and size(shown(spots,2))>room:spots.pop()
+    low,high=0,len(lines)
+    while low<high:
+        mid=(low+high+1)//2
+        if size(shown(spots,mid))<=room:low=mid
+        else:high=mid-1
+    keep=shown(spots,low)
+    if size(keep)>room:return None
+    out=[];last=-1
+    for i in keep:
+        if i>last+1:out.append(gap(i-last-1))
+        out.append(lines[i]);last=i
+    if last<len(lines)-1:out.append(gap(len(lines)-1-last))
+    return "\n".join(out)
+
+def _fit(packet,selection,max_bytes,focus=()):
+    """Keep whole functions in their order while there is room, and name what was left out. Only a long one is shortened, to the lines around what was asked, so that it does not take the place of all the others."""
     outside=[*selection.pop("dropped"),*selection.pop("outside",[])];items=packet["selected_functions"];facts=packet.get("android",[]);packet["selection"]=selection
     def note(rows):selection.update(omitted=rows[:30],omitted_total=len(rows))
+    size=lambda x:len(json.dumps(x,separators=(",",":"),ensure_ascii=False).encode("utf-8"))+1
+    named=lambda x:{"id":x["evidence_id"],"name":x["name"][:120],"reason":"size"}
     note(outside)
     while len(facts)>1 and _size(facts)>max_bytes//4:facts.pop();selection["facts_omitted"]=selection.get("facts_omitted",0)+1
     dropped=[]
+    if _size(packet)>max_bytes and len(items)>1:
+        # The names of what is left out need room too.
+        rows=[named(x) for x in items[1:]];worst=sorted(map(size,[*rows,*outside]),reverse=True)[:30];left=max_bytes-(_size(packet)-sum(map(size,items))-size(selection["omitted"])+1)-sum(worst)-len(str(len(items)+len(outside)));kept=[];room=left
+        for n,x in enumerate(items):
+            most=min(left,max(LONG,room//4 if n else room//2));big=size(x)
+            if big>most and big>LONG:
+                text=_excerpt(x["pseudo_c"],most-size({**x,"pseudo_c":"","truncated":True}),focus)
+                if text is not None and len(text)<len(x["pseudo_c"]):x={**x,"pseudo_c":text,"truncated":True};big=size(x)
+            if big<=left or not n:kept.append(x);left-=big
+            else:dropped.append(named(x))
+        items[:]=kept;note([*dropped,*outside])
     while _size(packet)>max_bytes and len(items)>1:
-        x=items.pop();dropped.insert(0,{"id":x["evidence_id"],"name":x["name"][:120],"reason":"size"});note([*dropped,*outside])
+        x=items.pop();dropped.insert(0,named(x));note([*dropped,*outside])
     over=_size(packet)-max_bytes
     if over>0:
         x=items[0];low,high=0,len(x["pseudo_c"]);full=x["pseudo_c"];x["truncated"]=True
@@ -122,8 +161,8 @@ def _fit(packet,selection,max_bytes):
         if not low:raise ValueError("Size limit is too small for this evidence")
     return bool(dropped or outside or selection.get("facts_omitted"))
 
-def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_chars:int=120000,role:str="reconstruct",layouts=(),select=None,max_bytes:int=32000,selection=None)->dict:
-    """Build a packet. With select, take only those evidence IDs, in that order, and keep packet.json within max_bytes."""
+def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_chars:int=120000,role:str="reconstruct",layouts=(),select=None,max_bytes:int=32000,selection=None,focus=())->dict:
+    """Build a packet. With select, take only those evidence IDs, in that order, and keep packet.json within max_bytes; focus are words whose lines a shortened function keeps."""
     if not authorized:
         raise ValueError("Explicit permission to analyze is required")
     if not 1<=max_functions<=100 or not 1000<=max_chars<=250000 or role not in ROLES:
@@ -186,7 +225,7 @@ def prepare(run:Path,output:Path,*,authorized:bool, max_functions:int=30,max_cha
         from .android_evidence import check_facts
         packet["android"]=check_facts(meta.get("android"))
     if wanted is not None:
-        cut=_fit(packet,selection,max_bytes) or cut
+        cut=_fit(packet,selection,max_bytes,focus) or cut
         packet["partial"]=packet["partial"] or cut or any(x["truncated"] for x in items)
     packet["packet_id"]=digest_object(packet)
     output.mkdir(parents=True,exist_ok=True)
