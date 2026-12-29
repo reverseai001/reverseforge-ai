@@ -64,7 +64,7 @@ O dono pediu a 4.3 e a 4.4 antes do que estava planejado; por isso as antigas 4.
 Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
 
 ## Onde está o código novo
-- 4.6.0: `integrations`, `drive`, `modlibrary.py`, `modinstall.py`, `agentsetup.py`; `proof.py` e `proof_run.py` (testes dos agentes), `activity.py` (o que trabalha e o que espera), `startup.py` (início do worker), `modrepair.py` e `dotnet_links.py` (diagnóstico de mods), `modinventory.py` (gerenciadores de mods), `packdraft.py` (sugestões do pacote), `tests/test_v460.py` a `test_v468.py`.
+- 4.6.0: `integrations`, `drive`, `modlibrary.py`, `modinstall.py`, `agentsetup.py`; `proof.py` e `proof_run.py` (testes dos agentes), `activity.py` (o que trabalha e o que espera), `startup.py` (início do worker), `modrepair.py` e `dotnet_links.py` (diagnóstico de mods), `modinventory.py` (gerenciadores de mods), `packdraft.py` (sugestões do pacote), `usagelog.py` (consumo sem texto), `tests/test_v460.py` a `test_v469.py`.
 - 4.5.0: `reverseforge/outline.py` (mapa de programas), `research.py` (pesquisa e cache), `choice.py` (ferramentas e motivos), `modbuild.py` (compilação), `archives.py` (7z e RAR), `studio/ui/research.js`, `tests/test_v450.py`, `tests/webfake.py`. A execução do plano é `workshop.carry`.
 - Oficina: `reverseforge/workshop.py`, `survey.py`, `modcheck.py`, `studio/ui/workshop.js`, `tests/test_v400.py`.
 - Jogos: `reverseforge/gamefind.py`, `games.py`, `compat.py`, `studio/ui/games.js`, `tests/test_v420.py`, `tests/gamesfake.py`.

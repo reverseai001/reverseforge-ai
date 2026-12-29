@@ -84,7 +84,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Perfis econômico, equilibrado e aprofundado | Aguarda validação | 4.1.0 |
 | Ferramentas ligadas só quando servem, respostas curtas com próxima página | Aguarda validação | 4.1.0 |
 | Limite de tokens por resposta e avisos | Aguarda validação | 4.1.0; para depois da chamada que passou do limite |
-| Consumo por mensagem, conversa, agente, tarefa e projeto | Aguarda validação | 4.1.0; só o que cada programa informa |
+| Consumo por mensagem, conversa, agente, tarefa, fase, modelo, dia e projeto | Aguarda validação | 4.1.0 e 4.6.0; só o que cada programa informa. Os números ficam quando a conversa é excluída, sem textos; exporta CSV |
+| Limite de tokens para uma tarefa inteira | Aguarda validação | 4.6.0; conferido antes de cada resposta da equipe |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
 | Cache de pesquisas e análises entre agentes | Aguarda validação | 4.5.0; pesquisas guardadas de 1 a 14 dias, conforme o tipo, por projeto |
 | Log central, estruturado, com níveis e correlação | Aguarda validação | 4.3.0; janela, motor, workers, agentes, MCP, internet, Google Drive, nuvem e hardware. O log de um worker em outro computador fica naquele computador; aqui aparece só o resultado da tarefa |

@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,worker,workshop
+from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -535,17 +535,21 @@ class Service:
     def chat_list(self,project):return self.chats.list(self.projects.root(project))
     def chat_show(self,project,chat,since=None,before=None,rev=None,wait=0):return self.chats.show(self.projects.root(project),chat,since,before,rev,wait)
     def chat_create(self,project,profile,settings=None,before=None):return self.chats.create(self.projects.root(project),profile,settings,before)
-    def chat_tokens(self,project):
-        root=self.projects.root(project);tasks=[]
+    def chat_tokens(self,project):root=self.projects.root(project);return self.chats.tokens(root,self._tasks_of(root))
+    def chat_tokens_forget(self,project):return self.chats.tokens_forget(self.projects.root(project),authorized=True)
+    def chat_tokens_export(self,project,folder):root=self.projects.root(project);self.chat_tokens(project);return usagelog.export(root,folder,time.strftime("consumo-%Y-%m-%d"),authorized=True)
+    def _tasks_of(self,root):
+        """Which conversation belongs to which task: (ID, kind, title, conversations)."""
+        tasks=[]
         for t in self.teams.list(root)["teams"]:tasks.append((t["id"],"team",t["title"],self.teams.chats_of(root,t["id"])))
         for w in self.workshop.list(root)["works"]:
             if c:=self.workshop._load(root,w["id"]).get("chat"):tasks.append((w["id"],"work",w["name"],[c]))
-        return self.chats.tokens(root,tasks)
+        return tasks
     def chat_update(self,project,chat,title=None,archived=None,settings=None,profile=None):return self.chats.update(self.projects.root(project),chat,title,archived,settings,profile)
     def chat_search(self,project,text):return self.chats.search(self.projects.root(project),text)
     def chat_archive(self,project,chats,archived):return self.chats.archive(self.projects.root(project),chats,archived)
     def chat_remove_plan(self,project,chats):root=self.projects.root(project);return self.chats.remove_plan(root,chats,self.teams.holding(root))
-    def chat_remove(self,project,chats,approve):root=self.projects.root(project);return self.chats.remove(root,chats,approve,self.teams.holding(root),authorized=True)
+    def chat_remove(self,project,chats,approve):root=self.projects.root(project);return self.chats.remove(root,chats,approve,self.teams.holding(root),tasks={m:i for i,_,_,v in self._tasks_of(root) for m in v},authorized=True)
     def chat_consent(self,project,provider,allow):return self.chats.allow(self.projects.root(project),provider,allow)
     def chat_send(self,project,chat,text,files=None):return self.chats.send(self.projects.root(project),chat,text,files or [])
     def chat_answer(self,project,chat,question,allow,rest=False):return self.chats.answer(self.projects.root(project),chat,question,allow,rest)
@@ -570,13 +574,13 @@ class Service:
     # -- several agents on one task, and what all of them should know
     def team_list(self,project):return self.teams.list(self.projects.root(project))
     def team_show(self,project,team):return self.teams.show(self.projects.root(project),team)
-    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None,web="ask",compile=None,prove="ask",models=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [],web=web,compile=compile,prove=prove,models=models)
+    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None,web="ask",compile=None,prove="ask",models=None,tokens=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [],web=web,compile=compile,prove=prove,models=models,tokens=tokens)
     def team_prove(self,project,team,answer):return self.teams.prove(self.projects.root(project),team,answer)
     def team_without(self,project,team,role):return self.teams.without(self.projects.root(project),team,role)
     def team_model(self,project,team,role,model=None,effort=None):return self.teams.model(self.projects.root(project),team,role,model,effort)
     def team_rename(self,project,team,title):return self.teams.rename(self.projects.root(project),team,title)
     def team_compile(self,project,team,game=None):return self.teams.compile(self.projects.root(project),team,game)
-    def team_start(self,project,team,rounds=0,minutes=0,anyway=False):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes,anyway=anyway)
+    def team_start(self,project,team,rounds=0,minutes=0,anyway=False,tokens=0):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes,tokens=tokens,anyway=anyway)
     def team_pause(self,project,team):return self.teams.pause(self.projects.root(project),team)
     def team_hand(self,project,team,profile,step=0,text=""):return self.teams.hand(self.projects.root(project),team,profile,step,text)
     def team_add(self,project,team,title,check="",after=None,parts=None):return self.teams.add(self.projects.root(project),team,title,check,after or [],parts or [])
@@ -955,12 +959,12 @@ METHODS={
     "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
     "agents.list":Method("agent_list",again=_flag),"agents.setup-plan":Method("agent_setup_plan",provider=_one(*agents.PROVIDERS)),"agents.setup":Method("agent_setup",True,provider=_one(*agents.PROVIDERS),approve=_match("[0-9a-f]{12}","approval")),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
-    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PROJECT),
+    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PROJECT),"chats.tokens-forget":Method("chat_tokens_forget",True,project=PROJECT),"chats.tokens-export":Method("chat_tokens_export",True,project=PROJECT,folder=_path),
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.search":Method("chat_search",project=PROJECT,text=_text(200,"text")),"chats.archive":Method("chat_archive",True,project=PROJECT,chats=_chats,archived=_flag),"chats.remove-plan":Method("chat_remove_plan",project=PROJECT,chats=_chats),"chats.remove":Method("chat_remove",True,project=PROJECT,chats=_chats,approve=_match("[0-9a-f]{12}","approval")),
     "chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
-    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds,steps=_plan_steps,web=_one("off","ask","auto"),compile=GAME,prove=_one(*teams.PROVE),models=_models),"teams.prove":Method("team_prove",True,project=PROJECT,team=TEAM,answer=_one("once","always","never","ask","skip","waive")),"teams.without":Method("team_without",True,project=PROJECT,team=TEAM,role=_one("review","check")),"teams.model":Method("team_model",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),model=_match(agents.MODEL.pattern,"model"),effort=_match(agents.EFFORT.pattern,"effort")),"teams.rename":Method("team_rename",True,project=PROJECT,team=TEAM,title=_text(80,"name")),"teams.compile":Method("team_compile",True,project=PROJECT,team=TEAM,game=GAME),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480),anyway=_flag),
+    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds,steps=_plan_steps,web=_one("off","ask","auto"),compile=GAME,prove=_one(*teams.PROVE),models=_models,tokens=_whole(5000,10**8)),"teams.prove":Method("team_prove",True,project=PROJECT,team=TEAM,answer=_one("once","always","never","ask","skip","waive")),"teams.without":Method("team_without",True,project=PROJECT,team=TEAM,role=_one("review","check")),"teams.model":Method("team_model",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),model=_match(agents.MODEL.pattern,"model"),effort=_match(agents.EFFORT.pattern,"effort")),"teams.rename":Method("team_rename",True,project=PROJECT,team=TEAM,title=_text(80,"name")),"teams.compile":Method("team_compile",True,project=PROJECT,team=TEAM,game=GAME),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,tokens=_whole(0,10**8),rounds=_whole(0,6),minutes=_whole(0,480),anyway=_flag),
     "teams.pause":Method("team_pause",True,project=PROJECT,team=TEAM),"teams.hand":Method("team_hand",True,project=PROJECT,team=TEAM,profile=PROFILE,step=_whole(0,999),text=_maybe),"teams.add":Method("team_add",True,project=PROJECT,team=TEAM,title=_text(200,"step"),check=_maybe,after=_numbers,parts=_short),"teams.step":Method("team_step",True,project=PROJECT,team=TEAM,step=_whole(1,999),what=_one("repeat","skip","fail"),text=_maybe),"teams.join":Method("team_join",True,project=PROJECT,team=TEAM,together=_flag),
     "teams.checkpoint":Method("team_checkpoint",True,project=PROJECT,team=TEAM,title=_maybe),"teams.checkpoints":Method("team_checkpoints",project=PROJECT,team=TEAM),"teams.verify":Method("team_verify",project=PROJECT,team=TEAM,checkpoint=MARK),"teams.forget":Method("team_forget",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.restore":Method("team_restore",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.recover":Method("team_recover",True,project=PROJECT,team=TEAM),"teams.compare":Method("team_compare",project=PROJECT,team=TEAM,before=_side,after=_side),"teams.diff":Method("team_diff",project=PROJECT,team=TEAM,before=_side,after=_side,path=_message),
     "agents.alerts":Method("agent_alerts"),"agents.alert_set":Method("agent_alert_set",True,warn=_whole(10,100),stop=_whole(10,100)),

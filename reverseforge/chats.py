@@ -19,7 +19,7 @@ import time
 import unicodedata
 import uuid
 from pathlib import Path
-from . import agents,artifacts,budget,diagnostics,notes,policy,projects,stores
+from . import agents,artifacts,budget,diagnostics,notes,policy,projects,stores,usagelog
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -284,15 +284,16 @@ class Chats:
             if why:kept.append({**base,"why":why});continue
             _,history,_,copies,size,own=self._parts(root,i);rows.append({**base,"history":history,"attachments":copies,"bytes":history+size,"written":own,"folder":str(_inside(root,f"runs/agents/{i}")[1]) if own else None})
         return {"remove":rows,"kept":kept,"bytes":sum(r["bytes"] for r in rows),"approve":policy.ticket("remove-chats",projects.status(root)["project_id"],[[r["id"],r["history"],r["attachments"],r["bytes"]] for r in rows]) if rows else None}
-    def remove(self,root,idents,approve,held=(),*,authorized):
+    def remove(self,root,idents,approve,held=(),*,tasks=None,authorized):
         if not authorized:raise ValueError("Explicit authorization required")
-        done=[];kept=[];left=[]
+        done=[];kept=[];left=[];tasks=tasks or {}
         with self.lock,projects._lock(root):
             plan=self.remove_plan(root,idents,held)
             if plan["approve"] is None or plan["approve"]!=approve:raise ValueError("The list changed since it was shown. Look at the new one")
             for r in plan["remove"]:
                 i=r["id"];folder=self._folder(root,i)
                 if (str(root),i) in self.runs or (fd:=self._reserve(folder)) is None:kept.append({"id":i,"title":r["title"],"why":"running"});continue
+                with contextlib.suppress(OSError,ValueError):usagelog.sync(root,[{**self._load(root,i),"task":tasks.get(i)}],lambda x:folder)  # the numbers stay, the words go
                 # Without thread.json nobody can start an answer any more. The lock is held until then, so no answer is running either.
                 try:os.replace(folder/"thread.json",folder/GONE)
                 except PermissionError:kept.append({"id":i,"title":r["title"],"why":"open"});continue
@@ -350,7 +351,7 @@ class Chats:
             told.append(f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{text}\n</file>");shown.append({"id":None,"name":name,"size":size,"as":"text"})
         if sum(len(d) for _,d in pictures)>20*MIB:raise ValueError("The pictures are too large together. Attach fewer")
         return pictures,told,shown
-    def send(self,root,ident,text,files=(),handed=()):
+    def send(self,root,ident,text,files=(),handed=(),about=None):
         """First the turn is reserved, so that a message that is refused changes nothing. Then come the files, then the program."""
         folder=self._folder(root,ident);text=text.strip();key=(str(root),ident)
         if not text or len(text)>MOST_TEXT:raise ValueError(f"A message has 1 to {MOST_TEXT} characters")
@@ -380,7 +381,7 @@ class Chats:
             whole="\n\n".join(x for x in (first,text,added) if x);sent={"studio":len(first.encode()),"message":len(text.encode()),"files":len(added.encode("utf-8","replace")),"pictures":len(pictures)}
             run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);log=folder/"events.jsonl";size=log.stat().st_size if log.is_file() else 0
             with run.change:
-                self._add(folder,run,"user",{"text":text,"files":shown,"sent":sent})
+                self._add(folder,run,"user",{"text":text,"files":shown,"sent":sent,**({"about":{**about,"model":s["model"],"effort":s["effort"]}} if about else {})})
                 try:self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.thread.start()
                 except BaseException:os.truncate(log,size);raise  # nothing was sent, so nothing may look like it
                 run.rev+=1;run.change.notify_all()
@@ -467,7 +468,7 @@ class Chats:
             with run.change:
                 if rev is not None and rev==run.rev and wait:run.change.wait_for(lambda:run.rev!=rev or run.over,wait)
             time.sleep(0.03)  # several small parts of a text go together
-            with run.change:live={"text":"".join(run.text.values()),"thinking":run.thinking,"rev":run.rev,"began":run.began,"waited":round(run.waited+(time.monotonic()-run.waiting if run.waiting else 0)),"asks":list(run.asks),"retry":run.retry};over=run.over;rows=list(run.rows)
+            with run.change:live={"text":"".join(run.text.values()),"thinking":run.thinking,"rev":run.rev,"began":run.began,"waited":round(run.waited+(time.monotonic()-run.waiting if run.waiting else 0)),"asks":list(run.asks),"retry":run.retry,"used":run.turn.meter.row() if run.turn and run.turn.meter.calls else None};over=run.over;rows=list(run.rows)
             if over:live=None
         if run and since is not None and since>=run.first-1:events=[r for r in rows if r["n"]>since];total=run.first-1+len(rows)
         else:
@@ -495,7 +496,8 @@ class Chats:
         """Copy one file of the agent to the recorded files of the project."""
         self._folder(root,ident);d=self._load(root,ident);return artifacts.bring(root,_inside(root,f"runs/agents/{ident}/{path}")[1],authorized=True,origin=f"written by {agents.PROVIDERS[d['provider']]} in conversation {ident}")
 
-    def tokens(self,root,teams=()):return budget.project(root,self.list(root)["chats"],teams)
+    def tokens(self,root,teams=()):return budget.project(root,self.list(root)["chats"],teams,{i for r,i in list(self.runs) if r==str(root)})
+    def tokens_forget(self,root,*,authorized):return usagelog.forget(root,[c["id"] for c in self.list(root)["chats"]],authorized=authorized)
     def close(self):
         """The window closes: stop every answer, and leave time to save what was said."""
         with self.lock:runs=list(self.runs.values())

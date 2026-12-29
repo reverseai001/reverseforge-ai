@@ -8,7 +8,7 @@ Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já p
 | A. Instalar | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
 | B. Sem agentes | 5g, 5f, 5c, 7 (uma textura) | não | Diagnóstico, jogos, pesquisa e texturas |
 | C. Agentes, um por vez | 1, 3, 4, 5, 5b | sim, pouco | Se o resto dos testes com agentes faz sentido |
-| D. Desenvolvimento e tokens | 5h, 5d | sim, mais | Pausa, transferência, checkpoints, limites e consumo |
+| D. Desenvolvimento e tokens | 5h, 5d, 5j | sim, mais | Pausa, transferência, checkpoints, limites e consumo |
 | E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Oficina, do pedido ao mod, e Google Drive |
 
 - A etapa **5g vem antes** porque, se algo falhar depois, a página **Diagnóstico** já sabe gerar o pacote para mostrar o erro.
@@ -132,6 +132,16 @@ Usa um pouco da sua cota.
 
 **Passou se** Equilibrado lê menos que Aprofundado no Codex e as respostas continuam úteis. Compare a qualidade: isso nenhum teste automático mede.
 
+## 5j. Comparar o custo de uma tarefa (versão 4.6.0 ou mais nova)
+Usa cota da sua assinatura, por isso o Studio não faz este teste sozinho.
+1. Em **Equipe de IA**, crie a tarefa da calculadora: `Crie calculadora.py com soma(a, b) e um teste em unittest.` Escolha os mesmos agentes, modelos e esforço do seu teste da 4.4.0 e **Rodar sempre nesta tarefa** nos testes.
+2. Deixe terminar e abra **Consumo do projeto**. Anote o total da tarefa e de cada fase.
+3. Compare com a 4.4.0: 24.601 tokens novos e 86.907 do cache, sem resultado aprovado.
+4. Repita a mesma tarefa logo em seguida, em outra equipe. A primeira é a medida **fria** e a segunda a **quente**, porque o cache do provedor ainda vale. Não some as duas nem compare uma com a outra.
+5. Use **Exportar tabela** para guardar os números e exclua uma das conversas. O total não pode mudar.
+
+**Passou se** a tarefa termina aprovada, com o teste rodado, e o total continua igual depois da exclusão.
+
 ## 5e. Oficina de mods (versão 4.0.0 ou mais nova)
 Use só arquivos que você pode usar e alterar. Nada é instalado no jogo.
 1. Em **Mods & jogos**, abra **Analisar jogo ou programa** e escolha a pasta de um jogo. Engine e bibliotecas devem aparecer, e a pasta não pode mudar.
@@ -233,6 +243,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5b. Equipe de IA | | |
 | 5h. Desenvolvimento persistente | | |
 | 5d. Tokens (anote os números) | | |
+| 5j. Custo de uma tarefa (anote os números) | | |
 | 5e. Oficina de mods | | |
 | 5i. Do pedido ao mod | | |
 | 6. Google Drive | | |

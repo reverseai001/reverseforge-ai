@@ -22,7 +22,7 @@ import time
 import uuid
 import hashlib
 import shutil
-from . import agents,checkpoints,diagnostics,modbuild,notes,projects,proof,quota,stores
+from . import agents,budget,checkpoints,diagnostics,modbuild,notes,projects,proof,quota,stores
 from .artifacts import _inside
 from .chats import FOLDER,WEB,Chats,_copy,_whole_lines
 from .evidence import is_link,load_object
@@ -38,7 +38,7 @@ STEP_STATES=("todo","doing","done","failed","skipped");MOST_STEPS=40;MOST_PARTS=
 _STEP=re.compile(r"^\W*STEP (\d{1,3}):\s*(\S.*?)\W*$");_AFTER=re.compile(r"^\W*AFTER:\s*(.*?)\s*$");_CHECK=re.compile(r"^\W*CHECK:\s*(\S.*?)\s*$");_PART=re.compile(r"^\W*PART:\s*(\S.*?)\s*$")
 _PARTS=re.compile(r"^\W*PART (\d{1,2}):\s*(done|open)\b[ \t,.:;-]*(.*?)[ \t]*$",re.M|re.I);_TEST=re.compile(r"^\W*TEST \((passed|failed|not run)\):[ \t]*(\S.*?)[ \t]*$",re.M|re.I)
 # What a task has besides what older versions wrote.
-_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None}
+_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":"","prove":"ask","allowed":None,"proof":None,"models":{},"judged":None,"met":{},"title_by":None,"used_tokens":0}
 PROVE=("ask","always","never")  # may the engine run the tests that the agents write: after a yes for these files, for the whole task, or not at all
 WAITS=("permission","evidence","consent")  # reasons of a pause that only the person can end. No agent is called before that
 MOST_FIXES=3  # answers in a row that only have to make the source compile or its tests pass. Then the person decides
@@ -188,7 +188,7 @@ class Teams:
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
         try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"]) if {"build","review"}<=set(d["members"]) else None
         except ValueError:other=False  # an account was removed
-        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes","prove","proof","models")},"compiling":bool(run and run.get("compiling")),"testing":bool(run and run.get("testing")),"blocked":state=="paused" and d["reason"] in WAITS,"since":run["since"] if run else None,"waited":round(turn.waited+(time.monotonic()-turn.waiting if turn.waiting else 0)) if turn else 0,"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","used_tokens","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes","prove","proof","models")},"compiling":bool(run and run.get("compiling")),"testing":bool(run and run.get("testing")),"blocked":state=="paused" and d["reason"] in WAITS,"since":run["since"] if run else None,"waited":round(turn.waited+(time.monotonic()-turn.waiting if turn.waiting else 0)) if turn else 0,"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
     def _working(self,root,d,chat):
         """Who works now, or next. The model is None if the account decides."""
         if d["state"] in ("accepted","closed","ready","plan_ready"):return None
@@ -243,7 +243,7 @@ class Teams:
             self._log(root,ident,"person","join" if together else "keep_both",files=[r["path"] for r in rows]);self._save(root,d);return self._view(root,d)
 
     # -- decisions of the person
-    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask",compile=None,prove="ask",models=None):
+    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask",compile=None,prove="ask",models=None,tokens=None):
         """members: account for each role. One agent can plan or build alone; then the person reviews. The agent that builds never reviews in the same conversation.
         prove: may the engine run the tests that they write. models: {role: {"model","effort"}}, else the account decides."""
         from . import games
@@ -256,6 +256,7 @@ class Teams:
         for p in members.values():self.chats.profiles.get(p)
         if mode not in ("assisted","autonomous"):raise ValueError("Unknown mode")
         if type(rounds) is not int or not 1<=rounds<=6 or type(minutes) is not int or not 5<=minutes<=480:raise ValueError("Choose 1 to 6 rounds and 5 to 480 minutes")
+        if tokens is not None and (type(tokens) is not int or not 5000<=tokens<=10**8):raise ValueError("Choose 5000 to 100000000 tokens, or no limit")
         if set(jobs)-set(TYPES):raise ValueError("Unknown job type")
         if web not in WEB:raise ValueError("Unknown choice for searches")
         if prove not in PROVE:raise ValueError("Unknown choice for tests")
@@ -265,7 +266,7 @@ class Teams:
         if len(files)>20 or set(files)-have:raise ValueError("Choose at most 20 recorded files of this project")
         if compile is not None:games.load(root,compile)
         now=int(time.time());ident="T-"+uuid.uuid4().hex[:16]
-        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE)),"compile":compile,"prove":prove,"models":models}
+        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes,**({"tokens":tokens} if tokens else {})},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE)),"compile":compile,"prove":prove,"models":models}
         for x in steps:d["steps"].append(self._new_step(d,**x))
         with projects._lock(root):self._save(root,d)
         self._log(root,ident,"person","created",members=d["members"],limits=d["limits"],mode=mode);return self._view(root,d)
@@ -294,7 +295,7 @@ class Teams:
         if set(after)-have:raise ValueError("A step can only wait for one that is there")
         if len(d["steps"])>=MOST_STEPS:raise ValueError(f"A plan has at most {MOST_STEPS} steps")
         return a_step(max(have,default=0)+1,title,clean(check,500),sorted(set(after)),[clean(x,200) for x in parts if x.strip()])
-    def start(self,root,ident,*,rounds=0,minutes=0,anyway=False):
+    def start(self,root,ident,*,rounds=0,minutes=0,tokens=0,anyway=False):
         """Go on from where it stands. More rounds or time only if the person says so. anyway: also near the limit of the subscription."""
         if type(rounds) is not int or not 0<=rounds<=6 or type(minutes) is not int or not 0<=minutes<=480:raise ValueError("Choose up to 6 more rounds and 480 more minutes")
         key=(str(root),ident)
@@ -308,13 +309,14 @@ class Teams:
                     if what:=self.chats.missing(root,v:=self._provider(p),{"data":True}):os.close(fd);fd=None;return {"status":"needs_consent","provider":v,"what":what}
                 if d["reason"] in ("compile","tests"):d["fixes"]=1  # two more tries
                 d["rounds_allowed"]+=rounds;d["limits"]["minutes"]+=minutes
+                if tokens and d["limits"].get("tokens"):d["limits"]["tokens"]+=tokens
                 w=self._near(d,self._who(d))
                 if w and w["level"]!="warn":
                     if not anyway:raise ValueError("The subscription of this account is at its limit. Wait for the renewal, or choose another agent")
                     d["quota_ok"]=[*d["quota_ok"],self._key(self._who(d),w)][-20:]
                 if d["state"]=="running":d["cut"]=True;self._mark(root,d,"interrupted")  # the engine ended in the middle
-                if (why:=self._over(d)):raise ValueError({"rounds":"All rounds are used. Allow another one first","time":"The time is used up. Allow more first"}[why])
-                d.update(state="running",reason=None,problem=None,quota=None);self._log(root,ident,"person","started",rounds=rounds,minutes=minutes);self._save(root,d)
+                if (why:=self._over(d)):raise ValueError({"rounds":"All rounds are used. Allow another one first","time":"The time is used up. Allow more first","tokens":"The tokens for this task are used up. Allow more first"}[why])
+                d.update(state="running",reason=None,problem=None,quota=None);self._log(root,ident,"person","started",rounds=rounds,minutes=minutes,**({"tokens":tokens} if tokens else {}));self._save(root,d)
                 run={"chat":None,"stop":threading.Event(),"pause":threading.Event(),"mark":None,"thread":None,"since":int(time.time())};run["thread"]=threading.Thread(target=self._work,args=(root,d,run,fd),daemon=True);self.active[key]=run;run["thread"].start();fd=None
             finally:
                 if fd is not None:os.close(fd)
@@ -495,7 +497,7 @@ class Teams:
             k=checkpoints.load(root,ident,checkpoint);t=k["team"]
             if b:=checkpoints.bad(root,ident,k):raise ValueError("Files of this checkpoint are missing or damaged: "+", ".join(b[:5]))
             files,whole=self._files(root,now);checkpoints.save(root,ident,now,self._work_of(root,now),files,why="before_restore",whole=whole)
-            d={**json.loads(json.dumps(_MORE)),**t,"id":ident,"created":now["created"],"used_seconds":now["used_seconds"],"limits":now["limits"],"members":now["members"],"past":now["past"],"chats":now["chats"],"quota":None,"quota_ok":now["quota_ok"],"told":{},"fresh":False,"cut":False,"problem":None}
+            d={**json.loads(json.dumps(_MORE)),**t,"id":ident,"created":now["created"],"used_seconds":now["used_seconds"],"used_tokens":now.get("used_tokens",0),"limits":now["limits"],"members":now["members"],"past":now["past"],"chats":now["chats"],"quota":None,"quota_ok":now["quota_ok"],"told":{},"fresh":False,"cut":False,"problem":None}
             for r in list(d["chats"]):self._retire(d,r,"restored")
             if k["files"]:
                 chat=self._new_chat(root,d,"build",d["members"]["build"]);checkpoints.put(root,ident,k,_inside(root,f"runs/agents/{chat}")[1]);d["chats"]["build"]=chat;d.update(builder=d["members"]["build"],handover=chat)
@@ -588,7 +590,7 @@ class Teams:
         """Whether the account is near a limit, from what the programs told last. The person can say to go on: that counts until the window starts again."""
         w=quota.near(self.chats.usage.read().get(profile),quota.settings(self.chats.usage.base));return {**w,"profile":profile} if w and self._key(profile,w) not in d["quota_ok"] else None
     @staticmethod
-    def _over(d):return "rounds" if d["round"]>d["rounds_allowed"] else "time" if d["used_seconds"]>=d["limits"]["minutes"]*60 else None
+    def _over(d):return "rounds" if d["round"]>d["rounds_allowed"] else "time" if d["used_seconds"]>=d["limits"]["minutes"]*60 else "tokens" if d["limits"].get("tokens") and d["used_tokens"]>=d["limits"]["tokens"] else None
     def _work(self,root,d,run,fd):
         key=(str(root),d["id"])
         try:
@@ -742,7 +744,7 @@ class Teams:
         if d["remark"] and role=="build":text+=f"\n\nRemark of the person:\n{d['remark']}"
         if d["cut"] and not fresh:text=_CUT+"\n\n"+text
         if role in ("review","check") and d["unseen"]:text+="\n\nFiles that you cannot see, because they are not text or too large. They are not part of your approval:\n"+"\n".join("- "+x for x in d["unseen"][:50])
-        r=self.chats.send(root,chat,text,files,handed=handed)
+        r=self.chats.send(root,chat,text,files,handed=handed,about={"task":d["id"],"phase":"fix" if role=="build" and not fresh else role})
         if r["status"]!="started":d.update(state="paused",reason="consent");return
         first=r["first"];turn=self.chats.runs.get((str(root),chat))
         if run["stop"].is_set():self._halt(root,run)  # it was pressed while the program started
@@ -751,6 +753,7 @@ class Teams:
                 while not turn.over:turn.change.wait(1)
         run["chat"]=None;spent=max(1,round(time.time()-began-(turn.waited if turn is not None else 0)));d["used_seconds"]+=spent;rows=[e for e in self.chats.show(root,chat,since=first-1)["events"]];end=next((e for e in reversed(rows) if e["kind"]=="end"),{"state":"failed","text":"No end was recorded"})
         if s:s["seconds"]+=spent
+        d["used_tokens"]+=sum(budget.fresh({k:budget._count(e.get(k)) for k in ("input","cached","output")}) for e in rows if e["kind"]=="tokens")
         if met:=next((e.get("model") for e in reversed(rows) if e["kind"]=="session" and e.get("model")),None):d["met"][role]=met
         if role=="build":self._made(root,d)
         said=[e["text"] for e in rows if e["kind"]=="message" and not e.get("part")];text="\n\n".join(said).strip();who=f"{provider}:{role}";on={"step":s["id"]} if s else {}

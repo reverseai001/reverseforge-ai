@@ -49,9 +49,9 @@ class StepTests(Dev):
         first,second,third=self.texts("claude");self.assertIn("<task>",first);self.assertIn("Step 1: Write the notes",first);self.assertNotIn("<task>",second);self.assertIn("Step 2: WRITE the summary",second);self.assertIn("note1.txt has no title",third);self.assertLess(len(second),900)
     def test_only_new_files_are_reviewed_again(self):
         self.allow();self.script("codex",OK,OK);t=self.make(goal="Two",steps=[{"title":"WRITE notes"},{"title":"More","after":[1]}]);send=self.s.chats.send
-        def more(root,chat,text,files=(),handed=()):
+        def more(root,chat,text,files=(),handed=(),**kw):
             if "Step 2: More" in text and not handed and "reviewer" not in text and "review this step" not in text:(root/"runs/agents"/chat/"third.txt").write_text("new")
-            return send(root,chat,text,files,handed=handed)
+            return send(root,chat,text,files,handed=handed,**kw)
         with patch.object(self.s.chats,"send",more):v=self.go(t)
         self.assertEqual((v["state"],[f["path"] for f in v["result"]]),("ready",["note0.txt","note1.txt","third.txt"]));a,b=self.texts("codex");self.assertIn('<file name="note0.txt"',a);self.assertNotIn('<file name="note0.txt"',b);self.assertIn('<file name="third.txt"',b);self.assertIn("Unchanged since they were approved: note0.txt, note1.txt",b)
         s=v["steps"][1];self.assertEqual(self.do("compare",t,before=s["from"],after=s["to"])["files"],[{"path":"third.txt","change":"added","before":None,"after":3}])
@@ -119,9 +119,9 @@ class ControlTests(Dev):
         self.allow();t=self.make(goal="SLOW");self.do("start",t);self.busy(t);self.do("stop",t);v=self.wait(t);self.assertEqual((v["reason"],self.marks(t)[0]["why"]),("stopped","stopped"));p=self.state(t);d=json.loads(p.read_text(encoding="utf-8"));d["goal"]="Quick";p.write_text(json.dumps(d),encoding="utf-8",newline="\n");self.script("codex",OK);self.assertEqual(self.go(t)["state"],"ready")
     def test_a_handover_between_both_programs(self):
         self.allow();self.script("codex",OK);t=self.make(goal="Two",steps=[{"title":"WRITE notes"},{"title":"Finish","check":"HALT","after":[1]}]);send=self.s.chats.send
-        def first(root,chat,text,files=(),handed=()):
+        def first(root,chat,text,files=(),handed=(),**kw):
             if "HALT" in text:self.s.teams.active[(str(self.root),t)]["stop"].set()
-            return send(root,chat,text,files,handed=handed)
+            return send(root,chat,text,files,handed=handed,**kw)
         with patch.object(self.s.chats,"send",first):v=self.go(t)
         self.assertEqual((v["state"],v["step"]),("paused",2));old=v["chats"]["build"];v=self.do("hand",t,profile="codex",text="Mind the title");self.assertEqual(v["members"]["build"],"codex");self.script("codex","Finished",OK);n=len(self.texts("codex"));v=self.go(t);self.assertEqual((v["state"],v["problem"]),("ready",None))
         told=self.texts("codex")[n];self.assertTrue(all(x in told for x in ("<task>\nTwo","Step 1: WRITE notes: done, approved by codex","Step 2: Finish","work of another agent","Mind the title","note0.txt")),told);self.assertNotIn(old,told)

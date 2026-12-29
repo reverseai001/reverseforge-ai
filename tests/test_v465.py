@@ -63,8 +63,8 @@ class Flow(test_v330.Team):
     """The task of the owner: write calculadora.py and its test. The files and the runs of the tests are real, the agents are not."""
     def writes(self,*rows):
         rows=list(rows);send=self.s.chats.send
-        def go(root,chat,text,files=(),handed=()):
-            r=send(root,chat,text,files,handed=handed)
+        def go(root,chat,text,files=(),handed=(),**kw):
+            r=send(root,chat,text,files,handed=handed,**kw)
             if chat==self.s.teams._load(root,self.t)["chats"].get("build") and rows:
                 for n,x in rows.pop(0).items():(root/"runs/agents"/chat/n).write_text(x,encoding="utf-8")
             return r

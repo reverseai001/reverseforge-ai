@@ -64,8 +64,8 @@ class SafetyTests(Team):
         self.allow();self.script("codex",OK);t=self.make();v=self.go(t);p=self.root/"runs/agents"/v["chats"]["build"]/"note1.txt";p.write_text("other");self.assertRaisesRegex(ValueError,"changed after the review",self.do,"accept",t);self.assertEqual(self.call("files.list",project=self.p)["files"],[]);self.assertEqual(self.see(t)["state"],"ready")
     def test_a_file_that_changed_during_the_review(self):
         self.allow();self.script("codex",OK);t=self.make();send=self.s.chats.send
-        def change(root,chat,text,files=(),handed=()):
-            r=send(root,chat,text,files,handed=handed)
+        def change(root,chat,text,files=(),handed=(),**kw):
+            r=send(root,chat,text,files,handed=handed,**kw)
             if handed:handed[0][1].write_text("later")
             return r
         with patch.object(self.s.chats,"send",change):v=self.go(t)
@@ -90,9 +90,9 @@ class SafetyTests(Team):
         self.allow("claude");t=self.make();r=self.do("start",t);self.assertEqual((r["status"],r["provider"]),("needs_consent","codex"));self.assertEqual((self.log("claude"),self.see(t)["state"]),([],"new"))
         self.allow();self.script("codex",OK)
         send=self.s.chats.send
-        def gone(root,chat,text,files=(),handed=()):
+        def gone(root,chat,text,files=(),handed=(),**kw):
             if handed:self.call("chats.consent",project=self.p,provider="codex",allow=False)
-            return send(root,chat,text,files,handed=handed)
+            return send(root,chat,text,files,handed=handed,**kw)
         with patch.object(self.s.chats,"send",gone):v=self.go(t)
         self.assertEqual((v["state"],v["reason"]),("paused","consent"));self.assertEqual(self.texts("codex"),[])
     def test_limit_of_a_subscription_changes_no_account(self):

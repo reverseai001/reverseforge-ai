@@ -17,7 +17,7 @@ class Base(test_v311.Case):
     def remove(self,*ids,approve=None):return self.call("chats.remove",project=self.p,chats=list(ids),approve=approve or self.plan(*ids)["approve"])
     def ids(self):return {c["id"] for c in self.call("chats.list",project=self.p)["chats"]}
     def folders(self,c):return self.root/"private/agents"/c,self.root/"runs/agents"/c
-    def tree(self,*skip):return {p.relative_to(self.base).as_posix():p.read_bytes() for p in self.base.rglob("*") if p.is_file() and not any(s in p.as_posix() for s in (*skip,".lock","log.jsonl"))}
+    def tree(self,*skip):return {p.relative_to(self.base).as_posix():p.read_bytes() for p in self.base.rglob("*") if p.is_file() and not any(s in p.as_posix() for s in (*skip,".lock","log.jsonl","private/usage/"))}
 
 class Remove(Base):
     def test_only_the_history_and_its_copies_go(self):

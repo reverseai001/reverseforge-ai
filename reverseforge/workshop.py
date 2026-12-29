@@ -404,7 +404,7 @@ class Workshop:
     def _queries(self,root,d,run):
         own=[_words(x,"words",80) for x in re.split(r"[,;]",d["words"]) if x.strip()];rules=[AREAS[a][0] for a in d["areas"] if AREAS[a][0] and not (own and d.get("areas_from")=="goal")];r=d["research"];said=None
         if d["agents"].get("research"):
-            try:said=[_clean(q,80) for q in _json(self._ask(root,d,run,ask_queries(d,list(d["research"]["used"]))))["queries"] if isinstance(q,str)]
+            try:said=[_clean(q,80) for q in _json(self._ask(root,d,run,ask_queries(d,list(d["research"]["used"])),"search"))["queries"] if isinstance(q,str)]
             except self._Stopped:raise
             except (ValueError,KeyError,TypeError) as e:r["queries_problem"]=str(e)[:300]
             if said:r["by"]="agent"
@@ -439,7 +439,7 @@ class Workshop:
         if d["agents"].get("research"):
             if d["research"] is None:d["research"]={"sites":[],"queries":[],"by":"none","searches":[],"found":[],"at":None}
             try:
-                text=self._ask(root,d,run,ask_advice(d));a=self._advice(d,_json(text));d["advice"]={**a,"by":self.chats.profiles.get(d["agents"]["research"])["provider"],"chat":d.get("chat")};return a["choice"]
+                text=self._ask(root,d,run,ask_advice(d),"advice");a=self._advice(d,_json(text));d["advice"]={**a,"by":self.chats.profiles.get(d["agents"]["research"])["provider"],"chat":d.get("chat")};return a["choice"]
             except self._Stopped:raise
             except (ValueError,KeyError,TypeError) as e:d["advice"]={**self._rules(d),"problem":f"{e}"[:300]};raise ValueError("The answer of the agent could not be used: "+str(e)[:200]) from None
         d["advice"]=self._rules(d);return d["advice"]["choice"]
@@ -466,12 +466,12 @@ class Workshop:
         elif near:choice="use";why="other_versions";uses=[near[0]["id"]]
         else:choice="original";why="nothing_found" if d["research"] and d["research"]["at"] else "not_searched";uses=[]
         return {"choice":choice,"why":why,"uses":uses,"evidence":rows,"risks":["anticheat"] if a and a["anticheat"] else [],"unknown":["fits_goal","tested",*(["version"] if not d["version"] else []),*(["other_version"] if why=="other_versions" else [])],"by":"rules","chat":None}
-    def _ask(self,root,d,run,text):
+    def _ask(self,root,d,run,text,phase):
         """One question to the agent for research. It can only read, and it has no network."""
         c=self.chats
         if not d.get("chat") or d.get("chat_of")!=d["steps"][0]["at"]:
             d["chat"]=c.create(root,d["agents"]["research"],{"mode":"assisted","reader":True,"minutes":15,"steps":40,"web":"auto" if d.get("web")=="auto" else "off"})["id"];d["chat_of"]=d["steps"][0]["at"];c.update(root,d["chat"],title=f"Pesquisa: {d['name']}"[:150])
-        run["chat"]=d["chat"];r=c.send(root,d["chat"],text)
+        run["chat"]=d["chat"];r=c.send(root,d["chat"],text,about={"task":d["id"],"phase":phase})
         if r["status"]!="started":raise ValueError("The permission to send this project was taken back")
         turn=c.runs.get((str(root),d["chat"]))
         if run["stop"].is_set():

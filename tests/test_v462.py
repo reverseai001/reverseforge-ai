@@ -17,8 +17,8 @@ class Compiling(test_v420.Base):
     def writes(self,*rows):
         """What the builder has in its folder after each answer."""
         rows=list(rows);send=self.s.chats.send
-        def go(root,chat,text,files=(),handed=()):
-            r=send(root,chat,text,files,handed=handed)
+        def go(root,chat,text,files=(),handed=(),**kw):
+            r=send(root,chat,text,files,handed=handed,**kw)
             if chat==self.s.teams._load(root,self.t)["chats"].get("build") and rows:
                 for n,x in rows.pop(0).items():
                     p=root/"runs/agents"/chat/n;p.parent.mkdir(parents=True,exist_ok=True)

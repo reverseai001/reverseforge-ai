@@ -71,7 +71,19 @@ The four tools for a game add about 3,000 bytes to the list of tools, and one li
 - One text of 286 characters for the agent that builds, once for each conversation, and 142 characters plus at most ten lines for a review, **only** in a task that compiles against a linked game.
 - **Reason:** without it, a reviewer reads source that does not even compile, and a whole round is paid for that. Errors go back to the builder directly, at most 40 lines, without a review and without telling the task again. It stops after three corrections, or at once if the source did not change.
 
+## The history of the use (4.6.0)
+- **One row for one answer** in `private/usage/answers.jsonl` of the project (`reverseforge/usagelog.py`): time, conversation, task, phase, account, model that answered and model that was asked for, effort, time taken, and the numbers of the program. **No text and no title.** It never leaves the computer by itself.
+- The rows come from the events of a conversation and have a fixed name (conversation and number of the answer), so reading twice counts nothing twice. Older conversations are taken over the first time. Rows from before 4.1.0 have the last call only and stay marked as incomplete; a phase that was not recorded is called that.
+- **A deleted conversation keeps its numbers**, nothing else. **Apagar estes números** deletes them too. Conversations that still exist stay in the count. Nothing is deleted by age.
+- **Consumo do projeto** shows phase, model, agent, task, conversation and day. **Exportar tabela** writes a CSV without texts and never replaces a file. While an agent works, its new tokens are shown as soon as the program tells them.
+- **A limit for a whole task** is checked before each answer, so the answer that passes it is still finished. A limit for one answer also stops inside it. The quota of the subscription is a different number and is shown apart, with its source and time.
+- **What this costs in tokens:** nothing. No agent sees these numbers.
+
+## The calculator of the owner, as a regression
+In 4.4.0 a team was asked for `calculadora.py` and its test. It used **24,601 new and 86,907 cached tokens** in repeated rounds, because nobody could run the test. Since 4.6.0 the engine runs it. `tests/test_v469.py` plays the same task with stand-ins for the agents and real files and tests: **three answers (plan, build, review), one round**. This proves the number of answers, **not** the number of real tokens. Only a run with real accounts can, see step 5j of [TESTES_REAIS.md](TESTES_REAIS.md). No saving in percent is claimed.
+
 ## Checked
+- `tests/test_v469.py`: rows without text, no double count, deletion of a conversation and of the history, export, a damaged line, phases of a team, the limit of a task.
 - `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.
 - `scripts/measure-context.py` with both real programs: the tables above.
 - **Not checked:** quality and real tokens with an account before and after. The owner can compare with step 5d of [TESTES_REAIS.md](TESTES_REAIS.md).
