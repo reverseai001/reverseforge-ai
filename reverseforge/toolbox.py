@@ -117,11 +117,13 @@ def download(url,sha,target,*,size=None,say=_quiet,stop=_never,part=None):
             with urllib.request.urlopen(q,timeout=60) as r,part.open("ab") as f:
                 if not r.geturl().startswith("https://"):raise ValueError("The download left HTTPS")
                 if have and getattr(r,"status",200)!=206:f.truncate(0);h=hashlib.sha256();have=before=0  # this server begins again
+                said=(getattr(r,"headers",None) or {}).get("Content-Length");first=have
                 while b:=r.read(1<<18):
                     have+=len(b);h.update(b);f.write(b);say("download",have,size)
                     if have>(size or CAP):raise ValueError("The download is larger than expected, so it does not have the pinned SHA-256; nothing was installed")
                     if stop():raise Stopped()
             if size is None or have==size:break
+            if said is None or have-first>=int(said):raise ValueError("The whole answer has another size, so it does not have the pinned SHA-256; nothing was installed")
             raise OSError("the connection ended early")
         except OSError as e:
             if isinstance(e,urllib.error.HTTPError) and e.code==416:part.unlink(missing_ok=True);h=hashlib.sha256();have=0

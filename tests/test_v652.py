@@ -27,9 +27,9 @@ class Net:
     """Answers with parts of the packages, like the real servers. cut: this many bytes of each answer arrive before the line breaks."""
     def __init__(self,test):self.files={};self.asked=[];self.cut=None;self.ranges=True;p=patch("urllib.request.urlopen",self.open);p.start();test.addCleanup(p.stop);p=patch.object(toolbox.time,"sleep",lambda s:None);p.start();test.addCleanup(p.stop)
     def open(self,q,timeout=None):
-        url=q.full_url;at=int((re.fullmatch(r"bytes=(\d+)-",q.get_header("Range") or "") or [0,0])[1]) if self.ranges else 0;self.asked.append((url,at));data=self.files[url][at:]
+        url=q.full_url;at=int((re.fullmatch(r"bytes=(\d+)-",q.get_header("Range") or "") or [0,0])[1]) if self.ranges else 0;self.asked.append((url,at));data=self.files[url][at:];whole=len(data)
         if self.cut is not None:data=data[:self.cut]
-        class Answer(io.BytesIO):status=206 if at else 200;geturl=lambda s:url
+        class Answer(io.BytesIO):status=206 if at else 200;geturl=lambda s:url;headers={"Content-Length":str(whole)}
         return Answer(data)
 
 class Case(unittest.TestCase):
@@ -71,6 +71,10 @@ class DownloadTests(Case):
         with self.assertRaisesRegex(ValueError,"goes on from it"):self.get("cmake")
         self.assertEqual(len(self.net.asked),3);self.assertEqual(part.read_bytes(),data[:100]);self.assertEqual(json.loads(self.log[-1][len(toolbox.STEP):])["stage"],"failed")
         self.assertEqual([p.name for p in toolbox.leftovers(self.tools)],[part.name]);self.net.cut=None;self.get("cmake");self.assertEqual(self.net.asked[-1][1],100);self.assertEqual(self.names(),["cmake-5.0"])
+    def test_a_whole_answer_of_another_size_is_not_asked_again(self):
+        self.recipe("cmake","5.0");self.net.files[toolbox.RECIPES["cmake"]["get"][0]]=b"<html>moved</html>"
+        with self.assertRaisesRegex(ValueError,"SHA-256"):self.get("cmake")
+        self.assertEqual(len(self.net.asked),1);self.assertEqual(self.names(),[]);self.assertEqual(toolbox.leftovers(self.tools),[])
     def test_a_wrong_file_is_never_unpacked(self):
         data=self.recipe("cmake","5.0");url=toolbox.RECIPES["cmake"]["get"][0]
         for wrong in (data[:-1]+b"?",data+b"?"):
