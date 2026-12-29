@@ -640,7 +640,7 @@
       "status": "review",
       "owner": "claude",
       "target": "2.8",
-      "note": "Plan M2. Thunderstore, pages, rate limits and mod-versions. The corrected Nexus search still needs a live retest with the owner's key."
+      "note": "Plan M2. Thunderstore, pages, rate limits and mod-versions. The Nexus search was replaced in 3.9.0 by the one of the site itself, which needs no key; checked live."
     },
     {
       "id": "loader-runtime",
@@ -1753,7 +1753,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.0",
+      "target": "4.6",
       "note": "Asked by the owner. Finds existing programs, shows the official way and size before anything is installed, official sign-in only."
     },
     {
@@ -1766,7 +1766,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.0",
+      "target": "4.6",
       "note": "Asked by the owner. OAuth file and folder chosen in the window, exact list before each upload, progress, speed, cancel, repeat, checksums, no duplicates, space of ReverseForge apart from the whole account. Originals stay; nothing is deleted without a yes."
     },
     {
@@ -1779,7 +1779,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.7",
       "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."
     },
     {
@@ -1792,7 +1792,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.7",
       "note": "Asked by the owner. A private folder of its own, no access to projects, same permissions and limits."
     },
     {
@@ -1805,7 +1805,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.3",
+      "target": "4.7",
       "note": "Asked by the owner. Pages: Android, Mods & jogos, Gráficos & GPU, Builds & releases, Armazenamento."
     },
     {
@@ -1896,7 +1896,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "3.9",
+      "target": "4.8",
       "note": "Asked by the owner. Only official documents, sign-in and limits. Chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps as far as officially supported. Look at Gemini CLI for business users."
     },
     {
@@ -1909,21 +1909,22 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.1",
+      "target": "4.6",
       "note": "Asked by the owner. Add, test, replace and remove keys of Nexus Mods, GitHub, Gemini API and others in the window. Official links, status, limits if the provider tells them. Secrets only in the store of the system. Sign-in of Claude Code and Codex stays. No paid call without a yes."
     },
     {
       "id": "mod-search-sources",
-      "title": "Search of mods in many sources at the same time",
+      "title": "CurseForge, mod.io and Steam Workshop in the search of mods",
       "area": "studio",
       "priority": 1,
       "depends": [
-        "studio-integrations"
+        "studio-integrations",
+        "mod-search-window"
       ],
       "status": "todo",
       "owner": null,
-      "target": "4.2",
-      "note": "Asked by the owner. Nexus in the window; official ways for CurseForge, Steam Workshop, ModDB, mod.io; game ids for each site; filters, order, duplicates; full, partial and browser search told apart. Nothing is downloaded or installed alone."
+      "target": "4.6",
+      "note": "Asked by the owner. The first five sites are done, see mod-search-window. These need a key of the owner, saved on the page for integrations. ModDB has no public interface and stays a link."
     },
     {
       "id": "mod-tools-window",
@@ -1931,12 +1932,522 @@
       "area": "studio",
       "priority": 1,
       "depends": [
-        "mod-search-sources"
+        "mod-search-window"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.0",
+      "note": "4.0. Review, stack, rehearsal, templates and engine clues are actions of Mods & jogos. Packing is in Builds & releases."
+    },
+    {
+      "id": "mod-search-window",
+      "title": "Search of mods in five sites with filters, in the window",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "modscout-providers"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "3.9",
+      "note": "3.9.0: Nexus, Thunderstore, Modrinth, GameBanana, GitHub. Says what each site filtered. Live check of all five passed. The owner approved the look. Not tested in the installed window."
+    },
+    {
+      "id": "mod-search-agents",
+      "title": "Agents search existing mods before they build something new",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "mod-search-window",
+        "agent-project-data"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.0",
+      "note": "4.0, inside the workshop: an agent names the searches, the engine asks the sites, and the agent gets the results as data. Tested with a stand-in agent. In other conversations: mod-search-mcp."
+    },
+    {
+      "id": "mod-research-report",
+      "title": "Findings and a recommendation A to E with evidence, shared in the project",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "mod-search-agents",
+        "agent-shared-context"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.0",
+      "note": "4.0. Six choices with reasons, sources, license and permission, kept in the project and shown in the window. Without an agent a simple rule orders what to look at and says so."
+    },
+    {
+      "id": "mod-workshop",
+      "title": "Mods & jogos as a workshop: bring files, say the goal, analyse, search, recommend, plan, do, show results",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "mod-search-window"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.0",
+      "note": "4.0. Hub with 8 sections and one whole flow with the real jobs, templates and teams of this engine; the search of 3.9.0 is in Explorar mods. The owner approved the look. Waits for a real test on Windows. The rest is in mod-workshop-more."
+    },
+    {
+      "id": "mod-search-mcp",
+      "title": "Search of mods as a tool for agents in any conversation",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "mod-search-agents"
       ],
       "status": "todo",
       "owner": null,
+      "target": "4.5",
+      "note": "MCP tools over modsearch.py with a permission of its own for the network, limits, and a cache for each project, so agents do not repeat a search."
+    },
+    {
+      "id": "mod-workshop-more",
+      "title": "Workshop: more kinds of work and tools",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "mod-workshop"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.5",
+      "note": "The part of the former 4.2 that is not in 4.0: 7z and rar, very large folders, jobs that build or compile a mod, more templates, results of Ghidra and textures given to the team by themselves."
+    },
+    {
+      "id": "game-detection",
+      "title": "Installed games with version, edition, engine and technologies, or set by hand",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-profile"
+      ],
+      "status": "review",
+      "owner": "claude",
       "target": "4.2",
-      "note": "Asked by the owner. The existing commands of the engine become actions of Mods & jogos."
+      "note": "4.2.0. Steam, Epic, GOG, Xbox, or a folder or program. Tested with made-up notes of the stores; the owner's Windows is step 5f of TESTES_REAIS."
+    },
+    {
+      "id": "mod-compatibility",
+      "title": "Compatibility of a mod in four states: declared, inferred, unknown, proven by a test",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "mod-search-window",
+        "game-detection"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.2",
+      "note": "4.2.0. The test of the person is bound to build, version and program, and gets old when the game changes."
+    },
+    {
+      "id": "mod-downloads",
+      "title": "Download of mods where the site allows it, after approval, with checks",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "studio-integrations"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.6",
+      "note": "Official ways only; else the page opens. Shows the file and size first. Keeps hash and origin. Nothing is run or installed by itself."
+    },
+    {
+      "id": "mod-library",
+      "title": "Library of mods for each project with history, export, import and backup",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-downloads",
+        "mod-compatibility"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.6",
+      "note": "Trials in a copy, as in mod-stack-rehearse. Originals stay."
+    },
+    {
+      "id": "studio-knowledge-import",
+      "title": "A finished decompilation enters the index from the window",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [],
+      "status": "todo",
+      "owner": null,
+      "target": "4.5",
+      "note": "The job already starts in the window, but its result needs the command knowledge-import. After that, agents can read it."
+    },
+    {
+      "id": "tool-registry",
+      "title": "Registry of tools: real abilities, version, license, permissions and the check that passed",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "tool-needs"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.7",
+      "note": "VISION. Joins toolkit.py, capabilities.py and needs.py. Then one tool at a time as a job: JADX and ILSpy first, Rizin, AssetRipper, Blender and others later. No claim for all games."
+    },
+    {
+      "id": "modernization-advice",
+      "title": "What can be modernized in one program, with evidence and limits",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "game-profile",
+        "tool-registry"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.8",
+      "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Says what is possible, what is unknown and what is not, before any promise."
+    },
+    {
+      "id": "token-measure",
+      "title": "Measure what the programs and the Studio send, direct and through the Studio",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "agent-chat-ui"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.1",
+      "note": "scripts/measure-context.py with the real programs and a local stand-in server. Results in docs/TOKENS.md. Size only; quality and tokens with an account are for the owner to compare."
+    },
+    {
+      "id": "token-budget",
+      "title": "Context profiles, a limit for each answer, use by conversation, agent, task and project, warnings",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "token-measure"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.1",
+      "note": "First request of Codex with project data 34% smaller. Going on in a new conversation uses an extract made here, not a summary by a model."
+    },
+    {
+      "id": "game-link",
+      "title": "Link an installed game or its main program to a project without copying it",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-detection"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.2",
+      "note": "4.2.0. Nothing is copied; the record and index are in private/games."
+    },
+    {
+      "id": "folder-index",
+      "title": "Local index of a linked folder: hashes, engine, libraries, formats; only changed files are read again",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-link"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.2",
+      "note": "4.2.0. Names, sizes, times; SHA-256 and headers for programs and texts. Large asset packs have no hash."
+    },
+    {
+      "id": "game-version",
+      "title": "Installed version with source and certainty, apart from the newest one",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-detection"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.2",
+      "note": "4.2.0. Store, then program, each with its source; by hand; unknown is an answer. The newest one only if the store noted it. SteamDB allows no automatic reading, so its page opens in the browser."
+    },
+    {
+      "id": "agent-file-request",
+      "title": "Agents find and ask for the files that a task needs",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "folder-index"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.2",
+      "note": "4.2.0. game, game_files, game_take, file_text. Every request is answered by the person."
+    },
+    {
+      "id": "tool-choice",
+      "title": "The engine picks the tools for a goal and says why",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "folder-index",
+        "tool-needs"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.5",
+      "note": "Asked by the owner. Today the plan of the workshop picks among inspection, Ghidra and textures. Later from tool-registry."
+    },
+    {
+      "id": "direct-development",
+      "title": "Development without a search first, as a choice of its own",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "mod-workshop"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.5",
+      "note": "Asked by the owner. Today the search on the sites can be left out, but the flow still starts with analysis and advice. It should be a choice at the start."
+    },
+    {
+      "id": "research-wide",
+      "title": "Delegated research beyond mods: repositories, tools, libraries, documentation, community solutions",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "mod-search-agents"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.5",
+      "note": "Asked by the owner. Tells apart use as a dependency, study, change and redistribution. If a part may not be taken over, an own implementation is considered and the work goes on."
+    },
+    {
+      "id": "mod-install",
+      "title": "Controlled install into a game, with backup and restore",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "game-link",
+        "mod-compatibility"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.6",
+      "note": "Asked by the owner. Exact list first, backup with hashes, restore tested in a copy. Never without a yes, and not next to an anti-cheat program."
+    },
+    {
+      "id": "mod-repair",
+      "title": "Fix, update and tune an existing mod in one guided flow, with checks before and after",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-workshop-more",
+        "direct-development"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "4.6",
+      "note": "Asked by the owner. Bugs, updates, speed, graphics, conflicts. Uses teams, decompilation index, mod-stack-rehearse and frame-compare instead of new tools."
+    },
+    {
+      "id": "central-flow",
+      "title": "From a goal in plain words to a tested and packed result, in one guided flow",
+      "area": "collaboration",
+      "priority": 2,
+      "depends": [
+        "mod-workshop",
+        "mod-research-report",
+        "mod-compatibility",
+        "tool-registry",
+        "mod-install",
+        "agent-file-request",
+        "mod-repair"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "5.0",
+      "note": "The flow of docs/VISION.md with the parts that exist by then. The person approves the plan and every step that downloads, runs, deletes or sends."
+    },
+    {
+      "id": "diagnostics-core",
+      "title": "One structured log of the engine and the window: time, level, component, correlation, rotation, redaction",
+      "area": "studio",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.3",
+      "note": "4.3.0. One file for each process below HOME/logs, levels, operations, rotation, limit, hiding of secrets. Local only."
+    },
+    {
+      "id": "diagnostics-sources",
+      "title": "Every part writes to it: workers, tools, agents, MCP, Drive, cloud, GPU, memory, disk, builds",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.3",
+      "note": "4.3.0. Window, engine, workers, agents, MCP, network, Drive, cloud, hardware. The log of a worker on another computer stays there."
+    },
+    {
+      "id": "diagnostics-crash",
+      "title": "Unexpected ends are noticed, kept as a report and shown at the next start",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.3",
+      "note": "4.3.0, corrected in 4.4.0: two looks at the same moment could hide a crash until the next start. A lock tells who lives. A window that dies leaves only its log."
+    },
+    {
+      "id": "diagnostics-page",
+      "title": "Page Diagnóstico: search and filter by project, component, task, time and level",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core",
+        "diagnostics-sources"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.3",
+      "note": "4.3.0. Search, filters, one error with the steps before it, limits, detailed mode for 30 minutes."
+    },
+    {
+      "id": "diagnostics-export",
+      "title": "Export one error or a ZIP with SUMMARY.md, after a look at its contents",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-core"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.3",
+      "note": "4.3.0. The parts are shown first, and the ZIP holds the same bytes."
+    },
+    {
+      "id": "diagnostics-rescue",
+      "title": "Export also when the engine cannot start, with a tool of its own",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "diagnostics-export",
+        "diagnostics-crash"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.3",
+      "note": "4.3.0. Written in Rust inside the window; also as reverseforge-studio --diagnostics FOLDER."
+    },
+    {
+      "id": "run-state",
+      "title": "Persistent development of a project: plan, steps, dependencies, states, decisions, files, tests, history",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "agent-teams",
+        "agent-shared-context"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. Steps with parts, dependencies and checks in the state of the team task. Belongs to the project. One agent works at a time."
+    },
+    {
+      "id": "run-checkpoints",
+      "title": "Checkpoints by hand and automatic, with snapshots, differences and restore",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-state"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. After each answer, before each risk, by hand. SHA-256 for everything; a damaged one is never used. Restore copies into a new conversation."
+    },
+    {
+      "id": "run-control",
+      "title": "Start, pause safely, go on, stop now, end, repeat a step",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-state",
+        "run-checkpoints"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. Also skip, leave for later, add a step, and recover a task whose state is damaged."
+    },
+    {
+      "id": "run-handover",
+      "title": "Hand a step or the whole development to another agent, chosen by the person",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-control"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. One step or everything, only by hand. Tested with stand-ins; the real programs are step 5h of TESTES_REAIS."
+    },
+    {
+      "id": "run-locks",
+      "title": "Two agents never change the same files without coordination",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "run-state"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. Own folders, a lock for each conversation, and two versions of a file are joined with a new review or kept by a decision."
+    },
+    {
+      "id": "run-dashboard",
+      "title": "Dashboard of a development: plan, agent, account, model, files, tests, checkpoints, logs, approvals, tokens",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "run-control",
+        "diagnostics-page"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. Opened from Equipe de IA. Counts approved steps, never a percentage."
+    },
+    {
+      "id": "quota-alerts",
+      "title": "Limits by model and window with source and time, warnings that can be set, checkpoint before the limit",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "agent-quota-monitor",
+        "run-checkpoints"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.4",
+      "note": "4.4.0. Uses only numbers that the programs tell anyway. A pause with a checkpoint between two answers; going on needs a yes."
     }
   ]
 }

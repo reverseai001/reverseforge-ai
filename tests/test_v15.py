@@ -9,23 +9,6 @@ from reverseforge.session import init_session,import_proposal,write_new
 from reverseforge.validation import build,build_command,proposal,seal,semantic_review,revision
 from reverseforge.mod_scout import discover
 
-class NexusDetails(unittest.TestCase):
-    def test_detail(self):
-        with patch.dict("os.environ",{"NEXUS_API_KEY":"fake"}),patch("reverseforge.mod_scout._get",side_effect=[[{"mod_id":44}],{"mod_id":44,"name":"HUD Helper","version":"1.0"}]) as get:
-            r=discover("Original","hud",providers=["nexus"],nexus_domain="original",allow_network=True)
-            self.assertEqual(r["results"][0]["title"],"HUD Helper")
-            self.assertEqual(r["provider_status"][0]["detail_requests"],1)
-            self.assertEqual(get.call_args.args[1],"/v1/games/original/mods/44.json")
-            self.assertNotIn("fake",json.dumps(r))
-    def test_detail_cap(self):
-        with patch.dict("os.environ",{"NEXUS_API_KEY":"fake"}),patch("reverseforge.mod_scout._get",side_effect=[[{"mod_id":i} for i in range(1,11)]]+[{"mod_id":i,"name":"Other"} for i in range(1,6)]) as get:
-            r=discover("Original","hud",providers=["nexus"],nexus_domain="original",allow_network=True)
-            self.assertEqual(get.call_count,6);self.assertEqual(r["provider_status"][0]["scanned"],5)
-    def test_partial(self):
-        with patch.dict("os.environ",{"NEXUS_API_KEY":"fake"}),patch("reverseforge.mod_scout._get",side_effect=[[{"mod_id":1,"name":"HUD"},{"mod_id":2}],ValueError("HTTP 429")]):
-            r=discover("Original","hud",providers=["nexus"],nexus_domain="original",allow_network=True)
-            self.assertEqual(r["provider_status"][0]["status"],"partial");self.assertEqual(len(r["results"]),1)
-
 def make_session(base,source="int main(void){return 0;}"):
     run=base/"evidence";run.mkdir()
     raw=(json.dumps({"name":"main","address":"001000","status":"ok","pseudo_c":"int main(void){return 0;}","truncated":False})+"\n").encode()

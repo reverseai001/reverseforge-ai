@@ -31,13 +31,6 @@ class ModScoutTests(unittest.TestCase):
             r=discover("Minecraft","hud",version="1.21.1",providers=["modrinth"],allow_network=True)
             self.assertEqual(r["results"][0]["declared_game_versions"],["1.21.1"])
             self.assertIn(["versions:1.21.1"],json.loads(get.call_args.args[2]["facets"]))
-    def test_nexus_mock_recent_only(self):
-        with patch.dict("os.environ",{"NEXUS_API_KEY":"dummy-test-key"}),patch("reverseforge.mod_scout._get",return_value=[{"mod_id":44,"name":"HUD helper","version":"3.0"}]):
-            r=discover("Original Game","hud",providers=["nexus"],nexus_domain="original",allow_network=True)
-            self.assertEqual(r["results"][0]["mod_version"],"3.0")
-            self.assertEqual(r["results"][0]["declared_game_versions"],[])
-            self.assertIn("NOT full",r["provider_status"][0]["coverage"])
-            self.assertNotIn("dummy-test-key",json.dumps(r))
     def test_provider_fail_not_absence(self):
         with patch("reverseforge.mod_scout._get",side_effect=ValueError("HTTP 429; no automatic retries or access bypass")):
             r=discover("Original Game","hud",providers=["github"],allow_network=True)

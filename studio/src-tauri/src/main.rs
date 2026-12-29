@@ -2,6 +2,8 @@
 // There is no network port. The engine checks every request; workers are separate processes and outlive the window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod rescue;
+
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
@@ -21,6 +23,7 @@ struct Running {
     child: Child,
     input: ChildStdin,
     waiting: Waiting,
+    told: bool, // its unexpected end is in the log
 }
 
 #[derive(Default)]
@@ -55,10 +58,12 @@ fn start(app: &AppHandle) -> std::io::Result<Running> {
     let (python, code) = place(app);
     let mut command = Command::new(python);
     command.args(["-m", "reverseforge.studio"]).current_dir(&code).env("PYTHONPATH", &code).env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1");
-    command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    command.stdin(Stdio::piped()).stdout(Stdio::piped());
+    command.stderr(rescue::engine_errors().map(Stdio::from).unwrap_or_else(Stdio::null)); // a start that fails says why only here
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
-    let mut child = command.spawn()?;
+    let mut child = command.spawn().inspect_err(|e| rescue::note("ERROR", "engine.start", None, Some(json!({"type": e.kind().to_string(), "text": e.to_string()})), Value::Null))?;
+    rescue::note("INFO", "engine.start", None, None, json!({"pid": child.id()}));
     let input = child.stdin.take().expect("stdin is piped");
     let output = child.stdout.take().expect("stdout is piped");
     let waiting: Waiting = Arc::default();
@@ -74,7 +79,7 @@ fn start(app: &AppHandle) -> std::io::Result<Running> {
         }
         answers.lock().unwrap().clear(); // whoever still waits learns that the engine ended
     });
-    Ok(Running { child, input, waiting })
+    Ok(Running { child, input, waiting, told: false })
 }
 
 impl Engine {
@@ -83,11 +88,13 @@ impl Engine {
             drop(input); // the engine ends when its input ends
             std::thread::spawn(move || {
                 for _ in 0..30 {
-                    if matches!(child.try_wait(), Ok(Some(_))) {
+                    if let Ok(Some(end)) = child.try_wait() {
+                        rescue::note("INFO", "engine.end", None, None, json!({"code": end.code()}));
                         return;
                     }
                     std::thread::sleep(Duration::from_millis(100));
                 }
+                rescue::note("WARNING", "engine.killed", Some("It did not end within three seconds"), None, Value::Null);
                 let _ = child.kill();
                 let _ = child.wait();
             });
@@ -102,18 +109,25 @@ impl Engine {
                 *running = Some(start(app).map_err(|_| OFFLINE)?);
             }
             let engine = running.as_mut().unwrap();
-            if !matches!(engine.child.try_wait(), Ok(None)) {
+            let state = engine.child.try_wait();
+            if !matches!(state, Ok(None)) {
+                if !std::mem::replace(&mut engine.told, true) {
+                    rescue::note("ERROR", "engine.lost", Some("The engine ended by itself"), None, json!({"code": state.ok().flatten().and_then(|s| s.code())}));
+                }
                 return Err(OFFLINE.into()); // only the person starts it again
             }
             let id = self.next.fetch_add(1, Ordering::Relaxed);
             engine.waiting.lock().unwrap().insert(id, send);
-            let line = json!({"id": id, "method": method, "params": params}).to_string() + "\n";
+            let line = json!({"id": id, "method": &method, "params": params}).to_string() + "\n";
             if engine.input.write_all(line.as_bytes()).and_then(|_| engine.input.flush()).is_err() {
                 engine.waiting.lock().unwrap().remove(&id);
                 return Err(OFFLINE.into());
             }
         }
-        receive.recv_timeout(Duration::from_secs(200)).map_err(|_| OFFLINE.into())
+        receive.recv_timeout(Duration::from_secs(200)).map_err(|e| {
+            rescue::note("ERROR", "engine.silent", Some(&method), Some(json!({"type": "no answer", "text": e.to_string()})), Value::Null);
+            OFFLINE.into()
+        })
     }
 }
 
@@ -125,6 +139,22 @@ fn engine_call(app: AppHandle, engine: State<'_, Engine>, method: String, params
 #[tauri::command(async)]
 fn engine_restart(engine: State<'_, Engine>) {
     engine.stop();
+}
+
+/// A fault of the page while the engine is away; otherwise the engine keeps it.
+#[tauri::command(async)]
+fn page_fault(error: Value) {
+    static KEPT: AtomicU64 = AtomicU64::new(0); // a page that fails again and again must not fill the disk
+    if KEPT.fetch_add(1, Ordering::Relaxed) < 200 {
+        rescue::note("ERROR", "page", error.get("where").and_then(Value::as_str), Some(error.clone()), Value::Null);
+    }
+}
+
+/// The package for help, made without the engine. The person chooses the folder; None: nothing was chosen.
+#[tauri::command(async)]
+fn rescue_package(app: AppHandle) -> Result<Option<String>, String> {
+    let Some(folder) = app.dialog().file().blocking_pick_folder().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    rescue::package(env!("CARGO_PKG_VERSION"), &folder).map(|p| Some(p.display().to_string())).map_err(|e| e.to_string())
 }
 
 /// The dialog of the system. The window gets only the paths that the person chose.
@@ -140,7 +170,7 @@ fn pick(app: AppHandle, kind: String) -> Vec<String> {
 }
 
 /// Sites whose pages the window may open in the browser of the person.
-const SITES: [&str; 6] = ["thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com"];
+const SITES: [&str; 8] = ["store.steampowered.com", "steamdb.info", "thunderstore.io", "modrinth.com", "github.com", "gamebanana.com", "www.nexusmods.com", "www.google.com"];
 
 fn allowed(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
@@ -159,25 +189,38 @@ fn open_page(url: String) -> bool {
 mod tests {
     #[test]
     fn only_known_pages() {
-        for good in ["https://modrinth.com/mod/sodium", "https://www.google.com/search?q=site%3Amod.io+a"] {
+        for good in ["https://store.steampowered.com/app/489830/", "https://steamdb.info/app/489830/patchnotes/", "https://modrinth.com/mod/sodium", "https://www.google.com/search?q=site%3Amod.io+a"] {
             assert!(super::allowed(good), "{good}");
         }
-        for bad in ["http://modrinth.com/", "https://modrinth.com.evil.test/", "https://a@modrinth.com.evil.test/", "https://github.com@evil.test/", "https://github.com:81/", "https://github.com\\@evil.test", "https://github.com/a b", "https://github.com/\"&calc", "file:///etc/passwd", "calc.exe", ""] {
+        for bad in ["https://steamdb.info.evil.test/app/1/", "http://modrinth.com/", "https://modrinth.com.evil.test/", "https://a@modrinth.com.evil.test/", "https://github.com@evil.test/", "https://github.com:81/", "https://github.com\\@evil.test", "https://github.com/a b", "https://github.com/\"&calc", "file:///etc/passwd", "calc.exe", ""] {
             assert!(!super::allowed(bad), "{bad}");
         }
     }
 }
 
 fn main() {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|a| a == "--diagnostics") {
+        // Nothing of the window is needed for this, so it also helps when the window itself does not open.
+        let folder = args.next().map(PathBuf::from).unwrap_or_else(rescue::standard_folder);
+        let done = rescue::package(env!("CARGO_PKG_VERSION"), &folder);
+        match &done {
+            Ok(p) => println!("{}", p.display()),
+            Err(e) => eprintln!("{e}"),
+        }
+        std::process::exit(i32::from(done.is_err()));
+    }
+    rescue::begin(env!("CARGO_PKG_VERSION"));
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Engine::default())
-        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick, open_page])
+        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick, open_page, page_fault, rescue_package])
         .build(tauri::generate_context!())
         .expect("the window could not start")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 app.state::<Engine>().stop();
+                rescue::end();
             }
         });
 }

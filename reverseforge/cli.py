@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from .analysis import analyze
-from . import cli_android,cli_cloud,cli_desktop,cli_jobs,cli_knowledge,cli_mcp,cli_storage,cli_studio,cli_textures,cli_tools,cli_types
+from . import cli_android,cli_cloud,cli_desktop,cli_jobs,cli_knowledge,cli_mcp,cli_mods,cli_storage,cli_studio,cli_textures,cli_tools,cli_types
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="reverseforge")
@@ -151,7 +151,7 @@ def main(argv=None):
     rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
     ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
     ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
-    cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub);cli_storage.register(sub);cli_textures.register(sub);cli_studio.register(sub);cli_mcp.register(sub);cli_cloud.register(sub);cli_tools.register(sub)
+    cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub);cli_storage.register(sub);cli_textures.register(sub);cli_studio.register(sub);cli_mcp.register(sub);cli_cloud.register(sub);cli_tools.register(sub);cli_mods.register(sub)
     ms=sub.add_parser("mod-scout",help="Plan or opt into bounded mod metadata discovery")
     ms.add_argument("game");ms.add_argument("feature");ms.add_argument("--version");ms.add_argument("--edition")
     ms.add_argument("--provider",action="append",choices=("github","gamebanana","nexus","modrinth","thunderstore"),default=[])
@@ -173,6 +173,7 @@ def main(argv=None):
     if args.command in cli_mcp.COMMANDS:return cli_mcp.run(args,parser)
     if args.command in cli_cloud.COMMANDS:return cli_cloud.run(args,parser)
     if args.command in cli_tools.COMMANDS:return cli_tools.run(args,parser)
+    if args.command in cli_mods.COMMANDS:return cli_mods.run(args,parser)
     if args.command in ("roadmap","agent-prompt"):
         from .roadmap import status,markdown,prompt
         try:
@@ -319,12 +320,12 @@ def main(argv=None):
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("tool-plan","tool-inspect","mod-scaffold","mod-demo"):
         from .toolkit import plan,inspect
-        from .modding import godot_scaffold,rules_scaffold,score_demo,unity_scaffold,unreal_scaffold,ue4ss_scaffold,skse_scaffold,bepinex_scaffold
+        from .modding import SCAFFOLDS,score_demo
         try:
             if args.command=="tool-plan":r=plan(args.target,engine=args.engine,authorized=args.authorized)
             elif args.command=="tool-inspect":r=inspect(args.target,args.out,args.tool,authorized=args.authorized,class_name=args.class_name)
             elif args.command=="mod-demo":r=score_demo(args.rules,coins=args.coins,enemies=args.enemies,finished=args.finished)
-            else:r=({"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold}[args.kind])(args.out,args.slug,authorized=args.authorized)
+            else:r=SCAFFOLDS[args.kind](args.out,args.slug,authorized=args.authorized)
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 1 if args.command=="tool-inspect" and r["result"]["status"]!="ok" else 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

@@ -15,6 +15,17 @@ import fake_gcloud
 fake_gcloud.install(state/"cloud")
 os.environ.update(XDG_STATE_HOME=str(state/"local"),LOCALAPPDATA=str(state/"local"))
 cloud.newest=lambda:"c"*40
+# So are the sites with mods: no test asks a real one.
+from reverseforge import modsearch
+def row(provider,ident,title,**more):return {**modsearch._row(provider,ident,title,{"github":"https://github.com/","nexus":"https://www.nexusmods.com/lab/mods/"}[provider]+ident),"summary":"Stand-in for the tests <b>x</b>","author":"Ana",**more}
+def games(name,*,allow_network):return {"sources":[{"provider":p,"status":"ok","games":[{"id":g,"name":name,"mods":2}] if g else [],"match":g} for p,g in (("nexus","lab"),("thunderstore",None),("modrinth",None),("gamebanana",None),("github",name))]}
+def search(q,*,allow_network):
+    rows=[] if q["text"]=="nothing" else [row("github","ana/clear-hud","Clear HUD",license="MIT",downloads=40),row("nexus","7","Big HUD",game_versions=["1.2"],downloads=900)]
+    return {"results":[r for r in rows if r["provider"] in q["sources"]],"sources":[{"provider":p,"status":"ok","total":1} for p in q["sources"]]}
+modsearch.games=games;modsearch.search=search
+# And the stores with installed games: folders and notes as on Windows.
+import gamesfake
+gamesfake.install(state/"pc")
 import webbrowser
 webbrowser.open=lambda url:True
 raise SystemExit(studio.main([]))

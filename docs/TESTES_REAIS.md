@@ -1,6 +1,18 @@
 # Roteiro de testes reais no Windows
 
-Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Faça uma etapa por vez, na ordem. Você pode parar depois de qualquer uma.
+Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
+
+## Ordem para a versão 4.4.0
+| Bloco | Etapas | Usa a sua assinatura | Decide |
+| --- | --- | --- | --- |
+| A. Instalar | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
+| B. Sem agentes | 5g, 5f, 5c, 7 (uma textura) | não | Diagnóstico, jogos, pesquisa e texturas |
+| C. Agentes, um por vez | 1, 3, 4, 5, 5b | sim, pouco | Se o resto dos testes com agentes faz sentido |
+| D. Desenvolvimento e tokens | 5h, 5d | sim, mais | Pausa, transferência, checkpoints, limites e consumo |
+| E. Oficina e nuvem | 5e, 6 | só se você escolher um agente em 5e | Oficina e Google Drive |
+
+- A etapa **5g vem antes** porque, se algo falhar depois, a página **Diagnóstico** já sabe gerar o pacote para mostrar o erro.
+- Se A falhar, pare e mande o erro. Se a etapa 3 falhar, teste só o Codex, e o contrário. A etapa 5h precisa dos dois.
 
 **Regras**
 - Nada pago: não ative faturamento, créditos extras nem chaves de API pagas.
@@ -32,10 +44,15 @@ cd reverseforge-ai
 python --version
 python -m reverseforge.cli capabilities
 ```
-Se a pasta já existe, use `git switch main` e `git pull` dentro dela.
+Enquanto os PRs não estiverem integrados, a `main` é a 3.1.2. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
+```powershell
+git fetch origin claude/wonderful-galileo-402xrb
+git switch claude/wonderful-galileo-402xrb
+git pull
+```
 
 ## 2. ReverseForge Studio
-1. No GitHub, abra **Actions → ReverseForge checks**, a execução [52360415311](https://github.com/reverseai001/reverseforge-ai/actions/runs/52360415311), e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 4 de janeiro de 2027; depois disso, peça uma execução nova.
+1. Feche o Studio, se estiver aberto. Abra a [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588) (versão 4.4.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `c4800296a14114eab7ffef5d3598d67eb3b41ab316a709678250050cc7830f78`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -43,6 +60,8 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
+5. Em **Configurações**, Studio e Motor devem mostrar **4.4.0**.
+6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
 
@@ -90,6 +109,78 @@ Faça depois da etapa 5, em um projeto de teste sem arquivos privados.
 
 Anote o que apareceu se a tarefa pausar com "veredito claro".
 
+## 5c. Pesquisa de mods (versão 3.9.0 ou mais nova)
+Não precisa de chave nem baixa mods.
+1. Confira em **Configurações** se Studio e Motor mostram a mesma versão, 3.9.0 ou maior.
+2. Em **Mods & jogos**, escreva `Skyrim Special Edition` e clique em **Reconhecer jogo**. Nexus Mods deve ficar marcado, com mais de 100 mil mods.
+3. Procure `hud`. O Nexus deve informar cerca de 300 no site, com miniaturas.
+4. Vá até a página 3: nenhum mod da página 1 deve aparecer de novo.
+5. Em **Mais filtros**, exclua uma categoria e ponha um mínimo de downloads. O total deve cair.
+6. Salve a pesquisa, feche o Studio, abra de novo e use-a em **Pesquisas salvas**.
+7. **Página** deve abrir o site certo no navegador.
+
+**Passou se** os totais mudam com os filtros e nada se repete. Repita com um jogo seu e anote o que faltou.
+
+## 5d. Consumo de tokens (versão 4.1.0 ou mais nova)
+Usa um pouco da sua cota.
+1. No **Chat com IA**, abra uma conversa nova com o Codex, contexto **Aprofundado**, e envie: `Qual é a situação deste projeto?`
+2. Abra a linha de tokens abaixo da resposta e anote novos, cache, escritos e chamadas.
+3. Repita em outra conversa nova com **Equilibrado**, e depois com **Econômico**. Mesma pergunta, mesmo modelo.
+4. Faça o mesmo com o Claude Code.
+5. Em **Parar uma resposta depois de**, escolha 20.000 e peça algo longo. A resposta deve parar com o aviso de limite.
+6. Clique em **Consumo do projeto** e confira a soma.
+
+**Passou se** Equilibrado lê menos que Aprofundado no Codex e as respostas continuam úteis. Compare a qualidade: isso nenhum teste automático mede.
+
+## 5e. Oficina de mods (versão 4.0.0 ou mais nova)
+Use só arquivos que você pode usar e alterar. Nada é instalado no jogo.
+1. Em **Mods & jogos**, abra **Analisar jogo ou programa** e escolha a pasta de um jogo. Engine e bibliotecas devem aparecer, e a pasta não pode mudar.
+2. Em **Criar novo mod**, descreva o que quer, traga algumas texturas e marque a área de texturas.
+3. Deixe analisar e pesquisar. Confira se os mods achados são do jogo certo e se a recomendação diz o motivo.
+4. Aprove o plano só com a tarefa de texturas e execute. O resultado deve aparecer no trabalho e em **Builds & releases**.
+5. Repita com o Claude Code ou o Codex como pesquisador.
+6. Em **Testes e compatibilidade**, compare dois mods em ZIP e faça o ensaio.
+
+**Passou se** cada etapa terminou sem comandos e os originais não mudaram.
+
+## 5f. Jogos instalados (versão 4.2.0 ou mais nova)
+Esta etapa só pode ser confirmada no seu computador: os testes automáticos usam lojas simuladas.
+1. Em **Mods & jogos**, **Analisar jogo ou programa**, clique em **Procurar neste computador**. Compare com os jogos que você tem na Steam, Epic, GOG e Xbox. Anote os que faltam ou aparecem com nome ou pasta errados.
+2. Vincule um jogo e espere o índice. Confira versão, compilação, motor e executável com o que você sabe. **Desconhecida** é uma resposta válida; uma versão errada não é.
+3. Vincule outro pela pasta, e um terceiro só pelo executável.
+4. Compare o tamanho do projeto antes e depois: o jogo não pode ser copiado.
+5. Depois de uma atualização do jogo, clique em **Detectar versão de novo**. Deve aparecer o aviso de que o jogo mudou.
+6. No **Chat com IA**, peça: `Quais arquivos de configuração este jogo tem? Leia o mais importante.` O agente deve pedir a cópia, e nada pode vir antes de você permitir.
+7. Em **Testes e compatibilidade**, compare um mod com o jogo e registre se funcionou.
+
+**Passou se** os jogos certos apareceram, nenhuma versão foi inventada, e o jogo continua abrindo como antes.
+
+## 5g. Diagnóstico (versão 4.3.0 ou mais nova)
+1. Abra **Diagnóstico**, no fim do menu. Confira se as ações que você acabou de fazer aparecem, e se os filtros funcionam.
+2. No Gerenciador de Tarefas, finalize o `python.exe` que está abaixo do ReverseForge Studio. Deve aparecer o aviso de motor parado.
+3. No aviso, clique em **Salvar diagnóstico** e escolha uma pasta. Abra o ZIP e leia `SUMMARY.md`. Isso funciona sem o motor.
+4. Clique em **Reconectar**. O menu deve mostrar **1** em **Diagnóstico**, e a página, o relatório do encerramento.
+5. Clique em um erro, depois em **Exportar este erro**. Veja cada parte antes de salvar. Procure no pacote o seu nome de usuário, seu e-mail e qualquer chave: nada disso pode aparecer. Se aparecer, não envie o pacote e avise.
+6. Em **Diagnóstico detalhado**, ligue **Detalhado**. Ele deve desligar sozinho depois de 30 minutos.
+7. Com o Studio fechado, rode no PowerShell (ajuste a pasta):
+```powershell
+& "$env:LOCALAPPDATA\ReverseForge Studio\reverseforge-studio.exe" --diagnostics "$env:USERPROFILE\Desktop"
+```
+
+**Passou se** o ZIP foi criado nas três formas e não tem segredos nem dados pessoais.
+
+## 5h. Desenvolvimento persistente (versão 4.4.0 ou mais nova)
+Usa a sua assinatura do Claude Code e do Codex. Escolha um pedido pequeno, com duas ou três partes.
+1. Em **Equipe de IA**, crie uma tarefa com alguém em **Planejar**. Clique em **Começar** e aprove o plano. Clique em **Abrir painel**: as etapas devem aparecer.
+2. Continue e clique em **Pausar** durante uma resposta. Ela deve terminar antes da pausa.
+3. Continue e, durante outra resposta, finalize o `python.exe` do Studio no Gerenciador de Tarefas. Clique em **Reconectar**, volte ao painel e continue. Nada que estava aprovado pode ter sumido.
+4. Pause e use **Transferir** para o outro agente. Confira na conversa nova se ele entendeu onde o trabalho parou.
+5. Em **Checkpoints**, compare e restaure um mais antigo. Os arquivos devem voltar, e a conversa anterior deve continuar no Chat com IA.
+6. Reinicie o Windows durante uma resposta e continue depois.
+7. Em **Contas de IA**, **Avisos**, escolha um ponto de parada abaixo do uso atual. A equipe deve parar antes da próxima resposta. Depois volte ao valor normal.
+
+**Passou se** o trabalho continuou nos passos 3, 4 e 6 sem repetir etapas aprovadas, e nenhuma conta foi trocada sozinha.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell
@@ -122,11 +213,20 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 2. Studio | | |
 | 3. Claude Code | | |
 | 4. Codex | | |
+| 5g. Diagnóstico | | |
+| 5f. Jogos instalados | | |
+| 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |
 | 5. Duas janelas | | |
+| 5b. Equipe de IA | | |
+| 5h. Desenvolvimento persistente | | |
+| 5d. Tokens (anote os números) | | |
+| 5e. Oficina de mods | | |
 | 6. Google Drive | | |
 | 7. Uma textura sua | | |
 | GB livres no início e no fim | | |
+
+Se algo falhar no Studio, abra **Diagnóstico**, clique no erro e em **Exportar este erro**. Confira as partes antes de enviar.
 
 Uma falha não estraga o resto: pare naquela etapa, copie a mensagem e siga para a próxima que não depende dela.
 

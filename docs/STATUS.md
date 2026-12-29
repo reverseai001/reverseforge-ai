@@ -613,3 +613,88 @@ Found by the owner with the real Claude Code 2.1.358 on Windows: the chat works,
 - **Deleting:** list with sizes first, then approval of exactly this list. Only the history and the attached copies go. Under the lock of the conversation, `thread.json` is renamed first, so no window can start an answer in it. Links are not followed.
 - **Names:** every account, also Claude Code and Codex themselves. Sign-in, ID, history, permissions and usage are not touched; a test compares all other files byte by byte.
 - **Tested:** `tests/test_v380.py` (12 tests) and two tests of the window with the real engine and stand-ins for both agents, on Linux. **Not tested:** the installed window on Windows and the real agents.
+
+## Later real tests of the owner, with the installed engine 3.1.2 and Studio 3.0.0 (reported 2026-12-28)
+Reported by the owner, not repeated by an agent. Everything after 3.1.2 is not yet tested installed on that computer.
+- **Works:** local project, import of pictures, local worker, Lanczos from 512 to 1024 pixels, texture comparison, everything still there after a restart, the monitor with the RTX 5070, real answers of Claude Code (two Claude Pro accounts) and Codex with subscriptions, sign-in to Google Drive and its free space, the Nexus key in the Windows store with `credential-check nexus` accepted.
+- **Did not work:** Claude saw the project, but no files, jobs or results (answered by 3.6.0), and the Nexus search found nothing although mods exist (answered by 3.9.0).
+- **Still open for the owner:** Real-ESRGAN on the RTX 5070 through the current Studio (the check of PR #52 was the models alone), decompilation through the Studio, real transfers with Google Drive, real agents working together, and the new page of mods.
+
+## 3.9.0 — search of mods with filters (awaiting review, on top of 3.8.0)
+Started in `claude/v390-mod-search` by a session that ended at its limit; finished in `claude/wonderful-galileo-402xrb`, which contains it.
+- **Cause of the empty Nexus answers:** the old way read only the list of recently updated mods. Now the search of the site itself looks through all mods of the game, without a key. See [MOD_SCOUT.md](MOD_SCOUT.md).
+- Five sites at once with filters, orders, pages, pictures, list or cards, kept searches and history. For each site the window says what the site filtered, what only this page saw, and what the site does not tell. CurseForge, mod.io, Steam Workshop and ModDB open in the browser.
+- **Found by the live check and fixed:** by relevance, Nexus answers equal questions in two different orders. Page 2 repeated mods, and only 288 of 322 could be reached. Now 322 of 322, each once.
+- **One version:** the window and the installer were 3.0.0 in all versions, so Windows and Configurações could not tell them apart. They now carry the version of the engine, and a test keeps it so.
+- Tests of the old Nexus way in `test_v14`, `test_v15` and `test_v17` went away with that code; `tests/test_v390.py` covers the new one.
+- The hosted job compares the look last, so an open approval no longer hides the installer.
+- **Tested:** see [HANDOFF.md](HANDOFF.md) for numbers and runs. **Real:** `scripts/verify-nexus-live.py --others` against all five sites, and the page with the real engine and real answers, on Linux.
+- **Not tested:** the page in the installed window on the owner's Windows.
+- **Look:** the page is new, so 11.7% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture `mods` was replaced.
+- New permanent pages: [VISION.md](VISION.md), [FUNCIONALIDADES.md](FUNCIONALIDADES.md), [HANDOFF.md](HANDOFF.md).
+
+## 4.0.0 — Mods & jogos is a workshop (awaiting review, on top of 3.9.0)
+- **Asked by the owner:** the automatic search of 4.0 and the first working workshop of 4.2 together. The search of 3.9.0 is unchanged inside *Explorar mods*.
+- **Eight sections:** new mod, import, analyse, explore, automatic search, library, tools, tests and compatibility.
+- **One flow:** files with permission, goal, analysis, search, recommendation, plan, approval of exactly that plan, a real job, results. State in `private/workshop/W-…/work.json`. See `reverseforge/workshop.py`.
+- **Agents have no network.** They name searches, the engine asks the sites, and answers go back as data. A mod may be changed only with an open license or a permission that the person wrote down.
+- **Rehearsal:** several mods are installed one after the other into a copy that is thrown away. It compares files. It does not run a game, so it proves no compatibility.
+- **Tested:** `tests/test_v400.py` (17 tests) and tests of the window with the real engine, stand-ins for the agents and for the sites. **Not tested:** the installed window on Windows, and the flow with real agents.
+- **Look:** the page is new, so 28% of its blocks differed from the old reference picture. The owner approved the new page on 2026-12-28, and only the picture `mods` was replaced.
+
+## 4.1.0 — fewer tokens, and where they go (awaiting review, on top of 4.0.0)
+- **Asked by the owner** as a priority, with permanent requirements that are now in [VISION.md](VISION.md). Measurements and limits: [TOKENS.md](TOKENS.md).
+- **Found:** nearly all of a first message to Codex is Codex itself. The Studio showed only the last call of Codex, but all calls of Claude; both are sums now.
+- **Codex:** the first request with project data went from 38,329 to 25,241 bytes. **Claude** was already small and did not get smaller.
+- Profiles, a limit for each answer, use by conversation, account, task and project, warnings, and going on in a new conversation with an extract made here.
+- **Found by the regression and fixed:** with a full disk, the new row of tokens kept the end of an answer from being told.
+- **Tested:** `tests/test_v410.py` (11 tests), a test of the window, and the real programs against a local stand-in server on Linux. **Not tested:** quality and real tokens with an account, and Windows.
+
+## 4.2.0 — the Studio finds the game (awaiting review, on top of 4.1.0)
+- **Asked by the owner** as permanent requirements 1 and 2, and compatibility in four states.
+- **Find:** notes of Steam (`libraryfolders.vdf`, `appmanifest_*.acf`), Epic (`.item`), GOG (registry) and Xbox (`.GamingRoot`, `appxmanifest.xml`), or a folder or program that the person picks. `reverseforge/gamefind.py`.
+- **Link:** the game stays where it is. `private/games/G-…` holds its record and an index of names, sizes, times, kinds and, for programs and texts, SHA-256 and headers. Only what changed is read again. `reverseforge/games.py`.
+- **Version:** store, then program, each statement with its source. The version of the engine is never shown as the version of the game. The person can correct it, and unknown is a valid answer. A later change of build, version or program is told.
+- **Agents** search the index and ask for copies with a reason; the person sees each name. They read only texts that came this way.
+- **Workshop:** a work can be about a linked game, and the engine picks the files that its areas need.
+- **Compatibility:** declared, inferred, unknown, tested. A test of the person counts for the game as it was then. `reverseforge/compat.py`.
+- **Tested:** `tests/test_v420.py` (19 tests) with folders of all four stores made by `tests/gamesfake.py`, and one test of the window through the whole flow. **Not tested:** real installations of the stores; that needs the owner's Windows, step 5f of [TESTES_REAIS.md](TESTES_REAIS.md).
+- **New permanent requirements** of the owner, 7 to 12 in [VISION.md](VISION.md): diagnostics (4.3) and development that belongs to the project (4.4).
+
+## 4.3.0 — one local log, and help when something fails (awaiting review, on top of 4.2.0)
+- **Asked by the owner** as permanent requirement 7.
+- **Log:** every process writes its own file below `HOME/logs`: window, engine, workers, setup, cloud, MCP server. A row has time, level, part, event, operation, project, task, duration, error with stack trace, and small facts. Files are cut at 2 MB, the oldest go when all exceed the limit (50 MB, 10 to 1000). Details can be switched on for a while. `reverseforge/diagnostics.py`.
+- **Never in it:** parameters, contents of files, prompts and answers. Keys, passwords, tokens, e-mail addresses, the query of an address and the name of the user are hidden before a row is written, and again before it leaves. Python and Rust have the same rules, tested with the same file, `tests/data/redaction.json`.
+- **Unexpected ends:** a process holds a lock as long as it lives. A log without an end and with a free lock is a crash, and the next engine keeps a report with the last steps and what Python wrote when it died.
+- **Page Diagnóstico:** search, filters, one error with the steps before it, repeated problems, slow operations, limits, folder, copy. An error message of the engine leads to its place in the log.
+- **Package:** the parts are made and shown first; the ZIP holds the same bytes. `SUMMARY.md` is for people and agents.
+- **Without the engine:** the window keeps its own log and the error output of the engine, which was thrown away until now. The banner, and `reverseforge-studio --diagnostics FOLDER`, make a package with neither Python nor the page. `studio/src-tauri/src/rescue.rs`.
+- **Limits:** the hiding uses rules and can miss something, so every part is shown before it is saved. The log of a worker on another computer stays there; here only the outcome of its jobs is seen. A window that dies leaves its log, but no report. GPU, memory and disk are sampled only while the window is open.
+- **Tested:** `tests/test_v430.py` (18 tests; processes really die), four Rust tests, one test of the window through the whole flow. The real window on Linux had its engine killed and made the package.
+
+## 4.4.0 — a development that belongs to the project (awaiting review, on top of 4.3.0)
+- **Asked by the owner** as permanent requirements 8 to 12. The team of 3.3.0 was extended, not replaced; its older tasks still open.
+- **Steps:** the planner can write steps with dependencies, a check and parts. Each is built and reviewed by itself, and a reviewer gets only files that are new or changed since the last approval. Steps can be added, repeated, skipped, or left for later. `reverseforge/teams.py`.
+- **Checkpoints:** the state and the files, after each answer, before each risk, and by hand. Each content is stored once, and everything has a SHA-256. A damaged one is told and never used. To restore copies the files into a new conversation and keeps the state of now as a checkpoint. A task whose own state is damaged is recovered from the newest whole one. `reverseforge/checkpoints.py`.
+- **Control:** pause after the answer that is being written, stop at once, go on, hand over one step or everything. The next agent starts its own conversation with the goal, the plan, what was approved, tests, remarks and a copy of the files. No login and no session is copied.
+- **Same file twice:** each agent writes only in its own folder. If two tasks made the same file differently, the later one cannot enter the project until the builder joined them, with a new review, or the person keeps both. On Linux, a program that outlives a killed engine keeps the lock of its conversation; on Windows it ends with the engine.
+- **Limits:** a warning and a stop, in percent, from the numbers that the programs tell anyway. A team pauses between two answers with a checkpoint. Going on needs a yes, and no account is ever changed by itself. `reverseforge/quota.py`.
+- **Dashboard:** "Abrir painel" in Equipe de IA. Progress is the number of approved steps; there is no percentage. `studio/ui/develop.js`.
+- **Limits of this version:** one agent works at a time. Tests are what the agents tell. After the renewal of a subscription the person goes on by hand. The workshop has its own flow and starts a team at its end.
+- **Tested:** `tests/test_v440.py` (25 tests; an engine is really killed) and one test of the window through the whole flow, with stand-ins for the two agents. **Not tested:** the real Claude Code and Codex in a handover, and a real limit; step 5h of [TESTES_REAIS.md](TESTES_REAIS.md).
+
+### Final validation of 4.4.0 (2026-12-29)
+Commit `1d2145ec87af4f548978ae195a477d22e93e5588`, [run 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588): 10 of 10 jobs passed on Linux and Windows, with 942 engine tests on each. On Windows the installer was built, installed and opened, the engine killed, and the package made without it. Locally on Linux: 942 engine tests (9 skipped), 49 of the window, 14 pages compared.
+
+What failed on the way, and why:
+
+| Run | Failure | Cause and correction |
+| --- | --- | --- |
+| 52408797074 (`1ccf183`) | Windows: forgetting a game | Windows refuses to rename a folder while an agent reads its index. Now it waits a moment, `48f7517` |
+| 52408797074 (`1ccf183`) | Windows: text of a crash | Only the test: Windows words it differently, `6323b69` |
+| 52409913775 (`48f7517`) | Linux: number in the menu after a crash | The page asked before the engine had finished looking. Now it waits, `6323b69` |
+| 52410870335 (`6323b69`) | Both: which conversations a team still needs | Teams of older versions have no list of earlier conversations, `e05da45` |
+| 52412008213 (`e05da45`) | Both: length of the start prompt for an agent | It named every task in review, and there were too many. Now 20 and a pointer, `d3899dd` |
+| 52413453412 (`d3899dd`) | none, 10 of 10 jobs passed | |
+
+**The intermittent failure** (test of the page Diagnóstico, 1 of 77 local runs) was a real error of the engine, not of the test. To see whether a process lives, its lock is taken for an instant. At the start, the clean-up of the logs and the search for crashes did that at the same moment, so a dead engine could be taken for a living one, and its report came only one start later. A measurement lost a report in 3 of 150 runs before the correction and in none of 1200 after it. Starting a local worker, the setup and work in the cloud had the same weakness: if a page looked at just that moment, they could end without having started. No such case was seen. Both are corrected in `1d2145e`, with tests that fail without the correction. The test of the page then passed 60 of 60 times.

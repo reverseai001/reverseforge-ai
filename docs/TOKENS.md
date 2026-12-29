@@ -1,0 +1,61 @@
+# What an agent reads, and what the Studio adds to it
+
+Measured on 2026-12-28 with Claude Code 2.1.358 and Codex 0.180.0 on Linux, by `scripts/measure-context.py`. The real programs talk to a small server on the same computer that writes down each request and gives a fixed answer: no account, quota or network. Same message, same empty home folder. Sizes are bytes of JSON. **It measures size, not the quality of answers**, and an account can add more of its own (connectors, skills, plugins, own instructions).
+
+## The numbers of the owner
+| Reported | Explanation | Certainty |
+|---|---|---|
+| Codex: 9,971 read, 12 written, for a test message | The first request was about 38 KB with project data. At roughly 4 bytes per token that is 9,000 to 10,000. About 35 KB is Codex itself (instructions, own tools), about 3 KB the Studio | fits the measurement; the exact tokens of that message were not split |
+| Claude: 23,488 read, 15,275 of it from the cache, 1,037 written | A sum of several calls: a question about the project needs at least one tool, and each call reads everything again. 8,213 were not read from the cache | how many calls and how large their answers were was not recorded then; now it is |
+
+**A mistake of the Studio:** for Codex it showed only the last call of an answer, for Claude all of them. The two numbers could not be compared, and Codex answers with tools looked cheaper than they were. Since 4.1.0 both are sums of all calls.
+
+## Where the bytes come from (first request)
+| Part | Claude, project data | Codex, project data |
+|---|---|---|
+| Instructions and context of the program | 6,675 | 18,323 |
+| Own tools of the program | 204 | 3,690 (16,729 used directly) |
+| Tools of ReverseForge | 2,671 | 2,595 |
+| Instructions of the Studio | 596 | 596 |
+| Message | 37 | 37 |
+
+History and answers of tools are nothing in the first request and grow with every call. Notes of the project are in the instructions of the Studio, up to the limit of the profile. Attached texts are files that the agent reads when it needs them; attached pictures are sent.
+
+## Direct and through the Studio
+| First request, bytes | Direct | Studio 4.0.0 | Studio 4.1.0, balanced | Change |
+|---|---|---|---|---|
+| Codex, no project data | 39,310 | 33,674 | 20,489 | −39% |
+| Codex, project data | | 38,329 | 25,241 | −34% |
+| Codex, project data, index and files | | 38,465 | 25,377 | −34% |
+| Claude, no project data | 49,272 | 6,679 | 6,679 | 0 |
+| Claude, project data | | 10,086 | 10,183 | +1% |
+| Claude, project data, index and files | | 17,988 | 18,085 | +1% |
+
+Claude was already small, because the Studio starts it without the tools that a conversation cannot use. The 97 bytes more are one line with the state of the project, which can save a call. What went away in Codex are tools for its own subagents (9.2 KB) and goals (3.3 KB), which the Studio replaces with its teams, and texts about skills (0.6 KB). Its instructions (about 18 KB) belong to the program and stay.
+
+## Profiles
+| | Economy | Balanced (standard) | Deep |
+|---|---|---|---|
+| Largest answer of one tool of ReverseForge | 8,000 bytes | 24,000 | the limit of the server |
+| Notes of the project in the first message | 1,500 characters | 4,000 | 6,000 |
+| Search tools of Claude in its folder | off | on | on |
+| Subagents, goals, apps and plugins of Codex | off | off | as shipped |
+
+An answer that is too long gets fewer rows and says where the next page starts; nothing is lost. The profile can change between messages. "Economy" can need more calls, so it is not always cheaper: the row below each answer tells.
+
+## Limits and numbers
+- **Limit for one answer:** counts what was not read from the cache plus what was written. The program reports a call after it happened, so the answer stops after the call that passed the limit, not before.
+- **Below each answer:** new, from the cache, written, calls, the largest call, and the bytes that the Studio itself added. **Consumo do projeto** adds them up by account, team task and conversation. Rows from before 4.1.0 are marked as incomplete.
+- **Warnings:** above 60,000 new tokens, or when one call fills over 60% of the window. **Continuar em conversa nova** starts one with a short extract made on this computer: first wish, last wishes, last answer, files. It costs no tokens and is not a summary by a model, so details can be missing.
+- Tokens from the cache are not new input. No number is the quota of a subscription; only the provider knows how it counts.
+
+## What repeats less
+The index, inspections and results stay in the project, so agents ask for them instead of making them again. Accepted notes are shared by all agents. The first text of the Studio is sent once for each conversation. Not there yet: a cache for searches of mods between agents (`mod-search-mcp`) and one for the tools of an outside client. The files of a linked game are indexed once and only changed ones are read again.
+
+## A linked game (4.2.0)
+The four tools for a game add about 3,000 bytes to the list of tools, and one line to the first text, **only** in a project with a linked game. The reason: an agent finds the files by a search of 20 short rows, instead of getting a tree of up to 400,000 names, and reads a text in parts of 4,000 characters. A test holds the size and checks that nothing is added without a game.
+
+## Checked
+- `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.
+- `scripts/measure-context.py` with both real programs: the tables above.
+- **Not checked:** quality and real tokens with an account before and after. The owner can compare with step 5d of [TESTES_REAIS.md](TESTES_REAIS.md).

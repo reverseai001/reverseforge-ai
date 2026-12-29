@@ -4,7 +4,6 @@ import json
 import base64
 import hashlib
 import tempfile
-import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -14,8 +13,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
 import zipfile
 from .evidence import is_link,load_object, digest_object
-from . import __version__
-from .credentials import find
+from . import __version__,diagnostics
 from .largefiles import stream_hash
 
 SOURCES={
@@ -81,8 +79,8 @@ def _get(provider,path,params,headers=None):
     req=Request(url,headers={"User-Agent":f"ReverseForge-AI/{__version__} (manual mod metadata research)",
                             "Accept":"application/json",**(headers or {})})
     try:
-        with build_opener(_NoRedirect()).open(req,timeout=12) as response:
-            b=response.read(2*1024*1024+1)
+        with diagnostics.web(API[provider].split("/")[0]) as seen,build_opener(_NoRedirect()).open(req,timeout=12) as response:
+            b=response.read(2*1024*1024+1);seen["bytes"]=len(b)
             if len(b)>2*1024*1024:raise ValueError("Response exceeds 2 MiB")
             return json.loads(b)
     except HTTPError as e:
@@ -187,54 +185,19 @@ def discover(game,feature,*,version=None,edition=None,providers=(),gamebanana_id
                 if pause:status["reason"]="A later page failed; stopped without retries";status.update(_retry(pause))
                 report["results"].extend(rows);report["provider_status"].append(status);continue
             else:
+                # The search of the site itself, over all its mods. It needs no key, so none is sent.
                 if not nexus_domain:raise ValueError("Supply Nexus game domain")
-                key=os.environ.get("NEXUS_API_KEY") or find("nexus")
-                if not key:raise ValueError("NEXUS_API_KEY missing, and no saved credential nexus; use manual search link")
-                headers={"apikey":key,"Application-Name":"ReverseForge AI","Application-Version":__version__}
-                base=f"/v1/games/{nexus_domain}/mods/"
-                d=_get(p,base+"latest_updated.json",{},headers)
-                if not isinstance(d,list):raise ValueError("Unexpected Nexus response")
-                words=set(re.findall(r"\w+",feature.casefold()))
-                scanned=0;details=0;skipped_unavailable=0;seen=set()
-                coverage="recently updated list filtered locally; NOT full Nexus search (up to 5 detail requests)"
-                for x in d[:15]:
-                    if not isinstance(x,dict):continue
-                    ident=x.get("mod_id")
-                    if type(ident) is not int or ident<=0 or ident in seen:continue
-                    seen.add(ident)
-                    # Recent-update metadata can include not_published records with no title.
-                    # Never hydrate records explicitly marked unavailable/non-public.
-                    if x.get("available") is False or (isinstance(x.get("status"),str) and x["status"].casefold()!="published"):
-                        skipped_unavailable+=1;continue
-                    if not _clean(x.get("name")):
-                        if details>=5:break
-                        details+=1
-                        try:
-                            item=_get(p,base+str(ident)+".json",{},headers)
-                            if not isinstance(item,dict) or item.get("mod_id")!=ident or item.get("domain_name",nexus_domain)!=nexus_domain:
-                                raise ValueError("Unexpected Nexus detail response")
-                            if item.get("available") is False or (isinstance(item.get("status"),str) and item["status"].casefold()!="published"):
-                                skipped_unavailable+=1;continue
-                            if not _clean(item.get("name")):raise ValueError("Unexpected Nexus detail response")
-                            x={**x,**item}
-                        except (ValueError,TypeError,KeyError):
-                            report["results"].extend(rows)
-                            report["provider_status"].append({"provider":p,"status":"partial","count":len(rows),"scanned":scanned,"detail_requests":details,"skipped_unavailable":skipped_unavailable,"coverage":coverage,"reason":"Detail request failed or invalid; stopped without retries"})
-                            break
-                    scanned+=1
-                    hay=(str(x.get("name",""))+" "+str(x.get("summary",""))).casefold()
-                    if not words.intersection(re.findall(r"\w+",hay)):continue
-                    rows.append(_candidate(p,ident,x.get("name"),f"https://www.nexusmods.com/{nexus_domain}/mods/{ident}",
-                       updated=x.get("updated_time"),mod_version=x.get("version"),author=x.get("author"),game_scope=nexus_domain))
-                    if len(rows)>=limit:break
-                if report["provider_status"] and report["provider_status"][-1]["provider"]==p:
-                    continue
-                report["results"].extend(rows)
-                report["provider_status"].append({"provider":p,"status":"ok","count":len(rows),"scanned":scanned,"detail_requests":details,"skipped_unavailable":skipped_unavailable,"coverage":coverage})
-                continue
+                from . import modsearch
+                total=None;more=False;seen=0
+                for page in range(1,pages+1):  # up to 80 mods come in one answer, so a later page asks nothing
+                    q=modsearch.check({"sources":{"nexus":nexus_domain},"text":feature,"page":page});found,total,more=modsearch._nexus({**q,"per_page":limit},nexus_domain)
+                    seen+=1;rows+=[{**_candidate(p,x["id"],x["title"],x["url"],updated=x["updated"],mod_version=x["version"],author=x["author"],game_scope=nexus_domain),"summary":x["summary"],"downloads":x["downloads"]} for x in found]
+                    if not more:break
+                status={"provider":p,"status":"ok","count":len(rows),"pages":seen,"more":more,"total":total,"coverage":"search over all public mods of the game; adult content left out; game version not stated by the site"}
+                report["results"].extend(rows);report["provider_status"].append(status);continue
         except (ValueError,KeyError,TypeError,AttributeError) as e:
             # Do not propagate response bodies, credentials, or arbitrary third-party errors.
-            message=str(e) if isinstance(e,ValueError) and str(e).startswith(("HTTP ","Network ","Response ","Supply ","Modrinth adapter","NEXUS_API_KEY","Unexpected ","Thunderstore ")) else "Unexpected response schema or invalid metadata"
+            message=str(e) if isinstance(e,ValueError) and str(e).startswith(("HTTP ","Network ","Response ","Supply ","Modrinth adapter","Unexpected ","Thunderstore ")) else "Unexpected response schema or invalid metadata"
             report["provider_status"].append({"provider":p,"status":"rate_limited" if isinstance(e,RateLimited) else "unavailable","reason":message,**_retry(e)})
     report["scope"]="Bounded metadata only. Empty results and errors never prove no mods exist. No download, code copying, license or compatibility conclusion."
     report["report_id"]=digest_object(report)
@@ -277,7 +240,10 @@ def versions(url,*,game_version=None,loader=None,allow_network=False,limit=10):
 
 def review(record,*,authorized):
     if not authorized:raise ValueError("Explicit review authorization required")
-    d=load_object(Path(record),65536)
+    return assess(load_object(Path(record),65536))
+
+def assess(d):
+    """What the statements of a reviewer about one mod allow. Nothing is looked up."""
     for field in ("game","edition","target_game_version","target_version_source","feature","mod_title","mod_version","compatibility_source","license_source","license_id","permission_note"):
         _text(d.get(field),1000)
     _safe_url(d.get("mod_url"))
@@ -321,7 +287,12 @@ def zip_directory(path,entries=10000,limit=8*1024*1024):
 
 def intake(path,source,*,authorized):
     if not authorized:raise ValueError("Explicit permission to inspect local archive required")
-    source=_safe_url(source)
+    source=_safe_url(source);rows,total=members(path)
+    return {"schema_version":1,"source":source,"archive":stream_hash(path),"members":rows,"declared_uncompressed_bytes":total,
+       "scope":"ZIP central-directory metadata only; no extraction, code reading, asset download or execution, no malware or license verification. Keep local and review source/permissions before reuse."}
+
+def members(path):
+    """Names, declared sizes and kinds of the files in a ZIP, and their size together. Unsafe archives are refused."""
     path=Path(path)
     if is_link(path) or not path.is_file() or not 0<path.stat().st_size<=2*1024**3:
         raise ValueError("Expected non-link local ZIP archive up to 2 GiB")
@@ -346,8 +317,7 @@ def intake(path,source,*,authorized):
             suffix=PurePosixPath(name).suffix.casefold()
             kind="executable_or_script" if suffix in BIN else "source_or_config" if suffix in CODE else "license_candidate" if PurePosixPath(name).name.casefold().startswith(("license","copying","notice")) else "other_asset"
             rows.append({"name":name,"declared_bytes":item.file_size,"kind":kind})
-    return {"schema_version":1,"source":source,"archive":stream_hash(path),"members":rows,"declared_uncompressed_bytes":total,
-       "scope":"ZIP central-directory metadata only; no extraction, code reading, asset download or execution, no malware or license verification. Keep local and review source/permissions before reuse."}
+    return rows,total
 
 def fetch_source(record,commit,paths,out,*,authorized,allow_network):
     """Acquire a few specifically authorized text sources from a pinned public GitHub commit."""

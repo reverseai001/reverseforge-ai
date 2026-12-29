@@ -1,9 +1,70 @@
 "use strict";
 // The only way from the window to the engine. The shell gives call(method, params) and pick(kind); tests give the same.
 class EngineError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The subscription of this account is at its limit/, "A assinatura desta conta está no limite. Espere a renovação, transfira para outro agente ou escolha continuar mesmo assim."],
+  [/^This checkpoint is damaged/, "Este checkpoint está danificado e não foi usado. Escolha outro."],
+  [/^(This checkpoint does not exist|There is no whole checkpoint)/, "Este checkpoint não existe mais."],
+  [/^Files of this checkpoint are missing or damaged/, "Faltam arquivos deste checkpoint, ou eles estão danificados. Nada foi mudado. Escolha outro."],
+  [/^Not enough free disk space for a checkpoint/, "Não há espaço livre no disco para um checkpoint."],
+  [/^Another task made its own version of/, "Outra tarefa fez a própria versão de um destes arquivos. Junte as versões ou diga que as duas ficam."],
+  [/^The other version is not text/, "A outra versão não é texto ou mudou. Junte à mão, ou mantenha as duas."],
+  [/^The warning has to come before the stop/, "O aviso precisa vir antes da parada."],
+  [/^This step has ended/, "Esta etapa já terminou. Para mudar, peça para repetir."],
+  [/^This row is not in the log any more/, "Este registro já saiu do limite de espaço."],
+  [/^This package is not here any more/, "Este pacote não está mais aqui. Prepare de novo."],
+  [/^(This report is not here any more|Unknown (row|place|part))/, "Este registro não está mais aqui."],
+  [/^The files of this game are not indexed yet/, "Os arquivos deste jogo ainda não foram indexados."],
+  [/^The folder of this game is not there now/, "A pasta do jogo não está neste computador agora. O disco pode estar desligado, ou o jogo foi movido."],
+  [/^Choose the folder of a game or its program/, "Escolha a pasta de um jogo ou o executável dele (.exe)."],
+  [/^This folder is too general/, "Esta pasta é geral demais. Escolha a pasta do jogo."],
+  [/^The project and the game must be/, "O projeto e o jogo precisam ficar em pastas diferentes."],
+  [/^(Unknown game|Invalid game|The record of this game is damaged)/, "Este vínculo com o jogo não pôde ser lido. O jogo não mudou."],
+  [/^(Not in the index of this game|These files are too large together)/, "Um arquivo não está mais no índice, ou são grandes demais juntos. Atualize o índice ou escolha menos."],
+  [/^(The files of this game are being indexed|This game is being indexed|Another window is indexing)/, "Os arquivos deste jogo estão sendo indexados. Espere ou pare o índice."],
+  [/^This game is not being indexed/, "O índice já terminou."],
+  [/^At most \d+ games/, "Um projeto pode ter até 20 jogos vinculados."],
+  [/^A mod is not on this computer now/, "O arquivo deste mod não está neste computador agora."],
+  [/^The engine is working on this now/, "O Studio está trabalhando neste pedido. Pare antes de mudar."],
+  [/^This work has ended/, "Este trabalho foi encerrado."],
+  [/^(This work is damaged|Unknown work|Invalid work)/, "Este trabalho não pôde ser lido. Os arquivos do projeto não mudaram."],
+  [/^Describe first what you want|^Describe the goal/, "Descreva o objetivo em até 8.000 letras."],
+  [/^Name the game or program/, "Escreva o nome do jogo ou programa para pesquisar. Só a análise não precisa dele."],
+  [/^Nothing is running for this work/, "Nada está em andamento neste trabalho."],
+  [/^No site knows this game/, "Nenhum site conhece o jogo por este nome. Tente o nome em inglês, como na loja."],
+  [/^The agent named no searches/, "O agente não disse buscas que pudessem ser lidas. As áreas foram usadas no lugar."],
+  [/^No site answered/, "Nenhum site respondeu. Isso não diz nada sobre existir ou não um mod."],
+  [/^The recommendation names no mod/, "A recomendação não cita nenhum mod que foi achado."],
+  [/^(No recommendation could be read|The recommendation has no valid)/, "A resposta do agente não trazia uma recomendação que pudesse ser lida."],
+  [/^The permission to send this project was taken back/, "A permissão de enviar este projeto foi retirada."],
+  [/^The agent ended with/, "O agente não terminou a resposta."],
+  [/^Analyse and search first/, "Analise e pesquise antes de montar o plano."],
+  [/^Choose the mod to use/, "Escolha qual mod utilizar."],
+  [/^Choose a found mod or bring files/, "Inclua um mod na decisão ou traga arquivos para trabalhar."],
+  [/^An original work uses no other mod/, "Um trabalho original não usa outros mods. Tire os incluídos ou mude o caminho."],
+  [/^Permission needed/, "Um mod incluído ainda não permite alterações. Registre a permissão do autor antes."],
+  [/^The plan changed since it was shown/, "O plano mudou. Veja a versão nova antes de aprovar."],
+  [/^Choose at least one step/, "Marque ao menos uma etapa do plano."],
+  [/^This step was not approved/, "Esta etapa não foi aprovada."],
+  [/^A team needs at least who builds/, "Uma equipe precisa de quem executa e de quem revisa."],
+  [/^Choose at most \d+ recorded files/, "São até 1.000 arquivos, e todos precisam estar no projeto."],
+  [/^Links are not followed/, "A pasta tem um atalho ou link, que não é seguido. Escolha outros arquivos."],
+  [/^Invalid file name in this folder/, "Um arquivo da pasta tem um nome que não pode ser copiado."],
+  [/^Choose 2 to \d+ mods/, "Escolha de 2 a 20 mods."],
+  [/^A mod is not on this computer now/, "Um destes ZIPs não está neste computador agora."],
+  [/cannot be compared: /, "Um destes arquivos não pode ser comparado. Só ZIPs comuns podem."],
+  [/^These mods are too large to compare/, "Estes mods são grandes demais para comparar aqui."],
+  [/^Decide first which mod wins/, "Escolha antes qual mod vale em cada arquivo."],
+  [/^The trial takes mods with up to/, "O ensaio aceita mods com até 256 arquivos, 16 MB por arquivo e 64 MB juntos."],
+  [/^HTTP 429|provider limits requests/, "O site pediu uma pausa. Tente de novo mais tarde."],
+  [/^HTTP \d+; no automatic/, "O site recusou a pesquisa. Nada foi tentado de novo."],
+  [/^Network unavailable or timed out/, "O site não respondeu. Confira a internet e tente de novo."],
+  [/^Unexpected (answer|response)|^Response exceeds/, "O site respondeu de um jeito que o Studio não conhece. Ele pode ter mudado."],
+  [/^Choose the game for each source|^Choose at least one source/, "Escolha o jogo em cada site marcado."],
+  [/^Supply at least two letters/, "Este site só procura com pelo menos duas letras no texto."],
+  [/^Too many saved searches/, "Há pesquisas salvas demais. Exclua uma antes."],
   [/signed in or out meanwhile/, "O login desta conta mudou enquanto o uso era consultado. Verifique de novo."],
   [/account is answering now/, "Esta conta está respondendo agora, ou outra janela está mudando o login. Pare a resposta antes."],
   [/account is signing in or out/, "Esta conta está entrando ou saindo agora. Espere terminar."],
@@ -64,7 +125,7 @@ function explain(e) {
   return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }) });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package") });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -74,8 +135,14 @@ const rf = (() => {
     catch { set(false); throw new EngineError("offline", CODES.offline); }
     finally { clearTimeout(timer); }
     set(true);
-    if (answer.error) throw new EngineError(answer.error.code, answer.error.message);
+    if (answer.error) throw new EngineError(answer.error.code, answer.error.message, answer.error.op);
     return answer.result;
   }
-  return { open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  // A fault of the page itself goes to the log: through the engine, or through the shell while the engine is away.
+  function fault(where, e) {
+    const error = { where, type: String(e && e.name || "Error"), text: String(e && e.message || e).slice(0, 2000), stack: String(e && e.stack || "").slice(0, 8000), page: document.title.split(" · ")[0] };
+    call("diagnostics.report", { error }).catch(() => shell && shell.fault && shell.fault(error)).catch(() => {});
+  }
+  addEventListener("error", e => fault("script", e.error || e.message)); addEventListener("unhandledrejection", e => fault("promise", e.reason));
+  return { fault, rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();

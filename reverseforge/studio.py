@@ -16,9 +16,10 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,filecare,flow,jobs,knowledge,needs,notes,packages,policy,projects,stores,teams,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,quota,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -111,10 +112,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.teams.close();self.chats.close()
+        self.games.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -122,7 +123,15 @@ class Service:
         from .monitor import Monitor
         with self.watched:
             if self.watch is None:self.watch=Monitor();time.sleep(0.2)
-            return self.watch.sample(Path.home())
+            r=self.watch.sample(Path.home())
+        self._watch(r);return r
+    def _watch(self,r):
+        """Every sample at TRACE, one in five minutes at INFO, and a warning for each kind of shortage at most once in an hour."""
+        now=time.monotonic();old=self.told_hw;full=lambda a,b:bool(a and b and a/b>0.96);facts={"cpu_percent":r["cpu_percent"],"ram_used_mb":(r["ram_used_bytes"] or 0)//MIB,"disk_free_mb":r["disk_free_bytes"]//MIB,"gpus":[{k:g[k] for k in ("load_percent","vram_used_bytes","vram_bytes","temperature_c")} for g in r["gpus"]]}
+        usual=now-old.get("sample",-1e9)>300;diagnostics.log("INFO" if usual else "TRACE","sample",part="hardware",data=facts)
+        if usual:old["sample"]=now
+        for what,bad in (("disk.low",r["disk_free_bytes"]<5*1024*MIB),("memory.full",full(r["ram_used_bytes"],r["ram_bytes"])),("gpu.memory.full",any(full(g["vram_used_bytes"],g["vram_bytes"]) for g in r["gpus"]))):
+            if bad and now-old.get(what,-1e9)>3600:old[what]=now;diagnostics.log("WARNING",what,part="hardware",data=facts)
     def tools(self,again=False,probe=False):
         """What a worker of this computer can do. It can use another Python than this service, see needs.worker_python."""
         if again or probe or self.caps is None:
@@ -245,9 +254,99 @@ class Service:
         from . import mod_scout
         r=mod_scout.discover(game,feature,version=version,providers=sources,thunderstore_community=community,gamebanana_id=gamebanana_id,pages=pages,allow_network=True)
         return {k:r[k] for k in ("results","provider_status","observed_at")}|{"searches":[{"provider":x["provider"],"url":x["url"]} for x in r["searches"]]}
+    def mod_games(self,game):
+        from . import modsearch
+        return modsearch.games(game,allow_network=True)
+    def mod_options(self,source,game,kind="mod"):
+        from . import modsearch
+        return modsearch.options(source,game,kind,allow_network=True)
+    def mod_find(self,game,request):
+        from . import mod_scout,modsearch
+        r=modsearch.search(request,allow_network=True);kept=self._searches()
+        if request.get("page",1)==1:kept.note(game,request)
+        # Searches in a browser are links and no results.
+        links=mod_scout.search_plan(game,request.get("text") or "mods",version=request.get("game_version"))["searches"]
+        return {**r,"browser":[{"provider":x["provider"],"url":x["url"]} for x in links],"owned":[x for x in kept.read()["owned"] if x in {f"{m['provider']}:{m['id']}" for m in r["results"]}]}
+    def mod_picture(self,url):
+        from . import modsearch
+        return modsearch.image(url)
+    def _searches(self):
+        from . import modsearch
+        return modsearch.Saved(self.projects.path.parent)
+    def mod_saved(self):return self._searches().read()
+    def mod_keep(self,title,game,request):return self._searches().add(title,game,request)
+    def mod_drop(self,search):return self._searches().remove(search)
+    def mod_history(self,keep):return self._searches().history(keep)
+    def mod_own(self,mod,owned):self._searches().own(mod,owned);return {}
     def mod_versions(self,url,version=None,loader=None):
         from . import mod_scout
         return mod_scout.versions(url,game_version=version,loader=loader,allow_network=True)
+
+    # -- the workshop: a mod from the wish to the result, see workshop.py
+    # -- installed games. They stay where they are; a project only knows them.
+    def game_installed(self):
+        from . import gamefind
+        r=gamefind.installed(authorized=True);return r
+    def game_link(self,project,path):return self.games.link(self.projects.root(project),path,authorized=True)
+    def game_list(self,project):return self.games.list(self.projects.root(project))
+    def game_show(self,project,game):return self.games.show(self.projects.root(project),game)
+    def game_set(self,project,game,title=None,version=None,seen=False):return self.games.set(self.projects.root(project),game,title=title,own_version=version,seen=seen)
+    def game_again(self,project,game):return self.games.again(self.projects.root(project),game)
+    def game_index(self,project,game):return self.games.start(self.projects.root(project),game)
+    def game_index_stop(self,project,game):return self.games.stop(self.projects.root(project),game)
+    def game_unlink(self,project,game):return self.games.unlink(self.projects.root(project),game)
+    def game_files(self,project,game,text=None,kind=None,limit=50,offset=0):return self.games.files(self.projects.root(project),game,text,kind,limit,offset)
+    def game_wanted(self,project,game,areas=None):return games.wanted(self.projects.root(project),game,areas or [])
+    def game_take(self,project,game,names):
+        with self.write:return games.take(self.projects.root(project),game,names,authorized=True)
+    def _found(self,root,work,mod):
+        d=self.workshop.show(root,work);f=next((f for f in (d["research"] or {"found":[]})["found"] if f["id"]==mod),None)
+        if f is None:raise ValueError("Unknown mod")
+        return f
+    def compat_check(self,project,game,file=None,work=None,mod=None):
+        from . import compat
+        root=self.projects.root(project);return compat.check(root,game,file=file,found=self._found(root,work,mod) if work and mod else None)
+    def compat_record(self,project,game,result,note="",file=None,work=None,mod=None):
+        from . import compat
+        root=self.projects.root(project);return compat.record(root,game,result,note,file=file,found=self._found(root,work,mod) if work and mod else None)
+    def folder_survey(self,folder):
+        from . import survey
+        return survey.folder(folder,authorized=True)
+    def folder_import(self,project,folder,names):
+        with self.write:return workshop.bring(self.projects.root(project),folder,names,authorized=True)
+    def file_facts(self,project,file):
+        from . import survey
+        row,p=self._artifact(self.projects.root(project),file);r,inside=survey.facts(p,p.name)
+        return {"file":file,"name":p.name,**r,**survey.markers(inside or [p.name]),"names":inside[:300]}
+    def work_list(self,project):return self.workshop.list(self.projects.root(project))
+    def work_library(self):
+        """Works and finished packages of all projects that are open here, and the mods that the person marked as installed."""
+        works=[];made=[];problems=[]
+        for x in self.projects.rows():
+            try:
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];more={"project":x["id"],"project_title":title}
+                works+=[{**w,**more} for w in self.workshop.list(root)["works"]];made+=[{**p,**more} for p in packages.listing(root)["packages"]]
+            except (ValueError,OSError,KeyError,TypeError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
+        works.sort(key=lambda w:-w["updated"]);return {"works":works[:300],"packages":made[:300],"installed":self._searches().read()["owned"],"problems":problems}
+    def work_show(self,project,work):return self.workshop.show(self.projects.root(project),work)
+    def work_create(self,project,kind,fields):return self.workshop.create(self.projects.root(project),kind,fields,authorized=True)
+    def work_update(self,project,work,fields):return self.workshop.update(self.projects.root(project),work,fields)
+    def work_start(self,project,work,network):return self.workshop.start(self.projects.root(project),work,network=network)
+    def work_stop(self,project,work):return self.workshop.stop(self.projects.root(project),work)
+    def work_review(self,project,work,mod,record):return self.workshop.review(self.projects.root(project),work,mod,record)
+    def work_plan(self,project,work,choice,uses=None,template=None):return self.workshop.plan(self.projects.root(project),work,choice,uses or [],template,self.tools())
+    def work_approve(self,project,work,plan,steps):return self.workshop.approve(self.projects.root(project),work,plan,steps)
+    def work_run(self,project,work,step,approve=None):
+        with self.write:return self.workshop.run(self.projects.root(project),work,step,approve)
+    def work_close(self,project,work):return self.workshop.close_work(self.projects.root(project),work)
+    def mod_template(self,project,template,slug):
+        with self.write:return workshop.template(self.projects.root(project),template,slug,authorized=True)
+    def mod_compare(self,project,files,winners=None):
+        from . import modcheck
+        return modcheck.compare(self.projects.root(project),files,winners,authorized=True)
+    def mod_rehearse(self,project,files,winners=None):
+        from . import modcheck
+        return modcheck.rehearse(self.projects.root(project),files,winners,authorized=True)
 
     # -- agents: Claude Code and Codex with the sign-in of the person, see docs/AGENTS_STUDIO.md
     def _account(self,p,again):
@@ -336,7 +435,13 @@ class Service:
     # -- conversations
     def chat_list(self,project):return self.chats.list(self.projects.root(project))
     def chat_show(self,project,chat,since=None,before=None,rev=None,wait=0):return self.chats.show(self.projects.root(project),chat,since,before,rev,wait)
-    def chat_create(self,project,profile,settings=None):return self.chats.create(self.projects.root(project),profile,settings)
+    def chat_create(self,project,profile,settings=None,before=None):return self.chats.create(self.projects.root(project),profile,settings,before)
+    def chat_tokens(self,project):
+        root=self.projects.root(project);tasks=[]
+        for t in self.teams.list(root)["teams"]:tasks.append((t["id"],"team",t["title"],self.teams.chats_of(root,t["id"])))
+        for w in self.workshop.list(root)["works"]:
+            if c:=self.workshop._load(root,w["id"]).get("chat"):tasks.append((w["id"],"work",w["name"],[c]))
+        return self.chats.tokens(root,tasks)
     def chat_update(self,project,chat,title=None,archived=None,settings=None,profile=None):return self.chats.update(self.projects.root(project),chat,title,archived,settings,profile)
     def chat_search(self,project,text):return self.chats.search(self.projects.root(project),text)
     def chat_archive(self,project,chats,archived):return self.chats.archive(self.projects.root(project),chats,archived)
@@ -366,8 +471,23 @@ class Service:
     # -- several agents on one task, and what all of them should know
     def team_list(self,project):return self.teams.list(self.projects.root(project))
     def team_show(self,project,team):return self.teams.show(self.projects.root(project),team)
-    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [])
-    def team_start(self,project,team,rounds=0,minutes=0):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes)
+    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [])
+    def team_start(self,project,team,rounds=0,minutes=0,anyway=False):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes,anyway=anyway)
+    def team_pause(self,project,team):return self.teams.pause(self.projects.root(project),team)
+    def team_hand(self,project,team,profile,step=0,text=""):return self.teams.hand(self.projects.root(project),team,profile,step,text)
+    def team_add(self,project,team,title,check="",after=None,parts=None):return self.teams.add(self.projects.root(project),team,title,check,after or [],parts or [])
+    def team_step(self,project,team,step,what,text=""):return self.teams.step(self.projects.root(project),team,step,what,text)
+    def team_join(self,project,team,together):return self.teams.join(self.projects.root(project),team,together)
+    def team_checkpoint(self,project,team,title=""):return self.teams.checkpoint(self.projects.root(project),team,title)
+    def team_checkpoints(self,project,team):return self.teams.checkpoints(self.projects.root(project),team)
+    def team_verify(self,project,team,checkpoint):return self.teams.verify(self.projects.root(project),team,checkpoint)
+    def team_forget(self,project,team,checkpoint):return self.teams.forget(self.projects.root(project),team,checkpoint)
+    def team_restore(self,project,team,checkpoint):return self.teams.restore(self.projects.root(project),team,checkpoint)
+    def team_recover(self,project,team):return self.teams.recover(self.projects.root(project),team)
+    def team_compare(self,project,team,before,after="now"):return self.teams.compare(self.projects.root(project),team,before,after)
+    def team_diff(self,project,team,before,after,path):return self.teams.diff(self.projects.root(project),team,before,after,path)
+    def agent_alerts(self):return quota.settings(self.chats.usage.base)
+    def agent_alert_set(self,warn=None,stop=None):return quota.change(self.chats.usage.base,warn,stop)
     def team_stop(self,project,team):return self.teams.stop(self.projects.root(project),team)
     def team_plan(self,project,team,agree,text=""):return self.teams.plan(self.projects.root(project),team,agree,text)
     def team_change(self,project,team,text):return self.teams.change(self.projects.root(project),team,text)
@@ -422,6 +542,44 @@ class Service:
         log=home()/"setup.log";text="";running=setup_running()
         if log.is_file() and not is_link(log):text=log.read_text(encoding="utf-8",errors="replace")[-5000:]
         m=re.search(r"SETUP_ENDED (-?\d+)\s*$",text);return {"running":running,"result":None if running or not text else "ok" if m and m[1]=="0" else "failed","log":text}
+
+    # -- diagnostics
+    def diagnostics_overview(self,hours=24):
+        diagnostics.looked.wait(5)  # the first page asks while the engine still looks for what ended before
+        since=time.time()-hours*3600;return {**diagnostics.usage(),"settings":diagnostics.settings(),"limits":list(diagnostics.LIMITS),"parts":list(diagnostics.PARTS),"levels":list(diagnostics.LEVELS),"crashes":diagnostics.crashes()[:20],"summary":diagnostics.summary(since)}
+    def diagnostics_search(self,level="INFO",part=None,project=None,task=None,op=None,text=None,hours=None,before=None,limit=100):return diagnostics.search(level=level,part=part,project=project,task=task,op=op,text=text,since=time.time()-hours*3600 if hours else None,before=before,limit=limit)
+    def diagnostics_around(self,ref):return diagnostics.around(ref)
+    def diagnostics_crash(self,crash):
+        r=next((r for r in diagnostics.crashes(True) if r["id"]==crash),None)
+        if r is None:raise NotFound("This report is not here any more")
+        return r
+    def diagnostics_change(self,limit_mb=None,level=None,minutes=None):return diagnostics.change(limit_mb=limit_mb,level=level,minutes=minutes)
+    def diagnostics_seen(self):diagnostics.seen();return {"status":"seen"}
+    def diagnostics_open(self):p=diagnostics.folder();p.mkdir(parents=True,exist_ok=True);filecare.show(p);return {"path":str(p)}
+    def diagnostics_report(self,error):
+        """A fault in the page of the window. A page that fails again and again must not fill the log."""
+        now=time.monotonic();self.reports=[t for t in self.reports if now-t<60]
+        if len(self.reports)>=30:return {"status":"too_many"}
+        self.reports.append(now);diagnostics.log("ERROR","page",error.get("where"),part="window",error={k:str(error.get(k) or "") for k in ("type","text","stack")},data={"page":str(error.get("page") or "")[:40]});return {"status":"kept"}
+    def diagnostics_prepare(self,ref=None,hours=24,project=None):
+        """The parts of a package for the person to look at. Logs of jobs and of the worker are offered, but only chosen by the person."""
+        import importlib.metadata as md
+        import platform
+        root=self.projects.root(project) if project else None;row=diagnostics.around(ref)["row"] if ref else {};extra=[];have={}
+        for n in ("Pillow","numpy","torch","capstone","pefile"):
+            try:have[n]=md.version(n)
+            except md.PackageNotFoundError:pass
+        def may(f):
+            try:return f()
+            except (OSError,ValueError,KeyError,subprocess.SubprocessError) as e:return f"{type(e).__name__}: {e}"
+        system={"Versão do Studio e do motor":__version__,"Python":platform.python_version(),"Sistema":platform.platform(),"dependencies":{"python":have,"tools":may(lambda:self.tools())},"hardware":may(self.hardware)}
+        config={"diagnostics":diagnostics.settings(),"google_drive_connected":may(lambda:self.drive()["connected"]),"worker_running":None,"project":None}
+        if root:config.update(project=may(lambda:flow.settings(root)),worker_running=may(lambda:worker_running(root)));extra.append(("worker.log","Últimas linhas do worker deste projeto",diagnostics.tail(_inside(root,"private/studio-worker.log")[1],MIB),False))
+        if root and re.fullmatch("J-[0-9a-f]{24}",job:=str(row.get("task"))):extra.append((f"jobs/{job}.log","Log da tarefa do erro",diagnostics.tail(jobs.folder(root,job)/"log.txt",MIB),True))
+        for n,about in (("setup","Instalação de ferramentas"),("cloud","Recursos na nuvem")):extra.append((n+".log",about,diagnostics.tail(home()/(n+".log"),MIB),False))
+        return diagnostics.prepare(ref=ref,hours=hours,project=project,system=system,config=config,extra=extra)
+    def diagnostics_look(self,pack,part,offset=0):return diagnostics.look(pack,part,offset=offset)
+    def diagnostics_save(self,pack,parts,folder):return diagnostics.save(pack,parts,folder)
 
     # -- knowledge
     def knowledge(self,project):return knowledge.overview(self.projects.root(project))
@@ -487,7 +645,7 @@ def _detached(args,log,running,what,python=None,env=None):
 def run_worker(root):
     """Entry of the separate process. It ends by itself after ten minutes without work."""
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
-    if not projects.lock_file(fd,wait=False):print("Another worker of the Studio is running");return 0
+    if not projects.take_lock(fd):print("Another worker of the Studio is running");return 0
     mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine
     # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
     try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=changed,log=lambda m:print(m,flush=True))),flush=True)
@@ -509,14 +667,14 @@ def setup_running():
 def run_setup(ghidra,upscale):
     """Entry of the separate process. The last line of the log says how it ended."""
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
-    if not projects.lock_file(fd,wait=False):return 0
+    if not projects.take_lock(fd):return 0
     try:
         code=subprocess.run([*needs.setup_command(ghidra=ghidra=="ghidra",upscale=upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
     finally:os.close(fd)
 
 def run_install(task,device,approve):
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
-    if not projects.lock_file(fd,wait=False):return 0
+    if not projects.take_lock(fd):return 0
     code=1
     try:code=int(needs.install(task,device=None if device=="auto" else device,approve=approve,authorized=True,log=lambda m:print(m,flush=True))["status"]=="failed")
     except (ValueError,OSError) as e:print("Error:",e,flush=True)
@@ -552,8 +710,9 @@ PACKAGE=_match(packages.NAME.pattern,"package")
 def _chats(v):
     if not isinstance(v,list) or not 1<=len(v)<=1000:raise ValueError("Choose 1 to 1000 conversations")
     return [CHAT(x) for x in v]
-def _object(v):
-    if not isinstance(v,dict) or len(json.dumps(v))>200000:raise ValueError("Expected an object")
+def _work(v):return _object(v,700000)  # with the names of up to 1000 files
+def _object(v,most=200000):
+    if not isinstance(v,dict) or len(json.dumps(v))>most:raise ValueError("Expected an object")
     return v
 def _entries(v):
     if not isinstance(v,list) or not 1<=len(v)<=2000 or any(not isinstance(x,dict) or any(not isinstance(y,str) or len(y)>1000 for y in x.values()) for x in v):raise ValueError("Choose 1 to 2000 files")
@@ -566,6 +725,17 @@ def _settings(v):
     chats.check(v);return v
 PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
 TEAM=_match("T-[0-9a-f]{16}","team task")
+MARK=_match("K-[0-9]{5}-[0-9a-f]{8}","checkpoint")
+def _side(v):return v if v in ("now","start") else MARK(v)
+def _numbers(v):
+    if not isinstance(v,list) or len(v)>teams.MOST_STEPS or any(type(x) is not int or not 1<=x<=999 for x in v):raise ValueError("Expected numbers of steps")
+    return v
+def _short(v):
+    if not isinstance(v,list) or len(v)>teams.MOST_PARTS or any(not isinstance(x,str) or not 0<len(x.strip())<=200 or "\0" in x for x in v):raise ValueError(f"At most {teams.MOST_PARTS} parts with 1 to 200 characters")
+    return v
+def _plan_steps(v):
+    if not isinstance(v,list) or len(v)>teams.MOST_STEPS or any(not isinstance(x,dict) or set(x)-{"title","check","after","parts"} or "title" not in x for x in v):raise ValueError("Expected steps with a title")
+    return [{"title":_text(200,"step")(x["title"]),"check":_maybe(x.get("check","")),"after":_numbers(x.get("after",[])),"parts":_short(x.get("parts",[]))} for x in v]
 def _maybe(v):return v if v=="" else _message(v)
 def _members(v):
     if not isinstance(v,dict) or set(v)-set(teams.ROLES):raise ValueError("Expected an account for each role")
@@ -573,6 +743,16 @@ def _members(v):
 def _kinds(v):
     if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
     return v
+REF=_match(r"[A-Za-z0-9-]{8,80}:[0-9]{1,9}","row of the log");PACK=_match(diagnostics.PACK.pattern,"package")
+GAME=_match("G-[0-9a-f]{16}","game");WORK=_match("W-[0-9a-f]{16}","work");MOD=_match(r"(nexus|thunderstore|modrinth|github|gamebanana):[^\x00-\x20]{1,200}","mod")
+def _several(check,most):
+    def f(v):
+        if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
+        return [check(x) for x in v]
+    return f
+def _winners(v):
+    if not isinstance(v,dict) or len(v)>300 or any(len(k)>400 for k in v):raise ValueError("Choose a mod for each file")
+    return {k:ARTIFACT(x) for k,x in v.items()}
 def _state(v):return _one(*jobs.STATES)(v)
 _types=lambda v:_one(*worker.TYPES)(v)
 def _sources(v):
@@ -588,32 +768,62 @@ METHODS={
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
-    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
+    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
+    "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
+    "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
+    "games.installed":Method("game_installed"),"games.link":Method("game_link",True,project=PROJECT,path=_path),"games.list":Method("game_list",project=PROJECT),"games.show":Method("game_show",project=PROJECT,game=GAME),
+    "games.set":Method("game_set",True,project=PROJECT,game=GAME,title=_text(120,"title"),version=lambda v:v if v=="" else _text(64,"version")(v),seen=_flag),"games.again":Method("game_again",True,project=PROJECT,game=GAME),"games.index":Method("game_index",True,project=PROJECT,game=GAME),"games.index-stop":Method("game_index_stop",True,project=PROJECT,game=GAME),"games.unlink":Method("game_unlink",True,project=PROJECT,game=GAME),
+    "games.files":Method("game_files",project=PROJECT,game=GAME,text=_text(200,"words"),kind=_one("program","archive","image","code","other"),limit=_whole(1,200),offset=_whole(0,400000)),"games.wanted":Method("game_wanted",project=PROJECT,game=GAME,areas=_several(_one(*workshop.AREAS),20)),"games.take":Method("game_take",True,project=PROJECT,game=GAME,names=_several(_text(400,"name"),games.MOST_TAKEN)),
+    "compat.check":Method("compat_check",project=PROJECT,game=GAME,file=ARTIFACT,work=WORK,mod=MOD),"compat.record":Method("compat_record",True,project=PROJECT,game=GAME,result=_one("works","broken"),note=_text(500),file=ARTIFACT,work=WORK,mod=MOD),
+    "folders.survey":Method("folder_survey",folder=_path),"files.import-folder":Method("folder_import",True,project=PROJECT,folder=_path,names=_several(_text(400,"name"),workshop.AT_ONCE)),"files.facts":Method("file_facts",project=PROJECT,file=ARTIFACT),
+    "workshop.list":Method("work_list",project=PROJECT),"workshop.library":Method("work_library"),"workshop.show":Method("work_show",project=PROJECT,work=WORK),"workshop.create":Method("work_create",True,project=PROJECT,kind=_one(*workshop.KINDS),fields=_work),"workshop.update":Method("work_update",True,project=PROJECT,work=WORK,fields=_work),
+    "workshop.start":Method("work_start",True,project=PROJECT,work=WORK,network=_flag),"workshop.stop":Method("work_stop",True,project=PROJECT,work=WORK),"workshop.review":Method("work_review",True,project=PROJECT,work=WORK,mod=MOD,record=_object),
+    "workshop.plan":Method("work_plan",True,project=PROJECT,work=WORK,choice=_one(*workshop.CHOICES),uses=_several(MOD,8),template=_one(*workshop.modding.SCAFFOLDS)),"workshop.approve":Method("work_approve",True,project=PROJECT,work=WORK,plan=_match("[0-9a-f]{16}","plan"),steps=_several(_match("s[0-9]{1,3}","step"),100)),
+    "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
+    "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
     "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
-    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings),
+    "chats.list":Method("chat_list",project=PROJECT),"chats.show":Method("chat_show",project=PROJECT,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PROJECT,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PROJECT),
     "chats.update":Method("chat_update",True,project=PROJECT,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.search":Method("chat_search",project=PROJECT,text=_text(200,"text")),"chats.archive":Method("chat_archive",True,project=PROJECT,chats=_chats,archived=_flag),"chats.remove-plan":Method("chat_remove_plan",project=PROJECT,chats=_chats),"chats.remove":Method("chat_remove",True,project=PROJECT,chats=_chats,approve=_match("[0-9a-f]{12}","approval")),
     "chats.consent":Method("chat_consent",True,project=PROJECT,provider=_one(*agents.PROVIDERS),allow=_flag),
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
-    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480)),"teams.stop":Method("team_stop",True,project=PROJECT,team=TEAM),"teams.plan":Method("team_plan",True,project=PROJECT,team=TEAM,agree=_flag,text=_maybe),"teams.change":Method("team_change",True,project=PROJECT,team=TEAM,text=_message),"teams.member":Method("team_member",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),profile=PROFILE),"teams.accept":Method("team_accept",True,project=PROJECT,team=TEAM),"teams.finish":Method("team_finish",True,project=PROJECT,team=TEAM),
+    "teams.list":Method("team_list",project=PROJECT),"teams.show":Method("team_show",project=PROJECT,team=TEAM),"teams.create":Method("team_create",True,project=PROJECT,goal=_message,members=_members,files=_some,mode=_one("assisted","autonomous"),rounds=_whole(1,6),minutes=_whole(5,480),jobs=_kinds,steps=_plan_steps),"teams.start":Method("team_start",True,project=PROJECT,team=TEAM,rounds=_whole(0,6),minutes=_whole(0,480),anyway=_flag),
+    "teams.pause":Method("team_pause",True,project=PROJECT,team=TEAM),"teams.hand":Method("team_hand",True,project=PROJECT,team=TEAM,profile=PROFILE,step=_whole(0,999),text=_maybe),"teams.add":Method("team_add",True,project=PROJECT,team=TEAM,title=_text(200,"step"),check=_maybe,after=_numbers,parts=_short),"teams.step":Method("team_step",True,project=PROJECT,team=TEAM,step=_whole(1,999),what=_one("repeat","skip","fail"),text=_maybe),"teams.join":Method("team_join",True,project=PROJECT,team=TEAM,together=_flag),
+    "teams.checkpoint":Method("team_checkpoint",True,project=PROJECT,team=TEAM,title=_maybe),"teams.checkpoints":Method("team_checkpoints",project=PROJECT,team=TEAM),"teams.verify":Method("team_verify",project=PROJECT,team=TEAM,checkpoint=MARK),"teams.forget":Method("team_forget",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.restore":Method("team_restore",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.recover":Method("team_recover",True,project=PROJECT,team=TEAM),"teams.compare":Method("team_compare",project=PROJECT,team=TEAM,before=_side,after=_side),"teams.diff":Method("team_diff",project=PROJECT,team=TEAM,before=_side,after=_side,path=_message),
+    "agents.alerts":Method("agent_alerts"),"agents.alert_set":Method("agent_alert_set",True,warn=_whole(10,100),stop=_whole(10,100)),
+    "teams.stop":Method("team_stop",True,project=PROJECT,team=TEAM),"teams.plan":Method("team_plan",True,project=PROJECT,team=TEAM,agree=_flag,text=_maybe),"teams.change":Method("team_change",True,project=PROJECT,team=TEAM,text=_message),"teams.member":Method("team_member",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),profile=PROFILE),"teams.accept":Method("team_accept",True,project=PROJECT,team=TEAM),"teams.finish":Method("team_finish",True,project=PROJECT,team=TEAM),
     "notes.list":Method("note_list",project=PROJECT),"notes.add":Method("note_add",True,project=PROJECT,kind=_one(*notes.KINDS),text=_text(notes.LONG,"note")),"notes.decide":Method("note_decide",True,project=PROJECT,note=_match("N-[0-9a-f]{12}","note"),state=_one("accepted","dropped")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
     "textures.models":Method("texture_models"),
+    "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
+    "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),
+    "diagnostics.change":Method("diagnostics_change",True,limit_mb=_whole(*diagnostics.LIMITS),level=_one("INFO","DEBUG","TRACE"),minutes=_whole(1,1440)),"diagnostics.seen":Method("diagnostics_seen",True),
+    "diagnostics.prepare":Method("diagnostics_prepare",True,ref=REF,hours=_whole(1,8760),project=PROJECT),"diagnostics.look":Method("diagnostics_look",pack=PACK,part=_text(120,"part"),offset=_whole(0,10**8)),"diagnostics.save":Method("diagnostics_save",True,pack=PACK,parts=_several(_text(120,"part"),20),folder=_path),
 }
 
+_PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
+_OFTEN={"hardware.sample","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+def _told(name,m,service,params):
+    """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
+    p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}
+    with diagnostics.operation(name,level="INFO" if m.changes else "TRACE" if name in _OFTEN else "DEBUG",slow=None if name=="chats.show" else 3,task=task,**who) as seen:
+        r=m.call(service,params)
+        if isinstance(r,dict):seen.update({k:r[k] for k in ("status","total") if isinstance(r.get(k),(str,int))});new=r.get("job_id") or r.get("chat") or r.get("id");seen.update({"task":new} if task is None and isinstance(new,str) and re.fullmatch("[A-Z]-[0-9a-f]{16,24}",new) else {})
+        return r
 def answer(service,line):
     """One answer for one line. Never raises for bad input."""
-    ident=None
+    ident=None;op=[]
     try:
         try:d=json.loads(line)
         except (ValueError,RecursionError):raise ValueError("Expected one JSON object per line") from None
         if not isinstance(d,dict) or set(d)-{"id","method","params"} or type(d.get("id")) is not int:raise ValueError("Expected id, method and params")
         ident=d["id"];m=METHODS.get(d.get("method")) if isinstance(d.get("method"),str) else None
         if m is None:raise ValueError("Unknown method")
-        return {"id":ident,"result":m.call(service,d.get("params") or {})}
+        op.append(uuid.uuid4().hex[:12])
+        with diagnostics.within(op[0]):return {"id":ident,"result":_told(d["method"],m,service,d.get("params") or {})}
     except NeedsConfirmation as e:code,text="needs_confirmation",e
     except NotFound as e:code,text="not_found",e
     except credentials.NoStore as e:code,text="no_store",e
@@ -621,7 +831,8 @@ def answer(service,line):
     except (OSError,subprocess.SubprocessError) as e:code,text="system",f"{type(e).__name__}: {getattr(e,'strerror',None) or e}"
     except Exception as e:  # a fault in the engine must not end the window
         print(f"studio: {type(e).__name__}: {e}",file=sys.stderr,flush=True);code,text="internal",type(e).__name__
-    return {"id":ident,"error":{"code":code,"message":str(text)[:1000]}}
+    # The window offers the way to the log for what is not the fault of the person.
+    return {"id":ident,"error":{"code":code,"message":str(text)[:1000],**({"op":op[0]} if op and code in ("system","internal") and diagnostics.session() else {})}}
 
 def serve(source,target,service=None):
     """Answer until the input ends. Answers can come in another order than the questions."""
@@ -640,6 +851,14 @@ def serve(source,target,service=None):
     pool.shutdown(wait=True,cancel_futures=True)
 
 def main(args):
+    part={"--worker":"worker","--cloud":"cloud","--install":"setup","--setup":"setup"}.get(args[0]) if args else "engine";code=None
+    if part:diagnostics.begin(part)
+    try:
+        if part=="engine":diagnostics.looked.clear();threading.Thread(target=diagnostics.first_look,daemon=True).start()
+        code=_main(args);return code
+    finally:
+        if code is not None:diagnostics.end(code)  # after an exception, the missing end is the crash
+def _main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
     if len(args)==5 and args[0]=="--cloud" and args[1] in ("create","remove"):return run_cloud(*args[1:])
     if len(args)==4 and args[0]=="--install" and args[1] in needs.TASKS and args[2] in ("auto","gpu","cpu"):return run_install(*args[1:])

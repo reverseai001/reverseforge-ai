@@ -57,13 +57,13 @@ def propose(root,text,*,by,source):
         try:out.append(add(root,kind,t,by=by,source=source)["id"])
         except ValueError:pass  # too long or strange: it stays in the conversation
     return out
-def told(root):
+def told(root,most=TOLD):
     """The newest accepted notes that fit, as text for an agent. Empty if there are none."""
     try:rows=_read(root)
     except (OSError,ValueError):return ""
     lines=[];size=0
     for n in reversed([n for n in rows if n["state"]=="accepted"]):
         t=f"- {n['kind']}: {n['text']}"
-        if size+len(t)>TOLD:break
+        if size+len(t)>most:break
         size+=len(t)+1;lines.append(t)
     return "\n".join(lines)

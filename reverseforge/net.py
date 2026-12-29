@@ -10,6 +10,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from . import diagnostics
+
 ORIGINS={"https://www.googleapis.com","https://oauth2.googleapis.com","https://generativelanguage.googleapis.com","https://api.nexusmods.com","https://api.github.com"}
 CAP=16*1024*1024
 
@@ -33,6 +35,9 @@ def request(method,url,*,params=None,headers=None,body=None,timeout=60,cap=CAP):
     """One request. Every status comes back as an answer; only a lost connection raises."""
     u=urllib.parse.urlsplit(url)
     if f"{u.scheme}://{u.netloc}" not in ORIGINS:raise ValueError("This address is not on the list of allowed services")
+    with diagnostics.web(u.netloc,method,sent=len(body or b"")) as seen:
+        a=_request(method,url,u,params,headers,body,timeout,cap);seen.update(status=a.status,bytes=len(a.body));return a
+def _request(method,url,u,params,headers,body,timeout,cap):
     if params:url+=("&" if u.query else "?")+urllib.parse.urlencode(params)
     r=urllib.request.Request(url,data=body,method=method,headers={"User-Agent":"reverseforge",**(headers or {})})
     try:

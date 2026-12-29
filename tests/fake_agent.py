@@ -56,7 +56,7 @@ def claude():
         if "--help" in args:print("--claudeai");return 0
         time.sleep(0.2);slow();home.mkdir(exist_ok=True);(home/"account").write_text("claude.ai");return 0
     if args[:2]==["auth","logout"]:(home/"account").write_text("none");return 0
-    d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd())
+    d=json.loads(sys.stdin.readline());c=d["message"]["content"];text=c[0]["text"];log(args=args,env=sorted(os.environ),text=text,pictures=len(c)-1,cwd=os.getcwd(),pid=os.getpid())
     helper(text)
     if "BREAK" in text:print("something broke",file=sys.stderr);return 3
     sid=value("--resume") or value("--session-id");known=state/("session-"+sid)
@@ -93,6 +93,8 @@ def claude():
         tool("Edit",{"file_path":str(Path.cwd()/"a.txt"),"old_string":"a","new_string":"b","replace_all":True},lambda:None);tool("Bash",{"command":"echo hi \u202e","run_in_background":True},lambda:None);tool("Bash",{"command":""},lambda:Path("bad").write_text(""))
     engine(json.loads(Path(value("--mcp-config")).read_text())["mcpServers"].get("reverseforge"),text)
     if "JOB" in text:tool("mcp__reverseforge__job_submit",{"type":"inspect"},lambda:None)
+    if "TAKE " in text:
+        given={"reason":"Preciso ler a configuração",**json.JSONDecoder().raw_decode(text.split("TAKE ",1)[1])[0]};tool("mcp__reverseforge__game_take",given,lambda:engine(json.loads(Path(value("--mcp-config")).read_text())["mcpServers"]["reverseforge"],"DATA "+json.dumps({"game_take":given})))
     if "MANY" in text:
         for n in range(40):tool("Read",{"file_path":f"{n}"},lambda:None)
     if "LIMIT" in text:out({"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1900000000,"rateLimitType":"five_hour"},**base});out({"type":"result","subtype":"success","is_error":True,"result":"You've hit your usage limit",**base});return 1
@@ -159,6 +161,11 @@ def codex():
                 f=Path(s["cwd"]).parent/"out.txt";item={"type":"fileChange","id":"o1","status":"inProgress","changes":[{"path":str(f),"kind":{"type":"add"},"diff":"hi\n"}]};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/fileChange/requestApproval",**base,itemId="o1",startedAtMs=0)["decision"]=="accept"
                 if ok:f.write_text("hi")
                 out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "declined"}}})
+            if "TAKE " in text:
+                given={"reason":"Preciso ler a configuração",**json.JSONDecoder().raw_decode(text.split("TAKE ",1)[1])[0]};item={"type":"mcpToolCall","id":"t1","server":"reverseforge","tool":"game_take","arguments":given,"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}})
+                ok=ask("mcpServer/elicitation/request",threadId=t,turnId="T1",serverName="reverseforge",mode="form",message="Allow?",requestedSchema={"type":"object","properties":{}},_meta={"tool_name":"game_take","tool_params":given})["action"]=="accept"
+                if ok:engine(s["config"]["mcp_servers"]["reverseforge"],"DATA "+json.dumps({"game_take":given}))
+                out({"method":"item/completed","params":{**base,"item":{**item,"status":"completed" if ok else "failed"}}})
             if "SHELL" in text:
                 item={"type":"commandExecution","id":"c1","command":"echo hi","cwd":s["cwd"],"status":"inProgress"};out({"method":"item/started","params":{**base,"item":item}});ok=ask("item/commandExecution/requestApproval",**base,itemId="c1",command="echo hi",cwd=s["cwd"],reason="say hi",startedAtMs=0)["decision"]=="accept"
                 if ok:(Path(s["cwd"])/"shell.txt").write_text("hi")
