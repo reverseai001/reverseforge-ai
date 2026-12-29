@@ -5,6 +5,7 @@ arrays as values. Here the text is taken apart into tokens, those forms are writ
 declared from the same analysis. Nothing is guessed silently: what stays open is told in doubts. That a file compiles says nothing about
 whether it does the same as the program; scripts/bench-engine.py measures both, and by themselves."""
 from collections import Counter,defaultdict
+import contextlib
 from pathlib import Path
 import json
 import os
@@ -99,6 +100,7 @@ def tokens(text):
             if text.startswith("<",i) and re.match(r"<[\w(&*:~]",text[i:i+2]) and (end:=_angle(text,i)):word+=text[i:end];i=end
             elif (m:=re.compile(r"::~?[A-Za-z_$][\w$]*|::\(anonymous_namespace\)|::<[\w,&* ]+>").match(text,i)):word+=m[0];i=m.end()
             else:break
+        if re.search(r"(?:^|::)operator$",word) and (m:=re.compile(r"(?:\[\]|\(\)|->\*?|[-+*/%=<>!&|^~,]+)(?=\()").match(text,i)):word+=m[0];i=m.end()
         out.append(("name",word))
     return out
 def _angle(text,i):
@@ -119,6 +121,7 @@ _FAMILY={**{f"E{x}":f"R{x}" for x in ("DI","SI","DX","CX")},"DI":"RDI","DIL":"RD
 def plain(name):
     """A name of C++ or of the linker as a name of C."""
     if re.fullmatch(r"[A-Za-z_]\w*",name):return name
+    if m:=re.search(r"(?<!\w)operator([^\w\s.]+)$",name):name=name[:m.start(1)]+"_"+"".join(f"{ord(x):02x}" for x in m[1])  # operator[] and operator= are two names
     n=re.sub(r"\W","_",name.replace("::~","__d_").replace("~","d_").replace("::","__").replace("$","_"))
     return n if n[:1].isalpha() or n[:1]=="_" else "_"+n
 
@@ -137,9 +140,9 @@ class Program:
             self.named[r["name"]].append(r)
             if (c:=_written(r["name"]))!=r["name"]:self.named[c].append(r)  # operator.new is written operator_new
             # C++ writes a function with its class and namespace, or with a part of them. The head of its own text has them all.
-            if "::" in (top:=r["pseudo_c"].partition("{")[0]) and (m:=re.search(r"((?:[\w~<>,]+::)+)"+re.escape(c)+r"\(",top)):
-                q=m[1].split("::")[:-1]
-                for i in range(len(q)):self.named["::".join([*q[i:],c])].append(r)
+            if "::" in (top:=r["pseudo_c"].partition("{")[0]) and (m:=re.search(r"((?:[\w~<>,*&]+::)+)(?:"+re.escape(c)+"|"+re.escape(r["name"])+r")\(",top)):
+                q=re.sub(r"<[^<>]*(?:<[^<>]*(?:<[^<>]*>[^<>]*)*>[^<>]*)*>",lambda x:x[0].replace("::","\0"),m[1]).split("::")[:-1];q=[x.replace("\0","::") for x in q]
+                for i in range(len(q)):self.named["::".join([*q[i:],r["name"]])].append(r)
         self.pointer=self.detail.program["pointer_size"] if self.detail else 8;self.types={};self.aliases={};self._places=None;self._registers={};self._first=None;self._hidden={};self.fields=None
         if self.meta.get("types_sha256"):
             raw=read_bounded(self.run/"types.jsonl",32*1024*1024)
@@ -154,6 +157,9 @@ class Program:
                     # Windows: the type of a function and the pointer to it have one name. The pseudo-C means the pointer.
                     if {old["record"],r["record"]}=={"typedef","function_type"}:
                         way=old if old["record"]=="typedef" else r;self.aliases[r["name"]]={**way,"record":"callback"} if way["of"]==r["name"]+" *" else way
+    def called(self,name):
+        """The name of a function in C. A constructor has the name of its type, which C cannot have two times."""
+        c=plain(name);return c+"__"+c if name in self.types or self.aliases.get(name,{}).get("record") in ("typedef","enum","callback") else c
     def registers(self,address):
         """(registers of the parameters, register of the result) as the machine code uses them, or (None,None) when the analysis has not kept them."""
         if address not in self._registers:
@@ -209,7 +215,10 @@ class Program:
         m=re.fullmatch(r"(?:thunk_)?FUN_([0-9a-f]+)|func_0x([0-9a-f]+)",name);return self.rows.get(m[1] or m[2]) if m else None
     def place(self,name):
         """The address of a named piece of data, or None."""
-        if self._places is None:self._places={_written(d["name"]):d["address"] for d in self.detail.all_data()} if self.detail else {}
+        if self._places is None:
+            self._places={_written(d["name"]):d["address"] for d in self.detail.all_data()} if self.detail else {};short=Counter(n.rpartition("::")[2] for n in self._places if "::" in n)
+            for n,a in list(self._places.items()):  # the pseudo-C can leave the namespace out
+                if "::" in n and short[last:=n.rpartition("::")[2]]==1:self._places.setdefault(last,a)
         if name in self._places:return self._places[name]
         m=re.search(r"_([0-9a-f]{8,16})$",name);return m[1] if m else None
 
@@ -645,8 +654,10 @@ class _Unit:
                         w=[x for x in out if x[0]!="space"]
                         if len(w)>1 and w[-1]==("op","=") and w[-2][1] in values and (len(w)<3 or w[-3][1] in (";","{","}",")")):self.wide_results.add(v)
                         made=self.arguments(v,t,j,local,values,arrays)
-                        if made:self.used.append(v);out.append(("name",plain(v)));out+=[("op","("),("done",made),("op",")")];i=_match(t,j)+1;continue
-                    self.used.append(v);out.append((k,plain(v)))
+                        if made:self.used.append(v);out.append(("name",self.p.called(v)));out+=[("op","("),("done",made),("op",")")];i=_match(t,j)+1;continue
+                        if t[_match(t,j)+1:][:1] in ([("op","->")],[("op",".")]) and (r:=self.p.callee(v,self.goes)):  # the result is looked into, so its type has to be whole
+                            with contextlib.suppress(ValueError,IndexError):self.direct_too.add(self.head(r["pseudo_c"],r["name"])[0][0])
+                    self.used.append(v);out.append((k,self.p.called(v) if follow=="(" and v in self.p.named else plain(v)))
             elif k=="number" and v[-1:]=="U" and self.eight(t,i,local):out.append((k,v+"L"))
             else:out.append((k,v))
             i+=1
@@ -869,7 +880,7 @@ def unit(program,address,placed=False):
     row=program.rows.get(address)
     if row is None:raise ValueError("Unknown function")
     if row.get("status") not in (None,"ok") or not row["pseudo_c"].strip():raise ValueError("This function has no pseudo-C")
-    u=_Unit(program,row);u.settled=set();back,params,many,lines,body=u.body();me=plain(row["name"]);me+="__"+me if row["name"] in program.types or program.aliases.get(row["name"],{}).get("record") in ("typedef","enum","callback") else "";own=plain(row["name"]);functions={};data={};declared=[];d=program.detail
+    u=_Unit(program,row);u.settled=set();back,params,many,lines,body=u.body();me=program.called(row["name"]);own=plain(row["name"]);functions={};data={};declared=[];d=program.detail
     if back==("void",0,None,[],False) and (ends:=u.handed_on()):
         text=body;n=0;kinds=[];to=ends[0]
         for g in ends:
@@ -927,7 +938,7 @@ def unit(program,address,placed=False):
         near=[r for r in others if r["address"] in goes] or others;me_=f"{me}_{near[0]['address']}";body=re.sub(rf"(?<![\w.>]){re.escape(own)}(?=\s*\()",me_,body);_,kind_,args=u.signature({**near[0],"name":me_},u.calls.get(row["name"]));functions[me_]=near[0]["address"];declared.append(("function",me_,kind_,args,near[0]["address"]))
         if len(near)>1:u.doubt(f"{me} is the name of {len(near)+1} functions; the first other one is taken")
     for name in u.used:
-        c=plain(name)
+        c=program.called(name) if name in program.named else plain(name)
         if name in seen or name==row["name"] or name in u.labels or name in u.over:continue
         seen.add(name);rows=program.named.get(name) or []
         m=re.fullmatch(r"(?:thunk_)?FUN_([0-9a-f]+)|func_0x([0-9a-f]+)",name)

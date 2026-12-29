@@ -101,6 +101,14 @@ class Files(Base):
     def test_parts_of_nine_to_fifteen_bytes(self):
         u=self.unit("\nundefined8 SELF(undefined1 (*param_1) [16])\n\n{\n  undefined1 auVar1 [16];\n  undefined1 auVar2 [14];\n  undefined1 auVar3 [11];\n  \n  auVar1 = *param_1;\n  auVar2 = auVar1._2_14_;\n  auVar3 = auVar1._0_11_;\n  auVar1._0_14_ = auVar2;\n  auVar1._0_11_ = auVar3;\n  return auVar1._0_8_;\n}\n")
         self.assertIn("auVar2 = rf_getw((char *)&(auVar1)+2,14)",u["c"]);self.assertIn("rf_putw((char *)&(auVar1)+0,14,(rf_wide)(auVar2))",u["c"]);self.assertEqual(u["doubts"],[])
+    def test_names_of_cpp_stand_for_their_functions(self):
+        # Seen in tinyxml2: the same name in several classes, an operator, a template with a namespace in it, a constructor.
+        f=lambda top,body="return 0;":f"\n{top}\n\n{{\n  {body}\n}}\n"
+        run=run_of(self.root/"q",FUN_a=(f("int SELF(Node *param_1)","return ns::Node::get(param_1) + Array<ns::Node*,_10>::operator[](param_1,2) + Node(param_1)->value;"),{"asm":[["00101000","CALL 0x00101200"]]}),
+            FUN_b=(f("int __thiscall ns::Other::get(Other *param_1)"),{"name":"get"}),FUN_c=(f("int __thiscall ns::Node::get(Node *param_1)"),{"name":"get"}),FUN_d=(f("int __thiscall ns::Array<ns::Node*,_10>::operator[](Node *param_1,int param_2)","return param_2;"),{"name":"operator[]"}),FUN_e=(f("Node * __thiscall ns::Node::Node(Node *this)","return this;"),{"name":"Node"}))
+        program=self.types(run,{"record":"struct","name":"Node","size":4,"undefined":False,"fields":[{"name":"value","offset":0,"size":4,"type":"int"}]},{"record":"struct","name":"Other","size":4,"undefined":False,"fields":[{"name":"v","offset":0,"size":4,"type":"int"}]})
+        u=self.read(program);self.assertEqual(u["functions"],{"ns__Node__get":"00101200","Array_ns__Node___10___operator_5b5d":"00101300","Node__Node":"00101400"});self.assertEqual(u["doubts"],[])
+        self.assertIn("Node__Node(Node *this)",self.read(program,"00101400")["head"]);self.assertIn("operator_5b5d(Node *param_1,int param_2)",self.read(program,"00101300")["head"])
     def test_a_function_that_the_compiler_cut_in_two(self):
         run=run_of(self.root/"c",FUN_a=("\nint twice(int param_1)\n\n{\n  if (param_1 == 1) {\n    return 0;\n  }\n  return twice(param_1);\n}\n",{"name":"twice","asm":[["00101000","JMP 0x00101100"]]}),FUN_b=("\nint twice(int param_1)\n\n{\n  return param_1;\n}\n",{"name":"twice"}))
         u=self.read(pseudo.Program(run));self.assertIn("return twice_00101100(param_1)",u["c"]);self.assertEqual((u["functions"],u["doubts"]),({"twice_00101100":"00101100"},[]))
