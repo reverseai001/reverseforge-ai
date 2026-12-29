@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 29/12/2026, na versão 4.6.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 29/12/2026, na versão 5.1.0; as linhas marcadas **ciclo do motor** estão só na branch e em nenhum instalador. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -131,8 +131,15 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Mapa de classes, chamadas, textos e dependências, sem ferramenta extra | Aguarda validação | 4.5.0; .NET, Java, Android, PE e ELF. Em programas nativos, só importações, exportações e textos |
 | Código-fonte de .NET e Java pelo Studio | Aguarda validação | 4.5.0; com ILSpy ou JADX instalados. Testado com os dois programas reais |
 | Buscar funções, classes e textos no índice | Aguarda validação | Desde a 4.5.0, em todos os programas do projeto de uma vez |
+| Bibliotecas nativas de um APK | Só por comando | Ciclo do motor. Processador, páginas de 16 KB e a ligação entre métodos Java e funções; a biblioteca extraída segue para o Ghidra |
 | javap e pacotes Android | Parcial | Por comando; na janela, identidade do APK, mapa e código |
 | angr, símbolos PDB e DWARF, comparação de comportamento | Só por comando | |
+| Código de máquina, blocos, fluxo de dados e chamadas de uma função, sob demanda | Só por comando | Ciclo do motor. Os agentes pedem pela ferramenta `show`; a janela não mostra |
+| Estruturas em programas sem símbolos | Só por comando | Ciclo do motor. Inferência, com o duvidoso marcado; tamanhos e campos medidos em [BENCHMARK.md](BENCHMARK.md) |
+| Classes C++ em programas sem símbolos | Só por comando | Ciclo do motor. Só com RTTI no programa |
+| Funções de bibliotecas conhecidas | Só por comando | Ciclo do motor. Precisa de uma referência feita com `library-make`; o produto não traz nenhuma |
+| Pseudo-C que compila sozinho | Só por comando | Ciclo do motor. Compilar não prova que faz o mesmo; as ressalvas de cada função dizem onde duvidar |
+| O que mudou entre duas versões de um programa | Só por comando | Ciclo do motor. Também para os agentes, com `since` |
 | Tarefas, tamanhos e instalação só do que falta | Aguarda validação | 3.4.0 |
 | Registro com capacidade, licença, permissões e teste | Parcial | `tools-needs` e `capabilities` cobrem parte; `tool-registry` |
 | BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura por comando; os modelos estão na janela. Não rodam em um jogo |
