@@ -418,8 +418,46 @@ def compiled(work,run,t,name,b,full):
     return {"functions":len(rows),"compiled":len(ok),"compiled_share":round(len(ok)/len(rows),4),"reached_by_cases":len(reached),"same_behavior":sum(r["same"] for r in reached),"same_share_of_reached":round(sum(r["same"] for r in reached)/len(reached),4) if reached else None,
             "why_not_compiled":dict(sorted(why.items(),key=lambda x:-x[1])[:12]),"rows":rows}
 
+def swapped(run,target,name):
+    """Every function of a program, which may be without symbols, as a C file that stands alone (reverseforge/pseudo.py). Two questions, told apart:
+    does the file compile, and does the program still give the same output when the compiled function takes the place of the original?"""
+    from reverseforge import pseudo
+    p=PLAN["programs"][name];prog=pseudo.Program(run);kind=int.from_bytes(target.read_bytes()[16:18],"little");base=int(prog.detail.program["image_base"],16) if kind==3 else 0
+    own=[r for r in prog.rows.values() if ":" not in r["address"] and r["status"]=="ok" and "bad instruction" not in r["pseudo_c"] and r["name"] not in RUNTIME|{"_DT_INIT","_DT_FINI","entry"} and not re.search(r"\n  (?:\w[^\n]*= *(?:\([^\n]*?\))?)?\(\*\(code \*\)PTR_\w*?"+re.escape(r["name"])+r"_[0-9a-f]+\)\(",r["pseudo_c"])]
+    starts=sorted(int(r["address"],16) for r in prog.rows.values() if ":" not in r["address"]);quiet=["setpriv","--reuid=65534","--regid=65534","--clear-groups"] if os.geteuid()==0 and shutil.which("setpriv") else []
+    with tempfile.TemporaryDirectory(prefix="rf-swap-") as td:
+        td=Path(td);os.chmod(td,0o755);shutil.copytree(BENCH/"drivers",td/"drivers");os.chmod(td/"drivers",0o755);exe=td/"program";shutil.copy2(target,exe);os.chmod(exe,0o755);line=[x.format(program=exe,drivers=td/"drivers") for x in p["run"]];sh("gcc","-O1","-fPIC","-w","-c",BENCH/"swap.c","-o",td/"swap.o")
+        def go(so=None,trap="0"):
+            try:r=subprocess.run([*quiet,"prlimit","--as=3000000000","--cpu=10","--core=0",*(["env","RF_TRAP="+trap,f"LD_PRELOAD={so}"] if so else []),*line],capture_output=True,timeout=12,cwd="/tmp");return r.returncode,r.stdout
+            except subprocess.TimeoutExpired:return "timeout",b""
+        good=go()
+        if good[0] or good!=go():raise SystemExit(f"{name}: the original does not pass its own cases: {good[0]}")
+        def one(r):
+            row={"function":r["name"],"address":r["address"]};c,so=td/(r["address"]+".c"),td/(r["address"]+".so");at=int(r["address"],16);old=SUPPORT+r["pseudo_c"]
+            row["as_exported"]=subprocess.run(["gcc",*pseudo.FLAGS,"-fsyntax-only","-x","c","-"],input=old.encode(),capture_output=True).returncode==0
+            try:alone=pseudo.unit(prog,r["address"]);u=pseudo.unit(prog,r["address"],placed=True)
+            except (ValueError,KeyError) as e:return {**row,"compiled":False,"why":"no file: "+str(e)[:90]}
+            row["doubts"]=len(u["doubts"]);q=subprocess.run(["gcc",*pseudo.FLAGS,"-fsyntax-only","-x","c","-"],input=alone["c"].encode(),capture_output=True,text=False);row["compiled"]=q.returncode==0
+            if q.returncode:return {**row,"why":re.sub(r"[‘’']","'",(re.findall(r"error: (.*)",q.stderr.decode()) or ["?"])[0])[:120]}
+            back=u["head"].split(u["name"]+"(")[0].strip();gives={"void":0,"float":4,"double":4,"rf_wide":3}.get(back,1)
+            c.write_text(u["c"]+f"\n__attribute__((visibility(\"hidden\"))) const unsigned long rf_at=0x{at:x},rf_linked=0x{base:x};__attribute__((visibility(\"hidden\"))) void *const rf_new=(void *){u['name']};__attribute__((visibility(\"hidden\"))) const int rf_gives={gives};\n")
+            q=subprocess.run(["gcc",*pseudo.FLAGS,"-fPIC","-shared",c,td/"swap.o","-lm","-o",so],capture_output=True,text=True);c.unlink()
+            if q.returncode:return {**row,"placed":False,"why":"not placed: "+re.sub(r"[‘’']","'",(re.findall(r"(?:error|undefined reference to|relocation): ?(.*)",q.stderr) or ["?"])[0])[:120]}
+            after=next((s for s in starts if s>at),at+99);row["placed"]=after-at>=5
+            if row["placed"]:
+                row["reached"]=go(so,"1")!=good
+                if row["reached"]:got=go(so);row["same"]=got==good;row.update({} if row["same"] else {"end":str(got[0])})
+            so.unlink();return row
+        with ThreadPoolExecutor(4) as pool:rows=list(pool.map(one,own))
+    return tally(rows)
+def tally(rows):
+    ok=[r for r in rows if r["compiled"]];reached=[r for r in ok if r.get("reached")];why=defaultdict(int);share=lambda a,b:round(a/b,4) if b else None;same=sum(r["same"] for r in reached);sure=[r for r in reached if not r["doubts"]]
+    for r in rows:
+        if "why" in r:why[re.sub(r"'[^']*'","'…'",r["why"])]+=1
+    return {"functions":len(rows),"compiled_as_exported":sum(bool(r.get("as_exported")) for r in rows),"compiled":len(ok),"compiled_share":share(len(ok),len(rows)),"not_placed":sum(not r.get("placed") for r in ok),"reached_by_cases":len(reached),"same_behavior":same,"same_share_of_reached":share(same,len(reached)),"without_doubts":len(sure),"without_doubts_same":sum(r["same"] for r in sure),"why":dict(sorted(why.items(),key=lambda x:-x[1])[:12]),"rows":rows}
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("ghidra",type=Path);p.add_argument("--work",type=Path,required=True);p.add_argument("--programs",default=",".join(PLAN["programs"]));p.add_argument("--builds",default=",".join(PLAN["builds"]));p.add_argument("--stages",default="find,types,query,compile");p.add_argument("--out",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("ghidra",type=Path);p.add_argument("--work",type=Path,required=True);p.add_argument("--programs",default=",".join(PLAN["programs"]));p.add_argument("--builds",default=",".join(PLAN["builds"]));p.add_argument("--stages",default="find,types,query,compile,swap");p.add_argument("--out",type=Path);a=p.parse_args()
     work=a.work.resolve();stages=a.stages.split(",");todo=list(chosen(a.programs.split(","),a.builds.split(",")));made={x:build(work,*x) for x in todo}
     with ThreadPoolExecutor(2) as pool:
         # The first start creates Ghidra's settings folder, so it runs alone.
@@ -434,6 +472,7 @@ def main():
             if "types" in stages and t["base"] and (run/"detail.json").is_file():r["types"]=structures(run,t,made[name,b][1])
             if "query" in stages and name in ASKED:r["query"]=query(run,t,name,b,td)
             if "compile" in stages and PLAN["programs"][name]["sample"] and not PLAN["builds"][b]["strip"]:r["compile"]=compiled(work,run,t,name,b,made[name,b][1])
+            if "swap" in stages and (run/"detail.json").is_file():r["swap"]=swapped(run,made[name,b][0],name)
             out["results"][f"{name} {b}"]=r;show(name,b,r)
     out["own_peak_mib"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024
     if a.out:a.out.write_text(json.dumps(out,indent=1,sort_keys=True)+"\n")
@@ -447,5 +486,6 @@ def show(name,b,r):
     for how,v in r.get("types",{}).items():print(f"  {how:20}",{k:x for k,x in v.items() if k!="wrong"})
     if "query" in r:print("  questions            ",{k:v for k,v in r["query"].items() if k!="rows"})
     if "compile" in r:print("  pseudo-C             ",{k:v for k,v in r["compile"].items() if k!="rows"})
+    if "swap" in r:print("  alone and in place   ",{k:v for k,v in r["swap"].items() if k!="rows"})
     sys.stdout.flush()
 if __name__=="__main__":main()

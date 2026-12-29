@@ -561,7 +561,93 @@ public class RFExport extends GhidraScript {
         }
         for (String c : classes.values()) if (!c.isEmpty()) { w.write(c); w.newLine(); }
     }
-    private static class Row { Address at; boolean ok; String code = "", message, flow = ""; }
+    private static class Row { Address at; boolean ok; String code = "", message, flow = ""; Facts facts; }
+    // What the code of one function shows about its own signature, and about those of the functions that it calls.
+    private static class Facts { List<String[]> takes = new ArrayList<>(); boolean plain = true, gives; List<Object[]> calls = new ArrayList<>(); }
+    private Facts facts(HighFunction h) {
+        Facts x = new Facts(); ghidra.program.model.pcode.FunctionPrototype p = h.getFunctionPrototype();
+        x.gives = !(p.getReturnType() instanceof ghidra.program.model.data.VoidDataType);
+        for (int i = 0; i < p.getNumParams(); i++) {
+            ghidra.program.model.listing.VariableStorage s = p.getParam(i).getStorage(); ghidra.program.model.lang.Register r = s.isRegisterStorage() ? s.getRegister() : null;
+            if (r == null) x.plain = false; else x.takes.add(new String[]{r.getBaseRegister().getName(), "" + s.size()});
+        }
+        Iterator<? extends PcodeOp> ops = h.getPcodeOps();
+        while (ops.hasNext()) {
+            PcodeOp o = ops.next(); if (o.getOpcode() != PcodeOp.CALL) continue;
+            Varnode out = o.getOutput(); ghidra.program.model.lang.Register r = out == null ? null : currentProgram.getRegister(out.getAddress(), out.getSize());
+            x.calls.add(new Object[]{o.getInput(0).getAddress(), o.getNumInputs() - 1, out == null ? 0 : r != null && r.getBaseRegister().getName().equals("RAX") ? out.getSize() : -1});
+        }
+        return x;
+    }
+    // A function with a variable number of arguments, as compilers for System V on x86-64 write it: all registers for arguments that have
+    // no name are saved, and those for numbers with a point only if AL says so. Returns how many have a name, or -1.
+    private int namedOfVariadic(Function f) {
+        String[] order = {"RDI", "RSI", "RDX", "RCX", "R8", "R9"}; java.util.Set<String> saved = new java.util.HashSet<>(); int n = 0, wide = 0; boolean asked = false;
+        for (Instruction i : currentProgram.getListing().getInstructions(f.getBody(), true)) {
+            if (++n > 80) break;
+            String name = i.getMnemonicString(); Object[] to = i.getNumOperands() == 2 ? i.getOpObjects(0) : new Object[0], from = i.getNumOperands() == 2 ? i.getOpObjects(1) : new Object[0];
+            if (name.equals("TEST") && to.length == 1 && from.length == 1 && to[0].toString().equals("AL") && from[0].toString().equals("AL")) { asked = true; continue; }
+            if (name.startsWith("MOV") && to.length > 1 && from.length == 1 && i.getDefaultOperandRepresentation(0).contains("[")) { String r = from[0].toString(); if (r.startsWith("XMM") && asked) wide++; else saved.add(r); }
+            if (wide >= 8) break;
+        }
+        if (!asked || wide < 8) return -1;
+        int named = 6; while (named > 0 && saved.contains(order[named - 1])) named--;
+        return named;
+    }
+    private final Map<Address,String> signed = new LinkedHashMap<>();
+    // Functions whose signature two sides see in a different way. What a function reads by itself counts, and what callers do with its result.
+    private List<Function> disagreements(Map<Address,Row> rows) throws Exception {
+        Map<Address,int[]> seen = new HashMap<>();  // the fewest arguments at a call, and the size of a result that somebody uses
+        for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) {
+            int[] s = seen.computeIfAbsent((Address)c[0], k -> new int[]{Integer.MAX_VALUE, 0, 0}); s[0] = Math.min(s[0], (Integer)c[1]);
+            int size = (Integer)c[2]; if (size < 0) s[2] = 1; else s[1] = Math.max(s[1], size);
+        }
+        List<Function> changed = new ArrayList<>(); ghidra.program.model.data.DataType[] sized = {null, ghidra.program.model.data.Undefined1DataType.dataType, ghidra.program.model.data.Undefined2DataType.dataType, null, ghidra.program.model.data.Undefined4DataType.dataType, null, null, null, ghidra.program.model.data.Undefined8DataType.dataType};
+        for (Map.Entry<Address,int[]> e : seen.entrySet()) {
+            Function f = functionAt(e.getKey()); Row r = rows.get(e.getKey()); int[] s = e.getValue(); String before = signed.getOrDefault(e.getKey(), "");
+            if (f == null || f.isThunk() || f.isExternal() || r == null || r.facts == null || !r.facts.plain || r.facts.takes.size() > 14 || before.contains("*")) continue;
+            if (before.isEmpty() && f.getSignatureSource() != ghidra.program.model.symbol.SourceType.DEFAULT) continue;
+            boolean lost = s[0] < r.facts.takes.size() && !before.contains("p"), result = !r.facts.gives && s[1] > 0 && s[2] == 0 && !before.contains("r");
+            if (!lost && !result) continue;
+            List<ghidra.program.model.listing.ParameterImpl> takes = new ArrayList<>(); boolean known = true;
+            for (String[] t : r.facts.takes) {
+                int size = Integer.parseInt(t[1]); ghidra.program.model.data.DataType d = size > 8 ? null : t[0].startsWith("YMM") || t[0].startsWith("XMM") || t[0].startsWith("ZMM") ? size == 8 ? ghidra.program.model.data.DoubleDataType.dataType : size == 4 ? ghidra.program.model.data.FloatDataType.dataType : null : sized[size];
+                if (d == null) known = false; else takes.add(new ghidra.program.model.listing.ParameterImpl(null, d, currentProgram));
+            }
+            if (!known) continue;
+            if (result) f.setReturnType(sized[s[1] <= 4 ? 4 : 8], ghidra.program.model.symbol.SourceType.ANALYSIS);
+            if (lost) f.replaceParameters(takes, Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS, true, ghidra.program.model.symbol.SourceType.ANALYSIS);
+            signed.put(e.getKey(), before + (lost ? "p" : "") + (result ? "r" : "")); changed.add(f);
+        }
+        return changed;
+    }
+    private boolean judged;
+    // Decompile, compare what callers and callees say, correct the signatures, and decompile again only what that touches.
+    private Map<Address,Row> agreed(int cap, DecompilerCallback<Row> decompiler) throws Exception {
+        Map<Address,Row> rows = new HashMap<>(); List<Function> todo = new ArrayList<>(); int variadic = 0;
+        for (Function f : currentProgram.getFunctionManager().getFunctions(true)) {
+            if (todo.size() >= cap) break;
+            todo.add(f); if (f.isThunk() || f.getSignatureSource() != ghidra.program.model.symbol.SourceType.DEFAULT) continue;
+            int named = namedOfVariadic(f); if (named < 0) continue;
+            List<ghidra.program.model.listing.ParameterImpl> takes = new ArrayList<>();
+            for (int i = 0; i < named; i++) takes.add(new ghidra.program.model.listing.ParameterImpl(null, ghidra.program.model.data.Undefined8DataType.dataType, currentProgram));
+            f.replaceParameters(takes, Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS, true, ghidra.program.model.symbol.SourceType.ANALYSIS);
+            f.setVarArgs(true); signed.put(f.getEntryPoint(), "*"); variadic++;
+        }
+        long held = 0;
+        for (int round = 0; round < 4 && !todo.isEmpty() && !monitor.isCancelled(); round++) {
+            for (int i = 0; i < todo.size() && !monitor.isCancelled(); i += 128) rows.putAll(decompiled(todo.subList(i, Math.min(todo.size(), i + 128)), decompiler));
+            if (round == 3) break;
+            List<Function> changed = disagreements(rows); java.util.Set<Address> touched = new java.util.LinkedHashSet<>();
+            for (Function f : changed) touched.add(f.getEntryPoint());
+            for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) { Function f = functionAt((Address)c[0]); if (f != null && changed.contains(f)) touched.add(r.at); }
+            println("ReverseForge: " + changed.size() + " signatures corrected, " + touched.size() + " functions to read again"); todo = new ArrayList<>(); for (Address a : touched) { Function f = functionAt(a); if (f != null) todo.add(f); }
+        }
+        println("ReverseForge: " + variadic + " functions with a variable number of arguments");
+        // The text waits in memory until it is written. In a big program only part of it does, and the rest is made again.
+        for (Iterator<Row> i = rows.values().iterator(); i.hasNext();) { Row r = i.next(); held += r.code.length() + r.flow.length(); if (held > 200000000L) i.remove(); }
+        return rows;
+    }
     // The decompiler runs as separate programs, one for each function that is read at the same time.
     private Map<Address,Row> decompiled(List<Function> some, DecompilerCallback<Row> decompiler) throws Exception {
         Map<Address,Row> out = new HashMap<>();
@@ -571,11 +657,12 @@ public class RFExport extends GhidraScript {
     @Override protected void run() throws Exception {
         String[] args = getScriptArgs();
         if (args.length != 2 && args.length != 3) throw new IllegalArgumentException("output JSONL, max functions and an optional detail file required");
-        int cap = Integer.parseInt(args[1]); boolean detailed = args.length == 3;
+        int cap = Integer.parseInt(args[1]); boolean detailed = args.length == 3; judged = System.getenv("RF_PLAIN") == null;
         DecompilerCallback<Row> decompiler = new DecompilerCallback<Row>(currentProgram, d -> d.toggleSyntaxTree(detailed)) {
             @Override public Row process(DecompileResults r, TaskMonitor m) {
                 Row x = new Row(); x.at = r.getFunction().getEntryPoint(); x.ok = r.decompileCompleted() && r.getDecompiledFunction() != null; x.message = r.getErrorMessage();
                 if (x.ok) x.code = r.getDecompiledFunction().getC();
+                if (x.ok && detailed && judged && r.getHighFunction() != null) try { x.facts = facts(r.getHighFunction()); } catch (RuntimeException e) { x.facts = null; }
                 if (x.ok && detailed && r.getHighFunction() != null) try { x.flow = flow(r.getHighFunction()); } catch (RuntimeException e) { x.flow = ""; }
                 return x;
             }
@@ -603,11 +690,14 @@ public class RFExport extends GhidraScript {
             // Before this point nothing is written, so every function appears once and in address order.
             FunctionIterator functions = currentProgram.getFunctionManager().getFunctions(true); BasicBlockModel model = new BasicBlockModel(currentProgram);
             if (detailed) { more.write("{\"record\":\"program\",\"pointer_size\":" + currentProgram.getDefaultPointerSize() + ",\"big_endian\":" + currentProgram.getLanguage().isBigEndian() + ",\"processor\":" + json(currentProgram.getLanguage().getProcessor().toString()) + ",\"image_base\":" + place(currentProgram.getImageBase()) + "}"); more.newLine(); }
+            Map<Address,Row> ready = judged && detailed ? agreed(cap, decompiler) : new HashMap<>();
             int n = 0;
             while (functions.hasNext() && n < cap && !monitor.isCancelled()) {
                 List<Function> some = new ArrayList<>();
                 while (functions.hasNext() && n < cap && some.size() < 128) { some.add(functions.next()); n++; }
-                Map<Address,Row> done = decompiled(some, decompiler);
+                List<Function> open = new ArrayList<>(); for (Function f : some) if (!ready.containsKey(f.getEntryPoint())) open.add(f);
+                Map<Address,Row> done = open.isEmpty() ? new HashMap<>() : decompiled(open, decompiler);
+                for (Function f : some) { Row r = ready.remove(f.getEntryPoint()); if (r != null) done.put(f.getEntryPoint(), r); }
                 for (Function f : some) {
                     Row r = done.get(f.getEntryPoint());
                     if (r == null) { r = new Row(); r.message = "The decompiler gave no answer"; }

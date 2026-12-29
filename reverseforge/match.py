@@ -175,22 +175,28 @@ def compare(run_a,run_b,*,authorized):
 
 def carry(run_a,run_b,output,*,authorized,weak=False):
     """A copy of run b in which functions without a name have the name of their partner in run a. The analyzed run stays as it is."""
-    report=compare(run_a,run_b,authorized=authorized);run=Path(run_b).resolve();output=Path(output).resolve()
+    report=compare(run_a,run_b,authorized=authorized)
+    found=[(r["b"],r["name_a"],{"program":report["a"]["sha256"],"function":r["a"],"method":r["method"],"score":r["score"],"similarity":r["similarity"]}) for r in report["functions"] if r["method"]!="name" and (r["method"]!="order" or weak)]
+    done=rename(run_b,output,found,report["b"]["functions_sha256"],{"program":report["a"]["sha256"],"functions_sha256":report["a"]["functions_sha256"],"weak":weak},"Some names were carried over from another program by similarity and can be wrong.",{"match.json":report})
+    return {k:v for k,v in report.items() if k not in ("functions","only_a","only_b")}|done
+def rename(run,output,found,functions_sha256,source,limits,reports):
+    """A copy of a run in which functions without a name have new ones. found: [(address, name, where it comes from)]. Every new name says where it comes from."""
+    run=Path(run).resolve();output=Path(output).resolve()
     if output.exists() or run==output or run in output.parents:raise ValueError("Choose a fresh output folder")
     raw=read_bounded(run/"functions.jsonl",64*1024*1024);meta=load_object(run/"ghidra-run.json");rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
-    if digest_bytes(raw)!=report["b"]["functions_sha256"]:raise ValueError("Ghidra export integrity mismatch")
-    used={r["name"] for r in rows};new={}
-    for r in report["functions"]:
-        if r["method"]=="name" or r["method"]=="order" and not weak or _AUTO.fullmatch(r["name_a"]) or not _AUTO.fullmatch(r["name_b"]):continue
-        name=re.sub(r"\W","_",r["name_a"])[:200]
-        if name in used:name=f"{name}_{r['b'].lstrip('0')}"
+    if digest_bytes(raw)!=functions_sha256:raise ValueError("Ghidra export integrity mismatch")
+    used={r["name"] for r in rows};names={r["address"]:r["name"] for r in rows};new={}
+    for at,name,why in found:
+        if _AUTO.fullmatch(name) or not _AUTO.fullmatch(names[at]):continue
+        name=re.sub(r"\W","_",name)[:200]
+        if name in used:name=f"{name}_{at.lstrip('0')}"
         if name in used:continue
-        used.add(name);new[r["b"]]=(name,r)
+        used.add(name);new[at]=(name,why)
     old=Counter(r["name"] for r in rows);swap={r["name"]:new[r["address"]][0] for r in rows if r["address"] in new and old[r["name"]]==1}
     word=re.compile(r"\b(?:thunk_)?(?:FUN|SUB|UndefinedFunction)_\w+");renamed=lambda text:word.sub(lambda m:swap.get(m[0],m[0]),text)
     for r in rows:
         if r["address"] in new:
-            name,x=new[r["address"]];r["name"]=name;r["name_from"]={"program":report["a"]["sha256"],"function":x["a"],"method":x["method"],"score":x["score"],"similarity":x["similarity"]}
+            r["name"],r["name_from"]=new[r["address"]]
         r["pseudo_c"]=renamed(r["pseudo_c"])
         for x in [*(r.get("xrefs") or []),*(r.get("code_refs") or [])]:
             if isinstance(x.get("target_name"),str):x["target_name"]=swap.get(x["target_name"],x["target_name"])
@@ -198,6 +204,7 @@ def carry(run_a,run_b,output,*,authorized,weak=False):
     for name in ("types.jsonl","signatures.jsonl","detail.json","detail.bin","structures.json"):
         if (run/name).is_file():(output/name).write_bytes(read_bounded(run/name,512*1024*1024))
     (output/"functions.jsonl").write_bytes(data)
-    meta.update(functions_sha256=digest_bytes(data),names_from={"program":report["a"]["sha256"],"functions_sha256":report["a"]["functions_sha256"],"own_functions_sha256":report["b"]["functions_sha256"],"names":len(new),"weak":weak},limitations=str(meta.get("limitations",""))+" Some names were carried over from another program by similarity and can be wrong.")
-    (output/"ghidra-run.json").write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8",newline="\n");(output/"match.json").write_text(json.dumps(report,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
-    return {k:v for k,v in report.items() if k not in ("functions","only_a","only_b")}|{"named":len(new),"output":str(output)}
+    meta.update(functions_sha256=digest_bytes(data),names_from={**source,"own_functions_sha256":functions_sha256,"names":len(new)},limitations=str(meta.get("limitations",""))+" "+limits)
+    (output/"ghidra-run.json").write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8",newline="\n")
+    for name,report in reports.items():(output/name).write_text(json.dumps(report,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+    return {"named":len(new),"output":str(output)}
