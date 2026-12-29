@@ -52,7 +52,7 @@ git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Feche o Studio, se estiver aberto. Abra a [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588) (versão 4.4.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `c4800296a14114eab7ffef5d3598d67eb3b41ab316a709678250050cc7830f78`.
+1. Feche o Studio, se estiver aberto. Abra a [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169) (versão 4.5.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `b2c2b5852835e1a319251a0287563f383492f98a6f5ec0c1ffdcfa5ef1521071`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
