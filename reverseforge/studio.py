@@ -10,12 +10,14 @@ import inspect
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
+import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -237,8 +239,8 @@ class Service:
         for x in self.projects.rows():
             if project not in (None,x["id"]):continue
             try:
-                root=self.projects.root(x["id"]);title=projects.status(root)["title"];q=jobs.Queue(root);running=worker_running(root)
-                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running,"place":str(root/"runs/jobs"/r["job_id"]/"out") if r["state"]=="done" else None} for r in q.list(state)]
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];q=jobs.Queue(root);running=worker_running(root);failed=None if running else (s["why"] if (s:=last_start(root)) and s["state"]=="failed" else None)
+                out+=[{**r,"project":x["id"],"project_title":title,"worker_running":running,"worker_failed":failed,"place":str(root/"runs/jobs"/r["job_id"]/"out") if r["state"]=="done" else None} for r in q.list(state)]
             except (ValueError,OSError) as e:problems.append({"project":x["id"],"problem":str(e)[:300]})
         rank={"running":0,"cancelling":0,"queued":1};out.sort(key=lambda r:rank.get(r["state"],2));n={}
         for r in out:n[r["state"]]=n.get(r["state"],0)+1
@@ -550,9 +552,9 @@ class Service:
         out=[]
         for x in self.projects.rows():
             try:
-                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root)
-                known=[{"id":w["id"],"location":w["location"],"seen_seconds":round(max(0,time.time()-w["seen"])),**{k:w["caps"].get(k) for k in ("engine","os","cpus","ram_bytes","tools","packages")},"gpus":[g["name"] for g in w["caps"].get("gpus",[])]} for w in jobs.Queue(root).workers()[:5]]
-                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"history":known})
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root);start=last_start(root)
+                known=[{"id":w["id"],"location":w["location"],"seen_seconds":round(max(0,time.time()-w["seen"])),**{k:w["caps"].get(k) for k in ("engine","os","python","cpus","ram_bytes","tools","packages")},"gpus":[g["name"] for g in w["caps"].get("gpus",[])]} for w in jobs.Queue(root).workers()[:5]]
+                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"history":known,"start":start})
             except (ValueError,OSError,KeyError) as e:out.append({"project":x["id"],"title":Path(x["root"]).name,"running":False,"history":[],"problem":str(e)[:300]})
         return {"projects":out}
     def worker_start(self,project):
@@ -712,7 +714,20 @@ def picture(path,side,region=None,channel=None):
 
 # ---- a worker that outlives the window
 
-LOCK="private/studio-worker.lock"
+LOCK="private/studio-worker.lock";STARTED="private/studio-worker-start.json"
+
+class Ended(ValueError):
+    """A process that this module started was over at once, or did not come up."""
+    def __init__(self,what,code,log):super().__init__(f"The {what} did not start in time" if code is None else f"The {what} ended at once: "+log[-500:]);self.code=code;self.log=log
+class WorkerFailed(ValueError):pass
+
+def last_start(root):
+    """How the last start of a worker went and in which Python, or None. It stays until the next start, so that a closed message is not the end of it."""
+    try:r=load_object(_inside(root,STARTED)[1],64*1024)
+    except (OSError,ValueError):return None
+    return r if r.get("schema_version")==1 and r.get("state") in ("starting","started","failed") else None
+def _note_start(root,**row):
+    p=_inside(root,STARTED)[1];p.parent.mkdir(mode=0o700,exist_ok=True);new=p.with_name(p.name+f".{os.getpid()}.new");new.write_text(json.dumps({"schema_version":1,"at":round(time.time(),3),**row},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(new,p)
 
 def worker_running(root):
     """A worker that the Studio started holds this lock. It is free again even after a crash."""
@@ -726,7 +741,16 @@ def start_worker(root):
     if worker_running(root):return {"status":"running"}
     if flow.settings(root)["mode"]=="cloud":raise ValueError("In cloud mode, jobs run only on cloud workers. Change the mode to hybrid or local to work on this computer")
     log=_inside(root,"private/studio-worker.log")[1];log.parent.mkdir(mode=0o700,exist_ok=True)
-    _detached(["--worker",str(root)],log,lambda:worker_running(root),"worker",needs.worker_python(),needs.worker_env());return {"status":"started"}
+    python=needs.worker_python();begun=time.monotonic();_note_start(root,state="starting",python=None,executable=python)
+    # The lock alone says only that a process came up. It writes "started" when it is about to look at the queue.
+    try:_detached(["--worker",str(root)],log,lambda:worker_running(root) and (last_start(root) or {}).get("state")=="started","worker",python,needs.worker_env())
+    except (Ended,OSError) as e:
+        # The jobs stay in the queue as they are. A Python that cannot start this program is told with the file and the line.
+        seen=needs.starts(python);said=getattr(e,"log","");why=needs.why_not(seen) if not seen["ok"] else diagnostics.clean(next((x for x in reversed(said.splitlines()) if x.strip()),str(e)))[:300];ms=round(1000*(time.monotonic()-begun));code=getattr(e,"code",None)
+        _note_start(root,state="failed",python=seen["python"],executable=python,code=code,ms=ms,why=why,ready=seen["ok"],log=diagnostics.clean(said[-4000:]))
+        diagnostics.log("ERROR","worker.start",why,part="worker",project=projects.status(root)["project_id"],ms=ms,error={"type":"WorkerFailed","text":why,"stack":said[-4000:]},data={"python":seen["python"],"executable":python,"code":code})
+        raise WorkerFailed(f"The worker could not start in Python {seen['python'] or '?'}: {why}") from None
+    return {"status":"started"}
 
 def _detached(args,log,running,what,python=None,env=None):
     """Start this module as a process that outlives the window, and wait until it holds its lock."""
@@ -738,17 +762,21 @@ def _detached(args,log,running,what,python=None,env=None):
         if running():return
         if p.poll() is not None:
             if p.returncode==0:return  # it had nothing to do
-            raise ValueError(f"The {what} ended at once: "+log.read_text(encoding="utf-8",errors="replace")[-500:])
+            raise Ended(what,p.returncode,log.read_text(encoding="utf-8",errors="replace")[-8000:])
         time.sleep(0.05)
-    raise ValueError(f"The {what} did not start in time")
+    raise Ended(what,None,log.read_text(encoding="utf-8",errors="replace")[-8000:])
 
 def run_worker(root):
     """Entry of the separate process. It ends by itself after ten minutes without work."""
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
     if not projects.take_lock(fd):print("Another worker of the Studio is running");return 0
+    _note_start(root,state="started",python=platform.python_version(),executable=sys.executable);print(f"Python {platform.python_version()}: {sys.executable}",flush=True)
     mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine
     # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
     try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=changed,log=lambda m:print(m,flush=True))),flush=True)
+    except Exception as e:
+        # It ended later than at its start. The window tells it in the same place, and the lock is free for the next try.
+        _note_start(root,state="failed",python=platform.python_version(),executable=sys.executable,code=1,ms=None,why=diagnostics.clean(f"{type(e).__name__}: {e}")[:300],ready=True,log=diagnostics.clean(traceback.format_exc()[-4000:]));raise
     finally:os.close(fd)
     if changed():start_worker(root)  # the person chose another Python: go on with that one
     return 0
@@ -949,6 +977,7 @@ def answer(service,line):
         op.append(uuid.uuid4().hex[:12])
         with diagnostics.within(op[0]):return {"id":ident,"result":_told(d["method"],m,service,d.get("params") or {})}
     except NeedsConfirmation as e:code,text="needs_confirmation",e
+    except WorkerFailed as e:code,text="system",e
     except NotFound as e:code,text="not_found",e
     except credentials.NoStore as e:code,text="no_store",e
     except ValueError as e:code,text="invalid",e

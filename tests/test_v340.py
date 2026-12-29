@@ -20,7 +20,7 @@ from reverseforge import __version__,needs,studio,upscale,worker
 RTX={"name":"NVIDIA GeForce RTX 5070","compute_capability":"12.0"}
 
 def caps(*have,gpu=False):
-    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__}
+    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__,"worker":{"ok":True,"python":"3.11.9","failed":[]}}
 
 class Case(unittest.TestCase):
     def setUp(self):
