@@ -17,13 +17,16 @@ class Less(test_v465.Flow):
                 if d["next"]=="review" and d["round"]==2:between(root,d)
                 return real(root,d,run)
             self.s.teams._step=step
-        v=self.go(t);self.assertEqual(v["state"],"ready",v);return t,self.texts("codex")
+        v=self.go(t);self.assertEqual(v["state"],"ready",v);return t,[x.replace("\r\n","\n") for x in self.texts("codex")]  # Windows writes other line ends
     def whole(self,text):self.assertIn(BIG.strip(),text);self.assertNotIn("<changes",text);self.assertNotIn("Unchanged since",text)
     def test_only_what_is_new(self):
         t,(a,b)=self.rounds({"big.py":BIG,"same.py":BIG,"gone.py":"x=1\n"},{"big.py":BIG.replace("value_7 = 7 ","value_7 = 70 "),"new.py":"y=2\n"})
         self.whole(a);self.assertIn("<task>",a);self.assertNotIn("<task>",b);self.assertIn("same as in your first message",b);self.assertIn("+value_7 = 70 ",b);self.assertIn("-value_7 = 7 ",b);self.assertNotIn("value_100 =",b);self.assertIn("y=2",b)
         self.assertIn("Unchanged since you saw them, so not sent again: gone.py, same.py",b);self.assertLess(len(b),3000)
         self.assertEqual({f["path"] for f in self.see(t)["result"]},{"big.py","same.py","gone.py","new.py"});self.do("accept",t)  # the approval is still for all of them
+    def test_the_line_ends_of_windows_change_nothing(self):
+        self.LINES="\r\n";self.test_only_what_is_new()
+        self.assertIn("\r\n",self.texts("codex")[0])
     def test_the_builder_is_not_told_the_task_again(self):
         self.rounds({"big.py":BIG},{"big.py":BIG+"z=1\n"});a,b=self.texts("claude");self.assertIn("<task>",a);self.assertNotIn("<task>",b);self.assertIn("big.py: wrong",b)
     def test_a_file_that_went_is_named(self):

@@ -101,11 +101,12 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Transferir uma etapa ou o trabalho para outro agente | Aguarda validação | 4.4.0; testado entre Claude Code e Codex simulados, falta com as contas reais |
 | Dois agentes nunca mudam os mesmos arquivos sem coordenação | Aguarda validação | 4.4.0; pastas separadas, trava por conversa, aviso quando duas tarefas fazem o mesmo arquivo e junção com nova revisão |
 | Agentes compilam o que escrevem e corrigem pelos erros | Aguarda validação | 4.6.0; C# para jogos Unity, na Equipe de IA e na oficina. Compilador real, agentes simulados. Só o compilador roda; compilar não prova que funciona no jogo |
-| Equipe proposta a partir do objetivo, com limites e estimativa | Aguarda validação | 4.8.0, em desenvolvimento; regras simples, sem chamar um modelo. A estimativa de tokens só aparece quando este projeto já tem tarefas medidas |
-| Equipe recebe só o que mudou em cada rodada | Aguarda validação | 4.8.0, em desenvolvimento; medido em bytes com agentes simulados. Tokens e qualidade com modelos reais não foram testados |
-| Uso real de processador, memória, disco e placa em cada tarefa | Aguarda validação | 4.8.0, em desenvolvimento; conferido com uma carga de tamanho conhecido. Falta uma placa NVIDIA real |
-| Worker na nuvem: o que falta, tarefas que servem e custo antes de criar | Aguarda validação | 4.8.0, em desenvolvimento; Google simulado. Hoje a criação está bloqueada: a `main` está em 3.1.2 e o worker precisa da mesma versão |
-| Chat sem projeto | Aguarda validação | 4.8.0, em desenvolvimento; pasta própria, sem acesso aos projetos; agentes simulados |
+| Equipe proposta a partir do objetivo, com limites e estimativa | Aguarda validação | 4.8.0; regras simples, sem chamar um modelo. A estimativa de tokens só aparece quando este projeto já tem tarefas medidas |
+| Equipe recebe só o que mudou em cada rodada | Aguarda validação | 4.8.0; medido em bytes com agentes simulados. Tokens e qualidade com modelos reais não foram testados |
+| Uso real de processador, memória, disco e placa em cada tarefa | Aguarda validação | 4.8.0; conferido com uma carga de tamanho conhecido. Falta uma placa NVIDIA real |
+| Worker na nuvem: o que falta, tarefas que servem e custo antes de criar | Aguarda validação | 4.8.0; Google simulado. Hoje a criação está bloqueada: a `main` está em 3.1.2 e o worker precisa da mesma versão |
+| Chat sem projeto | Aguarda validação | 4.8.0; pasta própria, sem acesso aos projetos; agentes simulados |
+| Tamanho da interface e largura em monitores grandes | Aguarda validação | 4.8.0; falta ver o zoom na janela real do Windows |
 | Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
 | Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Desde a 4.7.0 cada janela mostra fonte, hora e se o número ainda vale; o que o programa não informa aparece como desconhecido. O Claude Code (2.1.273 ou mais novo) é consultado por `/usage`, sem chamar um modelo; **com uma assinatura real isso ainda não foi testado**. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
 | Checkpoint enquanto o agente ainda escreve | Aguarda validação | 4.7.0; só quando os arquivos estão parados. Texto que não chegou e raciocínio interno não são recuperáveis |

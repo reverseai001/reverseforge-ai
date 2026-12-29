@@ -76,8 +76,8 @@ struct V{U dataVersion,pluginVersion;char name[256],author[256],supportEmail[252
 __declspec(dllexport) const struct V SKSEPlugin_Version={1,7,"Linked fixture","","",0,0,{0x01064920},0};
 __declspec(dllexport) int SKSEPlugin_Load(const void*p){return p!=0;}
 ''');obj=self.root/"p.obj";out=self.root/"linked.dll"
-        subprocess.run(["clang","--target=x86_64-pc-windows-msvc","-ffreestanding","-c",str(src),"-o",str(obj)],check=True,capture_output=True,timeout=30)
-        subprocess.run(["lld-link","/dll","/noentry","/nodefaultlib",f"/out:{out}",str(obj)],check=True,capture_output=True,timeout=30)
+        subprocess.run(["clang","--target=x86_64-pc-windows-msvc","-ffreestanding","-c",str(src),"-o",str(obj)],check=True,capture_output=True,timeout=120)
+        subprocess.run(["lld-link","/dll","/noentry","/nodefaultlib",f"/out:{out}",str(obj)],check=True,capture_output=True,timeout=120)
         r=skse.inspect(out,authorized=True,runtime="1.6.1170");self.assertEqual((r["status"],r["declared"]["name"],r["declared"]["plugin_version"]),("declared_compatible","Linked fixture",7))
 
 class Ue4ssTests(v19.Base):

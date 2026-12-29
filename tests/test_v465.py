@@ -61,12 +61,13 @@ class A(unittest.TestCase):
         n=self.put(a_py="def f(:\n",b_py="open('ran','w')\n");(self.root/"w/c.json").write_text("{,}");(self.root/"w/d.toml").write_text("a = 1\n");(self.root/"w/tsconfig.json").write_text("// x\n{}");n=[*n,"c.json","d.toml","tsconfig.json"];r=proof.check(self.root,"w",n);self.assertEqual([x.split(":")[0] for x in r],["a.py, line 1","c.json"]);self.assertFalse((self.root/"w/ran").exists())
 class Flow(test_v330.Team):
     """The task of the owner: write calculadora.py and its test. The files and the runs of the tests are real, the agents are not."""
+    LINES=None  # the line ends of this system
     def writes(self,*rows):
         rows=list(rows);send=self.s.chats.send
         def go(root,chat,text,files=(),handed=(),**kw):
             r=send(root,chat,text,files,handed=handed,**kw)
             if chat==self.s.teams._load(root,self.t)["chats"].get("build") and rows:
-                for n,x in rows.pop(0).items():(root/"runs/agents"/chat/n).write_text(x,encoding="utf-8")
+                for n,x in rows.pop(0).items():(root/"runs/agents"/chat/n).write_text(x,encoding="utf-8",newline=self.LINES)
             return r
         p=patch.object(self.s.chats,"send",go);p.start();self.addCleanup(p.stop)
     def task(self,**kw):self.allow();self.t=self.make(goal="calculadora.py com soma(a, b) e um teste",**kw);return self.t

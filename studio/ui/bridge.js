@@ -235,7 +235,7 @@ function explain(e) {
   return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package") });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -254,5 +254,5 @@ const rf = (() => {
     call("diagnostics.report", { error }).catch(() => shell && shell.fault && shell.fault(error)).catch(() => {});
   }
   addEventListener("error", e => fault("script", e.error || e.message)); addEventListener("unhandledrejection", e => fault("promise", e.reason));
-  return { fault, rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  return { fault, zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();

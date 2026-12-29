@@ -7,8 +7,8 @@ Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já p
 | --- | --- | --- | --- |
 | A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
 | B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
-| C. Sem agentes | 5m (passos 1 a 4), 5n, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
-| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5d | sim, mais | Pausa, transferência, checkpoints e limites |
+| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
+| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5d | sim, mais | Pausa, transferência, checkpoints e limites |
 | E. Oficina e nuvem | 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
 
 - **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
@@ -242,6 +242,17 @@ Não usa agentes. Faça na cópia restaurada da etapa 5m.
 
 **Passou se** nada saiu sem aparecer na lista antes, e o projeto voltou inteiro.
 
+## 5o. Novidades da 4.8 (versão 4.8.0 ou mais nova)
+Os passos 1 a 4 não usam agentes.
+1. Em **Configurações**, no cartão **Sobre**, clique em **Mudar** ao lado de Aparência. Teste 125% e a largura toda. Ctrl e 0 volta ao padrão.
+2. Amplie uma textura com IA. No detalhe da tarefa, **O que usou deste computador** deve mostrar tempo, memória e a RTX 5070. Compare com o Gerenciador de Tarefas.
+3. Em **Workers**, clique em **Planejar worker**. Leia **O que é preciso** e as tarefas que serviriam. Não crie nada: hoje a versão da `main` é outra, e a janela deve dizer isso em **Conferir com o Google**.
+4. Em **Equipe de IA**, **Nova tarefa**, escreva um objetivo e veja a equipe proposta, os limites e a estimativa. Ainda não começa nada.
+5. Com a sua assinatura: em **Chat com IA**, clique em **Sem projeto** e pergunte ao agente quais projetos ele vê. Ele não deve ver nenhum.
+6. Com a sua assinatura: comece a tarefa do passo 4 e deixe passar por duas revisões. Anote os tokens; depois da primeira rodada, cada agente recebe só o que mudou.
+
+**Passou se** os números batem com o Windows, nada foi criado na nuvem e o agente sem projeto não viu os seus projetos.
+
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:
 ```powershell
@@ -281,6 +292,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5l. Pacote | | |
 | 5m. Backup e continuidade | | |
 | 5n. Limpeza | | |
+| 5o. Novidades da 4.8 (anote os tokens) | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

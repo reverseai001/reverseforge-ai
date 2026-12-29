@@ -178,6 +178,17 @@ fn allowed(url: &str) -> bool {
     SITES.contains(&host) && url.len() <= 1500 && url.bytes().all(|b| b.is_ascii_alphanumeric() || b"-._~:/?#[]@!$&()*+,;=%".contains(&b))
 }
 
+/// From half to twice the size. The scaling of the system still counts on top of it.
+fn zoom_allowed(factor: f64) -> bool {
+    (0.5..=2.0).contains(&factor)
+}
+
+/// The size of everything in the window.
+#[tauri::command]
+fn zoom(window: tauri::WebviewWindow, factor: f64) -> bool {
+    zoom_allowed(factor) && window.set_zoom(factor).is_ok()
+}
+
 /// No shell is involved: the address is one argument of the program that opens it.
 #[tauri::command(async)]
 fn open_page(url: String) -> bool {
@@ -187,6 +198,12 @@ fn open_page(url: String) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_sizes_that_can_be_read() {
+        assert!([0.5, 0.9, 1.0, 1.5, 2.0].into_iter().all(super::zoom_allowed));
+        assert!(![0.0, 0.49, 2.01, -1.0, f64::NAN, f64::INFINITY].into_iter().any(super::zoom_allowed));
+    }
+
     #[test]
     fn only_known_pages() {
         for good in ["https://store.steampowered.com/app/489830/", "https://steamdb.info/app/489830/patchnotes/", "https://modrinth.com/mod/sodium", "https://www.google.com/search?q=site%3Amod.io+a", "https://www.npmjs.com/package/@types/node", "https://steamcommunity.com/sharedfiles/filedetails/?id=1"] {
@@ -214,7 +231,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Engine::default())
-        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick, open_page, page_fault, rescue_package])
+        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick, open_page, page_fault, rescue_package, zoom])
         .build(tauri::generate_context!())
         .expect("the window could not start")
         .run(|app, event| {

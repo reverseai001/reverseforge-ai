@@ -53,7 +53,7 @@ code,pre,.mono{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace}
 .mode button[aria-pressed=true]{background:#323050;color:#e6ddff}
 .menu{display:none}
 .scroll{overflow-y:auto;flex:1}
-.content{max-width:1600px;padding:28px 30px 38px;margin:auto}
+.content{max-width:1600px;padding:28px 30px 38px;margin:auto}.wide .content{max-width:none}button.in-row{padding:0;font-size:inherit;min-height:0;line-height:inherit}
 .banner{display:flex;gap:10px;align-items:center;padding:10px 30px;background:#2c1a22;color:#ffc4cc;border-bottom:1px solid #5a2c38;font-size:13px}
 .banner button{margin-left:auto}
 

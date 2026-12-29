@@ -1777,7 +1777,7 @@
       "depends": [
         "studio-core"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.8",
       "note": "Asked by the owner. A setting; the standard size keeps the approved look and its reference pictures."

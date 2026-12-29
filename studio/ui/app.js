@@ -1,6 +1,6 @@
 "use strict";
 const App = {
-  version: "4.7.0", touched: Date.now(), REST: 60000, resting: false, name: null, page: null, lab: null, team: null, detail: null,
+  version: "4.8.0", touched: Date.now(), REST: 60000, resting: false, name: null, page: null, lab: null, team: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
@@ -42,6 +42,22 @@ $("#menu").onclick = () => { const open = $("#side").classList.toggle("open"); $
 $("#project").onchange = e => { S.current = e.target.value; if (App.detail) App.detail = S.current; App.go(App.name); };
 $$("#mode button").forEach(b => { b.onclick = () => App.setMode(b.dataset.mode); });
 $("#working").onclick = () => Act.openList();
+// The size of everything and the width of the pages. Without a choice, nothing changes.
+const Look = { SIZES: [90, 100, 110, 125, 150], size: 100, wide: false,
+  read() { try { const v = JSON.parse(localStorage.getItem("look") || "{}"); if (this.SIZES.includes(v.size)) this.size = v.size; this.wide = v.wide === true; } catch { /* storage can be off */ } document.body.classList.toggle("wide", this.wide); if (this.size !== 100) rf.zoom(this.size / 100).catch(() => {}); },
+  async set(change) {
+    if (change.size && change.size !== this.size) { if (!await rf.zoom(change.size / 100).catch(() => false)) { toast("O tamanho só muda na janela do Studio.", true); return false; } this.size = change.size; }
+    if ("wide" in change) this.wide = change.wide; document.body.classList.toggle("wide", this.wide); try { localStorage.setItem("look", JSON.stringify({ size: this.size, wide: this.wide })); } catch { /* storage can be off */ } App.refresh(); return true;
+  },
+  step(n) { const i = this.SIZES.indexOf(this.size) + n, v = n ? this.SIZES[i] : 100; if (v && v !== this.size) this.set({ size: v }).then(ok => ok && toast(`Tamanho da interface: ${v}%`)); },
+  dialog() {
+    modal("", close => [h("h2", {}, "Aparência"), h("p", {}, "Vale para este computador. A escala do Windows continua valendo por cima."),
+      h("label", { htmlFor: "look-size" }, "Tamanho da interface"), h("select", { id: "look-size", onchange: async e => { const el = e.target; await this.set({ size: Number(el.value) }); el.value = this.size; } }, this.SIZES.map(v => h("option", { value: v, selected: v === this.size }, v + "%" + (v === 100 ? " (padrão)" : "")))), h("p.note", {}, "Também com Ctrl e +, Ctrl e -, e Ctrl e 0 para voltar ao padrão."),
+      h("label.check-row", { htmlFor: "look-wide" }, h("input", { type: "checkbox", id: "look-wide", checked: this.wide, onchange: e => this.set({ wide: e.target.checked }) }), h("span", {}, "Usar toda a largura em monitores grandes", h("small", {}, "Sem isto, as páginas param em 1600 pixels e ficam no centro."))),
+      h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]);
+  } };
+addEventListener("keydown", e => { if (!e.ctrlKey || e.altKey || e.metaKey) return; const n = e.key === "+" || e.key === "=" ? 1 : e.key === "-" ? -1 : e.key === "0" ? 0 : null; if (n === null) return; e.preventDefault(); Look.step(n); });
+Look.read();
 $(".skip").onclick = e => { e.preventDefault(); $("#content").focus(); };
 rf.onOnline(on => { $("#offline").hidden = on; App.refresh(); });
 $("#reconnect").onclick = e => busy(e.currentTarget, async () => { await rf.restart(); await App.start(); if (rf.online) toast("Motor reconectado."); });
