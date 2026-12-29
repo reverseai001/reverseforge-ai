@@ -147,3 +147,24 @@ A live authenticated Codespaces check returned ten recent update records, but th
 
 ### Nexus v1.7 live diagnosis (history; replaced in 3.9.0)
 Authenticated Codespaces retest on Skyrim Special Edition: original hydration returned partial because recent records included explicitly unavailable/not_published items. Direct detail for an unavailable entry had the correct ID/domain but no name; known public mod 12604 returned published, available and name present. The adapter now skips explicitly unavailable/non-published recent entries before hydration, and skips details that become unavailable. New offline regression tests cover both cases. Corrected end-to-end discovery not yet rerun live. Codespace stopped after diagnosis to preserve usage.
+
+## Which sources a search asks (4.6.0)
+A game from a shop has a longer name than the catalog of a site. Each source gets the full title first, then shorter forms: without the edition, and the part after a colon. A row counts only if its name is one of these forms, and `how` tells which: `same`, `edition`, `part`, `only`, `words` (GitHub has no catalog of games). Two games that fit are a question for the person, never a guess.
+
+| State | Meaning |
+| --- | --- |
+| `consulted` | Every search was answered |
+| `partial` | Some searches failed |
+| `failed` | No answer, with the reason |
+| `not_chosen` | The person chose other sources |
+| `needs_key` | Works only with a key of the person |
+| `no_game`, `unclear_game` | The site does not know the game, or knows several |
+
+## Mods that are already in a game (4.6.0)
+`reverseforge/modinventory.py` reads what mod managers wrote down and changes nothing. It runs after a click, and the answer stays in the project.
+- **Mod Organizer 2:** `ModOrganizer.ini`, the profile, `modlist.txt` with order and state, `meta.ini` of each mod, files that two active mods share, and the load order. A folder can be chosen when it is not in the usual place.
+- **Vortex:** the list of deployed files that it leaves in the folder of the game. A mod that is installed there but not deployed is not in that list.
+- **Load order of Bethesda games:** missing masters, with the difference between not there, not active and inside a disabled mod.
+- **Not read:** the Nexus Mods App (a database of its own), r2modman, and saves.
+
+"There is a newer version" is what the manager noted at its last check. A mod with the same name but no id is only "maybe installed".

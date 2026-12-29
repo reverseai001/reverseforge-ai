@@ -46,6 +46,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Pesquisa completa, parcial, filtro local e externa separadas | Aguarda validação | 3.9.0 |
 | CurseForge, mod.io e Steam Workshop na pesquisa | Aguarda validação | 4.6.0, em desenvolvimento; só com a sua chave. Testada com serviços simulados; nenhuma chave real foi usada |
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
+| Pesquisa automática com fontes escolhidas, e situação de cada fonte | Aguarda validação | 4.6.0; reconhece o jogo pelo título da loja, diz o que foi consultado, falhou ou ficou de fora. Catálogos reais conferidos com um título; a pesquisa inteira só com simulados |
+| Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. Testado com arquivos no formato desses programas, não com uma instalação real. Nexus Mods App e r2modman ainda não são lidos |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
 | Fluxo da oficina: arquivos, objetivo, análise, pesquisa, recomendação, plano aprovado, tarefa real, resultado | Aguarda validação | 4.0.0; desde a 4.5.0, um clique faz os passos aprovados em ordem e entrega os resultados à equipe |

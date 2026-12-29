@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modrepair,modlibrary,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
+from . import __version__,activity,agents,agentsetup,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -280,11 +280,12 @@ class Service:
     def mod_options(self,source,game,kind="mod"):
         from . import modsearch
         return modsearch.options(source,game,kind,allow_network=True)
-    def mod_find(self,game,request):
+    def mod_find(self,game,request,project=None,linked=None):
         from . import mod_scout,modsearch
         r=modsearch.search(request,allow_network=True);kept=self._searches()
         if request.get("page",1)==1:kept.note(game,request)
         # Searches in a browser are links and no results.
+        if project and linked and (inv:=modinventory.known(self.projects.root(project),linked)):r["results"]=[{**m,"have":modinventory.state(inv,{"id":f"{m['provider']}:{m['id']}","title":m["title"]},request["sources"].get("nexus"))} for m in r["results"]]
         links=mod_scout.search_plan(game,request.get("text") or "mods",version=request.get("game_version"))["searches"]
         return {**r,"browser":[{"provider":x["provider"],"url":x["url"]} for x in links],"owned":[x for x in kept.read()["owned"] if x in {f"{m['provider']}:{m['id']}" for m in r["results"]}]}
     def mod_picture(self,url):
@@ -357,6 +358,8 @@ class Service:
     def game_index_stop(self,project,game):return self.games.stop(self.projects.root(project),game)
     def game_unlink(self,project,game):return self.games.unlink(self.projects.root(project),game)
     def game_files(self,project,game,text=None,kind=None,limit=50,offset=0):return self.games.files(self.projects.root(project),game,text,kind,limit,offset)
+    def game_mods(self,project,game):return {"inventory":modinventory.known(self.projects.root(project),game)}
+    def game_mods_read(self,project,game,folder=None,profile=None):return {"inventory":modinventory.read(self.projects.root(project),game,folder=folder,profile=profile,authorized=True)}
     def game_wanted(self,project,game,areas=None):return games.wanted(self.projects.root(project),game,areas or [])
     def game_take(self,project,game,names):
         with self.write:return games.take(self.projects.root(project),game,names,authorized=True)
@@ -931,11 +934,12 @@ METHODS={
     "installs.plan":Method("install_plan",project=PROJECT,game=GAME,file=ARTIFACT,way=_match("[a-z]{1,12}(-[0-9])?","place"),into=_folder),"installs.apply":Method("install_apply",True,project=PROJECT,game=GAME,file=ARTIFACT,code=_match("[0-9a-f]{64}","code"),way=_match("[a-z]{1,12}(-[0-9])?","place"),into=_folder),
     "installs.list":Method("install_list",project=PROJECT,game=GAME),"installs.check":Method("install_check",project=PROJECT,install=INSTALL),"installs.undo":Method("install_undo",True,project=PROJECT,install=INSTALL,changed=_one("keep","restore")),"installs.forget":Method("install_forget",True,project=PROJECT,install=INSTALL),
     "repairs.list":Method("repair_list",project=PROJECT),"repairs.show":Method("repair_show",project=PROJECT,repair=REPAIR),"repairs.start":Method("repair_start",True,project=PROJECT,game=GAME,file=ARTIFACT,install=INSTALL),"repairs.again":Method("repair_again",True,project=PROJECT,repair=REPAIR,file=ARTIFACT,install=INSTALL),"repairs.work":Method("repair_work",True,project=PROJECT,repair=REPAIR,work=WORK),"repairs.frames":Method("repair_frames",True,project=PROJECT,repair=REPAIR,before=_some,after=_some),"repairs.forget":Method("repair_forget",True,project=PROJECT,repair=REPAIR),
-    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
+    "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object,project=PROJECT,linked=GAME),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
     "games.installed":Method("game_installed"),"games.link":Method("game_link",True,project=PROJECT,path=_path),"games.list":Method("game_list",project=PROJECT),"games.show":Method("game_show",project=PROJECT,game=GAME),
     "games.set":Method("game_set",True,project=PROJECT,game=GAME,title=_text(120,"title"),version=lambda v:v if v=="" else _text(64,"version")(v),seen=_flag),"games.again":Method("game_again",True,project=PROJECT,game=GAME),"games.index":Method("game_index",True,project=PROJECT,game=GAME),"games.index-stop":Method("game_index_stop",True,project=PROJECT,game=GAME),"games.unlink":Method("game_unlink",True,project=PROJECT,game=GAME),
+    "games.mods":Method("game_mods",project=PROJECT,game=GAME),"games.mods-read":Method("game_mods_read",True,project=PROJECT,game=GAME,folder=_path,profile=_text(120,"profile")),
     "games.files":Method("game_files",project=PROJECT,game=GAME,text=_text(200,"words"),kind=_one("program","archive","image","code","other"),limit=_whole(1,200),offset=_whole(0,400000)),"games.wanted":Method("game_wanted",project=PROJECT,game=GAME,areas=_several(_one(*workshop.AREAS),20)),"games.take":Method("game_take",True,project=PROJECT,game=GAME,names=_several(_text(400,"name"),games.MOST_TAKEN)),
     "compat.check":Method("compat_check",project=PROJECT,game=GAME,file=ARTIFACT,work=WORK,mod=MOD),"compat.record":Method("compat_record",True,project=PROJECT,game=GAME,result=_one("works","broken"),note=_text(500),file=ARTIFACT,work=WORK,mod=MOD),
     "folders.survey":Method("folder_survey",folder=_path),"files.import-folder":Method("folder_import",True,project=PROJECT,folder=_path,names=_several(_text(400,"name"),workshop.AT_ONCE)),"files.facts":Method("file_facts",project=PROJECT,file=ARTIFACT),

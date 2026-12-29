@@ -4,7 +4,7 @@ const STORE_OF = { steam: "Steam", epic: "Epic Games", gog: "GOG", xbox: "Xbox" 
 const KNOWN_FROM = { ...STORE_OF, program: "dados do executável", file: "arquivo do motor", person: "escrita por você" };
 const SURE = { store: ["Informada pela loja", "teal"], metadata: ["Lida do executável", "teal"], person: ["Escrita por você", "violet"], unknown: ["Desconhecida", ""] };
 const FIT_STATE = { declared: ["Declarada pelo autor", "violet"], inferred: ["Inferida pelos arquivos", "amber"], unknown: ["Desconhecida", ""], tested: ["Comprovada no seu teste", "teal"] };
-const ENGINE_OF = { unity: "Unity", unreal: "Unreal Engine", godot: "Godot" };
+const ENGINE_OF = { unity: "Unity", unreal: "Unreal Engine", godot: "Godot", fabric: "Fabric", creation: "Creation Engine", redengine: "REDengine", source: "Source", source2: "Source 2", reengine: "RE Engine", rage: "RAGE", fromsoft: "motor da FromSoftware", cryengine: "CryEngine", gamemaker: "GameMaker", rpgmaker: "RPG Maker", renpy: "Ren'Py" };
 const WANTED = { packed_textures: "As texturas estão dentro dos pacotes do jogo e não puderam ser escolhidas soltas.", more: "Há mais arquivos que servem; vieram os primeiros.", anticheat: "O jogo tem um anti-cheat. Mods podem ser recusados ou causar punição em modos online." };
 const CHANGED = { build: "compilação", version: "versão", exe: "executável" };
 

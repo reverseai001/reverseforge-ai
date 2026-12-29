@@ -338,21 +338,42 @@ def search(request,*,allow_network=False):
 
 # ---- the game in each source, and what can be chosen there
 
+_BUNDLE=re.compile(r"(?i)[\s:,\u2013\u2014-]+(?:game of the year|goty|(?:digital )?(?:complete|ultimate|deluxe|gold|premium|standard))(?:\s+edition)$|[\s:,\u2013\u2014-]+goty$")
+def forms(name):
+    """Other ways to write the same game. Stores write the whole title, sites with mods often only a part of it.
+
+    [the name, without marks and without an edition that is only a bundle, its part after a colon]. Whether a site means the same game
+    is then compared again; a part alone can be another game."""
+    whole=" ".join(re.sub(r"[\u2122\u00ae\u00a9]|\((?:TM|R)\)","",name).split());base=_BUNDLE.sub("",whole) or whole;out=[whole,base]
+    short=re.sub(r"(?i)^(?:marvel|sid meier|tom clancy)['\u2019]s\s+","",base);tail=re.split(r":\s+|\s+[\u2013\u2014-]\s+",short,maxsplit=1)
+    if short!=base:out.append(short)
+    if len(tail)==2 and len(_plain(tail[1]))>=6:out.append(tail[1])
+    return list(dict.fromkeys(out))
+def same_game(wanted,rows):
+    """(row, how) when exactly one row is the game: "same" name, or the same without an "edition", or by a "part" of the title. Else (None,None)."""
+    def keys(n):f=[_plain(x) for x in forms(n)];return f[0],_plain(_BUNDLE.sub("",forms(n)[0])),set(f)
+    a=keys(wanted);got=[(r,keys(r["name"])) for r in rows]
+    for how,fits in (("same",lambda b:b[0]==a[0]),("edition",lambda b:b[1]==a[1]),("part",lambda b:b[1] in a[2] or a[1] in b[2])):
+        hit=[r for r,b in got if b[0] and fits(b)]
+        if hit:return (hit[0],how) if len(hit)==1 else (None,None)
+    return None,None
+
+def _words_of(name):
+    """What to write for a search by words, the best guess first: the part of the title that says most."""
+    v=forms(name);base=v[1] if len(v)>1 and v[1]==_BUNDLE.sub("",v[0]) else v[0];tail=v[-1] if len(v[-1].split())>2 else None;head=base.split(": ",1)[0];best=tail or (head if head!=base and re.search(r"\d$",head) else base);return list(dict.fromkeys([best,*v]))
+
 def games(name,*,installed=False,allow_network=False):
-    """installed: look also through the games of Steam on this computer, for the number that the Workshop needs."""
+    """installed: look also through the games of Steam on this computer, for the number that the Workshop needs.
+
+    how tells why the game of a source was taken: same, edition, part, only (the source knows no other with these words), or words
+    (GitHub has no list of games). Everything but same is an inference that the window names, and the person can choose another one."""
     name=ms._text(name,120)
     if not allow_network:raise ValueError("Explicit --allow-network required for metadata requests")
-    def nexus():return [{"id":g["domainName"],"name":ms._clean(g["name"]),"mods":_int(g.get("modCount"))} for g in _post("query($v:String!){games(filter:{name:[{value:$v,op:WILDCARD}]},count:8,sort:[{downloads:{direction:DESC}}]){nodes{name domainName modCount}}}",{"v":name.replace("*"," ").strip()})["games"]["nodes"]]
-    def thunderstore():return [{"id":g["identifier"],"name":ms._clean(g["name"]),"mods":_int(g.get("total_package_count"))} for g in ms._get("thunderstore","/api/cyberstorm/community/",{"page":1,"search":name})["results"][:8]]
-    def gamebanana():return [{"id":str(g["_idRow"]),"name":ms._clean(g["_sName"]),"mods":None} for g in ms._get("gamebanana","/apiv11/Util/Game/NameMatch",{"_sName":name,"_nPerpage":8,"_nPage":1})["_aRecords"][:8]]
-    def modrinth():return [{"id":"minecraft","name":"Minecraft","mods":None}] if _plain(name) in ("minecraft","minecraftjavaedition") else []
-    def github():return [{"id":name,"name":name,"mods":None}]
-    def one(p,f):
-        try:rows=[g for g in _kept(["game",p,name.casefold()],3600,f) if g["name"] and re.fullmatch(GAME[p],g["id"])]
-        except (ValueError,KeyError,TypeError,AttributeError) as e:return {**_failed(p,e),"games":[],"match":None}
-        # Chosen without asking only if the name is the same, or if there is just one.
-        same=[g for g in rows if _plain(g["name"])==_plain(name)];return {"provider":p,"status":"ok","games":rows,"match":same[0]["id"] if len(same)==1 else rows[0]["id"] if len(rows)==1 else None}
-    def curseforge():
+    def nexus(name):return [{"id":g["domainName"],"name":ms._clean(g["name"]),"mods":_int(g.get("modCount"))} for g in _post("query($v:String!){games(filter:{name:[{value:$v,op:WILDCARD}]},count:8,sort:[{downloads:{direction:DESC}}]){nodes{name domainName modCount}}}",{"v":name.replace("*"," ").strip()})["games"]["nodes"]]
+    def thunderstore(name):return [{"id":g["identifier"],"name":ms._clean(g["name"]),"mods":_int(g.get("total_package_count"))} for g in ms._get("thunderstore","/api/cyberstorm/community/",{"page":1,"search":name})["results"][:8]]
+    def gamebanana(name):return [{"id":str(g["_idRow"]),"name":ms._clean(g["_sName"]),"mods":None} for g in ms._get("gamebanana","/apiv11/Util/Game/NameMatch",{"_sName":name,"_nPerpage":8,"_nPage":1})["_aRecords"][:8]]
+    def modrinth(name):return [{"id":"minecraft","name":"Minecraft","mods":None}] if _plain(name) in ("minecraft","minecraftjavaedition") else []
+    def curseforge(name):
         def ask():
             out=[]
             for page in range(20):
@@ -360,13 +381,26 @@ def games(name,*,installed=False,allow_network=False):
                 if len(d)<50:break
             return out
         want=_plain(name);return [{**g,"mods":None} for g in _kept(["games","curseforge"],86400,ask) if want and want in _plain(g["name"])][:8]
-    def modio():return [{"id":str(g.get("id")),"name":ms._clean(g.get("name")),"mods":_int(_sub(g,"stats","mods_count_total"))} for g in _keyed("modio","/v1/games",{"_q":name,"_limit":8})["data"][:8]]
-    def steam():
+    def modio(name):return [{"id":str(g.get("id")),"name":ms._clean(g.get("name")),"mods":_int(_sub(g,"stats","mods_count_total"))} for g in _keyed("modio","/v1/games",{"_q":name,"_limit":8})["data"][:8]]
+    def steam(name):
         # The Workshop has no search of games. The number comes from the games of Steam on this computer; the person can also write it.
         from . import gamefind
         if not installed:return []
         want=_plain(name);return [{"id":g["store_id"],"name":g["title"],"mods":None} for g in gamefind.installed(authorized=True)["games"] if g["store"]=="steam" and g["store_id"] and want and want in _plain(g["title"])][:8]
-    jobs={"nexus":nexus,"thunderstore":thunderstore,"modrinth":modrinth,"github":github,"gamebanana":gamebanana};more={"curseforge":curseforge,"modio":modio,"steam":steam};none=[p for p in KEYED if not key(p)];jobs.update({p:f for p,f in more.items() if p not in none})
+    def one(p,f):
+        # GitHub has no games: the name is only words there, and few projects write the whole title of a store.
+        if p=="github":return {"provider":p,"status":"ok","games":[{"id":x,"name":x,"mods":None} for x in _words_of(name)],"match":_words_of(name)[0],"how":"words"}
+        try:
+            rows=[];only=None
+            for n,x in enumerate(forms(name)):
+                got=[g for g in _kept(["game",p,x.casefold()],3600,lambda x=x:f(x)) if g["name"] and re.fullmatch(GAME[p],g["id"])];both=rows+[g for g in got if g["id"] not in {r["id"] for r in rows}]
+                if not n and len(got)==1:only=got[0]
+                hit,how=same_game(name,both)
+                if hit or not n or " " in x:rows=both  # other games with one word of the title are no choice worth showing
+                if hit:return {"provider":p,"status":"ok","games":rows,"match":hit["id"],"how":how}
+        except (ValueError,KeyError,TypeError,AttributeError) as e:return {**_failed(p,e),"games":[],"match":None,"how":None}
+        return {"provider":p,"status":"ok","games":rows,"match":only["id"] if only else None,"how":"only" if only else None}
+    jobs={"nexus":nexus,"thunderstore":thunderstore,"modrinth":modrinth,"github":None,"gamebanana":gamebanana};more={"curseforge":curseforge,"modio":modio,"steam":steam};none=[p for p in KEYED if not key(p)];jobs.update({p:f for p,f in more.items() if p not in none})
     with ThreadPoolExecutor(len(jobs)) as pool:return {"sources":list(pool.map(lambda x:one(*x),jobs.items())),"needs_key":none}
 
 def _filters_ts(game):return _kept(["filters","thunderstore",game],3600,lambda:[{"id":c["id"],"name":ms._clean(c["name"],80)} for c in ms._get("thunderstore",f"/api/cyberstorm/community/{game}/filters/",{})["package_categories"][:300] if re.fullmatch(r"\d{1,9}",str(c["id"])) and ms._clean(c["name"],80)])

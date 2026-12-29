@@ -2074,6 +2074,19 @@
       "note": "4.6.0. List for each project with origin, versions, notes, history, search for newer files, and a ZIP copy that another project can read with every checksum tested. Trials in a copy are mod-stack-rehearse; installing is mod-install."
     },
     {
+      "id": "mod-inventory",
+      "title": "Mods that are already in a linked game, from Mod Organizer 2 and Vortex",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-library"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "4.6",
+      "note": "4.6.0. Read only: active, disabled, version, shared files, missing masters. The search marks them. Tested with files in the form of those programs, not with a real installation. r2modman and the Nexus Mods App are not read."
+    },
+    {
       "id": "studio-knowledge-import",
       "title": "A finished decompilation enters the index from the window",
       "area": "reverse",
