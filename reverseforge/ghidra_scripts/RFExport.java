@@ -604,7 +604,7 @@ public class RFExport extends GhidraScript {
         for (ghidra.app.decompiler.ClangNode n : nodes) {
             String t = n.toString(); if (!(n instanceof ghidra.app.decompiler.ClangToken) || t.length() < 2 || t.charAt(0) != '"') continue;
             int i = code.indexOf(t, from); if (i < 0) break;
-            int end = i + t.length(); boolean odd = t.equals("\"\"") || t.contains("\\x") || t.contains("\\0"); Address a = odd && code.startsWith("[", end) ? constant((ghidra.app.decompiler.ClangToken)n) : null; Symbol s = a == null ? null : currentProgram.getSymbolTable().getPrimarySymbol(a);
+            int end = i + t.length(); boolean used = code.startsWith("[", end), odd = used && (t.equals("\"\"") || t.contains("\\x") || t.contains("\\0")) || t.equals("\"\"") && code.startsWith(" + ", end) || t.contains("\\x") && t.matches("\"(?:\\\\x[01][0-9a-f]|\\\\[abtnvfr0])+\""); Address a = odd ? constant((ghidra.app.decompiler.ClangToken)n) : null; Symbol s = a == null ? null : currentProgram.getSymbolTable().getPrimarySymbol(a);
             b.append(code, from, i).append(a == null ? t : s != null && s.getName().matches("[A-Za-z_]\\w*") ? s.getName() : "DAT_" + a); from = end;
             if (a != null) synchronized (touched) { touched.put(a, true); }
         }
@@ -739,7 +739,7 @@ public class RFExport extends GhidraScript {
             @Override public Row process(DecompileResults r, TaskMonitor m) {
                 Row x = new Row(); x.at = r.getFunction().getEntryPoint(); x.ok = r.decompileCompleted() && r.getDecompiledFunction() != null; x.message = r.getErrorMessage();
                 if (x.ok) x.code = r.getDecompiledFunction().getC();
-                if (x.ok && x.code.contains("\"[")) try { x.code = namedTables(x.code, r.getCCodeMarkup()); } catch (RuntimeException e) { }
+                if (x.ok && (x.code.contains("\"[") || x.code.contains("\"\" + ") || x.code.contains("\\x"))) try { x.code = namedTables(x.code, r.getCCodeMarkup()); } catch (RuntimeException e) { }
                 if (x.ok && detailed && judged && r.getHighFunction() != null) try { x.facts = facts(r.getHighFunction()); } catch (RuntimeException e) { x.facts = null; }
                 if (x.ok && detailed && r.getHighFunction() != null) try { x.flow = flow(r.getHighFunction()); } catch (RuntimeException e) { x.flow = ""; }
                 return x;

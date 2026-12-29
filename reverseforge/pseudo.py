@@ -757,7 +757,7 @@ def unit(program,address,placed=False):
             at=m and (m[1] or m[2]);functions[c]=at or program.place(name);u.doubt(f"{c} is called, and the analysis has no code of it");declared.append(("function",c,"undefined8","()",functions[c]))
         else:
             root=name[1:] if name.startswith("_") and name[1:] in u.vars else name;at=program.place(root);type_=u.vars.get(root);cell=d.data(at) if d and at else None
-            if type_ is None and cell and not re.search(r"undefined\d?$",cell["type"]):type_=cell["type"]
+            if type_ is None and cell and cell["type"]!="undefined":type_=cell["type"]
             # The first field has the same place as the whole structure, and the analysis may give its type.
             if cell and cell["type"] in program.types and re.search(rf"(?<![\w.>]){re.escape(c)}\.(?!_\d)",body) and _declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))[:2]!=(cell["type"],0):type_=cell["type"]
             if type_ is None:type_="undefined1";u.unknown=True

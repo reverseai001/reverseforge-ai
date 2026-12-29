@@ -53,6 +53,21 @@ class Files(Base):
     def test_a_return_without_a_value_in_a_function_that_gives_one(self):
         # Seen on the hosted Linux, whose newer GCC refuses it. The older one here accepted it.
         u=self.unit("\nint SELF(long param_1)\n\n{\n  if (param_1 == 0) {\n    FUN_b(\" return;\");\n    return;\n  }\n  return 1;\n}\n",FUN_b=("\nvoid SELF(char *param_1)\n\n{\n  return;\n}\n",{}));self.assertIn("return 0;",u["c"]);self.assertIn('" return;"',u["c"]);self.assertIn("does not know",u["doubts"][0])
+    def test_an_array_behind_a_pointer_is_a_place_or_its_bytes(self):
+        u=self.unit("\nundefined1 (*) [16] SELF(long param_1)\n\n{\n  undefined1 (*pauVar1) [16];\n  \n  pauVar1 = *(undefined1 (**) [16])(param_1 + 0x10);\n  *pauVar1 = (undefined1  [16])0x0;\n  *(long *)pauVar1[2] = param_1;\n  *(long **)(*pauVar1 + 8) = (long *)param_1;\n  *(undefined1 (**) [16])*pauVar1 = pauVar1;\n  return pauVar1;\n}\n")
+        for x in ("*(long *)pauVar1[2] = ","*(long **)(*pauVar1 + 8) = ","pauVar1 = *(undefined1 (**)[16])(param_1","*(RF_LOOSE(rf_wide) *)pauVar1 = ","*(undefined1 (**)[16])*pauVar1 = "):self.assertIn(x,u["c"])
+        p=pseudo.Program(next(self.root.iterdir()));self.assertTrue(pseudo.unit(p,"00101000",placed=True)["head"].startswith("rf_to_undefined1_16 "))  # not cut to the size of its first element
+    def test_a_table_is_read_by_number_and_never_constant_when_written(self):
+        u=self.unit("\nint SELF(int param_1)\n\n{\n  DAT_00104010 = DAT_00104010 + 1;\n  return (int)DAT_00103000[param_1];\n}\n");self.assertIn("extern undefined8 DAT_00103000[]",u["c"])
+        u=self.unit("\nvoid SELF(void)\n\n{\n  DAT_00103000 = 5;\n  return;\n}\n");self.assertNotIn("static const",u["c"])
+    def test_the_cases_of_a_switch_can_be_addresses(self):
+        text="\nint SELF(long param_1)\n\n{\n  switch((long)*(int *)(param_1 + 8) + param_1) {\n  case 0x101007:\n    return 1;\n  case 0x101010:\n    return 2;\n  }\n  return 0;\n}\n"
+        u=self.unit(text);self.assertIn("addresses of the program",u["doubts"][0]);p=pseudo.Program(next(self.root.iterdir()));self.assertIn("+ param_1)-(long)rf_base)",pseudo.unit(p,"00101000",placed=True)["c"])
+        self.assertEqual(self.unit(text.replace("0x101007","0x7").replace("0x101010","0x10"))["doubts"],[])
+    def test_arguments_that_the_analysis_lost_are_told(self):
+        text="\nvoid SELF(long *param_1)\n\n{\n  if (*param_1 != 0) {\n    (*(code *)param_1[1])();\n  }\n  return;\n}\n"
+        asm=lambda first:{"asm":[["00101000","MOV RAX,RDI"],["00101003",first],["00101006","TEST RDI,RDI"],["00101009","CALL qword ptr [RAX + 0x8]"],["0010100c","RET"]],"takes":["RDI:8"],"gives":""}
+        self.assertIn("more arguments",self.unit(text,asm("MOV RDI,qword ptr [RDI]"))["doubts"][0]);self.assertEqual(self.unit(text,asm("MOV RBX,qword ptr [RDI]"))["doubts"],[])
     def test_what_cannot_be_explained_is_told(self):
         self.assertIn("could not explain",self.unit("\nint SELF(void)\n\n{\n  undefined8 in_RDX;\n  \n  return (int)in_RDX;\n}\n")["doubts"][0])
         r=run_of(self.root/"cut",FUN_a=("\nint SELF(void)\n\n{\n  return 1;\n",{}))
