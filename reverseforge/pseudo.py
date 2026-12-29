@@ -7,14 +7,17 @@ whether it does the same as the program; scripts/bench-engine.py measures both, 
 from collections import defaultdict
 from pathlib import Path
 import json
+import os
 import re
+import shutil
 import struct
-from .evidence import digest_bytes,read_bounded
+import subprocess
+from .evidence import digest_bytes,is_link,read_bounded
 
 KEYWORDS=frozenset("auto break case char const continue default do double else enum extern float for goto if inline int long register return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool __int128".split())
 _TOKEN=re.compile(r'''(?P<space>\s+|//[^\n]*|/\*.*?\*/)|(?P<text>L?"(?:\\.|[^"\\\n])*"|L?'(?:\\.|[^'\\\n])*')|(?P<part>\._\d+_\d+_(?!\w))|(?P<number>\.?\d(?:[eEpP][+-]|[\w.])*)|(?P<name>[A-Za-z_$][\w$]*)|(?P<op>->|<<=|>>=|\.\.\.|::|[-+*/%&|^=<>!]=|&&|\|\||\+\+|--|<<|>>|[-+*/%&|^=<>!~?:;,.(){}\[\]])|(?P<bad>.)''',re.S)
 _BASE={"undefined":1,"undefined1":1,"byte":1,"uchar":1,"undefined2":2,"ushort":2,"word":2,"undefined4":4,"uint":4,"dword":4,"undefined8":8,"ulong":8,"qword":8,"longlong":8,"ulonglong":8,"sbyte":1,"bool":1,"char":1,"short":2,"int":4,"long":8,"float":4,"double":8}
-_FIXED={"size_t":"unsigned long","ssize_t":"long","__ssize_t":"long","ptrdiff_t":"long","intptr_t":"long","uintptr_t":"unsigned long","wchar_t":"int","wint_t":"unsigned int","wchar16":"unsigned short","wchar32":"unsigned int","char16_t":"unsigned short","char32_t":"unsigned int",
+_FIXED={"size_t":"unsigned long","ssize_t":"long","__ssize_t":"long","ptrdiff_t":"long","intptr_t":"long","uintptr_t":"unsigned long","wchar_t":"int","wint_t":"unsigned int","__sighandler_t":"void *","sighandler_t":"void *","wchar16":"unsigned short","wchar32":"unsigned int","char16_t":"unsigned short","char32_t":"unsigned int",
         **{f"{u}int{n}{t}":f"{'unsigned ' if 'u' in u else ''}{c}" for n,c in ((8,"char"),(16,"short"),(32,"int"),(64,"long")) for u,t in (("","_t"),("u","_t"),("__","_t"),("__u","_t"))},**{f"{u}int{n}":f"{'unsigned ' if u else ''}{c}" for n,c in ((1,"char"),(2,"short"),(4,"int"),(8,"long")) for u in ("","u")},
         "int3":"int","uint3":"unsigned int","undefined3":"unsigned int","int5":"long","uint5":"unsigned long","undefined5":"unsigned long","int6":"long","uint6":"unsigned long","undefined6":"unsigned long","int7":"long","uint7":"unsigned long","undefined7":"unsigned long","float4":"float","float8":"double","float10":"long double","longdouble":"long double","unkbyte10":"long double","unkint10":"__int128","unkuint10":"unsigned __int128",
         "int16":"__int128","uint16":"unsigned __int128","undefined16":"unsigned __int128","pointer":"void *","time_t":"long","__time_t":"long","__off_t":"long","off_t":"long","__off64_t":"long","off64_t":"long","clock_t":"long","__clock_t":"long","__mode_t":"unsigned int","__pid_t":"int","__uid_t":"unsigned int","__gid_t":"unsigned int","__dev_t":"unsigned long","__ino_t":"unsigned long","__nlink_t":"unsigned long","__blksize_t":"long","__blkcnt_t":"long","__syscall_slong_t":"long","pthread_t":"unsigned long","string":"char","TerminatedCString":"char","unicode":"int",
@@ -656,6 +659,8 @@ def unit(program,address,placed=False):
     if back==("void",0,None,[],False) and "WARNING: Treating indirect jump as call" in row["pseudo_c"]:
         text,n=re.subn(r"(?<=[;{}\n])([ \t]*)(\(\*[^;{}]*\);)(?=\s*return;)",r"\1return \2",body)
         if n:back=("undefined8",0,None,[],False);body=text;u.doubt("the pseudo-C gives nothing back; the machine code gives back what a function behind a pointer gives")
+    levels=[v for k,v in tokens(row["pseudo_c"]) if k=="op"]
+    if any(levels.count(x)!=levels.count(y) for x,y in ("{}","()","[]")):raise ValueError("Unbalanced brackets")
     if row.get("truncated"):raise ValueError("the pseudo-C was cut at the size limit")
     if {"halt_baddata","invalidInstructionException","swi"}&u.macros.keys() or "WARNING: Could not recover jumptable" in row["pseudo_c"]:u.doubt("the analysis could not follow one of the paths")
     u.direct={b for b,p in u.types}|{x for x in (v[0] for v in params)};kind=u.spell(back[0],back[1],"",back[3],back[4])
@@ -717,3 +722,50 @@ def unit(program,address,placed=False):
     if u.calls.get(row["name"]) and any(n!=len(params) for n in u.calls[row["name"]]):file=file.replace("\n\n"+head,f"\n{head};\n#define rf_self (*({kind} (*)()){me})\n\n{head}",1);cut=file.rindex(head)+len(head);file=file[:cut]+re.sub(rf"\b{re.escape(me)}\(","rf_self(",file[cut:]);u.doubt("it calls itself with another number of arguments than its own code takes")
     return {"c":file,"name":me,"head":head,"doubts":u.doubts,"functions":functions,"data":data,"support_bytes":sum(map(len,parts))}
 FLAGS=("-std=gnu11","-w","-O1","-fno-strict-aliasing","-fwrapv","-fno-builtin","-fno-strict-overflow")
+
+def compiler():return shutil.which("gcc") or shutil.which("clang")
+def check(text,program,timeout=20):
+    """Whether a C compiler accepts the file: {"compiles": True, False or None, "error"}. Nothing is assembled, linked or run."""
+    # The text comes from a program that may be hostile. Only macros of our own, and nothing that reads a file.
+    ours=text
+    for part in (BASE,BITS,POINT,PART,SMALL):ours=ours.replace(part,"",1)
+    plain_text=re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'","0",ours)
+    if any(not re.match(r"\s*#define ",l) for l in plain_text.splitlines() if l.lstrip()[:1]=="#") or re.search(r"\b(?:__asm__|__asm|asm|_Pragma|__attribute__\s*\(\(\s*(?!may_alias|aligned|packed))",plain_text) or "%:" in plain_text or "??" in plain_text:return {"compiles":None,"error":"not checked: the text has something else than plain C"}
+    cc=compiler()
+    if cc is None:return {"compiles":None,"error":"not checked: no C compiler here"}
+    try:r=subprocess.run([cc,*FLAGS,*(["-m32"] if program.pointer==4 else []),"-fsyntax-only","-x","c","-"],input=text.encode(),capture_output=True,timeout=timeout,env={k:v for k,v in os.environ.items() if k.upper() in ("PATH","SYSTEMROOT","TEMP","TMP","TMPDIR")})
+    except (OSError,subprocess.TimeoutExpired):return {"compiles":None,"error":"not checked: the compiler did not answer"}
+    if not r.returncode:return {"compiles":True}
+    m=re.search(rb"error: ([^\n]{1,200})",r.stderr);return {"compiles":False,"error":m[1].decode("utf-8","replace") if m else "the compiler refused it"}
+
+def write(run,output,*,addresses=None,checked=False,authorized):
+    """One C file for each function of a run, with an index that says what is doubtful in each one."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    output=Path(output)
+    if output.exists() or is_link(output):raise ValueError("Choose a fresh output folder")
+    p=Program(run)
+    if p.detail is None:raise ValueError("This analysis is from an older version and has no detail; analyze the program again")
+    wanted=[a for a,r in p.rows.items() if r.get("status") in (None,"ok") and not a.startswith("EXTERNAL")] if addresses is None else list(dict.fromkeys(addresses))
+    for a in wanted:
+        if a not in p.rows:raise ValueError("No such function: "+str(a)[:40])
+    made=[]
+    for a in wanted:
+        row={"address":a,"name":p.rows[a]["name"]}
+        try:u=unit(p,a)
+        except (ValueError,IndexError,KeyError) as e:made.append(({**row,"status":"left_out","why":str(e)[:200] or type(e).__name__},None));continue
+        made.append(({**row,"status":"written","file":a+".c","sha256":digest_bytes(u["c"].encode()),"doubts":u["doubts"]},u["c"]))
+    if checked:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(min(4,os.cpu_count() or 1)) as pool:
+            for (row,_),c in zip([m for m in made if m[1]],pool.map(lambda m:check(m[1],p),[m for m in made if m[1]])):row.update(c)
+    rows=[r for r,_ in made];good=[r for r in rows if r["status"]=="written"];output.mkdir(parents=True)
+    for r,text in made:
+        if text:(output/r["file"]).write_text(text,encoding="utf-8",newline="\n")
+    summary={"schema_version":1,"status":"written","certainty":"inferred","program":(p.meta.get("input") or {}).get("sha256"),"functions_sha256":p.meta["functions_sha256"],"functions":len(rows),"written":len(good),"left_out":len(rows)-len(good),"without_doubts":sum(not r["doubts"] for r in good),
+        **({"compiled":sum(r.get("compiles") is True for r in good),"refused":sum(r.get("compiles") is False for r in good),"not_checked":sum(r.get("compiles") is None for r in good)} if checked else {}),"limitations":"Pseudo-C of the analysis, made ready for a compiler. That a file compiles does not prove that it does the same as the program."}
+    (output/"index.json").write_text(json.dumps({**summary,"rows":rows},ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");return summary
+
+def show(program,address,max_chars=4000,offset=0):
+    """The file of one function for a reader: without the general part, which is the same in all of them."""
+    u=unit(program,address);text=u["c"][u["support_bytes"]:];page=text[offset:offset+max_chars];end=offset+len(page)
+    return {"certainty":"inferred","doubts":u["doubts"],"text":page,**({"next_offset":end} if end<len(text) else {})}

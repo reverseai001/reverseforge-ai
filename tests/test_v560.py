@@ -1,0 +1,96 @@
+"""Pseudo-C that a compiler accepts, and known libraries in a program without names. The runs here are written by hand in the form of the exports; Ghidra itself is checked by scripts/verify-ghidra.sh, and behavior by scripts/bench-engine.py."""
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+from reverseforge import detail,knowledge,libraries,mcp_server,pseudo
+from reverseforge.cli import main
+from reverseforge.evidence import canonical,digest_bytes
+from reverseforge.projects import init
+from tests.test_v540 import NAMES,program
+from tests.test_v550 import HEAD,function
+
+CELLS=[{"record":"data","address":"00103000","name":"DAT_00103000","given":False,"section":".rodata","writable":False,"size":8,"type":"undefined8","bytes":"0000000000804f40","text":None},
+    {"record":"data","address":"00104010","name":"DAT_00104010","given":False,"section":".bss","writable":True,"size":4,"type":"int","bytes":"","text":None}]
+def run_of(folder,**functions):
+    """name=(pseudo-C, more for the detail record). Addresses follow the order of the names."""
+    folder.mkdir(parents=True);rows=[];records=[HEAD]
+    for i,(name,(text,more)) in enumerate(functions.items()):
+        at=f"{0x101000+i*0x100:08x}";rows.append({"name":name,"address":at,"status":"ok","pseudo_c":text.replace("SELF",name),"xrefs":[],"xref_partial":False,"strings":[],"code_refs":[],"found_by":"analysis","truncated":False})
+        records.append(function(at,**{"asm":[[at,"RET"]],"blocks":[[at,at,[]]],**more}))
+    body="".join(json.dumps(x)+"\n" for x in rows).encode();(folder/"functions.jsonl").write_bytes(body);meta={"status":"ok","limit_reached":False,"tool_version":"12.2","functions_sha256":digest_bytes(body),"input":{"sha256":"a"*64,"format":"ELF"}}
+    with tempfile.TemporaryDirectory() as t:p=Path(t)/"d";p.write_text("".join(json.dumps(x)+"\n" for x in (*records,*CELLS,{"record":"end"})));meta.update(detail.pack(p,folder,meta["functions_sha256"]))
+    (folder/"ghidra-run.json").write_text(json.dumps(meta));return folder
+
+class Base(unittest.TestCase):
+    def setUp(self):t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name)
+    def cli(self,*a):
+        out,err=io.StringIO(),io.StringIO()
+        with contextlib.redirect_stdout(out),contextlib.redirect_stderr(err):
+            try:code=main([str(x) for x in a])
+            except SystemExit as e:code=e.code
+        return code,out.getvalue(),err.getvalue()
+
+class Files(Base):
+    def unit(self,text,more={},**others):
+        p=pseudo.Program(run_of(self.root/f"r{len(list(self.root.iterdir()))}",FUN_a=(text,more),**others));u=pseudo.unit(p,"00101000")
+        if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p),{"compiles":True},u["c"])
+        return u
+    def test_everything_a_function_names_is_declared(self):
+        u=self.unit("\nundefined4 SELF(long param_1)\n\n{\n  int iVar1;\n  \n  iVar1 = FUN_b(*(undefined8 *)(param_1 + 8));\n  DAT_00104010 = DAT_00104010 + iVar1;\n  return iVar1;\n}\n\n",FUN_b=("\nint SELF(undefined8 param_1)\n\n{\n  return (int)param_1;\n}\n",{}))
+        self.assertEqual((u["functions"],u["data"],u["doubts"]),({"FUN_b":"00101100"},{"DAT_00104010":"00104010"},[]));self.assertIn("extern int FUN_b(undefined8);",u["c"]);self.assertTrue(u["c"].startswith(pseudo.BASE))
+    def test_parts_of_a_variable(self):
+        u=self.unit("\nundefined4 SELF(undefined8 param_1)\n\n{\n  undefined8 uVar1;\n  \n  uVar1._0_4_ = (int)param_1;\n  uVar1._4_4_ = 7;\n  return uVar1._4_4_;\n}\n");self.assertNotIn("._4_4_",u["c"]);self.assertIn("RF_PART(undefined4,uVar1,4)",u["c"])
+    def test_bits_stay_bits_where_the_registers_say_so(self):
+        callee=("\nvoid SELF(double param_1,undefined8 param_2)\n\n{\n  return;\n}\n",{"takes":["ZMM0:8","RDI:8"],"gives":""})
+        u=self.unit("\nvoid SELF(undefined8 param_1)\n\n{\n  FUN_b(DAT_00103000,param_1);\n  return;\n}\n",{"takes":["RDI:8"],"gives":"","vars":[["DAT_00103000","undefined8","global"]]},FUN_b=callee);self.assertIn("FUN_b(RF_DOUBLE(DAT_00103000),param_1)",u["c"].replace(" ",""))
+        u=self.unit("\nulong SELF(double param_1)\n\n{\n  return (ulong)param_1 & 0xff;\n}\n",{"takes":["RDI:8"],"gives":"RAX:8"});self.assertIn("SELF(undefined8".replace("SELF","FUN_a"),u["head"]);self.assertIn("RF_BITS",u["c"].split("{",1)[1])
+    def test_a_result_that_is_only_handed_on(self):
+        u=self.unit("\nvoid SELF(long param_1)\n\n{\n  FUN_b(param_1);\n  return;\n}\n",{"asm":[["00101000","CALL 0x00101100"],["00101005","RET"]]},FUN_b=("\nint SELF(long param_1)\n\n{\n  return (int)param_1;\n}\n",{}));self.assertTrue(u["head"].startswith("int "));self.assertIn("return FUN_b(param_1);",u["c"]);self.assertIn("gives back",u["doubts"][0])
+    def test_what_cannot_be_explained_is_told(self):
+        self.assertIn("could not explain",self.unit("\nint SELF(void)\n\n{\n  undefined8 in_RDX;\n  \n  return (int)in_RDX;\n}\n")["doubts"][0])
+        r=run_of(self.root/"cut",FUN_a=("\nint SELF(void)\n\n{\n  return 1;\n",{}))
+        with self.assertRaises(ValueError):pseudo.unit(pseudo.Program(r),"00101000")
+        with self.assertRaisesRegex(ValueError,"Unknown function"):pseudo.unit(pseudo.Program(r),"00109999")
+    def test_a_text_that_would_read_files_never_reaches_the_compiler(self):
+        p=pseudo.Program(run_of(self.root/"r",FUN_a=("\nint SELF(void)\n\n{\n  return 1;\n}\n",{})))
+        for bad in ('#include "/etc/passwd"\nint a;','int a;\n  # include </etc/passwd>\n','void f(void){__asm__(".incbin \\"/etc/passwd\\"");}','%:include "/etc/passwd"\n','_Pragma("x")\n'):self.assertIsNone(pseudo.check(pseudo.BASE+bad,p)["compiles"],bad)
+    def test_the_command_writes_new_files_and_an_index(self):
+        r=run_of(self.root/"r",FUN_a=("\nint SELF(void)\n\n{\n  return 1;\n}\n",{}),FUN_b=("\nint SELF(void)\n\n{\n  return 1;\n",{}));code,out,_=self.cli("pseudo-c",r,"--out",self.root/"c","--check","--authorized");d=json.loads(out)
+        self.assertEqual((code,d["written"],d["left_out"],d["without_doubts"]),(0,1,1,1));rows=json.loads((self.root/"c/index.json").read_text())["rows"];self.assertEqual([x["status"] for x in rows],["written","left_out"]);self.assertEqual(digest_bytes((self.root/"c/00101000.c").read_bytes()),rows[0]["sha256"])
+        for bad in (("--out",self.root/"c","--authorized"),("--out",self.root/"d"),("--out",self.root/"d","--address","../x","--authorized")):self.assertEqual(self.cli("pseudo-c",r,*bad)[0],2,bad)
+        self.assertFalse((self.root/"d").exists())
+    def test_agents_get_it_on_request_and_without_the_general_part(self):
+        p=self.root/"p";init(p,"demo","Pseudo",authorized=True);(p/"runs").mkdir(exist_ok=True);run_of(p/"runs/one",FUN_a=("\nint SELF(void)\n\n{\n  return DAT_00104010;\n}\n",{}));knowledge.add(p,p/"runs/one",authorized=True)
+        r=knowledge.show(p,"F0001",part="c");self.assertEqual((r["part"],r["certainty"],r["doubts"]),("c","inferred",[]));self.assertIn("extern int DAT_00104010;",r["text"]);self.assertNotIn("typedef",r["text"]);self.assertLess(len(r["text"]),200)
+        a=knowledge.show(p,"F0001",part="c",max_chars=100);self.assertEqual(a["next_offset"],100) if len(r["text"])>100 else self.assertNotIn("next_offset",a)
+        with self.assertRaises(ValueError):knowledge.show(p,"F0001",part="c",find="x")
+        self.assertIn("c",mcp_server.TOOLS["show"]["inputSchema"]["properties"]["part"]["enum"])
+
+class Libraries(Base):
+    def test_a_library_is_found_and_named_in_a_program_without_names(self):
+        a=program(self.root/"a",NAMES);b=program(self.root/"b",NAMES,shift=0x5000,named=False,sha="b");code,out,_=self.cli("library-make",a,"--name","demo","--version","1.0","--out",self.root/"demo.rflib","--authorized");self.assertEqual((code,json.loads(out)["functions"]),(0,40))
+        self.assertNotIn(b"return",zlib.decompress((self.root/"demo.rflib").read_bytes()))  # names, numbers and strings, and no code
+        code,out,_=self.cli("library-find",b,self.root/"demo.rflib","--named",self.root/"n","--report",self.root/"r.json","--authorized");d=json.loads(out);self.assertEqual((code,d["libraries"][0]["present"],d["certainty"],d["named"]),(0,True,"inferred",40))
+        rows=[json.loads(x) for x in (self.root/"n/functions.jsonl").read_text().splitlines()];self.assertEqual((rows[0]["name"],rows[0]["name_from"]["library"]),("part_aa","demo 1.0"));self.assertEqual(len(json.loads((self.root/"r.json").read_text())["functions"]),40)
+        self.assertEqual(self.cli("library-find",b,self.root/"demo.rflib","--named",self.root/"n","--authorized")[0],2);self.assertEqual(self.cli("library-find",b,self.root/"demo.rflib")[0],2)
+    def test_a_program_without_the_library_gets_no_name(self):
+        a=program(self.root/"a",NAMES);b=program(self.root/"b",[f"other_{i}" for i in range(40)],named=False,seed=99,sha="b");libraries.make(a,self.root/"l",name="demo",authorized=True);r=libraries.recognize(b,[self.root/"l"],authorized=True);self.assertEqual((r["libraries"][0]["present"],r["functions"]),(False,[]))
+    def test_a_few_functions_alone_are_told_and_not_named(self):
+        a=program(self.root/"a",NAMES);libraries.make(a,self.root/"l",name="demo",only="part_a[a-b]$",authorized=True);b=program(self.root/"b",NAMES,shift=0x5000,named=False,sha="b");r=libraries.recognize(b,[self.root/"l"],authorized=True);self.assertEqual((r["libraries"][0]["present"],r["functions"]),(False,[]))
+    def test_two_libraries_that_disagree_are_ambiguous(self):
+        a=program(self.root/"a",NAMES);libraries.make(a,self.root/"l1",name="one",authorized=True);d=libraries.read(self.root/"l1");d.pop("sha256");d["name"]="two"
+        for f in d["functions"]:f["name"]="x"+f["name"]
+        (self.root/"l2").write_bytes(zlib.compress(canonical(d)));b=program(self.root/"b",NAMES,shift=0x5000,named=False,sha="b");r=libraries.recognize(b,[self.root/"l1",self.root/"l2"],authorized=True);self.assertTrue(r["functions"]);self.assertTrue(all(x["ambiguous"] for x in r["functions"]))
+        self.assertEqual(libraries.name(b,[self.root/"l1",self.root/"l2"],self.root/"n",authorized=True)["named"],0)
+    def test_damaged_references_are_refused(self):
+        a=program(self.root/"a",NAMES);libraries.make(a,self.root/"l",name="demo",authorized=True);good=json.loads(zlib.decompress((self.root/"l").read_bytes()))
+        def bad(change):d=json.loads(json.dumps(good));change(d);return zlib.compress(json.dumps(d).encode())
+        for n,x in enumerate((b"",b"text",zlib.compress(b"[]"),bad(lambda d:d.update(name="../x")),bad(lambda d:d["functions"][0].pop("v")),bad(lambda d:d["functions"][0]["calls"].append(9999)),bad(lambda d:d["functions"][0]["v"].append(["x",1,1])))):
+            (self.root/"x").write_bytes(x)
+            with self.assertRaises(ValueError,msg=n):libraries.read(self.root/"x")
+        with self.assertRaisesRegex(ValueError,"fresh"):libraries.make(a,self.root/"l",name="demo",authorized=True)
+if __name__=="__main__":unittest.main()

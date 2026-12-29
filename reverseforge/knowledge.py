@@ -410,12 +410,12 @@ def _detail(root,db,r):
     return Detail(folder,meta),dict(db.execute("SELECT address,name FROM entries WHERE run=? AND kind='function'",(r["run"],)))
 @_query
 def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,binary=None,run=None):
-    """One entry with its direct callers and callees. part: asm, cfg, flow, calls, callers or data of a function, instead of its pseudo-C.
+    """One entry with its direct callers and callees. part: asm, cfg, flow, calls, callers or data of a function, instead of its pseudo-C; c is the pseudo-C made ready for a compiler.
 
     ident can also be the address or name of a variable, a table or a C++ class of the program: then the answer says who uses it, or its bases and virtual functions. "classes" lists the classes and "structures" the inferred structures (S0001…); offset then counts rows."""
     if type(max_chars) is not int or not 100<=max_chars<=100000 or type(offset) is not int or offset<0:raise ValueError("Invalid size options")
     from . import detail
-    if part!="code" and part not in detail.PARTS or at is not None and not (isinstance(at,str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{1,16}",at)) or find is not None and not (isinstance(find,str) and 0<len(find)<=200):raise ValueError("Use one of these parts: code, "+", ".join(detail.PARTS))
+    if part not in ("code","c",*detail.PARTS) or at is not None and not (isinstance(at,str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{1,16}",at)) or find is not None and not (isinstance(find,str) and 0<len(find)<=200):raise ValueError("Use one of these parts: code, c, "+", ".join(detail.PARTS))
     root,db,sha,r=_open(root,binary,run)
     with closing(db):
         known=db.execute("SELECT kind,address FROM entries WHERE run=? AND id=?",(r["run"],str(ident))).fetchone();head={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16]}
@@ -433,7 +433,12 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,bina
         if part!="code":
             if known is None:raise ValueError("No such entry in this run: "+str(ident)[:40])
             if known[0]!="function" or r["kind"]!="ghidra":raise ValueError("Only functions of a program analyzed with Ghidra have these parts")
-            d,names=_detail(root,db,r);callers=[a for a, in db.execute("SELECT DISTINCT n.address FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? AND e.kind IN ('call','computed_call') ORDER BY n.seq LIMIT 40",(r["run"],ident))] if part=="callers" else ()
+            d,names=_detail(root,db,r)
+            if part=="c":
+                if at is not None or find is not None:raise ValueError("at and find need another part")
+                from . import pseudo
+                return {**head,"id":ident,"name":names.get(known[1]),"address":known[1],"part":"c",**pseudo.show(pseudo.Program(d.run,detail=d),known[1],max_chars,offset)}
+            callers=[a for a, in db.execute("SELECT DISTINCT n.address FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? AND e.kind IN ('call','computed_call') ORDER BY n.seq LIMIT 40",(r["run"],ident))] if part=="callers" else ()
             return {**head,"id":ident,"name":names.get(known[1]),"address":known[1],**detail.show(d,known[1],part,names,callers=callers,at=at,find=find,max_chars=max_chars,offset=offset)}
         if at is not None or find is not None:raise ValueError("at and find need a part other than code")
         e=_entry(db,r["run"],ident);text=e["text"][offset:offset+max_chars];end=offset+len(text)

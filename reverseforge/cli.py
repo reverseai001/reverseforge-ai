@@ -118,6 +118,12 @@ def main(argv=None):
     cg.add_argument("run",type=Path);cg.add_argument("--out",type=Path,required=True);cg.add_argument("--authorized",action="store_true")
     mr=sub.add_parser("match-runs",help="Find the same functions in two Ghidra runs, for example two versions")
     mr.add_argument("reference",type=Path,help="Run of the program whose names are known");mr.add_argument("run",type=Path);mr.add_argument("--report",type=Path);mr.add_argument("--named",type=Path,help="New folder: a copy of RUN with the names of the reference");mr.add_argument("--weak",action="store_true",help="Also carry names found only by their place");mr.add_argument("--authorized",action="store_true")
+    lm=sub.add_parser("library-make",help="Make a reference of a library from a Ghidra run that has its names; it keeps no code")
+    lm.add_argument("run",type=Path);lm.add_argument("--name",required=True);lm.add_argument("--version",default="");lm.add_argument("--only",help="Pattern for the names that belong to the library");lm.add_argument("--without",type=Path,action="append",default=[],help="Reference whose functions are left out, such as the C library; repeatable");lm.add_argument("--out",type=Path,required=True);lm.add_argument("--authorized",action="store_true")
+    lf=sub.add_parser("library-find",help="Which known libraries a program without names contains, and which function is which")
+    lf.add_argument("run",type=Path);lf.add_argument("references",type=Path,nargs="+");lf.add_argument("--report",type=Path);lf.add_argument("--named",type=Path,help="New folder: a copy of RUN with the names of the recognized functions");lf.add_argument("--authorized",action="store_true")
+    pc=sub.add_parser("pseudo-c",help="Write the pseudo-C of a Ghidra run as files that a C compiler accepts, and say what is doubtful")
+    pc.add_argument("run",type=Path);pc.add_argument("--address",action="append",help="Only this function; repeatable");pc.add_argument("--out",type=Path,required=True);pc.add_argument("--check",action="store_true",help="Ask gcc or clang whether each file is correct C; nothing is run");pc.add_argument("--authorized",action="store_true")
     bug=sub.add_parser("bug-review",help="Compare baseline and revised regression observations")
     bug.add_argument("before",type=Path);bug.add_argument("after",type=Path);bug.add_argument("--out",type=Path,required=True);bug.add_argument("--authorized",action="store_true")
     bd=sub.add_parser("bug-demo",help="Compile and test original intentionally buggy/fixed fixtures")
@@ -267,6 +273,17 @@ def main(argv=None):
             if args.report:args.report.write_text((args.named/"match.json").read_text(encoding="utf-8") if args.named else json.dumps(r,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
             print(json.dumps({k:v for k,v in r.items() if k not in ("functions","only_a","only_b")},indent=2,ensure_ascii=False))
             return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command in ("library-make","library-find","pseudo-c"):
+        from . import libraries,pseudo
+        try:
+            if args.command=="library-make":r=libraries.make(args.run,args.out,name=args.name,version=args.version,only=args.only,without=args.without,authorized=args.authorized)
+            elif args.command=="pseudo-c":r=pseudo.write(args.run,args.out,addresses=args.address,checked=args.check,authorized=args.authorized)
+            else:
+                if args.report and args.report.exists():raise ValueError("Choose a fresh report file")
+                r=libraries.name(args.run,args.references,args.named,authorized=args.authorized) if args.named else libraries.recognize(args.run,args.references,authorized=args.authorized)
+                if args.report:args.report.write_text((args.named/"libraries.json").read_text(encoding="utf-8") if args.named else json.dumps(r,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+            print(json.dumps({k:v for k,v in r.items() if k!="functions" or type(v) is int},indent=2,ensure_ascii=False));return 0
         except (ValueError,OSError,KeyError,TypeError,AttributeError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("callgraph","bug-review","bug-demo"):
         from .callgraph import graph
