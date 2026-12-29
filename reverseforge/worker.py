@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from pathlib import Path,PurePosixPath
-from . import capabilities,diagnostics,jobs
+from . import capabilities,diagnostics,jobs,monitor,usage,winjob
 from .artifacts import _inside
 from .evidence import canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -262,6 +262,7 @@ def child(root,job):
     except BaseException:
         import traceback
         traceback.print_exc();code=2
+    with contextlib.suppress(Exception):_put(base/usage.OWN,usage.own())  # a number that is missing is no fault of the job
     sys.stdout.flush();sys.stderr.flush();os._exit(code)
 
 # ---- worker
@@ -335,7 +336,9 @@ def _run(q,claimed,location,log=print):
         e={};end=""
         with contextlib.suppress(ValueError,OSError):base=jobs.folder(q.root,job);e=_get(base/"error.json") or {};end=diagnostics.tail(base/"log.txt")
         why={"type":"job","text":e.get("error") or str(state),**({"stack":end[end.rfind("Traceback (most"):]} if "Traceback (most" in end else {})}
-    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state},**who)
+    used={}
+    with contextlib.suppress(ValueError,OSError):used={k:v for k,v in (usage.of(q.root,job) or {}).items() if k in usage.NUMBERS and v is not None}
+    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state,**used},**who)
     if state=="done" and location=="local":_remember(q.root,job,who)
     return state
 def _remember(root,job,who):
@@ -349,7 +352,7 @@ def _remember(root,job,who):
     except (ValueError,OSError,KeyError,TypeError):pass  # told in the log; the window offers it again
 def _attempt(q,claimed,location,log=print):
     """One attempt. Returns the state the job has afterwards, or None if the lease was lost."""
-    spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=None;start=last=time.monotonic()
+    spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=group=gauge=None;start=last=time.monotonic()
     def alive():
         """Keep the lease during long checks, and stop them when the job is cancelled."""
         nonlocal last
@@ -364,14 +367,20 @@ def _attempt(q,claimed,location,log=print):
             except (ValueError,OSError,KeyError,TypeError):return q.fail(job,lease,f"runs/jobs/{job} exists and is not a valid result; look at it and move it away",again=False)
             return q.finish(job,lease,lambda:None)
         q.prepare(spec,alive)
-        for n in ("error.json","progress.json"):(base/n).unlink(missing_ok=True)
+        for n in ("error.json","progress.json",usage.FILE,usage.OWN):(base/n).unlink(missing_ok=True)
         _put(base/"spec.json",spec);env={k:v for k,v in os.environ.items() if k.upper() in _ENV};env.update(PYTHONPATH=os.pathsep.join(x for x in sys.path if x),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1")
         with (base/"log.txt").open("ab") as f:f.write(f"--- attempt {claimed['attempt']}, {location}\n".encode())
         extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=="nt" else {"start_new_session":True}
-        p=subprocess.Popen([sys.executable,*ENTRY,str(root),job],cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,**extra)
+        args=[sys.executable,*ENTRY,str(root),job];extra.update(cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT);card=spec["params"].get("backend")=="realesrgan" and spec["params"].get("device")!="cpu";before=monitor.gpus() if card else None
+        if os.name=="nt":
+            try:group=winjob.Job();p=group.start(args,**extra)
+            except OSError:  # without its group a job works as before, and is not measured
+                if group is not None:group.close();group=None
+        if p is None:p=subprocess.Popen(args,**extra)
+        gauge=usage.Gauge(base,p,claimed["attempt"],_put,group,card,before)
         reader=threading.Thread(target=_log,args=(p.stdout,base/"log.txt"),daemon=True);reader.start();beat=0;asked=measured=time.monotonic();stop=None
         while p.poll() is None and stop is None:
-            time.sleep(POLL);now=time.monotonic()
+            time.sleep(POLL);now=time.monotonic();gauge.look()
             if now-beat>=BEAT or beat==0:
                 beat=now
                 if q.heartbeat(job,lease,_get(base/"progress.json")):stop=("Cancelled",False)
@@ -411,6 +420,8 @@ def _attempt(q,claimed,location,log=print):
         except jobs.LostLease:return None
     finally:
         if p is not None and p.poll() is None:_end_tree(p.pid);p.wait()
+        if gauge is not None:gauge.end()
+        if group is not None:group.close()
         if p is not None:p.stdin.close();p.stdout.close()
 
 def _follow():

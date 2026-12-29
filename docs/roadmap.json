@@ -2660,7 +2660,7 @@
       "depends": [
         "studio-device-choice"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.8",
       "note": "Issue 67. The test of the GPU says that it is no benchmark. Values that the computer does not tell stay unknown. Needed by the plan of texture batches."
@@ -2673,8 +2673,8 @@
       "depends": [
         "cloud-provision"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "4.8",
       "note": "Issue 66. The ID of the project in Google Cloud is not Google Drive; gcloud and permissions are checked first; local, cloud and hybrid are explained. Nothing is made without a yes."
     },

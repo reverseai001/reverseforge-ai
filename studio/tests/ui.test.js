@@ -693,6 +693,14 @@ print('csc' if c else 'none')`, g, out], { cwd: REPO, encoding: "utf8" }).trim()
     await p.waitForFunction(() => asked >= 2); await p.evaluate(() => { App.touched = 0; }); await p.waitForFunction(() => App.resting); const was = await count(); await p.waitForTimeout(4500); assert.ok(await count() - was <= 1);
     await p.mouse.move(400, 400); await p.waitForFunction(n => !App.resting && asked >= n + 2, was, { timeout: 5000 }); clean(p); await p.context().close();
   });
+  await test("a task tells what it used of the computer", async () => {
+    const p = await open({ scale: 2 }); await p.evaluate(() => { const call = rf.call, GB = 2 ** 30; window.job = { seconds: 95, cpu_seconds: 190, cpus: 16, attempt: 2, memory_peak_bytes: 3 * GB, read_bytes: GB, written_bytes: GB / 2, gpu_memory_peak_bytes: 5 * GB, over: true, cards: [{ name: "NVIDIA de teste", vram_bytes: 12 * GB, vram_before_bytes: GB, vram_peak_bytes: 6 * GB, load_mean: 87.4, load_peak: 100, power_mean: null, temperature_peak: 66, looks: 9 }] };
+      rf.call = async (m, a) => { const r = await call(m, a); if (m === "jobs.show" && job) { r.usage = job; r.attempt = 2; } return r; }; });
+    const done = await p.evaluate(() => { const j = S.jobs.jobs.find(x => x.state === "done"); openJob(j.project, j.job_id); return j.job_id; }); assert.ok(done); await p.waitForSelector("dialog h3:has-text('O que usou deste computador')"); const text = await p.innerText("dialog");
+    for (const x of ["Só a tentativa 2.", "3:10 de cálculo, em média 2 de 16 núcleos", "3 GB", "Memória da placa usada pela tarefa", "87% em média, 100% no máximo", "6 GB de 12 GB, 1 GB antes", "66 °C no máximo", "contam também o que os outros programas usaram"]) assert.ok(text.includes(x), x + "\n" + text); assert.ok(!text.includes(" W em média"));
+    await p.locator("dialog h3:has-text('O que usou deste computador')").scrollIntoViewIfNeeded(); await shot(p, "tarefa-uso");
+    await p.evaluate(() => { job = { ...job, cpu_seconds: null, memory_peak_bytes: null, read_bytes: null, gpu_memory_peak_bytes: null, cards: [] }; $("dialog").close(); const j = S.jobs.jobs.find(x => x.state === "done"); openJob(j.project, j.job_id); }); await p.waitForSelector("dialog h3:has-text('O que usou deste computador')"); const less = await p.innerText("dialog"); assert.ok(!less.includes("Memória, no máximo") && !less.includes("placa inteira") && !less.includes("NaN")); clean(p); await p.context().close();
+  });
   await browser.close(); engine.p.stdin.end(); try { fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a temporary folder */ }
   console.log(`${count} passed`); if (process.exitCode) console.log("UI_FAILED"); else console.log("UI_OK"); process.exit();
 })();

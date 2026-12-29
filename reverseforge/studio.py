@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,tidy,trash,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,research,stores,teams,tidy,trash,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -325,7 +325,7 @@ class Service:
         if log.is_file() and not is_link(log):
             with log.open("rb") as f:f.seek(max(0,log.stat().st_size-20000));text=f.read().decode(errors="replace")
         spec=r.pop("spec");outputs=filecare.outputs(root,job);made=filecare.used(root,job)
-        return {**r,"params":spec["params"],"limits":spec["limits"],"inputs":[{"id":x["id"],"path":names.get(x["id"],x["path"]),"size":x["size"]} for x in spec["inputs"][:200]],"input_count":len(spec["inputs"]),"used":made,"place":str(root/"runs/jobs"/job/"out") if outputs else None,"outputs":[{**f,"image":Path(f["path"]).suffix.lower() in IMAGES,"picture":filecare.picture_facts(f["place"]) if f["here"] and f["path"].lower().endswith((".png",".dds")) else None} for f in outputs[:1000]],"output_count":len(outputs),"log":text}
+        return {**r,"params":spec["params"],"limits":spec["limits"],"inputs":[{"id":x["id"],"path":names.get(x["id"],x["path"]),"size":x["size"]} for x in spec["inputs"][:200]],"input_count":len(spec["inputs"]),"used":made,"usage":usage.of(root,job),"place":str(root/"runs/jobs"/job/"out") if outputs else None,"outputs":[{**f,"image":Path(f["path"]).suffix.lower() in IMAGES,"picture":filecare.picture_facts(f["place"]) if f["here"] and f["path"].lower().endswith((".png",".dds")) else None} for f in outputs[:1000]],"output_count":len(outputs),"log":text}
     def job_plan(self,project,type,files,params=None):
         """What would be queued, and which known workers fit. Nothing is queued."""
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
