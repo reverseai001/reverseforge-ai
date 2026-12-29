@@ -114,7 +114,7 @@ class _Session:
     def __init__(self,part):
         self.part=part;self.dir=folder();self.dir.mkdir(parents=True,exist_ok=True);self.name=f"S-{time.strftime('%Y%m%d-%H%M%S')}-{part}-{os.getpid()}-{uuid.uuid4().hex[:4]}"
         from .projects import lock_file,open_lock
-        self.lock=open_lock(self.dir/(self.name+".lock"));lock_file(self.lock,wait=False);self.guard=threading.Lock();self.n=0;self.lost=0;self.piece=1;self.size=0;self.f=None;self.retry=0;self.fault=None
+        self.lock=open_lock(self.dir/(self.name+".lock"));lock_file(self.lock);self.guard=threading.Lock();self.n=0;self.lost=0;self.piece=1;self.size=0;self.f=None;self.retry=0;self.fault=None
     def _open(self):
         self.f=(self.dir/(self.name+("" if self.piece==1 else f".{self.piece}")+".jsonl")).open("ab",buffering=0);self.size=self.f.tell()
     def write(self,row):
@@ -217,17 +217,26 @@ def _files():
         if m:=NAME.fullmatch(p.name):out.setdefault(m[1],[]).append((int(m[4] or 1),p))
         elif WINDOW.fullmatch(p.name):out.setdefault(p.stem,[]).append((1,p))
     return {k:sorted(v) for k,v in out.items()}
+_look=threading.Lock()
 def alive(name):
-    """Whether the process of a log still runs. Its lock says so; a number of a process can belong to another one by now."""
+    """Whether the process of a log still runs. Its lock says so; a number of a process can belong to another one by now.
+
+    To look means to take the lock for an instant. Another thread or process that looks at the same time is no living owner."""
     if _s is not None and name==_s.name:return True
     p=folder()/(name+".lock")
     if not p.is_file():return False
     from .projects import lock_file
-    try:fd=os.open(p,os.O_RDWR)
-    except OSError:return True
-    try:return not lock_file(fd,wait=False)
-    except OSError:return True
-    finally:os.close(fd)
+    for wait in (0,0.02,0.05):
+        time.sleep(wait)
+        with _look:
+            try:fd=os.open(p,os.O_RDWR)
+            except FileNotFoundError:return False
+            except OSError:return True
+            try:
+                if lock_file(fd,wait=False):return False
+            except OSError:return True
+            finally:os.close(fd)
+    return True
 def prune():
     """Oldest first, until the logs fit into the limit. A piece that is being written stays, and so do the newest crash reports."""
     limit=settings()["limit_mb"]*MIB;d=folder();now=time.time()

@@ -101,6 +101,27 @@ class CrashTests(Base):
         def slow():time.sleep(0.4);return real()
         d.looked.clear()
         with patch.object(d,"notice",slow):threading.Thread(target=d.first_look).start();r=studio.Service().diagnostics_overview();self.assertEqual(len(r["crashes"]),1)
+    def test_looking_twice_at_the_same_time_takes_no_dead_process_for_a_living_one(self):
+        # The engine cleans the logs and looks for crashes at the same moment, and each look holds the lock for an instant.
+        from concurrent.futures import ThreadPoolExecutor
+        from reverseforge.projects import lock_file
+        self.run_("d.begin('engine');os._exit(1)");name=next(iter(d._files()))
+        with ThreadPoolExecutor(8) as pool:self.assertEqual(set(pool.map(lambda _:d.alive(name),range(1500))),{False})
+        fd=os.open(d.folder()/(name+".lock"),os.O_RDWR);self.assertTrue(lock_file(fd,wait=False));timer=threading.Timer(0.015,os.close,[fd]);timer.start()  # another process that looks
+        self.assertFalse(d.alive(name));timer.join();self.assertEqual(len(d.notice()),1)
+    def test_a_program_starts_although_somebody_looks_whether_it_runs(self):
+        from reverseforge import cloud,projects,studio
+        def probe():
+            fd=os.open(p,os.O_RDWR);self.assertTrue(projects.lock_file(fd,wait=False));t=threading.Timer(0.05,os.close,[fd]);t.start();self.addCleanup(t.join)
+        home=self.base/"home";home.mkdir(exist_ok=True);p=home/studio.SETUP_LOCK;os.close(projects.open_lock(p));probe()
+        with patch.object(studio.subprocess,"run") as run,patch("builtins.print"):run.return_value.returncode=0;studio.run_setup("no","no")
+        self.assertEqual(run.call_count,1)
+        p=cloud._book().with_name("cloud-work.lock");p.parent.mkdir(parents=True,exist_ok=True);os.close(projects.open_lock(p));probe()
+        with cloud._alone():self.assertTrue(cloud.working())
+        fd=projects.open_lock(p);self.assertTrue(projects.lock_file(fd,wait=False))  # and who really has it keeps it
+        try:
+            with self.assertRaises(ValueError),cloud._alone():pass
+        finally:os.close(fd)
     def test_a_living_process_is_no_crash_and_a_restart_is_told(self):
         p=self.run_("d.begin('worker');print('on',flush=True);time.sleep(30)",wait=False);self.assertEqual(p.stdout.readline(),"on\n");self.assertEqual(d.notice(),[]);p.kill();p.communicate()
         with patch.object(d,"_booted",lambda:time.time()+5):self.assertEqual([r["why"] for r in d.notice()],["computer_off"])

@@ -82,6 +82,13 @@ def lock_file(fd, wait=True):
                 return False
             time.sleep(0.05)
 
+def take_lock(fd,tries=15):
+    """lock_file, a few times. Looking whether a lock is free takes it for an instant, so one refusal does not mean that somebody has it."""
+    for n in range(tries):
+        if n:time.sleep(0.02)
+        if lock_file(fd,wait=False):return True
+    return False
+
 def unlock_file(fd):
     """Give it back now, also for a program that got the same open file."""
     if fcntl:

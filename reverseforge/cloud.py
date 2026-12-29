@@ -98,7 +98,7 @@ def _alone():
     """One creation or removal at a time on this computer."""
     fd=projects.open_lock(_book().with_name("cloud-work.lock"))
     try:
-        if not projects.lock_file(fd,wait=False):raise ValueError("Another window or command is creating or removing a cloud worker now")
+        if not projects.take_lock(fd):raise ValueError("Another window or command is creating or removing a cloud worker now")
         yield
     finally:os.close(fd)
 

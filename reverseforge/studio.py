@@ -645,7 +645,7 @@ def _detached(args,log,running,what,python=None,env=None):
 def run_worker(root):
     """Entry of the separate process. It ends by itself after ten minutes without work."""
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
-    if not projects.lock_file(fd,wait=False):print("Another worker of the Studio is running");return 0
+    if not projects.take_lock(fd):print("Another worker of the Studio is running");return 0
     mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine
     # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
     try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=changed,log=lambda m:print(m,flush=True))),flush=True)
@@ -667,14 +667,14 @@ def setup_running():
 def run_setup(ghidra,upscale):
     """Entry of the separate process. The last line of the log says how it ended."""
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
-    if not projects.lock_file(fd,wait=False):return 0
+    if not projects.take_lock(fd):return 0
     try:
         code=subprocess.run([*needs.setup_command(ghidra=ghidra=="ghidra",upscale=upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
     finally:os.close(fd)
 
 def run_install(task,device,approve):
     home().mkdir(parents=True,exist_ok=True);fd=projects.open_lock(home()/SETUP_LOCK)
-    if not projects.lock_file(fd,wait=False):return 0
+    if not projects.take_lock(fd):return 0
     code=1
     try:code=int(needs.install(task,device=None if device=="auto" else device,approve=approve,authorized=True,log=lambda m:print(m,flush=True))["status"]=="failed")
     except (ValueError,OSError) as e:print("Error:",e,flush=True)
