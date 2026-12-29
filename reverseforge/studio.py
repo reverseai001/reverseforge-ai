@@ -17,7 +17,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,credentials,flow,jobs,knowledge,policy,projects,stores,worker
+from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,flow,jobs,knowledge,policy,projects,stores,worker
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -338,6 +338,19 @@ class Service:
     def worker_start(self,project):
         with self.write:return start_worker(self.projects.root(project))
 
+    # -- a temporary worker in the owner's Google Cloud project
+    def cloud_status(self,project,online=False):
+        root=self.projects.root(project);log=home()/"cloud.log";busy=cloud.working()
+        return {**cloud.status(root,online=online and not busy),"busy":busy,"log":log.read_text(encoding="utf-8",errors="replace")[-3000:] if log.is_file() and not is_link(log) else ""}
+    def cloud_plan(self,project,cloud_project,machine,hours):return cloud.plan(self.projects.root(project),cloud_project,cloud.newest(),machine,hours)
+    def cloud_create(self,project,cloud_project,commit,machine,hours,approve):return self._cloud("create",self.projects.root(project),{"cloud":cloud_project,"commit":commit,"machine":machine,"hours":hours,"disk":30,"zone":"us-central1-a"},approve)
+    def cloud_remove_plan(self,project):return cloud.remove(self.projects.root(project),authorized=True)
+    def cloud_remove(self,project,approve):return self._cloud("remove",self.projects.root(project),{},approve)
+    def _cloud(self,what,root,want,approve):
+        with self.write:
+            if cloud.working():return {"status":"running"}
+            home().mkdir(parents=True,exist_ok=True);_detached(["--cloud",what,str(root),json.dumps(want),approve],home()/"cloud.log",cloud.working,"cloud command");return {"status":"started"}
+
     # -- setup
     def setup_plan(self,ghidra,upscale):
         """What the setup would download, from where, with sizes. Nothing is changed."""
@@ -461,6 +474,13 @@ def run_setup(ghidra,upscale):
         code=subprocess.run([*_setup_command(ghidra=="ghidra",upscale),"--authorized"],stdin=subprocess.DEVNULL).returncode;print("SETUP_ENDED",code,flush=True);return code
     finally:os.close(fd)
 
+def run_cloud(what,root,want,approve):
+    """Entry of the separate process: a closed window must not leave half of the parts in the cloud. The code is checked again there."""
+    log=lambda m:print(m,flush=True)
+    try:r=cloud.create(root,json.loads(want),approve,authorized=True,log=log) if what=="create" else cloud.remove(root,approve,authorized=True,log=log)
+    except (ValueError,OSError,KeyError) as e:print("CLOUD_FAILED",e,flush=True);return 1
+    print(json.dumps(r,ensure_ascii=False),flush=True);return 0
+
 # ---- methods
 
 class Method:
@@ -482,7 +502,7 @@ def _message(v):
 def _some(v):return [] if v==[] else _ids(v)
 def _settings(v):
     chats.check(v);return v
-PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation")
+PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
 def _state(v):return _one(*jobs.STATES)(v)
 _types=lambda v:_one(*worker.TYPES)(v)
 def _sources(v):
@@ -503,6 +523,7 @@ METHODS={
     "chats.send":Method("chat_send",True,project=PROJECT,chat=CHAT,text=_message,files=_some),"chats.answer":Method("chat_answer",True,project=PROJECT,chat=CHAT,question=_match("[A-Za-z0-9_-]{1,80}","question"),allow=_flag,rest=_flag),"chats.stop":Method("chat_stop",True,project=PROJECT,chat=CHAT),
     "chats.files":Method("chat_files",project=PROJECT,chat=CHAT),"chats.keep":Method("chat_keep",True,project=PROJECT,chat=CHAT,path=_text(500,"path")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
+    "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000)),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry")),
     "textures.models":Method("texture_models"),
 }
@@ -544,6 +565,7 @@ def serve(source,target,service=None):
 
 def main(args):
     if len(args)==2 and args[0]=="--worker":return run_worker(args[1])
+    if len(args)==5 and args[0]=="--cloud" and args[1] in ("create","remove"):return run_cloud(*args[1:])
     if len(args)==3 and args[0]=="--setup" and args[1] in ("ghidra","no-ghidra") and args[2] in ("none","cpu","gpu"):return run_setup(*args[1:])
     if args:print("Use reverseforge studio-engine",file=sys.stderr);return 2
     out=sys.stdout.buffer;sys.stdout=sys.stderr  # nothing else may write between the answers

@@ -27,6 +27,14 @@ const MESSAGES = [
   [/not an android|unsupported.*package|Expected.*ZIP|bad zip/i, "O arquivo não é um APK que o motor consiga ler."],
   [/pillow is not installed/i, "Falta o pacote de imagens (Pillow) neste computador. Veja Configurações."],
   [/PresentMon|columns/i, "O arquivo não é uma captura do PresentMon reconhecida."],
+  [/gcloud\) is not on the PATH/, "O programa gcloud (Google Cloud CLI) não foi encontrado neste computador."],
+  [/gcloud is not signed in/, "O gcloud não está conectado. Abra o PowerShell e use: gcloud auth login"],
+  [/no cloud worker would get a job/, "Este projeto está no modo Local, então um worker na nuvem não receberia tarefas. Mude para Cloud ou Hybrid."],
+  [/above what is left of your limit/, "A estimativa passa do limite que você definiu. Escolha menos horas ou mude o limite com: reverseforge cloud-limit --usd VALOR"],
+  [/already has a machine/, "Este projeto já tem uma máquina. Remova-a antes de criar outra."],
+  [/earlier try left parts/, "Uma criação anterior parou no meio com outras opções. Use as mesmas para continuar, ou remova tudo antes."],
+  [/main branch has version/, "A versão deste programa não é a mesma do GitHub. Atualize o programa antes de criar um worker."],
+  [/invalid google cloud project/i, "Confira o ID do projeto: letras minúsculas, números e hífen, como em meu-projeto-123."],
   [/no analysis|knowledge index|import .* first|nothing.*indexed/i, "Este projeto ainda não tem um índice de funções."],
 ];
 const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };

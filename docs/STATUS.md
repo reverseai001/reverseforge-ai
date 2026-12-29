@@ -535,3 +535,13 @@ The owner ran `scripts/verify-upscale.py --device gpu --authorized` to its end: 
 - The changes of the plan PR #40 are already in `main`, commit by commit. #35 stays as the visual reference.
 - Roadmap: no task was removed. Tasks whose code is in `main` and does not wait for a real test are `done`. What waits for the real Google Drive, a real account of an agent or a game stays in `review` or `blocked`. New: `cloud-provision`, `cloud-watch`, `gpu-remote`, `agent-teams`, `agent-shared-context`, `tool-needs`, `texture-request`.
 - **Next:** `cloud-provision` and `cloud-watch`, then `agent-teams`, then `tool-needs` and `tool-manager`. The owner tests the installer, the accounts and Google Drive meanwhile.
+
+## 3.2.0 — temporary workers in Google Cloud (simulated only, awaiting review)
+**No resource was created and no real account was used.** The first real run is `gcp-pilot`, after the owner approves the exact list.
+- `cloud-plan`, `cloud-create`, `cloud-status`, `cloud-log`, `cloud-remove`, `cloud-limit`, and the same in the Studio page Workers, with its existing parts. A code stands for exactly one list. gcloud gets fixed arguments, never a shell or text from outside. The Drive connection goes through standard input.
+- A creation that stops can be continued: each part is looked for first. An error is never taken for "not there". A removal looks again and says `incomplete` if a part is left or cannot be checked.
+- The machine deletes itself after 15 minutes without a job and after any failure of its start. Google deletes it at the fixed end if that does not work. Before, an idle machine stayed on until its end.
+- Workers write `Andamento.txt` in the project's Drive folder. A worker first takes jobs that no other active worker could do.
+- The engine stops planning above a limit of the owner, counted from estimates. It is not a limit of the bill.
+- **Tested:** `tests/test_v320.py` with a `gcloud` stand-in that is started as a program (on Windows as `gcloud.cmd`), and the whole way in the Studio window. `scripts/verify-gcloud.py` checked all 19 commands with the static checker of Google Cloud CLI 594, without an account.
+- **Not tested:** real permissions, the deletion by the machine itself, the time of the installation there, prices on a bill.

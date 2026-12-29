@@ -138,6 +138,11 @@ class Session:
         a=self.raw("POST",API+"/upload/drive/v3/files",params={"uploadType":"multipart","fields":"id"},headers={"Content-Type":"multipart/related; boundary="+b},body=body,again=False)
         if a.status!=200:raise _failure(a)
         return self.checked(a.json(),name,parent,nonce,digest_bytes(data),len(data))
+    def page(self,ident,data):
+        """New text for the one page that the engine writes again and again (rfKind board). No other file is ever replaced."""
+        if ((self.maybe(ident) or {}).get("appProperties") or {}).get("rfKind")!="board":raise ValueError("Only the progress page can be written again")
+        a=self.raw("PATCH",API+"/upload/drive/v3/files/"+ident,params={"uploadType":"media","fields":"id"},headers={"Content-Type":"text/plain; charset=utf-8"},body=data)
+        if a.status!=200:raise _failure(a)
     @staticmethod
     def ours(meta,name,parent,nonce):
         """Is this really the file that the engine just made, and still in its place?"""

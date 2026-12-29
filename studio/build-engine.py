@@ -30,7 +30,7 @@ def main():
                 if name==i.filename or i.is_dir() or name.startswith(UNUSED) or ".." in Path(name).parts:continue
                 p=out/"python"/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(i))
     subprocess.run([sys.executable,"-m","pip","install","-q","--disable-pip-version-check","--no-deps","--no-compile","--only-binary",":all:","--platform","win_amd64","--python-version","3.13","--implementation","cp","--require-hashes","--target",str(out/"python/Lib/site-packages"),"-r",str(HERE/"engine-windows.txt")],check=True)
-    for name in subprocess.run(["git","ls-files","reverseforge","scripts/setup-worker.py","pyproject.toml","README.md"],cwd=REPO,capture_output=True,text=True,check=True).stdout.splitlines():
+    for name in subprocess.run(["git","ls-files","reverseforge","scripts/setup-worker.py","scripts/gcp-startup.sh","pyproject.toml","README.md"],cwd=REPO,capture_output=True,text=True,check=True).stdout.splitlines():
         p=out/"app"/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(REPO/name,p)
     (out/"python/Lib/site-packages/reverseforge.pth").write_text("../../../app\n",newline="\n") # python.exe -m reverseforge.cli works from any folder
     files=[p for p in out.rglob("*") if p.is_file()];print(f"ENGINE_READY {len(files)} files, {sum(p.stat().st_size for p in files)>>20} MB")

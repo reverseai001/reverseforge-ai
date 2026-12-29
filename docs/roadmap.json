@@ -1149,12 +1149,13 @@
       "priority": 3,
       "depends": [
         "worker-setup",
-        "queue-shared"
+        "queue-shared",
+        "cloud-provision"
       ],
       "status": "blocked",
       "owner": null,
       "target": "2.8",
-      "note": "Needs approval of the exact list in docs/WORKERS.md, printed by scripts/gcp-plan.py. The trial has no GPUs and no Windows Server. No upgrade of the account."
+      "note": "Needs approval of the exact list of cloud-plan, see docs/CLOUD.md, and a Drive connection that works. The trial has no GPUs and no Windows Server. No upgrade of the account."
     },
     {
       "id": "gcp-exit",
@@ -1629,10 +1630,10 @@
         "worker-setup",
         "queue-shared"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.2",
-      "note": "Plan with a code that stands for exactly that list, fixed end time, removal with a check that nothing is left. Uses the installed gcloud and its sign-in. Tested with a stand-in; a real run is gcp-pilot."
+      "note": "3.2.0. A code stands for exactly one list, fixed end time, removal with a check that nothing is left. Uses the installed gcloud. Tested with a stand-in only; the real run is gcp-pilot."
     },
     {
       "id": "cloud-watch",
@@ -1643,10 +1644,10 @@
         "cloud-provision",
         "storage-policy"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "3.2",
-      "note": "Idle machines end by themselves. A page in the owner's Drive shows progress on a phone. Estimates are not a bill, and a budget alert is not a limit."
+      "note": "3.2.0. Idle machines delete themselves. Andamento.txt in the owner's Drive shows progress on a phone. Estimates are not a bill, and a budget alert is not a limit. Simulated only."
     },
     {
       "id": "agent-teams",

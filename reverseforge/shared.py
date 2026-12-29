@@ -52,6 +52,18 @@ def _identity():
 
 def _number(v):return int(v) if isinstance(v,str) and re.fullmatch(r"[0-9]{1,12}",v) else None
 
+# ---- the page for people
+
+_TYPES={"inspect":"Inspecionar","decompile":"Descompilar","texture-2x":"Ampliar texturas 2x","texture-upscale":"Ampliar texturas"}
+_STATES={"queued":"na fila","running":"em execução","done":"concluída","failed":"falhou","cancelled":"cancelada"}
+def progress_text(title,rows,workers,now):
+    """Plain text in Portuguese. It names no file of the project, unless the reason of a failure does."""
+    at=time.strftime("%d/%m/%Y %H:%M",time.gmtime(now-3*3600));n={s:sum(r["state"]==s for r in rows) for s in _STATES};on=[w for w in workers if w["on"]]
+    out=["ReverseForge AI: "+title,f"Atualizado em {at} (horário de Brasília)","","Tarefas: "+", ".join(f"{n[s]} {t}" for s,t in _STATES.items()),"Workers ativos: "+(", ".join(f"{sum(w['location']==k for w in on)} {t}" for k,t in (("cloud","na nuvem"),("local","em computador próprio"))) if on else "nenhum"),""]
+    for r in sorted(rows,key=lambda r:list(_STATES).index(r["state"]) if r["state"]!="running" else -1)[:100]:
+        p=r["progress"];out.append(f"- {_TYPES.get(r['type'],r['type'] or 'Tarefa')} ({r['job_id'][:10]}): {_STATES[r['state']]}"+(f", {p['done']} de {p['total']}" if p and r["state"]=="running" else "")+(f". Motivo: {r['error']}" if r["error"] and r["state"]=="failed" else ""))
+    return "\n".join(out+["","Esta página é escrita pelos workers cerca de uma vez por minuto. Se o horário acima parou, nenhum worker está ativo. Mudar este texto não muda nenhuma tarefa."])+"\n"
+
 # ---- a project on another computer
 
 def _manifest(store):
@@ -103,7 +115,7 @@ class SharedQueue:
     """The methods of jobs.Queue that a worker uses, over Google Drive."""
     poll=POLL
     def __init__(self,root,log=print):
-        self.root=projects._root(root);self.project=projects.status(self.root)["project_id"];self.log=log;self.me=self.seat=None;self.said=-1e9;self.store=stores.open_store(policy.allow(self.root,stores.place("gdrive:")),self.project,self.root);self.held=None;self.docs={}
+        self.root=projects._root(root);self.project=projects.status(self.root)["project_id"];self.log=log;self.me=self.seat=None;self.said=self.wrote=-1e9;self.store=stores.open_store(policy.allow(self.root,stores.place("gdrive:")),self.project,self.root);self.held=None;self.docs={}
         if self.store.id is None:raise ValueError("This project is not in Google Drive yet. Store its files first with transfer-plan and transfer-run")
         self.s=self.store.s;self.place=None;self._find()
     # ---- files of the queue
@@ -180,7 +192,7 @@ class SharedQueue:
         if self.place is None:self._find()
         if self.place is None:self.place=self.s.folder("queue",self.store.home,{"rfKind":"queue"})
         ids=self.s.ids(spec["limits"]["attempts"]+SPARE+1);b=json.dumps({"schema_version":1,"kind":"shared-job","round":n,"spec":spec,"claims":ids[1:],"outcome":ids[0]},ensure_ascii=False).encode()
-        self.s.small(f"{spec['job_id']}-{n}.json",self.place,b,{"rfKind":"job","rfJob":spec["job_id"],"rfRound":str(n),"rfPriority":str(priority),"rfAt":str(int(self.s.now())),"rfSha":digest_bytes(b)})
+        self.s.small(f"{spec['job_id']}-{n}.json",self.place,b,{"rfKind":"job","rfJob":spec["job_id"],"rfType":spec["type"],"rfRound":str(n),"rfPriority":str(priority),"rfAt":str(int(self.s.now())),"rfSha":digest_bytes(b)})
         return {"status":"queued","job_id":spec["job_id"],"state":"queued"}
     def _one(self,job):
         row=self._latest().get(job)
@@ -198,7 +210,7 @@ class SharedQueue:
         c=row["claims"];return "running" if c and self._alive(c[max(c)]) else "queued"
     def _show(self,row):
         c=row["claims"];last=c[max(c)] if c else {};e=row["end"] or {};done,_,total=last.get("rfProgress","").partition("/")
-        return {"job_id":row["job"],"state":self._state(row),"round":row["round"],"priority":row["priority"],"attempt":self._used(c),"worker":last.get("rfWorker"),"progress":{"done":int(done),"total":int(total)} if done.isdigit() and total.isdigit() else None,"error":e.get("rfError") or (last.get("rfError") if not e else None)}
+        kind=(row["file"].get("appProperties") or {}).get("rfType");return {"job_id":row["job"],"type":kind if isinstance(kind,str) and re.fullmatch(r"[a-z0-9-]{1,40}",kind) else None,"state":self._state(row),"round":row["round"],"priority":row["priority"],"attempt":self._used(c),"worker":last.get("rfWorker"),"progress":{"done":int(done),"total":int(total)} if done.isdigit() and total.isdigit() else None,"error":e.get("rfError") or (last.get("rfError") if not e else None)}
     def list(self,state=None):return [r for r in (self._show(x) for x in sorted(self._latest().values(),key=lambda r:(-r["at"],r["job"]))) if state in (None,r["state"])]
     def show(self,job):row=self._one(job);return {**self._show(row),"spec":self._doc(row)["spec"]}
     def waiting(self,caps,location,**room):
@@ -243,8 +255,17 @@ class SharedQueue:
             else:i=self.s.ids(1)[0];self._mark(i,"worker-"+p["rfId"],p);self.seat=i
             self.said=time.monotonic()
         except (OSError,ValueError) as e:self.log(f"This worker could not be announced: {e}")
+    def board(self,force=False):
+        """A page for people in the folder of the project, so that a phone shows the progress while the own computer is off."""
+        if not force and time.monotonic()-self.wrote<BEAT:return
+        self.wrote=time.monotonic()
+        try:
+            b=progress_text(projects.status(self.root)["title"],self.list(),self.workers(),self.s.now()).encode();old=next(iter(self.store._mine(self.store.home,"board")),None)
+            if old:self.s.page(old["id"],b)
+            else:self.s.small("Andamento.txt",self.store.home,b,{"rfKind":"board"})
+        except (OSError,ValueError) as e:self.log(f"The progress page could not be written: {e}")
     def _seats(self):return self.s.list(f"'{self.place}' in parents and appProperties has {{ key='rfKind' and value='worker' }}",fields="id,name,appProperties") if self.place else []
-    def gone(self):self._present("off")
+    def gone(self):self._present("off");self.board(True)
     def workers(self):
         """Workers that used this queue in the last week, as they described themselves."""
         if self.place is None:self._find()
@@ -256,16 +277,26 @@ class SharedQueue:
         return sorted(out,key=lambda w:-w["seen"])
     def claim(self,worker,location,caps,*,disk_free=None,reserve=0):
         """The next job this worker can run, or None. Problems with one job do not stop the others."""
-        self._present()
+        self._present();self.board()
         try:rows=self._latest()
         except OSError as e:self.log(f"Google Drive cannot be reached now: {e}");return None
-        for row in sorted(rows.values(),key=lambda r:(r["priority"],r["at"],r["job"])):
+        for row in self._order(rows.values()):
             if row["end"]:continue
             try:
                 got=self._try(row,worker,location,caps,disk_free,reserve)
                 if got:return got
             except (ValueError,KeyError,TypeError,OSError) as e:self.log(f"{row['job']}: skipped: {e}")
         return None
+    def _order(self,rows):
+        """By priority. Within one priority, a worker first takes what no other worker here now could do, such as work for the only graphics card."""
+        rows=sorted((r for r in rows if not r["end"]),key=lambda r:(r["priority"],r["at"],r["job"]))
+        if len(rows)<2:return rows
+        try:others=[w for w in self.workers() if w["on"] and w["id"]!=_identity()]
+        except (OSError,ValueError):others=[]
+        def shared(r):
+            try:spec=self._doc(r)["spec"];return any(not why_not(spec,w["caps"],w["location"],disk_free=w["caps"]["disk_free_bytes"]) for w in others)
+            except (OSError,ValueError,KeyError,TypeError):return True
+        return sorted(rows,key=lambda r:(r["priority"],shared(r))) if others else rows
     def _try(self,row,worker,location,caps,disk_free,reserve):
         c=row["claims"];last=max(c) if c else -1
         if c and self._alive(c[last]):return None
@@ -308,7 +339,7 @@ class SharedQueue:
         h=self._mine(job,lease);at=int(self.s.now())
         if progress and all(type(progress.get(k)) is int for k in ("done","total")):props["rfProgress"]=f"{progress['done']}/{progress['total']}"
         self.s.props(h["doc"]["claims"][h["slot"]],{"rfAt":str(at),**props});h["at"]=at;h["last"]=time.monotonic()
-        self._present()
+        self._present();self.board()
     def heartbeat(self,job,lease,progress=None,now=False):
         h=self._mine(job,lease)
         if h["cancel"]:return True

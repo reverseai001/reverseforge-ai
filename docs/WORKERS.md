@@ -76,12 +76,14 @@ Drive has no transactions, but [creates a file with a given ID only once](https:
 - **Outcome.** Each job has one outcome ID. The first file with it counts: done, failed or cancelled. So a cancelled job never gets a result, and a job never gets two.
 - **Lease.** 10 minutes, renewed every minute, measured with Google's clock. An expired attempt cannot renew, publish or close the job. A worker without connection stops about 2 minutes before its lease ends.
 - **Result.** Files are uploaded first, then a record with their hashes, then the outcome. If the upload breaks, the next attempt on the same computer continues with the finished work.
+- **Who does what.** Priority comes first. Within one priority, a worker first takes jobs that no other active worker could do, so the computer with the graphics card leaves common work to the others.
+- **Progress for people.** Workers write `Andamento.txt` in the folder of the project about once a minute. It is the only file in Drive that the engine writes again.
 - **No commands.** A worker builds each job again from the register and compares it, as with the local queue. A changed job file is skipped. `job-fetch` checks record, paths, sizes and hashes before a result appears.
 - **Privacy.** Private files need `--share-private` for `cloud` and `hybrid`. A job with `--mode local` is taken only by workers started with `--location local`, but its files are in Drive.
 - `cache-clean` leaves files alone that a shared job reads on that computer.
 
 ## Google Cloud trial: list for approval
-Nothing is created by the engine. `scripts/gcp-plan.py` prints the list, the estimate and every command, including those that remove everything:
+The engine creates this only after you approve the exact list with a code: `cloud-plan` and `cloud-create`, see [CLOUD.md](CLOUD.md). `scripts/gcp-plan.py` only prints the list, the estimate and every command, including those that remove everything:
 ```bash
 python scripts/gcp-plan.py --cloud-project YOUR-PROJECT --project PROJECT_ID --commit COMMIT_OF_MAIN
 ```
@@ -91,14 +93,14 @@ python scripts/gcp-plan.py --cloud-project YOUR-PROJECT --project PROJECT_ID --c
 | Running time | 2 hours; then Google [deletes the machine](https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime), even if the worker hangs |
 | Disk | 30 GB, deleted with the machine |
 | Network | own network without incoming rules; one temporary address for outgoing connections |
-| Permission | one service account that can read one secret |
+| Permission | one service account that can read one secret and administer only its own machine, so that it can delete it |
 | Secret | the Drive connection, sent by `credential-pipe` without showing it |
 | Estimate | about 0.15 USD of trial credit for the 2 hours, without network traffic ([machines](https://cloud.google.com/products/compute/pricing/general-purpose), [disk](https://cloud.google.com/compute/disks-image-pricing), [address](https://cloud.google.com/vpc/network-pricing), checked 2026-12-28) |
 
 The Drive connection gives access to the files that the app made or that you selected, not to the rest of your Drive. For runs later than 7 days after the sign-in, the OAuth app needs the status "In production". Do not upgrade the account.
 
 ## Limits
-- `scripts/gcp-startup.sh` was only checked for syntax. The container was tested without network and without Drive.
+- `scripts/gcp-startup.sh` ran only with stand-ins, up to a failed installation. The container was tested without network and without Drive.
 - A job process is not a sandbox. It runs as the same user as the worker, and that user can read the mounted Drive connection.
 - `--location` is what the person who starts the worker says. It is not proved.
 - Google's list of files can be a few seconds old. That can delay a job, but not give it to two workers.
