@@ -2,7 +2,7 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 4.8.0
+## Ordem para a versão 4.9.0
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
 | A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
@@ -52,7 +52,7 @@ git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Feche o Studio, se estiver aberto. Abra a [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237) (versão 4.8.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `6fa119b011487db351a73b4e92880dcc78b6c13d1ef5067ad30b6253f457b7de`.
+1. Feche o Studio, se estiver aberto. Abra a [execução 52529314269](https://github.com/reverseai001/reverseforge-ai/actions/runs/52529314269) (versão 4.9.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `36d4d488f5d195aaa8d6692f9b537b12efa7f94c89ae354df19531c06a22de7f`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -60,7 +60,7 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
-5. Em **Configurações**, Studio e Motor devem mostrar **4.8.0**.
+5. Em **Configurações**, Studio e Motor devem mostrar **4.9.0**.
 6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
@@ -265,6 +265,21 @@ Os passos 1 a 7 não usam agentes. Use só um jogo, um APK e texturas que você 
 8. Com a sua assinatura: em um item do índice, clique em **Perguntar a um agente**. O texto aparece no chat e só vai quando você enviar.
 
 **Passou se** nenhum programa analisado foi aberto, a lista de mods bate com o jogo, a pasta de texturas original não mudou, nada foi refeito depois da pausa e nada foi enviado sem o seu clique. **Compilar e testar** precisa do Android SDK e do Gradle; deixe para depois se você não os tem.
+
+## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
+1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
+2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
+3. Anote qualquer linha errada ou otimista demais. "Há um caminho" não é promessa de resultado.
+
+## 5q. Antigravity (versão 5.0.0 ou mais nova)
+Só se você tem uma conta do Google com acesso ao Antigravity. Em contas pessoais, o Google avisa que pode usar o que você envia para melhorar os produtos dele: comece com um projeto de teste.
+1. **Contas de IA → Antigravity → Instalar**. Confira o endereço e o tamanho e aprove. A linha passa a **Sem login**.
+2. **Entrar**. A página do Google abre no navegador. No fim, a linha diz **Conectada**.
+3. Se você já usa o Antigravity no terminal, veja se ele continuou como estava e anote: não é documentado se os dois dividem o login.
+4. **Chat com IA → Nova conversa**, conta **Antigravity**, modo **Assistido**: peça "crie um arquivo nota.txt com uma frase". A pergunta tem de aparecer antes do arquivo. Recuse uma vez e permita na outra.
+5. Troque o modelo e o esforço e mande outra mensagem. Em **Uso das assinaturas**, o limite aparece como desconhecido: está certo assim.
+6. **Equipe de IA** com o Claude Code executando e o Antigravity revisando, numa tarefa pequena.
+7. Se aparecer um limite do plano, anote o texto exato: ele nunca foi visto com uma conta real.
 
 ## 6. Google Drive
 Siga a seção 1 de [CONFIGURACAO.md](CONFIGURACAO.md) para conectar. Depois:

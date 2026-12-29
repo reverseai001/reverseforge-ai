@@ -43,6 +43,6 @@ Pages.integrations = { title: "Integrações e APIs", under: "settings", mount()
   };
   load(); const drive = h("div.pad"), go = (text, ic, page) => button(text, ic, () => App.go(page), "small");
   return { el: h("div", {}, heading("Integrações e APIs", "Chaves de serviços que você já usa. Cada uma é opcional e só serve para o que está escrito.", button("Verificar de novo", "refresh-cw", e => busy(e.currentTarget, load))), h("div.cols", {}, card("Serviços com chave", null, list), h("div.stack", {}, card("Onde ficam", null, side), card("Entradas com conta", null, drive)))), refresh() {
-    live(drive, [S.drive], () => [pair("Google Drive", !S.drive ? "…" : S.drive.connected ? "Conectado" : "Não conectado"), h("p.note", {}, "O Google Drive, o Claude Code e o Codex usam a entrada oficial de cada serviço. Eles não usam estas chaves."), h("div.actions", {}, go("Armazenamento", "hard-drive", "storage"), go("Contas de IA", "key-round", "accounts"))]);
+    live(drive, [S.drive], () => [pair("Google Drive", !S.drive ? "…" : S.drive.connected ? "Conectado" : "Não conectado"), h("p.note", {}, "O Google Drive, o Claude Code, o Codex e o Antigravity usam a entrada oficial de cada serviço. Eles não usam estas chaves."), h("div.actions", {}, go("Armazenamento", "hard-drive", "storage"), go("Contas de IA", "key-round", "accounts"))]);
   } };
 } };

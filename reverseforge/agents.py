@@ -1,4 +1,4 @@
-"""Claude Code and Codex, started as the programs that their makers publish and that the person installed.
+"""Claude Code, Codex and Antigravity (antigravity.py), started as the programs that their makers publish and that the person installed.
 
 What this module does not do is as important: it never reads, stores or passes on a sign-in. Each program keeps its own.
 Variables that could switch a program to a paid API key are not passed to it, and a turn starts only if the program itself
@@ -24,12 +24,13 @@ from .evidence import load_object,patient
 from .largefiles import MIB
 from datetime import datetime
 
-PROVIDERS={"claude":"Claude Code","codex":"Codex"}
+PROVIDERS={"claude":"Claude Code","codex":"Codex","agy":"Antigravity"}
+ONE_ONLY=("agy",)  # its terms forbid to pool accounts, and where it keeps its sign-in is not documented, so two could mix
 MODES=("chat","assisted","autonomous")
 EFFORT=re.compile("[a-z]{2,12}")
 MODEL=re.compile(r"[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,99}")
 READING=("projects","state","files","jobs","results","log","workers","search","show","neighbors","notes","game","game_files","file_text")  # tools of our MCP server that only read
-USAGE_PAGE={"claude":"https://claude.ai/settings/usage","codex":"https://chatgpt.com/codex/settings/usage"}
+USAGE_PAGE={"claude":"https://claude.ai/settings/usage","codex":"https://chatgpt.com/codex/settings/usage","agy":"https://antigravity.google/docs/plans/"}
 CLAUDE_EFFORT=("low","medium","high","xhigh","max")  # documented; which ones work depends on the model
 CLAUDE_MODELS=("sonnet","opus","haiku","fable")  # documented aliases for the newest model of each family
 CLAUDE_FLAGS=("--output-format","--input-format","--include-partial-messages","--restricted","--strict-mcp-config","--mcp-config","--permission-prompts","--permission-mode","--tools","--allowedTools","--session-id","--resume","--model","--effort")
@@ -48,23 +49,25 @@ class Unavailable(ValueError):
 def find(provider):
     """How to start the installed program, as a list, or None. A .cmd file is never used: cmd.exe would read our arguments again."""
     places=[shutil.which(provider)];h=Path.home();nt=os.name=="nt"
-    if provider=="claude":places.append(h/".local/bin"/("claude.exe" if nt else "claude"))
+    if provider in ("claude","agy"):places.append(h/".local/bin"/(provider+(".exe" if nt else "")))
     # Where the makers install on Windows. A Studio that was open before does not have the new PATH.
     if nt and provider=="codex" and os.environ.get("LOCALAPPDATA"):places.append(Path(os.environ["LOCALAPPDATA"])/"Programs/OpenAI/Codex/bin/codex.exe")
-    if nt and os.environ.get("APPDATA"):places.append(Path(os.environ["APPDATA"])/"npm"/(provider+".cmd"))
+    if nt and provider=="agy" and os.environ.get("LOCALAPPDATA"):places.append(Path(os.environ["LOCALAPPDATA"])/"agy/bin/agy.exe")
+    if nt and provider!="agy" and os.environ.get("APPDATA"):places.append(Path(os.environ["APPDATA"])/"npm"/(provider+".cmd"))
     for p in places:
         if not p or not Path(p).is_file():continue
         p=Path(p)
         if not nt or p.suffix.lower()==".exe":return [str(p)]
+        if provider=="agy":continue
         base=p.parent/"node_modules";package=base/("@anthropic-ai/claude-code" if provider=="claude" else "@openai/codex")
         if provider=="claude" and (package/"bin/claude.exe").is_file():return [str(package/"bin/claude.exe")]
         node=p.parent/"node.exe";node=str(node) if node.is_file() else shutil.which("node.exe");script=package/("cli.js" if provider=="claude" else "bin/codex.js")
         if node and script.is_file():return [node,str(script)]
     return None
 
-_SECRET=re.compile(r"(?i)^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|AWS|AZURE|GOOGLE|GEMINI|VERTEX|CLOUD_ML|REVERSEFORGE_SECRETS)|(API_?KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS?)($|_)")
+_SECRET=re.compile(r"(?i)^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|AWS|AZURE|GOOGLE|GEMINI|VERTEX|CLOUD_ML|AGY_|ANTIGRAVITY|REVERSEFORGE_SECRETS)|(API_?KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS?)($|_)")
 def clean_env(profile):
-    """The environment of this process without keys, tokens and settings of the two programs."""
+    """The environment of this process without keys, tokens and settings of the programs."""
     e={k:v for k,v in os.environ.items() if not _SECRET.search(k)}
     if profile["folder"]:e["CLAUDE_CONFIG_DIR" if profile["provider"]=="claude" else "CODEX_HOME"]=profile["folder"]
     return e
@@ -112,8 +115,8 @@ def _end(p,gentle=3):
         try:s.close()
         except (OSError,ValueError):pass
 
-def _ask(args,profile,timeout=30):
-    r=subprocess.run(args,env=clean_env(profile),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=timeout,**({"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}))
+def _ask(args,profile,timeout=30,errors=subprocess.DEVNULL):
+    r=subprocess.run(args,env=clean_env(profile),stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=errors,timeout=timeout,**({"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}))
     return r.returncode,r.stdout[:MIB].decode("utf-8","replace")
 
 _seen={}
@@ -123,8 +126,8 @@ def program(provider):
     if cmd is None:raise Unavailable("missing",PROVIDERS[provider]+" is not installed on this computer")
     key=(*cmd,*(os.stat(x).st_mtime_ns for x in cmd if Path(x).is_file()))
     if key not in _seen:
-        blank={"provider":provider,"folder":None};version=re.search(r"\d+\.\d+\.\d+",_ask([*cmd,"--version"],blank)[1]);text=_ask([*cmd,"--help"],blank)[1]
-        lost=[f for f in CLAUDE_FLAGS if not re.search(re.escape(f)+r"(?![\w-])",text)] if provider=="claude" else [] if "app-server" in text else ["app-server"]
+        blank={"provider":provider,"folder":None};version=re.search(r"\d+\.\d+\.\d+",_ask([*cmd,"--version"],blank)[1]);text=_ask([*cmd,*(["acp"] if provider=="agy" else []),"--help"],blank,errors=subprocess.STDOUT)[1];need=CLAUDE_FLAGS if provider=="claude" else antigravity.FLAGS if provider=="agy" else ()
+        lost=[f for f in need if not re.search(re.escape(f)+r"(?![\w-])",text)] if need else [] if "app-server" in text else ["app-server"]
         _seen[key]=(version[0] if version else "?",lost)
     version,lost=_seen[key]
     if lost:raise Unavailable("old",f"{PROVIDERS[provider]} {version} is too old or changed: {', '.join(lost)} is missing. Update it")
@@ -156,6 +159,7 @@ class Profiles:
             stores._write(base,base/self.path.name,{"schema_version":1,"profiles":rows})
     def add(self,provider,name):
         if provider not in PROVIDERS:raise ValueError("Unknown provider")
+        if provider in ONE_ONLY:raise ValueError(f"The Studio uses one account of {PROVIDERS[provider]}")
         i="P-"+uuid.uuid4().hex[:12]
         def f(rows):(self.base/i).mkdir(mode=0o700);return [*rows,{"id":i,"provider":provider,"name":name}]
         self._change(f);return self.get(i)
@@ -222,11 +226,13 @@ class Profiles:
 
 class Server:
     """One `codex app-server` over standard input and output."""
+    name="Codex";extra={}
     def __init__(self,profile,own=lambda p:None,**kw):
-        cmd=program("codex")["command"];self.profile=profile;self.n=0;self.lock=threading.Lock();self.waiting={};self.inbox=Inbox();self.closed=False;Path(profile["folder"] or ".").mkdir(parents=True,exist_ok=True)
-        self.p=_spawn([*cmd,"app-server"],clean_env(profile),None,stderr=subprocess.DEVNULL,**kw);own(self.p);threading.Thread(target=self._read,daemon=True).start()
+        Path(profile["folder"] or ".").mkdir(parents=True,exist_ok=True);self._begin(profile,[*program("codex")["command"],"app-server"],None,own,**kw)
         try:self.about=self.call("initialize",clientInfo={"name":"reverseforge_studio","title":"ReverseForge Studio","version":__version__});self.tell("initialized")
         except BaseException:self.close();raise
+    def _begin(self,profile,args,cwd,own,**kw):
+        self.profile=profile;self.n=0;self.lock=threading.Lock();self.waiting={};self.inbox=Inbox();self.closed=False;self.p=_spawn(args,clean_env(profile),cwd,stderr=subprocess.DEVNULL,**kw);own(self.p);threading.Thread(target=self._read,daemon=True).start()
     def __enter__(self):return self
     def __exit__(self,*_):self.close()
     def close(self):_end(self.p,0)
@@ -242,10 +248,10 @@ class Server:
         self.closed=True;self.inbox.put(None)
         for w in list(self.waiting.values()):w.put(None)
     def _send(self,m):
-        data=(json.dumps(m,ensure_ascii=False)+"\n").encode()
+        data=(json.dumps({**self.extra,**m},ensure_ascii=False)+"\n").encode()
         try:
             with self.lock:self.p.stdin.write(data);self.p.stdin.flush()
-        except (OSError,ValueError):raise Unavailable("protocol","Codex ended") from None
+        except (OSError,ValueError):raise Unavailable("protocol",self.name+" ended") from None
     def tell(self,method,**params):self._send({"method":method,**({"params":params} if params else {})})
     def reply(self,ident,result=None,refuse=None):self._send({"id":ident,**({"error":{"code":-32601,"message":refuse}} if refuse else {"result":result})})
     def post(self,method,**params):
@@ -256,14 +262,14 @@ class Server:
         for pause in (0.5,1.5,None):
             with self.lock:self.n+=1;i=self.n
             w=self.waiting[i]=Inbox()
-            if self.closed:raise Unavailable("protocol","Codex ended")
+            if self.closed:raise Unavailable("protocol",self.name+" ended")
             self._send({"id":i,"method":method,"params":params})
             try:m=w.get(timeout=timeout)
-            except Empty:self.waiting.pop(i,None);raise Unavailable("protocol",f"Codex did not answer {method}") from None
-            if m is None:raise Unavailable("protocol","Codex ended")
+            except Empty:self.waiting.pop(i,None);raise Unavailable("protocol",f"{self.name} did not answer {method}") from None
+            if m is None:raise Unavailable("protocol",self.name+" ended")
             if "error" not in m:return m.get("result") if isinstance(m.get("result"),dict) else {}
             e=m["error"] if isinstance(m["error"],dict) else {}
-            if e.get("code")!=-32001 or pause is None:raise Unavailable("protocol",f"Codex refused {method}: {str(e.get('message'))[:300]}")
+            if e.get("code")!=-32001 or pause is None:x=Unavailable("protocol",f"{self.name} refused {method}: {str(e.get('message'))[:300]}");x.rpc=e;raise x
             time.sleep(pause)  # it said that it is busy
 
 # ---- who is signed in, models, usage
@@ -291,6 +297,7 @@ def account(profile):
         except ValueError:raise Unavailable("protocol","Claude Code gave an unknown answer about its sign-in") from None
         way=d.get("authMethod") if isinstance(d,dict) else None;state="signed_out" if code or not d.get("loggedIn") else "subscription" if way=="claude.ai" else "other"
         plan=d.get("subscriptionType");return {"state":state,"method":str(way)[:40] if state!="signed_out" else None,"plan":plan if isinstance(plan,str) and len(plan)<40 else None,"who":_mark(d.get("email"),d.get("orgId")) if state!="signed_out" else None}
+    if profile["provider"]=="agy":return antigravity.account(profile)
     with Server(profile) as s:return _codex_account(s)
 
 def _codex_account(s):
@@ -305,6 +312,7 @@ def _need(a,provider):
 def options(profile):
     """Models and levels of effort. Codex lists its own; Claude Code documents names for the newest ones."""
     if profile["provider"]=="claude":return {"source":"documentation","models":[{"id":m,"name":m.capitalize(),"default":False,"efforts":list(CLAUDE_EFFORT)} for m in CLAUDE_MODELS]}
+    if profile["provider"]=="agy":return antigravity.options(profile)
     out=[];cursor=None
     with Server(profile) as s:
         for _ in range(10):
@@ -340,7 +348,7 @@ def current(u,now=None):
 def usage(profile,seen=None):
     """Official numbers only. Claude Code has no documented question for them outside of its own window, so there it is what the last turn told, if anything."""
     base={"provider":profile["provider"],"profile":profile["id"],"page":USAGE_PAGE[profile["provider"]]}
-    if profile["provider"]=="claude":return {**base,**(seen or {"windows":[],"plan":None,"reached":False,"observed_at":None}),"source":"last_turn" if seen else "none"}
+    if profile["provider"]!="codex":return {**base,**(seen or {"windows":[],"plan":None,"reached":False,"observed_at":None}),"source":"last_turn" if seen else "none"}
     with Server(profile) as s:a=_codex_account(s);_need(a,"codex");return {**base,"who":a["who"],**codex_limits(s.call("account/rateLimits/read")),"observed_at":int(time.time()),"source":"account/rateLimits/read"}
 
 # "/usage" as the only message is a documented question since Claude Code 2.1.273: the program answers it itself, with zero turns
@@ -402,6 +410,7 @@ class Login:
                 show(url)
             except BaseException:self.server.close();raise
             threading.Thread(target=self._codex,daemon=True).start()
+        elif profile["provider"]=="agy":self.server=antigravity.Acp(profile);threading.Thread(target=self._antigravity,daemon=True).start()
         else:
             if profile["folder"]:Path(profile["folder"]).mkdir(parents=True,exist_ok=True)
             self.p=_spawn([*program("claude")["command"],"auth","login","--claudeai"] if _has_claudeai() else [*program("claude")["command"],"auth","login"],clean_env(profile),None,group=False,stderr=subprocess.DEVNULL);threading.Thread(target=self.p.stdout.read,daemon=True).start();threading.Thread(target=self._claude,daemon=True).start()
@@ -417,6 +426,12 @@ class Login:
                 p=m.get("params") or {}
                 if m["method"]=="account/login/completed" and p.get("loginId") in (None,self.ident):result=("done" if p.get("success") is True else "failed",str(p.get("error") or "")[:300] or None);return
         finally:self.server.close();self._over(*result)
+    def _antigravity(self,most=900):
+        """The program opens the page of Google in the browser by itself, and keeps what comes back."""
+        result=("done",None)
+        try:self.server.call("authenticate",most,methodId="oauth-personal")
+        except Unavailable as e:result=("failed",str(e)[:300])
+        finally:self.server.close();self._over(*result)
     def _claude(self,most=900):
         try:self.p.wait(most)
         except subprocess.TimeoutExpired:pass
@@ -431,12 +446,14 @@ class Login:
         if self.state!="waiting":return
         self.stopped.set();self.state="cancelled"
         if self.profile["provider"]=="claude":_end(self.p,0)
+        elif self.profile["provider"]=="agy":self.server.close()
 
 def _has_claudeai():return "--claudeai" in _ask([*program("claude")["command"],"auth","login","--help"],{"provider":"claude","folder":None})[1]
 
 def logout(profile):
     if profile["provider"]=="codex":
         with Server(profile) as s:s.call("account/logout")
+    elif profile["provider"]=="agy":antigravity.logout(profile)
     elif _ask([*program("claude")["command"],"auth","logout"],profile)[0]:raise ValueError("Claude Code could not sign out")
     return account(profile)
 
@@ -574,7 +591,9 @@ class Turn:
         return {"reverseforge":{**_ours("mcp",self.s["project"],REVERSEFORGE_HOME=str(home()),**({"REVERSEFORGE_OP":self.s["op"]} if self.s.get("op") else {}),**({"REVERSEFORGE_ANSWER":str(self.context["answer"])} if self.context["answer"] else {}),**({"REVERSEFORGE_GRANTS":self.s["grants"]} if self.s.get("grants") else {}))}}
     def run(self,text,pictures=()):
         over=threading.Event();threading.Thread(target=self._watch,args=(over,),daemon=True).start()
-        try:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
+        try:
+            if self.profile["provider"]=="agy":antigravity.turn(self,text,pictures)
+            else:(self._claude if self.profile["provider"]=="claude" else self._codex)(text,pictures)
         except Unavailable as e:self.emit("end",**({"state":self.why,"text":None} if self.stop.is_set() else {"state":"failed","code":e.code,"text":str(e)}))
         except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:self.emit("end",state=self.why if self.stop.is_set() else "failed",code="protocol",text=f"{type(e).__name__}: {e}"[:500])
         finally:
@@ -686,7 +705,7 @@ class Turn:
     def _codex(self,text,pictures):
         s=self.s;private=self.private;private.mkdir(parents=True,exist_ok=True)
         # Codex can load settings from the working folder, and settings can start programs outside of its sandbox.
-        if os.path.lexists(self.cwd/".codex"):raise Unavailable("protocol","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
+        if os.path.lexists(self.cwd/".codex"):raise Unavailable("foreign","The working folder holds settings for Codex (.codex). Look at them and remove the folder to go on")
         with Server(self.profile,self._own,**self._held()) as v,tempfile.TemporaryDirectory(prefix="pictures-",dir=private) as shown:
             a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
@@ -772,3 +791,5 @@ class Turn:
             x=p.get("turn") or {};e=x.get("error") or {};info=e.get("codexErrorInfo");s=x.get("status")
             self.emit("end",state=self.why if self.stop.is_set() or s=="interrupted" else "done" if s=="completed" else "limit" if info=="usageLimitExceeded" else "failed",text=str(e.get("message"))[:1000] if e else None);return True
         return False
+
+from . import antigravity  # at the end: it is made of the parts above

@@ -1,18 +1,18 @@
-"""The real engine, with stand-ins in place of Claude Code and Codex. Usage: python engine_with_agents.py STATE_FOLDER"""
+"""The real engine, with stand-ins in place of the programs of the agents. Usage: python engine_with_agents.py STATE_FOLDER"""
 import os
 import sys
 from pathlib import Path
 REPO=Path(__file__).resolve().parents[2];sys.path.insert(0,str(REPO))
 from reverseforge import agents,cloud,studio
 state=Path(sys.argv[1])
-for p,how in (("claude","claude.ai"),("codex","none")):
+for p,how in (("claude","claude.ai"),("codex","none"),("agy","none")):
     (state/p).mkdir(parents=True,exist_ok=True)
     if not (state/p/"account").exists():(state/p/"account").write_text(how)
 agents.find=lambda p:None if (state/p/"gone").exists() else [sys.executable,str(REPO/"tests/fake_agent.py"),p,str(state/p)]
 # The makers' sites and installers too: this one only brings the stand-in back.
 from reverseforge import agentsetup
 agentsetup._windows=lambda:not (state/"not-windows").exists();agentsetup._arch=lambda:"x64"
-agentsetup._claude=agentsetup._codex=lambda arch:("9.9.9",328540832,"https://downloads.claude.ai/x.ps1",None)
+agentsetup._claude=agentsetup._codex=agentsetup._antigravity=lambda arch:("9.9.9",328540832,"https://downloads.claude.ai/x.ps1",None)
 agentsetup._get=lambda url,method="GET":type("Answer",(),{"body":b"Write-Output hello"})
 def installed(self,provider,approve):
     if approve!=agentsetup.plan(provider)["code"]:raise ValueError("The list changed or was not approved. Look at the plan again")

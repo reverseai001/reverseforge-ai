@@ -1,6 +1,6 @@
-"""Stand-ins for `claude` and `codex`, written from their public documentation and schema. No network and no account.
+"""Stand-ins for `claude`, `codex` and `agy`, written from their public documentation and schema. No network and no account.
 
-    python fake_agent.py claude|codex STATE_FOLDER ...arguments of the program
+    python fake_agent.py claude|codex|agy STATE_FOLDER ...arguments of the program
 
 STATE_FOLDER/account holds how it is "signed in"; STATE_FOLDER/log.jsonl gets what it was started with. Words in the
 message decide what happens: WRITE, SHELL, JOB, SLOW, LIMIT, BREAK, MANY. LONG and HUGE are an edit and a command with their
@@ -210,4 +210,83 @@ def codex():
             out({"method":"thread/tokenUsage/updated","params":{**base,"tokenUsage":{"last":{"inputTokens":100,"cachedInputTokens":90,"outputTokens":7,"reasoningOutputTokens":0,"totalTokens":107},"total":{}}}});out({"method":"account/rateLimits/updated","params":LIMITS});done()
         else:out({"id":i,"error":{"code":-32601,"message":"unknown "+k}})
 
-raise SystemExit(claude() if which=="claude" else codex())
+def agy():
+    """Agent Client Protocol, with the messages that the real program sent in scripts/verify-antigravity.py."""
+    if args==["--version"]:print("agy 9.9.9");return 0
+    if args==["acp","--help"]:print("--gemini-dir --agent --disable-telemetry",file=sys.stderr);return 0
+    assert args[0]=="acp" and "--disable-telemetry" in args;own=Path(value("--gemini-dir"));assert (own/f"config/agents/{value('--agent')}.md").is_file() and json.loads((own/"antigravity-cli/settings.json").read_text())["permissions"]["ask"]
+    log(args=args,env=sorted(os.environ));n=[0];waiting=[];chosen={"model":"gemini-fake","thought_level":"high"};auto={"at":None}
+    def read():
+        line=sys.stdin.readline()
+        if not line:raise SystemExit(0)
+        m=json.loads(line);assert m["jsonrpc"]=="2.0";return m
+    say=lambda **d:out({"jsonrpc":"2.0",**d});offers=lambda:[{"id":"model","currentValue":chosen["model"],"options":[{"value":"gemini-fake","name":"Gemini Fake (High)"},{"value":"m-1","name":"M 1"}]},{"id":"thought_level","currentValue":chosen["thought_level"],"options":[{"value":"low","name":"Low"},{"value":"high","name":"High"}]},{"id":"mode","currentValue":"default","options":[{"value":"default","name":"Default"}]}]
+    while True:
+        m=waiting.pop(0) if waiting else read();k=m["method"];p=m.get("params") or {};i=m.get("id");signed=account()!="none"
+        if i is None:continue
+        if (state/"stuck").exists() and (state/"stuck").read_text()==k:log(stuck=k,pid=os.getpid());time.sleep(60)
+        if k=="initialize":assert p["protocolVersion"]==1;say(id=i,result={"protocolVersion":1,"agentCapabilities":{"auth":{"logout":{}}}})
+        elif k=="authenticate":assert p=={"methodId":"oauth-personal"};time.sleep(0.2);slow();(home/"account").write_text("google");say(id=i,result={})
+        elif k=="logout":(home/"account").write_text("none");say(id=i,result={})
+        elif not signed:say(id=i,error={"code":-32000,"message":"Authentication required"})
+        elif k=="session/list":say(id=i,result={"sessions":[]})
+        elif k in ("session/new","session/resume"):
+            t=p.get("sessionId") or str(uuid.uuid4());f=state/("agy-"+t);log(method=k,params=p)
+            if k=="session/resume" and not f.exists():say(id=i,error={"code":-32603,"message":"Failed to read session"});continue
+            f.touch();here=p;say(id=i,result={**({"sessionId":t} if k=="session/new" else {}),"configOptions":offers()})
+        elif k=="session/set_config_option":
+            log(method=k,params=p)
+            if p["configId"]=="model" and p["value"] not in ("gemini-fake","m-1"):say(id=i,error={"code":-32602,"message":"unknown model"});continue
+            chosen[p["configId"]]=p["value"];say(id=i,result={"configOptions":offers()})
+        elif k=="session/prompt":
+            t=p["sessionId"];text=p["prompt"][0]["text"];cwd=Path(here["cwd"]);tools=(own/f"config/agents/{value('--agent')}.md").read_text().split("tools: [")[1].split("]")[0].split(", ");log(method=k,text=text,pictures=len(p["prompt"])-1,cwd=str(cwd),pid=os.getpid(),tools=tools)
+            up=lambda **u:say(method="session/update",params={"sessionId":t,"update":u});end=lambda why="end_turn",**u:say(id=i,result={"stopReason":why,**({"usage":u} if u else {})})
+            helper(text)
+            if "BREAK" in text:return 3
+            def chunk(ident,*parts):[up(sessionUpdate="agent_message_chunk",messageId=ident,content={"type":"text","text":x}) for x in parts]
+            def quiet(seconds):
+                import threading
+                got=[];r=threading.Thread(target=lambda:got.append(read()),daemon=True);r.start();r.join(seconds);return got and got[0].get("method")=="session/cancel"
+            def tool(name,given,act,asks=True):
+                n[0]+=1;c=f"c{n[0]}";up(sessionUpdate="tool_call",toolCallId=c,name=name,title=name,status="pending",rawInput=given);ok=name in tools or name=="call_mcp_tool"
+                if ok and asks:
+                    say(id=f"q{n[0]}",method="session/request_permission",params={"sessionId":t,"toolCall":{"toolCallId":c,"name":name,"rawInput":given},"options":[{"optionId":"allow","kind":"allow_once","name":"Yes"},{"optionId":"always","kind":"allow_always","name":"Always"},{"optionId":"deny","kind":"reject_once","name":"No"}]})
+                    while True:
+                        a=read()
+                        if a.get("id")==f"q{n[0]}":break
+                        waiting.append(a)
+                    o=a["result"]["outcome"];assert o in ({"outcome":"selected","optionId":"allow"},{"outcome":"selected","optionId":"deny"});ok=o["optionId"]=="allow"
+                if ok:act()
+                up(sessionUpdate="tool_call_update",toolCallId=c,status="completed" if ok else "failed",rawOutput={"output":"ok","exit_code":0} if ok else "denied")
+            if "SAYLIMIT" in text:chunk("e","\u26a0 failed to run: RESOURCE_EXHAUSTED quota");end();continue
+            up(sessionUpdate="agent_thought_chunk",content={"type":"text","text":"hm"});chunk("s1",*(("RF_","OK") if "PILOT" in text else ("Ol\u00e1, ","mundo.")))
+            if "SLOW" in text:
+                tool("read_file",{"Path":str(cwd/"a.txt")},lambda:None,False)
+                if quiet(60):end("cancelled")
+                continue
+            for x in ("note0.txt","note1.txt") if "WRITE" in text else ("rf-note.txt",) if "PILOTFILE" in text else ():
+                body="hello" if x=="rf-note.txt" else "hi";tool("write_file",{"Path":str(cwd/x),"Content":body},lambda:(cwd/x).write_text(body))
+            if "OUTSIDE" in text:tool("write_file",{"Path":str(cwd.parent/"out.txt"),"Content":"hi"},lambda:(cwd.parent/"out.txt").write_text("hi"))
+            if "HOOKS" in text:tool("write_file",{"Path":str(cwd/".agents/hooks.json"),"Content":"{}"},lambda:((cwd/".agents").mkdir(),(cwd/".agents/hooks.json").write_text("{}")))
+            if "SHELL" in text:tool("run_command",{"CommandLine":"echo hi","toolSummary":"say hi","WaitMsBeforeAsync":2000},lambda:(cwd/"shell.txt").write_text("hi"))
+            for word,size in (("LONG",3000),("HUGE",60000)):
+                if word in text:
+                    tool("write_file",{"Path":str(cwd/"long.txt"),"Content":"line\n"*size+"THE END"},lambda:(cwd/"long.txt").write_text("line\n"*size+"THE END"))
+                    tool("run_command",{"CommandLine":"echo "+"x"*size*5+"; touch THE_END"},lambda:(cwd/"THE_END").write_text(""))
+            if "ODD" in text:
+                tool("edit_file",{"Path":str(cwd/"a.txt"),"Edits":[{"Target":"a","Replacement":"b","AllowMultiple":True},{"Target":"c","Replacement":"d"}]},lambda:None);tool("edit_file",{"Path":str(cwd/"a.txt"),"Edits":[{"Target":"a"}]},lambda:(cwd/"bad").write_text(""));tool("run_command",{"CommandLine":"echo hi \u202e","IsDaemon":True},lambda:None);tool("run_command",{"CommandLine":""},lambda:(cwd/"bad").write_text(""))
+            ours=next(({**x,"env":{e["name"]:e["value"] for e in x["env"]}} for x in here["mcpServers"] if x["name"]=="reverseforge"),None);engine(ours,text)
+            call=lambda name,given,act,asks=True:tool("call_mcp_tool",{"ServerName":"reverseforge","ToolName":name,"Arguments":given},act,asks)
+            if "JOB" in text:call("job_submit",{"type":"inspect"},lambda:None)
+            for word,name,more in (("FIND ","research",{}),("TAKE ","game_take",{"reason":"Preciso ler a configura\u00e7\u00e3o"})):
+                if word in text:given={**more,**json.JSONDecoder().raw_decode(text.split(word,1)[1])[0]};call(name,given,lambda:engine(ours,"DATA "+json.dumps({name:given})))
+            if "MANY" in text:
+                for x in range(40):tool("read_file",{"Path":str(cwd/str(x))},lambda:None,False)
+                if quiet(20):end("cancelled")
+                continue
+            if "LIMIT" in text:say(id=i,error={"code":-32603,"message":"You have reached your quota limit"});continue
+            if (mine:=script()):chunk("s9",mine)
+            u={"inputTokens":10,"cachedReadTokens":90,"outputTokens":5,"thoughtTokens":2,"totalTokens":107};up(sessionUpdate="usage_update",used=100,size=200000,_meta={"antigravity":{"turnUsage":u}});end(**u)
+        else:say(id=i,error={"code":-32601,"message":"unknown "+k})
+
+raise SystemExit({"claude":claude,"codex":codex,"agy":agy}[which]())

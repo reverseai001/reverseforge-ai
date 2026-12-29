@@ -29,7 +29,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Função | Estado | Observação |
 | --- | --- | --- |
 | Claude Code e Codex pela assinatura, chat no Studio | Validada | Teste do dono: respostas reais dos dois |
-| Instalar ou atualizar Claude Code e Codex pela janela | Aguarda validação | 4.6.0, no Windows; mostra versão, endereço e soma antes. Instalação real feita no Windows do GitHub, não no do dono |
+| Antigravity (Google) como terceiro agente: chat, equipe, modelos, esforço, permissões | Aguarda validação | 5.0; programa real testado sem conta, com um modelo simulado neste computador. Falta a sua conta. O Antigravity não informa os limites do plano ao Studio |
+| Instalar ou atualizar Claude Code, Codex e Antigravity pela janela | Aguarda validação | 4.6.0, no Windows; mostra versão, endereço e soma antes. Instalação real feita no Windows do GitHub, não no do dono |
 | Agentes consultam arquivos, tarefas, logs, resultados e workers | Aguarda validação | 3.6.0; corrige o que o dono encontrou |
 | Equipe de IA: planejar, executar, revisar, testar | Aguarda validação | 3.3.0; na 4.4.0 a tarefa do dono parou duas vezes porque nenhum agente podia rodar o teste. Na 4.6.0 o motor roda o teste, depois do seu sim; falta repetir com as contas reais |
 | Modelo e esforço por função, equipe de um agente | Aguarda validação | 4.6.0; mostra o modelo pedido e o que o programa informou. Um modelo não passa para um agente de outro programa |
@@ -148,6 +149,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Gravar tempos de quadro pela janela | Aguarda validação | 4.6.0; usa o PresentMon que você baixou, sem entrar no jogo. Testado com um substituto; nenhuma gravação real foi feita |
 | Histórico de dois minutos de CPU, RAM, GPU, VRAM, temperatura e potência | Aguarda validação | 4.6.0; só o que o Windows e o driver informam |
 | Comparar desempenho antes e depois | Aguarda validação | 4.6.0; na janela, com três capturas de cada lado para dizer que melhorou ou piorou. Capturas simuladas |
+| O que dá para modernizar em um jogo, com motivos e limites | Aguarda validação | 5.0; dez áreas, por regras sobre o índice do jogo, sem modelo. Testado com pastas de jogo criadas para o teste |
 | RenderDoc | Ausente | `capture-import` |
 | FSR, XeSS, shaders, iluminação, PBR em jogos | Ausente | Depende da engine e de um projeto autorizado |
 | DLSS | Bloqueada | Precisa do SDK, de um projeto autorizado e de GPU compatível |

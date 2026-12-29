@@ -3,10 +3,10 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (29/12/2026)
-- **Versão pronta:** 4.8.0, à espera do teste no computador do dono. **Em andamento:** 4.9 (veja "Plano pedido em 29/12/2026").
-- **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`; a 4.9 continua na mesma branch, porque o dono só autorizou o envio para ela.
+- **Versão pronta:** 4.9.0, à espera do teste no computador do dono. **Em andamento:** 5.0, já escrita: texturas, Antigravity e "O que dá para modernizar" (veja "Plano pedido em 29/12/2026"). O número da versão já é 5.0.0; falta validar no GitHub.
+- **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`; a 5.0 continua na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
-- **Último instalador com validação completa:** 4.8.0, [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237), commit `deb95f4e4e4f8fffb1987869b26c594dc2ba087c`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `6fa119b011487db351a73b4e92880dcc78b6c13d1ef5067ad30b6253f457b7de`. Ele já contém a primeira etapa da 4.9 (`tool-registry`).
+- **Último instalador com validação completa:** 4.9.0, [execução 52529314269](https://github.com/reverseai001/reverseforge-ai/actions/runs/52529314269), commit `2282caefd38710c25f042886cd2b7cb941d31d57`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `36d4d488f5d195aaa8d6692f9b537b12efa7f94c89ae354df19531c06a22de7f`. Ele já contém a parte de texturas da 5.0 (comparar métodos, decidir uma a uma, pedido em palavras), mas não o Antigravity.
 - **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
 
 ## PRs abertos, na ordem de integração
@@ -23,7 +23,7 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 | #60 | 3.8.0, conversas e contas | #59 | passou, 52384417082 |
 | #61 | 3.9.0 a 4.4.0 | #60 | passou, 52416435588 |
 | #62 | 4.5.0 | #61 | passou, 52430424169 |
-| #70 | 4.6.0, 4.7.0 e 4.8.0 | #62 | passou, 52452215545, 52464408253 e 52517775237 |
+| #70 | 4.6.0, 4.7.0, 4.8.0 e 4.9.0 | #62 | passou, 52452215545, 52464408253, 52517775237 e 52529314269 |
 
 **Conferido em 29/12/2026:** cada branch contém a anterior, nenhum PR tem conflito nem comentário. Uma simulação local da integração, nesta ordem, terminou com arquivos idênticos aos da branch do #61.
 
@@ -34,20 +34,21 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 
 **Fora da sequência:** #40 já está inteiro na `main` e pode ser fechado. #35 tem só dois documentos de desenho que não estão em lugar nenhum da `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); não tem conflito, e o dono decide se quer guardá-los.
 
-## Testes da 4.8.0
+## Testes da 4.9.0
 Só o que rodou de verdade.
 
 | Teste | Resultado |
 | --- | --- |
-| Motor, Linux, Python 3.13 | 1226 testes, OK; 13 ignorados (Windows ou ferramentas ausentes) |
-| Janela em um navegador, com o motor real; agentes, sites, lojas, Google e PresentMon simulados | 77 testes, `UI_OK` |
+| Motor, Linux do GitHub | 1280 testes, OK; 21 ignorados (Windows ou ferramentas ausentes) |
+| Janela em um navegador, com o motor real; agentes, sites, lojas, Google e PresentMon simulados | 82 testes, `UI_OK`, no Linux e no Windows |
 | Visual | 16 páginas, `VISUAL_OK`, com o limite de 13% que o dono definiu em 29/12/2026. As imagens de referência não mudaram |
-| Linux e Windows do GitHub, Python 3.11, 3.12 e 3.13, com o instalador | todos os trabalhos passaram, [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237) |
-| Atualização por cima da 4.7.0, com os dois instaladores, no Windows do GitHub | nada se perdeu, [execução 52520513608](https://github.com/reverseai001/reverseforge-ai/actions/runs/52520513608) |
+| Linux e Windows do GitHub, Python 3.11, 3.12 e 3.13, com o instalador | todos os trabalhos passaram, [execução 52529314269](https://github.com/reverseai001/reverseforge-ai/actions/runs/52529314269) |
+| Atualização por cima da 4.8.0, com os dois instaladores, no Windows do GitHub | nada se perdeu, [execução 52531972420](https://github.com/reverseai001/reverseforge-ai/actions/runs/52531972420) |
+| Projeto Android criado pela janela e compilado de verdade | passou, [execução 52521660574](https://github.com/reverseai001/reverseforge-ai/actions/runs/52521660574); nenhum aparelho nem emulador foi usado |
 | Pergunta `/usage` ao Claude Code real, sem conta | não chamou nenhum modelo e gastou zero tokens |
-| Studio 4.8.0 no computador do dono; limites de uma assinatura real, backup no Google Drive real, restauração em outro computador | **não testado** |
+| Studio 4.9.0 no computador do dono; limites de uma assinatura real, backup no Google Drive real, restauração em outro computador | **não testado** |
 
-A 4.7.0 passou inteira na [execução 52464408253](https://github.com/reverseai001/reverseforge-ai/actions/runs/52464408253). A 4.6.0 passou inteira na [execução 52452215545](https://github.com/reverseai001/reverseforge-ai/actions/runs/52452215545). A 4.5.0 passou inteira na [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169). A 4.4.0 passou inteira na [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588). Falhas antigas, com causa e correção, estão em [STATUS.md](STATUS.md).
+A 4.8.0 passou inteira na [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237). A 4.7.0 passou inteira na [execução 52464408253](https://github.com/reverseai001/reverseforge-ai/actions/runs/52464408253). A 4.6.0 passou inteira na [execução 52452215545](https://github.com/reverseai001/reverseforge-ai/actions/runs/52452215545). A 4.5.0 passou inteira na [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169). A 4.4.0 passou inteira na [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588). Falhas antigas, com causa e correção, estão em [STATUS.md](STATUS.md).
 
 ## Esperando o dono
 1. Testar a versão instalada, na ordem de [TESTES_REAIS.md](TESTES_REAIS.md), e devolver a tabela do fim da página.
@@ -68,9 +69,8 @@ O dono testou a 4.4 e abriu as issues #71 a #74. A ordem dele é estabilidade, c
 | 4.7 | `project-backup`, `backup-automatic`, `checkpoint-live`, `continuity-proof`, `lifecycle-logs`, `lifecycle-tasks`, `lifecycle-projects`, `quota-sources` | #71, #73, #69 |
 | 4.8 | `team-simple`, `context-economy`, `studio-large-projects`, `measure-by-task`, `cloud-explained`, `agent-general-chat`, `studio-scale` | #63, #69, #67, #66 |
 | 4.9 | `tool-registry`, `studio-cli-parity`, `reverse-guided`, `android-guided`, `texture-folder`, `texture-batch` | #74, #72 |
-| 5.0 | `texture-model-benchmark`, `texture-sample-review`, `texture-request`, `texture-tool-adapters` | #72 |
-| 5.1 | `agent-antigravity`, `modernization-advice` | |
-| 5.2 | `central-flow` | |
+| 5.0 | `texture-model-benchmark`, `texture-sample-review`, `texture-request`, `texture-tool-adapters`, `agent-antigravity`, `modernization-advice` | #72 |
+| 5.1 | `central-flow` | |
 
 **4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas. **4.9, estado:** `tool-registry` pronta (`reverseforge/registry.py`, `toolsDrawer` em `studio/ui/pages.js`, `tests/test_v500.py`); `studio-cli-parity` pronta, menos a página Android, que vai com `android-guided` (`modinventory.starts`, `studio/ui/inventory.js`, `tests/test_v501.py`); `reverse-guided` pronta (`reverseforge/guide.py`, `studio/ui/guide.js`, `tests/test_v502.py`); `android-guided` pronta (`reverseforge/android_app.py`, `studio/ui/androidapp.js`, `tests/test_v503.py`); `texture-folder` e `texture-batch` prontas (`reverseforge/texture_sets.py`, `reverseforge/texture_runs.py`, `studio/ui/texturesets.js`, `tests/test_v510.py`, `tests/test_v511.py`). A seguir: rodada completa da 4.9.0 no GitHub e instalador; depois, o resto da 5.0 (texturas, #72). Detalhes e limites em [STATUS.md](STATUS.md).
 
@@ -79,6 +79,8 @@ Já existe e não deve ser refeito: checkpoints, pausa, troca de agente e travas
 Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e dependências em [ROADMAP.md](ROADMAP.md).
 
 ## Onde está o código novo
+- 5.0: `antigravity.py` (programa `agy` pelo Agent Client Protocol; `scripts/verify-antigravity.py` usa o programa real com um modelo simulado), `modernize.py` (o que dá para modernizar em um jogo), `texture_runs.compared`, `texture_sets.wish`, [TEXTURE_TOOLS.md](TEXTURE_TOOLS.md), `tests/test_v520.py`, `tests/test_v521.py`.
+- 4.9.0: `registry.py`, `guide.py`, `studio/ui/guide.js`, `studio/ui/androidapp.js`, `texture_sets.py`, `texture_runs.py`, `studio/ui/texturesets.js`, `tests/test_v500.py` a `tests/test_v511.py`.
 - 4.8.0: `teams.propose` (equipe e estimativa propostas por regras e pelas medidas do projeto), `studio/ui/teams.js` (`flowOf`, `nowOf`, janela da nova tarefa), `scripts/measure-studio.py` (projeto grande e janela parada), `artifacts._recorded`, `teams._lessen` (só o que é novo para cada agente), `scripts/measure-team.py`, `usage.py` (o que cada tarefa usou do computador), `cloud.ready` (o que falta para um worker na nuvem), `Register.general` e o nome `general` (conversas sem projeto), `Look` em `app.js` e o comando `zoom` da janela (tamanho e largura), `tests/test_v490.py` a `tests/test_v494.py`.
 - 4.7.0: `backup.py` (backup do projeto inteiro em versões, para uma pasta ou para o Drive; classe `Backups` em `moves.py`), `tidy.py` (arquivar e excluir trabalhos e equipes, limpar a fila), `trash.py` (lixeira de projetos), checkpoint ao vivo em `teams.py` (`LIVE`, `_live`), limpeza de registros em `diagnostics.py`, `studio/ui/backup.js`, `studio/ui/tidy.js`, fonte e validade das cotas em `quota.told` e `agents.claude_usage`, `tests/test_v480.py` a `test_v484.py`.
 - 4.6.0: `integrations`, `drive`, `modlibrary.py`, `modinstall.py`, `agentsetup.py`; `proof.py` e `proof_run.py` (testes dos agentes), `activity.py` (o que trabalha e o que espera), `startup.py` (início do worker), `modrepair.py`, `dotnet_links.py` e `studio/ui/repairs.js` (diagnóstico e correção de mods), `framecapture.py` (gravação com o PresentMon), `modinventory.py` (gerenciadores de mods), `packdraft.py` (sugestões do pacote), `usagelog.py` (consumo sem texto), `scripts/verify-update.py` (atualização por cima), `tests/test_v460.py` a `test_v469.py`.

@@ -464,6 +464,9 @@ class Service:
     def game_mods(self,project,game):return {"inventory":modinventory.known(self.projects.root(project),game)}
     def game_mods_read(self,project,game,folder=None,profile=None):return {"inventory":modinventory.read(self.projects.root(project),game,folder=folder,profile=profile,authorized=True)}
     def game_mods_start(self,project,game):return modinventory.starts(self.projects.root(project),game,authorized=True)
+    def game_modernize(self,project,game):
+        from . import modernize
+        return modernize.advice(self.projects.root(project),game)
     def game_wanted(self,project,game,areas=None):return games.wanted(self.projects.root(project),game,areas or [])
     def game_take(self,project,game,names):
         with self.write:return games.take(self.projects.root(project),game,names,authorized=True)
@@ -547,7 +550,7 @@ class Service:
         from . import modcheck
         return modcheck.rehearse(self.projects.root(project),files,winners,authorized=True)
 
-    # -- agents: Claude Code and Codex with the sign-in of the person, see docs/AGENTS_STUDIO.md
+    # -- agents: Claude Code, Codex and Antigravity with the sign-in of the person, see docs/AGENTS_STUDIO.md
     def _account(self,p,again):
         """What the program says, or why it cannot be used. Asking takes a moment, so the answer is kept for a minute."""
         old=self.accounts.get(p["id"]);before=self.chats.profiles.mark(p["id"]);who=None
@@ -600,6 +603,7 @@ class Service:
         if ask and self.usage_ok.get(profile)==(before,kept.get("who")) and kept.get("source") in ("account/rateLimits/read",agents.USAGE_ASK) and 0<=time.time()-(kept.get("observed_at") or 0)<60:ask=False
         r=None
         if ask and p["provider"]=="codex":r=agents.usage(p)
+        elif p["provider"]!="claude":pass  # Antigravity tells no numbers over the interface that is used here
         elif ask and self.usage_no.get(profile,0)<time.monotonic():
             try:r=agents.claude_usage(p)
             except agents.Unavailable as e:
@@ -1058,7 +1062,7 @@ def _results(v):
     return [JOB(x) for x in v]
 def _settings(v):
     chats.check(v);return v
-PROFILE=_match("claude|codex|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
+PROFILE=_match("claude|codex|agy|P-[0-9a-f]{12}","account");CHAT=_match("C-[0-9a-f]{16}","conversation");CLOUD=_match("[a-z][a-z0-9-]{4,28}[a-z0-9]","Google Cloud project")
 TEAM=_match("T-[0-9a-f]{16}","team task")
 MARK=_match("K-[0-9]{5}-[0-9a-f]{8}","checkpoint")
 def _tasks(v):
@@ -1144,7 +1148,7 @@ METHODS={
     "mods.versions":Method("mod_versions",True,url=_text(1500,"address"),version=_text(64,"version"),loader=_text(40,"loader")),
     "games.installed":Method("game_installed"),"games.link":Method("game_link",True,project=PROJECT,path=_path),"games.list":Method("game_list",project=PROJECT),"games.show":Method("game_show",project=PROJECT,game=GAME),
     "games.set":Method("game_set",True,project=PROJECT,game=GAME,title=_text(120,"title"),version=lambda v:v if v=="" else _text(64,"version")(v),seen=_flag),"games.again":Method("game_again",True,project=PROJECT,game=GAME),"games.index":Method("game_index",True,project=PROJECT,game=GAME),"games.index-stop":Method("game_index_stop",True,project=PROJECT,game=GAME),"games.unlink":Method("game_unlink",True,project=PROJECT,game=GAME),
-    "games.mods":Method("game_mods",project=PROJECT,game=GAME),"games.mods-start":Method("game_mods_start",project=PROJECT,game=GAME),"games.mods-read":Method("game_mods_read",True,project=PROJECT,game=GAME,folder=_path,profile=_text(120,"profile")),
+    "games.mods":Method("game_mods",project=PROJECT,game=GAME),"games.mods-start":Method("game_mods_start",project=PROJECT,game=GAME),"games.modernize":Method("game_modernize",project=PROJECT,game=GAME),"games.mods-read":Method("game_mods_read",True,project=PROJECT,game=GAME,folder=_path,profile=_text(120,"profile")),
     "games.files":Method("game_files",project=PROJECT,game=GAME,text=_text(200,"words"),kind=_one("program","archive","image","code","other"),limit=_whole(1,200),offset=_whole(0,400000)),"games.wanted":Method("game_wanted",project=PROJECT,game=GAME,areas=_several(_one(*workshop.AREAS),20)),"games.take":Method("game_take",True,project=PROJECT,game=GAME,names=_several(_text(400,"name"),games.MOST_TAKEN)),
     "compat.check":Method("compat_check",project=PROJECT,game=GAME,file=ARTIFACT,work=WORK,mod=MOD),"compat.record":Method("compat_record",True,project=PROJECT,game=GAME,result=_one("works","broken"),note=_text(500),file=ARTIFACT,work=WORK,mod=MOD),
     "folders.survey":Method("folder_survey",folder=_path),"files.import-folder":Method("folder_import",True,project=PROJECT,folder=_path,names=_several(_text(400,"name"),workshop.AT_ONCE)),"files.facts":Method("file_facts",project=PROJECT,file=ARTIFACT),

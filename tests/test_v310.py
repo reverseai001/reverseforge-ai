@@ -56,7 +56,7 @@ class Agents(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);self.root=Path(t.name);self.states={}
         for p in ("claude","codex"):self.states[p]=self.root/p;self.states[p].mkdir();self.sign(p,"claude.ai" if p=="claude" else "chatgpt")
-        for p in (patch.object(agents,"find",lambda p:[sys.executable,str(HERE/"fake_agent.py"),p,str(self.states[p])]),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.root/"home")})):p.start();self.addCleanup(p.stop)
+        for p in (patch.object(agents,"find",lambda p:[sys.executable,str(HERE/"fake_agent.py"),p,str(self.states[p])] if p in self.states else None),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.root/"home")})):p.start();self.addCleanup(p.stop)
         self.profiles=agents.Profiles();self.cwd=self.root/"work";self.cwd.mkdir();self.events=[]
     def sign(self,p,how):(self.states[p]/"account").write_text(how)
     def log(self,p):f=self.states[p]/"log.jsonl";return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
@@ -271,7 +271,7 @@ class AccountTests(Agents):
                 while l.state=="waiting" and time.monotonic()<end:time.sleep(0.05)
                 self.assertEqual((l.state,agents.account(r)["state"]),("done","subscription"));self.assertEqual(len(shown),p=="codex");self.assertEqual(agents.account(self.profiles.get(p))["state"],"subscription")
                 self.assertEqual(agents.logout(r)["state"],"signed_out");self.assertEqual(agents.account(self.profiles.get(p))["state"],"subscription")
-                self.assertTrue(Path(self.profiles.forget(r["id"])["kept_folder"]).is_dir());self.assertEqual([x["id"] for x in self.profiles.list()],["claude","codex"])
+                self.assertTrue(Path(self.profiles.forget(r["id"])["kept_folder"]).is_dir());self.assertEqual([x["id"] for x in self.profiles.list()],["claude","codex","agy"])
         with self.assertRaises(ValueError):self.profiles.forget("claude")
     def test_the_name_of_an_account_stays_in_the_program(self):
         for p in ("claude","codex"):self.assertNotIn("example.com",json.dumps([agents.account(self.profiles.get(p)),agents.usage(self.profiles.get(p))]))

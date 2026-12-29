@@ -77,7 +77,7 @@ class Names(Base):
         more=self.call("agents.add",provider="codex",title="Pessoal")["id"];c=self.made("Conversa");before=self.tree("home/agents/names.json","home/agents/profiles.json");marks=self.call("agents.marks")
         old=next(a for a in self.s.agent_list()["accounts"] if a["id"]=="claude")
         for i,n in (("claude","Conta do trabalho"),("codex","ChatGPT Plus"),(more,"  Minha   conta ")):self.call("agents.rename",profile=i,title=n)
-        want={"claude":"Conta do trabalho","codex":"ChatGPT Plus",more:"Minha conta"};self.assertEqual(self.names(),want);self.assertEqual(self.tree("home/agents/names.json","home/agents/profiles.json"),before);now=self.call("agents.marks");self.assertEqual(now["marks"],marks["marks"]);self.assertNotEqual(now["names"],marks["names"])
+        want={"claude":"Conta do trabalho","codex":"ChatGPT Plus","agy":"Antigravity",more:"Minha conta"};self.assertEqual(self.names(),want);self.assertEqual(self.tree("home/agents/names.json","home/agents/profiles.json"),before);now=self.call("agents.marks");self.assertEqual(now["marks"],marks["marks"]);self.assertNotEqual(now["names"],marks["names"])
         new=next(a for a in self.s.agent_list()["accounts"] if a["id"]=="claude");self.assertEqual({**old,"name":None},{**new,"name":None});self.assertEqual(self.call("chats.list",project=self.p)["chats"][0]["account"],"Conta do trabalho");self.assertEqual(self.call("chats.list",project=self.p)["consent"]["claude"] is None,False)
         again=Service();self.addCleanup(again.close);self.assertEqual(self.names(again),want);self.say(c,"continua");self.assertEqual(self.follow(c)[2]["state"],"done")
     def test_names_that_cannot_be(self):

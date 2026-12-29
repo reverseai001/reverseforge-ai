@@ -1,7 +1,7 @@
-"""Really install Claude Code and Codex the way the Studio does, on a computer that is thrown away. Signs in nowhere.
+"""Really install Claude Code, Codex and Antigravity the way the Studio does, on a computer that is thrown away. Signs in nowhere.
 
 Usage: python scripts/verify-agent-setup.py --authorized
-Downloads about 550 MB from the makers. Do not run it on your own computer for a test: use the button in Contas de IA.
+Downloads about 900 MB from the makers. Do not run it on your own computer for a test: use the button in Contas de IA.
 """
 import os
 import sys

@@ -110,6 +110,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/verify-agent-setup.py --authorized
+      # The program that was just installed, driven by the code of the Studio, with a local stand-in for the model.
+      - run: python scripts/verify-antigravity.py --authorized
 
   # An installer over an older one, with both real files of earlier runs. Only when asked for, because those files expire.
   update:

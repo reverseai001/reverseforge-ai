@@ -1894,10 +1894,10 @@
       "depends": [
         "account-names"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "5.1",
-      "note": "Asked by the owner. Only official documents, sign-in and limits. Chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps as far as officially supported. Look at Gemini CLI for business users."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "Asked by the owner. The unchanged agy program over its documented Agent Client Protocol: chat, models, effort, streaming, MCP, teams, permissions, stop, time and steps. The real program was driven without an account, with a local stand-in for the model. The limits of the plan are not told and shown as unknown. Gemini CLI serves only companies and paid keys since June 2026, so it was not added. The test with a real account is the owner's."
     },
     {
       "id": "studio-integrations",
@@ -2145,10 +2145,10 @@
         "game-profile",
         "tool-registry"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "5.1",
-      "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Says what is possible, what is unknown and what is not, before any promise."
+      "status": "review",
+      "owner": "claude",
+      "target": "5.0",
+      "note": "VISION: textures, materials, light, shaders, upscaling, resolution, controls, stability. Button on a linked game: ten areas with a state, what was seen and what is still needed. Fixed rules over the index, no model, no promise. The judgement about real games is the owner's."
     },
     {
       "id": "token-measure",
@@ -2325,7 +2325,7 @@
       ],
       "status": "todo",
       "owner": null,
-      "target": "5.2",
+      "target": "5.1",
       "note": "The flow of docs/VISION.md with the parts that exist by then. The person approves the plan and every step that downloads, runs, deletes or sends."
     },
     {

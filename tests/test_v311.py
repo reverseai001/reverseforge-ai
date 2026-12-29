@@ -19,7 +19,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);self.base=Path(t.name).resolve();self.states={}
         for p in ("claude","codex"):self.states[p]=self.base/p;self.states[p].mkdir();(self.states[p]/"account").write_text("claude.ai" if p=="claude" else "chatgpt")
-        for p in (patch.object(agents,"find",lambda p:[sys.executable,str(HERE/"fake_agent.py"),p,str(self.states[p])]),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"home")})):p.start();self.addCleanup(p.stop)
+        for p in (patch.object(agents,"find",lambda p:[sys.executable,str(HERE/"fake_agent.py"),p,str(self.states[p])] if p in self.states else None),patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"home")})):p.start();self.addCleanup(p.stop)
         self.s=Service();self.addCleanup(self.s.close);self.p=self.s.project_create(str(self.base),"lab","Lab")["id"];self.root=self.base/"lab"
     def call(self,method,**p):
         r=answer(self.s,json.dumps({"id":1,"method":method,"params":{**p,**({"confirmed":True} if METHODS[method].changes else {})}}))
@@ -118,11 +118,11 @@ class ChatTests(Case):
     def test_usage_keeps_the_time_of_each_window(self):
         self.s.chats._seen("claude",agents.account(self.s.chats.profiles.get("claude"))["who"],{"windows":[{"name":None,"minutes":10080,"used_percent":5,"resets_at":1}],"plan":None,"reached":False,"observed_at":10});c=self.chat();self.say(c,"oi");self.follow(c);w={x["minutes"]:x for x in self.s.chats.usage.read()["claude"]["windows"]};self.assertEqual((w[10080]["observed_at"],w[300]["used_percent"]),(10,42.0));self.assertGreater(w[300]["observed_at"],10)
     def test_accounts_without_an_address(self):
-        r=self.call("agents.list")["accounts"];self.assertEqual([(x["id"],x["state"]) for x in r],[("claude","subscription"),("codex","subscription")]);self.assertNotIn("@",json.dumps(r));(self.states["claude"]/"account").write_text("none");self.assertEqual(self.call("agents.list",again=True)["accounts"][0]["state"],"signed_out")
-        with patch.object(agents,"find",lambda p:None):self.assertEqual([x["state"] for x in self.call("agents.list",again=True)["accounts"]],["missing","missing"])
+        r=self.call("agents.list")["accounts"];self.assertEqual([(x["id"],x["state"]) for x in r],[("claude","subscription"),("codex","subscription"),("agy","missing")]);self.assertNotIn("@",json.dumps(r));(self.states["claude"]/"account").write_text("none");self.assertEqual(self.call("agents.list",again=True)["accounts"][0]["state"],"signed_out")
+        with patch.object(agents,"find",lambda p:None):self.assertEqual([x["state"] for x in self.call("agents.list",again=True)["accounts"]],["missing"]*3)
     def test_accounts_change_only_by_hand(self):
         with self.assertRaises(ValueError):self.call("agents.forget",profile="claude")
-        a=self.call("agents.add",provider="codex",title="Outra")["id"];self.assertEqual([x["state"] for x in self.call("agents.list")["accounts"]],["subscription","subscription","signed_out"])
+        a=self.call("agents.add",provider="codex",title="Outra")["id"];self.assertEqual([x["state"] for x in self.call("agents.list")["accounts"]],["subscription","subscription","missing","signed_out"])
         with patch("webbrowser.open",return_value=True) as page:self.call("agents.login",profile=a)
         self.assertTrue(page.call_args[0][0].startswith("https://auth.openai.com/"));end=time.monotonic()+15
         while self.call("agents.login-state",profile=a)["state"]=="waiting":self.assertLess(time.monotonic(),end);time.sleep(0.05)

@@ -8,7 +8,7 @@ const TEAM_WHY = { agreed: "Plano aprovado. O próximo passo é a execução.", 
 const NOTE_KIND = { decision: "Decisão", observed: "Observado", inferred: "Inferido", hypothesis: "Hipótese", todo: "Pendente" };
 
 async function allowProvider(provider) {
-  const p = current(), yes = await ask(`Enviar conteúdo deste projeto para a ${MAKERS[provider]}?`, `A tarefa, os anexos, os arquivos feitos pela equipe e tudo o que o agente ler em ${p.title} vão para o serviço do ${PROVIDERS[provider]}, com a sua conta. O agente pode consultar ${DATA_TOLD} Vale para este projeto e este agente, até você retirar no Chat com IA.`, "Permitir envio");
+  const p = current(), yes = await ask(`Enviar conteúdo deste projeto para a ${MAKERS[provider]}?`, `A tarefa, os anexos, os arquivos feitos pela equipe e tudo o que o agente ler em ${p.title} vão para o serviço do ${PROVIDERS[provider]}, com a sua conta. O agente pode consultar ${DATA_TOLD} ${DATA_USE[provider] || ""}Vale para este projeto e este agente, até você retirar no Chat com IA.`, "Permitir envio");
   return yes && busy(null, () => rf.change("chats.consent", { project: p.id, provider, allow: true }));
 }
 const field = (id, label, el) => h("div", {}, h("label", { htmlFor: id }, label), el), choose = (id, rows, value) => { const s = h("select", { id }, rows.map(([v, t]) => h("option", { value: v }, t))); if (value != null) s.value = value; return s; };
