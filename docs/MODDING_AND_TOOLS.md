@@ -79,3 +79,4 @@ reverseforge package-open PROJETO ID --authorized
 - Uma DLL que compila não prova que o mod funciona no jogo.
 - `package-open` usa o `tar.exe` do Windows, o bsdtar ou o 7-Zip que já existir, não instala nada e grava um ZIP no projeto; o original fica como está. Limites: 10.000 arquivos, 8 GB e 15 minutos. Atalhos e caminhos que saem da pasta são recusados. Pacotes com senha não abrem.
 - Modelos novos de `mod-scaffold`: `bepinex6-il2cpp`, `melonloader`, `fabric` e `reshade`.
+- Jogos Godot com o Godot Mod Loader: `mod-scaffold --kind godot-mod --slug meu_mod` cria `mods-unpacked/local_author-meu_mod`. Troque `local_author` pelo seu nome, empacote a pasta `mods-unpacked` em um ZIP e instale o ZIP pela janela: ele vai inteiro para `mods`, ao lado do jogo. **Ver quais iniciariam** segue as regras do carregador 7.0.1.

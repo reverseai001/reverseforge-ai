@@ -43,3 +43,14 @@ jobs:
           export R8_JAR="$RUNNER_TEMP/android/r8.jar" AAPT2="$RUNNER_TEMP/android/aapt2" BUNDLETOOL_JAR="$RUNNER_TEMP/android/bundletool.jar"
           bash scripts/verify-android-native.sh
           bash scripts/verify-android-set.sh
+  godot:
+    # An original game, the real Godot and the real Godot Mod Loader: the Studio puts a mod in, the loader starts it, and it is taken out.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash scripts/install-godot-check-tools.sh "$RUNNER_TEMP/godot"
+      - run: python scripts/verify-godot-mod.py "$RUNNER_TEMP/godot/godot" "$RUNNER_TEMP/godot/linux_release.x86_64" "$RUNNER_TEMP/godot/loader" --sets 120

@@ -117,6 +117,16 @@ def ue4ss_scaffold(output,slug,*,authorized):
         f"Mods/{slug}/scripts/main.lua":f'-- Original ReverseForge starter. Uses only documented UE4SS functions.\nlocal NAME = "{slug}"\n\nprint(string.format("[%s] loaded\\n", NAME))\n\nRegisterKeyBind(Key.F8, {{ModifierKey.CONTROL}}, function()\n    print(string.format("[%s] key pressed\\n", NAME))\nend)\n',
         "README.md":f"# Original UE4SS Lua mod\n\nFor an offline game that you may mod, with UE4SS already installed. Copy `Mods/{slug}` into the UE4SS `Mods` folder and add the line `{slug} : 1` to `mods.txt`. Ctrl+F8 prints a message. Run `reverseforge ue4ss-review` on the Mods folder to check that it would start. Set the line to 0 or delete the folder to remove the mod. Not tested in a game.\n"})
 
+def godot_mod_scaffold(output,slug,*,authorized):
+    """Original mod for a Godot game that has the Godot Mod Loader. As a ZIP it goes into the mods folder beside the game."""
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{2,47}",slug):raise ValueError("Use a lowercase mod identifier with at least three characters")
+    at=f"mods-unpacked/local_author-{slug}"
+    return _write_scaffold(output,slug,"godot-mod-loader-mod",{
+        f"{at}/manifest.json":json.dumps({"name":slug,"namespace":"local_author","version_number":"0.1.0","description":"Original ReverseForge starter","website_url":"","dependencies":[],"extra":{"godot":{"authors":["Mod author"],"optional_dependencies":[],"compatible_game_version":["0.0.0"],"compatible_mod_loader_version":["7.0.1"],"incompatibilities":[],"load_before":[],"tags":[],"config_schema":{},"description_rich":"","image":None}}},indent=2)+"\n",
+        f"{at}/mod_main.gd":f'extends Node\n# Original ReverseForge starter. Uses only the public functions of the Godot Mod Loader.\n\nconst NAME := "local_author-{slug}"\n\nfunc _init() -> void:\n\t# To change a script of the game, write one that extends it and name it here:\n\t# ModLoaderMod.install_script_extension("res://mods-unpacked/" + NAME + "/extensions/name.gd")\n\tpass\n\nfunc _ready() -> void:\n\tModLoaderLog.info("ready", NAME)\n',
+        "README.md":f"# Original mod for the Godot Mod Loader\n\nFor an offline Godot 4 game that you may mod and that has the Godot Mod Loader. Change `local_author` to your name in the folder, in `manifest.json` and in `mod_main.gd`: the folder must be called `namespace-name`. Write the version of the game in `compatible_game_version`. Pack the folder `mods-unpacked` as a ZIP and put the ZIP, not its content, into the folder `mods` beside the game. Delete the ZIP to remove the mod. The starter was loaded by Godot Mod Loader 7.0.1 in an original game, not in yours.\n"})
+
 def skse_scaffold(output,slug,*,authorized):
     """Original SKSE64 plugin source. The builder must state the game version; none is assumed."""
     if not authorized:raise ValueError("Explicit permission required")
@@ -332,5 +342,5 @@ technique {name}
 ''',
         "README.md":f"# Original ReShade effect\n\nFor a game where you use ReShade already. Copy `Shaders/{slug}.fx` to the `reshade-shaders/Shaders` folder of the game and reload the effects. With the values that it starts with, the picture stays the same. Delete the file to remove it. Many online games do not allow ReShade: use it offline. Contains no ReShade code. Not tested in a game.\n"})
 
-SCAFFOLDS={"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold,"bepinex6-il2cpp":bepinex6_scaffold,"melonloader":melonloader_scaffold,"fabric":fabric_scaffold,"reshade":reshade_scaffold}
+SCAFFOLDS={"godot":godot_scaffold,"godot-mod":godot_mod_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold,"bepinex6-il2cpp":bepinex6_scaffold,"melonloader":melonloader_scaffold,"fabric":fabric_scaffold,"reshade":reshade_scaffold}
 COMPILED={"bepinex","bepinex6-il2cpp","melonloader"}  # modbuild.py makes a DLL of these

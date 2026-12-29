@@ -30,6 +30,7 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 | As duas linhas acima na janela: Engenharia reversa, "O que mudou de … para …" | `studio.changes`, `studio.note_carry`, `compare` em `studio/ui/pages.js` | `tests/test_v570.py` e um teste da janela |
 | Pacotes e buscas para perguntas | `evidence._fit`, `knowledge.find`, `knowledge.pack` | seção 9, `tests/test_v610.py` |
 | Bibliotecas nativas de um APK | `android_native.py`, `apk-native`, `apk-native-take`, botão na página Android | `tests/test_v580.py`, `scripts/verify-android-native.sh` |
+| Mod carregado por um carregador real, no Godot | `godot.py`, modelo `godot-mod`, `modinstall.ways`, `modinventory.starts` | `tests/test_v620.py`, `scripts/verify-godot-mod.py` (Godot e Godot Mod Loader reais, jogo original) |
 | Conflitos por campo entre mods | `mod_merge.py`, `mod-merge`, campos em `modcheck.py` e na Oficina | `tests/test_v590.py`; só exemplos escritos, nenhum jogo real |
 | APKS, XAPK e AAB como um aplicativo | `android_set.py`, `apk-parts`, botão na página Android | `tests/test_v600.py`, `scripts/verify-android-set.sh` (aapt2 e bundletool reais) |
 
@@ -41,7 +42,7 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 1. Velocidade do Ghidra. O índice não é o gargalo: 1246 funções entram em 0,28 s, então reaproveitar linhas entre versões não compensa. Quase todo o tempo é do Ghidra, e na Lua 15 s são releituras depois de corrigir assinaturas (BENCHMARK, seção 9). Mudar `RFExport.java` pede uma medição completa.
 2. Pacotes: melhoraram (65 → 82% das funções necessárias; 52 → 78% em lz4 e pugixml), mas só saem por `knowledge-pack`. Pelo MCP os agentes têm a busca nova, sem o pacote. Antes de dar essa ferramenta a eles, pese os tokens da descrição.
 3. Pseudo-C: C++ com símbolos é o ponto fraco. As falhas que restam estão em BENCHMARK.md, seção 7. As que dependem da exportação (`RFExport.java`) invalidam as análises guardadas e pedem uma medição completa.
-4. ModForge: `loader-runtime` (compilar, carregar e tirar um mod original em um carregador real; o Godot pode rodar aqui). Android: um aplicativo real autorizado pelo dono.
+4. ModForge: `loader-runtime` está provado no Godot. Faltam Unity (BepInEx) e Unreal (UE4SS), que pedem um projeto e um motor autorizados pelo dono. Android: um aplicativo real autorizado pelo dono.
 5. Qualidade das respostas com um modelo real: não medida, porque gasta a conta do dono. A medida que existe é indireta: se a evidência certa chega ao pacote do agente.
 6. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
 

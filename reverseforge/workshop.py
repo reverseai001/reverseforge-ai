@@ -680,7 +680,7 @@ def suggest(analysis):
     """The template that the clues point to, or None."""
     a=analysis or {};loaders={x["name"] for x in a.get("loaders",[])};engines={(c["engine"],c["variant"]) for c in a.get("engines",[])}
     il2cpp=("unity","il2cpp-candidate") in engines
-    for ok,kind in (("UE4SS" in loaders,"ue4ss-lua"),("SKSE64" in loaders,"skse"),("MelonLoader" in loaders and "BepInEx" not in loaders,"melonloader"),("BepInEx" in loaders and il2cpp,"bepinex6-il2cpp"),("Fabric" in loaders,"fabric"),("BepInEx" in loaders or ("unity","mono-candidate") in engines or ("unity","managed-candidate") in engines,"bepinex"),(("godot","source-project") in engines,"godot"),(("unity","source-project") in engines,"unity"),(("unreal","source-project") in engines,"unreal")):
+    for ok,kind in (("UE4SS" in loaders,"ue4ss-lua"),("SKSE64" in loaders,"skse"),("MelonLoader" in loaders and "BepInEx" not in loaders,"melonloader"),("BepInEx" in loaders and il2cpp,"bepinex6-il2cpp"),("Fabric" in loaders,"fabric"),("BepInEx" in loaders or ("unity","mono-candidate") in engines or ("unity","managed-candidate") in engines,"bepinex"),("Godot Mod Loader" in loaders,"godot-mod"),(("godot","source-project") in engines,"godot"),(("unity","source-project") in engines,"unity"),(("unreal","source-project") in engines,"unreal")):
         if ok:return kind
     return None
 def template(root,kind,slug,*,authorized):
@@ -689,6 +689,7 @@ def template(root,kind,slug,*,authorized):
     if kind not in modding.SCAFFOLDS:raise ValueError("Unknown template")
     if not slug[:1].isalpha():slug="mod_"+slug
     slug=slug[:48].rstrip("_");root=projects._root(root)
+    if kind=="godot-mod" and len(slug)<3:slug+="_mod"  # the loader wants three letters
     with tempfile.TemporaryDirectory(prefix="rf-template-") as t:
         made=Path(t)/"out";modding.SCAFFOLDS[kind](made,slug,authorized=True);files=sorted(p for p in made.rglob("*") if p.is_file());tests=[];data=[p for p in files if p.suffix in (".json",".asmdef",".uplugin")];marks=[p for p in files if p.suffix==".csproj"]
         def check(what,f):

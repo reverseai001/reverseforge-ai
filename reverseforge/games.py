@@ -125,6 +125,9 @@ def _profile(c,d,base):
     formats=[{"ext":e,"files":n,"bytes":b} for e,n,b in c.execute("SELECT ext,COUNT(*),SUM(size) FROM files WHERE ext<>'' GROUP BY ext ORDER BY 3 DESC LIMIT 15")]
     kinds={k:{"files":n,"bytes":b} for k,n,b in c.execute("SELECT kind,COUNT(*),SUM(size) FROM files GROUP BY kind")}
     exe=d["exe"] or gamefind.main_program(c.execute("SELECT path,size FROM files WHERE ext='.exe'"));out={"files":len(names),"bytes":sum(k["bytes"] for k in kinds.values()),"kinds":kinds,"formats":formats,"engines":engine_profile.clues(names),**{k:[x["name"] for x in v] for k,v in mark.items()},"exe":exe,"hashed":c.execute("SELECT COUNT(*) FROM files WHERE sha IS NOT NULL").fetchone()[0]}
+    from .godot import loader
+    with contextlib.suppress(OSError,ValueError):
+        if loader(base,exe):out["loaders"].append("Godot Mod Loader")  # it is inside the package of the game, so no name in the folder tells it
     row=c.execute("SELECT facts,sha FROM files WHERE path=?",(exe,)).fetchone() if exe else None;f=json.loads(row[0]) if row and row[0] else {};out.update({k:f.get(k) for k in ("architecture","bits","managed")},exe_sha256=row[1] if row else None)
     from .desktop_route import _pe
     apis={}

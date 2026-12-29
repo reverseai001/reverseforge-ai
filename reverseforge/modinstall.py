@@ -57,6 +57,8 @@ def ways(p,names,profile,have):
     def add(ident,m,why):
         if m and not any(m==x["map"] for x in out):n=sum(x["id"].split("-")[0]==ident for x in out);out.append({"id":f"{ident}-{n}" if n else ident,"map":m,"why":why})
     if p.suffix.lower()==".jar":add("mods",{p.name:"mods/"+p.name},"jar")
+    # The Godot Mod Loader reads the ZIP itself, from a folder beside the program. "" is the whole file.
+    if p.suffix.lower()==".zip" and any(n.startswith("mods-unpacked/") and n.endswith("/mod_main.gd") for n in names):add("godot",{"":(PurePosixPath(profile.get("exe") or "x").parent/"mods"/(own+".zip")).as_posix()},"whole_zip")
     for at in reversed(_strips(names)):
         m=_clean(_under(names,at));tops={low(v.split("/",1)[0]) for v in m.values() if "/" in v};hit=sum(have(v) for v in m.values());near=wants|(loaders if not wants and not hit else set())  # files of the game itself say more than a loader that happens to be there
         if "bepinex" in tops or "melonloader" in tops or tops and any(low(v) in ("winhttp.dll","version.dll","doorstop_config.ini") for v in m.values()):add("root",m,"loader_folders")
@@ -113,12 +115,13 @@ def _paks(root,game):
     with games._db(root,game) as c:r=c.execute("SELECT path FROM files WHERE path LIKE '%/Content/Paks/%.pak' ORDER BY length(path) LIMIT 1").fetchone()
     return r[0][:r[0].casefold().index("/content/paks/")+13] if r else None
 def _map(root,d,file,way,into):
-    r,p=_artifact(root,file);names=_names(p);place=Place(d["folder"]);found=ways(p,names,{**d["profile"],"_paks":_paks(root,d["id"])},lambda v:_there(place,v))
+    r,p=_artifact(root,file);names=_names(p);place=Place(d["folder"]);found=ways(p,names,{**d["profile"],"exe":d["exe"] or d["profile"].get("exe"),"_paks":_paks(root,d["id"])},lambda v:_there(place,v))
     if into is not None:
         into="/".join(x for x in into.replace("\\","/").split("/") if x);at=_strips(names)[:2][-1] if way=="unwrapped" else "";m={n:f"{into}/{v}" if into else v for n,v in _under(names,at).items()};pick={"id":"own","map":m,"why":"person"}
     else:
         pick=next((w for w in found if w["id"]==way),None) if way else found[0]
         if pick is None:raise ValueError("Unknown place for this mod")
+        if "" in pick["map"]:names={"":p.stat().st_size}
     return r,p,names,place,found,pick
 def _there(place,v):
     try:return place.find(v)[1] is not None
@@ -270,7 +273,7 @@ def apply(root,game,file,code,way=None,into=None,*,authorized,stop=None,tell=lam
             for x in d["rows"]:
                 t=here/"part"
                 try:
-                    h=_copy(z.open(x["from"]) if z else mod.open("rb"),t,step,stop)
+                    h=_copy(z.open(x["from"]) if z and x["from"] else mod.open("rb"),t,step,stop)
                     if t.stat().st_size!=x["size"]:raise ValueError("A ZIP holds something else than it says")
                     os.replace(t,new/h);x["sha256"]=h
                 finally:t.unlink(missing_ok=True)

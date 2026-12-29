@@ -671,11 +671,11 @@
         "game-profile",
         "mod-starters"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "after engine",
-      "note": "Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine.",
-      "proof": "pending"
+      "note": "Godot: an original game exported with Godot 4.5.1 and Godot Mod Loader 7.0.1. The Studio recognizes the loader in the PCK, makes a mod from a template, installs it, says what would start, and takes it out; the real loader agreed in 150 random sets. scripts/verify-godot-mod.py. Open: Unity and Unreal need a project and an engine that the owner authorizes.",
+      "proof": "partial"
     },
     {
       "id": "mod-conflicts",

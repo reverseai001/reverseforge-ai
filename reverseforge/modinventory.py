@@ -223,13 +223,17 @@ def _skse(at):
         elif r["status"]=="declared_incompatible":out["stopped"].append({"name":row["name"],"why":r["reasons"][0],"needs":[]})
         else:out["open"].append({"name":row["name"],"why":(r["unknown"] or ["no_runtime"])[0]})
     yield out
+def _godot(at,exe):
+    from .godot import loader
+    r=loader(at,exe)
+    if r and (r["folder"].is_dir() or r["open"]):yield {"loader":"Godot Mod Loader","decided":True,"shared":0,**{k:v for k,v in r.items() if k!="godot"}}
 def starts(root,game,*,authorized):
     """Which mods the loaders in the folder of this game would start, by the published rules of each loader. Nothing is run, changed or kept."""
     if not authorized:raise ValueError("Explicit permission required")
     d=games.load(projects._root(root),game);at=Path(d["folder"]);out=[]
     if not at.is_dir():raise ValueError("The folder of this game is not there now")
     exe=d["exe"] or (d["profile"] or {}).get("exe")
-    for name,find in (("BepInEx",lambda:_bepinex(at,exe)),("UE4SS",lambda:_ue4ss(at)),("SKSE64",lambda:_skse(at))):
+    for name,find in (("BepInEx",lambda:_bepinex(at,exe)),("UE4SS",lambda:_ue4ss(at)),("SKSE64",lambda:_skse(at)),("Godot Mod Loader",lambda:_godot(at,exe))):
         try:out+=[{**x,"folder":x["folder"].relative_to(at).as_posix()} for x in find()]
         except (OSError,ValueError) as e:out.append({"loader":name,"problem":str(e)[:200]})
     return {"at":int(time.time()),"loaders":out,"organizer":any(r.get("manager")=="mo2" and r.get("state")=="read" for r in (known(root,game) or {}).get("managers",[]))}

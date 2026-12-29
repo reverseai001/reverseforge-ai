@@ -13,7 +13,7 @@ def _read(root):
     if is_link(root) or not root.is_dir():raise ValueError("Expected non-link scaffold directory")
     manifest=load_object(_source(root,"mod-manifest.json"),65536)
     slug=manifest.get("slug");kind=manifest.get("kind")
-    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source","bepinex5-plugin-source","bepinex6-il2cpp-plugin-source","melonloader-mod-source","fabric-mod-source","reshade-effect"):
+    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","godot-mod-loader-mod","skse64-plugin-source","bepinex5-plugin-source","bepinex6-il2cpp-plugin-source","melonloader-mod-source","fabric-mod-source","reshade-effect"):
         raise ValueError("Unsupported scaffold manifest")
     rows=manifest.get("files");files={}
     if not isinstance(rows,list) or not 1<=len(rows)<=64:raise ValueError("Invalid file allowlist")
@@ -65,6 +65,12 @@ def _descriptor(m,files):
             require(set(files)=={f"Mods/{slug}/scripts/main.lua","README.md"},"Unexpected UE4SS mod files")
             deps={"loader":"UE4SS (exact version unverified)"}
             destinations={p:p for p in files if p.startswith("Mods/")}
+        elif kind=="godot-mod-loader-mod":
+            from .godot import manifest
+            at=next((p.rsplit("/",1)[0] for p in files if p.count("/")==2 and p.startswith("mods-unpacked/") and p.endswith("/mod_main.gd")),"");said,why=manifest(files.get(at+"/manifest.json",b""))
+            require(bool(at) and all(p=="README.md" or p.startswith(at+"/") for p in files),"Unexpected Godot mod files");require(why is None and at=="mods-unpacked/"+said["id"],"The Godot Mod Loader would refuse this manifest or folder")
+            deps={"loader":"Godot Mod Loader 7 (the game brings it)"}
+            destinations={p:f"mods/{slug}.zip/{p}" for p in files if p!="README.md"}
         elif kind=="skse64-plugin-source":
             require(set(files)=={"CMakeLists.txt","src/plugin.cpp","README.md"},"Unexpected SKSE64 source files")
             require(b"SKSEPlugin_Version" in files.get("src/plugin.cpp",b"") and b"SKSEPlugin_Load" in files.get("src/plugin.cpp",b""),"SKSE64 exports missing")
