@@ -1406,10 +1406,10 @@
         "capabilities",
         "tool-needs"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "3.0",
-      "note": "Detect existing tools; show download/install source, hashes, disk cost and compatibility before approval. Optional CUDA Toolkit, Python, Ghidra, Android SDK, chaiNNer, ComfyUI and texture tools."
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "3.4",
+      "note": "3.4.0 draft. Approved installs of JDK, Ghidra, PyTorch and models, check afterwards, use of an existing environment. Other tools are only named with their official page. No real install tested."
     },
     {
       "id": "studio-installer",
@@ -1685,10 +1685,10 @@
         "tool-versions",
         "capabilities"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "3.4",
-      "note": "Required and optional parts, what is already there, download and disk size, lighter choices. First part of tool-manager."
+      "note": "3.4.0 draft. Required and optional parts, what is there, sizes, lighter choices. See docs/HANDOFF.md."
     },
     {
       "id": "texture-request",

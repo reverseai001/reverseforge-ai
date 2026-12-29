@@ -554,3 +554,9 @@ The owner ran `scripts/verify-upscale.py --device gpu --authorized` to its end: 
 - Notes of a project: agents propose, the person accepts, new conversations get the accepted ones as data. Also `note-list`, `note-add`, `note-decide` and the MCP tool `notes`.
 - Text files attached for Codex without commands are now part of the message, next to the copy in its folder: Codex then has no tool to read files (inferred from its documented tools, not seen with the real program).
 - **Tested:** `tests/test_v330.py` and one whole task in the Studio window, both with stand-ins.
+
+## 3.4.0 — what a task needs (draft, in progress)
+**No real download, no real GPU and no owner environment was tested.** The next session starts with docs/HANDOFF.md.
+- `reverseforge/needs.py`: parts of nine tasks, required or optional, sizes, lighter choice, steps and a code for approval; `tools-needs`, `tools-install`, `tools-check`, `tools-environments`, `tools-use`, also in the setup dialog of the Studio.
+- An environment that is already there can be used. It is checked and not changed. A PyTorch build without code for the card counts as missing.
+- `setup-worker.py --no-python` gets only JDK and Ghidra.
