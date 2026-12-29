@@ -56,7 +56,7 @@ def pack(raw,output,functions_sha256):
                     functions[row["address"]]=put(row);counts["instructions"]+=len(row["asm"]);counts["blocks"]+=len(row["blocks"]);counts["operations"]+=len(row.get("flow",()));counts["cut"]+=any(row.get(k) for k in ("asm_cut","blocks_cut","data_cut","flow_cut"));counts["without_flow"]+="flow" not in row
                     for d in row["data"]:users[d[0]].append([row["address"],*d[1:]])
                 elif kind=="data":
-                    if not all(isinstance(row.get(k),str) for k in ("address","name","section","type","bytes")) or type(row.get("size")) is not int:raise ValueError("Invalid detail export")
+                    if not all(isinstance(row.get(k),str) for k in ("address","name","section","type","bytes")) or type(row.get("size")) is not int or not (isinstance(row.get("rest",""),str) and re.fullmatch(r"(?:\d{1,6}:[0-9a-f]{16})?",row.get("rest",""))):raise ValueError("Invalid detail export")
                     data.append(row)
                 elif kind=="table":
                     of=row.get("of")

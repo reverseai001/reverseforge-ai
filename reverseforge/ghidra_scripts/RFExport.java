@@ -424,8 +424,18 @@ public class RFExport extends GhidraScript {
             StringBuilder raw = new StringBuilder();
             if (block.isInitialized()) try { for (int i = 0; i < 16 && block.contains(a.add(i)); i++) raw.append(String.format("%02x", memory.getByte(a.add(i)) & 0xff)); } catch (MemoryAccessException | RuntimeException e) { }
             w.write("{\"record\":\"data\",\"address\":" + place(a) + ",\"name\":" + (s == null ? "\"\"" : json(shortText(s.getName(true), 256))) + ",\"given\":" + (s != null && s.getSource() != ghidra.program.model.symbol.SourceType.DEFAULT && s.getSource() != ghidra.program.model.symbol.SourceType.ANALYSIS)
-                + ",\"section\":" + json(shortText(block.getName(), 64)) + ",\"writable\":" + block.isWrite() + ",\"size\":" + (own ? d.getLength() : 0) + ",\"type\":" + json(own ? shortText(d.getDataType().getDisplayName(), 200) : "") + ",\"bytes\":\"" + raw + "\",\"text\":" + (t == null ? "null" : json(t)) + "}"); w.newLine();
+                + ",\"section\":" + json(shortText(block.getName(), 64)) + ",\"writable\":" + block.isWrite() + ",\"size\":" + (own ? d.getLength() : 0) + ",\"type\":" + json(own ? shortText(d.getDataType().getDisplayName(), 200) : "") + ",\"bytes\":\"" + raw + "\",\"text\":" + (t == null ? "null" : json(t)) + (t == null ? rest(memory, block, a) : "") + "}"); w.newLine();
         }
+    }
+    // Constants that nobody writes: how many bytes stand here up to the next piece of data that is used, and their digest. It tells whether a table changed without keeping it.
+    private String rest(Memory memory, MemoryBlock block, Address a) {
+        if (block.isWrite() || block.isExecute() || !block.isInitialized()) return "";
+        Address next = touched.higherKey(a), end = block.getEnd(); if (next != null && next.compareTo(end) <= 0) end = next.previous();
+        try {
+            byte[] b = new byte[(int)Math.min(1 << 16, end.subtract(a) + 1)]; int n = memory.getBytes(a, b); byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(n == b.length ? b : java.util.Arrays.copyOf(b, n));
+            StringBuilder out = new StringBuilder(",\"rest\":\"" + n + ":"); for (int i = 0; i < 8; i++) out.append(String.format("%02x", h[i] & 0xff));
+            return out.append("\"").toString();
+        } catch (MemoryAccessException | java.security.NoSuchAlgorithmException | RuntimeException e) { return ""; }
     }
     // What a compiler leaves about classes for exceptions and dynamic_cast: a name and the base classes. Read from the bytes, not from symbols.
     private long word(Address a, int size) throws MemoryAccessException { Memory m = currentProgram.getMemory(); return size == 8 ? m.getLong(a) : m.getInt(a) & 0xffffffffL; }

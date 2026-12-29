@@ -30,6 +30,11 @@ typedef unsigned long undefined8,ulong,qword;typedef long longlong;typedef unsig
 #define true 1
 #define false 0
 #endif
+#pragma GCC diagnostic ignored "-Wpragmas"
+#pragma GCC diagnostic ignored "-Wunknown-warning-option"
+#pragma GCC diagnostic ignored "-Wint-conversion"
+#pragma GCC diagnostic ignored "-Wincompatible-pointer-types"
+#pragma GCC diagnostic ignored "-Wincompatible-function-pointer-types"
 '''
 BITS='''typedef unsigned __int128 rf_wide;
 static inline rf_wide rf_number(rf_wide v){return v;}
@@ -193,7 +198,7 @@ def _declared(items):
 _STACK=re.compile(r"(?:local|[a-z]*Stack)_([0-9a-f]{1,6})(?:_\d+)?")
 class _Unit:
     def __init__(self,program,row):
-        self.p=program;self.row=row;self.doubts=[];self.macros={};self.need=set();self.types=set();self.members=set();self.framed=[];self.wide_results=set();self.over=set()
+        self.p=program;self.row=row;self.doubts=[];self.macros={};self.need=set();self.types=set();self.members=set();self.framed=[];self.wide_results=set();self.over=set();self.results={};self.direct_too=set()
         d=program.detail;self.vars={};self.converts=None
         if d and row["address"] in d.index["functions"]:full=d.function(row["address"]);self.vars={_written(v[0]):v[1] for v in full.get("vars",()) if v[2]=="global"};self.converts={o[2] for o in full["flow"]}&{"INT2FLOAT","TRUNC","FLOAT_TRUNC"} if "flow" in full and not full.get("flow_cut") else None
     def doubt(self,text):
@@ -205,6 +210,11 @@ class _Unit:
         b=plain(base) if re.fullmatch(r"[\w$:<>,~*&()\-]+",base) else base
         inner=f"(*{name})" if to else name
         return f"{b} {'*'*stars}{inner}{''.join(f'[{n}]' for n in dims)}".strip()
+    def result(self,back):
+        """The type that a function gives back. C can write a pointer to an array there only with a name for it."""
+        base,stars,_,dims,to=back
+        if not to:return self.spell(base,stars,"",dims,to)
+        name=f"rf_to_{re.sub(r'[^A-Za-z0-9_]','_',base)}_{'_'.join(map(str,dims))}";self.results[name]=f"typedef {self.spell(base,stars,name,dims,True)};";self.direct_too.add(base);return name
     def wide(self,base,n):return _BASE.get(base,0)*n in (9,10,12,14,16)
     def head(self,text,name):
         """(return type, [parameters], variadic) of a function, from its first line."""
@@ -245,7 +255,7 @@ class _Unit:
         try:back,params,many=self.head(row["pseudo_c"],row["name"])
         except (ValueError,IndexError):return None,"undefined8","()"
         back,params,_,_=self.settled_types(row["address"],back,params)
-        kind=self.spell(back[0],back[1],"",back[3],back[4])
+        kind=self.result(back)
         if row["name"] in self.wide_results and kind not in ("float","double","rf_wide"):kind="rf_wide";self.need.add("bits");self.doubt(f"{name} gives 8 bytes, and the second register for results is used here too")
         if kind=="void" and row["name"] in self.wanted:kind="undefined8";self.doubt(f"{name} gives a result that is used here, and its own pseudo-C says that it gives none")
         if name=="__stack_chk_fail":return None,"void","()"
@@ -668,7 +678,7 @@ def unit(program,address,placed=False):
     if any(levels.count(x)!=levels.count(y) for x,y in ("{}","()","[]")):raise ValueError("Unbalanced brackets")
     if row.get("truncated"):raise ValueError("the pseudo-C was cut at the size limit")
     if {"halt_baddata","invalidInstructionException","swi"}&u.macros.keys() or "WARNING: Could not recover jumptable" in row["pseudo_c"]:u.doubt("the analysis could not follow one of the paths")
-    u.direct={b for b,p in u.types}|{x for x in (v[0] for v in params)};kind=u.spell(back[0],back[1],"",back[3],back[4])
+    u.direct={b for b,p in u.types}|{x for x in (v[0] for v in params)};kind=u.result(back)
     # A caller may read the whole register of a result that is smaller. Ghidra does not know the declared size.
     if placed and not back[1] and _BASE.get(back[0],9)<4 and back[0]!="void":kind="int" if back[0] in ("char","short","sbyte") else "uint"
     def param(p):
@@ -696,7 +706,7 @@ def unit(program,address,placed=False):
             try:base,stars,_,dims,to=_declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))
             except (ValueError,IndexError):base,stars,dims,to="undefined1",0,[],False
             u.direct.add(base);u.spell(base,stars,"x",dims,to);declared.append(("data",name,(base,stars,dims,to),root,at,cell));data[plain(root)]=at
-    types=u.declare_types();out=[];roots={x[3] for x in declared if x[0]=="data" and x[1]==x[3]}
+    u.direct|=u.direct_too;types=[*u.declare_types(),*u.results.values()];out=[];roots={x[3] for x in declared if x[0]=="data" and x[1]==x[3]}
     for x in declared:
         if x[0]=="function":
             _,c,kind_,args,at=x

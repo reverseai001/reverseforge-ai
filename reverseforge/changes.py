@@ -50,6 +50,8 @@ def _content(c):
     if m:=re.fullmatch(r"PTR_(?!FUN_|DAT_|LAB_|PTR_|s_)(\w+)_[0-9a-f]{6,16}",c["name"]):return ("name",m[1])  # a place that the loader fills in
     if c["writable"] or c["name"].startswith("PTR_") or "*" in c["type"] or c["type"]=="pointer" or c["name"].startswith("switchdata"):return None  # places move; the ways through the code tell what a switch does
     if c["text"] is not None:return ("text",c["text"])
+    # rest: how many bytes stand there up to the next piece of data that the program uses, and their digest. A table can be longer than anybody told.
+    if c.get("rest") and not 0<c["size"]<=_BYTES:return ("rest",c["rest"])
     n=min(c["size"],_BYTES);return ("bytes",c["size"],c["bytes"][:2*n]) if n else None
 
 def compared(run_a,run_b,details,*,authorized):
