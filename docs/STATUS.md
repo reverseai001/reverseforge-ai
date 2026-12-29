@@ -801,6 +801,10 @@ Issues 63, 69, 67 and 66. All stages wait for the test of the owner.
 
   The register of files checked each folder again for each file; now each folder once and each file always, with the same rule. A window that nobody touched for a minute, while nothing works, also asks every 10 seconds instead of 2; that is not in the table. **Not measured:** Windows, and the processor and memory of the window itself.
 
+**Found by the hosted run [52515839547](https://github.com/reverseai001/reverseforge-ai/actions/runs/52515839547), and corrected:**
+- On Windows, the list of checkpoints failed once while a checkpoint was being written: a part file got its real name between two looks. The page would have shown an error for a moment; no checkpoint was lost. `evidence.bytes_of` now skips a file that is gone, also for the size of the logs. A test holds this case and fails with the old code.
+- A test of the window clicked the activity pill, which held the word "Conversa" at that moment. The program was right; the test now looks inside the page.
+
 ## 4.9 — in development
 Issue 74. The version number stays 4.8.0 until these stages are ready.
 

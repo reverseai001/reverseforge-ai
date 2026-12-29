@@ -2,7 +2,7 @@
 // node studio/tests/visual.test.js [--accept [PAGE]] [--ui FOLDER] [--shots FOLDER]
 //
 // Two checks. style.json holds exact values: colors, type, sizes, spacing, corners, and the order of the navigation. The
-// pictures of the pages are compared in blocks of 24 pixels. With the font of the baseline 3% may differ, with another 8%.
+// pictures of the pages are compared in blocks of 24 pixels. 13% may differ, a limit that the owner chose on 2026-12-29; more needs a yes of the owner.
 // New features may add rules, pages and entries. --accept writes a new baseline, or with PAGE only this
 // picture and the exact values: only after the owner agreed to the change.
 "use strict";
@@ -75,7 +75,7 @@ async function checkTheCheck(page) {
       fs.mkdirSync(BASE, { recursive: true }); fs.writeFileSync(path.join(BASE, "style.json"), JSON.stringify(style, null, 1) + "\n"); for (const [k, v] of Object.entries(shots)) if (!(ONE in PAGES) || k === ONE) fs.writeFileSync(path.join(BASE, k + ".webp"), Buffer.from(await webp(v), "base64")); console.log("New baseline written. It needs the agreement of the owner."); return;
     }
     const compare = (a, b, at) => { if (a && b && typeof a === "object" && typeof b === "object") { for (const k of Object.keys(a)) compare(a[k], b[k], at ? `${at} › ${k}` : k); if (Array.isArray(a) && a.length !== b.length) wrong.push(`${at}: ${b.length} instead of ${a.length}`); } else if (a !== b) wrong.push(`${at}: ${JSON.stringify(b)} instead of ${JSON.stringify(a)}`); };
-    const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = same ? 0.03 : 0.08; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");
+    const known_ = JSON.parse(fs.readFileSync(path.join(BASE, "style.json"), "utf8")), same = Math.abs(known_.text - style.text) < 1, limit = 0.13; delete known_.text; compare(known_, style, ""); console.log(same ? "The font is the one of the baseline." : "This system has another font than the baseline.");
     for (const [k, v] of Object.entries(shots)) {
       const r = await blank.evaluate(DIFFER, ["data:image/webp;base64," + fs.readFileSync(path.join(BASE, k + ".webp")).toString("base64"), "data:image/png;base64," + v.toString("base64"), BLOCK, same ? 20 : 40]);
       console.log(`${k.padEnd(10)} ${(r.share * 100).toFixed(2)}% of the blocks differ, at most ${r.worst.toFixed(1)} in the mean and ${r.moved.toFixed(1)} by pixel${r.where ? " at " + r.where : ""}`); if (process.env.DEBUG_LOOK) console.log([...r.all].sort((a, b) => b - a).slice(0, 60).map(v => v.toFixed(0)).join(' ')); if (r.share > limit) wrong.push(`${k}: ${(r.share * 100).toFixed(1)}% of the picture differs`);

@@ -27,7 +27,7 @@ import traceback
 import uuid
 from collections import Counter,deque
 from pathlib import Path
-from .evidence import patient
+from .evidence import bytes_of,patient
 
 LEVELS=("TRACE","DEBUG","INFO","WARNING","ERROR");RANK={k:i for i,k in enumerate(LEVELS)}
 PARTS=("window","engine","worker","tools","agents","mcp","games","workshop","builds","drive","backup","cloud","network","hardware","setup")
@@ -265,7 +265,7 @@ def _forget(p):
         for x in p.iterdir():x.unlink()
         p.rmdir()
 def usage():
-    d=folder();rows=[p.stat().st_size for p in d.iterdir() if p.is_file()] if d.is_dir() else [];return {"folder":str(d),"bytes":sum(rows),"files":len(rows)}
+    d=folder();rows=[p for p in d.iterdir() if p.is_file()] if d.is_dir() else [];return {"folder":str(d),"bytes":bytes_of(rows),"files":len(rows)}
 def _rows(path,want=None,raw=False):
     """Rows of one file. A line that was cut off by a crash or a full disk is left out, and so is what the person cleared, unless raw."""
     gone=[] if raw else [(x["until"],_wanted(**x["what"])) for x in _cleared()["rows"]]

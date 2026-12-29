@@ -27,6 +27,16 @@ def is_link(path)->bool:
     except OSError:return False
     return stat.S_ISLNK(st.st_mode) or bool(getattr(st,"st_reparse_tag",0)&0x20000000)
 
+def bytes_of(paths)->int:
+    """Size of these files together. Folders and links do not count, and neither does a file that is gone since it was listed:
+    a part file gets its real name at any moment while somebody else writes."""
+    n=0
+    for p in paths:
+        try:st=os.lstat(p)
+        except FileNotFoundError:continue
+        if stat.S_ISREG(st.st_mode) and not getattr(st,"st_reparse_tag",0)&0x20000000:n+=st.st_size
+    return n
+
 def digest_bytes(data: bytes)->str:
     return hashlib.sha256(data).hexdigest()
 
