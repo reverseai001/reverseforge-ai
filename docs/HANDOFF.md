@@ -3,9 +3,9 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (29/12/2026)
-- **Versão:** 4.5.0, pronta nos testes locais. O teste no GitHub e o instalador dela estão em andamento.
+- **Versão:** 4.5.0, pronta e testada aqui e no GitHub. A 4.6 está em `claude/v460-integrations`, criada a partir desta.
 - **Branch mais nova:** `claude/v450-tools-and-research`, criada a partir de `claude/wonderful-galileo-402xrb`. Tudo enviado.
-- **Último instalador com validação completa:** 4.4.0, [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588), commit `1d2145ec87af4f548978ae195a477d22e93e5588`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `c4800296a14114eab7ffef5d3598d67eb3b41ab316a709678250050cc7830f78`.
+- **Último instalador com validação completa:** 4.5.0, [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169), commit `47cce6f80c43d6cec4ad2cc1e008fcf5206f974b`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `b2c2b5852835e1a319251a0287563f383492f98a6f5ec0c1ffdcfa5ef1521071`.
 - **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
 
 ## PRs abertos, na ordem de integração
@@ -21,6 +21,7 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 | #59 | 3.7.0, Builds & releases | #58 | passou, 52384420042 |
 | #60 | 3.8.0, conversas e contas | #59 | passou, 52384417082 |
 | #61 | 3.9.0 a 4.4.0 | #60 | passou, 52416435588 |
+| #62 | 4.5.0 | #61 | passou, 52430424169 |
 
 **Conferido em 29/12/2026:** cada branch contém a anterior, nenhum PR tem conflito nem comentário. Uma simulação local da integração, nesta ordem, terminou com arquivos idênticos aos da branch do #61.
 
@@ -41,7 +42,7 @@ Só o que rodou de verdade.
 | Visual | 14 páginas, `VISUAL_OK`, sem trocar nenhuma imagem de referência |
 | ILSpy, JADX, compilador de C#, 7-Zip e bsdtar reais | passou, no Linux |
 | Pesquisa nos serviços reais | passou; o Stack Overflow pediu uma pausa, e isso foi mostrado |
-| Linux e Windows do GitHub, com o instalador | em andamento |
+| Linux e Windows do GitHub, com o instalador | 10 de 10 trabalhos passaram, [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169). A rodada anterior, 52428868262, falhou no Windows; causa e correção em [STATUS.md](STATUS.md) |
 | Studio instalado no computador do dono; agentes, limites, lojas de jogos e mods em um jogo real | **não testado** |
 
 A 4.4.0 passou inteira na [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588). Falhas antigas, com causa e correção, estão em [STATUS.md](STATUS.md).
