@@ -446,7 +446,9 @@ class _Unit:
                     elif v in arrays and back[1]=="*" and follow!="[" and self.unary(out):self.need|={"bits","part"};out.append(("done",f"(RF_LOOSE(rf_wide) *){plain(v)}"))
                     elif v in arrays and follow=="[":
                         end=_match(t,j);q=skip(end+1);inner=self.rewrite_piece(t[j:end+1],local,values,arrays)
-                        if q<n and t[q][1]=="=" or back[1]=="=" and q<n and t[q][1]==";":self.need|={"bits","part"};out.append(("done",f"*(RF_LOOSE(rf_wide) *){plain(v)}{inner}"))
+                        # After a cast to a pointer the element is a place, not its 16 bytes.
+                        if back[1]==")" and re.search(r"\*\s*\)(?:\s*\[\w+\]\s*\))?$","".join(x[1] for x in out).rstrip()):out.append(("done",plain(v)+inner))
+                        elif q<n and t[q][1]=="=" or back[1]=="=" and q<n and t[q][1]==";":self.need|={"bits","part"};out.append(("done",f"*(RF_LOOSE(rf_wide) *){plain(v)}{inner}"))
                         else:out.append(("done",plain(v)+inner))
                         i=end+1;continue
                     else:out.append(("name",plain(v)))
@@ -577,19 +579,39 @@ class _Unit:
     def is_type(self,v):return v in _BASE or v in _FIXED or v in self.p.types or v in self.p.aliases or v=="code"
     def declare_types(self):
         """Definitions for every type that the text names, the inner ones first."""
-        lines=[];done={};names={}
+        lines=[];done={};names={};follows={};inside=set()
+        def known(name):
+            """Give a structure, or another name of one, its name before anything says what is in it: structures point to each other. Whether that was possible."""
+            c=plain(name);r=self.p.types.get(name)
+            if r:
+                if name not in done:done[name]="named";lines.append(f"typedef {r['record']} {c} {c};")
+                return True
+            if name in follows:return True
+            r=self.p.aliases.get(name)
+            if name in done or name in _FIXED or not r or r["record"]!="typedef":return False
+            try:base,stars,_,dims,to=_declared(tokens(r["of"]))
+            except (ValueError,IndexError):return False
+            if base==name or dims and not to:return False
+            done[name]="named"
+            if not known(base):del done[name];return False
+            follows[name]=(base,bool(stars),to);lines.append(f"typedef {self.spell(base,stars,c,dims,to)};");return True
         def want(name,pointed):
             c=plain(name)
             if name in _BASE or name in KEYWORDS or name=="code" or all(w in KEYWORDS for w in name.split()):return True
             if name in self.p.types:
                 r=self.p.types[name]
                 if done.get(name)=="full":return True
-                if name not in done:done[name]="named";lines.append(f"typedef {r['record']} {c} {c};")
+                known(name)
                 if pointed and (r.get("undefined") or name not in self.direct):return True
                 if done[name]=="open":return pointed
                 done[name]="open";body=self.layout(r,want);lines.append(f"{r['record']} __attribute__((packed)) {c} {{{body}}};");done[name]="full";return True
-            if name in done:return done[name]!="opaque" or pointed
+            if name in done and name not in follows:return done[name]!="opaque" or pointed
             if name in self.p.aliases and name not in _FIXED:
+                if known(name):
+                    base,stars,to=follows[name]
+                    if name in inside:return True
+                    if name in self.direct:self.direct.add(base)
+                    inside.add(name);ok=want(base,stars or to or pointed);inside.discard(name);return ok
                 r=self.p.aliases[name];done[name]="named"
                 if r["record"]=="enum":
                     lines.append(f"typedef {_unsigned(r['size']) if r['size'] in (1,2,4,8) else 'undefined4'} {c};")
@@ -611,6 +633,9 @@ class _Unit:
         self.want=want
         while todo:=[x for x in sorted(self.types) if x not in names]:
             for x in todo:names[x]=True;want(*x)
+        # Some are only pointed to at first, and a later one shows that their fields are used.
+        while todo:=[x for x in sorted(self.direct) if x in self.p.types and done.get(x)=="named" and not self.p.types[x].get("undefined")]:
+            for x in todo:want(x,False)
         return lines
     def layout(self,r,want):
         """The fields of a structure at their places, with the bytes between them kept free."""
@@ -680,7 +705,7 @@ def unit(program,address,placed=False):
     if {"halt_baddata","invalidInstructionException","swi"}&u.macros.keys() or "WARNING: Could not recover jumptable" in row["pseudo_c"]:u.doubt("the analysis could not follow one of the paths")
     u.direct={b for b,p in u.types}|{x for x in (v[0] for v in params)};kind=u.result(back)
     # A caller may read the whole register of a result that is smaller. Ghidra does not know the declared size.
-    if placed and not back[1] and _BASE.get(back[0],9)<4 and back[0]!="void":kind="int" if back[0] in ("char","short","sbyte") else "uint"
+    if placed and not back[1] and not back[3] and _BASE.get(back[0],9)<4 and back[0]!="void":kind="int" if back[0] in ("char","short","sbyte") else "uint"
     def param(p):
         b,s,n,dims,to=p
         if dims and not to and not s and u.wide(b,dims[0]):u.need.add("bits");return "rf_wide "+plain(n or "")
@@ -702,6 +727,8 @@ def unit(program,address,placed=False):
         else:
             root=name[1:] if name.startswith("_") and name[1:] in u.vars else name;at=program.place(root);type_=u.vars.get(root);cell=d.data(at) if d and at else None
             if type_ is None and cell and not re.search(r"undefined\d?$",cell["type"]):type_=cell["type"]
+            # The first field has the same place as the whole structure, and the analysis may give its type.
+            if cell and cell["type"] in program.types and re.search(rf"(?<![\w.>]){re.escape(c)}\.(?!_\d)",body) and _declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))[:2]!=(cell["type"],0):type_=cell["type"]
             if type_ is None:type_="undefined1";u.unknown=True
             try:base,stars,_,dims,to=_declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))
             except (ValueError,IndexError):base,stars,dims,to="undefined1",0,[],False
@@ -724,7 +751,7 @@ def unit(program,address,placed=False):
         elif name!=root and root in roots:u.need.add("part");out.append(f"#define {c} RF_PART({flat or 'undefined1'},{plain(root)},0)")
         else:
             r=plain(root);size=program.pointer if stars else _BASE.get(base,0);value=None
-            if cell and not cell["writable"] and not stars and not dims and not to and size and len(cell["bytes"])>=2*size and not re.search(r"&\s*"+re.escape(c)+r"\b",body) and not c.startswith("PTR_"):value=_number(base,bytes.fromhex(cell["bytes"][:2*size]),d.program["big_endian"])
+            if cell and not cell["writable"] and not stars and not dims and not to and size and len(cell["bytes"])>=2*size and not re.search(r"&\s*"+re.escape(c)+r"\b",body) and not c.startswith("PTR_") and not re.search(rf"(?:\+\+|--)\s*{re.escape(c)}\b|\b{re.escape(c)}\s*(?:\+\+|--|(?:[-+*/%&|^]|<<|>>)?=(?!=))",body):value=_number(base,bytes.fromhex(cell["bytes"][:2*size]),d.program["big_endian"])
             out.append(f"static const {u.spell(base,stars,r)} = {value};" if value else f"extern {u.spell(base,stars,r,dims,to)};")
             if name!=root:out.append(f"#define {c} {r}")
     u.need|={"bits"} if any("rf_wide" in x for x in [*types,*out,head,lines,body,*u.macros.values()]) else set();parts=[BASE]
