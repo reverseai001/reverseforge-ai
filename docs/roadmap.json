@@ -1462,10 +1462,10 @@
         "texture-classes",
         "texture-quality"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "5.0",
-      "note": "Pinned model provenance, channel-aware profiles, Lanczos baseline, color/alpha/seams, VRAM/time and visual review. No universal best model claim."
+      "note": "Page Texturas IA, Testar metodos: up to 4 color textures of the folder, by Lanczos, x4plus with both kinds of colors, and x2plus. Seconds for a megapixel, and the difference to the original after a texture was made smaller and enlarged again. The person decides; nothing is called the best. The real models run in the hosted check on a CPU."
     },
     {
       "id": "texture-sample-review",
@@ -1476,10 +1476,10 @@
         "studio-core",
         "texture-model-benchmark"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "5.0",
-      "note": "Show source and candidate outputs, alpha/normal previews and selection. Shared settings and receipts; queue only approved scope. No fake inference."
+      "note": "Sample, comparison with synchronized zoom and single channels, and a decision for each texture: classic method or left out. The rest starts only by a click."
     },
     {
       "id": "texture-game-validation",
@@ -1699,8 +1699,8 @@
         "asset-reference-map",
         "texture-model-benchmark"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "5.0",
       "note": "Example: only the characters, twice the size, same look. Confirmed, probable and unknown files; samples first, large batches after approval. Classification is never presented as certain."
     },

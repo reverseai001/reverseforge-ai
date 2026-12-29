@@ -30,7 +30,7 @@ MOST=50000;MOST_SETS=50;DEEP=20;AT_ONCE=200
 # sure: name and pixels agree, or the person said it. likely: from the name, the format or the neighbours. Everything else is unknown.
 _EXT={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}
 _SKIP={".git","node_modules","__pycache__"}
-_TABLE="CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY,size INTEGER,mtime INTEGER,sha TEXT,width INTEGER,height INTEGER,form TEXT,mips INTEGER,alpha INTEGER,gray INTEGER,kind TEXT,why TEXT,own TEXT,skip INTEGER NOT NULL DEFAULT 0,material TEXT,tail TEXT,problem TEXT,looked INTEGER NOT NULL DEFAULT 0)"
+_TABLE="CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY,size INTEGER,mtime INTEGER,sha TEXT,width INTEGER,height INTEGER,form TEXT,mips INTEGER,alpha INTEGER,gray INTEGER,kind TEXT,why TEXT,own TEXT,skip INTEGER NOT NULL DEFAULT 0,material TEXT,tail TEXT,problem TEXT,looked INTEGER NOT NULL DEFAULT 0,way TEXT)"
 
 def _home(root,ident,*more):
     if not isinstance(ident,str) or not IDENT.fullmatch(ident):raise ValueError("Unknown texture folder")
@@ -44,7 +44,10 @@ def load(root,ident):
 def _save(root,d):stores._write(root,_home(root,d["id"],"set.json"),d)
 def _db(root,ident):
     db=sqlite3.connect(_home(root,ident,"files.db"),timeout=20);db.row_factory=sqlite3.Row
-    try:db.execute(_TABLE);return db
+    try:
+        db.execute(_TABLE)
+        if "way" not in {r["name"] for r in db.execute("PRAGMA table_info(files)")}:db.execute("ALTER TABLE files ADD COLUMN way TEXT")  # lists of 4.9
+        return db
     except sqlite3.DatabaseError as e:
         db.close()
         if isinstance(e,sqlite3.OperationalError):raise
@@ -61,7 +64,7 @@ def add(root,folder,*,authorized):
     old=listing(root)["sets"]
     if x:=next((x for x in old if same(x["folder"])==same(p)),None):return {"status":"unchanged","id":x["id"]}
     if len(old)>=MOST_SETS:raise ValueError(f"At most {MOST_SETS} texture folders for each project")
-    d={"schema_version":1,"id":"T-"+uuid.uuid4().hex[:16],"folder":str(p),"name":p.name or str(p),"created":int(time.time()),"looked":None,"partial":False,"plan":{"scale":2,"method":"best","format":"same","off":[]}}
+    d={"schema_version":1,"id":"T-"+uuid.uuid4().hex[:16],"folder":str(p),"name":p.name or str(p),"created":int(time.time()),"looked":None,"partial":False,"plan":{"scale":2,"method":"best","format":"same","off":[],"model":"x4plus","tones":"source"}}
     with projects._lock(root):_save(root,d)
     return {"status":"added","id":d["id"]}
 def listing(root):
@@ -170,7 +173,7 @@ def _target(kind,form,alpha,wide,want):
 def steps(d,rows,ai):
     """(group key, settings) for every texture; None when it is left out, with the reason. ai: the model can run here."""
     from .upscale import MAX_OUT,WITH_MODEL
-    p=d["plan"];k=p["scale"]
+    p=d["plan"];k=p["scale"];model={"model":p.get("model","x4plus") if k==2 else "x4plus","tones":p.get("tones","source")}
     for r in rows:
         kind=r["own"] or r["kind"]
         if r["skip"]:yield r,None,"left_out"
@@ -182,7 +185,7 @@ def steps(d,rows,ai):
         else:
             f=_target(kind,r["form"] or "",r["alpha"],(r["width"]*k)%4 or (r["height"]*k)%4,p["format"])
             if k==1 and f=="png":yield r,None,"nothing_to_do";continue
-            yield r,{"class":kind,"scale":k,"backend":"realesrgan" if ai and k>1 and p["method"]=="best" and kind in WITH_MODEL else "lanczos","format":f},None
+            net=ai and k>1 and p["method"]=="best" and kind in WITH_MODEL and r["way"]!="classic";yield r,{"class":kind,"scale":k,"backend":"realesrgan" if net else "lanczos","format":f,**(model if net else {"model":None,"tones":None})},None
 def plan(root,ident,*,ai=False):
     """What would be made, group by group. Equal files count once."""
     d=load(root,ident);groups={};out={};seen=set();whole=0
@@ -215,21 +218,22 @@ def files(root,ident,*,limit=50,offset=0,**which):
     load(root,ident);s,v=_where(**which)
     with closing(_db(root,ident)) as db:
         total=db.execute(f"SELECT count(*) FROM files WHERE {s}",v).fetchone()[0]
-        rows=[dict(r) for r in db.execute(f"SELECT path,size,width,height,form,mips,alpha,{_KIND} kind,{_TRUST} trust,CASE WHEN own IS NOT NULL THEN 'person' ELSE why END why,skip,problem FROM files WHERE {s} ORDER BY path LIMIT ? OFFSET ?",(*v,limit,offset))]
+        rows=[dict(r) for r in db.execute(f"SELECT path,size,width,height,form,mips,alpha,{_KIND} kind,{_TRUST} trust,CASE WHEN own IS NOT NULL THEN 'person' ELSE why END why,skip,problem,way FROM files WHERE {s} ORDER BY path LIMIT ? OFFSET ?",(*v,limit,offset))]
     return {"total":total,"files":rows,**({"next_offset":offset+limit} if offset+limit<total else {})}
+_SAID={"skip":"skip=1","auto":"own=NULL,skip=0","classic":"way='classic'","plan":"way=NULL"}
 def decide(root,ident,what,**which):
-    """The person says what textures are: a class, 'skip' to leave them out, or 'auto' for what the Studio found."""
+    """The person says what textures are: a class, 'skip' to leave them out, 'auto' for what the Studio found, or how single ones are made: 'classic' or 'plan'."""
     from .upscale import CLASSES
-    if what not in (*CLASSES,"skip","auto"):raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
+    if what not in (*CLASSES,"skip","auto","classic","plan"):raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
     if not {k:v for k,v in which.items() if v is not None}:raise ValueError("Choose textures first")
     load(root,ident);s,v=_where(**which)
     with closing(_db(root,ident)) as db:
-        n=db.execute(f"UPDATE files SET {'skip=1' if what=='skip' else 'own=NULL,skip=0' if what=='auto' else 'own=?,skip=0'} WHERE problem IS NULL AND {s}",v if what in ("skip","auto") else [what,*v]).rowcount;db.commit()
+        n=db.execute(f"UPDATE files SET {_SAID.get(what,'own=?,skip=0')} WHERE problem IS NULL AND {s}",v if what in _SAID else [what,*v]).rowcount;db.commit()
     return {"changed":n}
-def settle(root,ident,*,scale=None,method=None,format=None,off=None):
-    from .upscale import CLASSES
-    if scale not in (None,1,2,4) or type(scale) is bool or method not in (None,"best","classic") or format not in (None,*FORMATS) or off is not None and (not isinstance(off,list) or set(off)-set(CLASSES)):raise ValueError("Unknown plan for these textures")
-    with projects._lock(root):d=load(root,ident);d["plan"].update({k:v for k,v in (("scale",scale),("method",method),("format",format),("off",off)) if v is not None});_save(root,d)
+def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None):
+    from .upscale import CLASSES,MODELS
+    if scale not in (None,1,2,4) or type(scale) is bool or method not in (None,"best","classic") or format not in (None,*FORMATS) or model not in (None,*MODELS) or tones not in (None,"source","model") or off is not None and (not isinstance(off,list) or set(off)-set(CLASSES)):raise ValueError("Unknown plan for these textures")
+    with projects._lock(root):d=load(root,ident);d["plan"].update({k:v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones)) if v is not None});_save(root,d)
     return d["plan"]
 
 # ---- in the background of the window

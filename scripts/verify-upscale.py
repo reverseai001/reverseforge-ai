@@ -44,6 +44,8 @@ def whole_folder(base,image,device):
     for r in rows:
         if r["class"]=="color":
             a=np.asarray(Image.open(f/r["path"])).astype(float);b=np.asarray(Image.open(root/"runs/jobs"/r["job"]/"out/files"/r["output"])).astype(float);h,w=a.shape[:2];assert abs(b.reshape(h,2,w,2,3).mean((1,3)).mean((0,1))-a.mean((0,1))).max()<2
+    texture_runs.begin(root,i,authorized=True,device=device,ai=True,compare=True);worker.work(root,location="local",authorized=True,keep_free=0,probe=device=="gpu");c=texture_runs.compared(root,i);assert {"lanczos","x4plus","x4plus-tones","x2plus"}=={m["name"] for m in c["methods"]} and all(m["mean_difference"] for m in c["methods"]),c
+    for m in c["methods"]:print(f"  {m['name']}: {m['seconds_per_megapixel']} s for a megapixel, difference to the original {m['mean_difference']} of 255, on {m['device']}")
     peak=max((j["gpu_memory_peak_bytes"] or 0) for x in done["runs"] for j in x["jobs"]);print(f"whole folder: {done['ready']} textures, first {first['files']} as a sample; the rest was expected in {s['time']['low_seconds']} to {s['time']['high_seconds']} s and took {sum(r['seconds'] for r in rows if r['job']!=first['jobs'][0]):.1f} s"+(f"; peak {peak/2**30:.2f} GiB" if peak else ""))
 
 def main():

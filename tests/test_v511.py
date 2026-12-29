@@ -81,6 +81,23 @@ class RunTests(unittest.TestCase):
         shutil.rmtree(base);base.mkdir();spec["params"]["device"]="gpu"
         with patch.object(u,"Model",Fake),self.assertRaisesRegex(ValueError,"somewhere else"):m.run(worker.Context(self.root,base,spec))
         with self.assertRaises(ValueError):self.begin(device="auto")
+    def test_methods_are_compared_on_the_same_textures_and_nothing_is_called_the_best(self):
+        with self.assertRaisesRegex(ValueError,"not ready"):self.begin(compare=True)
+        noise(self.folder/"casa/grande_albedo.png",70,(64,64));sets.scan(self.root,self.ident,authorized=True)
+        with patch("reverseforge.upscale.found",return_value=["x4plus","x2plus"]):r=self.begin(ai=True,compare=True)
+        plan=json.loads((self.root/jobs.Queue(self.root).show(r["jobs"][0])["spec"]["inputs"][0]["path"]).read_text(encoding="utf-8"));self.assertEqual({"lanczos":4,"x4plus":4,"x4plus-tones":4,"x2plus":4},{k:sum(x["to"][0].startswith(k+"/") for x in plan["files"]) for k in ("lanczos","x4plus","x4plus-tones","x2plus")});self.assertEqual({"color"},{x["class"] for x in plan["files"]})
+        class Fake:
+            def __init__(self,name,scale,device):self.scale=scale;self.about={"device":"cpu"};self.add=10 if name=="x2plus" else 0
+            def infer(self,x):return np.repeat(np.repeat(np.clip(x.astype(int)+self.add,0,255).astype(np.uint8),2,1),2,2)
+            def free(self):return None
+            def peak(self):return None
+        from reverseforge import upscale as u;j=r["jobs"][0];base=jobs.folder(self.root,j);base.mkdir(parents=True)
+        with patch.object(u,"Model",Fake):m.run(worker.Context(self.root,base,jobs.Queue(self.root).show(j)["spec"]))
+        done=self.root/"runs/jobs"/j;done.parent.mkdir(parents=True,exist_ok=True);(base/"work").rename(done);jobs.Queue(self.root).cancel(j);c=m.compared(self.root,self.ident);self.assertEqual(["lanczos","x4plus","x4plus-tones","x2plus"],[x["name"] for x in c["methods"]]);self.assertEqual(4,len(c["textures"]));self.assertEqual(4,len(c["textures"][0]["results"]));self.assertTrue(all(x["seconds_per_megapixel"]>=0 for x in c["methods"]));self.assertNotIn("best",json.dumps(c["methods"]))
+        self.assertTrue([x for x in m._lines(done/"out"/m.ROWS) if x.get("reference")]);self.assertEqual(0,m.pairs(self.root,self.ident)["total"],"a comparison is not a result of the plan")
+        sets.settle(self.root,self.ident,model="x2plus");s=m.state(self.root,self.ident,ai=True);self.assertEqual(4,s["ready"],"but what it made is not made twice")
+    def test_single_textures_go_back_to_the_classic_method(self):
+        sets.decide(self.root,self.ident,"classic",paths=["casa/parede1_albedo.png"]);g=lambda:{x["backend"]:x["files"] for x in sets.plan(self.root,self.ident,ai=True)["groups"] if x["class"]=="color"};self.assertEqual({"realesrgan":6,"lanczos":1},g());self.assertEqual("classic",sets.files(self.root,self.ident,paths=["casa/parede1_albedo.png"])["files"][0]["way"]);sets.decide(self.root,self.ident,"plan",kind="color");self.assertEqual({"realesrgan":7},g())
     def test_a_plan_reads_only_the_folder_of_the_person(self):
         self.classic();j=self.begin()["jobs"][0];spec=jobs.Queue(self.root).show(j)["spec"];good=json.loads((self.root/spec["inputs"][0]["path"]).read_text(encoding="utf-8"));self.assertEqual(good,m.check_plan(good,self.root));row=good["files"][0]
         for bad in ({**good,"folder":str(self.base)},{**good,"set":"T-"+"0"*16},{**good,"files":[{**row,"path":"../x.png"}]},{**good,"files":[{**row,"to":["a.png","A.png"]}]},{**good,"files":[{**row,"to":["C:/x.png"]}]},{**good,"files":[]}):

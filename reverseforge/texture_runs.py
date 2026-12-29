@@ -19,10 +19,11 @@ from .evidence import digest_object,load_object
 from .largefiles import MIB,stream_hash
 
 GIB=1024**3;ROWS="results.jsonl";SAMPLE=12;PART=2000;PART_BYTES=20*GIB;MOST_RUNS=200
-HOW=("class","scale","backend","format")
+HOW=("class","scale","backend","format");NET=("model","tones")
 _BYTES={"png":3,"rgba8":5.4,"bc1":.67,"bc4":.67}
 
-def _key(r):return (r["sha"],*(r[k] for k in HOW))
+def _key(r):
+    net=r["backend"]=="realesrgan";return (r["sha"],*(r[k] for k in HOW),(r.get("model") or "x4plus") if net else None,(r.get("tones") or "source") if net else None)
 def _out(px,format):return int(px*_BYTES.get(format,1.34))+4096
 def _lines(p):
     out=[]
@@ -65,6 +66,41 @@ def _sample(rows):
     out=[];n=max(1,min(3,SAMPLE//max(1,len(groups))))
     for v in groups.values():v.sort(key=lambda r:(r["pixels"],r["path"]));out+=[v[i] for i in dict.fromkeys({1:[len(v)//2],2:[0,len(v)-1]}.get(n,[0,len(v)//2,len(v)-1]))]
     return out[:SAMPLE]
+COMPARED=4
+def _recipes(root,d,ai):
+    """The same few color textures, once for each method that this computer has for the scale of the plan."""
+    from .upscale import found
+    k=d["plan"]["scale"]
+    if k==1:raise ValueError("Choose scale 2 or 4 to compare methods")
+    models=[m for m in (("x4plus","x2plus") if k==2 else ("x4plus",)) if m in found()] if ai else []
+    if not models:raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
+    rows=sorted({r["sha"]:r for r in _wanted(root,{**d,"plan":{**d["plan"],"off":[]}},ai).values() if r["class"] in ("color","cutout")}.values(),key=lambda r:(r["pixels"],r["path"]))
+    if not rows:raise ValueError("The plan has no color textures to compare")
+    n=min(COMPARED,len(rows));some=[rows[i] for i in sorted({round(j*(len(rows)-1)/max(1,n-1)) for j in range(n)})];out=[]
+    for name,how in (("lanczos",{"backend":"lanczos","model":None,"tones":None}),*((m+("" if t=="source" else "-tones"),{"backend":"realesrgan","model":m,"tones":t}) for m in models for t in (("source","model") if m=="x4plus" else ("source",)))):
+        for r in some:p=PurePosixPath(r["path"]);out.append({**r,**how,"format":"png","to":[f"{name}/{p}.png"]})
+    return out
+def compared(root,ident):
+    """The newest comparison: for each method its time and how well it brings back the original from a copy at the smaller size."""
+    d=sets.load(root,ident);run=next((r for r in reversed(d.get("runs",[])) if r.get("compare") and any(results(root,j) for j in r["jobs"])),None)
+    if run is None:return {"methods":[],"textures":[]}
+    out={};files={}
+    for j in run["jobs"]:
+        for r in results(root,j):
+            if r.get("problem"):continue
+            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[]});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
+            if r.get("reference"):m["off"].append(r["reference"]["mean_difference"])
+            files.setdefault(r["path"],{})[name]={"job":j,"output":r["to"][0],"seconds":r["seconds"],"difference":(r.get("reference") or {}).get("mean_difference")}
+    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","seconds","pixels")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
+            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better."}
+def _reference(u,path,kind,k,**kw):
+    """Make a texture smaller, enlarge it again and compare it with itself. None if it is too small for that."""
+    import numpy as np
+    from PIL import Image
+    from .textureforge import _read
+    im=_read(path)[0].convert("RGB");w,h=im.width//k*k,im.height//k*k
+    if min(w,h)//k<16:return None
+    im=im.crop((0,0,w,h));small=im.resize((w//k,h//k),Image.Resampling.BOX);big=u.enlarge(small,kind="color",scale=k,**kw)[0];return {"mean_difference":round(float(abs(np.asarray(big.convert("RGB")).astype(int)-np.asarray(im).astype(int)).mean()),3),"size":[w//k,h//k]}
 def _parts(rows):
     out=[[]];size=0
     for r in rows:
@@ -74,7 +110,7 @@ def _parts(rows):
     return out
 def _states(root):return {r["job_id"]:r for r in jobs.Queue(root).list()} if _inside(root,"private/queue.db")[1].is_file() else {}
 
-def begin(root,ident,*,authorized,device,ai,sample=False,memory_percent=80):
+def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_percent=80):
     """Queue what is missing. device is where the model calculates, cpu or gpu, and is never exchanged later."""
     if not authorized:raise ValueError("Explicit authorization required")
     if device not in ("cpu","gpu"):raise ValueError("Say where to calculate: cpu or gpu")
@@ -84,17 +120,19 @@ def begin(root,ident,*,authorized,device,ai,sample=False,memory_percent=80):
     now=_states(root)
     if any(now.get(j,{}).get("state") in ("queued","running","cancelling") for j in _jobs(d)):raise ValueError("This folder already has work in the queue")
     if d["plan"]["method"]=="best" and d["plan"]["scale"]>1 and not ai and any(s and s["class"] in ("color","cutout") for _,s,_ in _all(root,d)):raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
-    have=made(root,d);rows=[r for k,r in _wanted(root,d,ai).items() if k not in have]
-    if not rows:raise ValueError("Everything in this plan is ready")
-    parts=[_sample(rows)] if sample else _parts(rows);need=sum(_out(r["pixels"],r["format"])*len(r["to"]) for p in parts for r in p)
+    if compare:rows=_recipes(root,d,ai)
+    else:
+        have=made(root,d);rows=[r for k,r in _wanted(root,d,ai).items() if k not in have]
+        if not rows:raise ValueError("Everything in this plan is ready")
+    parts=[rows] if compare else [_sample(rows)] if sample else _parts(rows);need=sum(_out(r["pixels"],r["format"])*len(r["to"]) for p in parts for r in p)
     if shutil.disk_usage(root).free<need+GIB:raise ValueError("Not enough free disk space for the results")
     place=_inside(root,"inputs/texture-plans")[1];artifacts._make(root,place);out=[];stamp=int(time.time())
     for i,p in enumerate(parts):
-        plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,"to")} for r in p]};name=f"{ident}-{digest_object(plan)[:12]}.json"
+        plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to")} for r in p],**({"reference":True} if compare else {})};name=f"{ident}-{digest_object(plan)[:12]}.json"
         (place/name).write_text(json.dumps(plan,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");a=artifacts.add(root,"inputs/texture-plans/"+name,authorized=True,origin="Plan of the texture folder "+"".join(c if c.isprintable() else "_" for c in d["name"])[:200])["id"]
         model=any(r["backend"]=="realesrgan" for r in p);params={"backend":"realesrgan" if model else "lanczos","scale":d["plan"]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
-    with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
+    with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
     return {"status":"queued","jobs":out,"files":sum(map(len,parts))}
 def _all(root,d):
     with sets.closing(sets._db(root,d["id"])) as db:return list(sets.steps(d,db.execute("SELECT * FROM files ORDER BY path"),True))
@@ -111,17 +149,18 @@ def go_on(root,ident):
 
 # ---- how far it is, and what the rest takes
 
+def _kind(r):return (r["backend"],r["format"],(r.get("model") or "x4plus") if r["backend"]=="realesrgan" else None)
 def _rates(rows):
-    """{(method, format): seconds for a million pixels, one number for each texture}"""
+    """{(method, format, model): seconds for a million pixels, one number for each texture}"""
     out={}
     for r in rows:
-        if r.get("seconds") and r.get("pixels"):out.setdefault((r["backend"],r["format"]),[]).append(r["seconds"]/r["pixels"]*1e6)
+        if r.get("seconds") and r.get("pixels"):out.setdefault(_kind(r),[]).append(r["seconds"]/r["pixels"]*1e6)
     return out
 def estimate(todo,done,device=None):
     """Seconds for the rest as a range, from results of this computer. Groups without a measurement are named and not guessed."""
     rates=_rates([r for r in done if device is None or r["backend"]=="lanczos" or r["device"]==device]);low=high=0;without=0;n=0
     for r in todo:
-        v=rates.get((r["backend"],r["format"]))
+        v=rates.get(_kind(r))
         if not v:without+=1;continue
         n+=1;mid=statistics.median(v);a,b=(min(v),max(v)) if len(v)>1 else (mid*.5,mid*2);low+=a*r["pixels"]/1e6;high+=b*r["pixels"]/1e6
     return {"low_seconds":round(low,1),"high_seconds":round(high,1),"covered":n,"without":without,"measured":sum(map(len,rates.values()))}
@@ -133,13 +172,13 @@ def state(root,ident,*,ai=False,device=None):
         for j in r["jobs"]:
             q=now.get(j) or {};rows=results(root,j);u=usage.of(root,j) or {};bad=[x for x in rows if x.get("problem")]
             v.append({"job":j,"state":q.get("state","removed" if not rows else "done"),"progress":q.get("progress"),"error":q.get("error"),"ready":len(rows)-len(bad),"failed":len(bad),"seconds":u.get("seconds"),"memory_peak_bytes":u.get("memory_peak_bytes"),"gpu_memory_peak_bytes":u.get("gpu_memory_peak_bytes")})
-        runs.append({**{k:r[k] for k in ("at","sample","files")},"jobs":v})
+        runs.append({**{k:r[k] for k in ("at","sample","files")},"compare":bool(r.get("compare")),"jobs":v})
     last=[x["state"] for x in runs[0]["jobs"]] if runs else [];failed=[{"path":r["path"],"problem":r["problem"]} for x in d.get("runs",[])[-1:] for j in x["jobs"] for r in results(root,j) if r.get("problem")]
     return {"wanted":len(want),"ready":len(want)-len(todo),"missing":len(todo),"runs":runs,"busy":any(s in ("queued","running","cancelling") for s in last),"paused":any(s in ("failed","cancelled") for s in last),"failed":failed[:50],"failed_count":len(failed),
             "time":estimate(todo,[r for _,r in have.values()],device),"disk_bytes_at_most":sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in todo)}
 def pairs(root,ident,*,limit=50,offset=0):
     """Texture and result side by side, newest first."""
-    d=sets.load(root,ident);v=[{"path":r["path"],"job":j,"output":r["to"][0],"class":r["class"],"backend":r["backend"],"device":r["device"],"scale":r["scale"],"format":r["format"],"width":r["width"],"height":r["height"],"seconds":r["seconds"],"measured":r.get("measured")} for j in reversed(_jobs(d)) for r in results(root,j) if not r.get("problem")]
+    d=sets.load(root,ident);v=[{"path":r["path"],"job":j,"output":r["to"][0],"class":r["class"],"backend":r["backend"],"device":r["device"],"scale":r["scale"],"format":r["format"],"width":r["width"],"height":r["height"],"seconds":r["seconds"],"measured":r.get("measured")} for x in reversed(d.get("runs",[])) if not x.get("compare") for j in reversed(x["jobs"]) for r in results(root,j) if not r.get("problem")]
     return {"total":len(v),"results":v[offset:offset+limit]}
 def export(root,ident,folder,*,authorized,ai=False,say=lambda **k:None,stop=lambda:False):
     """Copy every ready result of the plan into a new folder, with the relative places of the textures."""
@@ -195,19 +234,20 @@ def _crowd(rows,free):
     return max(1,min(8,(os.cpu_count() or 2)-1,int((free or 2*GIB)//2//(most*64))))
 def run(ctx):
     from . import monitor,tiles,upscale as u
-    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None
+    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None
     if not folder.is_dir():raise ValueError("The folder with the textures is not there now")
     files.mkdir(exist_ok=True);done=min(old.get("done",0),n);have=_lines(log)[:done] if log.is_file() else [];done=len(have);log.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in have),encoding="utf-8",newline="\n");before=_earlier(ctx.root,sets.load(ctx.root,plan["set"]),ctx.job)
-    def ready():
-        nonlocal model,limit
-        if model:return
-        model=u.Model("x4plus",p["scale"],device=p["device"]);print("model:",json.dumps(model.about),flush=True)
+    def ready(name):
+        nonlocal model,limit,named
+        if model and name==named:return
+        if model:old.clear()  # the limits belong to one model
+        model=None;named=name;model=u.Model(name,p["scale"],device=p["device"]);print("model:",json.dumps(model.about),flush=True)
         if model.about["device"]!=("cuda" if p["device"]=="gpu" else "cpu"):raise ValueError("The model would calculate somewhere else than was chosen")
         limit=tiles.Budget(old["tile"],old["batch"],old["events"]) if old.get("tile") else tiles.budget(model,percent=p["memory_percent"],tile=None)
     def remember(i):ctx.save({"done":i,**(limit.state() if limit else {k:old[k] for k in ("tile","batch","events") if k in old})},i,n)
     def one(i,r):
         """One texture: its row, with a problem instead of a result if it could not be done."""
-        start=time.monotonic();src=folder/r["path"];place=tmp/str(i);ai=r["backend"]=="realesrgan";base={k:r[k] for k in ("path","sha",*HOW,"to")}
+        start=time.monotonic();src=folder/r["path"];place=tmp/str(i);ai=r["backend"]=="realesrgan";base={**{k:r[k] for k in ("path","sha",*HOW,"to")},**{k:r.get(k) for k in NET}}
         try:
             if sets._linked(folder,r["path"]):raise ValueError("Links are not followed")
             if stream_hash(src)["sha256"]!=r["sha"]:raise ValueError("The texture changed since the plan was made. Read the folder again")
@@ -218,8 +258,9 @@ def run(ctx):
             else:
                 if keep.exists() and ai and old.get("at")!=i:shutil.rmtree(keep)
                 if ai:remember_at(i)
-                got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
+                got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
                 row={**base,"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"dds":got["dds"]} if "dds" in got else {})}
+                if plan.get("reference") and (x:=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))):row["reference"]=x
             for to in r["to"][1:]:q=files/to;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(out,q)
             q=files/r["to"][0];q.parent.mkdir(parents=True,exist_ok=True);os.replace(out,q)
         except (ValueError,OSError,SyntaxError,MemoryError,tiles.OutOfMemory) as e:
@@ -233,7 +274,7 @@ def run(ctx):
         with log.open("a",encoding="utf-8",newline="\n") as f:f.writelines(json.dumps(r,ensure_ascii=False)+"\n" for r in v);f.flush();os.fsync(f.fileno())
     print(f"start: {done} of {n} are ready",flush=True)
     while done<n:
-        if rows[done]["backend"]=="realesrgan":ready();v=[one(done,rows[done])]
+        if rows[done]["backend"]=="realesrgan":ready(rows[done].get("model") or "x4plus");v=[one(done,rows[done])]
         else:
             part=[]
             while done+len(part)<n and len(part)<8 and rows[done+len(part)]["backend"]!="realesrgan":part.append(rows[done+len(part)])
