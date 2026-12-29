@@ -1,0 +1,142 @@
+# Testes da 5.1.0 confrontados com o código
+
+Feito em 29/12/2026, sobre o commit `4415ce5`, antes de programar. Origem dos itens: [QA_STUDIO_5_1.md](QA_STUDIO_5_1.md) e as issues #63 a #69 e #71 a #74.
+
+**Como ler.** O estado diz o que existe **no código**, não que funcionou no computador do dono.
+
+| Estado | Significado |
+| --- | --- |
+| Já existe | O código faz o que foi pedido. Não refazer. Se o dono não testou, continua "Aguarda validação" em [FUNCIONALIDADES.md](FUNCIONALIDADES.md) |
+| Parcial | Uma parte existe; a coluna diz o que falta |
+| Falta | Não foi achado no código |
+| Não reproduzido | O relato não pôde ser repetido aqui; a coluna diz por quê |
+
+A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum item foi testado no Windows nem com contas reais nesta conferência.
+
+## Ordem proposta
+| Ordem | Item | Por quê |
+| --- | --- | --- |
+| 1 (P0) | RF-48, velocidade e envio do Google Drive | Número errado na tela, com a causa confirmada no código |
+| 2 (P0) | RF-27, 6.13, 6.27, issue #69: pergunta simples sem gastar uma equipe | Gasta a cota do dono |
+| 3 (P1, defeito) | RF-62 e RF-42 (resumo falso no pacote) | São pequenos e mostram informação errada |
+| 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado |
+| 5 (P1) | 6.36, plano de mod | Hoje o "plano" só gera um modelo |
+| 6 (P1) | RF-43, RF-44 e RF-45, resultados de texturas | |
+| 7 (P1) | RF-52, central de atividades | Serve também aos itens 8 e 9 |
+| 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | |
+| 9 (P1) | RF-61 e RF-60, resultados legíveis | |
+| Depois | RF-47, 49, 50, 54, 46, 09, 08; P2: RF-51, 53, 55, 59 | |
+
+Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequeno.
+
+## RF-01 a RF-14 e RF-23 a RF-42 (testes da 4.4 a 4.6)
+| Item | Estado | Prova e o que falta |
+| --- | --- | --- |
+| RF-01 pesquisa automática com as mesmas fontes da manual | Já existe | `modsearch.py` reconhece o jogo pelo título da loja; `tests/test_v467.py`, `test_manual_automatic_and_agents_ask_the_same` |
+| RF-02 equipe flexível, um agente só | Já existe | `teams.py`, `studio/ui/teams.js` ("Ninguém: quero só o plano", "Ninguém: eu reviso"); `test_v465.py`, `test_one_agent_alone` |
+| RF-03 medição de tokens | Já existe | `usagelog.py`, `budget.py`; `test_v469.py`. Só o que cada programa informa |
+| RF-04 contexto menor | Parcial | Perfis, páginas e envio só do que mudou existem ([TOKENS.md](TOKENS.md)). Falta o que está em RF-27 |
+| RF-05 inventário de MO2 e Vortex | Parcial | `modinventory.py`, só leitura. Falta o MO2 portátil (ver 6.40), Nexus Mods App e r2modman |
+| RF-06 situação de cada mod | Parcial | "Já tenho" à mão (`mods.js`) e inventário ativo/desativado existem separados |
+| RF-07 jogo e versão preenchidos | Já existe | `mods.js:26` preenche com o jogo vinculado; `games.version` diz a fonte |
+| RF-08 compatibilidade por edição | Parcial | `compat.py` tem quatro estados. Edições do Skyrim (SE, AE, VR) não têm regra própria |
+| RF-09 motor e tecnologia gráfica | Parcial | `engine_profile.clues` deduz de nomes, e a tela diz isso. Creation Engine não é reconhecido: não há nenhuma menção no motor |
+| RF-10 acesso a arquivos por pedido | Já existe | Pedido de arquivos por agentes (4.2.0) e "O Studio escolhe os arquivos do jogo", que se desmarca (`workshop.js:76`) |
+| RF-11 detalhes do mod | Parcial | Versões, baixar, biblioteca e instalação com backup existem. Versões não aparecem para Nexus e GameBanana (`mods.js:117`) |
+| RF-12 filtros e pesquisas salvas | Parcial | Filtros, favoritos e histórico existem (`mods.js`). Tradução e comparação não |
+| RF-13 mais fontes | Já existe | Oito fontes em `API_SITES` (`mods.js:3`); CurseForge, mod.io e Steam pedem chave. ModDB não tem API |
+| RF-14 detecção só por lojas | Já existe | `gamefind.py`; pasta ou executável à mão. Nenhuma busca geral no disco |
+| RF-23 modelo e esforço por função | Já existe | `teams.model`; `test_v465.py`, `test_model_and_name` |
+| RF-24 observado, inferido e hipótese | Já existe | `workshop.py:484-485`; `test_v467.py`, `test_what_the_engine_knows_keeps_its_class` |
+| RF-25 recomendar modelo e esforço | Falta | `teams.propose` escolhe só papéis, rodadas e tempo |
+| RF-26 escolher as fontes | Já existe | `test_v467.py`, `test_only_the_chosen_ones` |
+| RF-27 tokens em perguntas simples | Parcial | Ver "Tokens", abaixo |
+| RF-28 histórico de consumo sem a conversa | Já existe | `usagelog.py`; `test_the_numbers_stay_when_the_conversation_goes` |
+| RF-29 contas carregando | Já existe | `teams.js:109` espera as contas e abre o formulário no mesmo clique |
+| RF-30 título e tempo da tarefa | Já existe | `teams.rename`; tempo dos agentes no painel. Tempo por etapa não conferido |
+| RF-31 aprovar o plano | Já existe | "Aprovar e começar" (`teams.js:96`). O caso do dono, com dois cliques, **não foi reproduzido** aqui |
+| RF-32 aviso de que algo espera o dono | Já existe | `activity.py` e a faixa `#needs`; `test_v466.py`, `test_a_team_works_and_then_waits_for_a_decision` |
+| RF-33 teste que nenhum agente podia rodar | Já existe | `proof.py`; `test_v465.py`, `test_the_task_of_the_owner` |
+| RF-34 tarefa em um painel só | Parcial | O painel de desenvolvimento reúne quase tudo; conversa e painel ainda são telas diferentes |
+| RF-35 tabelas nas respostas | Já existe | `chat.js:27` desenha tabelas. A sobreposição vista pelo dono **não foi reproduzida**: falta o texto original |
+| RF-36 diferenças de arquivos | Parcial | Uma coluna, lado a lado e copiar (`develop.js:7`). Faltam arquivo inteiro, busca e números de linha |
+| RF-37 retorno visual ao clicar | Já existe | `busy` em `kit.js:54`. Atividades longas: ver RF-52 |
+| RF-38 e RF-40 worker que não iniciava | Já existe | `test_v464.py`, `test_every_file_can_be_read_by_3_11` e `test_the_case_of_the_owner` |
+| RF-39 imagem pedida depois de excluída | Já existe | `removed` em `files.js:70`, usado em `pages.js:218` |
+| RF-41 PresentMon pela janela | Já existe | `framecapture.py`. O dono adiou o teste (6.17); nenhuma captura real |
+| RF-42 formulário e estados do pacote | Parcial | Preenchimento e estados separados existem, e o dono viu a correção (6.24). **Defeito confirmado:** `packWords` (`releases.js`) usa `same.summary`, e `packdraft.draft` escolhe o pacote anterior só por um nome de arquivo igual. Resultado do Real-ESRGAN recebe o resumo "Lanczos" |
+
+## RF-43 a RF-62 (testes da 5.1.0)
+| Item | Estado | Prova e o que falta |
+| --- | --- | --- |
+| RF-43 resultados por textura | Parcial | O motor já remove um resultado com segurança (`filecare.plan`, `filecare.remove`), pela fila e por Builds. Na página Texturas IA o seletor só mostra "Resultado N · id" (`pages.js:229`): sem método, data, tamanho nem excluir |
+| RF-44 escolha por arquivo no lote | Parcial | `textures.decide` aceita arquivos, e a lista "Conferir" usa isso. Faltam a lista em cada grupo, a seleção múltipla, a busca e apagar só as saídas escolhidas |
+| RF-45 plano claro | Parcial | `texture_runs.state` informa feitas e faltantes, mas o plano continua dizendo "N para calcular" depois de pronto (`texturesets.js:52`). A comparação de métodos existe |
+| RF-46 memória e progresso | Parcial | O uso real por tarefa existe (`usage.py`). A estimativa por modelo e tamanho não usa essas medidas |
+| RF-47 organização no Drive | Parcial | `moves.files` agrupa por tarefa, com nomes legíveis. Faltam filtros, pesquisa e separação por tipo |
+| RF-48 velocidade e previsão erradas | Falta corrigir | **Causa confirmada:** `Runner._count` (`moves.py`) apaga as amostras a cada arquivo, e `state` aplica a velocidade do arquivo atual a tudo o que resta. O envio usa ao menos três pedidos por arquivo (`DriveStore.put`), cada um com conexão nova (`net._request`) |
+| RF-49 abrir no Google Drive | Falta | Nenhum link para o Drive em `studio/ui` nem no motor |
+| RF-50 backup compreensível | Parcial | Fases e conferência existem (`backup.py`, `backup.js:3-4`). Falta o resumo que fica depois de Conferir |
+| RF-51 Voltar nos painéis | Falta | Nenhum Voltar nos painéis de armazenamento e backup |
+| RF-52 central de atividades | Parcial | `activity.py` e `activity.js` mostram o que roda e o que espera. O botão some sem trabalho, e o histórico só vive na memória da janela (até 60) |
+| RF-53 animações | Parcial | Botão ocupado gira, e `prefers-reduced-motion` é respeitado (`studio.css:321,339`). O resto é visual e espera a diretriz 6.20 |
+| RF-54 atualizador | Falta | Nada em `studio/ui` nem em `studio/src-tauri` |
+| RF-55 estados e mensagens | Parcial | Último teste com data existe em ferramentas e GPU. Registros antigos de workers não foram conferidos |
+| RF-56 instalar tudo o que é possível | Parcial | `needs.PARTS` instala Java, Ghidra, Pillow, NumPy, PyTorch, modelos e texconv. JADX, Android SDK, Gradle, ILSpy, .NET SDK e compiladores estão como `how="own"` |
+| RF-57 desinstalar ferramentas | Falta | `registry.py` lista e testa; não desinstala, repara, localiza nem mostra tamanho |
+| RF-58 progresso da preparação | Parcial | A janela mostra o texto do registro (`pages.js:360`), sem bytes, velocidade nem previsão |
+| RF-59 catálogo com filtros | Falta | `toolsDrawer` (`pages.js:323`) é uma lista só |
+| RF-60 JSON interno entre os programas | Falta corrigir | **Confirmado:** `filePane` em Engenharia reversa filtra só `!r.image && r.kind === "original"` (`pages.js`) |
+| RF-61 resultados legíveis | Falta | `report.json`, escrito por `analysis.py`, não tem visualizador. O detalhe do índice não acompanha a rolagem |
+| RF-62 "No such entry in this run" | Parcial | **Causa confirmada:** os números das entradas só valem dentro de uma análise, e a janela abre com `id` e `binary`, sem `run` (`Pages.reverse`). `knowledge.show` já aceita `run`. A ação exata do dono não foi reproduzida |
+
+## Seções 6.6 a 6.42
+| Seção | Estado | Observação |
+| --- | --- | --- |
+| 6.6 motor em desenvolvimento | Já existe | Está nesta branch, fora da 5.1.0 |
+| 6.7 a 6.10 índice, referências, evidência | Aprovado pelo dono | Menos RF-61 e RF-62 |
+| 6.11, 6.12 relatório e evidência que continua | Aprovado pelo dono | |
+| 6.13 pergunta simples cara | Falta corrigir | Ver "Tokens" |
+| 6.14 a 6.16 GPU | Aprovado pelo dono | |
+| 6.17 PresentMon | Não testado | O dono adiou |
+| 6.18, 6.19 Builds & releases confusa | Parcial | A origem abre ao clicar na linha. Faltam grupos, busca e nomes legíveis |
+| 6.20 profissional por dentro, simples por fora | Diretriz | Vale para todos os itens |
+| 6.21, 6.22 pacote herda dados errados | Falta corrigir | Ver RF-42. A seleção que mudou sozinha **não foi reproduzida**; o dono esclareceu em 6.23 |
+| 6.23, 6.24 seleção e conferência | Aprovado pelo dono | |
+| 6.25, 6.26 formulário da equipe | Parcial | A lista de arquivos mostra nomes internos (`job.json`, `types.jsonl`), sem origem |
+| 6.27 equipe grande para consulta simples | Falta corrigir | Ver "Tokens" |
+| 6.28, 6.29 modelo e esforço | Aprovado pelo dono | |
+| 6.30 a 6.33 oficina, começo | Já existe | Formulário longo; diretriz 6.20 |
+| 6.34 áreas deduzidas | Parcial | Regras por palavras; o dono achou áreas a menos e a mais |
+| 6.35 catálogo de modelos | Parcial | Não é filtrado pelo jogo (`workshop.modding.SCAFFOLDS`) |
+| 6.36 plano só gera um modelo | Falta corrigir | Sem agentes, o plano tem um passo, "Gerar modelo" |
+| 6.37 texto diz que compila | Falta corrigir | A trilha afirma que o modelo compila sem ter compilado |
+| 6.38 arquivos do modelo | Parcial | README em inglês e sem comando de compilação; o objetivo não acompanha os arquivos |
+| 6.39 ferramentas soltas do projeto | Parcial | A aba não parte do jogo vinculado |
+| 6.40, 6.41 Mod Organizer 2 não achado | Falta corrigir | **Causa confirmada:** `_organizers` só lê `%LOCALAPPDATA%/ModOrganizer/*/ModOrganizer.ini`. A instalação portátil nunca é achada. Quando o MO2 é de outra pasta de jogo, a tela diz só "Não encontrado" |
+| 6.42 ponto de parada | Feito aqui | Esta página |
+
+## Tokens: o que acontece hoje
+Medida do dono, 6.13: 33.354 tokens novos em 5 chamadas, para uma pergunta de 274 bytes sobre uma nota já guardada.
+
+1. `teams.propose` mede só o tamanho do texto. Um pedido com mais de 200 caracteres vira equipe "média": um agente executa e outro revisa. O pedido do dono dizia "sem executar", "sem arquivos" e "sem pesquisar"; nada disso é lido.
+2. Não há resposta local. As notas, os arquivos e as tarefas estão no computador e podem ser listados sem nenhum modelo.
+3. A ferramenta de notas dos agentes devolve só tipo e texto. Para citar a fonte, o agente precisa de mais chamadas.
+4. O limite de tokens só para **depois** da chamada que passou dele (`agents._used`).
+
+O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço por função.
+
+## Issues
+| Issue | Situação no código |
+| --- | --- |
+| #63 equipe e testes | Já existe; falta repetir com contas reais |
+| #64 fontes e evidências | Já existe, menos o MO2 (6.40) |
+| #65 worker com Python 3.11 | Já existe (`test_v464.py`) |
+| #66 reteste das integrações | Depende do dono |
+| #67 retorno das operações | Parcial: RF-52 e RF-58 |
+| #68 pacotes | Parcial: RF-42 |
+| #69 tokens | Parcial: RF-27 |
+| #71 continuidade e backup | Já existe; faltam RF-48 e RF-50 |
+| #72 texturas | Parcial: RF-43 a RF-46 |
+| #73 ciclo de vida | Já existe |
+| #74 Android e engenharia reversa | Parcial: RF-60 a RF-62 |
