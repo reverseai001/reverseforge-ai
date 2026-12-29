@@ -126,3 +126,63 @@ Rodaram isolados, fora do repositório, só com os programas acima. Os scripts e
 - **O que falta:** com Os e Clang a cJSON não foi reconhecida; o zlib foi. Fora do mesmo compilador e nível, mais da metade das funções costuma ficar sem nome.
 - **Erros:** quase todos entre funções irmãs da mesma biblioteca, como `LZ4_decompress_safe` e `LZ4_decompress_safe_withSmallPrefix`.
 - **Custo:** 0,1 a 2,4 s por programa, depois da análise do Ghidra. Uma referência tem de 23 a 620 kB.
+
+## 7. Pseudo-C: compilar e fazer o mesmo são duas medidas
+`pseudo.py` escreve cada função como um arquivo C que se basta. A etapa `swap` de `bench-engine.py` responde a duas perguntas separadas:
+1. **Compila?** GCC 13, GCC 14 e Clang 18, um arquivo por função. A tabela mostra o GCC 13; o GCC 14 deu os mesmos totais, menos na Lua O3, e o Clang recusou até 5 funções a mais por compilação.
+2. **Faz o mesmo?** A função compilada entra no lugar da original no programa em execução, e os casos fixos rodam de novo. Só conta uma função que os casos alcançam. Mesma saída nos casos não prova que ela é igual em tudo.
+
+Cada função traz as próprias ressalvas. A pior falha é a **silenciosa**: a saída muda e nenhuma ressalva avisava.
+
+Números do motor atual, em `benchmarks/results/engine-cycle-2.json`:
+
+| Programa | Compilam: como o Ghidra escreve → agora, de | Mesma saída, das alcançadas | Sem ressalva: mesma saída, de | Silenciosas |
+| --- | --- | --- | --- | --- |
+| **lz4 O2, sem símbolos, independente** | 118 → 157, 161 | 34 de 39 | 29 de 29 | 0 |
+| **lz4 O3, sem símbolos, independente** | 95 → 147, 153 | 25 de 31 | 20 de 20 | 0 |
+| **pugixml O2, sem símbolos, independente** | 309 → 531, 534 | 67 de 70 | 51 de 51 | 0 |
+| **pugixml O3, sem símbolos, independente** | 246 → 515, 519 | 63 de 65 | 46 de 47 | 1 |
+| **pugixml O2, com símbolos, independente** | 4 → 353, 509 | 30 de 39 | 22 de 22 | 0 |
+| **pugixml O0, com símbolos, independente** | 2 → 563, 809 | 156 de 174 | 147 de 148 | 1 |
+| Lua O2, sem símbolos | 471 → 694, 696 | 436 de 453 | 308 de 308 | 0 |
+| Lua O0, com símbolos | 17 → 1076, 1078 | 734 de 741 | 655 de 656 | 1 |
+| tinyxml2 O2, sem símbolos | 140 → 288, 288 | 132 de 136 | 72 de 72 | 0 |
+| tinyxml2 O0, com símbolos | 1 → 398, 399 | 271 de 286 | 247 de 247 | 0 |
+| cJSON O2, sem símbolos | 55 → 120, 121 | 77 de 81 | 71 de 71 | 0 |
+| zlib O2, sem símbolos | 88 → 137, 137 | 85 de 88 | 74 de 74 | 0 |
+
+- **Prova independente, lz4 e pugixml, 9 compilações:** 86% das funções compilam, 515 das 566 alcançadas dão a mesma saída (91%), e 448 das 451 sem ressalva (99,3%). Eles nunca guiaram uma correção, mas foram medidos duas vezes; na primeira foram 85%, 507 de 561 e 441 de 448. Quatro das sete falhas silenciosas da primeira vez eram do medidor (`malloc` e `free`), que foi corrigido.
+- **Programas que guiaram as correções, 19 compilações:** 99,1% compilam, 3877 de 4023 dão a mesma saída (96%), e 3064 de 3065 sem ressalva. A primeira medida está em `pseudo-first-sight.json`: 97,4%, 3619 de 3958 e 3113 de 3160. Parte da melhora das funções sem ressalva vem de avisar mais.
+- **Só compilação, porque não rodam aqui:** Windows, 1046 de 1061; ARM64, 529 de 534.
+- **O "zlib 84/88 (95%)" da sessão anterior** foi reproduzido e hoje é 85 de 88.
+
+**Limites conhecidos**
+- **C++ com símbolos é o ponto fraco:** 31% das funções do pugixml ainda não compilam.
+- Funções cujo texto passa de 64 KiB são cortadas e não têm arquivo.
+- Às vezes o próprio Ghidra perde uma gravação na memória (`dumpSize` da Lua), e nada avisa.
+- Restam três falhas silenciosas: `LZ4F_compressFrame`, e no pugixml `first` e uma função sem nome no O3.
+
+## 8. O que mudou entre duas versões
+`changes.py` só chama uma função de igual quando o código de máquina é o mesmo e leva aos mesmos lugares. Conferido contra o ligador por `scripts/bench-changes.py`; números em `benchmarks/results/changes-1.json`.
+
+| De → para (sem símbolos) | Iguais achadas | Ditas iguais sem ser | Em aberto | Texto a ler de novo |
+| --- | --- | --- | --- | --- |
+| zlib 1.2.11 → 1.3.1 | 54 de 57 | 0 | 0 | 292 → 225 kB |
+| **lz4 1.9.2 → 1.9.4** | 53 de 68 | 0 | 0 | 641 → 617 kB |
+| **pugixml 1.11 → 1.14** | 306 de 350 | 1 | 11 | 807 → 551 kB |
+| Lua O2 → a mesma, sem símbolos | 645 de 692 | 0 | 0 | 867 → 142 kB |
+| zlib O2 → O3 | 66 de 73 | 0 | 0 | 413 → 355 kB |
+| cJSON O2 → O3 | 45 de 49 | 0 | 0 | 201 → 178 kB |
+
+- **O único erro** é um bloco de tratamento de erro que o Ghidra divide em pedaços: o pedaço comparado é mesmo igual, mas a função do compilador é maior.
+- **Em aberto:** só diferem no que vem depois de um texto vazio, e a verdade do ligador não diz se aquilo pertence ao texto.
+- Entre versões distantes o ganho é pequeno, porque quase tudo mudou. Custo: 0,3 a 1,5 s.
+- Importar uma análise no índice leva cerca de 1 ms por função; o Ghidra leva de 16 a 194 s. Por isso o ganho está no que os agentes não releem, não na importação.
+
+## 9. Ciclo completo: tempo, memória e perguntas
+33 compilações, com 4 processadores. Comparado à 5.1.0:
+- **Funções e chamadas:** 99,3 a 100% das funções e 97,2 a 100% das chamadas, também sem símbolos e em ARM64, como na seção 2. A precisão das chamadas é de 99,3 a 100%.
+- **Custo:** 16 a 75 s por programa na maioria; Lua O0 150 s e lz4 O0 194 s. Memória de 488 a 2265 MiB. **Ficou mais lento sem símbolos:** a Lua O2 foi de 43 a 65 s e a O3 de 55 a 75 s, porque o motor encontra mais funções e guarda a evidência de cada uma. Alguns tempos incluem outra tarefa curta na mesma máquina.
+- **Perguntas:** o pacote traz de 41 a 94% das funções necessárias, com 17 a 31 kB. **Nada melhorou desde a seção 2**, e em zlib O3 e tinyxml2 O3 continua pior que na 5.1.0. Escolher melhor o que entra no pacote é o próximo ponto a atacar.
+- **Com nomes trazidos por `match-runs`:** quem pergunta pelo nome da função passa de 0% para 71% do necessário em zlib, e de 15 para 70% na Lua. Em tinyxml2 O3 o pacote comum piorou (50 para 38%).
+- **Respostas de um modelo real não foram medidas:** gastariam a conta do dono. Estes números dizem só se a evidência certa chega ao agente.

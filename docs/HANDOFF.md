@@ -37,10 +37,11 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 
 **Próximos passos, nesta ordem**
 1. Índice incremental: uma análise nova ainda é relida inteira pelo índice (cerca de 1 ms por função). O que mudou sai em `changes`, e `notes-carry` leva as notas das funções iguais. Falta mostrar isso na janela.
-2. Pseudo-C: as falhas que restam estão em BENCHMARK.md, seção 7. As que dependem da exportação (`RFExport.java`) invalidam as análises guardadas e pedem uma medição completa.
-3. ModForge: `loader-runtime` (compilar, carregar e tirar um mod original em um carregador real; o Godot pode rodar aqui). Android: um aplicativo real autorizado pelo dono.
-4. Qualidade das respostas com um modelo real: não medida, porque gasta a conta do dono. A medida que existe é indireta: se a evidência certa chega ao pacote do agente.
-5. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
+2. Pacotes para perguntas: escolher melhor o que entra (BENCHMARK, seção 9). É o ponto que menos melhorou neste ciclo.
+3. Pseudo-C: C++ com símbolos é o ponto fraco. As falhas que restam estão em BENCHMARK.md, seção 7. As que dependem da exportação (`RFExport.java`) invalidam as análises guardadas e pedem uma medição completa.
+4. ModForge: `loader-runtime` (compilar, carregar e tirar um mod original em um carregador real; o Godot pode rodar aqui). Android: um aplicativo real autorizado pelo dono.
+5. Qualidade das respostas com um modelo real: não medida, porque gasta a conta do dono. A medida que existe é indireta: se a evidência certa chega ao pacote do agente.
+6. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
 
 Não ajuste o comparador, as estruturas nem o pseudo-C aos programas lz4 e pugixml: eles são a prova independente.
 

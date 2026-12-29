@@ -1,0 +1,155 @@
+{
+ "export": "40c75d5395c7",
+ "pairs": {
+  "cjson O2 -> cjson O3-stripped": {
+   "found_share": 0.9184,
+   "functions": 108,
+   "really_same": 49,
+   "right": 45,
+   "said_same": 45,
+   "same_but_for_what_follows_a_zero": [],
+   "same_under_another_name": 0,
+   "seconds": 0.4,
+   "text_of_all": 201268,
+   "text_to_read": 178348,
+   "why_not_told_as_same": {
+    "calls or names another function": 1,
+    "uses other data": 3
+   },
+   "wrong": [],
+   "wrongly_same": 0
+  },
+  "lua O2 -> lua O2-bare": {
+   "found_share": 0.9346,
+   "functions": 688,
+   "really_same": 688,
+   "right": 643,
+   "said_same": 643,
+   "same_but_for_what_follows_a_zero": [],
+   "same_under_another_name": 0,
+   "seconds": 1.5,
+   "text_of_all": 862039,
+   "text_to_read": 143750,
+   "why_not_told_as_same": {
+    "other instructions": 17,
+    "other ways through the code": 4,
+    "uses other data": 24
+   },
+   "wrong": [],
+   "wrongly_same": 0
+  },
+  "lua O2 -> lua O2-stripped": {
+   "found_share": 0.9321,
+   "functions": 692,
+   "really_same": 692,
+   "right": 645,
+   "said_same": 645,
+   "same_but_for_what_follows_a_zero": [],
+   "same_under_another_name": 0,
+   "seconds": 1.4,
+   "text_of_all": 867619,
+   "text_to_read": 142127,
+   "why_not_told_as_same": {
+    "other instructions": 15,
+    "other ways through the code": 5,
+    "uses other data": 27
+   },
+   "wrong": [],
+   "wrongly_same": 0
+  },
+  "lz4 old O2 -> lz4 O2-stripped": {
+   "found_share": 0.7794,
+   "functions": 157,
+   "really_same": 68,
+   "right": 53,
+   "said_same": 53,
+   "same_but_for_what_follows_a_zero": [],
+   "same_under_another_name": 0,
+   "seconds": 0.6,
+   "text_of_all": 641130,
+   "text_to_read": 617348,
+   "why_not_told_as_same": {
+    "calls or names another function": 1,
+    "new": 11,
+    "uses other data": 3
+   },
+   "wrong": [],
+   "wrongly_same": 0
+  },
+  "pugixml old O2 -> pugixml O2-stripped": {
+   "found_share": 0.8743,
+   "functions": 484,
+   "really_same": 350,
+   "right": 306,
+   "said_same": 307,
+   "same_but_for_what_follows_a_zero": [
+    "_ZN4pugi4impl12_GLOBAL__N_110local_nameERKNS_10xpath_nodeE",
+    "_ZN4pugi4impl12_GLOBAL__N_113namespace_uriERKNS_10xpath_nodeE",
+    "_ZN4pugi4impl12_GLOBAL__N_112string_valueERKNS_10xpath_nodeEPNS1_15xpath_allocatorE.part.0.isra.0",
+    "_ZN4pugi4impl12_GLOBAL__N_112string_valueERKNS_10xpath_nodeEPNS1_15xpath_allocatorE.isra.0",
+    "_ZNK4pugi13xml_attribute4nameEv",
+    "_ZNK4pugi13xml_attribute5valueEv",
+    "_ZNK4pugi8xml_node4nameEv",
+    "_ZNK4pugi8xml_node5valueEv",
+    "_ZNK4pugi8xml_text3getEv",
+    "_ZN4pugi23xml_named_node_iteratormmEv",
+    "_ZNK4pugi14xpath_variable10get_stringEv"
+   ],
+   "same_under_another_name": 1,
+   "seconds": 0.8,
+   "text_of_all": 807648,
+   "text_to_read": 551894,
+   "why_not_told_as_same": {
+    "new": 23,
+    "other instructions": 13,
+    "other ways through the code": 3,
+    "uses other data": 5
+   },
+   "wrong": [
+    [
+     "_ZN4pugi12xml_document4loadERSijNS_12xml_encodingE.cold",
+     "not in the symbols"
+    ]
+   ],
+   "wrongly_same": 1
+  },
+  "zlib O2 -> zlib O3-stripped": {
+   "found_share": 0.9041,
+   "functions": 127,
+   "really_same": 73,
+   "right": 66,
+   "said_same": 66,
+   "same_but_for_what_follows_a_zero": [],
+   "same_under_another_name": 0,
+   "seconds": 0.5,
+   "text_of_all": 413355,
+   "text_to_read": 355491,
+   "why_not_told_as_same": {
+    "calls or names another function": 2,
+    "new": 3,
+    "uses other data": 2
+   },
+   "wrong": [],
+   "wrongly_same": 0
+  },
+  "zlib old O2 -> zlib O2-stripped": {
+   "found_share": 0.9474,
+   "functions": 133,
+   "really_same": 57,
+   "right": 54,
+   "said_same": 54,
+   "same_but_for_what_follows_a_zero": [],
+   "same_under_another_name": 0,
+   "seconds": 0.3,
+   "text_of_all": 292311,
+   "text_to_read": 225065,
+   "why_not_told_as_same": {
+    "new": 2,
+    "uses other data": 1
+   },
+   "wrong": [],
+   "wrongly_same": 0
+  }
+ },
+ "schema_version": 1
+}

@@ -2830,7 +2830,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "pseudo.py writes one function as a C file that stands alone and tells its doubts. Compiling and behaving are measured apart, on programs built here for x86-64 Linux; for Windows and ARM64 only compiling. docs/BENCHMARK.md, section 7. Functions over 64 KiB of text are cut.",
+      "note": "pseudo.py writes one function as a C file that stands alone and tells its doubts. On lz4 and pugixml, which guided no correction, 86% compile and 91% of the functions that the cases reach behave the same; 448 of 451 without a doubt. C++ with symbols is weak: 31% of pugixml does not compile. Windows and ARM64: only compiling. docs/BENCHMARK.md, section 7.",
       "proof": "partial"
     },
     {
@@ -2844,7 +2844,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "changes.py says what is new, gone, changed or the same between two analyses, and show takes since. The index itself still reads the whole new analysis, about 1 ms for each function. docs/BENCHMARK.md, section 8.",
+      "note": "changes.py says what is new, gone, changed or the same between two analyses, and show takes since. notes-carry takes the notes of functions that stayed the same to the new version. The index itself still reads the whole new analysis, about 1 ms for each function; the window does not show this yet. docs/BENCHMARK.md, section 8.",
       "proof": "partial"
     },
     {
