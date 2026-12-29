@@ -110,6 +110,7 @@ w=pathlib.Path(sys.argv[1]);names={r["address"]:r["name"] for r in map(json.load
 assert d.index["complete"] and d.index["counts"]["functions"]>=7 and not d.index["counts"].get("without_flow"),d.index["counts"]
 size={p:len(detail.show(d,a,p,names)["text"]) for a in [next(a for a,n in names.items() if n=="lonely_sum")] for p in ("asm","cfg","flow","data")};assert size["asm"]>50 and "loop at" in detail.show(d,next(a for a,n in names.items() if n=="lonely_sum"),"cfg",names)["text"] and size["flow"]>50,size
 print("Parts of lonely_sum, characters:",size)
+for f in w.glob("*/ghidra-run.json"):m=json.loads(f.read_text());assert not {"detail_error","structures_error"}&m.keys() and ("structures" in m),(f,m.get("detail_error"),m.get("structures_error"))
 for x in sys.argv[2:]:
     d=detail.Detail(w/f"classes-{x}");m=classes.model(d)["classes"];own={c["name"]:c for c in m.values() if c["name"].startswith("shapes::")};bases={n:[(m[b["class"]]["name"],b["virtual"],b["public"]) for b in c["bases"]] for n,c in own.items()}
     assert bases=={"shapes::Shape":[],"shapes::Named":[],"shapes::Root":[],"shapes::Box":[("shapes::Shape",False,True)],"shapes::Label":[("shapes::Box",False,True),("shapes::Named",False,True)],"shapes::Left":[("shapes::Root",True,True)],"shapes::Hidden":[("shapes::Shape",False,False)]},(x,bases)

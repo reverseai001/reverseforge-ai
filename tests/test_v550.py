@@ -7,7 +7,7 @@ import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
-from reverseforge import classes,detail,knowledge,match
+from reverseforge import classes,detail,knowledge,match,structures
 from reverseforge.cli import main
 from reverseforge.evidence import digest_bytes
 from reverseforge.projects import init
@@ -92,6 +92,38 @@ class Classes(Base):
         for n,x in enumerate((kind("00103100","A",("00103110","0",False,True)),kind("z\"z","A"),{**kind("00103100","A"),"name":7},row("00103200","z\"z",F[0]),{**row("00103200","00103100",F[0]),"functions":["z\"z"]},{**row("00103200","00103100"),"functions":None})):
             with self.assertRaises(ValueError,msg=n):run_of(self.root/f"bad{n}",export(HEAD,TOTAL,x,{"record":"end"}))
 
+def code(address,flow,params=1,**more):
+    """A function with this data flow. The parameters are the values 1, 2, …"""
+    return function(address,flow=[[0,"0"+address[1:],*o] for o in flow],flow_blocks=[[0,address,[]]],vars=[[f"param_{i+1}","long",f"p{i}"] for i in range(params)],of={str(i+1):i for i in range(params)},**more)
+def read(out,at,size=8,base="1:8i",tmp=[1000]):tmp[0]+=1;return [["INT_ADD",f"{tmp[0]}:8",[base,f"#{at:x}:8"]],["LOAD",f"{out}:{size}",["#1a:8",f"{tmp[0]}:8"]]]
+def write(at,value,base="1:8i",tmp=[5000]):tmp[0]+=1;return [["PTRSUB",f"{tmp[0]}:8",[base,f"#{at:x}:8"]],["STORE",None,["#1a:8",f"{tmp[0]}:8",value]]]
+def call(out,to,*args):return ["CALL",out,[f"9:8@{to}",*args]]
+def shape(s):return {f["offset"]:(f["size"],f["kind"]) for f in s["fields"]}
+class Structures(Base):
+    A,B,C,D=("00101000","00102000","00103000","00104000")
+    def test_one_kind_through_calls_and_its_own_pointer(self):
+        rows=[code(self.A,[*read(20,16,4),["INT_SLESS","21:1",["20:4","#0:4"]],*read(22,8),*write(8,"#0:8","22:8"),*write(24,"1:8i","22:8"),call(None,self.B,"1:8i")]),code(self.B,[*read(20,16,4),*read(21,32),["FLOAT_ADD","22:8",["21:8","21:8"]]])]
+        r=structures.recover(rows);first=r[0];self.assertEqual(first["parameters"],[[self.A,0],[self.B,0]]);self.assertEqual(shape(first)[16],(4,"signed"));self.assertEqual(shape(first)[32],(8,"float"));self.assertEqual(shape(first)[8],(8,"pointer"))
+        alone=structures.recover(rows,across=False);self.assertEqual(len([s for s in alone if s["parameters"]]),2)
+    def test_a_common_beginning_joins_nobody(self):
+        # C is called with two kinds that share only what C reads. Both keep their own fields, and C stays apart.
+        base=[*read(20,8,4)];x=[*read(21,8,4),*read(22,40),*read(23,48),call(None,self.C,"1:8i")];y=[*read(21,8,4),*read(22,16),*read(23,24),call(None,self.C,"1:8i")]
+        r=structures.recover([code(self.A,x),code(self.B,y),code(self.C,base)]);self.assertEqual(sorted(s["parameters"] for s in r),[[[self.A,0]],[[self.B,0]],[[self.C,0]]]);c=next(s for s in r if s["parameters"]==[[self.C,0]]);self.assertEqual({tuple(s["begins_with"]) for s in r if s is not c},{(c["id"],)})
+    def test_fields_that_cannot_both_be_true_stay_apart(self):
+        r=structures.recover([code(self.A,[*read(20,8,8),*read(22,16,4),call(None,self.B,"1:8i")]),code(self.B,[*read(20,12,4),*read(21,16,4)])]);self.assertEqual(len(r),2)
+    def test_free_and_allocation(self):
+        # B only passes the pointer on, so it joins nothing. A constant size of the allocation is the size of the structure.
+        rows=[code(self.A,[call("30:8",self.D,"#30:8"),*write(8,"#0:4","30:8"),*write(40,"#0:8","30:8"),call(None,self.B,"30:8")],0),code(self.C,[*read(20,16),*read(21,24),call(None,self.B,"1:8i")]),code(self.B,[["CALL",None,["9:8@00109000","1:8i"]]])]
+        r=structures.recover(rows,{self.D:"malloc"});self.assertEqual(len(r),2);s=next(s for s in r if s["size"]);self.assertEqual((s["size"],s["size_at_least"]),(48,48))
+    def test_elements_and_doubtful_places(self):
+        r=structures.recover([code(self.A,[["INT_MULT","40:8",["2:8i","#18:8"]],["INT_ADD","41:8",["1:8i","40:8"]],["LOAD","42:4",["#1a:8","41:8"]],*read(43,8,4,"41:8"),*read(44,32,4)],2)]);self.assertEqual((shape(r[0]),r[0]["size"]),({0:(4,None),8:(4,None)},24))  # +32 of elements of 24 is +8
+        r=structures.recover([code(self.A,[*read(20,8,8),*read(21,8,4),*read(22,32,4),*write(16,"#0:16"),*write(48,"#0:16"),*read(23,56,8)])]);f={x["offset"]:x.get("ambiguous") for x in r[0]["fields"]};self.assertIn("several sizes",f[8]);self.assertIn("wide move",f[16]);self.assertIsNone(f[32]);self.assertEqual((f[48],shape(r[0])[48][0]),("seen only in a wider move",8));self.assertIn(56,f)
+        self.assertEqual(structures.recover([code(self.A,[["PTRADD","41:8",["1:8i","2:8i","#1:8"]],["LOAD","42:1",["#1a:8","41:8"]],["LOAD","43:1",["#1a:8","1:8i"]]],2)]),[])  # text is no structure
+    def test_a_hint_is_no_join(self):
+        big=[*read(20,8,4),*read(21,16),*read(22,24,4),*read(23,40)];r=structures.recover([code(self.A,big),code(self.B,big[:6])]);self.assertEqual((len(r),r[1].get("could_be"),r[1]["could_be_total"]),(2,["S0001"],1))
+    def test_a_ring_of_values_ends(self):
+        r=structures.recover([code(self.A,[["MULTIEQUAL","20:8",["1:8i","21:8"]],*read(22,16,4,"20:8"),["LOAD","21:8",["#1a:8","20:8"]]])]);self.assertEqual(shape(r[0]),{0:(8,"pointer"),16:(4,None)});self.assertEqual(r[0]["fields"][0]["to"],r[0]["id"])
+
 class Asked(Base):
     def project(self,**k):
         p=self.root/"p";init(p,"demo","Detail",authorized=True);(p/"runs").mkdir(exist_ok=True);run_of(p/"runs/one",**k);knowledge.add(p,p/"runs/one",authorized=True);return p
@@ -107,6 +139,13 @@ class Asked(Base):
         out=io.StringIO()
         with contextlib.redirect_stdout(out):self.assertEqual(main(["knowledge-show",str(p),"F0001","--part","calls"]),0)
         self.assertIn("sum %d",json.loads(out.getvalue())["text"]);self.assertEqual(knowledge.overview(p,verify=True)["status"],"ok")
+    def test_structures_are_asked_by_their_number(self):
+        extra=code("00102000",[*read(20,16,4),*read(21,24)]);p=self.root/"p";init(p,"demo","Detail",authorized=True);(p/"runs").mkdir(exist_ok=True);run=run_of(p/"runs/one",export(HEAD,TOTAL,REPORT,extra,*DATA,{"record":"end"}));meta=json.loads((run/"ghidra-run.json").read_text());meta.update(structures.save(run,meta,{}));(run/"ghidra-run.json").write_text(json.dumps(meta));knowledge.add(p,run,authorized=True)
+        r=knowledge.show(p,"structures");self.assertEqual((r["kind"],r["certainty"],r["total"]),("structures","inferred",2));r=knowledge.show(p,"F0001");self.assertEqual(r["parameter_structures"]["0"][0],"S");s=knowledge.show(p,r["parameter_structures"]["0"]);self.assertEqual((s["parameters"],s["fields_total"]),(["FUN_00101000 parameter 1"],2));self.assertIn("+8 4 unknown, read 1x",s["fields"][1])
+        with self.assertRaisesRegex(ValueError,"No such entry"):knowledge.show(p,"S9999")
+        structures._read.cache_clear();(run/structures.FILE).write_bytes((run/structures.FILE).read_bytes()+b" ")
+        with self.assertRaisesRegex(ValueError,"hash mismatch"):knowledge.show(p,"structures")
+        self.assertNotIn("parameter_structures",knowledge.show(p,"F0001"))
     def test_classes_are_found_by_name_and_reach_the_packet(self):
         p=self.project(raw=export(HEAD,TOTAL,REPORT,*DATA,kind("00103100","game::Shot"),row("00103200","00103100","00101000"),{"record":"end"}));r=knowledge.search(p,"Shot")["results"]
         self.assertEqual({(x["id"],x["kind"]) for x in r},{("C0001","fact"),("F0001","function")});r=knowledge.show(p,"F0001");self.assertEqual((r["name"],r["method_of"]),("FUN_00101000",["game::Shot virtual 0"]));self.assertNotIn("method_of",knowledge.show(p,"F0002"))

@@ -7,7 +7,7 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 - **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
 - **Último instalador com validação completa:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
-- **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
+- **`main` está na 5.1.0** (`e3bc483`). O ChatGPT integrou os PRs #51 a #62 e, pelo PR #75, a 5.1.0. **O ciclo do motor abaixo ainda não está nela**: está só em `claude/v460-integrations` (PR #70, aberto). Não integre nada à `main` sem autorização do dono.
 
 ## Retome aqui: ciclo do motor (em andamento)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
@@ -17,48 +17,32 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 2. Inícios de função e listas completas: `8342f7b`, em `reverseforge/ghidra_scripts/RFExport.java`.
 3. Assinaturas e comparação de duas análises: `be16ee0`, em `RFSign.java`, `reverseforge/match.py`, comando `match-runs`, `tests/test_v540.py`.
 4. Pilotos da issue #29, executados de verdade, e o roadmap com a coluna **Real state**.
+5. Falha da janela no Windows (execução 52554620556): um trabalho aparecia pronto antes de os arquivos dele serem registrados, e a tela parava de olhar. Corrigida em `dcee9cd`, com teste.
+6. **A. Evidência sob demanda** (`744ed26`): assembly, blocos, fluxo de dados, chamadas com argumentos, variáveis e tabelas de cada função, em `detail.bin` e `detail.json` (`reverseforge/detail.py`). `knowledge-show --part` e a ferramenta `show` dos agentes.
+7. **D. Classes C++** (`744ed26`): nomes, herança e funções virtuais a partir do RTTI, em `reverseforge/classes.py`. GCC, Clang, MinGW e Microsoft, 32 e 64 bits.
+8. **B. Estruturas sem símbolos**: `reverseforge/structures.py`, `structures.json` de cada análise, `show structures` e `show S0001`. Tudo é inferência, com o que é duvidoso marcado.
 
-**Não verificado**
-- Conjunto inteiro do motor no Linux: `TESTS_OK`, 88 módulos, 1328 testes, 32 ignorados. Falta o Windows e a janela depois destas mudanças.
-- `scripts/verify-ghidra.sh`, com a parte nova (`examples/unwind.c`), passou aqui com o Ghidra 12.2 real; no GitHub ainda falta.
-- Nada deste ciclo está no instalador: a versão continua 5.1.0 e o instalador validado é anterior a ele.
+Testes dos itens 6 a 8: `tests/test_v550.py` (exportação escrita à mão) e `scripts/verify-ghidra.sh` (Ghidra real).
 
 **Próximos passos, nesta ordem**
-1. Confira as execuções disparadas no commit `fffef71`: [ReverseForge checks 52554620556](https://github.com/reverseai001/reverseforge-ai/actions/runs/52554620556) e [Ghidra integration smoke test 52554623731](https://github.com/reverseai001/reverseforge-ai/actions/runs/52554623731). Corrija o que falhar.
-2. A medição completa já está em `benchmarks/results/engine-cycle-1.json` e `engine-cycle-1-pairs.json`. Falta repetir a etapa `compile`. Não ajuste o comparador aos pares de lz4 e pugixml: eles são a prova independente.
-3. Medir as perguntas de novo depois de `match-runs --named`. É onde o ganho para os agentes deve aparecer, e ainda não foi medido.
+1. C. `library-functions`: reaproveitar `reverseforge/match.py`, medir acertos e falsos positivos em programas sem a biblioteca.
+2. E. `pseudo-compile`: motivos em BENCHMARK.md; medir compilação e comportamento em separado.
+3. Medição completa do motor atual com `scripts/bench-engine.py` (etapas `find,types,query,compile`) e `scripts/bench-match.py --packs`. Guarde em `benchmarks/results/`.
 4. Execuções no GitHub: **ReverseForge checks** e **Ghidra integration smoke test**, na branch.
-5. Tarefa seguinte: `evidence-ir`, depois `struct-recovery` e `library-functions` ([ROADMAP.md](ROADMAP.md)). ModForge e Android voltam depois disso.
-6. No fim do ciclo, o dono pediu um relatório com 8 itens: linha de base, upstreams testados, comparação, capacidade implementada, testes reais e simulados separados, limites, commits e próxima tarefa.
+5. `index-incremental`; depois ModForge e Android.
+6. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
+
+Não ajuste o comparador nem as estruturas aos programas lz4 e pugixml: eles são a prova independente.
 
 **Regras do dono para este ciclo:** nada de versões só visuais, abas sem capacidade nova, provedores de IA novos sem necessidade ou catálogos sem piloto. A janela só muda para expor uma capacidade nova do motor. Não integrar PRs à `main`, não reescrever o histórico, não usar serviços pagos nem contas sem autorização, não apresentar simulação como teste real.
 
 As análises e ferramentas dos pilotos ficaram na máquina temporária da sessão e se perdem com ela. Tudo se refaz com os comandos de BENCHMARK.md.
 
-## PRs abertos, na ordem de integração
-| PR | Conteúdo | Base hoje | Teste no GitHub |
-| --- | --- | --- | --- |
-| #51, #52 | Documentos; teste da RTX 5070 | `main` | só documentos |
-| #53 | 3.2.0, workers na nuvem | `main` | passou, 52367193763 |
-| #54 | 3.3.0, equipe de IA | `main` | passou em `cb532de`; o último commit (correção em 3 arquivos) foi testado dentro do #57 |
-| #55 | 3.4.0, ferramentas e ambientes | #54 | não teve execução própria; testado dentro do #57 |
-| #56 | 3.4.1, divisor do comparador | #55 | passou em `c7b2402`; a mesma correção do #54 foi testada dentro do #57 |
-| #57 | 3.5.0, arquivos e dispositivo | #56 | passou, 52379449759 |
-| #58 | 3.6.0, dados do projeto para agentes | #57 | passou, 52379882232 |
-| #59 | 3.7.0, Builds & releases | #58 | passou, 52384420042 |
-| #60 | 3.8.0, conversas e contas | #59 | passou, 52384417082 |
-| #61 | 3.9.0 a 4.4.0 | #60 | passou, 52416435588 |
-| #62 | 4.5.0 | #61 | passou, 52430424169 |
-| #70 | 4.6.0 a 4.9.0, 5.0.0 e 5.1.0 | #62 | passou, 52452215545, 52464408253, 52517775237, 52529314269, 52533627446 e 52539638456 |
-
-**Conferido em 29/12/2026:** cada branch contém a anterior, nenhum PR tem conflito nem comentário. Uma simulação local da integração, nesta ordem, terminou com arquivos idênticos aos da branch do #61.
-
-**Como integrar** (decisão do dono, depois do bloco A de [TESTES_REAIS.md](TESTES_REAIS.md)):
-1. Na ordem da tabela, sempre com **Create a merge commit**. Com *Squash* ou *Rebase*, os PRs seguintes passam a ter conflitos.
-2. A partir do #55, mude a base do PR para `main` antes de integrar. Sem isso, ele entra na branch do PR anterior, e não na `main`.
-3. Não apague nenhuma branch antes do fim. Depois do #61, rode **ReverseForge checks** na `main`.
-
-**Fora da sequência:** #40 já está inteiro na `main` e pode ser fechado. #35 tem só dois documentos de desenho que não estão em lugar nenhum da `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); não tem conflito, e o dono decide se quer guardá-los.
+## PRs
+- **Integrados à `main`:** #51 a #62 e #75, pelo ChatGPT.
+- **Aberto: #70**, com esta branch. A base dele ainda é `claude/v450-tools-and-research`, que já está inteira na `main`. Antes de integrar, mude a base para `main`; não há conflito. Só com autorização do dono, e com **Create a merge commit**.
+- **#40** já está inteiro na `main` e pode ser fechado. **#35** tem só dois documentos de desenho que não estão na `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); o dono decide se quer guardá-los.
+- Não apague nenhuma branch.
 
 ## Testes da 5.1.0
 Só o que rodou de verdade.

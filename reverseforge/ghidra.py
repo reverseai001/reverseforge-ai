@@ -99,6 +99,10 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
             except (ValueError,OSError,TypeError,KeyError) as e:
                 result["detail_error"]=str(e)[:300]
                 for n in (d.PACKED,d.INDEX):(output/n).unlink(missing_ok=True)
+            else:
+                from . import structures
+                try:result.update(structures.save(output,result,{r["address"]:r["name"] for r in map(json.loads,filter(None,dest.read_bytes().split(b"\n")))}))
+                except (ValueError,OSError,TypeError,KeyError,RecursionError) as e:result["structures_error"]=str(e)[:300]
         if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
             why=java_hint()

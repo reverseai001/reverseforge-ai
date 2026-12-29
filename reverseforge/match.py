@@ -195,7 +195,7 @@ def carry(run_a,run_b,output,*,authorized,weak=False):
         for x in [*(r.get("xrefs") or []),*(r.get("code_refs") or [])]:
             if isinstance(x.get("target_name"),str):x["target_name"]=swap.get(x["target_name"],x["target_name"])
     data="".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows).encode("utf-8");output.mkdir(parents=True)
-    for name in ("types.jsonl","signatures.jsonl","detail.json","detail.bin"):
+    for name in ("types.jsonl","signatures.jsonl","detail.json","detail.bin","structures.json"):
         if (run/name).is_file():(output/name).write_bytes(read_bounded(run/name,512*1024*1024))
     (output/"functions.jsonl").write_bytes(data)
     meta.update(functions_sha256=digest_bytes(data),names_from={"program":report["a"]["sha256"],"functions_sha256":report["a"]["functions_sha256"],"own_functions_sha256":report["b"]["functions_sha256"],"names":len(new),"weak":weak},limitations=str(meta.get("limitations",""))+" Some names were carried over from another program by similarity and can be wrong.")

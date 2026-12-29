@@ -1,5 +1,5 @@
 """Measure the engine on open-source programs that never guided it. docs/BENCHMARK.md explains every number.
-Usage: bench-engine.py GHIDRA_HOME --work FOLDER [--programs a,b] [--builds a,b] [--stages find,query,compile] [--out RESULT.json]
+Usage: bench-engine.py GHIDRA_HOME --work FOLDER [--programs a,b] [--builds a,b] [--stages find,types,query,compile] [--out RESULT.json]
 The truth does not come from the engine: functions from the symbol table, references from the relocations that the linker keeps,
 types from DWARF. The stripped program that is analyzed has the same code, byte for byte. Needs git, gcc, clang and pyelftools.
 FOLDER keeps sources, builds and Ghidra runs, so a second measurement of the same engine is short."""
@@ -141,6 +141,86 @@ def _dwarf(e):
                 y=x.get_DIE_from_attribute("DW_AT_type")
                 if y.tag=="DW_TAG_structure_type" and "DW_AT_name" not in y.attributes and "DW_AT_byte_size" in y.attributes:structs[x.attributes["DW_AT_name"].value.decode()]=(y.attributes["DW_AT_byte_size"].value,frozenset(c.attributes["DW_AT_data_member_location"].value for c in y.iter_children() if c.tag=="DW_TAG_member" and "DW_AT_data_member_location" in c.attributes))
     return params,structs
+
+def layouts(full):
+    """From DWARF: which structure every parameter points to, and the plain fields of every structure, with the ones inside others in their place."""
+    from elftools.elf.elffile import ELFFile
+    with open(full,"rb") as f:
+        d=ELFFile(f).get_dwarf_info(relocate_dwarf_sections=False);params={};fields={};local={}
+        def kind(x):
+            while x is not None and x.tag in ("DW_TAG_typedef","DW_TAG_const_type","DW_TAG_volatile_type","DW_TAG_restrict_type"):x=x.get_DIE_from_attribute("DW_AT_type") if "DW_AT_type" in x.attributes else None
+            return x
+        value=lambda x,k:x.attributes[k].value if k in x.attributes else None
+        def flat(x,at=0,depth=6):
+            out={}
+            for c in x.iter_children():
+                if c.tag not in ("DW_TAG_member","DW_TAG_inheritance") or "DW_AT_external" in c.attributes or "DW_AT_declaration" in c.attributes:continue
+                o=value(c,"DW_AT_data_member_location");o=0 if o is None and x.tag=="DW_TAG_union_type" else o
+                if type(o) is not int or "DW_AT_data_bit_offset" in c.attributes:continue
+                y=kind(c.get_DIE_from_attribute("DW_AT_type"));n=1
+                if y is not None and y.tag=="DW_TAG_array_type":
+                    for r in y.iter_children():n*=(value(r,"DW_AT_count") or (value(r,"DW_AT_upper_bound")+1 if type(value(r,"DW_AT_upper_bound")) is int else 0))
+                    y=kind(y.get_DIE_from_attribute("DW_AT_type"))
+                size=y is not None and (value(y,"DW_AT_byte_size") or (8 if "pointer" in y.tag or "reference" in y.tag else 0)) or 0
+                for i in range(min(n,64)):
+                    if y is not None and y.tag in ("DW_TAG_structure_type","DW_TAG_class_type","DW_TAG_union_type") and depth:
+                        for k,v in flat(y,at+o+i*size,depth-1).items():out.setdefault(k,set()).update(v)
+                    elif size:out.setdefault(at+o+i*size,set()).add((size,"pointer" if "pointer" in y.tag or "reference" in y.tag else "float" if value(y,"DW_AT_encoding")==4 else "integer"))
+            return out
+        for cu in d.iter_CUs():
+            for x in cu.iter_DIEs():
+                if x.tag!="DW_TAG_subprogram" or "DW_AT_low_pc" not in x.attributes:continue
+                row=[]
+                for c in x.iter_children():
+                    if c.tag!="DW_TAG_formal_parameter":continue
+                    y=c
+                    while "DW_AT_type" not in y.attributes and "DW_AT_abstract_origin" in y.attributes:y=y.get_DIE_from_attribute("DW_AT_abstract_origin")
+                    y=kind(y.get_DIE_from_attribute("DW_AT_type")) if "DW_AT_type" in y.attributes else None;to=None
+                    if y is None or value(y,"DW_AT_encoding")==4 or y.tag in ("DW_TAG_structure_type","DW_TAG_class_type","DW_TAG_union_type"):row=None;break
+                    if ("pointer" in y.tag or "reference" in y.tag) and "DW_AT_type" in y.attributes:
+                        z=kind(y.get_DIE_from_attribute("DW_AT_type"))
+                        if z is not None and z.tag in ("DW_TAG_structure_type","DW_TAG_class_type","DW_TAG_union_type"):
+                            if "DW_AT_declaration" in z.attributes:to="?"+(value(z,"DW_AT_name") or b"").decode()
+                            else:
+                                key=(cu.cu_offset,z.offset);n=value(z,"DW_AT_name")
+                                if key not in local:
+                                    v=flat(z);body=(value(z,"DW_AT_byte_size"),tuple(sorted((k,tuple(sorted(s))) for k,s in v.items())));label=n.decode() if n else "one of "+hashlib.sha256(repr(body).encode()).hexdigest()[:8]
+                                    while label in fields and fields[label]!=(body[0],v):label+="'"
+                                    fields[label]=(body[0],v);local[key]=label
+                                to=local[key]
+                    row.append(to)
+                if row is not None:params[x.attributes["DW_AT_low_pc"].value]=row
+    return {a:[x[1:] if x and x[0]=="?" and x[1:] in fields else "?" if x and x[0]=="?" else x for x in row] for a,row in params.items()},fields  # declared here, defined in another file
+def structures(run,t,full):
+    """Structures that the engine inferred, against DWARF. Only the ones that a parameter points to can be compared."""
+    from reverseforge import detail,structures as engine
+    d=detail.Detail(run);names={r["address"]:r["name"] for r in rows_of(run)};params,fields=layouts(full);out={}
+    address=lambda s:int(s.split(":")[-1],16)-t["base"] if re.fullmatch(r"(?:\w+:)?[0-9a-f]+",s) else None
+    for how,across in (("each_function_alone",False),("across_calls",True)):
+        at=time.perf_counter();found=engine.recover(d.each(),names,d.program["pointer_size"],across);took=time.perf_counter()-at;right=several=inside=wrong=0;kinds=[0,0];sizes=[0,0];same=mapped=0;pieces=defaultdict(int);best={};marked=[0,0];wrongs=[];labels={}
+        for s in found:
+            truth=[params[a][i] for f,i in s["parameters"] if (a:=address(f)) in params and a in t["functions"] and not SUFFIX.search(t["functions"][a][0]) and i<len(params[a])];truth=[x for x in truth if x!="?"]
+            if not truth:continue
+            names_=defaultdict(int)
+            for x in truth:names_[x]+=1
+            label=max(names_,key=lambda x:(names_[x],str(x)));mapped+=len(truth);same+=names_[label] if label else 0;pieces[label]+=1;labels[s["id"]]=label
+            if label is None:continue
+            size,want=fields[label];hit=0
+            for r in s["fields"]:
+                o,n=r["offset"],r["size"];ok=False
+                if o in want and any(n==w for w,_ in want[o]):right+=1;hit+=1;ok=True;k={x for w,x in want[o] if w==n};kinds[0]+=r["kind"] is not None;kinds[1]+=r["kind"] is not None and ("integer" if r["kind"] in ("signed","unsigned") else r["kind"]) in k
+                elif o in want and any(w<n for w,_ in want[o]):several+=1  # one wide move over neighbors
+                elif any(p<=o and o+n<=p+w for p,v in want.items() for w,_ in v):inside+=1
+                else:wrong+=1;wrongs.append([label,o,n])
+                if "ambiguous" in r:marked[0]+=1;marked[1]+=not ok
+            if s["size"]:sizes[0]+=1;sizes[1]+=s["size"]==size
+            if s["size"] and s["size"]!=size:wrongs.append([label,"size",s["size"],size])
+            best[label]=max(best.get(label,0),hit/len(want) if want else 0)
+        hints=[(labels[s["id"]],labels[s["could_be"][0]]) for s in found if s.get("could_be_total")==1 and s["id"] in labels and s["could_be"][0] in labels]
+        asked={x for a,row in params.items() if a in t["functions"] and not SUFFIX.search(t["functions"][a][0]) for x in row if x and x!="?" and len(fields[x][1])>1};total=right+several+inside+wrong
+        out[how]={"structures":len(found),"types_with_a_pointer_parameter":len(asked),"types_found":len(asked&best.keys()),"pieces_per_type":round(sum(v for k,v in pieces.items() if k)/max(1,len(best)),2),"parameters":mapped,"parameters_with_their_type":same,"grouping":round(same/mapped,4) if mapped else None,
+            "fields":total,"field_exact":right,"field_covers_several":several,"field_part_of_one":inside,"field_wrong":wrong,"field_precision":round(right/total,4) if total else None,"fields_of_the_type_seen":round(sum(best.values())/len(best),4) if best else None,"kind_told":kinds[0],"kind_right":kinds[1],"size_told":sizes[0],"size_right":sizes[1],"marked_ambiguous":marked[0],"marked_and_not_exact":marked[1],"hints":len(hints),"hints_right":sum(a==b for a,b in hints),"seconds":round(took,2),"wrong":wrongs[:40]}
+    return out
 
 CHILD="""import sys,json,time,resource;from pathlib import Path;from reverseforge.ghidra import decompile
 t=time.perf_counter();r=decompile(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),authorized=True,max_functions=5000,timeout=1200,max_types=5000);u=resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -339,7 +419,7 @@ def compiled(work,run,t,name,b,full):
             "why_not_compiled":dict(sorted(why.items(),key=lambda x:-x[1])[:12]),"rows":rows}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("ghidra",type=Path);p.add_argument("--work",type=Path,required=True);p.add_argument("--programs",default=",".join(PLAN["programs"]));p.add_argument("--builds",default=",".join(PLAN["builds"]));p.add_argument("--stages",default="find,query,compile");p.add_argument("--out",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("ghidra",type=Path);p.add_argument("--work",type=Path,required=True);p.add_argument("--programs",default=",".join(PLAN["programs"]));p.add_argument("--builds",default=",".join(PLAN["builds"]));p.add_argument("--stages",default="find,types,query,compile");p.add_argument("--out",type=Path);a=p.parse_args()
     work=a.work.resolve();stages=a.stages.split(",");todo=list(chosen(a.programs.split(","),a.builds.split(",")));made={x:build(work,*x) for x in todo}
     with ThreadPoolExecutor(2) as pool:
         # The first start creates Ghidra's settings folder, so it runs alone.
@@ -351,6 +431,7 @@ def main():
         for name,b in todo:
             run,cost=runs[name,b];t=truth(made[name,b][1],"compiler" in PLAN["builds"][b]);r={"size":made[name,b][0].stat().st_size,"cost":cost}
             if "find" in stages:r["find"]=find(run,t)
+            if "types" in stages and t["base"] and (run/"detail.json").is_file():r["types"]=structures(run,t,made[name,b][1])
             if "query" in stages and name in ASKED:r["query"]=query(run,t,name,b,td)
             if "compile" in stages and PLAN["programs"][name]["sample"] and not PLAN["builds"][b]["strip"]:r["compile"]=compiled(work,run,t,name,b,made[name,b][1])
             out["results"][f"{name} {b}"]=r;show(name,b,r)
@@ -363,6 +444,7 @@ def show(name,b,r):
         for k,v in r["find"].items():
             if isinstance(v,dict) and "recall" in v:print(f"  {k:20} recall {pct(v['recall'])}  precision {pct(v['precision'])}  ({v['hit']} of {v['true']}, {v['found']} found)")
             else:print(f"  {k:20} {v}")
+    for how,v in r.get("types",{}).items():print(f"  {how:20}",{k:x for k,x in v.items() if k!="wrong"})
     if "query" in r:print("  questions            ",{k:v for k,v in r["query"].items() if k!="rows"})
     if "compile" in r:print("  pseudo-C             ",{k:v for k,v in r["compile"].items() if k!="rows"})
     sys.stdout.flush()

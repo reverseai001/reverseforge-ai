@@ -4,6 +4,7 @@ There is one SQLite file per analyzed binary, in the project's private folder. T
 run files are checked and read again, functions are selected from them and the packet is built from them. A stored pack is used only when
 it is byte for byte that packet, because a digest inside a file cannot prove where the file came from.
 """
+import contextlib
 import json
 import os
 import re
@@ -398,6 +399,9 @@ def _methods(root,db,r):
     """Which virtual functions belong to which class, or nothing for a run without classes."""
     from .classes import members
     return members(_detail(root,db,r)[0]) if db.execute("SELECT 1 FROM entries WHERE run=? AND kind='fact' LIMIT 1",(r["run"],)).fetchone() else {}
+def _structures(root,db,r):
+    from .structures import load
+    d,_=_detail(root,db,r);return load(d.run,d.meta)
 def _detail(root,db,r):
     """The detail of an indexed run and the names of its functions."""
     from .detail import Detail
@@ -408,7 +412,7 @@ def _detail(root,db,r):
 def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,binary=None,run=None):
     """One entry with its direct callers and callees. part: asm, cfg, flow, calls, callers or data of a function, instead of its pseudo-C.
 
-    ident can also be the address or name of a variable, a table or a C++ class of the program: then the answer says who uses it, or its bases and virtual functions. "classes" lists the classes; offset then counts classes."""
+    ident can also be the address or name of a variable, a table or a C++ class of the program: then the answer says who uses it, or its bases and virtual functions. "classes" lists the classes and "structures" the inferred structures (S0001…); offset then counts rows."""
     if type(max_chars) is not int or not 100<=max_chars<=100000 or type(offset) is not int or offset<0:raise ValueError("Invalid size options")
     from . import detail
     if part!="code" and part not in detail.PARTS or at is not None and not (isinstance(at,str) and re.fullmatch(r"(?:0x)?[0-9a-fA-F]{1,16}",at)) or find is not None and not (isinstance(find,str) and 0<len(find)<=200):raise ValueError("Use one of these parts: code, "+", ".join(detail.PARTS))
@@ -418,9 +422,12 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,bina
         if known is None and r["kind"]=="ghidra" and isinstance(ident,str):
             try:
                 found=detail.thing(*_asked(root,db,r,ident))
+                if ident=="structures" or re.fullmatch(r"S\d{4,}",ident):
+                    from . import structures
+                    s=_structures(root,db,r);found=structures.listing(s,offset) if ident=="structures" else structures.show(s,ident,_detail(root,db,r)[1])
                 if found is None and ident=="classes":from . import classes;found={"kind":"classes","certainty":"observed",**classes.listing(_detail(root,db,r)[0],offset)}
             except ValueError as e:
-                if "no assembly" not in str(e):raise
+                if "no assembly" not in str(e) or ident in ("classes","structures"):raise
                 found=None
             if found:return {**head,"id":ident,"kind":"data",**found}
         if part!="code":
@@ -433,6 +440,10 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,bina
         out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","name","address","certainty")},"kind":_called(e["kind"],r["kind"]),"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
         if e["kind"]=="function":
             if offset==0 and r["kind"]=="ghidra" and (of:=_methods(root,db,r)):out.update({"method_of":of[e["address"]]} if e["address"] in of else {})
+            if offset==0 and r["kind"]=="ghidra":
+                with contextlib.suppress(ValueError,OSError):
+                    from .structures import of_function
+                    if s:=of_function(_structures(root,db,r),e["address"]):out["parameter_structures"]=s
             near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
             calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
             out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))

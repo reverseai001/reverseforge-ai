@@ -78,7 +78,7 @@ def pack(raw,output,functions_sha256):
 class Detail:
     """The detail of one run. The index is checked once, each part when it is read."""
     def __init__(self,run,meta=None):
-        self.run=Path(run);meta=meta if meta is not None else json.loads(read_bounded(self.run/"ghidra-run.json"))
+        self.run=Path(run);self.meta=meta=meta if meta is not None else json.loads(read_bounded(self.run/"ghidra-run.json"))
         if not meta.get("detail_sha256"):raise ValueError("This analysis has no assembly, blocks or data flow. Analyses made since engine 5.2 have them; decompile the program again")
         for n in (INDEX,PACKED):
             if is_link(self.run/n):raise ValueError("Symlinks are not allowed in a run")
