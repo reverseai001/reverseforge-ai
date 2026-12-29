@@ -72,7 +72,7 @@ O dono testou a 4.4 e abriu as issues #71 a #74. A ordem dele é estabilidade, c
 | 5.1 | `agent-antigravity`, `modernization-advice` | |
 | 5.2 | `central-flow` | |
 
-**4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas. **4.9, estado:** `tool-registry` pronta (`reverseforge/registry.py`, `toolsDrawer` em `studio/ui/pages.js`, `tests/test_v500.py`); `studio-cli-parity` pronta, menos a página Android, que vai com `android-guided` (`modinventory.starts`, `studio/ui/inventory.js`, `tests/test_v501.py`); a seguir, `reverse-guided`. Detalhes e limites em [STATUS.md](STATUS.md).
+**4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas. **4.9, estado:** `tool-registry` pronta (`reverseforge/registry.py`, `toolsDrawer` em `studio/ui/pages.js`, `tests/test_v500.py`); `studio-cli-parity` pronta, menos a página Android, que vai com `android-guided` (`modinventory.starts`, `studio/ui/inventory.js`, `tests/test_v501.py`); `reverse-guided` pronta (`reverseforge/guide.py`, `studio/ui/guide.js`, `tests/test_v502.py`); a seguir, `android-guided`, que já usa o mesmo passo a passo na página Android. Detalhes e limites em [STATUS.md](STATUS.md).
 
 Já existe e não deve ser refeito: checkpoints, pausa, troca de agente e travas (`teams.py`, `checkpoints.py`); envio de arquivos e resultados ao Drive (`drive.py`, `moves.py`); planos de remoção de arquivos e resultados (`filecare.py`); classificador, modelos, blocos e DDS de texturas; motor de Android e de engenharia reversa.
 

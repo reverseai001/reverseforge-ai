@@ -21,7 +21,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,registry,research,stores,teams,tidy,trash,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,framecapture,games,guide,jobs,knowledge,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,packages,packdraft,policy,projects,quota,registry,research,stores,teams,tidy,trash,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -719,7 +719,7 @@ class Service:
         with self.write:return self._tidy().jobs_clear(self.projects.root(project),jobs_,approve,results,authorized=True)
     def team_finish(self,project,team):return self.teams.finish(self.projects.root(project),team)
     def note_list(self,project):return notes.show(self.projects.root(project))
-    def note_add(self,project,kind,text):return notes.add(self.projects.root(project),kind,text)
+    def note_add(self,project,kind,text,entry=None,binary=None):root=self.projects.root(project);return guide.note(root,kind,text,entry,binary) if entry else notes.add(root,kind,text)
     def note_decide(self,project,note,state):return notes.decide(self.projects.root(project),note,state)
 
     # -- a temporary worker in the owner's Google Cloud project
@@ -831,6 +831,10 @@ class Service:
     def knowledge(self,project):
         root=self.projects.root(project);r=knowledge.overview(root);return {**r,"waiting":[x for x in knowledge.results(root) if not x["indexed"]]}
     def search(self,project,text,offset=0,kind=None,binary=None):return knowledge.find(self.projects.root(project),text,limit=30,offset=offset,kind=kind,binary=binary)
+    def browse(self,project,kind=None,offset=0,binary=None):return knowledge.browse(self.projects.root(project),limit=30,offset=offset,kind=kind,binary=binary)
+    def guide_steps(self,project,file):return guide.steps(self.projects.root(project),file,self.tools())
+    def guide_report(self,project,file):
+        with self.write:return guide.report(self.projects.root(project),file)
     def entry(self,project,id,binary=None):return knowledge.show(self.projects.root(project),id,max_chars=20000,binary=binary)
     def gather(self,project,job=None):
         with self.write:return knowledge.gather(self.projects.root(project),job,authorized=True)
@@ -1109,10 +1113,10 @@ METHODS={
     "teams.checkpoint":Method("team_checkpoint",True,project=PROJECT,team=TEAM,title=_maybe),"teams.checkpoints":Method("team_checkpoints",project=PROJECT,team=TEAM),"teams.verify":Method("team_verify",project=PROJECT,team=TEAM,checkpoint=MARK),"teams.forget":Method("team_forget",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.restore":Method("team_restore",True,project=PROJECT,team=TEAM,checkpoint=MARK),"teams.recover":Method("team_recover",True,project=PROJECT,team=TEAM),"teams.compare":Method("team_compare",project=PROJECT,team=TEAM,before=_side,after=_side),"teams.diff":Method("team_diff",project=PROJECT,team=TEAM,before=_side,after=_side,path=_message),
     "agents.alerts":Method("agent_alerts"),"agents.alert_set":Method("agent_alert_set",True,warn=_whole(10,100),stop=_whole(10,100)),
     "teams.stop":Method("team_stop",True,project=PROJECT,team=TEAM),"teams.plan":Method("team_plan",True,project=PROJECT,team=TEAM,agree=_flag,text=_maybe),"teams.change":Method("team_change",True,project=PROJECT,team=TEAM,text=_message),"teams.member":Method("team_member",True,project=PROJECT,team=TEAM,role=_one(*teams.ROLES),profile=PROFILE),"teams.accept":Method("team_accept",True,project=PROJECT,team=TEAM),"teams.finish":Method("team_finish",True,project=PROJECT,team=TEAM),
-    "notes.list":Method("note_list",project=PROJECT),"notes.add":Method("note_add",True,project=PROJECT,kind=_one(*notes.KINDS),text=_text(notes.LONG,"note")),"notes.decide":Method("note_decide",True,project=PROJECT,note=_match("N-[0-9a-f]{12}","note"),state=_one("accepted","dropped")),
+    "notes.list":Method("note_list",project=PROJECT),"notes.add":Method("note_add",True,project=PROJECT,kind=_one(*notes.KINDS),text=_text(notes.LONG,"note"),entry=_match("[ -~]{1,80}","entry"),binary=BINARY),"notes.decide":Method("note_decide",True,project=PROJECT,note=_match("N-[0-9a-f]{12}","note"),state=_one("accepted","dropped")),
     "workers.list":Method("worker_list"),"workers.start":Method("worker_start",True,project=PROJECT),
     "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.limit":Method("cloud_limit",True,usd=_whole(0,300)),"cloud.ready":Method("cloud_ready",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
-    "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000),kind=_one("function","class","type","fact"),binary=BINARY),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry"),binary=BINARY),"knowledge.gather":Method("gather",True,project=PROJECT,job=JOB),
+    "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000),kind=_one("function","class","type","fact"),binary=BINARY),"knowledge.browse":Method("browse",project=PROJECT,kind=_one("function","class","type","fact"),offset=_whole(0,10**7),binary=BINARY),"guide.steps":Method("guide_steps",project=PROJECT,file=ARTIFACT),"guide.report":Method("guide_report",True,project=PROJECT,file=ARTIFACT),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry"),binary=BINARY),"knowledge.gather":Method("gather",True,project=PROJECT,job=JOB),
     "textures.models":Method("texture_models"),
     "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
     "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),

@@ -371,6 +371,23 @@ def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
     return {"status":"found" if every else "no_match","basis":"index","programs":len(found),**({"binary":found[0][:16],"name":names.get(found[0])} if len(found)==1 and found[0] else {}),"total":len(every),"results":[{**x[4],**({"binary":x[1][:12],"program":names.get(x[1])} if many else {})} for x in page],**({"next_offset":offset+limit} if offset+limit<len(every) else {})}
 
 @_query
+def browse(root,*,kind=None,limit=20,offset=0,binary=None):
+    """Every entry by name, for who does not know a word to look for. As find: the default run of each program."""
+    if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=10**7 or kind not in (None,"function","class","type","fact"):raise ValueError("Invalid search options")
+    base=_root(root);names=_names(base);out=[];total=0;kinds={}
+    for sha in [binary] if binary else [p.stem for p in _indexes(base)]:
+        _,db,sha,r=_open(base,sha)
+        with closing(db):
+            count={_called(k,r["kind"]):(k,n) for k,n in db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind",(r["run"],))}
+            for k,(_,n) in count.items():kinds[k]=kinds.get(k,0)+n
+            if kind and kind not in count:continue
+            here=count[kind][1] if kind else sum(n for _,n in count.values());skip=max(0,offset-total);total+=here
+            if len(out)<limit and skip<here:
+                for i,k,name,address,certainty,partial in db.execute("SELECT id,kind,name,address,certainty,partial FROM entries WHERE run=?"+(" AND kind=?" if kind else "")+" ORDER BY name COLLATE NOCASE,seq LIMIT ? OFFSET ?",(r["run"],*([count[kind][0]] if kind else []),limit-len(out),skip)):
+                    out.append({"id":i,"kind":_called(k,r["kind"]),"name":name,"address":address,"certainty":certainty,**({"partial":True} if partial else {}),"binary":sha[:12],"program":names.get(sha)})
+    return {"status":"found" if total else "no_match","total":total,"kinds":kinds,"results":out,**({"next_offset":offset+limit} if offset+limit<total else {})}
+
+@_query
 def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
     """One entry with its direct callers and callees."""
     if type(max_chars) is not int or not 100<=max_chars<=100000 or type(offset) is not int or offset<0:raise ValueError("Invalid size options")
