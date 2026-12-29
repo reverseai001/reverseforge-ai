@@ -11,7 +11,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 import test_v400
 from test_v370 import manifest
 import test_v450
-from reverseforge import artifacts,filecare,modbuild,modlibrary,workroad
+from reverseforge import artifacts,filecare,flow,modbuild,modlibrary,worker,workroad
 
 def state(v):return {s["name"]:s["state"] for s in v["road"]["steps"]}
 def step(v,name):return next(s for s in v["road"]["steps"] if s["name"]==name)
@@ -53,6 +53,10 @@ class RoadTests(test_v450.Build):
         self.build("Meu","Speed+1");self.run_jobs(self.root);v=self.show();self.assertEqual((v["road"]["next"],state(v)["test"],state(v)["package"]),("install","todo","todo"))
         self.call("workshop.close",project=self.p,work=self.w);self.assertIsNone(self.show()["road"]["next"])
         with self.assertRaisesRegex(ValueError,"closed"):self.call("workshop.frames",project=self.p,work=self.w,before=ids[:3],after=ids[3:])
+    def test_a_job_is_done_before_its_files_are_recorded(self):
+        self.begun();job=self.build("Meu","Speed");worker.work(self.root,location="local",authorized=True,keep_free=0,log=lambda m:None);v=self.show();run=next(r for r in v["runs"] if r.get("job")==job)
+        self.assertEqual((run["state"],run.get("settling"),v["road"]["next"]),("done",True,"file"));flow.keep(self.root,authorized=True);v=self.show();self.assertNotIn("settling",str(v["runs"]));self.assertEqual(v["road"]["next"],"install")
+        with patch("reverseforge.workshop.artifacts._load",return_value={"items":[]}),patch("reverseforge.workshop.SETTLES",-1):self.assertNotIn("settling",str(self.show()["runs"]))  # a result that stays unrecorded is not awaited forever
     def test_the_game_changed_after_the_test(self):
         self.begun();self.build("Meu","Speed");self.run_jobs(self.root);kept=self.show()["road"]["file"]["file"];self.call("compat.record",project=self.p,game=self.i,file=kept,result="works")
         with patch("reverseforge.compat._mark",return_value={"build":"9999","version":None,"exe":None}):self.assertEqual(state(self.show())["test"],"old")

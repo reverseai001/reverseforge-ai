@@ -32,6 +32,7 @@ WAYS=("delegated","direct","manual")  # who searches before the plan: the progra
 ROLES=("research","plan","build","review","check")
 MOST_FILES=1000;MOST_FOUND=60;MOST_QUERIES=6;AT_ONCE=40
 PATIENCE=20  # seconds between two tries to start a worker
+SETTLES=120  # seconds in which the worker records what a finished job made
 # area → (words for a search, what it means for an agent)
 AREAS={"textures":("texture","textures"),"graphics":("graphics","graphics"),"qol":("quality of life","quality of life"),"shaders":("shader","shaders"),"lighting":("lighting","lighting"),"technology":("DLSS","rendering technologies such as DLSS, FSR or ray tracing"),"performance":("performance","speed and stability"),"bugs":("fix","bug fixes"),"gameplay":("gameplay","gameplay"),"interface":("UI","interface"),"compatibility":("compatibility","compatibility with versions and other mods"),"reverse":(None,"reverse engineering")}
 OPEN={x.casefold() for x in {*mod_scout.LIC,"GPL-2.0","GPL-3.0","GPL-2.0-or-later","GPL-3.0-or-later","LGPL-2.1","LGPL-3.0","LGPL-2.1-only","LGPL-2.1-or-later","LGPL-3.0-or-later","AGPL-3.0","AGPL-3.0-only","AGPL-3.0-or-later","Unlicense","ISC","Zlib","BSL-1.0"}}
@@ -176,6 +177,12 @@ class Workshop:
         d["suggested"]=suggest(d["analysis"]);d.setdefault("sources",[]);inv=modinventory.known(root,d["link"]) if d.get("link") else None
         d["inventory"]={"at":inv["at"],"mods":len(inv["mods"])} if inv else None
         if d["research"]:d["research"]["found"]=[{**f,"allowed":allowed(f,d["reviews"]),**({"have":modinventory.state(inv,f,d["sites"].get("nexus"))} if inv else {})} for f in d["research"]["found"]]
+        # The worker records the files of a job just after the job is done. Who looks in between looks again.
+        made=[r for r in d["runs"] if r["kind"]=="job" and r["state"]=="done"];kept={x["path"] for x in artifacts._load(root)["items"]} if made else ()
+        for r in made:
+            p=f"runs/jobs/{r['job']}/job.json"
+            with contextlib.suppress(OSError):
+                if p not in kept and time.time()-_inside(root,p)[1].stat().st_mtime<SETTLES:r["settling"]=True
         d["road"]=workroad.road(root,d)
         for r in d["runs"]:r.pop("_sha",None)
         return d

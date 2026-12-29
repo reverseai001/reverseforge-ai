@@ -278,9 +278,9 @@ def compiled(work,run,t,name,b,full):
         for f,found in zip(files,pool.map(lambda f:places(src,f,p["flags"]),files)):where.update({n:(f,v) for n,v in found.items()})
     code={t["functions"][a][0]:r for r in rows_of(run) if (a:=int(r["address"].split(":")[-1],16)-t["base"]) in t["functions"]} if t["base"] else {}
     names=[n for n in sorted(code) if n in where and int(hashlib.sha256(n.encode()).hexdigest(),16)%p["sample"]==0];others={f:[o for g in [*files,*([BENCH/"drivers"/p["driver"]] if p["driver"] else [])] if (o:=objs/(g.name+".o")).name!=f.name+".o"] for f in files}
-    run_=[x.format(program="{program}",drivers=BENCH/"drivers") for x in p["run"]];quiet=["setpriv","--reuid=65534","--regid=65534","--clear-groups"] if os.geteuid()==0 and shutil.which("setpriv") else []
+    quiet=["setpriv","--reuid=65534","--regid=65534","--clear-groups"] if os.geteuid()==0 and shutil.which("setpriv") else []
     with tempfile.TemporaryDirectory(prefix="rf-bench-") as td:
-        os.chmod(td,0o755)
+        os.chmod(td,0o755);shutil.copytree(BENCH/"drivers",Path(td,"drivers"));os.chmod(Path(td,"drivers"),0o755);run_=[x.format(program="{program}",drivers=Path(td,"drivers")) for x in p["run"]]  # the cases run as a user without rights, who may not see the repository
         def go(exe):
             try:r=subprocess.run([*quiet,*(x.replace("{program}",str(exe)) for x in run_)],capture_output=True,timeout=20,cwd="/tmp");return r.returncode,r.stdout
             except subprocess.TimeoutExpired:return "timeout",b""
