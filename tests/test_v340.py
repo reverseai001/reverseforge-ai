@@ -178,10 +178,10 @@ class InstallTests(Case):
     def test_from_the_studio_in_a_separate_process(self):
         self.home.mkdir();s=studio.Service();self.addCleanup(s.close)
         def ask(m,**p):return studio.answer(s,json.dumps({"id":1,"method":m,"params":p}))
-        p=ask("tools.plan",task="texture-bc7");self.assertIn("result",p,p);p=p["result"];self.assertEqual(ask("tools.install",task="texture-bc7",approve=p["code"] or "x")["error"]["code"],"needs_confirmation");self.assertIn("not approved",ask("tools.install",task="texture-bc7",approve="x",confirmed=True)["error"]["message"])
+        p=ask("tools.plan",task="texture-ai",device="cpu");self.assertIn("result",p,p);p=p["result"];self.assertEqual(ask("tools.install",task="texture-ai",device="cpu",approve=p["code"] or "x")["error"]["code"],"needs_confirmation");self.assertIn("not approved",ask("tools.install",task="texture-ai",device="cpu",approve="x",confirmed=True)["error"]["message"])
         code="import sys;from pathlib import Path;from reverseforge import studio,needs;needs.SETUP=Path(sys.argv[1]);raise SystemExit(studio.main(sys.argv[2:]))"
         script=self.home/"s.py";script.write_text("print('setup ran');raise SystemExit(4)");e={**os.environ,"PYTHONPATH":str(HERE.parent)}
-        r=subprocess.run([sys.executable,"-c",code,str(script),"--install",json.dumps({"task":"texture-bc7","device":None,"parts":None,"again":False}),p["code"]],env=e,capture_output=True,text=True,timeout=120);self.assertEqual(r.returncode,1);self.assertIn("The setup failed",r.stdout);self.assertRegex(r.stdout,r"SETUP_ENDED 1\s*$")
+        r=subprocess.run([sys.executable,"-c",code,str(script),"--install",json.dumps({"task":"texture-ai","device":"cpu","parts":None,"again":False}),p["code"]],env=e,capture_output=True,text=True,timeout=120);self.assertEqual(r.returncode,1);self.assertIn("The setup failed",r.stdout);self.assertRegex(r.stdout,r"SETUP_ENDED 1\s*$")
     def test_commands(self):
         r=subprocess.run([sys.executable,"-m","reverseforge.cli","tools-needs","inspect"],cwd=HERE.parent,capture_output=True,text=True);self.assertEqual((r.returncode,json.loads(r.stdout)["ready"]),(0,True))
         r=subprocess.run([sys.executable,"-m","reverseforge.cli","tools-environments"],cwd=HERE.parent,capture_output=True,text=True);self.assertEqual(json.loads(r.stdout),{"environments":[]})

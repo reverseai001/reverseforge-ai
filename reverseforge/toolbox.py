@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -18,6 +19,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
+from .evidence import is_link
 
 WINDOWS=os.name=="nt"
 CAP=2*1024**3
@@ -102,7 +104,7 @@ def long(p):
 def download(url,sha,target,*,size=None,say=_quiet,stop=_never,part=None):
     """Three tries without any progress end it. `part` stays when it is interrupted, and the next call goes on from there."""
     part=part or target.with_name(target.name+".part");h=hashlib.sha256();have=0;bad=0
-    if part.is_symlink():raise ValueError("Unsafe link in the folder of the tools")
+    if is_link(part):raise ValueError("Unsafe link in the folder of the tools")
     if part.is_file():
         with part.open("rb") as f:
             while b:=f.read(1<<20):h.update(b);have+=len(b)
@@ -153,7 +155,15 @@ def extract(archive,into,say=_quiet,stop=_never):
 # ILSpy is a program for .NET. This starts it with the .NET SDK that is beside it, else with the one of the computer.
 _CMD='@echo off\r\nsetlocal\r\nset "RF_DOTNET=dotnet"\r\nif exist "%~dp0..\\..\\{sdk}\\dotnet.exe" set "RF_DOTNET=%~dp0..\\..\\{sdk}\\dotnet.exe"\r\n"%RF_DOTNET%" "%~dp0..\\tools\\net10.0\\any\\ilspycmd.dll" %*\r\nexit /b %errorlevel%\r\n'
 _SH='#!/bin/sh\nhere=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd) || exit 1\ndotnet="$here/../{sdk}/dotnet"; [ -x "$dotnet" ] || dotnet=dotnet\nexport DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1\nexec "$dotnet" "$here/tools/net10.0/any/ilspycmd.dll" "$@"\n'
-def _finish(ident,folder):
+# GCC cuts the way to this one file at a space when it links, so nothing could be built below a folder like "Ana Silva". Its own specs file, in the
+# place where it looks for one, names the file in the way that it handles well. Everything else in it is what this GCC says about itself.
+_CUT,_WHOLE="%:if-exists(default-manifest.o%s)","default-manifest.o%s"
+def _spaces(folder,exe):
+    q=subprocess.run([str(exe).removeprefix("\\\\?\\"),"-dumpspecs"],stdin=subprocess.DEVNULL,capture_output=True,timeout=120);t=q.stdout.decode("utf-8","replace").replace("\r\n","\n");at=list(folder.glob("lib/gcc/*/*/libgcc.a"))
+    if q.returncode or len(at)!=1:raise ValueError("GCC does not start, so it was not installed")
+    if _CUT in t:(at[0].parent/"specs").write_text(t.replace(_CUT,_WHOLE),encoding="utf-8",newline="\n")
+def _finish(ident,folder,dest):
+    if ident=="gcc" and " " in str(dest):_spaces(folder,folder/RECIPES[ident]["exe"])
     if ident=="ilspycmd":
         (folder/"bin").mkdir(exist_ok=True);sdk=RECIPES["csc"]["folder"];p=folder/RECIPES[ident]["exe"];p.write_text((_CMD if WINDOWS else _SH).replace("{sdk}",sdk),encoding="ascii",newline="");p.chmod(0o755)
 
@@ -183,13 +193,13 @@ def _part(tools,sha):return Path(tools)/f".get-{sha[:16]}"
 _LEFT=re.compile(r"\.(?:get-[0-9a-f]{16}|new-\w+|old-\w+)")
 def leftovers(tools):
     """What an interrupted download, unpacking or removal left behind. Only names that this module makes."""
-    try:return [p for p in Path(tools).iterdir() if _LEFT.fullmatch(p.name) and not p.is_symlink()]
+    try:return [p for p in Path(tools).iterdir() if _LEFT.fullmatch(p.name) and not is_link(p)]
     except OSError:return []
 
 def put(tools,name,url,sha,size=None,*,ident=None,top=True,again=False,say=_quiet,stop=_never):
     """One package becomes one folder. The last step is one rename, so an interrupted setup leaves no half tool."""
     tools=Path(tools);dest=tools/name
-    if dest.is_symlink():raise ValueError("Unsafe link in the folder of the tools")
+    if is_link(dest):raise ValueError("Unsafe link in the folder of the tools")
     if dest.is_dir() and not again:return dest
     part=_part(tools,sha)
     with tempfile.TemporaryDirectory(prefix=".new-",dir=tools,ignore_cleanup_errors=True) as t:
@@ -197,7 +207,7 @@ def put(tools,name,url,sha,size=None,*,ident=None,top=True,again=False,say=_quie
         if top and (len(inner)!=1 or not inner[0].is_dir()) or not inner:raise ValueError("Unexpected content of "+name)
         new=inner[0] if top else out
         for u,s,n,_,into in RECIPES[ident]["more"] if ident else ():a=t/"b.zip";say("download",0,n);download(u,s,a,size=n,say=say,stop=stop,part=_part(tools,s));extract(a,new/into,stop=stop);a.unlink()
-        _finish(ident,new);say("place")
+        _finish(ident,new,dest);say("place")
         if ident and not (new/RECIPES[ident]["exe"]).is_file():raise ValueError("Unexpected content of "+name)
         old=_aside(dest,tools) if dest.is_dir() else None
         try:_rename(new,dest)
@@ -231,7 +241,7 @@ def install(tools,idents,*,again=False,stop=_never,out=print,index=0,of=None):
 def _here(tools,k):
     """Folders of this program below the tools folder that really have it, the pinned version first, then the newest."""
     r=RECIPES[k];tools=Path(tools);key=lambda p:(p.name==r["folder"],[int(x) for x in re.findall(r"\d+",p.name)])
-    try:return sorted((p for p in tools.iterdir() if p.name.startswith(r["family"]) and p.is_dir() and not p.is_symlink() and (p/r["exe"]).is_file()),key=key,reverse=True)
+    try:return sorted((p for p in tools.iterdir() if p.name.startswith(r["family"]) and p.is_dir() and not is_link(p) and (p/r["exe"]).is_file()),key=key,reverse=True)
     except OSError:return []
 def find(tools,k):return next(iter(_here(tools,k)),None) if k in RECIPES else None
 def older(tools,k):return [p for p in _here(tools,k) if p.name!=RECIPES[k]["folder"]]
@@ -251,7 +261,7 @@ def installed(tools):
 def remove(tools,name):
     """Take one folder of a known program away. First it loses its name, so nothing starts from a half removed folder."""
     tools=Path(tools);p=tools/name
-    if Path(name).name!=name or not any(name.startswith(r["family"]) for r in RECIPES.values()) or p.is_symlink() or not p.is_dir():raise ValueError("This is not a program that ReverseForge installed")
+    if Path(name).name!=name or not any(name.startswith(r["family"]) for r in RECIPES.values()) or is_link(p) or not p.is_dir():raise ValueError("This is not a program that ReverseForge installed")
     _wipe(_aside(p,tools).parent)
 
 # ---- Java versions, read from the file that every JDK carries

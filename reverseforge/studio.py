@@ -846,7 +846,7 @@ class Service:
     def setup_stop(self):
         """What was already downloaded stays for the next try. A program that is only half there never gets its name."""
         if not setup_running():return {"status":"not_running"}
-        (home()/needs.STOP).write_text("stop",encoding="ascii");return {"status":"stopping"}
+        (home()/needs.STOP).write_text("stop",encoding="ascii",newline="\n");return {"status":"stopping"}
     def agent_setup_plan(self,provider):return agentsetup.plan(provider)
     def agent_setup(self,provider,approve):
         """The separate process looks again and stops if it is not what was approved."""

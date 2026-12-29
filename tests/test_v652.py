@@ -128,6 +128,13 @@ class ToolTests(Case):
             # The .NET of the computer compiles, and what it lacks comes from this one.
             own=self.base/"dotnet";(own/"sdk/10.0.9/Roslyn/bincore").mkdir(parents=True);(own/"sdk/10.0.9/Roslyn/bincore/csc.dll").write_bytes(b"");(own/exe).write_bytes(b"");os.environ["DOTNET_ROOT"]=str(own);c=modbuild.compiler();self.assertEqual((c["version"],bool(c["base"])),("10.0.9",True))
         caps={"tools":["csc"],"packages":[],"gpus":[],"gpu_check":None,"python":"3.13","versions":{"dotnet":10,"dotnet_base":False}};p=needs.plan("dotnet-build",caps);self.assertEqual((p["parts"][0]["why"],p["steps"]),("without_base_classes",[{"do":"tools","parts":["csc"]}]))
+    @unittest.skipIf(os.name=="nt","a script stands for GCC")
+    def test_gcc_below_a_folder_with_a_space(self):
+        """The real linker of GCC 16.2 cut the way to one of its files at the space, so no program could be built for a person like Ana Silva."""
+        at=self.tools/"gcc-1";lib=at/"lib/gcc/x86_64-w64-mingw32/1";lib.mkdir(parents=True);(lib/"libgcc.a").write_bytes(b"");exe=at/toolbox.RECIPES["gcc"]["exe"];exe.parent.mkdir();exe.write_text("#!/bin/sh\necho '*endfile:'\necho 'a%{!shared:%:if-exists(default-manifest.o%s)} crtend.o%s'\n",encoding="ascii",newline="\n");exe.chmod(0o755)
+        toolbox._finish("gcc",at,Path("/home/ana/tools/gcc-1"));self.assertFalse((lib/"specs").exists())
+        toolbox._finish("gcc",at,Path("/home/Ana Silva/tools/gcc-1"));self.assertEqual((lib/"specs").read_text(encoding="utf-8"),"*endfile:\na%{!shared:default-manifest.o%s} crtend.o%s\n")
+        exe.write_text("#!/bin/sh\nexit 1\n",encoding="ascii",newline="\n");self.assertRaisesRegex(ValueError,"GCC does not start",toolbox._finish,"gcc",at,Path("/home/Ana Silva/tools/gcc-1"))
     def test_the_start_file_of_ilspy(self):
         self.recipe("ilspycmd","1.0",{"tools/net10.0/any/ilspycmd.dll":b"x"});self.get("ilspycmd");p=toolbox.find(self.tools,"ilspycmd")/toolbox.RECIPES["ilspycmd"]["exe"];t=p.read_text();self.assertIn(toolbox.RECIPES["csc"]["folder"],t);self.assertNotIn(str(self.home),t)
         if os.name!="nt":self.assertTrue(os.access(p,os.X_OK))

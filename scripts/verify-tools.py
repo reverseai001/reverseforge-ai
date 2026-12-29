@@ -33,7 +33,10 @@ def main():
         c=a.into/"probe.c";c.write_text("#include <stdio.h>\nint main(void){printf(\"%d\",4242);return 0;}\n",encoding="ascii");out=a.into/"probe.exe";subprocess.run([str(toolbox.find(needs.tools_home(),"gcc")/toolbox.RECIPES["gcc"]["exe"]),str(c),"-o",str(out)],check=True,timeout=120)
         if subprocess.run([str(out)],capture_output=True,timeout=60).stdout!=b"4242":raise SystemExit("TOOLS_FAILED: GCC made a wrong program")
     # A stop in the middle leaves the old program as it was, and what was downloaded for the next try.
-    one=max(parts,key=lambda k:toolbox.RECIPES[k]["get"][2]);size=toolbox.RECIPES[one]["get"][2];half=lambda:any(s["tool"]==one and s["stage"]=="download" and 0<(s.get("done") or 0) for s in steps[mark:]);mark=len(steps)
+    one=max(parts,key=lambda k:toolbox.RECIPES[k]["get"][2]);size=toolbox.RECIPES[one]["get"][2];mark=len(steps);seen=[]
+    def half():  # counted in pieces of the download, because a server of a cloud gets all of it within a second
+        if any(s["tool"]==one and s["stage"]=="download" for s in steps[mark:]):seen.append(1)
+        return len(seen)>40
     try:put([one],half);raise SystemExit("TOOLS_FAILED: it did not stop")
     except toolbox.Stopped:pass
     left=sum(x.stat().st_size for x in toolbox.leftovers(needs.tools_home()));print(f"stopped at {left//10**6} of {size//10**6} MB")
