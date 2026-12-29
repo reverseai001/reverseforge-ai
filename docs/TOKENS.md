@@ -96,6 +96,7 @@ Measured with `scripts/measure-team.py`, for both versions of the engine: the sa
 ## Only what changed (engine 5.2)
 - The tool `show` got one more optional argument, `since`: the start of the hash of an earlier program. `changes` then lists only the functions that are not the same any more, and one function shows only its changed lines. **No new tool**, and no answer without `since` grows.
 - **Reason:** after an update of a program, an agent has no way to know which of its notes still hold, so it reads everything again. The size that is saved is measured in [BENCHMARK.md](BENCHMARK.md), section 8. It is text not read, not tokens of a real conversation.
+- An answer with `since` also names the analysis (`run`, and `since_run` in the list), about 30 to 60 characters. **Reason:** the ID of an entry counts only inside one analysis. The rows of `search` do not repeat it; only the window gets that.
 
 ## A question that the records answer (after 5.1.0)
 In the test of the owner, one question of 274 bytes about a note that was already saved took **33,354 new tokens, 72,501 from the cache and 5 calls**, because a team of two was proposed for its length.

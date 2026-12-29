@@ -218,7 +218,8 @@ Use um jogo Unity seu, sem anti-cheat, e um mod em DLL que parou de funcionar ou
 ## 5l. Pacote pré-preenchido (versão 4.6.0 ou mais nova)
 1. Em **Builds & releases**, crie um pacote com uma textura ampliada. O formulário deve abrir preenchido, sem direitos nem testes declarados por você.
 2. Confira que revisão, integridade e exportação aparecem separadas.
-3. Exporte duas vezes para a mesma pasta. Na segunda, o Studio deve avisar que o nome já existe e usar outro, sem gravar por cima.
+3. Depois da 5.1.0: escolha de novo um arquivo que já está em um pacote. O Studio pergunta se é um pacote novo ou uma nova versão. Nos dois casos o resumo deve falar do arquivo de agora, com o método certo.
+4. Exporte duas vezes para a mesma pasta. Na segunda, o Studio deve avisar que o nome já existe e usar outro, sem gravar por cima.
 
 **Passou se** nada foi inventado no formulário e a primeira cópia ficou como estava.
 

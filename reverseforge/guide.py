@@ -41,9 +41,9 @@ def steps(root,file,caps):
     for t in out:t["why"]=[w for w in t["why"] if w["what"]!="area"]  # the goal is ours here, not a wish of the person
     return {"file":file,"name":p.name,"facts":facts(p),"analyses":out,"others":plan["others"],"runs":[{k:x[k] for k in ("kind","tool","tool_version","partial","entries","run")} for x in _runs(root,r["sha256"])],"binary":r["sha256"][:16]}
 
-def note(root,kind,text,entry,binary=None):
+def note(root,kind,text,entry,binary=None,run=None):
     """A note that names the entry of the index it is about, so that everybody can look it up."""
-    e=knowledge.show(root,entry,max_chars=100,binary=binary);return notes.add(root,kind,text,source={"index":e["binary"],"run":e["run"],"entry":e["id"],"name":e["name"][:200]})
+    e=knowledge.show(root,entry,max_chars=100,binary=binary,run=run);return notes.add(root,kind,text,source={"index":e["binary"],"run":e["run"],"entry":e["id"],"name":e["name"][:200]})
 def _about(n,sha):return isinstance(n.get("source"),dict) and n["source"].get("index")==sha[:16]
 
 def carry(root,since,binary,*,write=False):

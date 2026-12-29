@@ -141,6 +141,7 @@ const MESSAGES = [
   [/^Google Drive is full|^Not enough free space in Google Drive/, "Não há espaço livre suficiente no Google Drive."],
   [/^Google Drive (refused access|has no copy)|^The connected Drive folder is in the trash/, "O Google Drive não deixa usar a pasta ou o arquivo. Veja se ele não está na lixeira."],
   [/Google Drive limits the number|Google Drive has a problem|The upload makes no progress/, "O Google Drive não está respondendo bem agora. Continue mais tarde; o que já foi não é reenviado."],
+  [/^No such (entry in this run|run in this index)/, "Este item não está mais no índice, porque a análise de onde ele veio foi trocada ou removida. Use “Ver todos” para atualizar a lista."],
   [/^The copy does not match the recorded hash/, "O arquivo mudou durante o envio, ou não pôde ser lido inteiro. A cópia não conta como guardada. Confira o arquivo e envie de novo."],
   [/^Select(ing)? (exactly )?the folder|Selecting the folder was not enough|^The selected item is not a folder/, "A pasta escolhida não pôde ser usada. Nada foi salvo. Escolha uma só pasta, ou deixe o Studio criar uma."],
   [/^The file does not have the checksum that the site tells/, "A soma do arquivo não é a que o site informa. Ele não foi guardado. Tente de novo ou baixe pela página."],

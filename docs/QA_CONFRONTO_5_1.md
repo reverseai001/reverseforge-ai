@@ -18,7 +18,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | --- | --- | --- |
 | 1 (P0) | RF-48, velocidade e envio do Google Drive | Número errado na tela, com a causa confirmada no código. **Corrigido em 29/12/2026**, falta o Drive real |
 | 2 (P0) | RF-27, 6.13, 6.27, issue #69: pergunta simples sem gastar uma equipe | Gasta a cota do dono. **Programado em 29/12/2026**, falta medir com uma conta real |
-| 3 (P1, defeito) | RF-62 e RF-42 (resumo falso no pacote) | São pequenos e mostram informação errada |
+| 3 (P1, defeito) | RF-62 e RF-42 (resumo falso no pacote) | São pequenos e mostram informação errada. **Corrigidos em 29/12/2026** |
 | 4 (P1) | 6.40 e 6.41, Mod Organizer 2 | O programa que o dono usa não é achado |
 | 5 (P1) | 6.36, plano de mod | Hoje o "plano" só gera um modelo |
 | 6 (P1) | RF-43, RF-44 e RF-45, resultados de texturas | |
@@ -64,7 +64,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-38 e RF-40 worker que não iniciava | Já existe | `test_v464.py`, `test_every_file_can_be_read_by_3_11` e `test_the_case_of_the_owner` |
 | RF-39 imagem pedida depois de excluída | Já existe | `removed` em `files.js:70`, usado em `pages.js:218` |
 | RF-41 PresentMon pela janela | Já existe | `framecapture.py`. O dono adiou o teste (6.17); nenhuma captura real |
-| RF-42 formulário e estados do pacote | Parcial | Preenchimento e estados separados existem, e o dono viu a correção (6.24). **Defeito confirmado:** `packWords` (`releases.js`) usa `same.summary`, e `packdraft.draft` escolhe o pacote anterior só por um nome de arquivo igual. Resultado do Real-ESRGAN recebe o resumo "Lanczos" |
+| RF-42 formulário e estados do pacote | Corrigido depois desta conferência, aguarda o dono | O formulário pergunta se é um pacote novo ou uma nova versão, o resumo é sempre dos arquivos de agora, e o que mudou vem dos hashes (`tests/test_v468.py`). Como estava: preenchimento e estados separados existem, e o dono viu a correção (6.24). **Defeito confirmado:** `packWords` (`releases.js`) usa `same.summary`, e `packdraft.draft` escolhe o pacote anterior só por um nome de arquivo igual. Resultado do Real-ESRGAN recebe o resumo "Lanczos" |
 
 ## RF-43 a RF-62 (testes da 5.1.0)
 | Item | Estado | Prova e o que falta |
@@ -88,7 +88,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-59 catálogo com filtros | Falta | `toolsDrawer` (`pages.js:323`) é uma lista só |
 | RF-60 JSON interno entre os programas | Falta corrigir | **Confirmado:** `filePane` em Engenharia reversa filtra só `!r.image && r.kind === "original"` (`pages.js`) |
 | RF-61 resultados legíveis | Falta | `report.json`, escrito por `analysis.py`, não tem visualizador. O detalhe do índice não acompanha a rolagem |
-| RF-62 "No such entry in this run" | Parcial | **Causa confirmada:** os números das entradas só valem dentro de uma análise, e a janela abre com `id` e `binary`, sem `run` (`Pages.reverse`). `knowledge.show` já aceita `run`. A ação exata do dono não foi reproduzida |
+| RF-62 "No such entry in this run" | Corrigido depois desta conferência, aguarda o dono | A análise acompanha cada item da lista, das referências e das evidências, e as análises anteriores abrem sozinhas (`tests/test_v642.py` e um teste da janela). **Causa que havia:** os números das entradas só valem dentro de uma análise, e a janela abre com `id` e `binary`, sem `run` (`Pages.reverse`). `knowledge.show` já aceita `run`. A ação exata do dono não foi reproduzida |
 
 ## Seções 6.6 a 6.42
 | Seção | Estado | Observação |
@@ -101,7 +101,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.17 PresentMon | Não testado | O dono adiou |
 | 6.18, 6.19 Builds & releases confusa | Parcial | A origem abre ao clicar na linha. Faltam grupos, busca e nomes legíveis |
 | 6.20 profissional por dentro, simples por fora | Diretriz | Vale para todos os itens |
-| 6.21, 6.22 pacote herda dados errados | Falta corrigir | Ver RF-42. A seleção que mudou sozinha **não foi reproduzida**; o dono esclareceu em 6.23 |
+| 6.21, 6.22 pacote herda dados errados | Corrigido depois desta conferência, aguarda o dono | Ver RF-42. A seleção que mudou sozinha **não foi reproduzida**; o dono esclareceu em 6.23 |
 | 6.23, 6.24 seleção e conferência | Aprovado pelo dono | |
 | 6.25, 6.26 formulário da equipe | Parcial | A lista de arquivos mostra nomes internos (`job.json`, `types.jsonl`), sem origem |
 | 6.27 equipe grande para consulta simples | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens" |
@@ -136,9 +136,9 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #65 worker com Python 3.11 | Já existe (`test_v464.py`) |
 | #66 reteste das integrações | Depende do dono |
 | #67 retorno das operações | Parcial: RF-52 e RF-58 |
-| #68 pacotes | Parcial: RF-42 |
+| #68 pacotes | RF-42 corrigido depois desta conferência |
 | #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
 | #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |
 | #72 texturas | Parcial: RF-43 a RF-46 |
 | #73 ciclo de vida | Já existe |
-| #74 Android e engenharia reversa | Parcial: RF-60 a RF-62 |
+| #74 Android e engenharia reversa | Parcial: RF-60 e RF-61 |

@@ -2888,6 +2888,34 @@
       "target": "engine",
       "note": "RF-27, 6.13 and 6.27 of docs/QA_STUDIO_5_1.md, issue 69. Local answer, one call with only the notes, and one agent for a question. Stand-ins only; the owner compares the tokens with 33,354.",
       "proof": "partial"
+    },
+    {
+      "id": "entry-runs",
+      "title": "Entries of the index opened in the analysis that they come from",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "evidence-ir"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-62. The window names the run for lists, references, notes and comparisons, and opens earlier analyses. Runs written by hand; the action of the owner was not reproduced.",
+      "proof": "partial"
+    },
+    {
+      "id": "package-facts",
+      "title": "A package described only by its own files",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "package-draft"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-42. New package or new version is a choice; the summary and the list of changes come from receipts and hashes, and what came from the earlier package is named.",
+      "proof": "partial"
     }
   ]
 }

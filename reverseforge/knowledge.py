@@ -377,8 +377,8 @@ def search(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
     return {"status":"found" if rows else "no_match","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"total":len(rows),"results":page,**({"next_offset":offset+limit} if offset+limit<len(rows) else {})}
 
 @_query
-def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
-    """As search, but over the default run of every indexed program, unless one is named. Then each row says its program."""
+def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None,runs=False):
+    """As search, but over the default run of every indexed program, unless one is named. Then each row says its program. runs: each row also says its run, because an ID counts only inside one."""
     if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=100000 or kind not in (None,"function","class","type","fact"):raise ValueError("Invalid search options")
     base=_root(root);found=[binary] if binary or run else [p.stem for p in _indexes(base)] or [None];every=[];names=_names(base)
     for sha in found:
@@ -393,15 +393,16 @@ def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
         mine=[x for x in page if x[1]==sha];_,db,_,_=_open(base,sha,mine[0][2])
         with closing(db):_lines(db,mine[0][3],asked,[x[4] for x in mine])
     one={(x[1],x[2]) for x in every};many=len(found)>1
-    return {"status":"found" if every else "no_match","basis":"index","programs":len(found),**({"binary":found[0][:16],"name":names.get(found[0])} if len(found)==1 and found[0] else {}),"total":len(every),"results":[{**x[4],**({"binary":x[1][:12],"program":names.get(x[1])} if many else {})} for x in page],**({"next_offset":offset+limit} if offset+limit<len(every) else {})}
+    return {"status":"found" if every else "no_match","basis":"index","programs":len(found),**({"binary":found[0][:16],"name":names.get(found[0])} if len(found)==1 and found[0] else {}),"total":len(every),"results":[{**x[4],**({"binary":x[1][:12],"program":names.get(x[1])} if many or runs else {}),**({"run":x[2][:16]} if runs else {})} for x in page],**({"next_offset":offset+limit} if offset+limit<len(every) else {})}
 
 @_query
-def browse(root,*,kind=None,limit=20,offset=0,binary=None):
-    """Every entry by name, for who does not know a word to look for. As find: the default run of each program."""
+def browse(root,*,kind=None,limit=20,offset=0,binary=None,run=None,runs=False):
+    """Every entry by name, for who does not know a word to look for. As find: the default run of each program, or the one that is named."""
     if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=10**7 or kind not in (None,"function","class","type","fact"):raise ValueError("Invalid search options")
+    if run is not None and binary is None:raise ValueError("A run needs its binary")
     base=_root(root);names=_names(base);out=[];total=0;kinds={}
     for sha in [binary] if binary else [p.stem for p in _indexes(base)]:
-        _,db,sha,r=_open(base,sha)
+        _,db,sha,r=_open(base,sha,run)
         with closing(db):
             count={_called(k,r["kind"]):(k,n) for k,n in db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind",(r["run"],))}
             for k,(_,n) in count.items():kinds[k]=kinds.get(k,0)+n
@@ -409,7 +410,7 @@ def browse(root,*,kind=None,limit=20,offset=0,binary=None):
             here=count[kind][1] if kind else sum(n for _,n in count.values());skip=max(0,offset-total);total+=here
             if len(out)<limit and skip<here:
                 for i,k,name,address,certainty,partial in db.execute("SELECT id,kind,name,address,certainty,partial FROM entries WHERE run=?"+(" AND kind=?" if kind else "")+" ORDER BY name COLLATE NOCASE,seq LIMIT ? OFFSET ?",(r["run"],*([count[kind][0]] if kind else []),limit-len(out),skip)):
-                    out.append({"id":i,"kind":_called(k,r["kind"]),"name":name,"address":address,"certainty":certainty,**({"partial":True} if partial else {}),"binary":sha[:12],"program":names.get(sha)})
+                    out.append({"id":i,"kind":_called(k,r["kind"]),"name":name,"address":address,"certainty":certainty,**({"partial":True} if partial else {}),"binary":sha[:12],"program":names.get(sha),**({"run":r["run_id"][:16]} if runs else {})})
     return {"status":"found" if total else "no_match","total":total,"kinds":kinds,"results":out,**({"next_offset":offset+limit} if offset+limit<total else {})}
 
 def _asked(root,db,r,ident):d,names=_detail(root,db,r);return d,ident,names
@@ -457,7 +458,7 @@ def _changed(root,db,r,sha,ident,since,max_chars,offset):
                 used+=len(json.dumps(row))
                 if out and used>max_chars:break
                 out.append(row)
-            end=offset+len(out);return {"kind":"changes","certainty":"inferred","counts":d["counts"],"characters":d["characters"],"note":"same: the machine code is the same and leads to the same places. id of a removed function belongs to the earlier program. lines: changed lines, or all lines of a new function.","rows":out,**({"next_offset":end} if end<len(rows) else {})}
+            end=offset+len(out);return {"kind":"changes","certainty":"inferred","since_run":q["run_id"][:16],"counts":d["counts"],"characters":d["characters"],"note":"same: the machine code is the same and leads to the same places. id of a removed function belongs to the earlier program. lines: changed lines, or all lines of a new function.","rows":out,**({"next_offset":end} if end<len(rows) else {})}
         e=_entry(db,r["run"],ident);same=dict(map(tuple,d["same"]));row=next((x for x in d["rows"] if x["address"]==e["address"]),None)
         if e["kind"]!="function" or row is None and e["address"] not in same:raise ValueError("Only functions of the program can be compared")
         if row is None:return {"id":ident,"name":e["name"],"state":"same","certainty":"inferred","was":was[same[e["address"]]][0],"old_name":was[same[e["address"]]][1]}
@@ -490,7 +491,7 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
         if ident=="changes" and since is None:raise ValueError("Say with since which earlier program to compare with")
         if since is not None:
             if part!="code" or at is not None or find is not None:raise ValueError("since goes with changes or with a function, and without part, at or find")
-            return {"status":"found","basis":"index","binary":sha[:16],"since":since[:16],**_changed(root,db,r,sha,ident,since,max_chars,offset)}
+            return {"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"since":since[:16],**_changed(root,db,r,sha,ident,since,max_chars,offset)}
         known=db.execute("SELECT kind,address FROM entries WHERE run=? AND id=?",(r["run"],str(ident))).fetchone();head={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16]}
         if known is None and r["kind"]=="ghidra" and isinstance(ident,str):
             try:

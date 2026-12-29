@@ -37,7 +37,7 @@ def run(args,parser):
         elif c=="knowledge-gather":r=k.gather(args.root,args.job,authorized=args.authorized)
         elif c=="knowledge-rebuild":r=k.rebuild(args.root,authorized=args.authorized)
         elif c=="knowledge-status":r=k.overview(args.root,verify=args.verify)
-        elif c=="knowledge-list":r=k.browse(args.root,kind=args.kind,limit=args.limit,offset=args.offset,binary=args.binary)
+        elif c=="knowledge-list":r=k.browse(args.root,kind=args.kind,limit=args.limit,offset=args.offset,**pick)
         elif c=="analysis-steps":from .guide import steps;from .capabilities import discover;r=steps(args.root,args.file,discover())
         elif c=="analysis-report":
             if not args.authorized:raise ValueError("Explicit authorization required")
