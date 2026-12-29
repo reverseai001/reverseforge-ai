@@ -699,6 +699,7 @@ public class RFExport extends GhidraScript {
         return changed;
     }
     private boolean judged;
+    private static final int HUGE = 8192;
     // Decompile, compare what callers and callees say, correct the signatures, and decompile again only what that touches.
     private Map<Address,Row> agreed(int cap, DecompilerCallback<Row> decompiler) throws Exception {
         Map<Address,Row> rows = new HashMap<>(); List<Function> todo = new ArrayList<>(); int variadic = 0;
@@ -711,7 +712,8 @@ public class RFExport extends GhidraScript {
             f.replaceParameters(takes, Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS, true, ghidra.program.model.symbol.SourceType.ANALYSIS);
             f.setVarArgs(true); signed.put(f.getEntryPoint(), "*"); variadic++;
         }
-        long held = 0;
+        // A huge function takes seconds each time, and all the others wait for it. It is read again only once, when the signatures are settled.
+        long held = 0; java.util.Set<Address> late = new java.util.LinkedHashSet<>();
         for (int round = 0; round < 5 && !todo.isEmpty() && !monitor.isCancelled(); round++) {
             for (int i = 0; i < todo.size() && !monitor.isCancelled(); i += 128) rows.putAll(decompiled(todo.subList(i, Math.min(todo.size(), i + 128)), decompiler));
             if (round == 4) break;
@@ -719,7 +721,8 @@ public class RFExport extends GhidraScript {
             for (Function f : changed) touched.add(f.getEntryPoint());
             for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) { Function f = functionAt((Address)c[0]); if (f != null && changed.contains(f)) touched.add(r.at); }
             java.util.Set<Address> callers = throughPointers(rows); if (!callers.isEmpty()) println("ReverseForge: " + callers.size() + " functions call through a pointer to a known function"); touched.addAll(callers);
-            println("ReverseForge: " + changed.size() + " signatures corrected, " + touched.size() + " functions to read again"); todo = new ArrayList<>(); for (Address a : touched) { Function f = functionAt(a); if (f != null) todo.add(f); }
+            println("ReverseForge: " + changed.size() + " signatures corrected, " + touched.size() + " functions to read again"); todo = new ArrayList<>(); for (Address a : touched) { Function f = functionAt(a); if (f != null) if (f.getBody().getNumAddresses() > HUGE) late.add(a); else todo.add(f); }
+            if (todo.isEmpty() || round == 3) { for (Address a : late) todo.add(functionAt(a)); late.clear(); round = 3; }
         }
         println("ReverseForge: " + variadic + " functions with a variable number of arguments");
         // The text waits in memory until it is written. In a big program only part of it does, and the rest is made again.

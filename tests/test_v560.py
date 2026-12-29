@@ -80,6 +80,26 @@ class Files(Base):
         names=({"record":"typedef","name":"num","of":"double"},{"record":"union","name":"Val","size":8,"undefined":False,"fields":[{"name":"n","offset":0,"size":8,"type":"num"},{"name":"i","offset":0,"size":8,"type":"long"},{"name":"f","offset":0,"size":8,"type":"Call"}]},{"record":"struct","name":"Box","size":8,"undefined":False,"fields":[{"name":"v","offset":0,"size":8,"type":"Val"}]},{"record":"function_type","name":"back"},{"record":"typedef","name":"Call","of":"back *"})
         run=run_of(self.root/"n",FUN_a=("\nvoid SELF(Box *param_1,num param_2,Box *param_3)\n\n{\n  (param_1->v).i = (long)(param_3->v).n;\n  if ((param_1->v).f[3] == (back)0xff) {\n    FUN_b(param_2);\n  }\n  return;\n}\n",{"takes":["RDI:8","XMM0:8","RSI:8"],"gives":"","flow":[]}),FUN_b=("\nvoid SELF(num param_1)\n\n{\n  return;\n}\n",{"takes":["XMM0:8"],"gives":""}))
         u=self.read(self.types(run,*names));self.assertIn("(Box *param_1,num param_2,",u["head"]);self.assertIn("FUN_b(param_2)",u["c"]);self.assertIn("RF_BITS((param_3->v).n)",u["c"]);self.assertIn("((undefined1 *)(param_1->v).f)[3] == (undefined1)0xff",u["c"]);self.assertEqual(u["doubts"],[])
+    def test_small_structures_are_numbers_in_a_register(self):
+        # Seen in zlib: it calls a structure "code", which is also what Ghidra calls machine code, and it moves structures of 4 bytes as numbers.
+        f=lambda n,o,z,t:{"name":n,"offset":o,"size":z,"type":t}
+        kinds=({"record":"struct","name":"code","size":4,"undefined":False,"fields":[f("op",0,1,"uchar"),f("bits",1,1,"uchar"),f("val",2,2,"ushort")]},{"record":"struct","name":"State","size":24,"undefined":False,"fields":[f("next",0,8,"code *"),f("codes",8,16,"code[4]")]},
+            {"record":"union","name":"Tag","size":2,"undefined":False,"fields":[f("freq",0,2,"ushort"),f("code",0,2,"ushort")]})
+        run=run_of(self.root/"c",FUN_a=("\nuint SELF(State *param_1,code *param_2,undefined8 param_3,Tag *param_4)\n\n{\n  code cVar1;\n  uchar buf [4];\n  \n  cVar1 = param_1->next\n          [2];\n  if (param_1->codes[1] != (code)0x0) {\n    cVar1 = (code)((uint)cVar1 & 0xffffff00);\n  }\n  param_2->op = '@';\n  param_4->code = 1;\n  buf = SUB84(param_3,0);\n  (*(code *)param_3)(param_1);\n  return ((uint)param_1->next\n         [3] >> 8) + (uint)cVar1 + (uint)buf[0];\n}\n",{}))
+        u=self.read(self.types(run,*kinds));c=u["c"];self.assertEqual(u["doubts"],[])
+        for x in ("struct_code *param_2","RF_RAW(param_1->codes[1])","!= (RF_BITS(0x0))","RF_MAKE(struct_code,((uint)(RF_RAW(cVar1)) & 0xffffff00)","param_4->code = 1","RF_PART(undefined4,buf,0) = ","(*(code *)param_3)(param_1)"):self.assertIn(x,c)
+    def test_types_inside_each_other_and_members_after_a_cast(self):
+        f=lambda n,o,z,t:{"name":n,"offset":o,"size":z,"type":t}
+        # A document begins with a node, and a node points to its document (tinyxml2). A value is written as the type of one of its members (Lua). Two types of one name get .conflict.
+        kinds=({"record":"struct","name":"Node","size":16,"undefined":False,"fields":[f("doc",0,8,"Doc *"),f("n",8,4,"int")]},{"record":"struct","name":"Doc","size":24,"undefined":False,"fields":[f("base",0,16,"Node"),f("m",16,4,"int")]},{"record":"union","name":"Val","size":8,"undefined":False,"fields":[f("p",0,8,"Node *"),f("i",0,8,"long")]},{"record":"union","name":"Val.conflict","size":8,"undefined":False,"fields":[f("x",0,8,"long")]})
+        run=run_of(self.root/"d",FUN_a=("\nlong SELF(Node *param_1,long param_2,Val_conflict *param_3)\n\n{\n  Doc d;\n  \n  d.base.n = param_1->doc->m;\n  param_3->x = 2;\n  return ((Node *)(param_2 + 1)).i + d.base.n;\n}\n",{}))
+        u=self.read(self.types(run,*kinds));self.assertIn("struct __attribute__((packed)) Doc {Node base;",u["c"]);self.assertIn("(*(long *)&(__typeof__((Node *)(param_2 + 1))[1]){(Node *)(param_2 + 1)})",u["c"])
+    def test_numbers_of_a_static_variable_inside_a_function(self):
+        u=self.unit("\nvoid SELF(long param_1)\n\n{\n  FUN_b(param_1,&Printer::Push(bool,bool)::bom,3);\n  return;\n}\n",FUN_b=("\nvoid SELF(long param_1,void *param_2,int param_3)\n\n{\n  return;\n}\n",{}));self.assertIn("&Printer__Push_bool_bool___bom,3)",u["c"])
+    def test_a_loop_that_ends_where_the_next_variable_begins(self):
+        # Seen in zlib: the loop over count ends at offs, which stands behind it on the stack. In C the two can stand anywhere.
+        text="\nint SELF(void)\n\n{\n  int count [4];\n  int offs [4];\n  int *piVar1;\n  int iVar2;\n  \n  iVar2 = 0;\n  piVar1 = count;\n  offs[1] = 0;\n  do {\n    *piVar1 = iVar2;\n    iVar2 = iVar2 + 1;\n    piVar1 = piVar1 + 1;\n  } while (piVar1 != END);\n  return offs[1];\n}\n"
+        for end,told in (("offs",True),("count + 4",False)):self.assertEqual(any("first place of offs" in d for d in self.unit(text.replace("END",end))["doubts"]),told,end)
     def test_what_only_looks_right_is_told(self):
         def doubts(text,more={},**others):return " ".join(self.unit(text,more,**others)["doubts"])
         turn=[[0,"00101000","TRUNC","1:8",["2:8"]]]

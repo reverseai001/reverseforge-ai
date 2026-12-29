@@ -56,6 +56,10 @@ PART='''#define RF_PART(T,x,at) (*(T __attribute__((may_alias,aligned(1))) *)((c
 SMALL='''static inline unsigned long rf_get(const void *p,int n){unsigned long v=0;__builtin_memcpy(&v,p,n);return v;}
 static inline void rf_put(void *p,int n,unsigned long v){__builtin_memcpy(p,&v,n);}
 '''
+# A small structure in one register: the pseudo-C casts between it and a number, and compares it with one. C does not.
+WHOLE='''#define RF_RAW(x) ({__typeof__(x) rf_v=(x);rf_wide rf_n=0;__builtin_memcpy(&rf_n,&rf_v,sizeof rf_v);rf_n;})
+#define RF_MAKE(T,x) ({rf_wide rf_n=RF_BITS(x);T rf_v;__builtin_memcpy(&rf_v,&rf_n,sizeof rf_v);rf_v;})
+'''
 # Where FS points in a program for Linux on x86-64. The compilers for Windows have no word for it.
 THREAD='''static inline long rf_thread(void){long v;__asm__("mov %%fs:0,%0":"=r"(v));return v;}
 '''
@@ -102,6 +106,7 @@ def tokens(text):
         while True:
             if text.startswith("<",i) and re.match(r"<[\w(&*:~]",text[i:i+2]) and (end:=_angle(text,i)):word+=text[i:end];i=end
             elif (m:=re.compile(r"::~?[A-Za-z_$][\w$]*|::\(anonymous_namespace\)|::<[\w,&* ]+>").match(text,i)):word+=m[0];i=m.end()
+            elif (m:=re.compile(r"\([\w:<>,&* ]*\)(?:const)?(?=::[A-Za-z_])").match(text,i)):word+=m[0];i=m.end()  # a static variable of a function is written with the arguments of that function
             else:break
         if re.search(r"(?:^|::)operator$",word) and (m:=re.compile(r"(?:\[\]|\(\)|->\*?|[-+*/%=<>!&|^~,]+)(?=\()").match(text,i)):word+=m[0];i=m.end()
         out.append(("name",word))
@@ -123,11 +128,17 @@ _ARGS=("RDI","RSI","RDX","RCX","R8","R9")
 _FAMILY={**{f"E{x}":f"R{x}" for x in ("DI","SI","DX","CX")},"DI":"RDI","DIL":"RDI","SI":"RSI","SIL":"RSI","DX":"RDX","DL":"RDX","DH":"RDX","CX":"RCX","CL":"RCX","CH":"RCX",**{f"R{n}{k}":f"R{n}" for n in (8,9) for k in "DWB"}}
 def plain(name):
     """A name of C++ or of the linker as a name of C."""
+    if name=="__builtin_va_list":return "rf_va_list"  # each compiler has its own, and Clang takes no second one
     if re.fullmatch(r"[A-Za-z_]\w*",name):return name
     if m:=re.search(r"(?<!\w)operator([^\w\s.]+)$",name):name=name[:m.start(1)]+"_"+"".join(f"{ord(x):02x}" for x in m[1])  # operator[] and operator= are two names
     n=re.sub(r"\W","_",name.replace("::~","__d_").replace("~","d_").replace("::","__").replace("$","_"))
     return n if n[:1].isalpha() or n[:1]=="_" else "_"+n
 
+_CODE=re.compile(r'''"(?:\\.|[^"\\\n])*"|(\(\*+\()?(?<!\.)(?<!->)\bcode\b(?=[ \t]*(\**)[ \t]*(\w*))''')
+def _own_code(text):
+    """Ghidra calls every piece of machine code `code`. A program can have a structure of that name; then a use that is no call means the structure."""
+    called=set(re.findall(r"\(\*+(\w+)\)\s*\(",text))
+    return _CODE.sub(lambda m:m[0] if m[0][0]=='"' or m[1] or m[3] in called else "struct_code",text)
 class Program:
     """What the declarations come from: the functions, types and data of one run. Read once for many functions."""
     def __init__(self,run,rows=None,detail=None):
@@ -138,20 +149,13 @@ class Program:
             if digest_bytes(raw)!=self.meta.get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
             rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
         if detail is None and self.meta.get("detail_sha256"):self.detail=Detail(self.run,self.meta)
-        self.rows={r["address"]:r for r in rows};self.named=defaultdict(list)
-        for r in rows:
-            self.named[r["name"]].append(r)
-            if (c:=_written(r["name"]))!=r["name"]:self.named[c].append(r)  # operator.new is written operator_new
-            # C++ writes a function with its class and namespace, or with a part of them. The head of its own text has them all.
-            if "::" in (top:=r["pseudo_c"].partition("{")[0]) and (m:=re.search(r"((?:[\w~<>,*&]+::)+)(?:"+re.escape(c)+"|"+re.escape(r["name"])+r")\(",top)):
-                q=re.sub(r"<[^<>]*(?:<[^<>]*(?:<[^<>]*>[^<>]*)*>[^<>]*)*>",lambda x:x[0].replace("::","\0"),m[1]).split("::")[:-1];q=[x.replace("\0","::") for x in q]
-                for i in range(len(q)):self.named["::".join([*q[i:],r["name"]])].append(r)
-        self.pointer=self.detail.program["pointer_size"] if self.detail else 8;self.types={};self.aliases={};self._places=None;self._registers={};self._first=None;self._hidden={};self.fields=None
+        self.types={};self.aliases={};own=False
         if self.meta.get("types_sha256"):
             raw=read_bounded(self.run/"types.jsonl",32*1024*1024)
             if digest_bytes(raw)!=self.meta["types_sha256"]:raise ValueError("Type export hash mismatch")
-            for l in raw.splitlines():
-                r=json.loads(l)
+            kept=[json.loads(l) for l in raw.replace(b".conflict",b"_conflict").splitlines()]  # two types of one name: the pseudo-C writes the point as a line
+            if own:=any(r.get("record") in ("struct","union") and r["name"]=="code" for r in kept):kept=json.loads(re.sub(r'(?<!\{"name": ")(?<=")code(?=(?: \*+)?(?:\[\d+\])*")',"struct_code",json.dumps(kept)))
+            for r in kept:
                 if r.get("record") in ("struct","union"):
                     old=self.types.get(r["name"])
                     if old is None or len(r["fields"])>len(old["fields"]):self.types[r["name"]]=r
@@ -160,6 +164,16 @@ class Program:
                     # Windows: the type of a function and the pointer to it have one name. The pseudo-C means the pointer.
                     if {old["record"],r["record"]}=={"typedef","function_type"}:
                         way=old if old["record"]=="typedef" else r;self.aliases[r["name"]]={**way,"record":"callback"} if way["of"]==r["name"]+" *" else way
+        if own:rows=[{**r,"pseudo_c":_own_code(r["pseudo_c"])} for r in rows]
+        self.rows={r["address"]:r for r in rows};self.named=defaultdict(list)
+        for r in rows:
+            self.named[r["name"]].append(r)
+            if (c:=_written(r["name"]))!=r["name"]:self.named[c].append(r)  # operator.new is written operator_new
+            # C++ writes a function with its class and namespace, or with a part of them. The head of its own text has them all.
+            if "::" in (top:=r["pseudo_c"].partition("{")[0]) and (m:=re.search(r"((?:[\w~<>,*&]+::)+)(?:"+re.escape(c)+"|"+re.escape(r["name"])+r")\(",top)):
+                q=re.sub(r"<[^<>]*(?:<[^<>]*(?:<[^<>]*>[^<>]*)*>[^<>]*)*>",lambda x:x[0].replace("::","\0"),m[1]).split("::")[:-1];q=[x.replace("\0","::") for x in q]
+                for i in range(len(q)):self.named["::".join([*q[i:],r["name"]])].append(r)
+        self.pointer=self.detail.program["pointer_size"] if self.detail else 8;self._places=None;self._registers={};self._first=None;self._hidden={};self.fields=None
     def called(self,name):
         """The name of a function in C. A constructor has the name of its type, which C cannot have two times."""
         c=plain(name);return c+"__"+c if name in self.types or self.aliases.get(name,{}).get("record") in ("typedef","enum","callback") else c
@@ -359,6 +373,7 @@ class _Unit:
             try:d=_declared(t[j:end])
             except ValueError:break
             if d[2] is None or not d[1] and not d[4] and sum(k=="name" for k,_ in t[j:end])<2:break
+            if d[0]=="code" and not d[1] and not d[4]:d=("undefined1",*d[1:])  # one byte of the code
             declared.append(d);local[d[2]]=d;i=end+1
         self.locals_=[d for d in declared if d[2] and d[2] not in {x[2] for x in params}]
         for d in params:
@@ -513,6 +528,14 @@ class _Unit:
             t=self.p.types.get(kind) or self.p.types.get(self.p.number(kind));b,s=kinds.get(name,(None,0))
             if t and b and name not in self.frame_ and t["size"]>(self.p.pointer if s else _BASE.get(self.p.number(b)) or (self.p.types.get(b) or self.p.types.get(self.p.number(b)) or {}).get("size",1<<30)):out.add(name)
         return sorted(out)
+    def marks(self,body):
+        """Local arrays whose first place is compared with a pointer: a loop over the variable before it can end there. C does not promise that the two stand side by side, and the text does not say it."""
+        out=[]
+        for b,stars,name,dims,to in self.locals_:
+            if not dims or to or name in self.frame_:continue
+            n=re.escape(plain(name));to_="(?:==|!=|<=?|>=?)"
+            if re.search(rf"(?<![\w.>)&*+-]){n}\s*{to_}(?!=)\s*\(?\w|(?<![-<>]){to_}\s*{n}\s*(?:[);,]|&&|\|\|)",body):out.append(name)
+        return out
     def lost_arguments(self):
         """Whether the machine code fills a register for an argument right before a call through a pointer, and the pseudo-C shows no argument at all there."""
         d=self.p.detail
@@ -595,6 +618,7 @@ class _Unit:
                 else:self.doubt(f"a part of {size} bytes cannot be written in C");out.append(("done",f"{whole}{v}"))
             elif k=="name":
                 if back[1] in (".","->"):
+                    if back[1]=="." and (c:=self.cast_union(out,v)):del out[c[0]:];out.append(("done",c[1]));i+=1;continue
                     m=re.fullmatch(r"field_0x([0-9a-f]+)",v)
                     if m:
                         arrow=back[1]=="->"
@@ -624,6 +648,11 @@ class _Unit:
                         elif back[1]==")" and self.is_pointer_cast(out):out.append(("done",f"&{plain(v)}"))
                         else:out.append(("name",plain(v)))
                     elif len(local[v][3])==1 and not local[v][1] and not local[v][4] and self.wide(local[v][0],local[v][3][0]) and (follow=="=" or back[1]=="=" and follow==";" and next((x[1] for x in reversed(out[:-1]) if x[0]!="space" and x!=("op","=")),"") in values):self.need|={"bits","part"};out.append(("done",f"RF_PART(rf_wide,{plain(v)},0)"))
+                    # A small array takes a number as a whole, and one of 16 bytes is counted with. C has no such thing for arrays.
+                    elif len(local[v][3])==1 and not local[v][1] and not local[v][4] and (follow=="=" and (size:=_BASE.get(self.p.number(local[v][0]),0)*local[v][3][0]) in (2,4,8) or follow in ("<<",">>","&","|","^") and self.wide(local[v][0],local[v][3][0])):
+                        size=_BASE[self.p.number(local[v][0])]*local[v][3][0];self.need|={"part"} if size<9 else {"bits","part"};out.append(("done",f"RF_PART({_unsigned(size)},{plain(v)},0)"))
+                    elif len(local[v][3])==2 and not local[v][1] and not local[v][4] and follow=="[" and self.wide(local[v][0],local[v][3][1]) and (end:=_match(t,j)) and t[skip(end+1):][:1]==[("op","=")]:
+                        self.need|={"bits","part"};out.append(("done",f"RF_PART(rf_wide,{plain(v)}{self.rewrite_piece(t[j:end+1],local,values,arrays)},0)"));i=end+1;continue
                     elif v in arrays and back[1]=="*" and follow!="[" and self.unary(out) and not self.address_of_whole(out,follow):self.need|={"bits","part"};out.append(("done",f"(RF_LOOSE(rf_wide) *){plain(v)}"))
                     elif v in arrays and follow=="[":
                         end=_match(t,j);q=skip(end+1);inner=self.rewrite_piece(t[j:end+1],local,values,arrays)
@@ -637,6 +666,17 @@ class _Unit:
                 elif back[1]=="(" and (end:=self.cast(t,i)) is not None:
                     piece=t[i:end];base,stars,_,dims,to=_declared(piece)
                     if not stars and not dims and (base=="code" or self.p.aliases.get(base,{}).get("record")=="function_type"):piece=[("name","undefined1")];base="undefined1"  # one byte of the code
+                    e=self.operand(t,end) if not to and not dims else None;small=e and not stars and self.small(base)
+                    if small and (t[e-1]!=("op",")") or self.counted(t[end+1:e])):  # a number that becomes a structure
+                        self.need|={"bits","whole"};self.types.add((base,False));whole=self.rewrite_piece(t[end+1:e],local,values,arrays).strip();prior=next((x for x in reversed(out[:-1]) if x[0]!="space"),("",""))
+                        if prior[1] in ("==","!="):
+                            q=max(z for z in range(len(out)) if out[z]==prior);tail=out[q:];del out[q:]
+                            while out and out[-1][0]=="space":out.pop()
+                            b=last();left="".join(x[1] for x in out[b:]);del out[b:];out.append(("done",f"RF_RAW({left}) "));out+=tail;out.append(("done",f"RF_BITS({whole})"))
+                        else:out.append(("done",f"RF_MAKE({self.spell(base)},{whole})"))
+                        out.append(("op",")"));i=e;continue
+                    if e and not small and base!="void" and self.whole(t[end+1:e],local):
+                        self.need|={"bits","whole"};out.append(("done",f"{self.spell(base,stars)})(RF_RAW({self.rewrite_piece(t[end+1:e],local,values,arrays).strip()})"));out.append(("op",")"));i=e;continue
                     bits=self.only_bits(t,end,base,stars,dims,to,local)
                     if bits:e,text=bits;whole=self.rewrite_piece(t[end+1:e],local,values,arrays).strip();out.append(("done",f"{self.spell(base,stars)})({text}({whole})" if (point:=self.p.number(base) if not stars else "") not in ("float","double") else f"{self.spell(base)})(RF_{'FLOAT' if point=='float' else 'DOUBLE'}({whole})"));out.append(("op",")"));i=e;continue
                     prior=next((x for x in reversed(out[:-1]) if x[0]!="space"),("",""))
@@ -665,6 +705,60 @@ class _Unit:
             else:out.append((k,v))
             i+=1
         return "".join(x[1] for x in out)
+    def cast_union(self,out,member):
+        """A member of a value that a cast has just turned into the type of one member: Ghidra means the union there, and leaves its name out. (where it begins, how C says it) or None."""
+        q=max(z for z in range(len(out)) if out[z][1]==".");w=[z for z in range(q) if out[z][0]!="space"]
+        if not w or out[w[-1]][1]!=")":return None
+        deep=0;b=None
+        for z in reversed(w):
+            deep+=(out[z]==("op",")"))-(out[z]==("op","("))
+            if not deep:b=z;break
+        if b is None:return None
+        inner="".join(x[1] for x in out[b+1:w[-1]]).strip();m=re.match(r"\(([\w ]+?)( ?\**)\)",inner)
+        if not m:return None
+        kind=self.p.types.get(m[1]) or self.p.types.get(self.p.number(m[1]))
+        if kind and not m[2].strip():return None
+        types={f["type"] for t in self.p.types.values() if t["record"]=="union" and any(f["type"].replace(" ","")==(m[1]+m[2]).replace(" ","") for f in t["fields"]) for f in t["fields"] if f["name"]==member}
+        if len(types)!=1:return None
+        try:base,stars,_,dims,to=_declared(tokens(next(iter(types))))
+        except (ValueError,IndexError):return None
+        return None if dims or to else (b,f"(*({self.spell(base,stars+1)})&(__typeof__({inner})[1]){{{inner}}})")
+    def small(self,name):
+        """Whether a type is a structure that fits into a register."""
+        r=self.p.types.get(name) or self.p.types.get(self.p.number(name));return bool(r) and r["size"] in (1,2,4,8,16)
+    def operand(self,t,end):
+        """Where the value behind a cast ends that closes at end: a name or brackets, with members, elements and calls. None when it is something else."""
+        e=end+1
+        while e<len(t) and (t[e][0]=="space" or t[e]==("op","*")):e+=1
+        if e>=len(t):return None
+        try:
+            if t[e]==("op","("):e=_match(t,e)
+            elif t[e][0] not in ("name","number"):return None
+            while e+1<len(t):
+                q=e+1
+                while q+1<len(t) and t[q][0]=="space":q+=1  # a long line is broken in the middle of a value
+                if t[q]==("op","[") or t[e+1]==("op","("):e=_match(t,q)
+                elif t[q][1] in (".","->") and q+1<len(t) and t[q+1][0]=="name":e=q+1
+                else:break
+        except ValueError:return None
+        return None if e+1<len(t) and t[e+1][0]=="part" else e+1
+    @staticmethod
+    def counted(t):
+        """Whether a value that ends with a bracket is a calculation, and not the result of a function, which can be a structure itself."""
+        w=[x for x in t if x[0]!="space"];n=w[0][0]=="name" and w[0][1] not in _PLAIN and not _SIZED.fullmatch(w[0][1])
+        return not n and _match(w,int(w[0][0]=="name"))==len(w)-1
+    def whole(self,t,local):
+        """Whether a value is a small structure: a variable, an element or a member of such a type."""
+        w=[x for x in t if x[0]!="space"];deep=0
+        while w and w[0]==("op","*"):w=w[1:];deep+=1
+        while len(w)>1 and w[-1]==("op","]"):
+            at=next((q for q in range(len(w)-1) if w[q]==("op","[") and _match(w,q)==len(w)-1),0)
+            if not at:return False
+            w=w[:at];deep+=1
+        if len(w)==1 and w[0][0]=="name" and w[0][1] in local:base,stars,_,dims,to=local[w[0][1]];return not to and stars+len(dims)==deep and self.small(base)
+        if len(w)>2 and w[-1][0]=="name" and w[-2][1] in (".","->"):
+            v=self.field_types(w);return bool(v) and all((m:=re.fullmatch(r"([\w:]+)((?: ?\*|\[\d+\])*)",x)) and len(re.findall(r"\*|\[",m[2]))==deep and self.small(m[1]) for x in v)
+        return False
     def eight(self,t,i,local):
         """Whether an unsigned constant is combined with a value of 8 bytes. C would keep such a value signed, and the program does not."""
         w=[x for x in t[max(0,i-60):i] if x[0]!="space"]
@@ -810,7 +904,7 @@ class _Unit:
                 r=self.p.types[name]
                 if done.get(name)=="full":return True
                 known(name)
-                if pointed and (r.get("undefined") or name not in self.direct):return True
+                if pointed and (r.get("undefined") or name not in self.direct or "open" in done.values()):return True  # inside another one the name is enough: that one can be a part of it. It follows below
                 if done[name]=="open":return pointed
                 done[name]="open";body=self.layout(r,want);lines.append(f"{r['record']} __attribute__((packed)) {c} {{{body}}};");done[name]="full";return True
             if name in done and name not in follows:return done[name]!="opaque" or pointed
@@ -919,6 +1013,7 @@ def unit(program,address,placed=False):
             if n is not None:o=next(j for j in range(n,len(t)) if t[j][1]=="(");e=_match(t,o);t[e]=("op",")-(long)rf_base)");t[o]=("op","((long)(");body="".join(x[1] for x in t)
         else:u.doubt("the cases of a switch are addresses of the program; they fit only when it is loaded where the analysis put it")
     if u.unsure_casts():u.doubt("a cast between a whole number and one with a point may only read the bits; the pseudo-C shows both in the same way")
+    if ends:=u.marks(body):u.doubt(f"a pointer is compared with the first place of {', '.join(ends[:5])}, which can be the end of the variable before it; C does not keep the two side by side")
     if big:=u.outgrown(body):u.doubt(f"{', '.join(big[:5])} is only the first part of something larger; the rest is in other variables")
     if never:=u.never_set(body):u.doubt(f"{', '.join(never[:5])} is used and never gets a value here")
     if u.lost_arguments():u.doubt("a call through a pointer seems to get more arguments than the pseudo-C shows; read the machine code before it")
@@ -960,6 +1055,8 @@ def unit(program,address,placed=False):
             # The first field has the same place as the whole structure, and the analysis may give its type.
             if cell and cell["type"] in program.types and re.search(rf"(?<![\w.>]){re.escape(c)}\.(?!_\d)",body) and _declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))[:2]!=(cell["type"],0):type_=cell["type"]
             if type_ is None:type_="undefined1";u.unknown=True
+            type_=type_.replace(".conflict","_conflict")
+            if "struct_code" in program.types:type_=re.sub(r"^code(?=\[|$)","struct_code",type_)
             try:base,stars,_,dims,to=_declared(tokens(re.sub(r"\[(\d+)\]",r" [\1]",type_)))
             except (ValueError,IndexError):base,stars,dims,to="undefined1",0,[],False
             # The analysis knows only the first element of a table that the code reads by number.
@@ -994,6 +1091,7 @@ def unit(program,address,placed=False):
     if "bits" in u.need:parts.append(BITS)
     if "point" in u.need:parts.append(POINT)
     if "part" in u.need:parts.append(PART)
+    if "whole" in u.need:parts.append(WHOLE)
     if "small" in u.need:parts.append(SMALL)
     if "large" in u.need:parts.append(LARGE)
     if "thread" in u.need:parts.append(THREAD)
