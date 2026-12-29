@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "note": "Written from the source code before the first measurement. text is for builds with names; plain_text holds only what a reader sees without names: a message, a format or a number. needed are the functions that a reader needs for the answer; one that the compiler put into its caller does not count.",
+ "note": "Written from the source code before the first measurement. text is for builds with names; plain_text holds only what a reader sees without names: a message, a format or a number. needed are the functions that a reader needs for the answer; one that the compiler put into its caller does not count. The questions of lz4 and pugixml were written later, also from the source code, before the choice of functions for a pack was changed; no change is fitted to them.",
  "questions": {
   "lua": [
    {"id": "rep-limit", "question": "When does string.rep refuse to build a result?", "text": "str rep resulting string too large", "plain_text": "resulting string too large", "needed": ["str_rep", "luaL_buffinitsize", "luaL_pushresultsize"]},
@@ -35,6 +35,23 @@
    {"id": "open-descriptor", "question": "How is an open file descriptor turned into a gzFile?", "text": "gzdopen gz_open", "plain_text": "<fd:%d>", "needed": ["gzdopen", "gz_open", "gz_reset"]},
    {"id": "read-memory", "question": "How does reading prepare its buffers?", "text": "gz look gz avail out of memory", "plain_text": "out of memory", "needed": ["gz_look", "gz_avail", "gz_load", "gz_error"]},
    {"id": "write-size", "question": "Which write is refused because of its size?", "text": "gzwrite requested length does not fit", "plain_text": "requested length does not fit in int", "needed": ["gzwrite", "gz_write", "gz_error"]}
+  ],
+  "lz4": [
+   {"id": "header-in", "question": "What is checked in the header of a frame?", "text": "LZ4F decodeHeader", "plain_text": "0x184d2204", "needed": ["LZ4F_decodeHeader", "LZ4F_headerSize", "XXH32"]},
+   {"id": "skippable", "question": "How is a frame recognized that a reader has to skip?", "text": "LZ4F headerSize", "plain_text": "0x184d2a50", "needed": ["LZ4F_headerSize", "LZ4F_decodeHeader", "LZ4F_decompress"]},
+   {"id": "error-name", "question": "How is an error code turned into its name?", "text": "LZ4F getErrorName", "plain_text": "Unspecified error code", "needed": ["LZ4F_getErrorName", "LZ4F_isError"]},
+   {"id": "hash64", "question": "How does XXH64 mix the last bytes?", "text": "XXH64 digest", "plain_text": "0x27d4eb2f165667c5", "needed": ["XXH64_digest", "XXH64_finalize", "XXH64"]},
+   {"id": "hash32", "question": "How does XXH32 mix the last bytes?", "text": "XXH32 digest", "plain_text": "0x165667b1", "needed": ["XXH32_digest", "XXH32_finalize", "XXH32"]},
+   {"id": "version", "question": "Where does the version text come from?", "text": "LZ4 versionString", "plain_text": "1.9.4", "needed": ["LZ4_versionString"]}
+  ],
+  "pugixml": [
+   {"id": "error-text", "question": "How is the text of a reading error chosen?", "text": "xml parse result description", "plain_text": "Error parsing element attribute", "needed": ["pugi::xml_parse_result::description"]},
+   {"id": "save-head", "question": "How is a document written, starting with its declaration?", "text": "xml document save", "plain_text": "xml version", "needed": ["pugi::xml_document::save", "pugi::impl::(anonymous namespace)::xml_buffered_writer::write_string", "pugi::impl::(anonymous namespace)::node_output", "pugi::impl::(anonymous namespace)::xml_buffered_writer::flush"]},
+   {"id": "depth", "question": "What stops an expression with too many levels?", "text": "xpath parser parse expression", "plain_text": "Exceeded maximum allowed query depth", "needed": ["pugi::impl::(anonymous namespace)::xpath_parser::parse_expression", "pugi::impl::(anonymous namespace)::xpath_parser::parse_expression_rec", "pugi::impl::(anonymous namespace)::xpath_parser::parse_path_or_unary_expression", "pugi::impl::(anonymous namespace)::xpath_parser::error_rec"]},
+   {"id": "variable", "question": "How is a variable of an expression found?", "text": "get variable scratch", "plain_text": "Unknown variable", "needed": ["pugi::impl::(anonymous namespace)::xpath_parser::parse_primary_expression", "pugi::impl::(anonymous namespace)::get_variable_scratch", "pugi::xpath_variable_set::_find", "pugi::impl::(anonymous namespace)::xpath_parser::error"]},
+   {"id": "function", "question": "When is a function of an expression refused?", "text": "xpath parser parse function", "plain_text": "Unrecognized function or wrong parameter count", "needed": ["pugi::impl::(anonymous namespace)::xpath_parser::parse_function", "pugi::impl::(anonymous namespace)::xpath_parser::parse_primary_expression", "pugi::impl::(anonymous namespace)::xpath_parser::error"]},
+   {"id": "language", "question": "How is the language of a node compared?", "text": "xpath ast node eval boolean", "plain_text": "xml:lang", "needed": ["pugi::impl::(anonymous namespace)::xpath_ast_node::eval_boolean", "pugi::impl::(anonymous namespace)::xpath_ast_node::eval_string", "pugi::xml_node::attribute"]},
+   {"id": "number-out", "question": "How is a number turned into text?", "text": "convert number to string", "plain_text": "Infinity", "needed": ["pugi::impl::(anonymous namespace)::convert_number_to_string", "pugi::impl::(anonymous namespace)::convert_number_to_string_special", "pugi::impl::(anonymous namespace)::convert_number_to_mantissa_exponent"]}
   ]
  }
 }

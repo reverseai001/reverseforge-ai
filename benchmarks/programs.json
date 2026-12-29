@@ -12,7 +12,7 @@
   "zlib": {"url": "https://github.com/madler/zlib", "tag": "v1.3.1", "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf", "license": "Zlib", "language": "c",
    "sources": ["adler32.c","compress.c","crc32.c","deflate.c","gzclose.c","gzlib.c","gzread.c","gzwrite.c","infback.c","inffast.c","inflate.c","inftrees.c","trees.c","uncompr.c","zutil.c"],
    "flags": ["-DHAVE_UNISTD_H","-DHAVE_STDARG_H"], "libraries": [], "driver": "zlib_driver.c", "run": ["{program}"], "sample": 1},
-  "lz4": {"unseen": "Added after the engine was changed, to check that the change is not fitted to the others. It has no questions.", "url": "https://github.com/lz4/lz4", "tag": "v1.9.4", "commit": "5ff839680134437dbf4678f3d0c7b371d84f4964", "license": "BSD-2-Clause (lib)", "language": "c",
+  "lz4": {"unseen": "Added after the engine was changed, to check that the change is not fitted to the others. Its questions came later, before the choice of functions for a pack was changed.", "url": "https://github.com/lz4/lz4", "tag": "v1.9.4", "commit": "5ff839680134437dbf4678f3d0c7b371d84f4964", "license": "BSD-2-Clause (lib)", "language": "c",
    "sources": ["lib/lz4.c","lib/lz4hc.c","lib/lz4frame.c","lib/xxhash.c"], "include": ["lib"], "flags": [], "libraries": [], "driver": "lz4_driver.c", "run": ["{program}"], "sample": 1},
   "pugixml": {"unseen": "As above.", "url": "https://github.com/zeux/pugixml", "tag": "v1.14", "commit": "db78afc2b7d8f043b4bc6b185635d949ea2ed2a8", "license": "MIT", "language": "c++",
    "sources": ["src/pugixml.cpp"], "include": ["src"], "flags": [], "libraries": [], "driver": "pugixml_driver.cpp", "run": ["{program}"], "sample": 0}
