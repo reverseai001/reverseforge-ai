@@ -8,7 +8,8 @@ It belongs to the project, not to a conversation, an account or a provider. A pl
 with its own review. Another agent goes on in a new conversation with what is proven so far; the older one stays as it is.
 
 Each agent has an own conversation of chats.py with its own folder, so two agents can never change the same file. The engine
-hands copies of the files to the next one. Only the last line of a review counts as its verdict, and an unclear one is never
+hands copies of the files to the next one. If the task has a linked game, the engine compiles the C# files after each answer of the
+builder and gives it the errors, before anybody reviews them (modbuild.py). Only the last line of a review counts as its verdict, and an unclear one is never
 an approval. Whether something enters the project is always decided by a person. Accounts are never changed here.
 """
 import contextlib
@@ -19,7 +20,9 @@ import re
 import threading
 import time
 import uuid
-from . import agents,checkpoints,diagnostics,notes,projects,quota,stores
+import hashlib
+import shutil
+from . import agents,checkpoints,diagnostics,modbuild,notes,projects,quota,stores
 from .artifacts import _inside
 from .chats import FOLDER,WEB,Chats,_copy,_whole_lines
 from .evidence import is_link,load_object
@@ -35,7 +38,8 @@ STEP_STATES=("todo","doing","done","failed","skipped");MOST_STEPS=40;MOST_PARTS=
 _STEP=re.compile(r"^\W*STEP (\d{1,3}):\s*(\S.*?)\W*$");_AFTER=re.compile(r"^\W*AFTER:\s*(.*?)\s*$");_CHECK=re.compile(r"^\W*CHECK:\s*(\S.*?)\s*$");_PART=re.compile(r"^\W*PART:\s*(\S.*?)\s*$")
 _PARTS=re.compile(r"^\W*PART (\d{1,2}):\s*(done|open)\b[ \t,.:;-]*(.*?)[ \t]*$",re.M|re.I);_TEST=re.compile(r"^\W*TEST \((passed|failed|not run)\):[ \t]*(\S.*?)[ \t]*$",re.M|re.I)
 # What a task has besides what older versions wrote.
-_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[]}
+_MORE={"steps":[],"step":None,"final":False,"approved":{},"tests":[],"past":[],"builder":None,"fresh":False,"told":{},"remark":"","cut":False,"quota":None,"quota_ok":[],"made":{},"joined":{},"join":[],"compile":None,"due":False,"fixes":0,"built":None,"before":""}
+MOST_FIXES=3  # answers in a row that only have to make the source compile. Then the person decides
 
 def a_step(n,title,check="",after=(),parts=()):return {"id":n,"title":title[:200],"check":check[:500],"after":list(after),"parts":[{"title":x[:200],"state":"open","why":""} for x in parts][:MOST_PARTS],"state":"todo","by":None,"rounds":0,"seconds":0,"started":None,"ended":None,"proof":None,"stale":False,"from":None,"to":None}
 def parse_steps(text):
@@ -101,6 +105,13 @@ def step_words(role,d,s,text,handed,same,files,fresh,moved):
         return "\n\n".join(x for x in (*start,_named(s),what,"At the end, list the files you changed. "+_REPORT,_NOTES if fresh else "") if x)
     seen="The files that are new or changed since the last approval are below, whole." if handed else "The builder changed no file. Its answer is all there is."
     return "\n\n".join(x for x in (*start,"You are the reviewer. Look only at this step."if fresh else "Now review this step.",_named(s),seen+(" Unchanged since they were approved: "+", ".join(same[:60])+(" and more" if len(same)>60 else "")+"." if same else "")+" Look for mistakes, missing parts and claims without evidence. Name file and place for each finding, the worst ones first.",f"What the builder said about it:\n<answer>\n{text}\n</answer>",_NOTES if fresh else "",_end("the step is done as described and you found no real mistake")) if x)
+
+_COMPILES="After each of your answers the engine compiles all .cs files of your folder together, with at most one .csproj, against the DLLs of the linked game and its loader. You get the errors back. You cannot start the compiler, so do not say that it compiles. Packages from NuGet are not there."
+def built_words(b):
+    """What the engine found, as a fact for the agent that reviews."""
+    if b["result"]=="ok":return f"The engine compiled the C# source against the DLLs of the linked game: no errors, {b['count']} warning{'' if b['count']==1 else 's'}. This proves that it compiles, not that it works."+"".join("\n- "+x for x in b["rows"][:10])
+    if b["result"]=="errors":return "The engine compiled the C# source, and it has errors. The person wants the review anyway:"+"".join("\n- "+x for x in b["rows"][:10])
+    return f"The engine could not compile the C# source here: {b['why']} So nobody knows yet whether it compiles."
 
 def _is_text(p):
     try:return "\0" not in p.read_bytes().decode("utf-8")
@@ -168,7 +179,7 @@ class Teams:
         run=self.active.get((str(root),d["id"]));chat=run and run["chat"];turn=self.chats.runs.get((str(root),chat)) if chat else None
         try:other=self._provider(d["members"]["review"])!=self._provider(d["members"]["build"])
         except ValueError:other=False  # an account was removed
-        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined")},"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
+        return {**{k:d[k] for k in ("id","title","goal","members","limits","mode","jobs","files","state","reason","problem","next","round","rounds_allowed","used_seconds","chats","plan","result","unseen","created","updated","step","final","tests","past","quota","joined","compile","built","fixes")},"compiling":bool(run and run.get("compiling")),"web":d.get("web","ask"),"steps":[{**s,"shown":w} for s,w in zip(d["steps"],stand(d["steps"]).values())],"state":state,"other_provider":other,"asks":len(turn.asks) if turn else 0,"here":run is not None,"ending":bool(run and run["pause"].is_set() and not run["stop"].is_set()),"chat":chat,"working":self._working(root,d,chat),"conflicts":self.conflicts(root,d) if state not in ("accepted","closed") else []}
     def _working(self,root,d,chat):
         """Who works now, or next. The model is None if the account decides."""
         if d["state"] in ("accepted","closed","ready","plan_ready"):return None
@@ -223,8 +234,9 @@ class Teams:
             self._log(root,ident,"person","join" if together else "keep_both",files=[r["path"] for r in rows]);self._save(root,d);return self._view(root,d)
 
     # -- decisions of the person
-    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask"):
+    def create(self,root,goal,members,*,files=(),mode="assisted",rounds=3,minutes=60,jobs=(),steps=(),web="ask",compile=None):
         """members: account for build and review, and if wanted for plan and check. The agent that builds never reviews in the same conversation."""
+        from . import games
         from .artifacts import _load
         from .worker import TYPES
         goal=goal.strip() if isinstance(goal,str) else ""
@@ -238,8 +250,9 @@ class Teams:
         have={r["id"] for r in _load(root)["items"]};files=list(files)
         if len(steps)>MOST_STEPS:raise ValueError(f"A plan has at most {MOST_STEPS} steps")
         if len(files)>20 or set(files)-have:raise ValueError("Choose at most 20 recorded files of this project")
+        if compile is not None:games.load(root,compile)
         now=int(time.time());ident="T-"+uuid.uuid4().hex[:16]
-        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE))}
+        d={"schema_version":1,"id":ident,"title":re.sub(r"\s+"," ",goal)[:80],"goal":goal,"members":{r:members[r] for r in ROLES if r in members},"limits":{"rounds":rounds,"minutes":minutes},"mode":mode,"web":web,"jobs":sorted(set(jobs)),"files":files,"state":"new","reason":None,"problem":None,"next":"plan" if "plan" in members else "build","round":1,"rounds_allowed":rounds,"used_seconds":0,"chats":{},"plan":None,"text":"","handover":None,"result":[],"unseen":[],"created":now,"updated":now,**json.loads(json.dumps(_MORE)),"compile":compile}
         for x in steps:d["steps"].append(self._new_step(d,**x))
         with projects._lock(root):self._save(root,d)
         self._log(root,ident,"person","created",members=d["members"],limits=d["limits"],mode=mode);return self._view(root,d)
@@ -262,6 +275,7 @@ class Teams:
                 if d["state"] in ("plan_ready","ready","accepted","closed"):raise ValueError("This task waits for a decision or has ended")
                 for p in d["members"].values():
                     if what:=self.chats.missing(root,v:=self._provider(p),{"data":True}):os.close(fd);fd=None;return {"status":"needs_consent","provider":v,"what":what}
+                if d["reason"]=="compile":d["fixes"]=1  # two more tries
                 d["rounds_allowed"]+=rounds;d["limits"]["minutes"]+=minutes
                 w=self._near(d,self._who(d))
                 if w and w["level"]!="warn":
@@ -294,7 +308,7 @@ class Teams:
             d=self._load(root,ident)
             if d["state"] not in ("ready","paused") or not d["chats"].get("build"):raise ValueError("There is no result to change yet")
             if d["steps"] and d["step"] is None and not d["final"] and self._ready_steps(d):d.update(remark=text,state="paused",reason="decided")  # goes with the next step
-            else:d.update(next="build",round=d["round"]+1,text=text,state="paused",reason="decided",result=[],unseen=[],final=bool(d["steps"]) and d["step"] is None)
+            else:d.update(next="build",round=d["round"]+1,text=text,state="paused",reason="decided",result=[],unseen=[],fixes=0,final=bool(d["steps"]) and d["step"] is None)
             self._log(root,ident,"person","wants_changes",text=text);self._save(root,d);return self._view(root,d)
     def member(self,root,ident,role,profile):
         """Another account for a role, only by hand. It starts a new conversation; one that builds gets the files made so far."""
@@ -327,6 +341,16 @@ class Teams:
         self._log(root,d["id"],"person","handover",role="build",provider=self._provider(profile),step=step or None,text=text)
         if d["state"]=="running":d.update(state="paused",reason="decided",cut=True)
         self._save(root,d);return self._view(root,d)
+    def compile(self,root,ident,game=None):
+        """Compile the C# files of this task against a linked game from now on, or no longer. Without it, source with errors goes to the reviewer as it is."""
+        from . import games
+        with self._alone(root,ident):
+            d=self._load(root,ident)
+            if d["state"] in ("accepted","closed"):raise ValueError("This task has ended")
+            if game is not None:games.load(root,game)
+            d.update(compile=game,fixes=0,due=game is not None and d["next"]=="review")
+            if game is None and d["reason"]=="compile":d.update(next="review",text=d["before"],reason="decided")
+            self._log(root,ident,"person","compile_on" if game else "compile_off");self._save(root,d);return self._view(root,d)
     def _retire(self,d,role,why):
         """The conversation of a role is over for this task. It stays as it is, and can be read."""
         if old:=d["chats"].pop(role,None):d["past"]=[*d["past"],{"role":role,"chat":old,"why":why,"step":d["step"],"at":int(time.time())}][-200:]
@@ -452,7 +476,9 @@ class Teams:
             for f,p in paths:
                 r=artifacts.bring(root,p,authorized=True,origin=f"made by a team of agents, {ident}");kept.append({"path":f["path"],"id":r["id"]})
                 if next(x["sha256"] for x in artifacts._load(root)["items"] if x["id"]==r["id"])!=f["sha256"]:raise ValueError("A file changed while it was copied: "+f["path"])
-            self._mark(root,d,"accepted");d.update(state="accepted",reason=None);self._log(root,ident,"person","accepted",files=kept);self._save(root,d);return {"status":"accepted","files":kept,"left_out":d["unseen"]}
+            b=d["built"];made=None  # the DLL only if it comes from exactly the source that was approved
+            if b and b["result"]=="ok" and b["digest"]==self._digest(d["result"]) and not is_link(p:=_inside(root,f"{b['folder']}/{b['name']}.dll")[1]) and p.is_file() and stream_hash(p)["sha256"]==b["sha256"]:made={"path":p.name,"id":artifacts.bring(root,p,authorized=True,origin=f"compiled by the engine from the files of {ident}")["id"]};kept.append(made)
+            self._mark(root,d,"accepted");d.update(state="accepted",reason=None);self._log(root,ident,"person","accepted",files=kept);self._save(root,d);return {"status":"accepted","files":kept,"left_out":d["unseen"],"built":made}
     @contextlib.contextmanager
     def _one_door(self,root):
         fd=projects.open_lock(_inside(root,f"{FOLDER}/accept.lock")[1])
@@ -500,6 +526,9 @@ class Teams:
             while d["state"]=="running":
                 if run["stop"].is_set():d.update(state="paused",reason="stopped")
                 elif run["pause"].is_set():d.update(state="paused",reason="paused")
+                elif d["due"] and d["next"]=="review":
+                    self._compile(root,d,run)
+                    if d["state"]=="paused":self._save(root,d);self._mark(root,d,d["reason"])
                 elif not self._pick(root,d):pass
                 elif (why:=self._over(d)):d.update(state="paused",reason=why)
                 elif (w:=self._near(d,self._who(d))) and w["level"]!="warn":d.update(state="paused",reason="limit" if w["level"]=="reached" else "quota",quota=w)
@@ -524,11 +553,42 @@ class Teams:
     def _wanted(self,root,d,run):
         """A checkpoint that the person asked for while an agent was answering."""
         if run["mark"]:title,run["mark"]=run["mark"].strip(),None;k=self._mark(root,d,"person","engine",title);self._log(root,d["id"],"person","checkpoint",text=title,checkpoint=k)
+    @staticmethod
+    def _digest(rows):return hashlib.sha256(json.dumps(sorted([r["path"],r["sha256"]] for r in rows if modbuild.is_source(r["path"]))).encode()).hexdigest()
+    def _compile(self,root,d,run):
+        """Compile what the builder wrote. Errors go back to it, without a review: another agent would only pay for reading the same. What is missing on this computer is no fault of the builder."""
+        from .artifacts import _load
+        d["due"]=False;files,whole=self._files(root,d)
+        if not d["compile"] or not any(f["path"].lower().endswith(".cs") and modbuild.is_source(f["path"]) for f in files):d["built"]=None;return
+        work=f"runs/agents/{d['chats']['build']}";names=[f["path"] for f in files];digest=self._digest([{"path":n,"sha256":stream_hash(_inside(root,f"{work}/{n}")[1])["sha256"]} for n in names if modbuild.is_source(n)]);old=d["built"]
+        if old and old["result"]=="ok" and old["digest"]==digest:return
+        have={r["id"]:r for r in _load(root)["items"]};dlls=[(p,p.name) for i in d["files"] if i in have and (p:=_inside(root,have[i]["path"])[1]).suffix.lower()==".dll" and p.is_file()]
+        place=f"{FOLDER}/{d['id']}/builds/B-{uuid.uuid4().hex[:12]}";out=_inside(root,place)[1];on={"step":d["step"]} if d["step"] else {};b={"digest":digest,"round":d["round"],"step":d["step"],"at":int(time.time()),"count":0,"rows":[],"why":None,"name":None,"folder":None,"sha256":None,"loader":None};run["compiling"]=True
+        try:
+            if not whole:raise ValueError("The builder made more than 500 files.")
+            r=modbuild.in_folder(root,work,names,d["compile"],out,dlls=dlls,stop=lambda:run["stop"].is_set() or self.closing)
+        except modbuild.Stopped:d["due"]=True;run["stop"].set();return
+        except modbuild.SourceError as e:
+            rows=[x[:500] for x in e.found] or [str(e)[:500]];d["built"]={**b,"result":"errors","count":len(rows),"rows":rows[:40]};d["fixes"]+=1
+            if d["fixes"]==1:d["before"]=d["text"]
+            self._log(root,d["id"],"engine","compile_errors",round=d["round"],count=len(rows),text="\n".join(rows[:40]),**on)
+            d.update(next="build",text=f"The C# compiler of the engine stopped at your source. {len(rows)} error{'s' if len(rows)>1 else ''}:\n"+"\n".join("- "+x for x in rows[:40])+(f"\n- and {len(rows)-40} more" if len(rows)>40 else ""))
+            if d["fixes"]>MOST_FIXES or old and old["result"]=="errors" and old["digest"]==digest:d.update(state="paused",reason="compile")
+            return
+        except (OSError,ValueError) as e:
+            d["built"]={**b,"result":"none","why":str(e)[:300]+("" if str(e).endswith(".") else ".")};self._log(root,d["id"],"engine","not_compiled",round=d["round"],text=str(e)[:300],**on)
+        else:
+            dll=out/f"{r['name']}.dll";d["built"]={**b,"result":"ok","count":len(r["warnings"]),"rows":r["warnings"][:20],"name":r["name"],"folder":place,"sha256":stream_hash(dll)["sha256"],"loader":r["loader"] and r["loader"]["name"]}
+            self._log(root,d["id"],"engine","compiled",round=d["round"],count=len(r["warnings"]),text="\n".join(r["warnings"][:20]),**on)
+            for p in out.parent.iterdir():  # only the engine writes here, and only the newest result is used
+                if p.name!=out.name and p.name.startswith("B-") and not is_link(p):shutil.rmtree(p,ignore_errors=True)
+        finally:run["compiling"]=False
+        if d["fixes"]:d.update(text=(d["before"]+"\n\nAfter the errors of the compiler:\n"+d["text"])[-20000:],fixes=0,before="")
     def _pick(self,root,d):
         """The next step of the plan, or the end. False if there is nothing to ask an agent for now."""
         if not d["steps"] or d["final"] or d["next"]!="build" or self._open_step(d):return True
         if ready:=self._ready_steps(d):
-            s=ready[0];s.update(state="doing",started=s["started"] or int(time.time()));d.update(step=s["id"],round=1,rounds_allowed=d["limits"]["rounds"],text="");self._save(root,d);return True
+            s=ready[0];s.update(state="doing",started=s["started"] or int(time.time()));d.update(step=s["id"],round=1,rounds_allowed=d["limits"]["rounds"],text="",fixes=0);self._save(root,d);return True
         if any(s["state"] in ("todo","failed") for s in d["steps"]):d.update(state="paused",reason="blocked");return False
         d["final"]=True
         if "check" in d["members"]:d.update(next="check",text="All steps were reviewed one by one.",round=1,rounds_allowed=d["limits"]["rounds"]);return True
@@ -570,6 +630,8 @@ class Teams:
         if d["join"] and role=="build":text="\n\n".join([*([brief(d,self._files(root,d)[0])] if fresh else []),"Another task of this project made its own version of files that you made too. The other versions are below. Join both in your folder: keep what each of them needs, and say what you had to decide.\n"+"\n".join("- "+r["path"] for r in d["join"]),_REPORT])
         elif s:text=step_words(role,d,s,d["text"],handed,same,self._files(root,d)[0],fresh,moved)
         else:text=words(role,d,d["text"],handed);text+="\n\nYou go on with the work of another agent. Its files lie in your folder now. Check them before you build on them." if moved and self._files(root,d)[0] else ""
+        if role=="build" and fresh and d["compile"]:text+="\n\n"+_COMPILES
+        if role in ("review","check") and d["built"]:text+="\n\n"+built_words(d["built"])
         if d["remark"] and role=="build":text+=f"\n\nRemark of the person:\n{d['remark']}"
         if d["cut"] and not fresh:text=_CUT+"\n\n"+text
         if role in ("review","check") and d["unseen"]:text+="\n\nFiles that you cannot see, because they are not text or too large. They are not part of your approval:\n"+"\n".join("- "+x for x in d["unseen"][:50])
@@ -601,11 +663,11 @@ class Teams:
         if role=="build":
             for n,state,why in _PARTS.findall(text) if s else []:
                 if 0<int(n)<=len(s["parts"]):s["parts"][int(n)-1].update(state="told" if state.lower()=="done" else "open",why=why[:300])
-            self._log(root,d["id"],who,"built",**about);d.update(next="review",text=text[-20000:]);return
+            self._log(root,d["id"],who,"built",**about);d.update(next="review",text=text[-20000:],due=bool(d["compile"]),built=d["built"] if d["compile"] else None);return
         v=verdict(said[-1] if said else "");self._log(root,d["id"],who,"verdict",verdict=v,**about)
         if v=="unclear":d.update(state="paused",reason="unclear");return
         if v=="changes":
-            d.update(next="build",round=d["round"]+1,text=text[-20000:],result=[],unseen=[])
+            d.update(next="build",round=d["round"]+1,text=text[-20000:],result=[],unseen=[],fixes=0)
             if s:s["rounds"]+=1
             return
         # What was approved is what was handed out. If the folder looks different now, the approval is worth nothing.

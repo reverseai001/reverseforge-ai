@@ -2251,10 +2251,10 @@
       "depends": [
         "mod-workshop-more"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "4.6",
-      "note": "Today a person clicks Compilar after the files were accepted. The job compile needs files of the project; an agent writes in a folder of its own. Only the compiler may run."
+      "note": "4.6.0. The engine compiles after each answer of the builder, returns the errors before a review, stops after three corrections, and keeps the DLL of the approved source. Real compiler, agents are stand-ins. C# only; no real subscription and no game yet."
     },
     {
       "id": "mod-repair",

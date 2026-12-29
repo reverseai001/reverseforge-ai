@@ -308,14 +308,18 @@ class Settings(unittest.TestCase):
     def test_words_of_the_compiler(self):
         self.assertEqual(modbuild.errors("/x/src/1.cs(3,5): error CS0103: The name 'a: b' is bad\nerror CS5001: No Main\nnoise",["A.cs","B.cs"]),[{"kind":"error","code":"CS0103","text":"The name 'a: b' is bad","file":"B.cs","line":3},{"kind":"error","code":"CS5001","text":"No Main","file":None,"line":None}])
 
+def game_with_dlls(self):
+    """The game of the tests with a class of its own and a loader, both compiled here."""
+    work=self.base/"dll";work.mkdir()
+    def make(name,*sources):
+        out=work/name;out.mkdir();modbuild.build([(p,p.name) for p in sources],out,work/(name+"-w"),name=name,seconds=100);return (out/f"{name}.dll").read_bytes()
+    game=work/"Game.cs";game.write_text("public class Player { public static int Speed = 5; }",encoding="utf-8")
+    write(self.lab,{"BepInEx/core/BepInEx.dll":make("BepInEx",STUBS),"BepInEx/core/winhttp.dll":native(),"Lab_Data/Managed/Assembly-CSharp.dll":make("Assembly-CSharp",game)})
+
 @unittest.skipUnless(modbuild.compiler(),".NET SDK")
 class Build(test_v420.Base):
     def setUp(self):
-        super().setUp();work=self.base/"dll";work.mkdir();self.s.workshop.worker=self.run_jobs
-        def make(name,*sources):
-            out=work/name;out.mkdir();modbuild.build([(p,p.name) for p in sources],out,work/(name+"-w"),name=name,seconds=100);return (out/f"{name}.dll").read_bytes()
-        game=work/"Game.cs";game.write_text("public class Player { public static int Speed = 5; }",encoding="utf-8")
-        write(self.lab,{"BepInEx/core/BepInEx.dll":make("BepInEx",STUBS),"BepInEx/core/winhttp.dll":native(),"Lab_Data/Managed/Assembly-CSharp.dll":make("Assembly-CSharp",game)})
+        super().setUp();self.s.workshop.worker=self.run_jobs;game_with_dlls(self)
     def run_jobs(self,root):return flow.here(root,authorized=True,keep_free=0,log=lambda _:None)
     def source(self,name,text):p=self.base/name;p.write_text(text,encoding="utf-8");return self.call("files.import",project=self.p,path=str(p))["id"]
     PLUGIN="using BepInEx; [BepInPlugin(\"meu.mod\",\"Meu\",\"1.0.0\")] public class P : BaseUnityPlugin { void Awake(){ Logger.LogInfo(Player.%s); } }"

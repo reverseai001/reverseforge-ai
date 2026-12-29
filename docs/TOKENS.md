@@ -67,6 +67,10 @@ The four tools for a game add about 3,000 bytes to the list of tools, and one li
 - **The choice of tools** uses rules, so it costs no tokens. The map of a program (`outline`) lets an agent ask for one class instead of reading decompiled files.
 - The totals above were measured with 4.1.0 and not again with the real programs.
 
+## The compiler in a team (4.6.0)
+- One text of 286 characters for the agent that builds, once for each conversation, and 142 characters plus at most ten lines for a review, **only** in a task that compiles against a linked game.
+- **Reason:** without it, a reviewer reads source that does not even compile, and a whole round is paid for that. Errors go back to the builder directly, at most 40 lines, without a review and without telling the task again. It stops after three corrections, or at once if the source did not change.
+
 ## Checked
 - `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.
 - `scripts/measure-context.py` with both real programs: the tables above.

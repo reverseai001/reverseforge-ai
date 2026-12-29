@@ -331,3 +331,4 @@ dialog.diag .store-row{padding:4px 0}dialog.diag .check-row{margin:6px 0}dialog.
 .diff{max-height:52vh}.diff span{display:block;min-height:1.2em}.diff .in{color:#8fe0b4;background:#10291f}.diff .out{color:#f0a9b5;background:#2c171d}.diff .at{color:var(--muted)}.change+.change{border-top:1px solid var(--line2)}
 .send-list.tall{max-height:46vh}.send-list .tag+.tag{margin-left:4px}.send-list details{font-size:12px;margin-top:4px}.send-list summary{cursor:pointer;color:var(--muted)}
 .send-list.tall{margin-top:14px}.move+.send-list,.move+div .send-list{margin-top:14px}.store-row b~.tag+.tag{margin-left:6px}.actions.wrap{margin:14px 0}
+.built{margin:12px 0}.built small{display:block;margin-top:6px;color:var(--muted)}.built summary{cursor:pointer;margin-top:8px;font-size:12px;color:var(--muted)}.built ul{margin:8px 0;padding:0;list-style:none;max-height:240px;overflow:auto}.built li{padding:4px 0;font-size:12px;overflow-wrap:anywhere}

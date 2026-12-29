@@ -77,7 +77,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Pesquisa manual | Aguarda validação | 3.9.0 |
 | Pesquisa delegada aos agentes | Aguarda validação | 4.5.0; mods, projetos, pacotes, documentação, respostas e problemas conhecidos, com a condição de uso de cada um |
 | Desenvolvimento direto, sem pesquisa | Aguarda validação | 4.5.0 |
-| Fluxo do pedido ao resultado | Parcial | Do pedido até o mod compilado e o pacote; faltam agentes que compilam sozinhos (`team-build`), correção guiada, instalação, backup e restauração |
+| Fluxo do pedido ao resultado | Parcial | Do pedido até o mod compilado, o pacote e a instalação com backup; falta a correção guiada de um mod existente (`mod-repair`) e tudo em um só caminho (`central-flow`) |
 | Saber de onde vêm os tokens | Aguarda validação | 4.1.0; medido com os programas reais e um servidor local, ver [TOKENS.md](TOKENS.md) |
 | Perfis econômico, equilibrado e aprofundado | Aguarda validação | 4.1.0 |
 | Ferramentas ligadas só quando servem, respostas curtas com próxima página | Aguarda validação | 4.1.0 |
@@ -95,6 +95,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Iniciar, pausar, continuar, parar, repetir, pular, restaurar, encerrar | Aguarda validação | 4.4.0 |
 | Transferir uma etapa ou o trabalho para outro agente | Aguarda validação | 4.4.0; testado entre Claude Code e Codex simulados, falta com as contas reais |
 | Dois agentes nunca mudam os mesmos arquivos sem coordenação | Aguarda validação | 4.4.0; pastas separadas, trava por conversa, aviso quando duas tarefas fazem o mesmo arquivo e junção com nova revisão |
+| Agentes compilam o que escrevem e corrigem pelos erros | Aguarda validação | 4.6.0; C# para jogos Unity, na Equipe de IA e na oficina. Compilador real, agentes simulados. Só o compilador roda; compilar não prova que funciona no jogo |
 | Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
 | Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
 | Testes de recuperação | Aguarda validação | 4.4.0; motor morto de verdade, escrita interrompida, estado e checkpoint danificados, duas tarefas ao mesmo tempo. O desligamento do computador só foi simulado |

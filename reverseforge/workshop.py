@@ -502,7 +502,7 @@ class Workshop:
             elif s["kind"]=="releases":row.update(self._releases(d,s))
             elif s["kind"]=="template":row.update(self._template(root,d,s["template"]))
             else:
-                if old is None:row.update(team=self.teams.create(root,team_goal(d,self._made(root,d)),s["members"],files=list(dict.fromkeys([*(f["id"] for f in self._from_template(d) if f["path"]!="mod-manifest.json"),*s["files"]]))[:20],mode=s["mode"],web=d.get("web","ask"))["id"]);d["runs"].append(row);self._save(root,d);old=row
+                if old is None:row.update(team=self.teams.create(root,team_goal(d,self._made(root,d)),s["members"],files=list(dict.fromkeys([*(f["id"] for f in self._from_template(d) if f["path"]!="mod-manifest.json"),*s["files"]]))[:20],mode=s["mode"],web=d.get("web","ask"),compile=d["link"] if d.get("link") and modbuild.fits(root,d["link"]) else None)["id"]);d["runs"].append(row);self._save(root,d);old=row
                 if self.teams.show(root,old["team"])["team"]["state"]!="new":return {"status":"unchanged"}
                 return self.teams.start(root,old["team"])
             d["runs"].append(row);self._save(root,d);return {"status":"started" if s["kind"] in ("job","build") else "done"}

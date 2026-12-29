@@ -42,7 +42,11 @@ def script():
     """The next answer that the test wrote down, or None. Used for teams, where the words of an answer decide what follows."""
     p=state/"answers.json";rows=json.loads(p.read_text(encoding="utf-8")) if p.is_file() else []
     if not rows:return None
-    p.write_text(json.dumps(rows[1:]),encoding="utf-8");return rows[0]
+    p.write_text(json.dumps(rows[1:]),encoding="utf-8");row=rows[0]
+    if isinstance(row,dict):  # an answer with files
+        for n,x in row["files"].items():Path(n).write_text(x,encoding="utf-8")
+        return row["text"]
+    return row
 
 def value(flag):return args[args.index(flag)+1] if flag in args else None
 
