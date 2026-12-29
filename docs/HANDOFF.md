@@ -4,39 +4,43 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 
 ## Agora (29/12/2026)
 - **Versão pronta:** 5.1.0, validada no GitHub, à espera do teste no computador do dono. O plano de 29/12/2026 está todo escrito. O dono aprovou o visual das telas novas da 4.8 à 5.1 em 29/12/2026 (referências de android, reverse, accounts e workers trocadas). **Nova prioridade do dono, 29/12/2026: aprofundar o motor**, não a janela. O estado está em **Retome aqui**, logo abaixo.
-- **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
+- **Branch mais nova:** `claude/gifted-ramanujan-o4r396`, que contém `claude/v460-integrations` inteira. A anterior foi criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
 - **Último instalador com validação completa:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
-- **`main` está na 5.1.0** (`e3bc483`). O ChatGPT integrou os PRs #51 a #62 e, pelo PR #75, a 5.1.0. **O ciclo do motor abaixo ainda não está nela**: está só em `claude/v460-integrations` (PR #70, aberto). Não integre nada à `main` sem autorização do dono.
+- **`main` está na 5.1.0** (`e3bc483`). O ChatGPT integrou os PRs #51 a #62 e, pelo PR #75, a 5.1.0. **O ciclo do motor abaixo ainda não está nela**: está só em `claude/gifted-ramanujan-o4r396`, e em parte no PR #70 (aberto). Não integre nada à `main` sem autorização do dono.
 
 ## Retome aqui: ciclo do motor (em andamento)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
 
-**Pronto e enviado**
-1. Linha de base da 5.1.0: `3b15979`.
-2. Inícios de função e listas completas: `8342f7b`, em `reverseforge/ghidra_scripts/RFExport.java`.
-3. Assinaturas e comparação de duas análises: `be16ee0`, em `RFSign.java`, `reverseforge/match.py`, comando `match-runs`, `tests/test_v540.py`.
-4. Pilotos da issue #29, executados de verdade, e o roadmap com a coluna **Real state**.
-5. Falha da janela no Windows (execução 52554620556): um trabalho aparecia pronto antes de os arquivos dele serem registrados, e a tela parava de olhar. Corrigida em `dcee9cd`, com teste.
-6. **A. Evidência sob demanda** (`744ed26`): assembly, blocos, fluxo de dados, chamadas com argumentos, variáveis e tabelas de cada função, em `detail.bin` e `detail.json` (`reverseforge/detail.py`). `knowledge-show --part` e a ferramenta `show` dos agentes.
-7. **D. Classes C++** (`744ed26`): nomes, herança e funções virtuais a partir do RTTI, em `reverseforge/classes.py`. GCC, Clang, MinGW e Microsoft, 32 e 64 bits.
-8. **B. Estruturas sem símbolos**: `reverseforge/structures.py`, `structures.json` de cada análise, `show structures` e `show S0001`. Tudo é inferência, com o que é duvidoso marcado.
+**Onde está:** branch `claude/gifted-ramanujan-o4r396`. Ela contém todo o topo de `claude/v460-integrations` (PR #70, `93a8c6b`), os commits de integração da `main` (sem conteúdo novo) e o trabalho novo. O PR #70 pode avançar até ela sem conflito, se o dono autorizar. Nada disso está na 5.1.0 nem em um instalador.
 
-Testes dos itens 6 a 8: `tests/test_v550.py` (exportação escrita à mão) e `scripts/verify-ghidra.sh` (Ghidra real).
+**Pronto, com teste e medição**
+| Etapa | Onde | Prova |
+| --- | --- | --- |
+| Inícios de função, listas completas | `ghidra_scripts/RFExport.java` | BENCHMARK, seção 2 |
+| Mesmas funções em dois programas | `RFSign.java`, `match.py`, `match-runs`, `tests/test_v540.py` | seção 3 |
+| Pilotos da issue #29 | `benchmarks/pilots/` | seção 4 |
+| A. Evidência por função, sob demanda | `detail.py`, `knowledge-show --part`, ferramenta `show` | `tests/test_v550.py`, `scripts/verify-ghidra.sh` |
+| B. Estruturas sem símbolos (inferência) | `structures.py`, `structures.json` | seção 5 |
+| D. Classes C++ pelo RTTI | `classes.py` | seção 5 |
+| C. Bibliotecas conhecidas | `libraries.py`, `library-make`, `library-find` | seção 6, `scripts/bench-library.py` |
+| E. Pseudo-C que compila sozinho | `pseudo.py`, `pseudo-c`, `show part=c` | seção 7, etapa `swap` de `scripts/bench-engine.py` |
+| O que mudou entre duas análises | `changes.py`, `knowledge-show changes --since`, `show` com `since` | seção 8, `scripts/bench-changes.py` |
+| Bibliotecas nativas de um APK | `android_native.py`, `apk-native`, `apk-native-take` | `tests/test_v580.py`, `scripts/verify-android-native.sh` |
+
+**Correção de um registro antigo:** o "zlib 84/88 (95%)" da sessão anterior é o **comportamento do pseudo-C** (88 funções do zlib O2 sem símbolos alcançadas pelos casos, 84 com a mesma saída). Não é reconhecimento de bibliotecas, que só foi medido depois.
 
 **Próximos passos, nesta ordem**
-1. C. `library-functions`: reaproveitar `reverseforge/match.py`, medir acertos e falsos positivos em programas sem a biblioteca.
-2. E. `pseudo-compile`: motivos em BENCHMARK.md; medir compilação e comportamento em separado.
-3. Medição completa do motor atual com `scripts/bench-engine.py` (etapas `find,types,query,compile`) e `scripts/bench-match.py --packs`. Guarde em `benchmarks/results/`.
-4. Execuções no GitHub: **ReverseForge checks** e **Ghidra integration smoke test**, na branch.
-5. `index-incremental`; depois ModForge e Android.
-6. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
+1. Índice incremental: hoje uma análise nova é relida inteira pelo índice (cerca de 1 ms por função); o que mudou já sai em `changes`. Falta levar respostas e notas das funções iguais para a análise nova.
+2. ModForge: `mod-conflicts` e `loader-runtime`. Android: rodar o motor em bibliotecas ARM64 reais, `mobile-splits`, e mostrar `apk-native` na janela.
+3. Qualidade das respostas com um modelo real: não medida, porque gasta a conta do dono. A medida que existe é indireta: se a evidência certa chega ao pacote do agente.
+4. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
 
-Não ajuste o comparador nem as estruturas aos programas lz4 e pugixml: eles são a prova independente.
+Não ajuste o comparador, as estruturas nem o pseudo-C aos programas lz4 e pugixml: eles são a prova independente.
 
 **Regras do dono para este ciclo:** nada de versões só visuais, abas sem capacidade nova, provedores de IA novos sem necessidade ou catálogos sem piloto. A janela só muda para expor uma capacidade nova do motor. Não integrar PRs à `main`, não reescrever o histórico, não usar serviços pagos nem contas sem autorização, não apresentar simulação como teste real.
 
-As análises e ferramentas dos pilotos ficaram na máquina temporária da sessão e se perdem com ela. Tudo se refaz com os comandos de BENCHMARK.md.
+As análises e ferramentas dos pilotos ficaram na máquina temporária da sessão e se perdem com ela. Tudo se refaz com os comandos de BENCHMARK.md. Se `gcc-14`, `clang` e `aarch64-linux-gnu-gcc` estiverem instalados, as medições usam os três.
 
 ## PRs
 - **Integrados à `main`:** #51 a #62 e #75, pelo ChatGPT.
@@ -68,7 +72,7 @@ A 5.0.0 passou inteira na [execução 52533627446](https://github.com/reverseai0
 O visual da página **Diagnóstico** e do painel de desenvolvimento foi aprovado em 29/12/2026 e tem imagem de referência. As imagens das outras 14 páginas não mudaram. Desde 29/12/2026 o dono aceita até 13% de diferença por página em relação à imagem aprovada; acima disso, peça aprovação. As imagens de referência não são trocadas sem ele.
 
 ## Para retomar
-1. Parta do topo de `claude/v460-integrations`.
+1. Parta do topo de `claude/gifted-ramanujan-o4r396`.
 2. Leia os resultados do dono antes de começar. Uma falha dele vem antes de função nova.
 3. Siga o plano abaixo, uma etapa por vez, com teste, commit, push e comentário na issue.
 
