@@ -418,12 +418,17 @@ def compiled(work,run,t,name,b,full):
     return {"functions":len(rows),"compiled":len(ok),"compiled_share":round(len(ok)/len(rows),4),"reached_by_cases":len(reached),"same_behavior":sum(r["same"] for r in reached),"same_share_of_reached":round(sum(r["same"] for r in reached)/len(reached),4) if reached else None,
             "why_not_compiled":dict(sorted(why.items(),key=lambda x:-x[1])[:12]),"rows":rows}
 
-def swapped(run,target,name):
+def stub(prog,address):
+    """A jump to a function of another library, which the linker made. It is no code of this program."""
+    d=prog.detail;asm=[x[1] for x in d.function(address)["asm"]] if address in d.index["functions"] else [""]
+    return len(asm)<=3 and re.match(r"(?:BND )?JMP (?:qword|dword) ptr \[(?:RIP|0x)",asm[-1]) is not None
+def swapped(run,target,name,only=None):
     """Every function of a program, which may be without symbols, as a C file that stands alone (reverseforge/pseudo.py). Two questions, told apart:
     does the file compile, and does the program still give the same output when the compiled function takes the place of the original?"""
     from reverseforge import pseudo
     p=PLAN["programs"][name];prog=pseudo.Program(run);kind=int.from_bytes(target.read_bytes()[16:18],"little");base=int(prog.detail.program["image_base"],16) if kind==3 else 0
-    own=[r for r in prog.rows.values() if ":" not in r["address"] and r["status"]=="ok" and "bad instruction" not in r["pseudo_c"] and r["name"] not in RUNTIME|{"_DT_INIT","_DT_FINI","entry"} and not re.search(r"\n  (?:\w[^\n]*= *(?:\([^\n]*?\))?)?\(\*\(code \*\)PTR_\w*?"+re.escape(r["name"])+r"_[0-9a-f]+\)\(",r["pseudo_c"])]
+    own=[r for r in prog.rows.values() if ":" not in r["address"] and r["status"]=="ok" and "bad instruction" not in r["pseudo_c"] and r["name"] not in RUNTIME|{"_DT_INIT","_DT_FINI","entry"} and not stub(prog,r["address"])]
+    if only:own=[r for r in own if r["address"] in only]
     starts=sorted(int(r["address"],16) for r in prog.rows.values() if ":" not in r["address"]);quiet=["setpriv","--reuid=65534","--regid=65534","--clear-groups"] if os.geteuid()==0 and shutil.which("setpriv") else []
     with tempfile.TemporaryDirectory(prefix="rf-swap-") as td:
         td=Path(td);os.chmod(td,0o755);shutil.copytree(BENCH/"drivers",td/"drivers");os.chmod(td/"drivers",0o755);exe=td/"program";shutil.copy2(target,exe);os.chmod(exe,0o755);line=[x.format(program=exe,drivers=td/"drivers") for x in p["run"]];sh("gcc","-O1","-fPIC","-w","-c",BENCH/"swap.c","-o",td/"swap.o")

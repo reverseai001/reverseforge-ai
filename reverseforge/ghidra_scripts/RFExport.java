@@ -563,26 +563,37 @@ public class RFExport extends GhidraScript {
     }
     private static class Row { Address at; boolean ok; String code = "", message, flow = ""; Facts facts; }
     // What the code of one function shows about its own signature, and about those of the functions that it calls.
-    private static class Facts { List<String[]> takes = new ArrayList<>(); boolean plain = true, gives; List<Object[]> calls = new ArrayList<>(); }
+    private static class Facts { List<String[]> takes = new ArrayList<>(); boolean plain = true, gives; String result = ""; int reads; List<Object[]> calls = new ArrayList<>(); }
     private Facts facts(HighFunction h) {
         Facts x = new Facts(); ghidra.program.model.pcode.FunctionPrototype p = h.getFunctionPrototype();
         x.gives = !(p.getReturnType() instanceof ghidra.program.model.data.VoidDataType);
+        ghidra.program.model.listing.VariableStorage back = x.gives ? p.getReturnStorage() : null; if (back != null && back.isRegisterStorage()) x.result = back.getRegister().getBaseRegister().getName() + ":" + back.size();
         for (int i = 0; i < p.getNumParams(); i++) {
             ghidra.program.model.listing.VariableStorage s = p.getParam(i).getStorage(); ghidra.program.model.lang.Register r = s.isRegisterStorage() ? s.getRegister() : null;
             if (r == null) x.plain = false; else x.takes.add(new String[]{r.getBaseRegister().getName(), "" + s.size()});
         }
         Iterator<? extends PcodeOp> ops = h.getPcodeOps();
         while (ops.hasNext()) {
-            PcodeOp o = ops.next(); if (o.getOpcode() != PcodeOp.CALL) continue;
+            PcodeOp o = ops.next();
+            for (Varnode v : o.getInputs()) if (v.isInput() && v.isRegister()) {
+                ghidra.program.model.lang.Register r = currentProgram.getRegister(v.getAddress(), v.getSize());
+                if (r != null) for (int i = 0; i < order.length; i++) if (order[i].equals(r.getBaseRegister().getName())) x.reads = Math.max(x.reads, i + 1);
+            }
+            if (o.getOpcode() != PcodeOp.CALL) continue;
             Varnode out = o.getOutput(); ghidra.program.model.lang.Register r = out == null ? null : currentProgram.getRegister(out.getAddress(), out.getSize());
-            x.calls.add(new Object[]{o.getInput(0).getAddress(), o.getNumInputs() - 1, out == null ? 0 : r != null && r.getBaseRegister().getName().equals("RAX") ? out.getSize() : -1});
+            boolean point = false;  // an argument with a point travels in another register, and its place is not known here
+            for (int i = 1; i < o.getNumInputs(); i++) if (pointed(o.getInput(i))) point = true;
+            x.calls.add(new Object[]{o.getInput(0).getAddress(), o.getNumInputs() - 1, out == null ? 0 : pointed(out) || r != null && r.getBaseRegister().getName().matches("[XYZ]MM.*|ST.*") ? -out.getSize() : out.getSize(), point});
         }
         return x;
     }
+    private boolean pointed(Varnode v) { HighVariable h = v.getHigh(); return h != null && h.getDataType() instanceof ghidra.program.model.data.AbstractFloatDataType; }
+    private final String[] order = {"RDI", "RSI", "RDX", "RCX", "R8", "R9"};
+    private boolean inOrder(List<String[]> takes) { for (int i = 0; i < takes.size(); i++) if (i >= order.length || !takes.get(i)[0].equals(order[i])) return false; return true; }
     // A function with a variable number of arguments, as compilers for System V on x86-64 write it: all registers for arguments that have
     // no name are saved, and those for numbers with a point only if AL says so. Returns how many have a name, or -1.
     private int namedOfVariadic(Function f) {
-        String[] order = {"RDI", "RSI", "RDX", "RCX", "R8", "R9"}; java.util.Set<String> saved = new java.util.HashSet<>(); int n = 0, wide = 0; boolean asked = false;
+        java.util.Set<String> saved = new java.util.HashSet<>(); int n = 0, wide = 0; boolean asked = false;
         for (Instruction i : currentProgram.getListing().getInstructions(f.getBody(), true)) {
             if (++n > 80) break;
             String name = i.getMnemonicString(); Object[] to = i.getNumOperands() == 2 ? i.getOpObjects(0) : new Object[0], from = i.getNumOperands() == 2 ? i.getOpObjects(1) : new Object[0];
@@ -594,30 +605,45 @@ public class RFExport extends GhidraScript {
         int named = 6; while (named > 0 && saved.contains(order[named - 1])) named--;
         return named;
     }
+    private String storage(Facts x) {
+        if (!x.plain) return "";
+        StringBuilder b = new StringBuilder(",\"takes\":[");
+        for (int i = 0; i < x.takes.size(); i++) b.append(i > 0 ? "," : "").append(json(x.takes.get(i)[0] + ":" + x.takes.get(i)[1]));
+        return b.append("],\"gives\":").append(json(x.result)).toString();
+    }
     private final Map<Address,String> signed = new LinkedHashMap<>();
     // Functions whose signature two sides see in a different way. What a function reads by itself counts, and what callers do with its result.
     private List<Function> disagreements(Map<Address,Row> rows) throws Exception {
-        Map<Address,int[]> seen = new HashMap<>();  // the fewest arguments at a call, and the size of a result that somebody uses
+        Map<Address,int[]> seen = new HashMap<>();  // the size of a result that somebody uses, the same for one with a point, whether an argument has a point, calls by their number of arguments
         for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) {
-            int[] s = seen.computeIfAbsent((Address)c[0], k -> new int[]{Integer.MAX_VALUE, 0, 0}); s[0] = Math.min(s[0], (Integer)c[1]);
-            int size = (Integer)c[2]; if (size < 0) s[2] = 1; else s[1] = Math.max(s[1], size);
+            int[] s = seen.computeIfAbsent((Address)c[0], k -> new int[34]); s[3 + Math.min((Integer)c[1], 30)]++; if ((Boolean)c[3]) s[2] = 1;
+            int size = (Integer)c[2]; if (size < 0) s[1] = Math.max(s[1], -size); else s[0] = Math.max(s[0], size);
         }
         List<Function> changed = new ArrayList<>(); ghidra.program.model.data.DataType[] sized = {null, ghidra.program.model.data.Undefined1DataType.dataType, ghidra.program.model.data.Undefined2DataType.dataType, null, ghidra.program.model.data.Undefined4DataType.dataType, null, null, null, ghidra.program.model.data.Undefined8DataType.dataType};
         for (Map.Entry<Address,int[]> e : seen.entrySet()) {
             Function f = functionAt(e.getKey()); Row r = rows.get(e.getKey()); int[] s = e.getValue(); String before = signed.getOrDefault(e.getKey(), "");
             if (f == null || f.isThunk() || f.isExternal() || r == null || r.facts == null || !r.facts.plain || r.facts.takes.size() > 14 || before.contains("*")) continue;
             if (before.isEmpty() && f.getSignatureSource() != ghidra.program.model.symbol.SourceType.DEFAULT) continue;
-            boolean lost = s[0] < r.facts.takes.size() && !before.contains("p"), result = !r.facts.gives && s[1] > 0 && s[2] == 0 && !before.contains("r");
+            int own = r.facts.takes.size(); List<String[]> list = r.facts.takes;
+            // What a function only hands on, it does not seem to take. Then its callers know better, if most of them say the same.
+            int calls = 0, usual = 0, fewest = 31; for (int i = 0; i < 31; i++) if (s[3 + i] > 0) { calls += s[3 + i]; fewest = Math.min(fewest, i); if (s[3 + i] > s[3 + usual]) usual = i; }
+            boolean handed = before.isEmpty() && usual > own && s[3 + usual] > 1 && s[3 + usual] * 2 > calls && s[2] == 0 && usual <= order.length && currentProgram.getDefaultPointerSize() == 8 && inOrder(list);
+            if (handed) { list = new ArrayList<>(list); for (int i = own; i < usual; i++) list.add(new String[]{order[i], "8"}); }
+            // A signature that was settled too early: the code still reads registers for arguments that it leaves out.
+            boolean late = before.contains("p") && !before.contains("+") && r.facts.reads > own && inOrder(list) && currentProgram.getDefaultPointerSize() == 8;
+            if (late) { list = new ArrayList<>(list); for (int i = own; i < Math.max(r.facts.reads, usual <= order.length && s[2] == 0 ? usual : 0); i++) list.add(new String[]{order[i], "8"}); }
+            boolean lost = late || (handed || fewest < own) && !before.contains("p"), result = !r.facts.gives && (s[0] > 0 && s[0] <= 8 && s[1] == 0 || s[0] == 0 && (s[1] == 4 || s[1] == 8)) && !before.contains("r");
             if (!lost && !result) continue;
             List<ghidra.program.model.listing.ParameterImpl> takes = new ArrayList<>(); boolean known = true;
-            for (String[] t : r.facts.takes) {
+            for (String[] t : list) {
                 int size = Integer.parseInt(t[1]); ghidra.program.model.data.DataType d = size > 8 ? null : t[0].startsWith("YMM") || t[0].startsWith("XMM") || t[0].startsWith("ZMM") ? size == 8 ? ghidra.program.model.data.DoubleDataType.dataType : size == 4 ? ghidra.program.model.data.FloatDataType.dataType : null : sized[size];
                 if (d == null) known = false; else takes.add(new ghidra.program.model.listing.ParameterImpl(null, d, currentProgram));
             }
             if (!known) continue;
-            if (result) f.setReturnType(sized[s[1] <= 4 ? 4 : 8], ghidra.program.model.symbol.SourceType.ANALYSIS);
-            if (lost) f.replaceParameters(takes, Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS, true, ghidra.program.model.symbol.SourceType.ANALYSIS);
-            signed.put(e.getKey(), before + (lost ? "p" : "") + (result ? "r" : "")); changed.add(f);
+            // The decompiler reads a result only from a signature that is settled as a whole.
+            if (result) f.setReturnType(s[1] == 8 ? ghidra.program.model.data.DoubleDataType.dataType : s[1] == 4 ? ghidra.program.model.data.FloatDataType.dataType : sized[s[0] <= 4 ? 4 : 8], ghidra.program.model.symbol.SourceType.ANALYSIS);
+            f.replaceParameters(takes, Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS, true, ghidra.program.model.symbol.SourceType.ANALYSIS);
+            signed.put(e.getKey(), before + "p" + (late ? "+" : "") + (result ? "r" : "")); changed.add(f);
         }
         return changed;
     }
@@ -635,9 +661,9 @@ public class RFExport extends GhidraScript {
             f.setVarArgs(true); signed.put(f.getEntryPoint(), "*"); variadic++;
         }
         long held = 0;
-        for (int round = 0; round < 4 && !todo.isEmpty() && !monitor.isCancelled(); round++) {
+        for (int round = 0; round < 5 && !todo.isEmpty() && !monitor.isCancelled(); round++) {
             for (int i = 0; i < todo.size() && !monitor.isCancelled(); i += 128) rows.putAll(decompiled(todo.subList(i, Math.min(todo.size(), i + 128)), decompiler));
-            if (round == 3) break;
+            if (round == 4) break;
             List<Function> changed = disagreements(rows); java.util.Set<Address> touched = new java.util.LinkedHashSet<>();
             for (Function f : changed) touched.add(f.getEntryPoint());
             for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) { Function f = functionAt((Address)c[0]); if (f != null && changed.contains(f)) touched.add(r.at); }
@@ -645,7 +671,7 @@ public class RFExport extends GhidraScript {
         }
         println("ReverseForge: " + variadic + " functions with a variable number of arguments");
         // The text waits in memory until it is written. In a big program only part of it does, and the rest is made again.
-        for (Iterator<Row> i = rows.values().iterator(); i.hasNext();) { Row r = i.next(); held += r.code.length() + r.flow.length(); if (held > 200000000L) i.remove(); }
+        for (Iterator<Row> i = rows.values().iterator(); i.hasNext();) { Row r = i.next(); held += r.code.length() + r.flow.length(); if (held > 60000000L) i.remove(); }
         return rows;
     }
     // The decompiler runs as separate programs, one for each function that is read at the same time.
@@ -707,7 +733,7 @@ public class RFExport extends GhidraScript {
                         ",\"truncated\":"+truncated+",\"message\":"+json(r.message)+",\"xrefs\":"+references(f)+constants(f)+",\"found_by\":"+json(origin.getOrDefault(f.getEntryPoint(), "analysis"))+"}");
                     w.newLine();
                     if (!detailed || !f.getEntryPoint().isMemoryAddress() || f.isExternal()) continue;
-                    more.write("{\"record\":\"function\",\"address\":" + place(f.getEntryPoint()) + ",\"asm\":" + assembly(f) + ",\"blocks\":" + blocks(f, model) + ",\"data\":" + data(f) + (r.flow.isEmpty() ? "" : "," + r.flow) + "}"); more.newLine();
+                    more.write("{\"record\":\"function\",\"address\":" + place(f.getEntryPoint()) + ",\"asm\":" + assembly(f) + ",\"blocks\":" + blocks(f, model) + ",\"data\":" + data(f) + (r.facts == null ? "" : storage(r.facts)) + (r.flow.isEmpty() ? "" : "," + r.flow) + "}"); more.newLine();
                 }
             }
             if (detailed) { variables(more); tables(more); more.write("{\"record\":\"end\"}"); more.newLine(); }

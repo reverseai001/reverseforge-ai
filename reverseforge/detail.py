@@ -27,6 +27,7 @@ def _good(row):
     if not place(row.get("address")) or any(type(row.get(k)) is not bool for k in ("asm_cut","blocks_cut","data_cut")):return False
     if not all(len(x)==2 and place(x[0]) and text(x[1],200) for x in row["asm"]) or not all(len(b)==3 and place(b[0]) and place(b[1]) and all(len(t)==2 and place(t[0]) and t[1] in ("next","jump","if","switch") for t in b[2]) for b in row["blocks"]):return False
     if not all(len(d)==4 and place(d[0]) and whole(*d[1:]) for d in row["data"]):return False
+    if "takes" in row and not (isinstance(row["takes"],list) and all(isinstance(x,str) and re.fullmatch(r"\w{1,16}:\d{1,3}",x) for x in row["takes"]) and isinstance(row.get("gives"),str) and re.fullmatch(r"(?:\w{1,16}:\d{1,3})?",row["gives"])):return False
     if "flow" not in row:return True
     if not all(len(o)==5 and whole(o[0]) and place(o[1]) and text(o[2],40) and (o[3] is None or value(o[3])) and all(value(i) for i in o[4]) for o in row["flow"]):return False
     return type(row["flow_cut"]) is bool and all(len(b)==3 and whole(b[0],*b[2]) and place(b[1]) for b in row["flow_blocks"]) and all(len(v)==3 and all(text(x,200) for x in v) for v in row["vars"]) and all(re.fullmatch(r"-?\d+",k) and whole(v) and v<len(row["vars"]) for k,v in row["of"].items())
