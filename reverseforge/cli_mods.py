@@ -1,8 +1,9 @@
-"""Commands that search what exists: mods with filters, and projects, packages, documentation and answers. See docs/MOD_SCOUT.md."""
+"""Commands that search what exists: mods with filters, and projects, packages, documentation and answers. See docs/MOD_SCOUT.md.
+Also the build of a C# mod, and 7z and RAR packages as ZIP."""
 import json
 from pathlib import Path
 
-COMMANDS=("mod-games","mod-options","mod-search","research","research-read","research-list","research-clear")
+COMMANDS=("mod-games","mod-options","mod-search","research","research-read","research-list","research-clear","mod-build","package-open")
 
 def register(sub):
     kinds=("mod","textures","shaders")
@@ -24,6 +25,9 @@ def register(sub):
     p=sub.add_parser("research-list",help="Searches that the project keeps");p.add_argument("root",type=Path)
     p=sub.add_parser("research-clear",help="Delete the kept searches of the project");p.add_argument("root",type=Path);p.add_argument("--authorized",action="store_true")
 
+    p=sub.add_parser("mod-build",help="Compile the C# source of a mod against the DLLs of the linked game. Without --authorized: what would be used, and what is missing");p.add_argument("root",type=Path);p.add_argument("files",nargs="+",metavar="ID",help=".cs, .csproj, .dll or .zip files of the project");p.add_argument("--game",metavar="G-ID");p.add_argument("--name",help="Name of the DLL");p.add_argument("--approve",help="Code of a list of files that you have seen");p.add_argument("--authorized",action="store_true")
+    p=sub.add_parser("package-open",help="The content of a 7z or RAR package of the project as a ZIP, with a program of this computer");p.add_argument("root",type=Path);p.add_argument("file",metavar="ID");p.add_argument("--authorized",action="store_true")
+
 def _pair(v):
     site,sep,name=v.partition("=")
     if not sep or not name:raise ValueError(f"Write SITE=NAME instead of {v[:80]}")
@@ -36,6 +40,10 @@ def _groups(rows):
 def run(args,parser):
     from . import modsearch,research
     try:
+        if args.command in ("mod-build","package-open"):
+            from . import archives,capabilities,modbuild
+            r=archives.as_zip(args.root,args.file,authorized=args.authorized) if args.command=="package-open" else modbuild.start(args.root,args.files,game=args.game,name=args.name,approve=args.approve,authorized=True) if args.authorized else modbuild.plan(args.root,args.files,args.game,capabilities.discover(args.root))
+            print(json.dumps(r,indent=2,ensure_ascii=False));return 0
         if args.command.startswith("research"):
             from .projects import _root
             root=_root(args.root);r=research.look(root,args.kind,args.text,game=args.game,place=args.place,version=args.version,page=args.page,again=args.again,allow_network=args.allow_network) if args.command=="research" else research.read(root,args.id,offset=args.offset,allow_network=args.allow_network) if args.command=="research-read" else research.clear(root,authorized=args.authorized) if args.command=="research-clear" else research.history(root)

@@ -184,7 +184,26 @@ class Source:
             if p.exists():shutil.rmtree(p)
         work.mkdir();ctx.out.mkdir();print(json.dumps(source(ctx.inputs[0][0],ctx.out,work,seconds=max(30,min(3000,ctx.seconds-15)))),flush=True);ctx.save({},1,1)
 
-TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"texture-2x":Texture,"texture-upscale":Upscale}
+class Compile:
+    """A C# mod as a DLL, compiled against the DLLs of the game. Only the compiler of an installed .NET SDK runs."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        from . import modbuild as m
+        ends=[Path(r["path"]).suffix.lower() for r in inputs]
+        if any(e not in m.ENDINGS for e in ends) or not {".cs",".zip"}&set(ends):raise ValueError("Use .cs files or a .zip with them, with .csproj, .dll and .zip files as help")
+        return _options(params,{"name":("mod",lambda v:isinstance(v,str) and bool(m.NAME.fullmatch(v)))})
+    @staticmethod
+    def needs(params,inputs):return _needs(tools=("csc",),ram=GIB,disk=256*MIB+8*sum(r["size"] for r in inputs))
+    @staticmethod
+    def run(ctx):
+        from .modbuild import build
+        work=ctx.work/"build"
+        for p in (work,ctx.out):
+            if p.exists():shutil.rmtree(p)
+        ctx.out.mkdir();print(json.dumps(build([(p,Path(r["path"]).name) for p,r in ctx.inputs],ctx.out,work,name=ctx.params["name"],seconds=max(30,min(1200,ctx.seconds-15))),ensure_ascii=False)[:4000],flush=True);shutil.rmtree(work);ctx.save({},1,1)
+
+TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"texture-2x":Texture,"texture-upscale":Upscale}
 
 # ---- job process
 

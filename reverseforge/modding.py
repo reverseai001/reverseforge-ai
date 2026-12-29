@@ -195,4 +195,142 @@ namespace {name}
         "README.md":f"# Original BepInEx 5 plugin source\n\nFor an offline Unity (Mono) game that you may mod, with BepInEx 5 already installed. Build with `dotnet build -c Release -p:BepInExDir=GAME/BepInEx/core -p:ManagedDir=GAME/GAME_Data/Managed`. Games on an old Unity version need another `TargetFramework`, such as net35 or net46. Run `reverseforge bepinex-inspect {slug}.dll --authorized` on the result. To install, copy the DLL to `BepInEx/plugins`; delete it to uninstall. IL2CPP games and BepInEx 6 need a different project. Contains no BepInEx, Unity or game files. Not tested in a game.\n"
     })
 
-SCAFFOLDS={"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold}
+def _slug(slug,authorized,what):
+    if not authorized:raise ValueError("Explicit permission required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug):raise ValueError(f"Use a lowercase {what} identifier")
+    return "RF"+"".join(s.capitalize() for s in slug.split("_"))
+
+def bepinex6_scaffold(output,slug,*,authorized):
+    """Original BepInEx 6 plugin source for Unity games built with IL2CPP."""
+    name=_slug(slug,authorized,"plugin");guid="reverseforge."+slug
+    return _write_scaffold(output,slug,"bepinex6-il2cpp-plugin-source",{
+        f"{slug}.csproj":f'''<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>{slug}</AssemblyName>
+    <RootNamespace>{name}</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <Target Name="CheckGameFolders" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(BepInExDir)/core/BepInEx.Unity.IL2CPP.dll')">
+    <Error Text="Set -p:BepInExDir to the BepInEx folder of the game" />
+  </Target>
+  <ItemGroup>
+    <Reference Include="$(BepInExDir)/core/*.dll" Private="false" />
+    <Reference Include="$(BepInExDir)/interop/*.dll" Private="false" />
+  </ItemGroup>
+</Project>
+''',
+        "Plugin.cs":f'''// Original starter. It only writes one line to the BepInEx log.
+using BepInEx;
+using BepInEx.Unity.IL2CPP;
+
+namespace {name}
+{{
+    [BepInPlugin(Id, "{slug}", "0.1.0")]
+    public class Plugin : BasePlugin
+    {{
+        public const string Id = "{guid}";
+
+        public override void Load()
+        {{
+            Log.LogInfo(Id + " loaded");
+        }}
+    }}
+}}
+''',
+        "README.md":f"# Original BepInEx 6 plugin source (IL2CPP)\n\nFor an offline Unity game built with IL2CPP that you may mod, with BepInEx 6 for IL2CPP already installed. Start the game once first: the loader then writes stand-ins for the classes of the game to `BepInEx/interop`. Build in ReverseForge Studio, or with `dotnet build -c Release -p:BepInExDir=GAME/BepInEx`. To install, copy the DLL to `BepInEx/plugins`; delete it to uninstall. BepInEx 6 is still in development, so names can change between its builds. Contains no BepInEx, Unity or game files. Not tested in a game.\n"})
+
+def melonloader_scaffold(output,slug,*,authorized):
+    """Original MelonLoader mod source for Unity games, Mono or IL2CPP."""
+    name=_slug(slug,authorized,"mod")
+    return _write_scaffold(output,slug,"melonloader-mod-source",{
+        "Mod.cs":f'''// Original starter. It only writes one line to the MelonLoader console.
+using MelonLoader;
+
+[assembly: MelonInfo(typeof({name}.Mod), "{slug}", "0.1.0", "Project author")]
+// Without names, the mod is for any game. Put the developer and the title of the game here, as the console shows them.
+[assembly: MelonGame(null, null)]
+
+namespace {name}
+{{
+    public class Mod : MelonMod
+    {{
+        public override void OnInitializeMelon()
+        {{
+            LoggerInstance.Msg("loaded");
+        }}
+    }}
+}}
+''',
+        "README.md":f"# Original MelonLoader mod source\n\nFor an offline Unity game that you may mod, with MelonLoader 0.5.5 or newer already installed. Build in ReverseForge Studio with the game linked: it takes the DLLs from the `MelonLoader` folder of the game and from its `Managed` folder. To install, copy the DLL to `Mods`; delete it to uninstall. Contains no MelonLoader, Unity or game files. Not tested in a game.\n"})
+
+def fabric_scaffold(output,slug,*,authorized):
+    """Original Fabric mod source. The builder states the versions; none is assumed."""
+    name=_slug(slug,authorized,"mod");package="reverseforge."+slug;path=package.replace(".","/")
+    return _write_scaffold(output,slug,"fabric-mod-source",{
+        "settings.gradle":f"pluginManagement {{\n    repositories {{\n        maven {{ url = 'https://maven.fabricmc.net/' }}\n        gradlePluginPortal()\n    }}\n}}\nrootProject.name = '{slug}'\n",
+        "gradle.properties":"# Fill in the versions for your game from https://fabricmc.net/develop/\nminecraft_version=\nyarn_mappings=\nloader_version=\nloom_version=\nmod_version=0.1.0\n",
+        "build.gradle":f"plugins {{\n    id 'fabric-loom' version \"${{loom_version}}\"\n}}\n\nversion = project.mod_version\ngroup = '{package}'\n\ndependencies {{\n    minecraft \"com.mojang:minecraft:${{project.minecraft_version}}\"\n    mappings \"net.fabricmc:yarn:${{project.yarn_mappings}}:v2\"\n    modImplementation \"net.fabricmc:fabric-loader:${{project.loader_version}}\"\n}}\n\nprocessResources {{\n    inputs.property 'version', project.version\n    filesMatching('fabric.mod.json') {{ expand 'version': project.version }}\n}}\n",
+        "src/main/resources/fabric.mod.json":json.dumps({"schemaVersion":1,"id":slug,"version":"${version}","name":slug,"description":"Original starter","authors":["Project author"],"environment":"*","entrypoints":{"main":[f"{package}.{name}"]},"depends":{"fabricloader":"*","minecraft":"*"}},indent=2)+"\n",
+        f"src/main/java/{path}/{name}.java":f'''package {package};
+
+import net.fabricmc.api.ModInitializer;
+
+/** Original starter. It only writes one line to the log. */
+public class {name} implements ModInitializer {{
+    @Override
+    public void onInitialize() {{
+        System.out.println("{slug} loaded");
+    }}
+}}
+''',
+        "README.md":"# Original Fabric mod source\n\nFor Minecraft Java Edition with the Fabric Loader. Fill in `gradle.properties` with the versions of your game first: none is assumed. Before you publish, put the versions that you tested into `depends` of `fabric.mod.json`. Building needs a JDK and Gradle and downloads Minecraft and its mappings, so do it yourself: `gradle build`. The JAR is in `build/libs`; copy it to `mods`, delete it to uninstall. Contains no Minecraft or Fabric files. Not built and not tested in the game.\n"})
+
+def reshade_scaffold(output,slug,*,authorized):
+    """Original ReShade FX effect: exposure, saturation and contrast after the game has drawn its picture."""
+    name=_slug(slug,authorized,"effect")
+    return _write_scaffold(output,slug,"reshade-effect",{
+        f"Shaders/{slug}.fx":f'''// Original starter. Works on the finished picture, so it changes no file of the game.
+#include "ReShade.fxh"
+
+uniform float Exposure <
+    ui_type = "slider";
+    ui_min = -2.0; ui_max = 2.0;
+    ui_label = "Exposure (stops)";
+> = 0.0;
+
+uniform float Saturation <
+    ui_type = "slider";
+    ui_min = 0.0; ui_max = 2.0;
+    ui_label = "Saturation";
+> = 1.0;
+
+uniform float Contrast <
+    ui_type = "slider";
+    ui_min = 0.5; ui_max = 1.5;
+    ui_label = "Contrast";
+> = 1.0;
+
+float3 {name}PS(float4 position : SV_Position, float2 texcoord : TEXCOORD) : SV_Target
+{{
+    float3 color = tex2D(ReShade::BackBuffer, texcoord).rgb;
+    color *= exp2(Exposure);
+    float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
+    color = lerp(luma.xxx, color, Saturation);
+    color = (color - 0.5) * Contrast + 0.5;
+    return saturate(color);
+}}
+
+technique {name}
+{{
+    pass
+    {{
+        VertexShader = PostProcessVS;
+        PixelShader = {name}PS;
+    }}
+}}
+''',
+        "README.md":f"# Original ReShade effect\n\nFor a game where you use ReShade already. Copy `Shaders/{slug}.fx` to the `reshade-shaders/Shaders` folder of the game and reload the effects. With the values that it starts with, the picture stays the same. Delete the file to remove it. Many online games do not allow ReShade: use it offline. Contains no ReShade code. Not tested in a game.\n"})
+
+SCAFFOLDS={"godot":godot_scaffold,"rules-demo":rules_scaffold,"unity":unity_scaffold,"unreal":unreal_scaffold,"ue4ss-lua":ue4ss_scaffold,"skse":skse_scaffold,"bepinex":bepinex_scaffold,"bepinex6-il2cpp":bepinex6_scaffold,"melonloader":melonloader_scaffold,"fabric":fabric_scaffold,"reshade":reshade_scaffold}
+COMPILED={"bepinex","bepinex6-il2cpp","melonloader"}  # modbuild.py makes a DLL of these

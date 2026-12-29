@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
@@ -18,7 +19,9 @@ sys.path.insert(0,str(HERE))
 import test_v311
 import test_v360
 import test_v400
-from reverseforge import choice,diagnostics,flow,jobs,knowledge,mcp_server,modsearch,net,outline,projects,research,workshop
+import test_v420
+from gamesfake import write
+from reverseforge import archives,choice,diagnostics,flow,jobs,knowledge,mcp_server,modbuild,modding,modsearch,net,outline,projects,research,workshop
 from reverseforge.dotnet_metadata import NotManaged
 from test_v22 import managed
 from test_v24 import DEX,dex
@@ -250,6 +253,88 @@ class Choice(Studio):
     def test_agents_ask_with_a_wish(self):
         self.file(self.pid,"Assembly-CSharp.dll",managed([("P",1,None,[])]));g=mcp_server.Grants(self.root/"g");g.allow(self.p,data=True,authorized=True);r=mcp_server.TOOLS["state"]["call"](g,project="demo",goal="corrigir um bug");self.assertEqual([x["type"] for x in r["jobs"]],["inspect","outline","source"]);self.assertIn("bugs",r["jobs"][2]["why"]);self.assertLess(len(json.dumps(r)),1500)
 
+def rar(files):
+    """A RAR of version 4 that only stores its files."""
+    def block(kind,flags,body,data=b""):
+        head=struct.pack("<BHH",kind,flags,7+len(body))+body;return struct.pack("<H",zlib.crc32(head)&0xffff)+head+data
+    out=b"Rar!\x1a\x07\0"+block(0x73,0,bytes(6))
+    for n,raw in files.items():out+=block(0x74,0x8000,struct.pack("<IIBIIBBHI",len(raw),len(raw),2,zlib.crc32(raw),0x5a210000,20,0x30,len(n),32)+n.encode(),raw)
+    return out+block(0x7b,0x4000,b"")
+
+@unittest.skipUnless(archives.tools(),"no program for 7z and RAR")
+class Packages(test_v400.Work):
+    FILES={"mod/Plugin.cs":b"class A{}","mod/LICENSE":b"MIT","mod/tex/a b.txt":"ação".encode()}
+    def packed(self,name="mod.7z"):
+        src=self.base/"src";write(src,self.FILES);kind,exe=archives.tools()[-1];p=self.base/name;r=subprocess.run([exe,"a",str(p),"mod"] if kind=="7z" else [exe,"--format","7zip","-cf",str(p),"mod"],cwd=src,capture_output=True)
+        if r.returncode:self.skipTest("this program does not write 7z")
+        return p
+    def bring_in(self,p):return self.call("files.import",project=self.p,path=str(p))["id"]
+    def test_a_7z_and_a_rar_become_a_zip(self):
+        r=self.base/"mod.rar";r.write_bytes(rar(self.FILES))
+        for p,form in ((self.packed(),"7Z"),(r,"RAR")):
+            with self.subTest(form):
+                i=self.bring_in(p);self.assertEqual(self.call("files.facts",project=self.p,file=i)["format"],form);z=self.call("files.open-package",project=self.p,file=i);self.assertEqual((z["status"],self.call("files.open-package",project=self.p,file=i)["id"]),("opened",z["id"]))
+                with zipfile.ZipFile(self.root/z["path"]) as f:self.assertEqual({n:f.read(n) for n in f.namelist()},self.FILES)
+                self.assertEqual(list((self.root/"private/opening").iterdir()),[]);self.assertTrue(p.is_file())
+    def test_the_workshop_looks_into_it(self):
+        i=self.bring_in(self.packed());w=self.new(files=[{"id":i,"name":"mod.7z"}],way="direct");f=self.look(w)["analysis"]["files"][0];self.assertEqual((f["name"],f["package"],f["format"],f["inside"]["license"]),("mod.7z",i,"ZIP",["mod/LICENSE"]))
+        with patch.object(archives,"tools",return_value=[]):w=self.new(files=[{"id":self.bring_in(self._other()),"name":"b.rar"}],way="direct");self.assertIn("No program",self.look(w)["analysis"]["files"][0]["problem"])
+    def _other(self):p=self.base/"b.rar";p.write_bytes(rar({"x.txt":b"x"}));return p
+    def test_damaged_and_unsafe_packages(self):
+        for n,raw in {"a.7z":b"7z\xbc\xaf\x27\x1c"+bytes(60),"b.rar":rar({"x":b"y"})[:40],"c.rar":rar({"../out.txt":b"y"}),"d.rar":rar({"a/../../out.txt":b"y"})}.items():
+            with self.subTest(n):
+                p=self.base/n;p.write_bytes(raw);i=self.bring_in(p)
+                try:z=archives.as_zip(self.root,i,authorized=True)
+                except ValueError:pass
+                else:
+                    with zipfile.ZipFile(self.root/z["path"]) as f:self.assertFalse([x for x in f.namelist() if ".." in x])
+                self.assertEqual([x for x in self.base.rglob("out.txt")],[]);self.assertEqual(list((self.root/"private/opening").iterdir()),[])
+        with patch.object(archives,"MOST",1):self.assertRaisesRegex(ValueError,"too much",archives.as_zip,self.root,self.bring_in(self.packed("e.7z")),authorized=True)
+
+STUBS=HERE/"fixtures/bepinex/Stubs.cs"
+class Settings(unittest.TestCase):
+    def test_a_project_file_is_only_read(self):
+        s=modbuild.settings(b"<Project><PropertyGroup><AssemblyName>Meu.Mod</AssemblyName><AllowUnsafeBlocks>True</AllowUnsafeBlocks><DefineConstants>$(DefineConstants);A;B-1</DefineConstants><Nullable Condition='x'>enable</Nullable></PropertyGroup><ItemGroup><PackageReference Include='Evil'/></ItemGroup><Target Name='t'><Exec Command='rm x'/></Target></Project>")
+        self.assertEqual((s["name"],s["unsafe"],s["nullable"],s["defines"],s["ignored"]),("Meu.Mod",True,False,["A"],["Exec","PackageReference: Evil"]))
+        for bad in (b"<!DOCTYPE x [<!ENTITY a 'b'>]><x/>",b"<x>",b"\xff\xfe<x/>"):
+            with self.subTest(bad),self.assertRaises(ValueError):modbuild.settings(bad)
+    def test_words_of_the_compiler(self):
+        self.assertEqual(modbuild.errors("/x/src/1.cs(3,5): error CS0103: The name 'a: b' is bad\nerror CS5001: No Main\nnoise",["A.cs","B.cs"]),[{"kind":"error","code":"CS0103","text":"The name 'a: b' is bad","file":"B.cs","line":3},{"kind":"error","code":"CS5001","text":"No Main","file":None,"line":None}])
+
+@unittest.skipUnless(modbuild.compiler(),".NET SDK")
+class Build(test_v420.Base):
+    def setUp(self):
+        super().setUp();work=self.base/"dll";work.mkdir();self.s.workshop.worker=self.run_jobs
+        def make(name,*sources):
+            out=work/name;out.mkdir();modbuild.build([(p,p.name) for p in sources],out,work/(name+"-w"),name=name,seconds=100);return (out/f"{name}.dll").read_bytes()
+        game=work/"Game.cs";game.write_text("public class Player { public static int Speed = 5; }",encoding="utf-8")
+        write(self.lab,{"BepInEx/core/BepInEx.dll":make("BepInEx",STUBS),"BepInEx/core/winhttp.dll":native(),"Lab_Data/Managed/Assembly-CSharp.dll":make("Assembly-CSharp",game)})
+    def run_jobs(self,root):return flow.here(root,authorized=True,keep_free=0,log=lambda _:None)
+    def source(self,name,text):p=self.base/name;p.write_text(text,encoding="utf-8");return self.call("files.import",project=self.p,path=str(p))["id"]
+    PLUGIN="using BepInEx; [BepInPlugin(\"meu.mod\",\"Meu\",\"1.0.0\")] public class P : BaseUnityPlugin { void Awake(){ Logger.LogInfo(Player.%s); } }"
+    def result(self,job):return next(r for r in self.call("jobs.list",project=self.p)["jobs"] if r["job_id"]==job)
+    def test_a_mod_against_the_dlls_of_the_game(self):
+        i=self.ready();before=self.tree(self.lab);f=self.source("Meu.cs",self.PLUGIN%"Speed");p=self.call("mods.build-plan",project=self.p,files=[f],game=i);self.assertEqual((p["name"],p["loaders"],p["references"]["loader"],p["references"]["loader_found"],"no_game_dlls" in p["reasons"]),("Meu",["bepinex"],"bepinex",True,False))
+        r=self.call("mods.build",project=self.p,files=[f],game=i,title="Meu.Mod");self.run_jobs(self.root);j=self.result(r["job_id"]);self.assertEqual(j["state"],"done",j);out=self.root/"runs/jobs"/r["job_id"]/"out";b=json.loads((out/"build.json").read_text(encoding="utf-8"))
+        self.assertEqual((b["loader"]["name"],[x["guid"] for x in b["loader"]["plugins"]],b["not_managed"],b["tested_in_game"]),("BepInEx 5",["meu.mod"],["winhttp.dll"],False));self.assertTrue((out/"Meu.Mod.dll").is_file());self.assertIn("Assembly-CSharp",b["uses"]);self.assertEqual(self.tree(self.lab),before)
+        self.assertEqual(self.call("mods.build",project=self.p,files=[f],game=i,title="Meu.Mod")["job_id"],r["job_id"]);self.assertEqual(len(list((self.root/"inputs/references").iterdir())),1)  # the same DLLs are kept once
+        r=self.call("mods.build",project=self.p,files=[self.source("Outro.cs",self.PLUGIN%"Sped")],game=i);self.run_jobs(self.root);j=self.result(r["job_id"]);self.assertEqual(j["state"],"failed");self.assertRegex(j["error"],r"found 1 error\. Outro\.cs, line 1: CS0117 .*Sped")
+    def test_source_in_a_zip_with_its_project(self):
+        z=self.base/"fonte.zip"
+        with zipfile.ZipFile(z,"w") as f:f.writestr("m/M.csproj","<Project><PropertyGroup><AssemblyName>Zip.Mod</AssemblyName><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>");f.writestr("m/a.cs","public class A { public List<int> X = new(); }");f.writestr("m/obj/b.cs","broken")
+        i=self.call("files.import",project=self.p,path=str(z))["id"];p=self.call("mods.build-plan",project=self.p,files=[i]);self.assertEqual((p["sources"],p["name"],p["reasons"]),(1,"Zip.Mod",["no_references"]));self.assertRaisesRegex(ValueError,"Link the game",self.call,"mods.build",project=self.p,files=[i])
+        g=self.ready();r=self.call("mods.build",project=self.p,files=[i],game=g);self.run_jobs(self.root);j=self.result(r["job_id"]);self.assertEqual(j["state"],"done",j)
+    def test_a_wish_ends_in_a_compiled_starting_point(self):
+        i=self.ready();w=self.call("workshop.create",project=self.p,kind="new",fields={"goal":"Quero corrigir a velocidade do jogador","way":"direct","link":i,"auto":True})["id"];self.call("workshop.start",project=self.p,work=w,network=False);end=time.monotonic()+60;show=lambda:self.call("workshop.show",project=self.p,work=w)
+        while (v:=show())["here"]:self.assertLess(time.monotonic(),end);time.sleep(0.05)
+        steps={s.get("type") or s["kind"]:s for s in v["plan"]["steps"]};self.assertEqual((steps["build"]["reasons"],steps["build"]["on"]),([],True));self.call("workshop.approve",project=self.p,work=w,plan=v["plan"]["plan_id"],steps=[s["id"] for s in v["plan"]["steps"] if s["on"]]);self.call("workshop.carry",project=self.p,work=w)
+        while (v:=show())["carry"]["state"]=="running":self.assertLess(time.monotonic(),end);time.sleep(0.05)
+        self.assertEqual(v["carry"]["state"],"done",v["carry"]);r=v["runs"][-1];self.assertEqual((r["type"],r["state"]),("compile","done"));self.assertIn("build.json",[Path(f["path"]).name for f in r["files"]])
+    def test_loaders_and_kinds_of_unity(self):
+        for d in ("BepInEx","MelonLoader"):shutil.rmtree(self.lab/d,ignore_errors=True)
+        i=self.ready();self.assertEqual(modbuild.missing(self.root,i,"bepinex",{"tools":["csc"]}),["no_loader"]);self.assertEqual(modbuild.missing(self.root,None,"bepinex",{"tools":[]}),["missing csc","no_references"])
+        shutil.rmtree(self.lab/"Lab_Data/Managed");write(self.lab,{"MelonLoader/net6/MelonLoader.dll":b"x","MelonLoader/Il2CppAssemblies/Assembly-CSharp.dll":b"x"});self.index(i);self.assertEqual(modbuild.missing(self.root,i,"melonloader"),[]);self.assertEqual(modbuild.missing(self.root,i,"bepinex6-il2cpp"),["no_loader"])
+
 class Direct(test_v400.Work):
     """From a wish to work without a search by the person, and a plan that is carried out in order."""
     def finish(self,w,most=60):
@@ -260,7 +345,7 @@ class Direct(test_v400.Work):
     def test_only_a_wish(self):
         w=self.w("create",kind="new",fields={"goal":"Quero corrigir o menu do jogo","way":"direct","files":self.bring()});self.assertEqual((w["name"],w["way"],w["web"]),("Quero corrigir o menu do jogo","direct","ask"));v=self.look(w["id"],network=True)
         self.assertEqual((v["state"],v["areas"],[(s["name"],s["state"]) for s in v["steps"]],self.asked,v["advice"]["why"]),("planned",["bugs","interface"],[("analysis","done"),("plan","done")],[],"direct"));p=v["plan"]
-        self.assertEqual((p["choice"],p["template"],[s.get("type") or s["kind"] for s in p["steps"]][:3],[s["template"] for s in p["steps"] if s["kind"]=="template"]),("original","bepinex",["inspect","outline","source"],["bepinex"]));self.assertEqual([x["why"] for x in v["analysis"]["others"]],[])
+        self.assertEqual((p["choice"],p["template"],[s.get("type") or s["kind"] for s in p["steps"]][:3],[s["template"] for s in p["steps"] if s["kind"]=="template"]),("original","bepinex",["inspect","outline","source"],["bepinex"]));self.assertEqual([(s["fits"],"no_references" in s["reasons"]) for s in p["steps"] if s["kind"]=="build"],[(False,True)]);self.assertEqual([x["why"] for x in v["analysis"]["others"]],[])
         v=self.w("update",work=w["id"],fields={"goal":"texturas melhores"});self.assertEqual((v["areas"],v["plan"]),([],None));self.assertEqual(self.look(w["id"])["areas"],["textures"])
     def test_a_plan_is_carried_out_in_order(self):
         self.works();self.script("claude","Wrote note0.txt and note1.txt.");self.script("codex",OK);self.allow("claude")

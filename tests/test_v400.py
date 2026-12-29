@@ -50,7 +50,7 @@ class FlowTests(Work):
         r=v["research"];self.assertEqual((r["queries"],r["by"],self.asked[0]["sources"]),(["texture","UI"],"rules",{"nexus":"game","github":"Jogo"}));self.assertEqual([(x["id"],x["found_by"],x["allowed"],x["game_version"]) for x in r["found"]],[("github:ana/hud",["texture","UI"],"open","not_stated"),("nexus:7",["texture"],"ask","declared")])
         self.assertEqual((v["advice"]["choice"],v["advice"]["by"],v["advice"]["uses"],v["advice"]["risks"]),("use","rules",["github:ana/hud"],["anticheat"]))
         p=self.w("plan",work=w,choice="original",template="bepinex");kinds=[(s["kind"],s.get("type") or s.get("template"),s["params"]["class"] if s.get("type")=="texture-upscale" else None) for s in p["steps"]]
-        self.assertEqual(kinds,[("job","inspect",None),("job","outline",None),("job","source",None),("job","texture-upscale","color"),("job","texture-upscale","normal"),("template","bepinex",None)])
+        self.assertEqual(kinds,[("job","inspect",None),("job","outline",None),("job","source",None),("job","texture-upscale","color"),("job","texture-upscale","normal"),("template","bepinex",None),("build","bepinex",None)])
         self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s1");self.assertRaisesRegex(ValueError,"plan changed",self.w,"approve",work=w,plan="0"*16,steps=["s1"])
         self.w("approve",work=w,plan=p["plan_id"],steps=["s1","s4","s6"]);self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s3")
         for s in ("s1","s4","s6"):self.assertIn(self.w("run",work=w,step=s)["status"],("started","done"))

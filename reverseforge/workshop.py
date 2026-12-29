@@ -17,7 +17,7 @@ import time
 import uuid
 import xml.etree.ElementTree
 from pathlib import Path
-from . import artifacts,choice as tools,diagnostics,engine_profile,filecare,flow,games,jobs,mod_scout,modding,modsearch,notes,projects,research,stores,survey
+from . import archives,artifacts,choice as tools,diagnostics,engine_profile,filecare,flow,games,jobs,mod_scout,modbuild,modding,modsearch,notes,projects,research,stores,survey
 from .artifacts import _inside
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -338,7 +338,12 @@ class Workshop:
             if run["stop"].is_set():raise self._Stopped
             r=have.get(f["id"]);p=_inside(root,r["path"])[1] if r else None;names.append(f["name"])
             if p is None or not p.is_file():rows.append({**f,"kind":survey.kind(f["name"]),"problem":"not here"});continue
-            got,inside=survey.facts(p,f["name"]);rows.append({**f,**got})
+            row=dict(f)
+            if p.suffix.lower() in archives.ENDINGS:
+                # Every other part reads ZIP. The package that the person brought stays as it is.
+                try:z=archives.as_zip(root,f["id"],authorized=True);row.update(id=z["id"],package=f["id"]);p=_inside(root,z["path"])[1]
+                except (ValueError,OSError) as e:rows.append({**f,"kind":"archive","problem":str(e)[:300]});continue
+            got,inside=survey.facts(p,p.name if "package" in row else f["name"]);rows.append({**row,**got})
             if len(names)<20000:names+=inside
         n={k:sum(r["kind"]==k for r in rows) for k in survey.KINDS}
         # Clues are looked for from the top of the folder; a ZIP often has one more folder around everything.
@@ -459,6 +464,8 @@ class Workshop:
             if t["status"]=="not_possible":continue
             out.append({"kind":"job","type":t["job"],"files":t["files"],"names":t["names"],"params":t["params"],"on":t["on"] and t["status"]!="missing","fits":t["status"]!="missing","reasons":t["reasons"],"why":t["why"],"left_out":t["left_out"],"task":t["task"],"done":t["status"]=="done",**({"guess":t["guess"]} if "guess" in t else {})})
         if template:out.append({"kind":"template","template":template,"on":True,"fits":True,"reasons":[]})
+        if template in modding.COMPILED:
+            why=modbuild.missing(root,d.get("link"),template,caps);out.append({"kind":"build","template":template,"on":not why,"fits":not why,"reasons":why})
         members={k:v for k,v in d["agents"].items() if k!="research"}
         if members:out.append({"kind":"team","members":members,"mode":d["mode"],"files":once(r["id"] for r in rows if r["kind"] in ("code","image") and r["size"]<=2*MIB)[:20],"on":True,"fits":True,"reasons":[]})
         return out
@@ -485,13 +492,20 @@ class Workshop:
                 r=flow.start(root,s["type"],s["files"],params=s["params"],approve=approve,authorized=True)
                 if r["status"]=="needs_approval":return r
                 row.update(type=s["type"],job=r["job_id"],queue=r["queue"])
+            elif s["kind"]=="build":
+                made=self._from_template(d)
+                if not made:raise ValueError("The template of this plan comes first")
+                r=modbuild.start(root,[f["id"] for f in made if Path(f["path"]).suffix in (".cs",".csproj")],game=d.get("link"),approve=approve,authorized=True)
+                if r["status"]=="needs_approval":return r
+                row.update(kind="job",type="compile",job=r["job_id"],queue=r["queue"])
             elif s["kind"]=="releases":row.update(self._releases(d,s))
             elif s["kind"]=="template":row.update(self._template(root,d,s["template"]))
             else:
-                if old is None:row.update(team=self.teams.create(root,team_goal(d,self._made(root,d)),s["members"],files=s["files"],mode=s["mode"],web=d.get("web","ask"))["id"]);d["runs"].append(row);self._save(root,d);old=row
+                if old is None:row.update(team=self.teams.create(root,team_goal(d,self._made(root,d)),s["members"],files=list(dict.fromkeys([*(f["id"] for f in self._from_template(d) if f["path"]!="mod-manifest.json"),*s["files"]]))[:20],mode=s["mode"],web=d.get("web","ask"))["id"]);d["runs"].append(row);self._save(root,d);old=row
                 if self.teams.show(root,old["team"])["team"]["state"]!="new":return {"status":"unchanged"}
                 return self.teams.start(root,old["team"])
-            d["runs"].append(row);self._save(root,d);return {"status":"started" if s["kind"]=="job" else "done"}
+            d["runs"].append(row);self._save(root,d);return {"status":"started" if s["kind"] in ("job","build") else "done"}
+    def _from_template(self,d):return next((r["files"] for r in d["runs"] if r["kind"]=="template" and r["plan"]==d["plan"]["plan_id"]),[])
     # -- all approved steps, one after the other
     def _held(self,root,ident):
         """Another part, maybe of another process, carries this work out now."""
@@ -590,7 +604,8 @@ def _plain(s):
 def suggest(analysis):
     """The template that the clues point to, or None."""
     a=analysis or {};loaders={x["name"] for x in a.get("loaders",[])};engines={(c["engine"],c["variant"]) for c in a.get("engines",[])}
-    for ok,kind in (("UE4SS" in loaders,"ue4ss-lua"),("SKSE64" in loaders,"skse"),("BepInEx" in loaders or ("unity","mono-candidate") in engines or ("unity","managed-candidate") in engines,"bepinex"),(("godot","source-project") in engines,"godot"),(("unity","source-project") in engines,"unity"),(("unreal","source-project") in engines,"unreal")):
+    il2cpp=("unity","il2cpp-candidate") in engines
+    for ok,kind in (("UE4SS" in loaders,"ue4ss-lua"),("SKSE64" in loaders,"skse"),("MelonLoader" in loaders and "BepInEx" not in loaders,"melonloader"),("BepInEx" in loaders and il2cpp,"bepinex6-il2cpp"),("Fabric" in loaders,"fabric"),("BepInEx" in loaders or ("unity","mono-candidate") in engines or ("unity","managed-candidate") in engines,"bepinex"),(("godot","source-project") in engines,"godot"),(("unity","source-project") in engines,"unity"),(("unreal","source-project") in engines,"unreal")):
         if ok:return kind
     return None
 def template(root,kind,slug,*,authorized):
