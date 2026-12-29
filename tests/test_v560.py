@@ -49,7 +49,10 @@ class Files(Base):
         u=self.unit("\nvoid SELF(undefined8 param_1)\n\n{\n  FUN_b(DAT_00103000,param_1);\n  return;\n}\n",{"takes":["RDI:8"],"gives":"","vars":[["DAT_00103000","undefined8","global"]]},FUN_b=callee);self.assertIn("FUN_b(RF_DOUBLE(DAT_00103000),param_1)",u["c"].replace(" ",""))
         u=self.unit("\nulong SELF(double param_1)\n\n{\n  return (ulong)param_1 & 0xff;\n}\n",{"takes":["RDI:8"],"gives":"RAX:8"});self.assertIn("SELF(undefined8".replace("SELF","FUN_a"),u["head"]);self.assertIn("RF_BITS",u["c"].split("{",1)[1])
     def test_a_result_that_is_only_handed_on(self):
-        u=self.unit("\nvoid SELF(long param_1)\n\n{\n  FUN_b(param_1);\n  return;\n}\n",{"asm":[["00101000","CALL 0x00101100"],["00101005","RET"]]},FUN_b=("\nint SELF(long param_1)\n\n{\n  return (int)param_1;\n}\n",{}));self.assertTrue(u["head"].startswith("int "));self.assertIn("return FUN_b(param_1);",u["c"]);self.assertIn("gives back",u["doubts"][0])
+        u=self.unit("\nvoid SELF(long param_1)\n\n{\n  FUN_b(param_1);\n  return;\n}\n",{"asm":[["00101000","CALL 0x00101100"],["00101005","RET"]]},FUN_b=("\nint SELF(long param_1)\n\n{\n  return (int)param_1;\n}\n",{}));self.assertTrue(u["head"].startswith("int "));self.assertIn("return FUN_b(param_1);",u["c"]);self.assertIn("gives back",u["doubts"][0]);self.assertNotRegex(u["c"],r"return\s*;")
+    def test_a_return_without_a_value_in_a_function_that_gives_one(self):
+        # Seen on the hosted Linux, whose newer GCC refuses it. The older one here accepted it.
+        u=self.unit("\nint SELF(long param_1)\n\n{\n  if (param_1 == 0) {\n    FUN_b(\" return;\");\n    return;\n  }\n  return 1;\n}\n",FUN_b=("\nvoid SELF(char *param_1)\n\n{\n  return;\n}\n",{}));self.assertIn("return 0;",u["c"]);self.assertIn('" return;"',u["c"]);self.assertIn("does not know",u["doubts"][0])
     def test_what_cannot_be_explained_is_told(self):
         self.assertIn("could not explain",self.unit("\nint SELF(void)\n\n{\n  undefined8 in_RDX;\n  \n  return (int)in_RDX;\n}\n")["doubts"][0])
         r=run_of(self.root/"cut",FUN_a=("\nint SELF(void)\n\n{\n  return 1;\n",{}))

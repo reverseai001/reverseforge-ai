@@ -429,6 +429,7 @@ def swapped(run,target,name,only=None):
     p=PLAN["programs"][name];prog=pseudo.Program(run);kind=int.from_bytes(target.read_bytes()[16:18],"little");base=int(prog.detail.program["image_base"],16) if kind==3 else 0
     own=[r for r in prog.rows.values() if ":" not in r["address"] and r["status"]=="ok" and "bad instruction" not in r["pseudo_c"] and r["name"] not in RUNTIME|{"_DT_INIT","_DT_FINI","entry"} and not stub(prog,r["address"])]
     if only:own=[r for r in own if r["address"] in only]
+    others=[cc for cc in ("gcc-14","clang") if shutil.which(cc)]  # what one compiler accepts, a newer one may refuse
     starts=sorted(int(r["address"],16) for r in prog.rows.values() if ":" not in r["address"]);quiet=["setpriv","--reuid=65534","--regid=65534","--clear-groups"] if os.geteuid()==0 and shutil.which("setpriv") else []
     with tempfile.TemporaryDirectory(prefix="rf-swap-") as td:
         td=Path(td);os.chmod(td,0o755);shutil.copytree(BENCH/"drivers",td/"drivers");os.chmod(td/"drivers",0o755);exe=td/"program";shutil.copy2(target,exe);os.chmod(exe,0o755);line=[x.format(program=exe,drivers=td/"drivers") for x in p["run"]];sh("gcc","-O1","-fPIC","-w","-c",BENCH/"swap.c","-o",td/"swap.o")
@@ -443,6 +444,9 @@ def swapped(run,target,name,only=None):
             try:alone=pseudo.unit(prog,r["address"]);u=pseudo.unit(prog,r["address"],placed=True)
             except (ValueError,KeyError) as e:return {**row,"compiled":False,"why":"no file: "+str(e)[:90]}
             row["doubts"]=len(u["doubts"]);q=subprocess.run(["gcc",*pseudo.FLAGS,"-fsyntax-only","-x","c","-"],input=alone["c"].encode(),capture_output=True,text=False);row["compiled"]=q.returncode==0
+            for cc in others:
+                x=subprocess.run([cc,*pseudo.FLAGS,"-fsyntax-only","-x","c","-"],input=alone["c"].encode(),capture_output=True);row[cc]=x.returncode==0
+                if x.returncode:row.setdefault("why_"+cc,re.sub(r"[‘’']","'",(re.findall(r"error: (.*)",x.stderr.decode()) or ["?"])[0])[:120])
             if q.returncode:return {**row,"why":re.sub(r"[‘’']","'",(re.findall(r"error: (.*)",q.stderr.decode()) or ["?"])[0])[:120]}
             back=u["head"].split(u["name"]+"(")[0].strip();gives={"void":0,"float":4,"double":4,"rf_wide":3}.get(back,1)
             c.write_text(u["c"]+f"\n__attribute__((visibility(\"hidden\"))) const unsigned long rf_at=0x{at:x},rf_linked=0x{base:x};__attribute__((visibility(\"hidden\"))) void *const rf_new=(void *){u['name']};__attribute__((visibility(\"hidden\"))) const int rf_gives={gives};\n")
@@ -455,11 +459,16 @@ def swapped(run,target,name,only=None):
             so.unlink();return row
         with ThreadPoolExecutor(4) as pool:rows=list(pool.map(one,own))
     return tally(rows)
+def _reasons(rows,cc):
+    out=defaultdict(int)
+    for r in rows:
+        if "why_"+cc in r:out[re.sub(r"'[^']*'","'…'",r["why_"+cc])]+=1
+    return out
 def tally(rows):
     ok=[r for r in rows if r["compiled"]];reached=[r for r in ok if r.get("reached")];why=defaultdict(int);share=lambda a,b:round(a/b,4) if b else None;same=sum(r["same"] for r in reached);sure=[r for r in reached if not r["doubts"]]
     for r in rows:
         if "why" in r:why[re.sub(r"'[^']*'","'…'",r["why"])]+=1
-    return {"functions":len(rows),"compiled_as_exported":sum(bool(r.get("as_exported")) for r in rows),"compiled":len(ok),"compiled_share":share(len(ok),len(rows)),"not_placed":sum(not r.get("placed") for r in ok),"reached_by_cases":len(reached),"same_behavior":same,"same_share_of_reached":share(same,len(reached)),"without_doubts":len(sure),"without_doubts_same":sum(r["same"] for r in sure),"why":dict(sorted(why.items(),key=lambda x:-x[1])[:12]),"rows":rows}
+    return {"functions":len(rows),"compiled_as_exported":sum(bool(r.get("as_exported")) for r in rows),"compiled":len(ok),"compiled_share":share(len(ok),len(rows)),**{f"compiled_by_{cc}":sum(bool(r.get(cc)) for r in rows) for cc in ("gcc-14","clang") if any(cc in r for r in rows)},**{f"why_{cc}":dict(sorted(w.items(),key=lambda x:-x[1])[:6]) for cc in ("gcc-14","clang") if (w:=_reasons(rows,cc))},"not_placed":sum(not r.get("placed") for r in ok),"reached_by_cases":len(reached),"same_behavior":same,"same_share_of_reached":share(same,len(reached)),"without_doubts":len(sure),"without_doubts_same":sum(r["same"] for r in sure),"why":dict(sorted(why.items(),key=lambda x:-x[1])[:12]),"rows":rows}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("ghidra",type=Path);p.add_argument("--work",type=Path,required=True);p.add_argument("--programs",default=",".join(PLAN["programs"]));p.add_argument("--builds",default=",".join(PLAN["builds"]));p.add_argument("--stages",default="find,types,query,compile,swap");p.add_argument("--out",type=Path);a=p.parse_args()

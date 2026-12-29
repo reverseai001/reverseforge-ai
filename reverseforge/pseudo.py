@@ -622,6 +622,7 @@ class _Unit:
         elif not stars and not to:self.direct.add(base)
         if not want(base,bool(stars) or to):return raw if f["size"] not in (1,2,4,8) else f"undefined{f['size']} {name};"
         return self.spell(base,stars,name,dims,to)+";"
+_TEXTS=re.compile(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|\breturn\s*;")
 def _number(kind,raw,big):
     """A constant of the program as C, or None."""
     n=int.from_bytes(raw,"big" if big else "little");size=len(raw)
@@ -659,6 +660,10 @@ def unit(program,address,placed=False):
     if back==("void",0,None,[],False) and "WARNING: Treating indirect jump as call" in row["pseudo_c"]:
         text,n=re.subn(r"(?<=[;{}\n])([ \t]*)(\(\*[^;{}]*\);)(?=\s*return;)",r"\1return \2",body)
         if n:back=("undefined8",0,None,[],False);body=text;u.doubt("the pseudo-C gives nothing back; the machine code gives back what a function behind a pointer gives")
+    if back!=("void",0,None,[],False):
+        # A return without a value is an error for newer compilers. After a return it is never reached; elsewhere the analysis does not know the value.
+        body=re.sub(r"(\breturn\b[^;{}\"']+;)\s*return\s*;",r"\1",body);text=_TEXTS.sub(lambda m:m[0] if m[0][0] in "\"'" else "return 0;",body)
+        if text!=body:body=text;u.doubt("one path gives back a value that the analysis does not know; 0 is written there")
     levels=[v for k,v in tokens(row["pseudo_c"]) if k=="op"]
     if any(levels.count(x)!=levels.count(y) for x,y in ("{}","()","[]")):raise ValueError("Unbalanced brackets")
     if row.get("truncated"):raise ValueError("the pseudo-C was cut at the size limit")
