@@ -68,6 +68,11 @@ class FolderTests(unittest.TestCase):
         self.assertEqual(3,m.wish(self.root,i,"só a pasta muro")["take"]);self.assertEqual({"scale":1,"method":"classic"},m.wish(self.root,i,"sem ampliar, sem IA")["plan"])
         for bad in ("bonitas","só os carros",""," ","x"*501,"a\nb"):
             with self.subTest(bad[:9]),self.assertRaises(ValueError):m.wish(self.root,i,bad)
+    def test_no_thread_waits_for_the_input_that_libraries_look_at(self):
+        # On Windows, NumPy does not load while a thread reads standard input. The scan of the window waited for ever.
+        import re
+        for p in sorted(Path(m.__file__).parent.glob("*.py")):
+            with self.subTest(p.name):self.assertIsNone(re.search(r"Thread\([^\n]*sys\.stdin",p.read_text(encoding="utf-8")))
     def test_the_window_scans_in_the_python_of_the_jobs(self):
         s=studio.Service(studio.Register(self.root.parent/"home"));self.addCleanup(s.close);pid=s.projects.add(self.root)
         with patch("reverseforge.needs.worker_python",return_value=sys.executable):

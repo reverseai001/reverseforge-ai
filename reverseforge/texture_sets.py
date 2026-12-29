@@ -356,7 +356,9 @@ def main(args):
         c=capabilities.discover(args.root);ai="x4plus" in c["tools"] and {"torch","spandrel"}<=set(c["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
-        if args.follow:threading.Thread(target=lambda:(sys.stdin.read(),stop.set()),daemon=True).start()
+        if args.follow:
+            from .stdio import take_input
+            source=os.fdopen(take_input(),"rb");threading.Thread(target=lambda:(source.read(),stop.set()),daemon=True).start()  # see stdio: a plain read here stops NumPy from loading on Windows
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
     if a=="add":return add(args.root,args.what,authorized=args.authorized)
     return listing(args.root) if a=="list" else show(args.root,args.what) if a=="show" else plan(args.root,args.what)
