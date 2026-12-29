@@ -133,6 +133,10 @@ class Program:
         for r in rows:
             self.named[r["name"]].append(r)
             if (c:=_written(r["name"]))!=r["name"]:self.named[c].append(r)  # operator.new is written operator_new
+            # C++ writes a function with its class and namespace, or with a part of them. The head of its own text has them all.
+            if "::" in (top:=r["pseudo_c"].partition("{")[0]) and (m:=re.search(r"((?:[\w~<>,]+::)+)"+re.escape(c)+r"\(",top)):
+                q=m[1].split("::")[:-1]
+                for i in range(len(q)):self.named["::".join([*q[i:],c])].append(r)
         self.pointer=self.detail.program["pointer_size"] if self.detail else 8;self.types={};self.aliases={};self._places=None;self._registers={};self._first=None;self._hidden={};self.fields=None
         if self.meta.get("types_sha256"):
             raw=read_bounded(self.run/"types.jsonl",32*1024*1024)
@@ -194,10 +198,11 @@ class Program:
             if name in _BASE or not r or r["record"]!="typedef" or r["of"]==name or not re.fullmatch(r"\w+",r["of"]):break
             name=r["of"]
         return name
-    def callee(self,name):
-        """The row of the function that a name stands for, or None."""
+    def callee(self,name,near=()):
+        """The row of the function that a name stands for, or None. near: addresses that the caller goes to, which tell functions of one name apart."""
         rows=self.named.get(name)
-        if rows:return rows[0]
+        if rows:return next((r for r in rows if r["address"] in near),rows[0])
+        if "::" in name and len(found:=[r for r in self.named.get(name.rpartition("::")[2],()) if r["address"] in near])==1:return found[0]  # the arguments of a template are written in more than one way
         m=re.fullmatch(r"(?:thunk_)?FUN_([0-9a-f]+)|func_0x([0-9a-f]+)",name);return self.rows.get(m[1] or m[2]) if m else None
     def place(self,name):
         """The address of a named piece of data, or None."""
@@ -246,7 +251,7 @@ _STACK=re.compile(r"(?:local|[a-z]*Stack)_([0-9a-f]{1,6})(?:_\d+)?")
 class _Unit:
     def __init__(self,program,row):
         self.p=program;self.row=row;self.doubts=[];self.macros={};self.need=set();self.types=set();self.members=set();self.framed=[];self.wide_results=set();self.over=set();self.results={};self.direct_too=set()
-        d=program.detail;self.vars={};self.converts=None;self.casts={"f":0,"i":0}
+        d=program.detail;self.vars={};self.converts=None;self.casts={"f":0,"i":0};self.goes=program.goes_to(row["address"])
         if d and row["address"] in d.index["functions"]:full=d.function(row["address"]);self.vars={_written(v[0]):v[1] for v in full.get("vars",()) if v[2]=="global"};self.converts=Counter(o[2] for o in full["flow"] if o[2] in ("INT2FLOAT","TRUNC","FLOAT_TRUNC")) if "flow" in full and not full.get("flow_cut") else None
     def doubt(self,text):
         if text not in self.doubts:self.doubts.append(text)
@@ -310,8 +315,9 @@ class _Unit:
         return params,kind,"("+",".join([self.spell(b,s,"",d,t) if not d or t else self.spell(b,s+1) for b,s,_,d,t in params]+["..."]*many or ["void"])+")"
     def tables(self,t):
         """A table whose first bytes can be read as text is no text when it is read by number: the text ends at the first zero, and the table goes on."""
+        t=[("name","~"+t[i+1][1]) if x==("op","~") and "~"+t[i+1][1] in self.p.named else x for i,x in enumerate(t) if not (i and t[i-1]==("op","~") and "~"+x[1] in self.p.named)]  # a destructor has one name
         if not self.p.detail:return t
-        t=list(t);cells=None
+        cells=None
         for i,(k,v) in enumerate(t):
             if not v.startswith('"'):continue
             rest=[x for x in t[i+1:i+8] if x[0]!="space"][:3]
@@ -390,7 +396,7 @@ class _Unit:
         if len(w)==2 and w[0]==("op","*") and w[1][0]=="name":x=typed(w[1][1]);return of(x[0],x[1]-1) if x and x[1] else None
         if w[0][0]=="name" and len(w)>2 and w[1]==("op","[") and _match(w,1)==len(w)-1:x=typed(w[0][1]);return of(x[0],x[1]-1) if x and x[1] else None
         if w[0][0]=="name" and len(w)>2 and w[1]==("op","(") and _match(w,1)==len(w)-1:
-            r=self.p.callee(w[0][1]);g=self.p.registers(r["address"])[1] if r else None
+            r=self.p.callee(w[0][1],self.goes);g=self.p.registers(r["address"])[1] if r else None
             return None if not g else ("f","float" if g.endswith(":4") else "double") if g.startswith("XMM") else ("i","undefined8")
         if w[:2]==[("op","*"),("op","(")]:
             e=_match(w,1)
@@ -543,6 +549,8 @@ class _Unit:
                 elif follow==":" and back[1] in (";","}","{",":",""):self.labels.add(v);out.append(("name",plain(v)))
                 elif back[1]=="goto":self.labels.add(v);out.append(("name",plain(v)))
                 elif v in local and follow=="[" and self.p.points_to_code(local[v][0]+" *"*local[v][1]) and not local[v][3]:out.append(("done",f"((undefined1 *){plain(v)})"))
+                # C counts with a small unsigned number as with an int, and then a difference can be negative. The machine code goes round to a large number, and the pseudo-C means that.
+                elif v in local and follow=="-" and back[1] in ("(","&&","||",",","=","return") and not local[v][1] and not local[v][3] and self.p.number(local[v][0]) in ("byte","uchar","undefined1","ushort","undefined2","word"):out.append(("done",f"(uint){plain(v)}"))
                 elif v in local:
                     if v in values:
                         self.need.add("bits")
@@ -646,7 +654,7 @@ class _Unit:
         return not deep
     def arguments(self,name,t,j,local,values,arrays):
         """The arguments of a call, where one of them is only bits for the other side. None when nothing has to change."""
-        r=self.p.callee(name)
+        r=self.p.callee(name,self.goes)
         if r is None:return None
         try:takes=self.p.registers(r["address"])[0];parts=_split(t[j+1:_match(t,j)])
         except ValueError:return None
@@ -806,7 +814,7 @@ def unit(program,address,placed=False):
     row=program.rows.get(address)
     if row is None:raise ValueError("Unknown function")
     if row.get("status") not in (None,"ok") or not row["pseudo_c"].strip():raise ValueError("This function has no pseudo-C")
-    u=_Unit(program,row);u.settled=set();back,params,many,lines,body=u.body();me=plain(row["name"]);functions={};data={};declared=[];d=program.detail
+    u=_Unit(program,row);u.settled=set();back,params,many,lines,body=u.body();me=plain(row["name"]);me+="__"+me if row["name"] in program.types or program.aliases.get(row["name"],{}).get("record") in ("typedef","enum","callback") else "";own=plain(row["name"]);functions={};data={};declared=[];d=program.detail
     if back==("void",0,None,[],False) and (ends:=u.handed_on()):
         text=body;n=0;kinds=[];to=ends[0]
         for g in ends:
@@ -859,7 +867,7 @@ def unit(program,address,placed=False):
     others=[r for r in program.named.get(row["name"],()) if r["address"]!=address]
     if row["name"] in u.calls and others and address not in (goes:=program.goes_to(address)):
         # The compiler cut a function in two, and both parts have its name. The text calls the other part.
-        near=[r for r in others if r["address"] in goes] or others;me_=f"{me}_{near[0]['address']}";body=re.sub(rf"(?<![\w.>]){re.escape(me)}(?=\s*\()",me_,body);_,kind_,args=u.signature({**near[0],"name":me_},u.calls.get(row["name"]));functions[me_]=near[0]["address"];declared.append(("function",me_,kind_,args,near[0]["address"]))
+        near=[r for r in others if r["address"] in goes] or others;me_=f"{me}_{near[0]['address']}";body=re.sub(rf"(?<![\w.>]){re.escape(own)}(?=\s*\()",me_,body);_,kind_,args=u.signature({**near[0],"name":me_},u.calls.get(row["name"]));functions[me_]=near[0]["address"];declared.append(("function",me_,kind_,args,near[0]["address"]))
         if len(near)>1:u.doubt(f"{me} is the name of {len(near)+1} functions; the first other one is taken")
     for name in u.used:
         c=plain(name)
@@ -867,6 +875,7 @@ def unit(program,address,placed=False):
         seen.add(name);rows=program.named.get(name) or []
         m=re.fullmatch(r"(?:thunk_)?FUN_([0-9a-f]+)|func_0x([0-9a-f]+)",name)
         if not rows and m and (m[1] or m[2]) in program.rows:rows=[program.rows[m[1] or m[2]]]
+        if not rows and "::" in name and (one:=program.callee(name,u.goes)):rows=[one]
         if rows:
             real=[r for r in rows if "bad instruction" not in r["pseudo_c"]] or rows;rows=real
             if len(rows)>1:rows=[r for r in rows if r["address"] in program.goes_to(address)] or rows
