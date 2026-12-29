@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-list","analysis-steps","analysis-report","knowledge-show","knowledge-neighbors","knowledge-pack")
+COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-list","analysis-steps","analysis-report","knowledge-show","knowledge-neighbors","knowledge-pack","notes-carry")
 
 def register(sub):
     def add(name,help_text,*more,authorized=False,choose=False):
@@ -21,6 +21,7 @@ def register(sub):
     p=add("knowledge-search","Find functions, types and facts by words or numbers","text",choose=True);p.add_argument("--kind",choices=("function","class","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
     p=add("knowledge-show","Show one entry with its direct callers and callees","id",choose=True);p.add_argument("--max-chars",type=int,default=6000);p.add_argument("--offset",type=int,default=0);p.add_argument("--part",choices=("code","asm","cfg","flow","calls","callers","data","c"),default="code",help="of a function: its pseudo-C, machine code, blocks and loops, data flow, calls with arguments, who calls it with which arguments, the data that it uses, or its pseudo-C made ready for a compiler");p.add_argument("--at",help="start at this address");p.add_argument("--find",help="only lines with this text")
     p.add_argument("--since",help="First characters of the SHA-256 of an earlier program: the entry 'changes' lists what is not the same, and a function shows only its changed lines")
+    p=add("notes-carry","Take the notes about functions that are the same to a new version of the program; without --authorized it only shows them",authorized=True);p.add_argument("--since",required=True,help="First characters of the SHA-256 of the earlier program");p.add_argument("--binary",required=True,help="First characters of the SHA-256 of the new program")
     p=add("knowledge-neighbors","List functions around one function, without their code","id",choose=True);p.add_argument("--limit",type=int,default=100);q=[p]
     p=add("knowledge-pack","Write or reuse a bounded evidence packet for one question",authorized=True,choose=True);q.append(p)
     p.add_argument("--id",dest="ids",action="append",default=[],help="Function ID; repeatable");p.add_argument("--search",help="Start from the best matches of this search instead");p.add_argument("--seeds",type=int,default=1,help="How many search matches to start from")
@@ -40,6 +41,7 @@ def run(args,parser):
         elif c=="analysis-report":
             if not args.authorized:raise ValueError("Explicit authorization required")
             from .guide import report;r=report(args.root,args.file)
+        elif c=="notes-carry":from .guide import carry;r=carry(args.root,args.since,args.binary,write=args.authorized)
         elif c=="knowledge-search":r=k.find(args.root,args.text,kind=args.kind,limit=args.limit,offset=args.offset,**pick)
         elif c=="knowledge-show":r=k.show(args.root,args.id,max_chars=args.max_chars,offset=args.offset,part=args.part,at=args.at,find=args.find,since=args.since,**pick)
         elif c=="knowledge-neighbors":r=k.neighbors(args.root,args.id,depth=args.depth,direction=args.direction,limit=args.limit,**pick)

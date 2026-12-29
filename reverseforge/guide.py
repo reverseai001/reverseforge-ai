@@ -46,6 +46,20 @@ def note(root,kind,text,entry,binary=None):
     e=knowledge.show(root,entry,max_chars=100,binary=binary);return notes.add(root,kind,text,source={"index":e["binary"],"run":e["run"],"entry":e["id"],"name":e["name"][:200]})
 def _about(n,sha):return isinstance(n.get("source"),dict) and n["source"].get("index")==sha[:16]
 
+def carry(root,since,binary,*,write=False):
+    """What was noted about functions of an earlier version of a program, for a new one.
+
+    A note goes along only when the function is the same: the same machine code that leads to the same places. A note about a changed function is told, with the
+    reason, for somebody to look at again; it is never taken over. Without write nothing is changed."""
+    said=[n for n in notes.show(root,"accepted")["notes"] if isinstance(n.get("source"),dict) and {"index","entry"}<=set(n["source"])];d=knowledge.partners(root,since,binary);out={"same":[],"changed":[],"removed":[],"other":[]};moves=[]
+    for n in said:
+        s=n["source"]
+        if s["index"]!=d["was"][:16]:continue
+        state,to,name,why=d["entries"].get(s["entry"],("other",None,None,None)) if s.get("run")==d["was_run"] else ("other",None,None,"the note belongs to another analysis of that program")
+        out[state].append({"note":n["id"],"kind":n["kind"],"text":n["text"],"entry":s["entry"],"name":s.get("name"),**({"to":to,"to_name":name} if to else {}),**({"why":why} if why else {})})
+        if state=="same":moves.append((n["id"],{"index":d["now"][:16],"run":d["now_run"],"entry":to,"name":name[:200],"from":{k:s[k] for k in ("index","entry")}}))
+    return {"since":d["was"][:16],"binary":d["now"][:16],"written":len(notes.carry(root,moves)) if write and moves else 0,**out,"note":"same: the machine code is the same, so the note still holds for the function itself; functions that it calls can have changed. changed: look again before you trust it. other: the note is not about a function of the analysis that was compared."}
+
 SAID={"observed":"Observado","inferred":"Inferido","hypothesis":"Hipóteses, ainda sem confirmação","decision":"Decisões","todo":"Pendências"}
 MADE={"ghidra":"Decompilação com Ghidra","outline":"Mapa do programa","code":"Código-fonte","android":"Classes do APK"}
 WHAT={"function":"funções","class":"classes","type":"estruturas","fact":"fatos"}

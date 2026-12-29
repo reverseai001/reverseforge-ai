@@ -50,6 +50,17 @@ def decide(root,ident,state):
         if n is None:raise ValueError("Unknown note")
         n.update(state=state,decided_at=int(time.time()));return dict(n)
     return _change(root,f)
+def carry(root,moves):
+    """Copies of notes for another version of the program: [(id of a note, its new source)]. The old ones stay. Returns the new notes; a copy that is there already, also a dropped one, is not made again."""
+    def f(rows):
+        by={n["id"]:n for n in rows};out=[]
+        for ident,source in moves:
+            n=by[ident]
+            if any(isinstance(s:=x.get("source"),dict) and (s.get("index"),s.get("entry"),x["kind"],x["text"])==(source["index"],source["entry"],n["kind"],n["text"]) for x in rows):continue
+            if len(rows)>=MOST:raise ValueError(f"A project has at most {MOST} notes")
+            new={**n,"id":"N-"+uuid.uuid4().hex[:12],"source":source};rows.append(new);out.append(dict(new))
+        return out
+    return _change(root,f)
 def propose(root,text,*,by,source):
     """Take the lines `NOTE (kind): text` from an answer of an agent. At most ten for one answer."""
     out=[]

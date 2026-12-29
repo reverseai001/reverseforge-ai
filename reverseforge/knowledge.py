@@ -448,6 +448,16 @@ def _changed(root,db,r,sha,ident,since,max_chars,offset):
         i,name=was[row["was"]];text=difference({"pseudo_c":_entry(old,q["run"],i)["text"]},{"pseudo_c":e["text"]},d["names"]);page=text[offset:offset+max_chars];end=offset+len(page)
         return {"id":ident,"name":e["name"],"state":"changed","certainty":"inferred","was":i,"old_name":name,"why":row["why"],"similarity":row["similarity"],"text":page or "The pseudo-C has no other lines, only the machine code differs.",**({"next_offset":end} if end<len(text) else {})}
 @_query
+def partners(root,since,binary=None):
+    """Which function of an earlier program is which one now: {"entries": {old id: (state, new id, new name, why)}} with the state same, changed or removed."""
+    root,db,sha,r=_open(root,binary)
+    with closing(db):
+        d,old,q=_changes(root,db,r,sha,since)
+        with closing(old):
+            new={a:(i,n) for a,i,n in db.execute("SELECT address,id,name FROM entries WHERE run=? AND kind='function'",(r["run"],))};was=dict(old.execute("SELECT address,id FROM entries WHERE run=? AND kind='function'",(q["run"],)))
+            out={was[a]:("same",*new[b],None) for b,a in d["same"]};out.update({was[x["was"]]:("changed",*new[x["address"]],x["why"]) for x in d["rows"] if "was" in x});out.update({was[a]:("removed",None,None,None) for a in d["removed"]})
+            return {"was":old.execute("SELECT value FROM meta WHERE key='binary_sha256'").fetchone()[0],"was_run":q["run_id"][:16],"now":sha,"now_run":r["run_id"][:16],"entries":out}
+@_query
 def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,since=None,binary=None,run=None):
     """One entry with its direct callers and callees. part: asm, cfg, flow, calls, callers or data of a function, instead of its pseudo-C; c is the pseudo-C made ready for a compiler.
 
