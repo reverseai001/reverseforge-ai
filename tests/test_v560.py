@@ -98,6 +98,9 @@ class Files(Base):
     def test_bits_of_a_sum_and_after_a_label(self):
         u=self.unit("\ndouble SELF(double param_1,int param_2)\n\n{\n  double dVar1;\n  undefined8 uVar2;\n  \n  dVar1 = (double)((long)param_1 * 0x10 + (long)param_2);\n  if (param_2 == 0) goto LAB_00101010;\n  dVar1 = 0.0;\nLAB_00101010:\n  uVar2 = FUN_b(dVar1);\n  return (double)uVar2;\n}\n",{"flow":[]},FUN_b=("\ndouble SELF(double param_1)\n\n{\n  return param_1;\n}\n",{"takes":["XMM0:8"],"gives":"XMM0:8"}))
         self.assertIn("RF_DOUBLE(((long)((undefined8)RF_BITS(param_1)) * 0x10",u["c"]);self.assertIn("uVar2 = (undefined8)RF_BITS(FUN_b(dVar1))",u["c"]);self.assertIn("RF_DOUBLE(uVar2)",u["c"]);self.assertEqual(u["doubts"],[])
+    def test_parts_of_nine_to_fifteen_bytes(self):
+        u=self.unit("\nundefined8 SELF(undefined1 (*param_1) [16])\n\n{\n  undefined1 auVar1 [16];\n  undefined1 auVar2 [14];\n  undefined1 auVar3 [11];\n  \n  auVar1 = *param_1;\n  auVar2 = auVar1._2_14_;\n  auVar3 = auVar1._0_11_;\n  auVar1._0_14_ = auVar2;\n  auVar1._0_11_ = auVar3;\n  return auVar1._0_8_;\n}\n")
+        self.assertIn("auVar2 = rf_getw((char *)&(auVar1)+2,14)",u["c"]);self.assertIn("rf_putw((char *)&(auVar1)+0,14,(rf_wide)(auVar2))",u["c"]);self.assertEqual(u["doubts"],[])
     def test_a_function_that_the_compiler_cut_in_two(self):
         run=run_of(self.root/"c",FUN_a=("\nint twice(int param_1)\n\n{\n  if (param_1 == 1) {\n    return 0;\n  }\n  return twice(param_1);\n}\n",{"name":"twice","asm":[["00101000","JMP 0x00101100"]]}),FUN_b=("\nint twice(int param_1)\n\n{\n  return param_1;\n}\n",{"name":"twice"}))
         u=self.read(pseudo.Program(run));self.assertIn("return twice_00101100(param_1)",u["c"]);self.assertEqual((u["functions"],u["doubts"]),({"twice_00101100":"00101100"},[]))

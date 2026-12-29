@@ -55,6 +55,9 @@ PART='''#define RF_PART(T,x,at) (*(T __attribute__((may_alias,aligned(1))) *)((c
 SMALL='''static inline unsigned long rf_get(const void *p,int n){unsigned long v=0;__builtin_memcpy(&v,p,n);return v;}
 static inline void rf_put(void *p,int n,unsigned long v){__builtin_memcpy(p,&v,n);}
 '''
+LARGE='''static inline rf_wide rf_getw(const void *p,int n){rf_wide v=0;__builtin_memcpy(&v,p,n);return v;}
+static inline void rf_putw(void *p,int n,rf_wide v){__builtin_memcpy(p,&v,n);}
+'''
 _PLAIN={"NAN":"#define NAN(x) ((x)!=(x))","LOCK":"#define LOCK()","UNLOCK":"#define UNLOCK()","SQRT":"#define SQRT(x) __builtin_sqrt(x)","ABS":"#define ABS(x) __builtin_fabs(x)","FLOOR":"#define FLOOR(x) __builtin_floor(x)","CEIL":"#define CEIL(x) __builtin_ceil(x)","ROUND":"#define ROUND(x) __builtin_nearbyint(x)","TRUNC":"#define TRUNC(x) __builtin_trunc(x)",
         "POPCOUNT":"#define POPCOUNT(x) __builtin_popcountl((unsigned long)(x))","halt_baddata":"#define halt_baddata() __builtin_trap()","invalidInstructionException":"static void rf_trap(void){__builtin_trap();}\n#define invalidInstructionException() (code *)rf_trap","swi":"static void rf_swi(void){__builtin_trap();}\n#define swi(n) (code *)rf_swi",**{"builtin_"+n:f"#define builtin_{n} __builtin_{n}" for n in ("strncpy","strcpy","memcpy","memset","strlen","wcsncpy")}}
 _SIZED=re.compile(r"(CONCAT|SUB|ZEXT|SEXT|CARRY|SCARRY|SBORROW|POPCOUNT|LZCOUNT)(\d+)")
@@ -267,7 +270,7 @@ class _Unit:
         base,stars,_,dims,to=back
         if not to:return self.spell(base,stars,"",dims,to)
         name=f"rf_to{to if to>1 else ''}_{re.sub(r'[^A-Za-z0-9_]','_',base)}_{'_'.join(map(str,dims))}";self.results[name]=f"typedef {self.spell(base,stars,name,dims,to)};";self.direct_too.add(base);return name
-    def wide(self,base,n):return _BASE.get(base,0)*n in (9,10,12,14,16)
+    def wide(self,base,n):return _BASE.get(base,0)*n in range(9,17)
     def head(self,text,name):
         """(return type, [parameters], variadic) of a function, from its first line."""
         t=[x for x in tokens(re.sub(r"\A(?:\s*/\*.*?\*/)+","",text,flags=re.S).partition("{")[0]) if x[0]!="space" and x[1] not in _CALLS];ends=[i for i,x in enumerate(t) if x==("op",")")]
@@ -489,7 +492,7 @@ class _Unit:
         for b,stars,name,dims,to in self.locals_:
             if dims or to or not stars and (b in self.p.types or self.p.number(b) in self.p.types) or name=="in_FS_OFFSET" or re.match(r"(?:in|unaff|extraout)_",name):continue
             n=re.escape(plain(name));uses=re.findall(rf"(?<![\w.>]){n}\b",text)
-            if uses and not re.search(rf"&\s*{n}\b|(?:\+\+|--)\s*{n}\b|(?<![\w.>]){n}\s*(?:\+\+|--|(?:[-+*/%&|^]|<<|>>)?=(?!=))|RF_PART\([^,]*,\s*{n}\b|\bvarStack|rf_put\([^;]*{n}\b",text):out.append(name)
+            if uses and not re.search(rf"&\s*{n}\b|(?:\+\+|--)\s*{n}\b|(?<![\w.>]){n}\s*(?:\+\+|--|(?:[-+*/%&|^]|<<|>>)?=(?!=))|RF_PART\([^,]*,\s*{n}\b|\bvarStack|rf_putw?\([^;]*{n}\b",text):out.append(name)
         return out
     def outgrown(self,body):
         """Local variables that are handed on as something larger than they are: the rest of it stands in other variables, whose distance the text does not keep."""
@@ -572,11 +575,11 @@ class _Unit:
                 if call:whole=f"*({{__typeof__({whole}) rf_v={whole};&rf_v;}})"
                 if size in (1,2,4,8):out.append(("done",f"RF_PART(undefined{size},{whole},{at})"))
                 elif size==16:self.need.add("bits");out.append(("done",f"RF_PART(rf_wide,{whole},{at})"))
-                elif size<8:
-                    self.need.add("small")
+                elif size<16:
+                    self.need|={"small"} if size<8 else {"bits","large"};w,wide=("","unsigned long") if size<8 else ("w","rf_wide")
                     if follow=="=" :
-                        end=next((q for q in range(j,n) if t[q]==("op",";")),n);value=self.rewrite_piece(t[j+1:end],local,values,arrays);out.append(("done",f"rf_put((char *)&({whole})+{at},{size},(unsigned long)({value.strip()}))"));i=end;continue
-                    out.append(("done",f"rf_get((char *)&({whole})+{at},{size})"))
+                        end=next((q for q in range(j,n) if t[q]==("op",";")),n);value=self.rewrite_piece(t[j+1:end],local,values,arrays);out.append(("done",f"rf_put{w}((char *)&({whole})+{at},{size},({wide})({value.strip()}))"));i=end;continue
+                    out.append(("done",f"rf_get{w}((char *)&({whole})+{at},{size})"))
                 else:self.doubt(f"a part of {size} bytes cannot be written in C");out.append(("done",f"{whole}{v}"))
             elif k=="name":
                 if back[1] in (".","->"):
@@ -978,6 +981,7 @@ def unit(program,address,placed=False):
     if "point" in u.need:parts.append(POINT)
     if "part" in u.need:parts.append(PART)
     if "small" in u.need:parts.append(SMALL)
+    if "large" in u.need:parts.append(LARGE)
     text=re.sub(r"\n[ \t]*\n+","\n",body);text=re.sub(r"[ \t]+\n","\n",text)
     file="".join(parts)+"\n".join([*u.macros.values(),*types,*(["extern unsigned long rf_base;"] if placed else []),*out])+"\n\n"+head+"\n{\n"+(lines+"\n" if lines else "")+text.lstrip("\n")+"\n"
     if u.calls.get(row["name"]) and any(n!=len(params) for n in u.calls[row["name"]]):file=file.replace("\n\n"+head,f"\n{head};\n#define rf_self (*({kind} (*)()){me})\n\n{head}",1);cut=file.rindex(head)+len(head);file=file[:cut]+re.sub(rf"\b{re.escape(me)}\(","rf_self(",file[cut:]);u.doubt("it calls itself with another number of arguments than its own code takes")
@@ -989,7 +993,7 @@ def check(text,program,timeout=20):
     """Whether a C compiler accepts the file: {"compiles": True, False or None, "error"}. Nothing is assembled, linked or run."""
     # The text comes from a program that may be hostile. Only macros of our own, and nothing that reads a file.
     ours=text
-    for part in (BASE,BITS,POINT,PART,SMALL):ours=ours.replace(part,"",1)
+    for part in (BASE,BITS,POINT,PART,SMALL,LARGE):ours=ours.replace(part,"",1)
     plain_text=re.sub(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'","0",ours)
     if any(not re.match(r"\s*#define ",l) for l in plain_text.splitlines() if l.lstrip()[:1]=="#") or re.search(r"\b(?:__asm__|__asm|asm|_Pragma|__attribute__\s*\(\(\s*(?!may_alias|aligned|packed))",plain_text) or "%:" in plain_text or "??" in plain_text:return {"compiles":None,"error":"not checked: the text has something else than plain C"}
     cc=compiler()
