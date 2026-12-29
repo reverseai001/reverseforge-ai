@@ -140,7 +140,11 @@ class Program:
                 if r.get("record") in ("struct","union"):
                     old=self.types.get(r["name"])
                     if old is None or len(r["fields"])>len(old["fields"]):self.types[r["name"]]=r
-                elif r.get("record") in ("typedef","enum","function_type") and isinstance(r.get("name"),str):self.aliases.setdefault(r["name"],r)
+                elif r.get("record") in ("typedef","enum","function_type") and isinstance(r.get("name"),str):
+                    old=self.aliases.setdefault(r["name"],r)
+                    # Windows: the type of a function and the pointer to it have one name. The pseudo-C means the pointer.
+                    if {old["record"],r["record"]}=={"typedef","function_type"}:
+                        way=old if old["record"]=="typedef" else r;self.aliases[r["name"]]={**way,"record":"callback"} if way["of"]==r["name"]+" *" else way
     def registers(self,address):
         """(registers of the parameters, register of the result) as the machine code uses them, or (None,None) when the analysis has not kept them."""
         if address not in self._registers:
@@ -640,6 +644,7 @@ class _Unit:
                     lines.append(f"typedef {_unsigned(r['size']) if r['size'] in (1,2,4,8) else 'undefined4'} {c};")
                     for n,x in r.get("values",[])[:2000]:
                         if n in self.used:lines.append(f"#define {plain(n)} {int(x)}");self.settled.add(n)
+                elif r["record"]=="callback":lines.append(f"typedef long (*{c})();")
                 elif r["record"]=="function_type":lines.append(f"typedef long {c}();")
                 else:
                     try:base,stars,_,dims,to=_declared(tokens(r["of"]))
@@ -730,9 +735,9 @@ def unit(program,address,placed=False):
             if n is not None:o=next(j for j in range(n,len(t)) if t[j][1]=="(");e=_match(t,o);t[e]=("op",")-(long)rf_base)");t[o]=("op","((long)(");body="".join(x[1] for x in t)
         else:u.doubt("the cases of a switch are addresses of the program; they fit only when it is loaded where the analysis put it")
     if u.lost_arguments():u.doubt("a call through a pointer seems to get more arguments than the pseudo-C shows; read the machine code before it")
+    if row.get("truncated"):raise ValueError("the pseudo-C was cut at the size limit")
     levels=[v for k,v in tokens(row["pseudo_c"]) if k=="op"]
     if any(levels.count(x)!=levels.count(y) for x,y in ("{}","()","[]")):raise ValueError("Unbalanced brackets")
-    if row.get("truncated"):raise ValueError("the pseudo-C was cut at the size limit")
     if {"halt_baddata","invalidInstructionException","swi"}&u.macros.keys() or "WARNING: Could not recover jumptable" in row["pseudo_c"]:u.doubt("the analysis could not follow one of the paths")
     u.direct={b for b,p in u.types}|{x for x in (v[0] for v in params)};kind=u.result(back)
     # A caller may read the whole register of a result that is smaller. Ghidra does not know the declared size.
@@ -777,6 +782,8 @@ def unit(program,address,placed=False):
             continue
         _,name,(base,stars,dims,to),root,at,cell=x;c=plain(name)
         if name in u.settled:continue
+        # A pointer to something unknown that the text calls points to a function.
+        if (base,stars,dims,to)==("undefined",1,[],False) and re.search(rf"\(\s*\*\s*{re.escape(c)}\s*\)\s*\(",body):base="code"
         flat=u.spell(base,stars,"",dims,to) if not dims or to else None
         if placed:
             if at is None:u.doubt(f"{c} has no known place");out.append(f"extern {u.spell(base,stars,c,dims,to)};");continue

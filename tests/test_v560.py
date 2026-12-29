@@ -60,6 +60,14 @@ class Files(Base):
     def test_a_table_is_read_by_number_and_never_constant_when_written(self):
         u=self.unit("\nint SELF(int param_1)\n\n{\n  DAT_00104010 = DAT_00104010 + 1;\n  return (int)DAT_00103000[param_1];\n}\n");self.assertIn("extern undefined8 DAT_00103000[]",u["c"])
         u=self.unit("\nvoid SELF(void)\n\n{\n  DAT_00103000 = 5;\n  return;\n}\n");self.assertNotIn("static const",u["c"])
+    def test_pointers_to_functions(self):
+        # Windows gives the type of a function and the pointer to it one name. The second one is only known as a pointer to something.
+        run=run_of(self.root/"w",FUN_a=("\nint SELF(HOOK param_1)\n\n{\n  HOOK pHVar1;\n  \n  pHVar1 = (HOOK)DAT_00104010;\n  if (DAT_00104010 == (undefined *)0x0) {\n    return 0;\n  }\n  (*param_1)(3);\n  return (*DAT_00104010)(pHVar1);\n}\n",{"vars":[["DAT_00104010","undefined *","global"]]}))
+        for rows in (("typedef","function_type"),("function_type","typedef")):
+            raw="".join(json.dumps({"record":k,"name":n,**({"of":of} if k=="typedef" else {})})+"\n" for k in rows for n,of in (("PHOOK","PHOOK *"),*([("HOOK","PHOOK")] if k=="typedef" else []))).encode();(run/"types.jsonl").write_bytes(raw)
+            meta=json.loads((run/"ghidra-run.json").read_text());meta["types_sha256"]=digest_bytes(raw);(run/"ghidra-run.json").write_text(json.dumps(meta));p=pseudo.Program(run);u=pseudo.unit(p,"00101000");self.assertIn("typedef long (*PHOOK)();",u["c"])
+            self.assertIn("extern code *DAT_00104010;",u["c"]);self.assertEqual(u["doubts"],[])
+            if pseudo.compiler():self.assertEqual(pseudo.check(u["c"],p),{"compiles":True},u["c"])
     def test_the_cases_of_a_switch_can_be_addresses(self):
         text="\nint SELF(long param_1)\n\n{\n  switch((long)*(int *)(param_1 + 8) + param_1) {\n  case 0x101007:\n    return 1;\n  case 0x101010:\n    return 2;\n  }\n  return 0;\n}\n"
         u=self.unit(text);self.assertIn("addresses of the program",u["doubts"][0]);p=pseudo.Program(next(self.root.iterdir()));self.assertIn("+ param_1)-(long)rf_base)",pseudo.unit(p,"00101000",placed=True)["c"])
