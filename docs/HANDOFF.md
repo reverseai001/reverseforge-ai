@@ -3,7 +3,7 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (29/12/2026)
-- **Versão pronta:** 4.9.0, à espera do teste no computador do dono. **Em andamento:** 5.0, já escrita: texturas, Antigravity e "O que dá para modernizar" (veja "Plano pedido em 29/12/2026"). O número da versão já é 5.0.0; falta validar no GitHub.
+- **Versão pronta:** 4.9.0, à espera do teste no computador do dono. **Também validada no GitHub:** 5.0.0, commit `f4a9039`, [execução 52533627446](https://github.com/reverseai001/reverseforge-ai/actions/runs/52533627446). **Em andamento:** 5.1.0, escrita e testada aqui; falta a execução completa no GitHub.
 - **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`; a 5.0 continua na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
 - **Último instalador com validação completa:** 4.9.0, [execução 52529314269](https://github.com/reverseai001/reverseforge-ai/actions/runs/52529314269), commit `2282caefd38710c25f042886cd2b7cb941d31d57`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `36d4d488f5d195aaa8d6692f9b537b12efa7f94c89ae354df19531c06a22de7f`. Ele já contém a parte de texturas da 5.0 (comparar métodos, decidir uma a uma, pedido em palavras), mas não o Antigravity.

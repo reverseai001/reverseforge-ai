@@ -1,6 +1,6 @@
 [package]
 name = "reverseforge-studio"
-version = "5.0.0"
+version = "5.1.0"
 description = "Window for the ReverseForge engine"
 edition = "2021"
 publish = false
