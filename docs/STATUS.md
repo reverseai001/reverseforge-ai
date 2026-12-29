@@ -698,3 +698,24 @@ What failed on the way, and why:
 | 52413453412 (`d3899dd`) | none, 10 of 10 jobs passed | |
 
 **The intermittent failure** (test of the page Diagnóstico, 1 of 77 local runs) was a real error of the engine, not of the test. To see whether a process lives, its lock is taken for an instant. At the start, the clean-up of the logs and the search for crashes did that at the same moment, so a dead engine could be taken for a living one, and its report came only one start later. A measurement lost a report in 3 of 150 runs before the correction and in none of 1200 after it. Starting a local worker, the setup and work in the cloud had the same weakness: if a page looked at just that moment, they could end without having started. No such case was seen. Both are corrected in `1d2145e`, with tests that fail without the correction. The test of the page then passed 60 of 60 times.
+
+## 4.5.0 — final validation (2026-12-29)
+Commit `47cce6f80c43d6cec4ad2cc1e008fcf5206f974b`, [run 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169): 10 of 10 jobs passed on Linux and Windows, the installer included. Installer SHA-256 `b2c2b5852835e1a319251a0287563f383492f98a6f5ec0c1ffdcfa5ef1521071`.
+
+| Run | Failure | Cause and correction |
+| --- | --- | --- |
+| 52427367607 (`870199d`) | none, 10 of 10 jobs passed | |
+| 52428868262 (`e72a08a`) | Windows: a chat that asks before it shares | A message sent right after the permission was taken back was lost, because the window said so before it was ready. A real error, corrected in `47cce6f`; the new test fails with the old code |
+| 52430424169 (`47cce6f`) | none, 10 of 10 jobs passed | |
+
+One test of the end of a worker hung once in a local run and never again in 222 tries. The end is now also a flag that the loop reads, not only an interrupt; the cause of that one time is not proven.
+
+## 4.5.0 — from a wish to a built mod (awaiting review, on top of 4.4.0)
+Six tasks of the roadmap: `studio-knowledge-import`, `research-wide`, `mod-search-mcp`, `tool-choice`, `direct-development`, `mod-workshop-more`. The jobs, teams, index and search of earlier versions were extended, not replaced.
+- **Index:** every finished analysis enters it by itself. The new job `outline` reads classes, members, calls, texts and dependencies of .NET, Java, Android, PE and ELF from their own tables, without another program. `source` adds the code from ILSpy or JADX. `reverseforge/outline.py`, `knowledge.py`.
+- **Search:** mods, projects, packages, documentation, answers and known problems, each with its terms of use. Answers are kept in the project and shared by the person and all agents. Agents use the MCP tool `research`; each conversation says off, ask, or by itself. `reverseforge/research.py`, [MOD_SCOUT.md](MOD_SCOUT.md).
+- **Choice of tools:** rules read the wish, files, engine, computer and earlier results, and give a reason for each tool. What the engine cannot do becomes a search. `reverseforge/choice.py`.
+- **Workshop:** direct, search first, or the person searches. An approved plan is carried out in order; it stops when a step needs an answer, and what was done is not repeated. The team gets the results and the template.
+- **Build:** the job `compile` for C# mods, against the DLLs of the linked game, with only the compiler. 7z and RAR are opened as a ZIP. Templates for BepInEx 6 (IL2CPP), MelonLoader, Fabric and ReShade. Folders up to 200,000 files. `reverseforge/modbuild.py`, `archives.py`, [MODDING_AND_TOOLS.md](MODDING_AND_TOOLS.md).
+- **Limits:** the choice of tools can misunderstand a wish. The map of a native program has no functions; those need Ghidra. Packages from NuGet are not fetched for a build. An agent cannot compile what it writes yet (`team-build`). GitHub, Stack Exchange and others limit questions without an account.
+- **Tested with real tools on Linux:** the C# compiler of SDK 8.0.428, ILSpy 9.1.0.7988, JADX 1.5.3, bsdtar 3.7.2 and 7-Zip 23.01, and the search against the real services. **With stand-ins:** the agents, and the game, whose DLLs were compiled for the test. **Not tested:** a real game, a mod running in one, the real agents, and the installed window on the owner's Windows; step 5i of [TESTES_REAIS.md](TESTES_REAIS.md).

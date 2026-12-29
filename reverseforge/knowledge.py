@@ -21,9 +21,12 @@ SCHEMA=3
 PACK_FORMAT=3
 FOLDER="private/knowledge"
 PACKS="runs/packs"
-RUNS={"ghidra-run.json":"ghidra","android-run.json":"android"}
+RUNS={"ghidra-run.json":"ghidra","android-run.json":"android","outline-run.json":"outline","code-run.json":"code"}
+CLASSES=("android","outline","code")  # their entries are classes, not functions
+RANK={"outline":0}  # what shows less is the default only while nothing else is indexed for a program
 MAX_EXPORT=64*1024*1024
 MAX_FUNCTIONS=5000
+MAX_CLASSES=20000
 _SHA=re.compile(r"[0-9a-f]{64}")
 _WORD=re.compile(r"0[xX][0-9a-fA-F]+|\w+")
 _PART=re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+|[^\W\dA-Za-z_]+")
@@ -112,10 +115,10 @@ def _open(root,binary=None,run=None):
     root=_root(root);project=ledger(root)["project_id"];found=_indexes(root)
     if binary is not None:found=[p for p in found if isinstance(binary,str) and re.fullmatch(r"[0-9a-f]{4,64}",binary) and p.stem.startswith(binary)]
     if not found:raise ValueError("Nothing is indexed for this project or binary; use knowledge-import first")
-    if len(found)>1:raise ValueError("Several binaries are indexed; choose one with --binary: "+", ".join(p.stem[:12] for p in found[:10]))
+    if len(found)>1:raise ValueError("Several binaries are indexed; choose one with binary (--binary): "+", ".join(p.stem[:12] for p in found[:10]))
     db=_connect(found[0],project,found[0].stem)
     try:
-        rows=db.execute("SELECT run,run_id,kind,path,functions_sha256,partial FROM runs ORDER BY run DESC").fetchall()
+        rows=sorted(db.execute("SELECT run,run_id,kind,path,functions_sha256,partial FROM runs ORDER BY run DESC").fetchall(),key=lambda r:-RANK.get(r[2],1))
         if run is not None:rows=[r for r in rows if isinstance(run,str) and len(run)>=4 and r[1].startswith(run)]
         if not rows:raise ValueError("No such run in this index")
         if run is not None and len(rows)>1:raise ValueError("Several runs start with this ID")
@@ -146,8 +149,8 @@ def _read_run(folder):
         row=json.loads(line)
         if not isinstance(row,dict) or not all(isinstance(row.get(k),str) for k in ("name","address","status","pseudo_c")):raise ValueError("Malformed function export")
         rows.append(row)
-        if len(rows)>MAX_FUNCTIONS:raise ValueError("Function count cap")
-    if not rows:raise ValueError("Empty function export")
+        if len(rows)>(MAX_FUNCTIONS if names[0]=="ghidra-run.json" else MAX_CLASSES):raise ValueError("Function count cap")
+    if not rows and names[0]!="outline-run.json":raise ValueError("Empty function export")
     types={}
     if meta.get("types_sha256") is not None:
         from .ghidra_types import MAX_EXPORT as cap,parse
@@ -158,7 +161,13 @@ def _read_run(folder):
     if names[0]=="android-run.json":
         from .android_evidence import check_facts
         facts=check_facts(meta.get("android"))
-    kind=RUNS[names[0]];tool="Ghidra" if kind=="ghidra" else str(meta.get("tool"))[:64]
+    kind=RUNS[names[0]]
+    if kind in ("outline","code"):
+        from .android_evidence import check_facts
+        facts=check_facts(meta.get("facts"))
+        for r in rows:
+            if any(not isinstance(r.get(k),list) or len(r[k])>MAX_CLASSES or any(not isinstance(x,str) for x in r[k]) for k in ("uses","outside")):raise ValueError("Malformed class export")
+    tool="Ghidra" if kind=="ghidra" else str(meta.get("tool"))[:64]
     config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"format":str(source.get("format"))[:100],"architecture":str(source.get("architecture"))[:200],"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached"))}
     return source["sha256"],config,rows,types,facts
 
@@ -172,6 +181,9 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
         if config["kind"]=="ghidra":
             if address in at:raise ValueError("Duplicate entry address")
             at[address]=ident
+        elif config["kind"]!="android":
+            if r["name"] in at:raise ValueError("Duplicate class")
+            at[r["name"]]=ident
     partial=config["status"]!="ok" or config["limit_reached"]
     def index(ident,name,text,*more):
         if not terms_too:return
@@ -192,6 +204,8 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
                     if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
                     continue
                 edges.add((ident,x["kind"],at.get(x["target"]) if x["target"] is not None else None,x["target_name"] or x["target"] or ""))
+        if "uses" in r:
+            refs="partial" if r.get("truncated") else "available";edges.update((ident,"reference",at[x],x[:200]) for x in r["uses"] if x in at);edges.update((ident,"call",None,x[:200]) for x in r["outside"])
         strings,code_refs=constants(r)
         for x in code_refs:
             if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
@@ -201,7 +215,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
         text=t["record"]+f" size {t['size']}: "+"; ".join(f"+{f['offset']} {f['type'][:80]} {f['name'] or '?'}" for f in t["fields"][:200]);ident=f"T{i:04d}"
         entries.append((ident,i,"type",t["name"][:512],path[:512],"inferred",True,t["fields_total"]>200,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(ident,t["name"][:512],text)
     for i,f in enumerate(facts,1):
-        text=json.dumps(f["value"],ensure_ascii=False,sort_keys=True);entries.append((f["evidence_id"],i,"fact",f["fact"][:512],"package",f["classification"],True,False,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(f["evidence_id"],f["fact"][:512],text)
+        text="\n".join(f["value"]) if config["kind"] in ("outline","code") and isinstance(f["value"],list) and all(isinstance(x,str) for x in f["value"]) else json.dumps(f["value"],ensure_ascii=False,sort_keys=True);entries.append((f["evidence_id"],i,"fact",f["fact"][:512],"package",f["classification"],True,False,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(f["evidence_id"],f["fact"][:512],text)
     run=db.execute("INSERT INTO runs(run_id,kind,path,functions_sha256,tool,tool_version,config,partial) VALUES(?,?,?,?,?,?,?,?)",(run_id,config["kind"],rel,config["functions_sha256"],config["tool"],config["tool_version"],json.dumps(config,sort_keys=True),partial)).lastrowid
     db.executemany("INSERT INTO entries VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",[(run,*(v.encode("utf-8","replace").decode() if isinstance(v,str) else v for v in e)) for e in entries])
     db.executemany("INSERT INTO edges VALUES(?,?,?,?,?)",[(run,*(v.encode("utf-8","replace").decode() if isinstance(v,str) else v for v in e)) for e in sorted(edges,key=str)])
@@ -277,11 +291,11 @@ def rebuild(root,*,authorized):
 @_query
 def overview(root,verify=False):
     """Indexed binaries and runs. verify compares every run and entry with the files again."""
-    root=_root(root);project=ledger(root)["project_id"];out=[];ok=True
+    root=_root(root);project=ledger(root)["project_id"];out=[];ok=True;names=_names(root)
     for p in _indexes(root):
         with closing(_connect(p,project,p.stem)) as db:
             for run,ident,kind,rel,sha,tool,version,partial in db.execute("SELECT run,run_id,kind,path,functions_sha256,tool,tool_version,partial FROM runs ORDER BY run").fetchall():
-                row={"binary":p.stem,"run":ident[:16],"kind":kind,"path":rel,"tool":tool,"tool_version":version,"partial":bool(partial),"entries":dict(db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind ORDER BY kind",(run,)).fetchall())}
+                row={"binary":p.stem,**({"name":names[p.stem]} if p.stem in names else {}),"run":ident[:16],"kind":kind,"path":rel,"tool":tool,"tool_version":version,"partial":bool(partial),"entries":dict(db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind ORDER BY kind",(run,)).fetchall())}
                 if verify:
                     try:
                         found=_read_run(root/_run_path(root,root/rel))
@@ -292,7 +306,15 @@ def overview(root,verify=False):
                 out.append(row)
     return {"status":"ok" if ok else "stale","project_id":project,"runs":out}
 
-def _hits(db,run,text,kind=None):
+def _names(root):
+    """SHA-256 → name of the file in this project."""
+    from .artifacts import _load
+    try:return {r["sha256"]:Path(r["path"]).name for r in reversed(_load(root)["items"])}
+    except (OSError,ValueError,KeyError,TypeError):return {}
+
+def _called(kind,run_kind):return "class" if kind=="function" and run_kind in CLASSES else kind
+def _hits(db,run,text,kind=None):asked,rows=_scored(db,run,text,kind);return asked,[r for _,r in rows]
+def _scored(db,run,text,kind=None):
     if not isinstance(text,str) or not 0<len(text)<=200:raise ValueError("Use a search text of 1–200 characters")
     asked=list(dict.fromkeys(w.casefold()[:64] for w in _WORD.findall(text)))
     if not asked:raise ValueError("Use at least one word or number")
@@ -309,7 +331,11 @@ def _hits(db,run,text,kind=None):
         seq,k,name,address,certainty,usable,partial,size=db.execute("SELECT seq,kind,name,address,certainty,usable,partial,length(text) FROM entries WHERE run=? AND id=?",(run,i)).fetchone()
         if kind is None or k==kind:
             whole=name.casefold() in ("_".join(asked),"".join(asked));rows.append(((not whole,not named,not exact,-n,k,seq),{"id":i,"kind":k,"name":name,"address":address,"certainty":certainty,"chars":size,**({"partial":True} if partial else {}),"in":"name" if named else "text"}))
-    return asked,[r for _,r in sorted(rows,key=lambda x:x[0])]
+    return asked,sorted(rows,key=lambda x:x[0])
+def _lines(db,run,asked,rows):
+    """For a match inside a text, the line that has it."""
+    for x in rows:
+        if x["in"]=="text":x["line"]=next((l.strip() for l in _entry(db,run,x["id"])["text"].splitlines() if any(w in l.casefold() for w in asked)),"")[:120]
 
 def _entry(db,run,ident):
     r=db.execute("SELECT id,kind,name,address,certainty,usable,partial,refs,stub,text,text_sha256 FROM entries WHERE run=? AND id=?",(run,str(ident))).fetchone()
@@ -324,11 +350,25 @@ def search(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
     if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=100000 or kind not in (None,"function","type","fact"):raise ValueError("Invalid search options")
     _,db,sha,r=_open(root,binary,run)
     with closing(db):
-        asked,rows=_hits(db,r["run"],text,kind);page=rows[offset:offset+limit]
-        for x in page:
-            if x["in"]=="text":
-                line=next((l.strip() for l in _entry(db,r["run"],x["id"])["text"].splitlines() if any(w in l.casefold() for w in asked)),"");x["line"]=line[:120]
+        asked,rows=_hits(db,r["run"],text,kind);page=rows[offset:offset+limit];_lines(db,r["run"],asked,page)
     return {"status":"found" if rows else "no_match","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"total":len(rows),"results":page,**({"next_offset":offset+limit} if offset+limit<len(rows) else {})}
+
+@_query
+def find(root,text,*,kind=None,limit=20,offset=0,binary=None,run=None):
+    """As search, but over the default run of every indexed program, unless one is named. Then each row says its program."""
+    if type(limit) is not int or not 1<=limit<=100 or type(offset) is not int or not 0<=offset<=100000 or kind not in (None,"function","class","type","fact"):raise ValueError("Invalid search options")
+    base=_root(root);found=[binary] if binary or run else [p.stem for p in _indexes(base)] or [None];every=[];names=_names(base)
+    for sha in found:
+        _,db,sha,r=_open(base,sha,run)
+        with closing(db):
+            if kind in ("function","class") and (kind=="class")!=(r["kind"] in CLASSES):asked=[];continue
+            asked,rows=_scored(db,r["run"],text,"function" if kind=="class" else kind);every+=[(score,sha,r["run_id"],r["run"],{**x,"kind":_called(x["kind"],r["kind"])}) for score,x in rows]
+    every.sort(key=lambda x:(x[0],x[1]));page=every[offset:offset+limit]
+    for sha in {x[1] for x in page}:
+        mine=[x for x in page if x[1]==sha];_,db,_,_=_open(base,sha,mine[0][2])
+        with closing(db):_lines(db,mine[0][3],asked,[x[4] for x in mine])
+    one={(x[1],x[2]) for x in every};many=len(found)>1
+    return {"status":"found" if every else "no_match","basis":"index","programs":len(found),**({"binary":found[0][:16],"name":names.get(found[0])} if len(found)==1 and found[0] else {}),"total":len(every),"results":[{**x[4],**({"binary":x[1][:12],"program":names.get(x[1])} if many else {})} for x in page],**({"next_offset":offset+limit} if offset+limit<len(every) else {})}
 
 @_query
 def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
@@ -337,7 +377,7 @@ def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
     _,db,sha,r=_open(root,binary,run)
     with closing(db):
         e=_entry(db,r["run"],ident);text=e["text"][offset:offset+max_chars];end=offset+len(text)
-        out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","kind","name","address","certainty")},"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
+        out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","name","address","certainty")},"kind":_called(e["kind"],r["kind"]),"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
         if e["kind"]=="function":
             near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
             calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
@@ -391,6 +431,33 @@ def neighbors(root,ident,*,depth=2,direction="callees",limit=100,binary=None,run
                 else:outside.add(name)
         edges=[[a,b] for a,b in db.execute("SELECT DISTINCT source,target FROM edges WHERE run=? AND target IS NOT NULL ORDER BY source,target",(r["run"],)) if a in seen and b in seen]
     return {"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"certainty":"inferred","functions":rows,"calls":edges[:2000],"outside_export":sorted(outside)[:50],"functions_with_unresolved_calls":unresolved,"cut":cut or len(edges)>2000 or len(outside)>50}
+
+# ---- results of jobs
+
+def results(root):
+    """Finished jobs whose result can be indexed, and whether it is."""
+    root=_root(root);base=root/"runs/jobs";runs=overview(root)["runs"];paths={r["path"] for r in runs};known=set()
+    for p in _indexes(root):
+        with closing(_connect(p,ledger(root)["project_id"],p.stem)) as db:known|={(r[0],p.stem,r[1]) for r in db.execute("SELECT functions_sha256,kind FROM runs")}
+    out=[];names=_names(root)
+    for p in sorted(base.iterdir()) if base.is_dir() and not is_link(base) else []:
+        if is_link(p) or not (p/"job.json").is_file():continue
+        at=p/"out";places=[at,*sorted(x for x in (at.iterdir() if at.is_dir() and not is_link(at) else ()) if re.fullmatch("A-[0-9a-f]{16}",x.name) and not is_link(x))];made=[(x,n) for x in places for n in RUNS if (x/n).is_file() and not is_link(x/n)]
+        out+=[_result(root,p.name,x,n,paths,known,names) for x,n in made]
+    return out
+def _result(root,job,at,n,paths,known,names):
+    rel=at.relative_to(root).as_posix();row={"job":job,"path":rel,"kind":RUNS[n]}
+    try:meta=load_object(at/n);sha=meta["input"]["sha256"];return {**row,"binary":sha,"name":names.get(sha),"indexed":rel in paths or (meta["functions_sha256"],sha,RUNS[n]) in known}
+    except (ValueError,OSError,KeyError,TypeError) as e:return {**row,"binary":None,"name":None,"indexed":False,"problem":str(e)[:200]}
+def gather(root,job=None,*,authorized):
+    """Index what finished jobs found. A result that cannot be read does not stop the others."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root);done=[];bad=[]
+    for r in results(root):
+        if r["indexed"] or job not in (None,r["job"]):continue
+        try:done.append({**add(root,root/r["path"],authorized=True),"job":r["job"],"name":r["name"]})
+        except (ValueError,OSError,KeyError,TypeError,sqlite3.DatabaseError) as e:bad.append({"job":r["job"],"name":r["name"],"problem":str(e)[:300]})
+    return {"status":"partial" if bad else "ok","added":done,"problems":bad}
 
 # ---- context packs
 

@@ -9,7 +9,7 @@ from . import engine_profile,mod_scout
 from .evidence import is_link
 from .largefiles import MIB
 
-MOST=50000;DEEP=12;SHOWN=1000
+MOST=200000;DEEP=12;SHOWN=1000
 PROGRAM={".exe",".dll",".so",".dylib",".sys",".asi",".jar",".apk",".dex",".wasm"}
 ARCHIVE={".zip",".7z",".rar",".pak",".ucas",".utoc",".assets",".bundle",".bsa",".ba2",".pck",".vpk",".rpf",".arc"}
 IMAGE={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}

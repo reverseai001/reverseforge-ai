@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 29/12/2026, na versão 4.4.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 29/12/2026, na versão 4.5.0. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -33,8 +33,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | Equipe de IA: planejar, executar, revisar, testar | Aguarda validação | 3.3.0; só com agentes simulados |
 | Notas compartilhadas do projeto | Aguarda validação | 3.3.0 |
 | Agente escolhe as pesquisas, e o motor consulta os sites | Aguarda validação | 4.0.0, dentro da oficina; testado com agente simulado |
-| Agentes pesquisam mods em qualquer conversa (MCP) | Ausente | `mod-search-mcp` |
-| Recomendação com motivos, fontes, licença e permissão, guardada no projeto | Aguarda validação | 4.0.0; as notas aceitas são compartilhadas entre agentes. Evitar pesquisas repetidas entre agentes ainda falta |
+| Agentes pesquisam em qualquer conversa (MCP) | Aguarda validação | 4.5.0; desligada, com pergunta ou automática, em cada conversa. Serviços testados de verdade; agentes simulados |
+| Recomendação com motivos, fontes, licença e permissão, guardada no projeto | Aguarda validação | 4.0.0; as notas aceitas são compartilhadas entre agentes. Desde a 4.5.0, a mesma pesquisa não sai duas vezes |
 | Antigravity CLI | Ausente | `agent-antigravity`; avaliar documentação oficial |
 
 ## Mods & jogos
@@ -47,13 +47,16 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0**. O que veio depois ainda não
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
-| Fluxo da oficina: arquivos, objetivo, análise, pesquisa, recomendação, plano aprovado, tarefa real, resultado | Aguarda validação | 4.0.0; as tarefas reais são inspeção, Ghidra, texturas, modelo de mod, consulta de versões e equipe de IA |
+| Fluxo da oficina: arquivos, objetivo, análise, pesquisa, recomendação, plano aprovado, tarefa real, resultado | Aguarda validação | 4.0.0; desde a 4.5.0, um clique faz os passos aprovados em ordem e entrega os resultados à equipe |
+| Começar direto, com pesquisa antes, ou pesquisando você mesmo | Aguarda validação | 4.5.0 |
+| Compilar mod em C# contra as DLLs do jogo vinculado | Aguarda validação | 4.5.0; precisa do SDK do .NET. Testado com o compilador real e DLLs feitas para o teste, não em um jogo. Dependências do NuGet não são baixadas |
+| Modelos: BepInEx 5 e 6, MelonLoader, Fabric, ReShade, UE4SS e outros | Aguarda validação | Quatro são novos na 4.5.0. Nenhum rodou em um jogo |
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
 | Empacotar | Aguarda validação | 3.7.0, em Builds & releases |
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |
 | Compatibilidade em quatro estados | Aguarda validação | 4.2.0; declarada, inferida, desconhecida ou comprovada pelo seu teste, que deixa de valer quando o jogo muda |
 | Biblioteca: trabalhos e mods de todos os projetos | Parcial | 4.0.0 lista os trabalhos; downloads, instalação e backup faltam (`mod-library`, `mod-downloads`, `mod-install`) |
-| Importar mod e áreas selecionáveis | Aguarda validação | 4.0.0; ZIP, arquivos e pastas; 7z e rar faltam (`mod-workshop-more`) |
+| Importar mod e áreas selecionáveis | Aguarda validação | 4.0.0; ZIP, arquivos e pastas; 7z e RAR na 4.5.0, com o `tar` do Windows ou o 7-Zip |
 
 ## Requisitos permanentes
 Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). Só o que funciona na janela conta.
@@ -66,19 +69,19 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Vincular a instalação sem copiar tudo | Aguarda validação | 4.2.0; só os arquivos pedidos são copiados |
 | Índice local incremental com hashes | Aguarda validação | 4.2.0; SHA-256 de programas e textos. Pacotes grandes de recursos entram com tamanho e data, sem hash |
 | Agentes descobrem e pedem os arquivos de que precisam | Aguarda validação | 4.2.0; testado com agentes simulados e o servidor MCP real |
-| Escolha automática das ferramentas | Parcial | O plano da oficina sugere inspeção, Ghidra e texturas conforme os arquivos, e o motor escolhe os arquivos do jogo; `tool-choice` |
+| Escolha automática das ferramentas, com o motivo | Aguarda validação | 4.5.0; por regras, sem IA, então pode entender mal um pedido. Você desmarca o que não quer. Outros programas vêm com `tool-registry` |
 | Versão instalada, com fonte e confiança | Aguarda validação | 4.2.0; correção à mão, nova detecção e versão desconhecida. A mais recente só aparece quando a loja a anotou; SteamDB abre no navegador, porque não permite leitura automática |
 | Pesquisa manual | Aguarda validação | 3.9.0 |
-| Pesquisa delegada aos agentes | Parcial | 4.0.0 só para mods; `research-wide` para ferramentas, bibliotecas e documentação |
-| Desenvolvimento direto, sem pesquisa | Parcial | A consulta aos sites pode ficar de fora, mas ainda não é uma escolha própria; `direct-development` |
-| Fluxo do pedido ao resultado | Parcial | Até a tarefa e o pacote; faltam correção guiada, instalação, backup e restauração |
+| Pesquisa delegada aos agentes | Aguarda validação | 4.5.0; mods, projetos, pacotes, documentação, respostas e problemas conhecidos, com a condição de uso de cada um |
+| Desenvolvimento direto, sem pesquisa | Aguarda validação | 4.5.0 |
+| Fluxo do pedido ao resultado | Parcial | Do pedido até o mod compilado e o pacote; faltam agentes que compilam sozinhos (`team-build`), correção guiada, instalação, backup e restauração |
 | Saber de onde vêm os tokens | Aguarda validação | 4.1.0; medido com os programas reais e um servidor local, ver [TOKENS.md](TOKENS.md) |
 | Perfis econômico, equilibrado e aprofundado | Aguarda validação | 4.1.0 |
 | Ferramentas ligadas só quando servem, respostas curtas com próxima página | Aguarda validação | 4.1.0 |
 | Limite de tokens por resposta e avisos | Aguarda validação | 4.1.0; para depois da chamada que passou do limite |
 | Consumo por mensagem, conversa, agente, tarefa e projeto | Aguarda validação | 4.1.0; só o que cada programa informa |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
-| Cache de pesquisas e análises entre agentes | Parcial | Índice, inspeções e resultados são reutilizados; pesquisas de mods e pastas ainda não |
+| Cache de pesquisas e análises entre agentes | Aguarda validação | 4.5.0; pesquisas guardadas de 1 a 14 dias, conforme o tipo, por projeto |
 | Log central, estruturado, com níveis e correlação | Aguarda validação | 4.3.0; janela, motor, workers, agentes, MCP, internet, Google Drive, nuvem e hardware. O log de um worker em outro computador fica naquele computador; aqui aparece só o resultado da tarefa |
 | Página Diagnóstico com filtro e pesquisa | Aguarda validação | 4.3.0; texto, parte, projeto, período, gravidade e operação; limite de espaço e modo detalhado por 30 minutos |
 | Detecção de encerramento inesperado e relatório | Aguarda validação | 4.3.0; motor, worker, instalação e nuvem. O fim inesperado da própria janela fica no log dela, mas não gera relatório |
@@ -98,14 +101,16 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | --- | --- | --- |
 | Inspeção estática | Validada | Workers locais do dono |
 | Decompilar com Ghidra pelo Studio | Aguarda validação | Ghidra real testado no GitHub, não pelo dono |
-| Levar a decompilação ao índice | Só por comando | `knowledge-import`; tarefa `studio-knowledge-import` |
-| Buscar funções no índice | Aguarda validação | |
-| JADX, ILSpy, javap, Android | Parcial | Adaptadores por comando; na janela só a identidade do APK |
+| Levar a decompilação ao índice | Aguarda validação | 4.5.0; sozinho, quando a tarefa termina |
+| Mapa de classes, chamadas, textos e dependências, sem ferramenta extra | Aguarda validação | 4.5.0; .NET, Java, Android, PE e ELF. Em programas nativos, só importações, exportações e textos |
+| Código-fonte de .NET e Java pelo Studio | Aguarda validação | 4.5.0; com ILSpy ou JADX instalados. Testado com os dois programas reais |
+| Buscar funções, classes e textos no índice | Aguarda validação | Desde a 4.5.0, em todos os programas do projeto de uma vez |
+| javap e pacotes Android | Parcial | Por comando; na janela, identidade do APK, mapa e código |
 | angr, símbolos PDB e DWARF, comparação de comportamento | Só por comando | |
 | Tarefas, tamanhos e instalação só do que falta | Aguarda validação | 3.4.0 |
 | Registro com capacidade, licença, permissões e teste | Parcial | `tools-needs` e `capabilities` cobrem parte; `tool-registry` |
-| BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura e modelos; não rodam em um jogo |
-| x64dbg, Rizin/Cutter, AssetRipper, UABEA, FModel, UnrealPak, Blender, MelonLoader | Ausente | Uma por vez, depois do registro |
+| BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura por comando; os modelos estão na janela. Não rodam em um jogo |
+| x64dbg, Rizin/Cutter, AssetRipper, UABEA, FModel, UnrealPak, Blender | Ausente | Uma por vez, depois do registro |
 
 ## Gráficos e modernização
 | Função | Estado | Observação |

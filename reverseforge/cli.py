@@ -77,7 +77,7 @@ def main(argv=None):
     ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx","rabin2"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
-    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","ue4ss-lua","skse","bepinex"),default="godot")
+    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","ue4ss-lua","skse","bepinex","bepinex6-il2cpp","melonloader","fabric","reshade"),default="godot")
     md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
     md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
     ep=sub.add_parser("engine-profile",help="Inventory engine/backend filename clues")

@@ -36,6 +36,26 @@ The page **Mods & jogos** and these commands use `reverseforge/modsearch.py`:
 - Kept searches, the last 30 searches and the mods marked as "Já tenho" are in `mod-searches.json` in the ReverseForge folder. No results are kept there. Nothing looks into a game folder.
 - CurseForge, mod.io and Steam Workshop need a key and are not included yet. ModDB has no public interface. These four open in the browser.
 
+### More than mods (4.5.0)
+`reverseforge/research.py` is one search for the window, the workshop and every agent of a project:
+
+    reverseforge research PROJECT projects "il2cpp dumper" --allow-network
+    reverseforge research PROJECT packages harmony --place nuget --allow-network
+    reverseforge research-read PROJECT nuget:Lib.Harmony --allow-network
+    reverseforge research-list PROJECT
+
+| Kind | Asks |
+|---|---|
+| `mods` | the sites of the search above, by the name of the game |
+| `projects`, `issues` | GitHub |
+| `packages` | NuGet, npm, Maven Central, crates.io, PyPI (by exact name) |
+| `docs` | Microsoft Learn |
+| `answers` | Stack Overflow and Reverse Engineering on Stack Exchange |
+
+- Each result has its license and **terms**: `open`, `weak` or `strong` (share alike), `limited`, `unknown`. Public is not the same as free to reuse. The terms come from the name of the license and are no legal advice.
+- Answers are kept in the project for 1 to 14 days, so the same question goes out once. If a site failed, the answer counts for 10 minutes. `--again` asks anew.
+- A site that asks for a pause gets it, and the answer says so. No result does not prove that nothing exists.
+
 ### Which releases exist, and for which game version
 
     reverseforge mod-versions https://modrinth.com/mod/sodium --game-version 1.21.1 --loader neoforge --allow-network

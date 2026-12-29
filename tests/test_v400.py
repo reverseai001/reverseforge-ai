@@ -50,10 +50,10 @@ class FlowTests(Work):
         r=v["research"];self.assertEqual((r["queries"],r["by"],self.asked[0]["sources"]),(["texture","UI"],"rules",{"nexus":"game","github":"Jogo"}));self.assertEqual([(x["id"],x["found_by"],x["allowed"],x["game_version"]) for x in r["found"]],[("github:ana/hud",["texture","UI"],"open","not_stated"),("nexus:7",["texture"],"ask","declared")])
         self.assertEqual((v["advice"]["choice"],v["advice"]["by"],v["advice"]["uses"],v["advice"]["risks"]),("use","rules",["github:ana/hud"],["anticheat"]))
         p=self.w("plan",work=w,choice="original",template="bepinex");kinds=[(s["kind"],s.get("type") or s.get("template"),s["params"]["class"] if s.get("type")=="texture-upscale" else None) for s in p["steps"]]
-        self.assertEqual(kinds,[("job","inspect",None),("job","texture-upscale","color"),("job","texture-upscale","normal"),("template","bepinex",None)])
+        self.assertEqual(kinds,[("job","inspect",None),("job","outline",None),("job","source",None),("job","texture-upscale","color"),("job","texture-upscale","normal"),("template","bepinex",None),("build","bepinex",None)])
         self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s1");self.assertRaisesRegex(ValueError,"plan changed",self.w,"approve",work=w,plan="0"*16,steps=["s1"])
-        self.w("approve",work=w,plan=p["plan_id"],steps=["s1","s2","s4"]);self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s3")
-        for s in ("s1","s2","s4"):self.assertIn(self.w("run",work=w,step=s)["status"],("started","done"))
+        self.w("approve",work=w,plan=p["plan_id"],steps=["s1","s4","s6"]);self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s3")
+        for s in ("s1","s4","s6"):self.assertIn(self.w("run",work=w,step=s)["status"],("started","done"))
         self.assertEqual(self.w("run",work=w,step="s1"),{"status":"unchanged"});self.assertEqual([r["state"] for r in self.shown(w)["runs"]],["queued","queued","done"])
         flow.here(self.root,authorized=True,keep_free=0,log=lambda _:None);v=self.shown(w);one,two,three=v["runs"]
         self.assertEqual((one["state"],one["count"],one["tests"]),("done",4,[{"what":"hashes","passed":True,"by":"worker"}]));self.assertTrue(any(x["path"].endswith(".png") for x in two["files"]))
@@ -97,7 +97,7 @@ class RulesTests(Work):
         v=self.w("update",work=w,fields={"goal":"Outra coisa"});self.assertEqual((v["state"],v["plan"],v["advice"],v["analysis"] is None),("draft",None,None,False));self.assertRaises(ValueError,self.w,"run",work=w,step="s1")
         self.assertIsNone(self.w("update",work=w,fields={"files":[]})["analysis"])
     def test_wrong_fields(self):
-        for bad in ({"name":""},{"areas":["x"]},{"agents":{"build":"claude"}},{"agents":{"boss":"claude"}},{"agents":{"research":"nobody"}},{"files":[{"id":"A-"+"0"*16,"name":"x"}]},{"sites":{"nexus":"../x"}},{"goal":"x"*8001},{"path":"C:/"}):
+        for bad in ({"name":"","goal":""},{"name":"a\nb"},{"areas":["x"]},{"agents":{"build":"claude"}},{"agents":{"boss":"claude"}},{"agents":{"research":"nobody"}},{"files":[{"id":"A-"+"0"*16,"name":"x"}]},{"sites":{"nexus":"../x"}},{"goal":"x"*8001},{"path":"C:/"}):
             with self.subTest(bad),self.assertRaises(ValueError):self.new(**bad)
         self.assertEqual(self.w("list")["works"],[])
     def test_what_is_not_in_the_folder_is_not_brought(self):

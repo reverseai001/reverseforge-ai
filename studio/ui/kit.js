@@ -31,6 +31,9 @@ const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 function ago(s) { return s < 60 ? "agora há pouco" : s < 3600 ? `há ${Math.floor(s / 60)} min` : s < 86400 ? `há ${Math.floor(s / 3600)} h` : `há ${plural(Math.floor(s / 86400), "dia", "dias")}`; }
 const button = (text, ic, onclick, cls = "", more = {}) => h("button", { type: "button", class: cls, onclick, ...more }, ic && icon(ic), text);
 const tag = (text, cls = "", dot) => h("span.tag", { class: cls }, dot && h("span.dot", { class: dot === true ? "" : dot }), text);
+// Where a search goes. The person sees it before an agent sends one.
+const FIND_KINDS = { mods: ["Mods do jogo", "Nexus Mods, Thunderstore, Modrinth, GitHub e GameBanana"], projects: ["Projetos e ferramentas", "GitHub"], packages: ["Bibliotecas", "NuGet, npm, Maven Central, crates.io e PyPI"], docs: ["Documentação", "Microsoft Learn"], answers: ["Respostas da comunidade", "Stack Overflow e Reverse Engineering"], issues: ["Problemas conhecidos", "issues do GitHub"] };
+const WEB_NAMES = { ask: "Perguntar antes de cada pesquisa", auto: "Pesquisar sozinho quando precisar", off: "Desligada" };
 const pair = (k, v) => h("div.pair", {}, h("span", {}, k), h("b", {}, v ?? "—"));
 function bar(label, value, share, cls = "") {
   const i = h("i"), p = h("div.progress", { class: cls, role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": 100 }, i), b = h("b");

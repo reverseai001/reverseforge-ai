@@ -54,7 +54,7 @@ def _number(v):return int(v) if isinstance(v,str) and re.fullmatch(r"[0-9]{1,12}
 
 # ---- the page for people
 
-_TYPES={"inspect":"Inspecionar","decompile":"Descompilar","texture-2x":"Ampliar texturas 2x","texture-upscale":"Ampliar texturas"}
+_TYPES={"inspect":"Inspecionar","outline":"Mapear classes e dependências","source":"Gerar código-fonte","decompile":"Descompilar","compile":"Compilar mod em C#","texture-2x":"Ampliar texturas 2x","texture-upscale":"Ampliar texturas"}
 _STATES={"queued":"na fila","running":"em execução","done":"concluída","failed":"falhou","cancelled":"cancelada"}
 def progress_text(title,rows,workers,now):
     """Plain text in Portuguese. It names no file of the project, unless the reason of a failure does."""

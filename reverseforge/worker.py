@@ -30,7 +30,7 @@ MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
-_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
+_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
 # ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
@@ -143,7 +143,67 @@ class Upscale:
             if parts.exists():shutil.rmtree(parts)
         if keep.exists():shutil.rmtree(keep)
 
-TYPES={"inspect":Inspect,"decompile":Decompile,"texture-2x":Texture,"texture-upscale":Upscale}
+class Outline:
+    """Classes, members, calls, texts and dependencies of programs, read by this engine. No other tool is needed."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):return _options(params,{})
+    @staticmethod
+    def needs(params,inputs):return _needs(ram=GIB,disk=256*MIB)
+    @staticmethod
+    def run(ctx):
+        from .outline import write
+        done=(ctx.checkpoint or {}).get("done",0);bad=(ctx.checkpoint or {}).get("bad",0);n=len(ctx.inputs)
+        for i,(path,row) in enumerate(ctx.inputs):
+            if i<done:continue
+            # One file that cannot be read does not cost the others. With a single file it is the result of the job.
+            try:print(row["id"],json.dumps(write(path,ctx.out if n==1 else ctx.out/row["id"])),flush=True)
+            except ValueError as e:
+                if n==1:raise
+                bad+=1;print(row["id"],"not read:",e,flush=True)
+            ctx.save({"done":i+1,"bad":bad},i+1,n)
+        if bad==n:raise ValueError("None of these files could be read")
+
+class Source:
+    """Source code of a .NET, Java or Android program, written by ILSpy or JADX."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        from .outline import tool_for
+        if len(inputs)!=1 or tool_for(inputs[0]["path"]) is None:raise ValueError("Use one .dll, .exe, .jar, .apk or .dex file for each source job")
+        return _options(params,{})
+    @staticmethod
+    def needs(params,inputs):
+        from .outline import tool_for
+        t=tool_for(inputs[0]["path"]);return _needs(tools=(t,"java") if t=="jadx" else (t,),ram=2*GIB,disk=512*MIB+30*inputs[0]["size"])
+    @staticmethod
+    def run(ctx):
+        from .outline import source
+        work=ctx.work/"tool"
+        for p in (work,ctx.out):
+            if p.exists():shutil.rmtree(p)
+        work.mkdir();ctx.out.mkdir();print(json.dumps(source(ctx.inputs[0][0],ctx.out,work,seconds=max(30,min(3000,ctx.seconds-15)))),flush=True);ctx.save({},1,1)
+
+class Compile:
+    """A C# mod as a DLL, compiled against the DLLs of the game. Only the compiler of an installed .NET SDK runs."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        from . import modbuild as m
+        ends=[Path(r["path"]).suffix.lower() for r in inputs]
+        if any(e not in m.ENDINGS for e in ends) or not {".cs",".zip"}&set(ends):raise ValueError("Use .cs files or a .zip with them, with .csproj, .dll and .zip files as help")
+        return _options(params,{"name":("mod",lambda v:isinstance(v,str) and bool(m.NAME.fullmatch(v)))})
+    @staticmethod
+    def needs(params,inputs):return _needs(tools=("csc",),ram=GIB,disk=256*MIB+8*sum(r["size"] for r in inputs))
+    @staticmethod
+    def run(ctx):
+        from .modbuild import build
+        work=ctx.work/"build"
+        for p in (work,ctx.out):
+            if p.exists():shutil.rmtree(p)
+        ctx.out.mkdir();print(json.dumps(build([(p,Path(r["path"]).name) for p,r in ctx.inputs],ctx.out,work,name=ctx.params["name"],seconds=max(30,min(1200,ctx.seconds-15))),ensure_ascii=False)[:4000],flush=True);shutil.rmtree(work);ctx.save({},1,1)
+
+TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"texture-2x":Texture,"texture-upscale":Upscale}
 
 # ---- job process
 
@@ -275,7 +335,18 @@ def _run(q,claimed,location,log=print):
         e={};end=""
         with contextlib.suppress(ValueError,OSError):base=jobs.folder(q.root,job);e=_get(base/"error.json") or {};end=diagnostics.tail(base/"log.txt")
         why={"type":"job","text":e.get("error") or str(state),**({"stack":end[end.rfind("Traceback (most"):]} if "Traceback (most" in end else {})}
-    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state},**who);return state
+    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state},**who)
+    if state=="done" and location=="local":_remember(q.root,job,who)
+    return state
+def _remember(root,job,who):
+    """What a program holds is found by agents and in the window only after it is in the index, so that happens without being asked."""
+    from . import knowledge
+    try:
+        if not any(r["job"]==job for r in knowledge.results(root)):return
+        with diagnostics.operation("index",expected=(ValueError,OSError),**{k:v for k,v in who.items() if k!="op"}) as seen:
+            r=knowledge.gather(root,job,authorized=True);seen["added"]=len(r["added"])
+            if r["problems"]:raise ValueError(r["problems"][0]["problem"])
+    except (ValueError,OSError,KeyError,TypeError):pass  # told in the log; the window offers it again
 def _attempt(q,claimed,location,log=print):
     """One attempt. Returns the state the job has afterwards, or None if the lease was lost."""
     spec,lease=claimed["spec"],claimed["lease"];job=spec["job_id"];root=q.root;limit=spec["limits"];p=None;start=last=time.monotonic()
@@ -343,14 +414,15 @@ def _attempt(q,claimed,location,log=print):
         if p is not None:p.stdin.close();p.stdout.close()
 
 def _follow():
-    """Stop this worker properly when the program that started it closes standard input. Works the same on Windows and Linux."""
-    source=take_input()
+    """Stop this worker properly when the program that started it closes standard input. Works the same on Windows and Linux.
+    Python drops an interrupt that arrives in some places, such as a destructor. The event stays, so the worker still stops before its next step."""
+    source=take_input();closed=threading.Event()
     def watch():
         try:
             while os.read(source,1):pass
         except OSError:pass
-        _thread.interrupt_main()
-    threading.Thread(target=watch,daemon=True).start()
+        closed.set();_thread.interrupt_main()
+    threading.Thread(target=watch,daemon=True).start();return closed
 
 def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False,until=None):
     """Run jobs until the queue has none that fit, or until() is true between two jobs. There is no service: the worker ends by itself."""
@@ -360,16 +432,17 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
     q=queue or jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";q.seen(me,location,caps)
     def stop(*_):raise KeyboardInterrupt
     old=signal.signal(signal.SIGTERM,stop) if threading.current_thread() is threading.main_thread() else None
-    if follow_stdin:_follow()
+    closed=_follow() if follow_stdin else threading.Event()
     try:
         while max_jobs is None or len(done)<max_jobs:
+            if closed.is_set():ended="stopped";break
             if until and until():ended="changed";break
             claimed=q.claim(me,location,caps,disk_free=shutil.disk_usage(q.root).free,reserve=keep_free)
             if claimed is None:
                 if getattr(q,"pause",None):ended="paused";break
                 if time.monotonic()-idle>=idle_seconds:break
                 wake=time.monotonic()+min(q.poll,max(0.1,idle_seconds/10))
-                while (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
+                while not closed.is_set() and (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
                 continue
             done.append({"job_id":claimed["spec"]["job_id"],"state":_run(q,claimed,location,log)});idle=time.monotonic()
         else:ended="job_limit"

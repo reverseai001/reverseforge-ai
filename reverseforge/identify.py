@@ -55,6 +55,7 @@ def identify(path: Path) -> dict:
         out.update(format="WebAssembly")
     elif head[:4] in (b"\xfe\xed\xfa\xce",b"\xce\xfa\xed\xfe",b"\xfe\xed\xfa\xcf",b"\xcf\xfa\xed\xfe",b"\xca\xfe\xba\xbe"):
         out.update(format="Mach-O-or-Java-class" if head[:4]==b"\xca\xfe\xba\xbe" else "Mach-O")
+    elif head.startswith((b"7z\xbc\xaf\x27\x1c",b"Rar!\x1a\x07")):out.update(format="7Z" if head[:1]==b"7" else "RAR")
     elif head.startswith(b"PK\x03\x04"):
         out.update(format="ZIP")
         # Metadata only, never extract.

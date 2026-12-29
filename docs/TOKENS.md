@@ -50,10 +50,22 @@ An answer that is too long gets fewer rows and says where the next page starts; 
 - Tokens from the cache are not new input. No number is the quota of a subscription; only the provider knows how it counts.
 
 ## What repeats less
-The index, inspections and results stay in the project, so agents ask for them instead of making them again. Accepted notes are shared by all agents. The first text of the Studio is sent once for each conversation. Not there yet: a cache for searches of mods between agents (`mod-search-mcp`) and one for the tools of an outside client. The files of a linked game are indexed once and only changed ones are read again.
+The index, inspections and results stay in the project, so agents ask for them instead of making them again. Accepted notes are shared by all agents. The first text of the Studio is sent once for each conversation. Since 4.5.0 searches on the internet are kept too, so a second agent gets the same answer without asking a site. The files of a linked game are indexed once and only changed ones are read again.
 
 ## A linked game (4.2.0)
 The four tools for a game add about 3,000 bytes to the list of tools, and one line to the first text, **only** in a project with a linked game. The reason: an agent finds the files by a search of 20 short rows, instead of getting a tree of up to 400,000 names, and reads a text in parts of 4,000 characters. A test holds the size and checks that nothing is added without a game.
+
+## Searches and the choice of tools (4.5.0)
+| Added | Characters | When |
+|---|---|---|
+| Tool `research` | 1,341 | in each request, unless the search is off for the conversation. Before: 3,736 for the tools of a project with data |
+| One line in the first text | about 230 | once, with the same condition |
+| Instructions of the server | 4 fewer than before | one sentence says that only `research` asks the internet |
+| `goal` in the tool `state` | a few words | the answer comes only when an agent asks for it |
+
+- **Reason:** without the tool, an agent guesses what exists, or uses the search of its own program, whose pages are long and are read again by the next agent. An answer has 8 short rows; six real questions gave 135 to 3,132 bytes. `read` gives one page in parts.
+- **The choice of tools** uses rules, so it costs no tokens. The map of a program (`outline`) lets an agent ask for one class instead of reading decompiled files.
+- The totals above were measured with 4.1.0 and not again with the real programs.
 
 ## Checked
 - `tests/test_v410.py`: limits for the texts and tools of the Studio, pages without a loss, sums over several calls, stopping at a limit, use per project. If the size test fails, the text or tool needs a reason here first.

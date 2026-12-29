@@ -13,7 +13,7 @@ def _read(root):
     if is_link(root) or not root.is_dir():raise ValueError("Expected non-link scaffold directory")
     manifest=load_object(_source(root,"mod-manifest.json"),65536)
     slug=manifest.get("slug");kind=manifest.get("kind")
-    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source","bepinex5-plugin-source"):
+    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source","bepinex5-plugin-source","bepinex6-il2cpp-plugin-source","melonloader-mod-source","fabric-mod-source","reshade-effect"):
         raise ValueError("Unsupported scaffold manifest")
     rows=manifest.get("files");files={}
     if not isinstance(rows,list) or not 1<=len(rows)<=64:raise ValueError("Invalid file allowlist")
@@ -76,6 +76,30 @@ def _descriptor(m,files):
             require("[BepInPlugin(" in source and ": BaseUnityPlugin" in source,"BepInEx plugin class missing")
             deps={"loader":"BepInEx 5 for Unity Mono (exact version unverified)","build":".NET SDK, plus BepInEx and Unity DLLs from an authorized game folder"}
             destinations={p:f"{slug}/{p}" for p in files}
+        elif kind=="bepinex6-il2cpp-plugin-source":
+            source=files.get("Plugin.cs",b"").decode()
+            require(set(files)=={slug+".csproj","Plugin.cs","README.md"},"Unexpected BepInEx source files")
+            require("[BepInPlugin(" in source and ": BasePlugin" in source,"BepInEx plugin class missing")
+            deps={"loader":"BepInEx 6 for Unity IL2CPP (exact build unverified)","build":".NET SDK, plus BepInEx and interop DLLs from an authorized game folder"}
+            destinations={p:f"{slug}/{p}" for p in files}
+        elif kind=="melonloader-mod-source":
+            source=files.get("Mod.cs",b"").decode()
+            require(set(files)=={"Mod.cs","README.md"},"Unexpected MelonLoader source files")
+            require("[assembly: MelonInfo(" in source and ": MelonMod" in source,"MelonLoader mod class missing")
+            deps={"loader":"MelonLoader 0.5.5 or newer (exact version unverified)","build":".NET SDK, plus MelonLoader and Unity DLLs from an authorized game folder"}
+            destinations={p:f"{slug}/{p}" for p in files}
+        elif kind=="fabric-mod-source":
+            d=doc("src/main/resources/fabric.mod.json");entry=d["entrypoints"]["main"][0]
+            require(d.get("schemaVersion")==1 and d.get("id")==slug,"Unexpected Fabric mod description")
+            require("src/main/java/"+entry.replace(".","/")+".java" in files and {"build.gradle","settings.gradle","gradle.properties"}<=set(files),"Missing entry class or build files")
+            deps={"loader":"Fabric Loader (version chosen by the builder)","build":"JDK and Gradle; the versions in gradle.properties are empty until the builder states them"}
+            destinations={p:f"{slug}/{p}" for p in files}
+        elif kind=="reshade-effect":
+            source=files.get(f"Shaders/{slug}.fx",b"").decode()
+            require(set(files)=={f"Shaders/{slug}.fx","README.md"},"Unexpected ReShade files")
+            require("technique " in source and '#include "ReShade.fxh"' in source,"ReShade technique missing")
+            deps={"loader":"ReShade (exact version unverified)"}
+            destinations={p:p for p in files if p.startswith("Shaders/")}
         else:
             d=doc(slug+".uplugin");modules=d.get("Modules")
             require(d.get("FileVersion")==3 and isinstance(modules,list) and len(modules)==1,"Unsupported plugin descriptor")

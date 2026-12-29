@@ -23,6 +23,10 @@ def search(q,*,allow_network):
     rows=[] if q["text"]=="nothing" else [row("github","ana/clear-hud","Clear HUD",license="MIT",downloads=40),row("nexus","7","Big HUD",game_versions=["1.2"],downloads=900)]
     return {"results":[r for r in rows if r["provider"] in q["sources"]],"sources":[{"provider":p,"status":"ok","total":1} for p in q["sources"]]}
 modsearch.games=games;modsearch.search=search
+import types
+from reverseforge import net,research
+import webfake
+research.net=types.SimpleNamespace(Answer=net.Answer,request=webfake.answers([]))
 # And the stores with installed games: folders and notes as on Windows.
 import gamesfake
 gamesfake.install(state/"pc")

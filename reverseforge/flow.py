@@ -6,6 +6,7 @@ hybrid   any worker that fits; private files stay here unless share_private is s
 
 Cloud and hybrid need a storage policy that allows Google Drive, and each job asks before its files are sent.
 """
+import contextlib
 import re
 import time
 from . import artifacts,cache,jobs,policy,projects,shared,stores,worker
@@ -128,7 +129,11 @@ def collect(root,*,authorized,log=print):
         if r["job_id"] in here:continue
         try:q.fetch(r["job_id"]);got.append(r["job_id"])
         except (ValueError,OSError) as e:problems.append({"job_id":r["job_id"],"problem":str(e)[:300]})
-    k=keep(root,authorized=True,log=log);return {**k,"status":"incomplete" if problems else k["status"],"fetched":got,"problems":problems+k["problems"]}
+    k=keep(root,authorized=True,log=log)
+    if got:
+        from . import knowledge
+        with contextlib.suppress(ValueError,OSError):knowledge.gather(root,authorized=True)  # agents find it only in the index
+    return {**k,"status":"incomplete" if problems else k["status"],"fetched":got,"problems":problems+k["problems"]}
 
 # ---- worker on this computer
 
