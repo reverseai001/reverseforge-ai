@@ -10,7 +10,19 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 - **Último instalador com validação completa:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
 - **`main` está na 5.1.0** (`e3bc483`). O ChatGPT integrou os PRs #51 a #62 e, pelo PR #75, a 5.1.0. **O ciclo do motor abaixo ainda não está nela**: está só em `claude/gifted-ramanujan-o4r396`, e em parte no PR #70 (aberto). Não integre nada à `main` sem autorização do dono.
 
-## Retome aqui: ciclo do motor (em andamento)
+## Retome aqui: o que os testes do dono mostraram (em andamento)
+Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir os achados da 5.1.0, na ordem de [QA_CONFRONTO_5_1.md](QA_CONFRONTO_5_1.md). Branch `claude/charming-hawking-w5z1mv`; nada foi à `main` nem a um instalador publicado.
+
+| Ordem | Achado | Estado | Prova |
+| --- | --- | --- | --- |
+| 1 | RF-48, velocidade e tempo do Google Drive | Pronto (`58a5f14`), aguarda o dono | `tests/test_v640.py`, com um Drive simulado |
+| 2 | RF-27 e issue #69, tokens em perguntas simples | Pronto (`4848baa`), aguarda o dono | `tests/test_v641.py` e um teste da janela; nenhum modelo real foi chamado |
+| 3 | RF-62 e RF-42 | Em andamento | |
+| 4 em diante | Mod Organizer 2, plano do mod, texturas, central de atividade, ferramentas, resultados legíveis | A fazer | |
+
+Com esses dois commits, nesta máquina: 1473 testes em 99 módulos, 34 ignorados, nenhuma falha; 87 testes da janela, dos quais um passou só na repetição (esgotou o tempo com a máquina cheia); visual dentro do limite em todas as páginas. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seção 5t.
+
+## Ciclo do motor (falta a lista em aberto)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
 
 **Onde está:** branch `claude/gifted-ramanujan-o4r396`. Ela contém todo o topo de `claude/v460-integrations` (PR #70, `93a8c6b`), os commits de integração da `main` (sem conteúdo novo) e o trabalho novo. O PR #70 pode avançar até ela sem conflito, se o dono autorizar. Nada disso está na 5.1.0 nem em um instalador.
@@ -36,13 +48,13 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 | Conflitos por campo entre mods | `mod_merge.py`, `mod-merge`, campos em `modcheck.py` e na Oficina | `tests/test_v590.py`; só exemplos escritos, nenhum jogo real |
 | APKS, XAPK e AAB como um aplicativo | `android_set.py`, `apk-parts`, botão na página Android | `tests/test_v600.py`, `scripts/verify-android-set.sh` (aapt2 e bundletool reais) |
 
-**Testes no GitHub:** tudo passou no commit `d939418`, em [52600228921](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600228921) (motor e janela, Linux e Windows) e [52600232065](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600232065) (Ghidra, Android e Godot reais). No commit `d160e72`, com a análise em etapas, o Ghidra, o Android e o Godot reais passaram (52605926526); os testes do motor e da janela ainda não tinham terminado na última consulta (52605923146): [52605923146](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605923146) e [52605926526](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605926526). **Confira o que falta primeiro.**
+**Testes no GitHub:** tudo passou no commit `d939418`, em [52600228921](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600228921) (motor e janela, Linux e Windows) e [52600232065](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600232065) (Ghidra, Android e Godot reais). No commit `d160e72`, com a análise em etapas, tudo passou também: [52605923146](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605923146) e [52605926526](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605926526).
 
 **Nesta máquina, com o código do `d160e72`:** 1439 testes em 97 módulos, 34 ignorados. Um falhou (`test_v340`), foi corrigido e repetido sozinho com sucesso; a suíte inteira não rodou de novo depois. Os 86 testes da janela passaram, e `scripts/verify-continue.py` passou com o Ghidra 12.2 real.
 
 **A sessão parou aqui em 29/12/2026, por falta de cota.** Em aberto, nesta ordem:
-1. Conferir a execução 52605923146.
-2. Exportação padrão do `d160e72` contra a do `d939418`: 25 das 33 compilações foram comparadas; faltam 8, de lz4 e pugixml. Fora a ordem das linhas em `types.jsonl`, e sem comparar o conteúdo de `structures.json`, que mudou em algumas, só 3 compilações diferem, em uma função cada: Lua O2 e zlib O0 na assinatura de reconhecimento, e Lua O2-bare em `xrefs` e `strings` de `FUN_0012cbb0`. A causa não foi investigada: pode ser o próprio Ghidra, que varia entre execuções, ou o código novo. Para saber, rode o mesmo código duas vezes. `benchmarks/results/engine-cycle-3.json` é do código do `d939418`.
+1. ~~Conferir a execução 52605923146.~~ Passou.
+2. Exportação padrão do `d160e72` contra a do `d939418`: 25 das 33 compilações foram comparadas; faltam 8, de lz4 e pugixml. Fora a ordem das linhas em `types.jsonl`, e sem comparar o conteúdo de `structures.json`, que mudou em algumas, só 3 compilações diferem, em uma função cada: Lua O2 e zlib O0 na assinatura de reconhecimento, e Lua O2-bare em `xrefs` e `strings` de `FUN_0012cbb0`. **Causa, medida depois** com três execuções de cada código: em Lua O2-bare o próprio Ghidra varia, porque o mesmo código difere dele mesmo nas mesmas funções. As diferenças de Lua O2 e zlib O0 não se repetiram em nenhum dos 9 pares de cada, e a causa daquela única vez não é conhecida. `benchmarks/results/engine-cycle-3.json` é do código do `d939418`.
 3. Medir tempo e memória com a máquina livre (BENCHMARK, seção 9: a tabela é anterior à releitura única).
 4. Medir um programa grande em etapas (seção 11). Se for viável, subir o padrão de 1000 funções da tarefa `decompile` em `worker.py`: a janela não deixa escolher, então jogos grandes ficam só com as primeiras 1000.
 5. `match.py` aceita agora até 20000 funções, sem medida de tempo acima de 2000.
