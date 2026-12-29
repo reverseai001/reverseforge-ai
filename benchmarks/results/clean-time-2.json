@@ -1,0 +1,234 @@
+{
+ "note": "One analysis at a time and no other job, twice; only files were read and edited meanwhile. 5.1.0 is 97af48b, now is d160e72.",
+ "results": {
+  "cjson O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 243609,
+     "cpu_seconds": 26.3,
+     "load_before": 1.63,
+     "peak_mib": 593,
+     "seconds": 13.1,
+     "status": "ok"
+    },
+    {
+     "bytes": 243609,
+     "cpu_seconds": 26.4,
+     "load_before": 2.54,
+     "peak_mib": 554,
+     "seconds": 13.3,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 733536,
+     "cpu_seconds": 26.8,
+     "load_before": 1.82,
+     "peak_mib": 516,
+     "seconds": 14.6,
+     "status": "ok"
+    },
+    {
+     "bytes": 733537,
+     "cpu_seconds": 29.3,
+     "load_before": 2.62,
+     "peak_mib": 461,
+     "seconds": 15.7,
+     "status": "ok"
+    }
+   ]
+  },
+  "lua O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 1394731,
+     "cpu_seconds": 76.4,
+     "load_before": 1.77,
+     "peak_mib": 1165,
+     "seconds": 40.9,
+     "status": "ok"
+    },
+    {
+     "bytes": 1394731,
+     "cpu_seconds": 74.5,
+     "load_before": 2.34,
+     "peak_mib": 1023,
+     "seconds": 40.4,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 4783424,
+     "cpu_seconds": 103.7,
+     "load_before": 1.55,
+     "peak_mib": 948,
+     "seconds": 52.0,
+     "status": "ok"
+    },
+    {
+     "bytes": 4784191,
+     "cpu_seconds": 103.3,
+     "load_before": 1.95,
+     "peak_mib": 1068,
+     "seconds": 52.5,
+     "status": "ok"
+    }
+   ]
+  },
+  "lz4 O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 702296,
+     "cpu_seconds": 43.3,
+     "load_before": 2.17,
+     "peak_mib": 746,
+     "seconds": 21.8,
+     "status": "ok"
+    },
+    {
+     "bytes": 702295,
+     "cpu_seconds": 44.3,
+     "load_before": 2.21,
+     "peak_mib": 750,
+     "seconds": 22.6,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 2397407,
+     "cpu_seconds": 55.6,
+     "load_before": 1.55,
+     "peak_mib": 698,
+     "seconds": 25.4,
+     "status": "ok"
+    },
+    {
+     "bytes": 2397406,
+     "cpu_seconds": 55.0,
+     "load_before": 1.93,
+     "peak_mib": 738,
+     "seconds": 25.5,
+     "status": "ok"
+    }
+   ]
+  },
+  "pugixml O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 1115582,
+     "cpu_seconds": 56.5,
+     "load_before": 2.25,
+     "peak_mib": 651,
+     "seconds": 27.0,
+     "status": "ok"
+    },
+    {
+     "bytes": 1115582,
+     "cpu_seconds": 53.0,
+     "load_before": 2.18,
+     "peak_mib": 678,
+     "seconds": 25.6,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 3842978,
+     "cpu_seconds": 84.1,
+     "load_before": 1.97,
+     "peak_mib": 636,
+     "seconds": 35.4,
+     "status": "ok"
+    },
+    {
+     "bytes": 3843026,
+     "cpu_seconds": 75.7,
+     "load_before": 1.97,
+     "peak_mib": 699,
+     "seconds": 32.7,
+     "status": "ok"
+    }
+   ]
+  },
+  "tinyxml2 O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 431898,
+     "cpu_seconds": 29.2,
+     "load_before": 1.42,
+     "peak_mib": 566,
+     "seconds": 15.7,
+     "status": "ok"
+    },
+    {
+     "bytes": 431898,
+     "cpu_seconds": 30.3,
+     "load_before": 2.55,
+     "peak_mib": 603,
+     "seconds": 15.9,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 1387181,
+     "cpu_seconds": 33.3,
+     "load_before": 1.49,
+     "peak_mib": 522,
+     "seconds": 18.3,
+     "status": "ok"
+    },
+    {
+     "bytes": 1387181,
+     "cpu_seconds": 35.2,
+     "load_before": 2.5,
+     "peak_mib": 606,
+     "seconds": 18.5,
+     "status": "ok"
+    }
+   ]
+  },
+  "zlib O2-stripped": {
+   "5.1.0": [
+    {
+     "bytes": 420333,
+     "cpu_seconds": 32.6,
+     "load_before": 1.46,
+     "peak_mib": 634,
+     "seconds": 16.4,
+     "status": "ok"
+    },
+    {
+     "bytes": 420333,
+     "cpu_seconds": 31.7,
+     "load_before": 2.47,
+     "peak_mib": 526,
+     "seconds": 16.1,
+     "status": "ok"
+    }
+   ],
+   "now": [
+    {
+     "bytes": 1412640,
+     "cpu_seconds": 41.1,
+     "load_before": 1.55,
+     "peak_mib": 647,
+     "seconds": 19.8,
+     "status": "ok"
+    },
+    {
+     "bytes": 1412640,
+     "cpu_seconds": 40.4,
+     "load_before": 2.19,
+     "peak_mib": 573,
+     "seconds": 20.0,
+     "status": "ok"
+    }
+   ]
+  }
+ },
+ "schema_version": 1
+}

@@ -1,0 +1,496 @@
+{
+ "builds": {
+  "lz4 O0": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 246,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "lz4 O2": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 188,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "lz4 O2-bare": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 188,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "lz4 O2-stripped": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 188,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "lz4 O3-stripped": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 180,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "lz4 arm64-O2-stripped": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 207,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "pugixml O0": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 963,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "pugixml O2": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 628,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "pugixml O2-stripped": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 649,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  },
+  "pugixml O3-stripped": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    }
+   ],
+   "functions": 634,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    }
+   ]
+  }
+ },
+ "schema_version": 1,
+ "times": 2
+}

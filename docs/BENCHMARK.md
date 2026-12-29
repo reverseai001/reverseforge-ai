@@ -190,19 +190,20 @@ Números do motor atual, em `benchmarks/results/engine-cycle-3.json`:
 ## 9. Ciclo completo: tempo, memória e perguntas
 33 compilações, com 4 processadores. Comparado à 5.1.0:
 - **Funções e chamadas:** 99,3 a 100% das funções e 97,2 a 100% das chamadas, também sem símbolos e em ARM64, como na seção 2. A precisão das chamadas é de 99,3 a 100%.
-- **Custo, medido à parte:** os dois motores nos mesmos arquivos, um de cada vez, duas rodadas (`clean-time.json`; a tabela da seção 10 traz os tempos do ciclo, com duas análises ao mesmo tempo).
+- **Custo, medido à parte:** os dois motores nos mesmos arquivos, um de cada vez, duas rodadas, sem nenhuma outra tarefa (`scripts/bench-time.py`, `clean-time-2.json`; a tabela da seção 10 traz os tempos do ciclo, com duas análises ao mesmo tempo).
 
 | O2 sem símbolos | Segundos, 5.1.0 → agora | Memória, MiB | Resultado em disco, kB |
 | --- | --- | --- | --- |
-| cJSON | 12,0 → 14,3 | 547 → 587 | 243 → 733 |
-| zlib | 14,8 → 17,8 | 666 → 651 | 420 → 1412 |
-| tinyxml2 | 14,2 → 17,0 | 525 → 557 | 431 → 1387 |
-| Lua | 37,5 → 60,1 | 1038 → 1070 | 1394 → 4789 |
-| **lz4** | 20,6 → 22,8 | 750 → 697 | 702 → 2398 |
-| **pugixml** | 24,3 → 29,8 | 714 → 795 | 1105 → 3829 |
+| cJSON | 13,2 → 15,1 | 574 → 488 | 244 → 734 |
+| zlib | 16,2 → 19,9 | 580 → 610 | 420 → 1413 |
+| tinyxml2 | 15,8 → 18,4 | 584 → 564 | 432 → 1387 |
+| Lua | 40,6 → 52,2 | 1094 → 1008 | 1395 → 4784 |
+| **lz4** | 22,2 → 25,4 | 748 → 718 | 702 → 2397 |
+| **pugixml** | 26,3 → 34,0 | 664 → 668 | 1116 → 3843 |
 
-  **O motor ficou de 11 a 23% mais lento, e 60% na Lua**, e grava cerca de três vezes mais dados: encontra mais funções e guarda a evidência de cada uma. A memória quase não mudou.
-  Onde vão os 54 s do Ghidra na Lua: 5 s para iniciar e importar, 20 s na análise dele, 23 s na nossa exportação e 4 s nas assinaturas. Na exportação, a primeira leitura leva 7 s; as quatro releituras depois de corrigir assinaturas levam 15 s, em boa parte porque a mesma função enorme é lida de novo em cada uma. **Feito depois:** uma função com mais de 8192 bytes só é relida uma vez, no fim. Nas 48 compilações comparadas, só 6 mudaram, em 58 funções ao todo; na Lua O2 sem símbolos, `luaV_execute` ficou com os 2 parâmetros do código-fonte. Com duas análises ao mesmo tempo, essa Lua foi de 65,2 para 51,2 s em uma medição e 58,1 em outra; as outras compilações ficaram parecidas. A tabela acima é de antes disso e ainda não foi repetida.
+  **O motor está de 14 a 29% mais lento que a 5.1.0**, e grava cerca de três vezes mais dados: encontra mais funções e guarda a evidência de cada uma. A memória quase não mudou.
+  Antes, a Lua custava 60% a mais (`clean-time.json`, código anterior): das quatro releituras depois de corrigir assinaturas, cada uma lia de novo a mesma função enorme. Agora uma função com mais de 8192 bytes só é relida uma vez, no fim, e o excesso da Lua caiu para 29%. Nas 48 compilações comparadas, só 6 mudaram, em 58 funções ao todo; na Lua O2 sem símbolos, `luaV_execute` ficou com os 2 parâmetros do código-fonte.
+- **A análise em etapas não mudou o resultado comum:** o código do `d160e72` contra o do `d939418`, repetidos nos mesmos arquivos. Em 10 compilações de lz4 e pugixml, duas vezes por código, nenhuma diferença (`repeat-b.json`). Das três compilações que tinham diferido em uma função, três vezes por código (`repeat-a.json`): Lua O2 e zlib O0 não diferiram em nenhum par, e a causa daquela única vez **não é conhecida**; na Lua O2-bare o próprio Ghidra varia, porque o mesmo código difere dele mesmo nas mesmas duas funções.
 - **Perguntas:** com a 5.1.0 e com a seção 2, o pacote perdia funções por três motivos: uma função enorme ocupava tudo, só a primeira de várias iguais era usada, e palavras espalhadas em duas funções não achavam nada. Agora uma função longa entra só com as linhas em volta do que foi perguntado, até quatro funções começam o pacote, e o mais perto vem primeiro (`questions-2.json`).
 
 | Programas | Funções necessárias no pacote | Delas, inteiras | Sem resposta | Pacote médio |
