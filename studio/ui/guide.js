@@ -3,7 +3,7 @@
 const MANAGED = { true: "Sim", false: "Não", null: "Desconhecido" };
 const EVIDENCE_KIND = { observed: ["Observado", "Está nos dados que o Studio leu."], inferred: ["Inferido", "Você concluiu isso a partir do que leu."], hypothesis: ["Hipótese", "É um palpite. Falta confirmar."], todo: ["Pendente", "Algo a verificar depois."] };
 const ANALYSIS_STATE = { ready: ["Pronta", "teal"], missing: ["Falta algo", "amber"], done: ["Já feita", "teal"], queued: ["Na fila", "amber"], running: ["Executando", "teal"], not_possible: ["Não cabe", ""] };
-const step = (n, title, ...rest) => h("div.guide-step", {}, h("h3", {}, h("span.nr", {}, n), title), ...rest);
+const guideStep = (n, title, ...rest) => h("div.guide-step", {}, h("h3", {}, h("span.nr", {}, n), title), ...rest);
 
 // Analyses of one file, with the tool, the reason, the state and the progress. again() is called when one was started.
 function analysisRow(pid, t, again) {
@@ -17,11 +17,11 @@ function analysisRow(pid, t, again) {
 const watched = (pid, v) => (S.jobs ? S.jobs.jobs : []).filter(j => j.project === pid && v.some(t => t.task_id === j.job_id)).map(j => [j.job_id, j.state, j.progress]);
 
 // All steps of one file. facts(r) draws what the file is; the page decides. Returns {el, open(file), refresh()}.
-function guidePane(idle, facts, onfacts) {
+function guidePane(idle, facts, onfacts, where = "abaixo") {
   const el = h("div", {}, idle()); let file = null, data = null, turn = 0, was = "", states = "";
   const draw = () => { const pid = S.current, now = JSON.stringify([pid, file, data, watched(pid, data.analyses)]); if (now === was) return; was = now;
-    live(el, now, () => h("div.pad", {}, step(1, "O que é este arquivo", tag("Observado no arquivo", "teal"), facts(data.facts, data)), step(2, "Escolha a análise", data.analyses.length ? data.analyses.map(t => analysisRow(pid, { ...t, file }, load)) : h("p.note", {}, "O Studio não reconhece este formato, então não oferece uma análise."), h("p.note", {}, "O programa nunca é executado. As análises só leem o arquivo.")), data.others.length > 0 && data.others.map(otherRow),
-      step(3, "Leia, anote e gere o relatório", h("p.note", {}, data.runs.length ? "O que foi achado está no índice abaixo. Abra um item para guardar uma evidência ou perguntar a um agente." : "Quando uma análise termina, o resultado entra sozinho no índice abaixo."), h("div.actions", {}, data.runs.length > 0 && button("Ver no índice", "search", () => onfacts(data), "small"), button("Gerar relatório", "file", e => makeReport(pid, file, e.currentTarget), "small")))));
+    live(el, now, () => h("div.pad", {}, guideStep(1, "O que é este arquivo", tag("Observado no arquivo", "teal"), facts(data.facts, data)), guideStep(2, "Escolha a análise", data.analyses.length ? data.analyses.map(t => analysisRow(pid, { ...t, file }, load)) : h("p.note", {}, "O Studio não reconhece este formato, então não oferece uma análise."), h("p.note", {}, "O programa nunca é executado. As análises só leem o arquivo.")), data.others.length > 0 && data.others.map(otherRow),
+      guideStep(3, "Leia, anote e gere o relatório", h("p.note", {}, data.runs.length ? `O que foi achado está no índice ${where}. Abra um item para guardar uma evidência ou perguntar a um agente.` : `Quando uma análise termina, o resultado entra sozinho no índice ${where}.`), h("div.actions", {}, data.runs.length > 0 && button("Ver no índice", "search", () => onfacts(data), "small"), button("Gerar relatório", "file", e => makeReport(pid, file, e.currentTarget), "small")))));
   };
   const load = async () => { const mine = ++turn, pid = S.current; try { const r = await rf.call("guide.steps", { project: pid, file }); if (mine !== turn) return; data = r; draw(); } catch (e) { if (mine === turn) { el._was = null; was = ""; el.replaceChildren(problem(e)); } } };
   return { el, open(f) { file = f.id; data = null; was = states = ""; el._was = null; el.replaceChildren(waiting()); load(); }, close() { turn++; file = data = null; was = ""; el._was = null; el.replaceChildren(idle()); },
@@ -40,8 +40,10 @@ async function keepEvidence(pid, r, done) {
 // Only this excerpt goes along, and only when the person sends the message.
 const PART = 4000;
 function askAgent(pid, r) {
-  const part = r.text.slice(0, PART); App.say = `Explique o que este trecho faz e separe o que está no código do que é hipótese.\n\n${KIND_OF[r.kind] || r.kind}: ${r.name} (item ${r.id} do índice, programa ${r.binary})\n\n${part}${r.text.length > PART || r.next_offset ? "\n[trecho cortado; o resto está no índice]" : ""}`;
-  try { sessionStorage.setItem("chat-alone", "0"); sessionStorage.removeItem("chat-" + pid); } catch { /* storage can be off */ } App.go("chat");
+  const part = r.text.slice(0, PART); toChat(pid, `Explique o que este trecho faz e separe o que está no código do que é hipótese.\n\n${KIND_OF[r.kind] || r.kind}: ${r.name} (item ${r.id} do índice, programa ${r.binary})\n\n${part}${r.text.length > PART || r.next_offset ? "\n[trecho cortado; o resto está no índice]" : ""}`);
+}
+function toChat(pid, text) {
+  App.say = text; try { sessionStorage.setItem("chat-alone", "0"); sessionStorage.removeItem("chat-" + pid); } catch { /* storage can be off */ } App.go("chat");
 }
 function evidenceCard() {
   const el = h("div.pad", {}, waiting(1)); let pid = null;

@@ -2,7 +2,7 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 4.7.0
+## Ordem para a versão 4.8.0
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
 | A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
@@ -52,7 +52,7 @@ git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Feche o Studio, se estiver aberto. Abra a [execução 52464408253](https://github.com/reverseai001/reverseforge-ai/actions/runs/52464408253) (versão 4.7.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `eefafb8f996c6c6ebe8ea5a613aa70cca18e68c5dae15e9f82c6632426d65d3c`.
+1. Feche o Studio, se estiver aberto. Abra a [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237) (versão 4.8.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `6fa119b011487db351a73b4e92880dcc78b6c13d1ef5067ad30b6253f457b7de`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -60,7 +60,7 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
-5. Em **Configurações**, Studio e Motor devem mostrar **4.7.0**.
+5. Em **Configurações**, Studio e Motor devem mostrar **4.8.0**.
 6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.

@@ -203,7 +203,25 @@ class Compile:
             if p.exists():shutil.rmtree(p)
         ctx.out.mkdir();print(json.dumps(build([(p,Path(r["path"]).name) for p,r in ctx.inputs],ctx.out,work,name=ctx.params["name"],seconds=max(30,min(1200,ctx.seconds-15))),ensure_ascii=False)[:4000],flush=True);shutil.rmtree(work);ctx.save({},1,1)
 
-TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"texture-2x":Texture,"texture-upscale":Upscale}
+class AndroidBuild:
+    """An original Android app from its specification, evidence packet and logic: project, Gradle, examples as tests, checks of the APK."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        if sorted(Path(r["path"]).name for r in inputs)!=["Logic.kt","packet.json","spec.json"]:raise ValueError("Use spec.json, packet.json and Logic.kt of one app")
+        p=_options(params,{"trusted":(False,lambda v:type(v) is bool)})
+        if not p["trusted"]:raise ValueError("Gradle, its plugins and the tests run as you, without isolation, and Gradle downloads its libraries. Confirm this first")
+        return p
+    @staticmethod
+    def needs(params,inputs):return _needs(tools=("java","gradle","android-sdk"),ram=3*GIB,disk=3*GIB)
+    @staticmethod
+    def run(ctx):
+        from .android_app import make
+        from .needs import sdk
+        if ctx.out.exists():shutil.rmtree(ctx.out)
+        ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
+
+TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale}
 
 # ---- job process
 

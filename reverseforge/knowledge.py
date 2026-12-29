@@ -401,6 +401,17 @@ def show(root,ident,*,max_chars=6000,offset=0,binary=None,run=None):
             out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))
     return out
 
+@_query
+def named(root,name,*,binary):
+    """The class or function with this name in the default run of a program, with its text and tool; None if there is none."""
+    if not isinstance(name,str):return None
+    _,db,sha,r=_open(root,binary)
+    with closing(db):
+        found=db.execute("SELECT id FROM entries WHERE run=? AND kind='function' AND name=?",(r["run"],name)).fetchone()
+        if found is None:return None
+        e=_entry(db,r["run"],found[0]);tool,version=db.execute("SELECT tool,tool_version FROM runs WHERE run=?",(r["run"],)).fetchone()
+        return {"id":e["id"],"name":e["name"],"text":e["text"],"partial":bool(e["partial"]),"tool":tool,"tool_version":version}
+
 def _walk(db,run,seeds,depth,direction,limit):
     """Breadth-first and bounded, so cycles end by themselves. Returns {id: distance} in visiting order and whether it was cut."""
     seen={i:0 for i in seeds};layer=list(seeds)

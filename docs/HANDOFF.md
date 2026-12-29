@@ -3,10 +3,10 @@
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
 ## Agora (29/12/2026)
-- **Versão pronta:** 4.7.0, à espera do teste no computador do dono. **Em andamento:** 4.8 (veja "Plano pedido em 29/12/2026").
-- **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`; a 4.8 continua na mesma branch, porque o dono só autorizou o envio para ela.
+- **Versão pronta:** 4.8.0, à espera do teste no computador do dono. **Em andamento:** 4.9 (veja "Plano pedido em 29/12/2026").
+- **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`; a 4.9 continua na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
-- **Último instalador com validação completa:** 4.7.0, [execução 52464408253](https://github.com/reverseai001/reverseforge-ai/actions/runs/52464408253), commit `480ddf9b0bdd5689d84421887e8cf2715f9e2ffb`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `eefafb8f996c6c6ebe8ea5a613aa70cca18e68c5dae15e9f82c6632426d65d3c`.
+- **Último instalador com validação completa:** 4.8.0, [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237), commit `deb95f4e4e4f8fffb1987869b26c594dc2ba087c`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `6fa119b011487db351a73b4e92880dcc78b6c13d1ef5067ad30b6253f457b7de`. Ele já contém a primeira etapa da 4.9 (`tool-registry`).
 - **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
 
 ## PRs abertos, na ordem de integração
@@ -23,7 +23,7 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 | #60 | 3.8.0, conversas e contas | #59 | passou, 52384417082 |
 | #61 | 3.9.0 a 4.4.0 | #60 | passou, 52416435588 |
 | #62 | 4.5.0 | #61 | passou, 52430424169 |
-| #70 | 4.6.0 e 4.7.0 | #62 | passou, 52452215545 e 52464408253 |
+| #70 | 4.6.0, 4.7.0 e 4.8.0 | #62 | passou, 52452215545, 52464408253 e 52517775237 |
 
 **Conferido em 29/12/2026:** cada branch contém a anterior, nenhum PR tem conflito nem comentário. Uma simulação local da integração, nesta ordem, terminou com arquivos idênticos aos da branch do #61.
 
@@ -34,20 +34,20 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 
 **Fora da sequência:** #40 já está inteiro na `main` e pode ser fechado. #35 tem só dois documentos de desenho que não estão em lugar nenhum da `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); não tem conflito, e o dono decide se quer guardá-los.
 
-## Testes da 4.7.0
+## Testes da 4.8.0
 Só o que rodou de verdade.
 
 | Teste | Resultado |
 | --- | --- |
-| Motor, Linux, Python 3.13 | 1189 testes, OK; 12 ignorados (Windows ou ferramentas ausentes) |
-| Janela em um navegador, com o motor real; agentes, sites, lojas, Google e PresentMon simulados | 72 testes, `UI_OK` |
-| Visual | 16 páginas, `VISUAL_OK`. Diagnóstico e painel de desenvolvimento ganharam imagem, aprovada pelo dono; as outras 14 não mudaram |
-| Linux e Windows do GitHub, Python 3.11, 3.12 e 3.13, com o instalador | todos os trabalhos passaram, [execução 52464408253](https://github.com/reverseai001/reverseforge-ai/actions/runs/52464408253). Um deles só na segunda tentativa: o compilador de C do GitHub levou mais de 30 segundos para responder |
-| Atualização por cima da 4.6.0, com os dois instaladores, no Windows do GitHub | nada se perdeu, [execução 52466594922](https://github.com/reverseai001/reverseforge-ai/actions/runs/52466594922) |
+| Motor, Linux, Python 3.13 | 1226 testes, OK; 13 ignorados (Windows ou ferramentas ausentes) |
+| Janela em um navegador, com o motor real; agentes, sites, lojas, Google e PresentMon simulados | 77 testes, `UI_OK` |
+| Visual | 16 páginas, `VISUAL_OK`, com o limite de 13% que o dono definiu em 29/12/2026. As imagens de referência não mudaram |
+| Linux e Windows do GitHub, Python 3.11, 3.12 e 3.13, com o instalador | todos os trabalhos passaram, [execução 52517775237](https://github.com/reverseai001/reverseforge-ai/actions/runs/52517775237) |
+| Atualização por cima da 4.7.0, com os dois instaladores, no Windows do GitHub | nada se perdeu, [execução 52520513608](https://github.com/reverseai001/reverseforge-ai/actions/runs/52520513608) |
 | Pergunta `/usage` ao Claude Code real, sem conta | não chamou nenhum modelo e gastou zero tokens |
-| Studio 4.7.0 no computador do dono; limites de uma assinatura real, backup no Google Drive real, restauração em outro computador | **não testado** |
+| Studio 4.8.0 no computador do dono; limites de uma assinatura real, backup no Google Drive real, restauração em outro computador | **não testado** |
 
-A 4.6.0 passou inteira na [execução 52452215545](https://github.com/reverseai001/reverseforge-ai/actions/runs/52452215545). A 4.5.0 passou inteira na [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169). A 4.4.0 passou inteira na [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588). Falhas antigas, com causa e correção, estão em [STATUS.md](STATUS.md).
+A 4.7.0 passou inteira na [execução 52464408253](https://github.com/reverseai001/reverseforge-ai/actions/runs/52464408253). A 4.6.0 passou inteira na [execução 52452215545](https://github.com/reverseai001/reverseforge-ai/actions/runs/52452215545). A 4.5.0 passou inteira na [execução 52430424169](https://github.com/reverseai001/reverseforge-ai/actions/runs/52430424169). A 4.4.0 passou inteira na [execução 52416435588](https://github.com/reverseai001/reverseforge-ai/actions/runs/52416435588). Falhas antigas, com causa e correção, estão em [STATUS.md](STATUS.md).
 
 ## Esperando o dono
 1. Testar a versão instalada, na ordem de [TESTES_REAIS.md](TESTES_REAIS.md), e devolver a tabela do fim da página.
@@ -72,7 +72,7 @@ O dono testou a 4.4 e abriu as issues #71 a #74. A ordem dele é estabilidade, c
 | 5.1 | `agent-antigravity`, `modernization-advice` | |
 | 5.2 | `central-flow` | |
 
-**4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas. **4.9, estado:** `tool-registry` pronta (`reverseforge/registry.py`, `toolsDrawer` em `studio/ui/pages.js`, `tests/test_v500.py`); `studio-cli-parity` pronta, menos a página Android, que vai com `android-guided` (`modinventory.starts`, `studio/ui/inventory.js`, `tests/test_v501.py`); `reverse-guided` pronta (`reverseforge/guide.py`, `studio/ui/guide.js`, `tests/test_v502.py`); a seguir, `android-guided`, que já usa o mesmo passo a passo na página Android. Detalhes e limites em [STATUS.md](STATUS.md).
+**4.7:** pronta e validada no GitHub. **4.8, estado:** `team-simple`, `studio-large-projects`, `context-economy`, `measure-by-task`, `cloud-explained`, `agent-general-chat` e `studio-scale` prontas. **4.9, estado:** `tool-registry` pronta (`reverseforge/registry.py`, `toolsDrawer` em `studio/ui/pages.js`, `tests/test_v500.py`); `studio-cli-parity` pronta, menos a página Android, que vai com `android-guided` (`modinventory.starts`, `studio/ui/inventory.js`, `tests/test_v501.py`); `reverse-guided` pronta (`reverseforge/guide.py`, `studio/ui/guide.js`, `tests/test_v502.py`); `android-guided` pronta (`reverseforge/android_app.py`, `studio/ui/androidapp.js`, `tests/test_v503.py`). A seguir: versão 4.9.0, rodada completa no GitHub e instalador; depois, a 5.0 (texturas, #72). Detalhes e limites em [STATUS.md](STATUS.md).
 
 Já existe e não deve ser refeito: checkpoints, pausa, troca de agente e travas (`teams.py`, `checkpoints.py`); envio de arquivos e resultados ao Drive (`drive.py`, `moves.py`); planos de remoção de arquivos e resultados (`filecare.py`); classificador, modelos, blocos e DDS de texturas; motor de Android e de engenharia reversa.
 

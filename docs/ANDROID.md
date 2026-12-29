@@ -4,6 +4,8 @@ The path reads an APK that you own or may analyze, records evidence, and builds 
 
 Keep APKs, evidence and specifications in `inputs/`, `runs/` or the private project folder. They do not belong in this repository.
 
+**In the Studio (4.9)** the page Android goes the same way step by step. Notes about classes, kept with **Guardar como evidência** in Engenharia reversa, become the requirements; functions with examples and the logic can be written there or pasted from the answer of an agent; the build is a job. On the command line this is `app-draft`; `apk-unpack` takes the APKs out of an `.apks` or `.xapk` that belongs to a project.
+
 ## What you need
 
 | Step | Tools |

@@ -206,10 +206,11 @@ def use(folder,*,authorized):
 
 # ---- what is there and what is missing
 
-def _sdk():
+def sdk():
+    """Folder of the Android SDK, or None."""
     for p in (os.environ.get("ANDROID_HOME"),os.environ.get("ANDROID_SDK_ROOT"),Path.home()/("AppData/Local/Android/Sdk" if WINDOWS else "Android/Sdk")):
-        if p and (Path(p)/"cmdline-tools").is_dir():return True
-    return False
+        if p and (Path(p)/"cmdline-tools").is_dir():return Path(p)
+    return None
 
 def cuda(version):
     """CUDA number of a PyTorch version: 128 for 2.9.1+cu128, 0 for a build without it, None if the version does not say."""
@@ -218,7 +219,7 @@ def cuda(version):
 def for_job(type,params=None,tools=()):
     p=params or {}
     if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
-    if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build"}.get(type,"inspect")
+    if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 
 def plan(task,caps,*,device=None,found=None,environments_here=None):
@@ -228,7 +229,7 @@ def plan(task,caps,*,device=None,found=None,environments_here=None):
     t=TASKS[task];ai=task=="texture-ai";own=chosen();found=versions(own or (home()/"venv" if _python(home()/"venv").is_file() else None)) if found is None else found
     if ai and device is None:device="gpu" if caps["gpus"] else "cpu"
     if not ai:device=None
-    have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if _sdk() else set())|({"cuda-toolkit"} if shutil.which("nvcc") else set());why={}
+    have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if sdk() else set())|({"cuda-toolkit"} if shutil.which("nvcc") else set());why={}
     if "torch" in have and device=="gpu":
         n=cuda(found.get("torch"));new=any((g.get("compute_capability") or "").startswith("12.") for g in caps["gpus"])
         if n==0:have.discard("torch");why["torch"]="cpu_build"

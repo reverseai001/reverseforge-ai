@@ -4,6 +4,18 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^Keep at least one observed or inferred note about a class/, "Guarde primeiro uma evidência observada ou inferida sobre uma classe deste APK: em Engenharia reversa, abra um item do índice e use Guardar como evidência."],
+  [/^An app with this name exists/, "Já existe um aplicativo com este nome neste projeto."],
+  [/^The new app needs its own package name/, "O aplicativo novo precisa de um nome de pacote próprio, diferente do analisado."],
+  [/^Invalid app package/, "O nome do pacote precisa ser como com.exemplo.app, em minúsculas."],
+  [/^(Invalid app name|Use a name with letters)/, "Use um nome com letras, de até 40 caracteres."],
+  [/^Package cannot be used as evidence/, "Este pacote é só uma parte do aplicativo. Use o APK principal."],
+  [/^These notes are about/, "As evidências citam classes demais. Use no máximo 20 classes."],
+  [/^No block with JSON or Kotlin/, "Não achei um bloco de JSON ou de Kotlin neste texto. Copie a resposta inteira do agente."],
+  [/^New requirements of an agent must be original/, "O agente marcou um requisito novo como observado. Só as suas evidências contam como observação: peça para marcar como original."],
+  [/^This specification has an unknown shape/, "A resposta não segue o formato pedido. Nada foi mudado."],
+  [/^This project already has Android tasks/, "As tarefas Android já estão no plano deste projeto."],
+  [/^This file does not hold several APKs/, "Este arquivo não reúne vários APKs."],
   [/^Something still works in this project/, "Algo ainda trabalha neste projeto, ou a pasta guarda outra coisa. Nada foi movido."],
   [/^A file of this project is open in another program/, "Um arquivo deste projeto está aberto em outro programa. Feche e tente de novo. Nada foi movido."],
   [/^There is already something at the old place/, "Já existe algo no lugar antigo. Escolha outra pasta."],

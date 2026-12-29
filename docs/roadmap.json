@@ -2687,10 +2687,10 @@
         "studio-cli-parity",
         "tool-registry"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "4.9",
-      "note": "Issue 74. Uses the intake, evidence, specification and build that exist. APK and splits; JADX, Apktool and ADB only when they are there. Search and lists with pages."
+      "note": "Issue 74. Uses the intake, specification, project and build that exist. A set of APKs is taken apart; notes become requirements; form or pasted answer for functions and logic; build as a job. No device, emulator or Apktool. Tested with own APKs."
     },
     {
       "id": "reverse-guided",

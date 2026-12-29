@@ -46,8 +46,8 @@ ROWS={
     "etcpak":_row("etcpak","textures","writes DDS textures in BC7","job",["texture-upscale"],license="MIT",check="import"),
     "texconv":_row("texconv","textures","writes DDS textures in BC7, on Windows","job",["texture-upscale"],license="MIT"),
     "csc":_row(".NET SDK","build","compiles C# mods","job",["compile"],[".cs"],"MIT","builds","run"),
-    "gradle":_row("Gradle","build","builds Android projects","command",license="Apache-2.0",touches="builds",check="version"),
-    "android-sdk":_row("Android SDK","build","reads, signs and builds Android programs","command",files=["APK"],touches="builds"),
+    "gradle":_row("Gradle","build","builds Android projects","job",["android-build"],license="Apache-2.0",touches="builds",check="version"),
+    "android-sdk":_row("Android SDK","build","reads, signs and builds Android programs","job",["android-build"],files=["APK"],touches="builds"),
     "gcc":_row("GCC","build","builds C and C++ code","command",license="GPL-3.0-or-later",touches="builds",check="version"),
     "cl":_row("Visual C++","build","builds C and C++ code on Windows","command",touches="builds"),
     "cmake":_row("CMake","build","prepares builds of C and C++","command",license="BSD-3-Clause",touches="builds",check="version"),
@@ -118,7 +118,7 @@ def used(roots):
 
 def look(caps,roots=()):
     """Every row with state: "works" a task or our small program ended well with this very version, "starts" it told its version or was loaded, "found", "failed" the last check, "missing" or "known" when this engine does not use it."""
-    env=needs.worker_env();packages=_packages();have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if needs._sdk() else set());kept=_kept();jobs=used(roots);out=[]
+    env=needs.worker_env();packages=_packages();have=set(caps["tools"])|set(caps["packages"])|({"nvidia"} if caps["gpus"] else set())|({"android-sdk"} if needs.sdk() else set());kept=_kept();jobs=used(roots);out=[]
     for k,r in ROWS.items():
         extra=_VERSION.get(k) and k not in have and _exe(k,env) or k=="presentmon" and _path(k,env);here=k in have or bool(extra);stamp=_stamp(k,env,packages) if here else None;c=kept.get(k);c=c and {**{n:c.get(n) for n in ("ok","at","note","version","how","ms")},"old":c.get("stamp")!=stamp};part=needs.PARTS.get(k,{})
         # A job proves nothing about a tool that was put here after it, and a failed check that is newer counts more. A version that was told proves only that it starts.

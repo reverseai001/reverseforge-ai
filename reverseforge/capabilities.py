@@ -112,9 +112,10 @@ def discover(folder=".",*,probe=False):
     tools=sorted(k for k,v in TOOLS.items() if shutil.which(v))
     if ghidra_home():tools.append("ghidra")
     from .dds import texconv_here
+    from .needs import sdk
     from .modbuild import compiler
     from .upscale import found
-    tools+=found()+(["texconv"] if texconv_here() else [])+(["csc"] if compiler() else [])
+    tools+=found()+(["texconv"] if texconv_here() else [])+(["csc"] if compiler() else [])+(["android-sdk"] if sdk() else [])
     packages=sorted(k for k,v in PACKAGES.items() if importlib.util.find_spec(v))
     from . import __version__
     return {"schema_version":1,"engine":__version__,"os":platform.system().lower(),"arch":platform.machine().lower(),"python":platform.python_version(),"cpus":os.cpu_count() or 1,"ram_bytes":memory(),"disk_free_bytes":shutil.disk_usage(folder).free,
