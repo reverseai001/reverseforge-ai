@@ -21,7 +21,8 @@ const PARTS = {
 };
 const PROPS = ["color", "backgroundColor", "backgroundImage", "borderTopColor", "borderTopWidth", "borderTopLeftRadius", "boxShadow", "fontFamily", "fontSize", "fontWeight", "letterSpacing", "lineHeight", "textTransform", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginBottom", "gap", "display"];
 // Numbers and times that change from run to run.
-const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,.usage .cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}";
+const MOVING = "#engine small,.metric,canvas.spark,.hw-title,.job-meta,.job .status,.project small,.stat small,.stat strong,.log,.cmd,.usage .cmd,td,.pair b,.steps small,#content .note{visibility:hidden!important}*{caret-color:transparent!important}.still .heading p{white-space:nowrap;overflow:hidden}.still .marks small{height:36px;overflow:hidden}";
+// The last two rules: a wider font must not move all that is below by one line. With the font of the baseline they change nothing.
 
 // Two values for each block: the difference of the mean colors, and the mean of the differences of the pixels. The second one
 // also sees parts that changed places, where the first one adds up to nothing. It is higher anyway, because of the edges of letters.
@@ -60,7 +61,7 @@ async function checkTheCheck(page) {
       return { text, side: box(".side"), top: box(".top"), colors: Object.fromEntries(names.map(k => [k, root.getPropertyValue(k).trim()])), modes: $$("#mode button").map(b => b.textContent), nav };
     }, known), parts: {} }, shots = {}; style.text = style.frame.text; delete style.frame.text;
     for (const [name, title] of Object.entries(PAGES)) {
-      await p.evaluate(still => { window.__still = still; }, STILL[name] ? Object.fromEntries(STILL[name].map(m => [m, FIXED[m]])) : null);
+      await p.evaluate(still => { window.__still = still; document.body.classList.toggle("still", !!still); }, STILL[name] ? Object.fromEntries(STILL[name].map(m => [m, FIXED[m]])) : null);
       if (name === "develop") await p.evaluate(id => { App.team = id; App.go("develop"); }, FIXED["teams.show"].team.id); else await p.click(`.nav[data-page="${name}"]`); await p.mouse.move(700, 890); await p.waitForFunction(t => $("h1").textContent.trim().length && $("#crumb").textContent === t, title);
       await p.waitForFunction(() => !$("#content [aria-busy=true]")); if (name === "accounts") await p.waitForSelector(".usage .cmd", { state: "attached" }); if (name === "chat") await p.waitForSelector(".ideas"); if (name === "diagnostics") await p.waitForSelector("[data-key=dg-clear]"); if (name === "develop") await p.waitForSelector(".marks .store-row"); if (name === "textures") { await p.waitForFunction(() => /256×256 → 512×512/.test($(".view-tools").innerText)); await p.waitForTimeout(400); if (!await p.locator(".thumb[aria-pressed=true]").count()) await p.locator(".thumb").first().click(); await p.waitForFunction(() => $(".fits") && $(".fits").textContent.length > 20); }
       await p.waitForTimeout(150); await p.evaluate(() => document.activeElement && document.activeElement.blur());
