@@ -3,11 +3,12 @@ import json
 import sys
 from pathlib import Path
 
-COMMANDS=("capabilities","job-submit","job-list","job-show","job-route","job-cancel","job-retry","job-fetch","worker-run","project-mode","project-overview","job-start","work-here","results-save","results-restore")
+COMMANDS=("tools-for","capabilities","job-submit","job-list","job-show","job-route","job-cancel","job-retry","job-fetch","worker-run","project-mode","project-overview","job-start","work-here","results-save","results-restore")
 
 SHARED="Use the queue in the connected Google Drive, which workers on several computers share"
 
 def register(sub):
+    p=sub.add_parser("tools-for",help="Which tools fit a wish in your own words, for which files, and why; starts nothing");p.add_argument("root",type=Path);p.add_argument("goal");p.add_argument("--file",action="append",metavar="ID",help="Only these files of the project")
     p=sub.add_parser("capabilities",help="Show system, memory, disk, tools and GPU of this computer");p.add_argument("--probe-gpu",action="store_true",help="Also calculate on the GPU with PyTorch")
     p=sub.add_parser("job-submit",help="Queue a job for recorded artifacts of a private project");p.add_argument("root",type=Path);p.add_argument("type")
     p.add_argument("--id",dest="ids",action="append",required=True,help="Artifact ID; repeatable");p.add_argument("--param",action="append",default=[],metavar="NAME=VALUE");p.add_argument("--mode",choices=("cloud","local","hybrid"),default="local",help="Which workers may take it (default local)")
@@ -67,6 +68,9 @@ def _run(args,parser):
                 r=flow.send(args.root,approve=args.approve,authorized=args.authorized,log=log);bad=r["status"]=="incomplete" or bool(got and got["status"]=="incomplete")
                 if got:r["fetched"]=got["fetched"];r["problems"]=got["problems"]+[x for x in r["problems"] if x not in got["problems"]]
             else:r=flow.restore(args.root,args.job,authorized=args.authorized)
+        elif c=="tools-for":
+            from . import choice
+            r=choice.look(args.root,args.goal,files=args.file,caps=capabilities.discover(args.root))
         elif c=="capabilities":r=capabilities.discover(probe=args.probe_gpu)
         elif c=="job-submit":
             if not args.authorized:raise ValueError("Explicit authorization required")

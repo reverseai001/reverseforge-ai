@@ -19,7 +19,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,agents,artifacts,capabilities,chats,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
+from . import __version__,agents,artifacts,capabilities,chats,choice,cloud,credentials,diagnostics,filecare,flow,games,jobs,knowledge,needs,notes,packages,policy,projects,quota,research,stores,teams,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -112,7 +112,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.logins={};self.accounts={};self.changing=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.games.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -344,6 +344,9 @@ class Service:
     def work_approve(self,project,work,plan,steps):return self.workshop.approve(self.projects.root(project),work,plan,steps)
     def work_run(self,project,work,step,approve=None):
         with self.write:return self.workshop.run(self.projects.root(project),work,step,approve)
+    def work_carry(self,project,work):return self.workshop.carry(self.projects.root(project),work)
+    def work_halt(self,project,work):return self.workshop.halt(self.projects.root(project),work)
+    def work_include(self,project,work,search,result):return self.workshop.include(self.projects.root(project),work,search,result)
     def work_close(self,project,work):return self.workshop.close_work(self.projects.root(project),work)
     def mod_template(self,project,template,slug):
         with self.write:return workshop.template(self.projects.root(project),template,slug,authorized=True)
@@ -532,6 +535,7 @@ class Service:
     def tools_plan(self,task,device=None):
         """What a task needs, what is there and what would be downloaded. Nothing is changed."""
         return needs.plan(task,self.tools(again=True),device=device)
+    def tools_choose(self,project,goal,files=None):return choice.look(self.projects.root(project),goal,files=files,caps=self.tools())
     def tools_check(self,task,device=None):caps=self.tools(again=True);return needs.check(task,caps,needs.plan(task,caps,device=device))
     def tools_environments(self):return {"environments":needs.environments(),"own":needs.chosen() is None}
     def tools_use(self,folder=None):
@@ -775,7 +779,7 @@ METHODS={
     "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),
-    "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
+    "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.choose":Method("tools_choose",project=PROJECT,goal=_message,files=_some),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),approve=_message),
     "research.look":Method("research_look",True,project=PROJECT,kind=_one(*research.KINDS),text=_text(200),game=_text(120,"game"),place=_one(*research.PLACES),version=_text(40,"version"),page=_whole(1,5),again=_flag),"research.read":Method("research_read",True,project=PROJECT,id=_text(300,"id"),offset=_whole(0,1000000)),"research.past":Method("research_past",project=PROJECT),"research.clear":Method("research_clear",True,project=PROJECT),
     "mods.search":Method("mod_search",True,game=_text(120,"game"),feature=_text(120),sources=_sources,version=_text(64,"version"),community=_match("[a-z0-9-]{1,64}","community"),gamebanana_id=_whole(1,999999999),pages=_whole(1,3)),"mods.games":Method("mod_games",True,game=_text(120,"game")),"mods.options":Method("mod_options",True,source=_one("nexus","thunderstore","modrinth","github","gamebanana"),game=_text(120,"game"),kind=_one("mod","textures","shaders")),"mods.find":Method("mod_find",True,game=_text(120,"game"),request=_object),"mods.picture":Method("mod_picture",True,url=_text(600,"address")),
     "mods.saved":Method("mod_saved"),"mods.keep":Method("mod_keep",True,title=_text(80,"name"),game=_text(120,"game"),request=_object),"mods.drop":Method("mod_drop",True,search=_match("[0-9a-f]{12}","search")),"mods.history":Method("mod_history",True,keep=_flag),"mods.own":Method("mod_own",True,mod=_text(200,"mod"),owned=_flag),
@@ -788,7 +792,7 @@ METHODS={
     "workshop.list":Method("work_list",project=PROJECT),"workshop.library":Method("work_library"),"workshop.show":Method("work_show",project=PROJECT,work=WORK),"workshop.create":Method("work_create",True,project=PROJECT,kind=_one(*workshop.KINDS),fields=_work),"workshop.update":Method("work_update",True,project=PROJECT,work=WORK,fields=_work),
     "workshop.start":Method("work_start",True,project=PROJECT,work=WORK,network=_flag),"workshop.stop":Method("work_stop",True,project=PROJECT,work=WORK),"workshop.review":Method("work_review",True,project=PROJECT,work=WORK,mod=MOD,record=_object),
     "workshop.plan":Method("work_plan",True,project=PROJECT,work=WORK,choice=_one(*workshop.CHOICES),uses=_several(MOD,8),template=_one(*workshop.modding.SCAFFOLDS)),"workshop.approve":Method("work_approve",True,project=PROJECT,work=WORK,plan=_match("[0-9a-f]{16}","plan"),steps=_several(_match("s[0-9]{1,3}","step"),100)),
-    "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
+    "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.carry":Method("work_carry",True,project=PROJECT,work=WORK),"workshop.halt":Method("work_halt",True,project=PROJECT,work=WORK),"workshop.include":Method("work_include",True,project=PROJECT,work=WORK,search=_match("[0-9a-f]{24}","search"),result=_text(300,"result")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
     "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
     "agents.list":Method("agent_list",again=_flag),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),

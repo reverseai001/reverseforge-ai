@@ -55,8 +55,11 @@ def _state(r):
     if r["state"]!="running":return r["state"]
     return "cancelling" if r["cancel"] else "worker stopped answering" if r["expires"] is not None and r["expires"]<time.time() else "running"
 
-def state(root):
-    """The project in one short answer."""
+def state(root,goal=None):
+    """The project in one short answer. goal: also which tools fit this wish."""
+    if goal is not None:
+        from . import choice
+        return choice.brief(choice.look(root,goal))
     p=projects.status(root);s=flow.settings(root);items=_load(root)["items"];rows,_=_queue(root);n={};k={}
     for r in rows:n[_state(r)]=n.get(_state(r),0)+1
     mine=[x for x in items if x["kind"]!="derived"]

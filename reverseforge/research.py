@@ -278,12 +278,27 @@ def read(root,ident,*,offset=0,max_chars=4000,by="person",allow_network=False):
                 text=_visible(text);now=int(time.time());d={"key":key,"id":ident,"at":now,"until":now+FRESH["read"],"by":by,"facts":{k:v for k,v in facts.items() if v not in (None,[],"")},"text":text[:TEXT],"cut":len(text)>TEXT};_keep(root,folder,key,d)
     text=d["text"];end=offset+max_chars;return {"id":ident,"at":d["at"],**d["facts"],"terms":terms(d["facts"].get("license")),"text":text[offset:end],**({"next_offset":end} if end<len(text) else {"cut":True} if d["cut"] else {})}
 
+def once(root,parts,ask,*,fresh=FRESH["mods"]):
+    """For searches with their own form: the kept answer of the same parts, or ask() now. Its sources say whether it is whole."""
+    root=projects._root(root);key=_key({"own":parts});p=_folder(root)/(key+".json");kept=lambda:d["value"] if p.is_file() and (d:=_load(p)) and "value" in d and time.time()<d["until"] else None
+    if (v:=kept()) is not None:return v
+    with _alone(root) as folder:
+        if (v:=kept()) is None:
+            v=ask();now=int(time.time());ok=[s["status"]=="ok" for s in v["sources"]]
+            if any(ok):_keep(root,folder,key,{"key":key,"at":now,"until":now+(fresh if all(ok) else SHORT),"value":v})
+    return v
+
 def history(root,limit=30):
     """Earlier searches of this project, newest first."""
     root=projects._root(root);d=_folder(root);out=[]
     for p in d.glob("*.json") if d.is_dir() else []:
         if re.fullmatch("[0-9a-f]{24}",p.stem) and (x:=_load(p)) and "asked" in x:out.append({"search":x["key"],"asked":x["asked"],"at":x["at"],"by":x["by"],"found":len(x["rows"]),"fresh":time.time()<x["until"]})
     out.sort(key=lambda x:(-x["at"],x["search"]));return {"total":len(out),"searches":out[:limit]}
+def result(root,search,ident):
+    """One row of a kept search, with the kind of that search."""
+    d=_load(_folder(projects._root(root))/(search+".json")) if isinstance(search,str) and re.fullmatch("[0-9a-f]{24}",search) else None;x=next((x for x in (d or {}).get("rows",[]) if x["id"]==ident),None)
+    if x is None:raise ValueError("Unknown result. Search again")
+    return {**x,"kind":d["asked"]["kind"]}
 def clear(root,*,authorized):
     """The person takes the kept answers away. Pauses that a service asked for stay."""
     if not authorized:raise ValueError("Explicit authorization required")

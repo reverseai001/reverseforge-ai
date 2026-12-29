@@ -179,7 +179,7 @@ TOOLS={
         ident=_WORD("id from search"),max_chars=_NUMBER(100,12000,4000),offset=_NUMBER(0,100000000,0,"next_offset of the last answer")),
     "neighbors":_tool("Neighbors","Functions around one function in the call graph, without their code.",_on(knowledge.neighbors),("project","ident"),of=("queries",),
         ident=_WORD("id of a function"),depth=_NUMBER(1,4,1),direction={"type":"string","enum":["callees","callers","both"],"default":"both"},limit=_NUMBER(1,100,40)),
-    "state":_tool("State of the project","Counts of files, results and jobs, storage, mode, whether a worker runs, and which programs are indexed. Start here.",_data(view.state),("project",),of=("data",)),
+    "state":_tool("State of the project","Counts of files, results and jobs, storage, mode, whether a worker runs, and which programs are indexed. Start here.",_data(view.state),("project",),of=("data",),goal=_WORD("a wish in own words; adds which jobs fit it, for which files, and why",most=2000)),
     "notes":_tool("Notes of the project","Decisions, facts with their kind of evidence and open points that the owner accepted.",lambda grants,project=None:{"notes":[{k:n[k] for k in ("kind","text")} for n in _notes(grants.find(project)[0])[:100]]},("project",),of=("notes",)),
     "files":_tool("Imported files","Imported files, newest first: id, name, kind, bytes; for pictures also format and pixels. With file: all about one.",_either(_data(lambda root,kind=None,**a:view.files(root,kind_=kind,**a)),_with_jobs(_files)),("project",),of=("data","jobs"),
         file=_FILE,text=_WORD("part of the name",most=100),kind={"type":"string","enum":[*view.KINDS,"other"]},limit=_NUMBER(1,100,30),offset=_NUMBER(0,100000,0)),

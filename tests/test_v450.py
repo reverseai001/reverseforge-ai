@@ -17,11 +17,14 @@ HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v311
 import test_v360
-from reverseforge import diagnostics,flow,jobs,knowledge,modsearch,net,outline,projects,research
+import test_v400
+from reverseforge import choice,diagnostics,flow,jobs,knowledge,mcp_server,modsearch,net,outline,projects,research,workshop
 from reverseforge.dotnet_metadata import NotManaged
 from test_v22 import managed
 from test_v24 import DEX,dex
 from test_v30 import Studio
+from test_v330 import OK
+from test_v360 import png
 from webfake import PAGES,answers
 
 def java(name,base="java/lang/Object",*,methods=(),calls=(),texts=()):
@@ -220,5 +223,70 @@ class Asking(test_v311.Case):
             c=self.chat(who,web="auto");asked=[];self.say(c,self.FIND);self.follow(c,lambda q:asked.append(q) or {"allow":False});self.assertEqual(asked,[]);self.assertIn("github:ana/dumper",self.seen(who)["answers"]["research"])
             c=self.chat(who,web="off");self.say(c,'DATA {"research":{"kind":"projects","text":"il2cpp dumper"}}');self.follow(c);r=self.seen(who);self.assertNotIn("research",r["tools"]);self.assertIn("has not allowed",r["answers"]["research"])
         told=[x["text"] for x in self.log("claude") if "text" in x];self.assertIn("research finds mods",told[0]);self.assertNotIn("research finds mods",told[-1])
+
+class Choice(Studio):
+    """Tools chosen by rules: the words of the wish, the kind of each file, the engine, what this computer has, what is known already."""
+    def setUp(self):super().setUp();self.pid=self.project();self.p=self.root/"demo"
+    CAPS={"engine":None,"tools":{"ilspycmd":"x"},"packages":{},"ram_bytes":2**36,"disk_free_bytes":2**40,"gpu_check":None,"gpus":[]}
+    def look(self,goal,caps=False,**kw):
+        from reverseforge import __version__
+        r=choice.look(self.p,goal,caps={**self.CAPS,"engine":__version__} if caps else None,**kw);return r,{t["job"]:t for t in r["tools"]}
+    def test_the_words_name_the_areas(self):
+        self.assertEqual(set(choice.WORDS),set(workshop.AREAS))
+        for text,want in {"Quero corrigir o crash do menu":{"bugs","interface"},"TEXTURAS melhores em 4K":{"textures","graphics"},"Atualizar para a versão nova":{"compatibility"},"faster loading, fix stutter":{"bugs","performance"},"entender o formato dos saves":{"reverse"},"oi":set(),"escreva um guia":set(),"armário, portanto luvas":set(),"o código fonte da porta":{"reverse"}}.items():
+            with self.subTest(text):self.assertEqual(set(choice.areas(text)),want)
+    def test_files_and_wish_decide(self):
+        own=self.file(self.pid,"Assembly-CSharp.dll",managed([("P",1,None,[])]));lib=self.file(self.pid,"UnityEngine.UI.dll",managed([("Q",1,None,[])]));exe=self.file(self.pid,"game.exe",native(["x"]));self.file(self.pid,"parede.png",png(16,8))
+        r,t=self.look("Mudar a velocidade do personagem",caps=True);self.assertEqual((t["source"]["files"],t["source"]["on"],t["source"]["left_out"],t["source"]["status"]),([own],True,1,"ready"));self.assertNotIn(lib,t["outline"]["files"]);self.assertIn(exe,t["outline"]["files"]);self.assertNotIn("texture-upscale",t)
+        self.assertIn({"what":"area","area":"gameplay","word":"velocidade"},t["source"]["why"]);self.assertEqual((t["decompile"]["status"],t["decompile"]["on"],t["decompile"]["task"]),("missing",False,"decompile"));self.assertTrue(t["decompile"]["reasons"])
+        r,t=self.look("texturas melhores");self.assertEqual((t["texture-upscale"]["params"]["class"],t["texture-upscale"]["on"]),("color",True));self.assertNotIn("source",t);self.assertEqual(self.look("texturas",files=[lib])[1]["outline"]["files"],[lib])  # what the person names is taken
+        self.assertRaises(ValueError,choice.look,self.p,"x",files=["A-"+"0"*16]);self.assertEqual(self.ok("tools.choose",project=self.pid,goal="velocidade")["areas"],[{"area":"gameplay","word":"velocidade"}])
+    def test_what_is_known_is_not_done_again(self):
+        jar_=self.file(self.pid,"mod.jar",jar(self.root/"x.jar").read_bytes());i=jobs.Queue(self.p).submit(jobs.describe(self.p,"outline",[jar_],mode="local"))["job_id"];self.assertEqual(self.look("entender o mod")[1]["outline"]["status"],"queued");flow.here(self.p,authorized=True,keep_free=0,log=lambda _:None)
+        t=self.look("entender o mod")[1]["outline"];self.assertEqual((t["status"],t["task_id"],t["on"]),("done",i,False))
+    def test_what_another_program_does_becomes_a_search(self):
+        f=lambda names,engines,goal,loaders=():[(x["why"],x["find"]["text"]) for x in choice._others(names,engines,loaders,set(choice.areas(goal)))]
+        self.assertEqual(f(["a_Data/il2cpp_data/Metadata/global-metadata.dat"],{("unity","il2cpp-candidate")},"mudar a velocidade"),[("il2cpp","il2cpp dumper"),("no_loader","unity mod loader")]);self.assertEqual(f(["x.pak"],set(),"texturas"),[]);self.assertEqual(f(["x.pak"],{("unreal","packaged")},"texturas"),[("unreal_pak","unreal engine pak unpack")]);self.assertEqual(f([],{("unity","mono-candidate")},"velocidade",{"BepInEx"}),[])
+    def test_agents_ask_with_a_wish(self):
+        self.file(self.pid,"Assembly-CSharp.dll",managed([("P",1,None,[])]));g=mcp_server.Grants(self.root/"g");g.allow(self.p,data=True,authorized=True);r=mcp_server.TOOLS["state"]["call"](g,project="demo",goal="corrigir um bug");self.assertEqual([x["type"] for x in r["jobs"]],["inspect","outline","source"]);self.assertIn("bugs",r["jobs"][2]["why"]);self.assertLess(len(json.dumps(r)),1500)
+
+class Direct(test_v400.Work):
+    """From a wish to work without a search by the person, and a plan that is carried out in order."""
+    def finish(self,w,most=60):
+        end=time.monotonic()+most
+        while (c:=self.shown(w)["carry"]) and c["state"]=="running":self.assertLess(time.monotonic(),end,c);time.sleep(0.05)
+        return c
+    def works(self,ok=True):self.s.workshop.worker=lambda root:flow.here(root,authorized=True,keep_free=0,log=lambda _:None) if ok else None
+    def test_only_a_wish(self):
+        w=self.w("create",kind="new",fields={"goal":"Quero corrigir o menu do jogo","way":"direct","files":self.bring()});self.assertEqual((w["name"],w["way"],w["web"]),("Quero corrigir o menu do jogo","direct","ask"));v=self.look(w["id"],network=True)
+        self.assertEqual((v["state"],v["areas"],[(s["name"],s["state"]) for s in v["steps"]],self.asked,v["advice"]["why"]),("planned",["bugs","interface"],[("analysis","done"),("plan","done")],[],"direct"));p=v["plan"]
+        self.assertEqual((p["choice"],p["template"],[s.get("type") or s["kind"] for s in p["steps"]][:3],[s["template"] for s in p["steps"] if s["kind"]=="template"]),("original","bepinex",["inspect","outline","source"],["bepinex"]));self.assertEqual([x["why"] for x in v["analysis"]["others"]],[])
+        v=self.w("update",work=w["id"],fields={"goal":"texturas melhores"});self.assertEqual((v["areas"],v["plan"]),([],None));self.assertEqual(self.look(w["id"])["areas"],["textures"])
+    def test_a_plan_is_carried_out_in_order(self):
+        self.works();self.script("claude","Wrote note0.txt and note1.txt.");self.script("codex",OK);self.allow("claude")
+        w=self.new(files=self.bring("Jogo.exe","mod/main.lua"),agents={"build":"claude","review":"codex"},mode="autonomous",goal="WRITE a HUD",way="direct");p=self.look(w)["plan"];self.assertEqual([s.get("type") or s["kind"] for s in p["steps"] if s["on"]],["inspect","outline","team"])
+        self.w("approve",work=w,plan=p["plan_id"],steps=[s["id"] for s in p["steps"] if s["on"]]);r=self.w("carry",work=w);self.assertEqual((r["status"],r["provider"]),("needs_consent","codex"));self.assertEqual(self.shown(w)["runs"],[]);self.allow("codex")
+        self.assertEqual(self.w("carry",work=w),{"status":"started"});c=self.finish(w);self.assertEqual(c["state"],"done",c);v=self.shown(w);self.assertEqual([(r["kind"],r["state"]) for r in v["runs"][:2]],[("job","done")]*2);t=v["runs"][2]["team"];self.assertEqual(self.wait(t)["state"],"ready")
+        goal=self.texts("claude")[0];self.assertIn("Done before you started",goal);self.assertIn('"did": "outline"',goal);self.assertIn("Nothing was searched before",goal);self.assertEqual(self.call("teams.show",project=self.p,team=t)["team"]["web"],"ask")
+        n=len(self.log("claude"));self.w("carry",work=w);self.assertEqual(self.finish(w)["state"],"done");self.assertEqual((len(self.shown(w)["runs"]),len(self.log("claude"))),(3,n))  # nothing twice
+    def test_it_stops_waits_and_says_when_it_was_cut_off(self):
+        self.works(False);w=self.new(files=self.bring("Jogo.exe"),way="direct");p=self.look(w)["plan"];self.w("approve",work=w,plan=p["plan_id"],steps=["s1"]);self.assertEqual(self.w("carry",work=w),{"status":"started"});end=time.monotonic()+20
+        while not self.shown(w)["carry"].get("waits"):self.assertLess(time.monotonic(),end);time.sleep(0.05)
+        self.assertEqual(self.w("carry",work=w),{"status":"running"});self.assertRaisesRegex(ValueError,"being carried out",self.w,"update",work=w,fields={"goal":"x"});self.assertRaisesRegex(ValueError,"being carried out",self.w,"plan",work=w,choice="original");self.w("halt",work=w);self.assertEqual(self.finish(w)["state"],"stopped")
+        self.w("carry",work=w);self.s.workshop.close();end=time.monotonic()+20
+        while self.s.workshop.carried:self.assertLess(time.monotonic(),end);time.sleep(0.05)
+        self.assertEqual(self.shown(w)["carry"]["state"],"interrupted");self.s.workshop.closing=False;self.works();self.w("carry",work=w);self.assertEqual(self.finish(w)["state"],"done");self.assertEqual([r["state"] for r in self.shown(w)["runs"]],["done"])
+    def test_no_worker_is_told(self):
+        self.works(False);w=self.new(files=self.bring("Jogo.exe"),way="direct");p=self.look(w)["plan"];self.w("approve",work=w,plan=p["plan_id"],steps=["s1"])
+        with patch.object(workshop,"PATIENCE",0):self.w("carry",work=w);c=self.finish(w)
+        self.assertEqual(c["state"],"failed");self.assertIn("no worker takes them",c["note"])
+    def test_own_results_join_the_decision(self):
+        with patch.object(net,"request",answers([])):r=research.look(self.root,"projects","il2cpp dumper",allow_network=True)
+        w=self.new(way="manual");v=self.look(w,network=False);self.assertEqual((v["state"],v["advice"]["why"]),("advised","not_searched"));self.w("include",work=w,search=r["search"],result="github:ana/dumper");self.assertEqual(self.w("include",work=w,search=r["search"],result="github:ana/dumper"),{"status":"unchanged"});f=self.shown(w)["research"]["found"][0];self.assertEqual((f["title"],f["allowed"],f["game_version"]),("dumper","open",None))
+        self.assertEqual(self.w("plan",work=w,choice="adapt",uses=["github:ana/dumper"])["uses"],["github:ana/dumper"]);self.assertRaisesRegex(ValueError,"Search again",self.w,"include",work=w,search="0"*24,result="github:ana/dumper")
+    def test_searches_are_kept_and_programs_are_found_too(self):
+        g=self.game/"Jogo_Data/il2cpp_data/Metadata/global-metadata.dat";g.parent.mkdir(parents=True);g.write_bytes(b"x");(self.game/"GameAssembly.dll").write_bytes(test_v400.pe(seed=9))
+        with patch.object(net,"request",answers([])):w=self.new(files=self.bring("Jogo.exe","GameAssembly.dll","UnityPlayer.dll","Jogo_Data/il2cpp_data/Metadata/global-metadata.dat"),areas=["gameplay"]);v=self.look(w);n=len(self.asked);self.look(w)
+        h=v["research"]["help"];self.assertEqual((h[0]["why"],[x["id"] for x in h[0]["results"]]),("il2cpp",["github:ana/dumper"]));self.assertEqual(len(self.asked),n)
 
 if __name__=="__main__":unittest.main()

@@ -4,6 +4,9 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^This work is being carried out/, "O plano deste trabalho está em execução. Pare antes de mudar."],
+  [/^The jobs of this plan wait, but no worker/, "As tarefas estão na fila, mas nenhum worker as pega. Abra a Fila de tarefas e veja o motivo."],
+  [/^Unknown result. Search again/, "Este resultado não está mais guardado. Pesquise de novo."],
   [/^The \w+ looks like it has an address, a key or a folder/, "Estas palavras parecem conter um endereço, uma chave ou uma pasta pessoal. A pesquisa vai para serviços públicos: escreva sem isso."],
   [/^Write the \w+ in one line/, "Escreva em uma linha, com poucas palavras."],
   [/limits requests now/, "Este site limita os pedidos agora. Tente mais tarde."],
