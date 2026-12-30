@@ -59,11 +59,20 @@ def describe(root,kind,ids,*,params=None,mode="hybrid",limits=None,share_private
           "mode":mode,"share_private":bool(share_private),"needs":TYPES[kind].needs(params,[rows[i] for i in ids]),"limits":{**chosen,"cost":0}}
     spec["job_id"]="J-"+digest_object(spec)[:24];return spec
 
-def check(root,spec):
-    """Build the job again from its choices and compare. An edited queue cannot widen a job this way."""
+def _rank(v):return tuple(int(x) for x in re.findall(r"\d+",v)[:3]) if isinstance(v,str) else ()
+def check(root,spec,older=False):
+    """Build the job again from its choices and compare. An edited queue cannot widen a job this way.
+
+    older: a job that waited while the Studio was updated. This engine reads its choices as its own, and returns what it will do."""
     if not isinstance(spec,dict) or set(spec)!=_KEYS or not isinstance(spec["inputs"],list) or not isinstance(spec["limits"],dict) or any(not isinstance(x,dict) for x in spec["inputs"]):raise ValueError("Invalid job")
-    if spec["engine"]!=__version__:raise ValueError(f"The job was made for engine {str(spec['engine'])[:20]}")
+    old=spec["engine"]!=__version__
+    if old and not (older and 0<len(_rank(spec["engine"])) and _rank(spec["engine"])<=_rank(__version__)):raise ValueError(f"The job was made for engine {str(spec['engine'])[:20]}")
+    if old and spec["job_id"]!="J-"+digest_object({k:v for k,v in spec.items() if k!="job_id"})[:24]:raise ValueError("The job does not match its artifacts or was changed; submit it again")
     again=describe(root,spec["type"],[x.get("id") for x in spec["inputs"]],params=spec["params"],mode=spec["mode"],limits={k:v for k,v in spec["limits"].items() if k!="cost"},share_private=spec["share_private"])
+    if old:
+        again={**again,"engine":spec["engine"],"job_id":spec["job_id"]}  # what it needs and what is new in its choices come from this engine
+        if canonical({**again,"needs":0,"params":{k:v for k,v in again["params"].items() if k in spec["params"]}})!=canonical({**spec,"needs":0}):raise ValueError("An older version of the Studio made this job, and this one reads it differently. Start it again")
+        return again
     if canonical(again)!=canonical(spec):raise ValueError("The job does not match its artifacts or was changed; submit it again")
     return spec
 
@@ -150,7 +159,9 @@ class Queue:
             if not p.is_file() or p.stat().st_size!=x["size"]:raise ValueError(f"{x['id']} is not here or was changed. If cache-clean removed it, bring it back first: transfer-fetch --id {x['id']} --out {x['path']}")
     def gone(self):pass
     def prepare(self,spec,alive):pass  # the files are here, see _present
-    def waiting(self,caps,location,**room):return [{"job_id":s["job_id"],"reasons":why} for s in (self.show(r["job_id"])["spec"] for r in self.list("queued")) if (why:=why_not(s,caps,location,**room))]
+    def waiting(self,caps,location,**room):return [{"job_id":s["job_id"],"reasons":why} for s in (self.show(r["job_id"])["spec"] for r in self.list("queued")) if (why:=why_not(s,self._as(s,caps),location,**room))]
+    @staticmethod
+    def _as(spec,caps):return {**caps,"engine":spec["engine"]} if caps["engine"]==__version__ and 0<len(_rank(spec["engine"])) and _rank(spec["engine"])<=_rank(__version__) else caps  # this engine does the jobs of older ones too
     def unless_used(self,path,action):
         """Run a quick action, such as removing a file, only if no waiting or running job reads the path.
 
@@ -197,13 +208,13 @@ class Queue:
             self._expire(c)
             for r in c.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY priority,created,id").fetchall():
                 spec=json.loads(r["spec"])
-                try:check(self.root,spec);bad=spec["job_id"]!=r["id"]
+                try:does=check(self.root,spec,older=caps["engine"]==__version__);bad=spec["job_id"]!=r["id"]
                 except (ValueError,KeyError,TypeError) as e:
                     if "made for engine" in str(e):continue
                     self._set(c,r["id"],"failed",str(e),state="failed",error=str(e)[:500]);continue
                 if bad:self._set(c,r["id"],"failed","wrong ID",state="failed",error="The stored job has another ID");continue
-                if why_not(spec,caps,location,disk_free=disk_free,reserve=reserve):continue
-                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}",state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
+                if why_not(does,self._as(does,caps),location,disk_free=disk_free,reserve=reserve):continue
+                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}"+("" if spec["engine"]==__version__ else f", made by engine {spec['engine']}, done by {__version__}"),state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
                 return {"spec":spec,"lease":lease,"attempt":r["attempt"]+1}
         return None
     def _held(self,c,job,lease):

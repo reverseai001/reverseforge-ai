@@ -3,13 +3,15 @@
     python scripts/verify-update.py make STATE [--python EXE --app FOLDER]     with the older engine
     python scripts/verify-update.py check STATE [--python EXE --app FOLDER]    with the newer one
 
-STATE is a new, empty folder. It takes the place of the home of the engine, so nothing of the person is read. No agent, no network, no worker."""
+STATE is a new, empty folder. It takes the place of the home of the engine, so nothing of the person is read. No agent and no network. The check ends with a worker that does the job that waited."""
 import argparse
 import hashlib
 import json
 import os
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 class Engine:
@@ -30,6 +32,8 @@ class Engine:
         self.p.stdin.close();code=self.p.wait(30)
         if code:raise SystemExit(f"UPDATE_FAILED the engine ended with {code}")
 
+def _png(n):
+    part=lambda kind,data:struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data));return b"\x89PNG\r\n\x1a\n"+part(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+part(b"IDAT",zlib.compress(b"".join(b"\0"+bytes(range(n*3)) for _ in range(n))))+part(b"IEND",b"")
 def make(e,state):
     """What a person leaves behind: projects, files, a waiting job, a conversation, a team, a work, notes and settings. What this engine does not have is left out."""
     here=state/"Meus projetos é";here.mkdir();done=[]
@@ -46,8 +50,12 @@ def make(e,state):
         try_("agents.rename",profile=account,title="Conta com outro nome")
         chat=try_("chats.create",project=one,profile=account)
         if chat:try_("chats.update",project=one,chat=chat["id"],title="Conversa guardada")
-        try_("teams.create",project=one,goal="Somar dois números",members={"build":account,"review":account})
+        team=try_("teams.create",project=one,goal="Somar dois números",members={"build":account,"review":account})
+        if team:try_("teams.checkpoint",project=one,team=team["id"],title="Antes de tudo")
     try_("workshop.create",project=one,kind="new",fields={"name":"Meu mod","goal":"Mudar a velocidade"});try_("notes.add",project=one,kind="decision",text="Usar a pasta de testes");try_("agents.alert_set",warn=61,stop=83)
+    game=state/"Jogo é meu";game.mkdir();(game/"jogo.exe").write_bytes(b"MZ"+bytes(range(256))*4);linked=try_("games.link",project=one,path=str(game/"jogo.exe"))
+    if linked:try_("games.set",project=one,game=linked["id"],title="Jogo de teste",version="1.2")
+    pictures=state/"Texturas";pictures.mkdir();(pictures/"rocha_d.png").write_bytes(_png(8));try_("textures.add",project=one,path=str(pictures));copies=state/"Cópias";copies.mkdir();try_("backup.settings",project=one,auto=False,place=str(copies),every=240)
     return done
 
 def look(e):
@@ -55,9 +63,10 @@ def look(e):
     out={"projects":[]}
     for p in sorted(e.ask("projects.list")["projects"],key=lambda p:p["slug"]):
         i=p["id"];row={"id":i,"title":p["title"],"slug":p["slug"],"mode":p["mode"],"state":p["state"],"files":sorted((f["id"],f["path"],f["size"]) for f in e.ask("files.list",project=i)["files"]),"jobs":sorted((j["job_id"],j["type"],j["state"]) for j in e.ask("jobs.list",project=i)["jobs"])}
-        for name,method,key,keep in (("chats","chats.list","chats",("id","title","profile","archived")),("teams","teams.list","teams",("id","title","state","members")),("works","workshop.list","works",("id","name","kind")),("notes","notes.list","notes",("id","kind","text","state"))):
+        for name,method,key,keep in (("chats","chats.list","chats",("id","title","profile","archived")),("teams","teams.list","teams",("id","title","state","members")),("works","workshop.list","works",("id","name","kind")),("notes","notes.list","notes",("id","kind","text","state")),("games","games.list","games",("id","title","folder","version")),("textures","textures.sets","sets",("id","name","folder"))):
             r=e.ask(method,project=i);row[name]=None if r is None else sorted(([x.get(k) for k in keep] for x in r[key]),key=str)
-        out["projects"].append(row)
+        row["checkpoints"]=None if row["teams"] is None else sorted([t[0],c["id"],c["title"]] for t in row["teams"] for c in (e.ask("teams.checkpoints",project=i,team=t[0]) or {"checkpoints":[]})["checkpoints"])
+        r=e.ask("backup.overview",project=i,online=False);row["backup"]=None if r is None else r["settings"];out["projects"].append(row)
     r=e.ask("agents.list");out["accounts"]=None if r is None else sorted([a["id"],a["provider"],a["name"]] for a in r["accounts"]);r=e.ask("agents.alerts");out["alerts"]=None if r is None else {k:r.get(k) for k in ("warn","stop")};return out
 
 def originals(state):
@@ -85,6 +94,11 @@ def main():
     if originals(state)!=old["files"] or not old["files"]:lost.append("files of the projects changed")
     # And work goes on in the old project.
     one=next(p["id"] for p in now["projects"] if p["slug"]=="primeiro");more=state/"novo.txt";more.write_text("novo\n",encoding="utf-8",newline="\n");e.ask("files.import",True,project=one,path=str(more));e.close()
+    # A job that waited in the old version is done by this one.
+    for job in [j[0] for p in now["projects"] if p["id"]==one for j in p["jobs"] if j[2]=="queued"]:
+        run=subprocess.run([a.python,"-m","reverseforge.cli","worker-run",str(next(state.glob("*/primeiro/project.json")).parent),"--location","local","--keep-free","0","--max-jobs","1","--authorized"],cwd=a.app,stdin=subprocess.DEVNULL,capture_output=True,encoding="utf-8",errors="replace",timeout=300,env={**os.environ,"REVERSEFORGE_HOME":str(state/"home"),"PYTHONUTF8":"1"})
+        e=Engine(a.python,a.app,state);got=next(j["state"] for j in e.ask("jobs.list",project=one)["jobs"] if j["job_id"]==job);e.close();print("JOB",job,got)
+        if got!="done":lost.append(f"the job {job} that waited is {got}: {(run.stdout+run.stderr)[-500:]}")
     for x in lost:print("LOST",x)
     print(f"{'UPDATE_FAILED' if lost else 'UPDATE_OK'} {old['engine']} -> {version}: {len(now['projects'])} projects, {len(old['files'])} files, {len(old['done'])} kinds of data");return 1 if lost else 0
 

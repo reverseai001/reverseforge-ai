@@ -272,7 +272,7 @@ Os passos 1 a 7 não usam agentes. Use só um jogo, um APK e texturas que você 
 2. Siga só o cartão **Próximo passo**, até o fim. Anote onde você não soube o que fazer.
 3. Abra o jogo e registre o resultado de verdade, bom ou ruim. Depois tire o mod em **Biblioteca de mods** e confira se o jogo voltou ao que era.
 
-## 5t. Perguntas sem IA e velocidade do Drive (versão depois da 5.1.0; ainda sem instalador)
+## 5t. Perguntas sem IA e velocidade do Drive (versão 5.2.0 ou mais nova)
 Precisa de um projeto com ao menos uma anotação sobre uma função. Só o passo 4 usa a sua cota.
 1. Em **Equipe de IA**, **Nova tarefa**, cole: `Liste, em até cinco linhas, a evidência de engenharia reversa já registrada neste projeto, com o arquivo e a função citada. Use apenas a memória existente, sem consultar arquivos, sem pesquisar na internet, sem executar tarefas ou comandos e sem alterar nada.` Deve aparecer **O Studio responde isto sem IA**. Clique em **Responder aqui** e confira a anotação, o arquivo e a função.
 2. Envie o mesmo texto no **Chat com IA**, dentro do projeto. Deve aparecer **Resposta do projeto**, com a marca **Sem IA**, e nenhuma linha de tokens.
@@ -282,7 +282,7 @@ Precisa de um projeto com ao menos uma anotação sobre uma função. Só o pass
 
 **Passou se** os passos 1 e 2 respondem sem agente, o passo 4 usa uma chamada, e o tempo do passo 5 bate com o relógio.
 
-## 5u. Mod Organizer 2 e pacotes (versão depois da 5.1.0; ainda sem instalador)
+## 5u. Mod Organizer 2 e pacotes (versão 5.2.0 ou mais nova)
 1. No projeto ligado ao Skyrim: **Mods & jogos → Biblioteca de mods → Ler de novo**. O Mod Organizer 2 deve aparecer como **Lido**, com o perfil e o número de mods que você vê nele.
 2. Se não aparecer, abra **Onde o Studio procurou** e anote. Depois use **Escolher pasta do Mod Organizer 2** e escolha a pasta do programa.
 3. Se aparecer **Outra pasta deste jogo**, confira se o caminho é a cópia que ele usa e clique em **Usar este**.
@@ -291,7 +291,7 @@ Precisa de um projeto com ao menos uma anotação sobre uma função. Só o pass
 
 **Passou se** a lista e a ordem são as do Mod Organizer 2 e nada mudou nele.
 
-## 5v. Plano de um mod, sem IA (versão depois da 5.1.0; ainda sem instalador)
+## 5v. Plano de um mod, sem IA (versão 5.2.0 ou mais nova)
 Repete o teste do aviso de inventário, no projeto ligado ao Skyrim. Não gasta cota.
 1. **Mods & jogos → Criar novo mod**, com o mesmo pedido que você usou na 5.1.0, em **Desenvolver direto**. Clique em **Analisar e montar o plano**.
 2. Leia **Plano do mod**. Ele deve falar do seu pedido, com testes, dúvidas, limites e como desfazer. Anote o que está errado ou falta: as regras não entendem o texto.
@@ -302,7 +302,7 @@ Repete o teste do aviso de inventário, no projeto ligado ao Skyrim. Não gasta 
 
 **Passou se** você entendeu, sem ajuda, o que foi feito, o que não foi e o que falta.
 
-## 5w. Resultados de texturas, um por um (versão depois da 5.1.0; ainda sem instalador)
+## 5w. Resultados de texturas, um por um (versão 5.2.0 ou mais nova)
 Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 1. **Texturas IA**: amplie a mesma textura duas vezes, com métodos ou escalas diferentes. No fim da página, ou pelo botão **2 resultados**, devem aparecer os dois, com miniatura, método, tamanho, placa ou processador e duração.
 2. Clique em cada um: a comparação deve mudar. Marque os dois e use **Comparar os dois**.
@@ -315,7 +315,7 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 
 **Passou se** só sumiu o que você excluiu, e os números do plano ficaram certos.
 
-## 5x. Sino de atividades (versão depois da 5.1.0; ainda sem instalador)
+## 5x. Sino de atividades (versão 5.2.0 ou mais nova)
 1. Abra o Studio sem nada rodando. **Esperado:** o sino aparece no alto, sem número. Clique nele: a gaveta diz que nada espera você e que nada trabalha agora.
 2. Em **Configurações**, teste as ferramentas com alguma faltando. **Esperado:** a linha do histórico diz "A operação terminou. Resultado: reprovado" e o que não respondeu ou ainda não está instalado; não fica verde.
 3. Rode uma tarefa rápida (Inspeção estática) e uma decompilação. **Esperado:** as duas aparecem no histórico com a duração, mesmo que terminem antes de você olhar. Se o Ghidra parou no limite de funções, a linha é um alerta e diz quantas de quantas.
@@ -324,7 +324,7 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 6. **Limpar histórico**. **Esperado:** pede confirmação; a lista fica vazia, e a Fila de tarefas e os resultados continuam iguais.
 7. Estreite a janela até a navegação lateral sumir e clique no botão do canto. **Esperado:** a navegação abre.
 
-## 5y. Instalar e remover ferramentas (versão depois da 5.1.0; ainda sem instalador)
+## 5y. Instalar e remover ferramentas (versão 5.2.0 ou mais nova)
 1. **Workers → Ver ferramentas → Faltam**. Marque duas pequenas, por exemplo **JADX** (117 MB) e **CMake**, e clique em **Instalar 2 escolhidas**. **Esperado:** a lista diz quanto baixa e quanto ocupa, e nada começa antes de **Instalar o que falta**.
 2. Durante o download, veja a ferramenta, a etapa, os MB, a velocidade e o tempo que falta. Clique em **Parar** no meio. **Esperado:** "Você parou. O que já foi baixado continua guardado".
 3. Instale de novo. **Esperado:** continua de onde parou, não do zero, e termina com "Instalação concluída e verificada".
@@ -334,7 +334,7 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 7. Se você já tem o JADX ou o Ghidra em outra pasta: **Detalhes → Já tenho em uma pasta**. **Esperado:** aceita a pasta certa e recusa uma errada, dizendo o que falta.
 8. Anote o que ficou confuso. Não precisa entender o **Registro técnico**.
 
-## 5z. Análise guiada (versão depois da 5.1.0; ainda sem instalador)
+## 5z. Análise guiada (versão 5.2.0 ou mais nova)
 1. Em **Engenharia reversa**, a lista não mostra mais arquivos internos. Se você tem planos de texturas, eles ficam em **Internos do Studio**. Um JSON que você trouxe continua na lista.
 2. Escolha um programa seu e **Entender um programa**. Siga só o botão de **Próximo passo**, sem escolher ferramentas. Esperado: um plano, depois o que foi achado, o que pode significar e o que não se sabe.
 3. Escolha **Encontrar a lógica de uma função** e escreva em português o que ela faz (“onde salva o jogo”). O trecho sugerido é um palpite: diga se ele acertou.
@@ -342,7 +342,7 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 5. Em **Índice**, toque em **Por quê?** ou **Até onde foi**. Esperado: a diferença entre a tarefa ter terminado, um limite ter sido atingido e o programa ter sido lido inteiro.
 6. **Exploração livre (avançado)** tem que ser a página de antes.
 
-## 6a. Google Drive e backup mais claros (versão depois da 5.1.0; ainda sem instalador)
+## 6a. Google Drive e backup mais claros (versão 5.2.0 ou mais nova)
 1. **Armazenamento → Enviar ou restaurar**. **Esperado:** Originais e Resultados separados. Dois resultados da mesma imagem se distinguem por escala, método e data.
 2. Pesquise um nome, use os filtros e abra a lista de arquivos de um resultado. O que você marcou continua marcado.
 3. **Abrir pasta no Google Drive**. **Esperado:** abre a pasta do projeto, não a página inicial do Drive. **Copiar link** copia o mesmo endereço.
@@ -350,13 +350,13 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 5. Use a seta **Voltar** em cada painel. **Esperado:** volta um passo, sem perder o que estava marcado. O **X** fecha tudo.
 6. Dê um nome a uma versão. Faça outro backup e exclua a versão mais velha. **Esperado:** antes, a janela diz quanto espaço volta e o que fica. Depois, **Conferir** a versão que ficou: tem que estar inteira. No Drive, a versão excluída está na lixeira do Google.
 
-## 6b. Atualização do Studio (versão depois da 5.1.0; ainda sem instalador)
+## 6b. Atualização do Studio (versão 5.2.0 ou mais nova)
 1. No fim do menu, clique no número da versão. **Esperado:** Procurar atualização, O que mudou, Abrir a página oficial.
 2. **Procurar atualização**. **Esperado, enquanto nada estiver publicado:** “Nenhuma versão foi publicada”. Isso está certo.
 3. Desligue a internet e procure de novo. **Esperado:** um aviso que diz o que houve, e o Studio continua funcionando.
 4. O caminho completo (achar, baixar, instalar e abrir com os dados de antes) só pode ser testado depois que você autorizar a publicação de uma versão.
 
-## 6c. Memória e histórico do computador (versão depois da 5.1.0; ainda sem instalador)
+## 6c. Memória e histórico do computador (versão 5.2.0 ou mais nova)
 1. **Texturas IA**, escolha uma imagem de 512 × 512, Real-ESRGAN, GPU. **Esperado:** antes de iniciar, a previsão de RAM e de memória da placa. Anote os dois números.
 2. Inicie, espere o fim e abra os detalhes da tarefa. Compare com o que foi previsto. Isto é o que mais falta medir.
 3. Escolha a mesma imagem outra vez. **Esperado:** agora a previsão diz que vem de tarefas deste computador.
@@ -364,45 +364,45 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 5. **Gráficos & GPU → Histórico → 1 hora**. **Esperado:** horas embaixo de cada gráfico, uma faixa mais clara onde a tarefa trabalhou, e o valor do momento ao passar o mouse.
 6. **Salvar tabela (CSV)** e abra no Excel.
 
-## 6d. Motor, tecnologia gráfica e edição do Skyrim (versão depois da 5.1.0; ainda sem instalador)
+## 6d. Motor, tecnologia gráfica e edição do Skyrim (versão 5.2.0 ou mais nova)
 1. Abra **Mods & jogos → Analisar jogo ou programa** no projeto do Skyrim, **sem** clicar em Atualizar índice. **Esperado:** Motor: Creation Engine, e a linha **Edição**.
 2. Em **Tecnologias gráficas**, confira de onde cada uma vem. Um DLSS que veio com um mod deve dizer "veio com um mod".
 3. Em **Testes e compatibilidade**, escolha o jogo e um mod que você **já sabe** que funciona. **Esperado:** nenhum "Algo não combina". Anote se aparecer; é o erro que mais importa achar.
 4. Repita com um mod feito para outra edição (VR, ou do Skyrim de 2011). **Esperado:** aviso em amarelo ou vermelho, com o arquivo e o motivo.
 5. Se você usa o Mod Organizer 2, leia os gerenciadores antes: um plugin que está em outro mod aparece como "pode estar em um mod do gerenciador".
 
-## 6e. Workers, tempos e movimento (versão depois da 5.1.0; ainda sem instalador)
+## 6e. Workers, tempos e movimento (versão 5.2.0 ou mais nova)
 1. Abra **Workers**. **Esperado:** uma linha por computador, mesmo depois de vários inícios. Um que não responde pode sair da lista; as tarefas e os arquivos ficam.
 2. Rode uma ampliação pequena. **Esperado:** a tarefa separa “Esperou na fila” de “Trabalhou”.
 3. Abra e feche painéis e avisos. **Esperado:** movimento curto, sem travar o clique. Com **Efeitos de animação** desligado no Windows, nenhum movimento.
 
-## 6f. Resultados, diferenças e arquivos para agentes (versão depois da 5.1.0; ainda sem instalador)
+## 6f. Resultados, diferenças e arquivos para agentes (versão 5.2.0 ou mais nova)
 1. Abra **Builds & releases** no projeto do `where.exe`. **Esperado:** um grupo por tarefa, “Funções decompiladas” em vez de só `functions.jsonl`. Busque pelo nome do programa e troque para **Por origem**.
 2. Marque um grupo de análise e clique em **Empacotar**. **Esperado:** o Studio pergunta antes de pôr relatórios no pacote.
 3. Em **Equipe de IA → Nova tarefa**, escreva um pedido que cita um arquivo e abra **Arquivos do projeto para os agentes**. **Esperado:** o arquivo citado vem primeiro, com nome claro, origem e estimativa de tokens. Não precisa começar a tarefa.
 4. Em uma tarefa antiga com mudanças, abra uma diferença. **Esperado:** números de linha, busca, e **Arquivo inteiro** antes e depois.
 5. Em **Mods & jogos → Criar novo mod**, escreva “Um aviso quando o peso do inventário estiver perto do limite, sem mexer nas texturas”. **Esperado:** o Studio mostra QoL e Interface, não Texturas. Não precisa criar o trabalho.
 
-## 6g. Modelo e esforço recomendados (versão depois da 5.1.0; ainda sem instalador)
+## 6g. Modelo e esforço recomendados (versão 5.2.0 ou mais nova)
 Nenhuma tarefa precisa começar, e nada gasta cota.
 1. **Equipe de IA → Nova tarefa**: escreva “Explique em uma frase o que este programa faz” e aperte **Ver modelos recomendados**. **Esperado:** uma equipe pequena, com um modelo leve, o motivo, a fonte e a data. Nada muda antes de apertar **Usar**.
 2. Troque por um pedido grande, de engenharia reversa. **Esperado:** modelos mais capazes para quem planeja e revisa.
 3. Em **Por quê, e outras opções**, confira se só aparecem modelos que a sua conta oferece.
 4. Em uma conversa parada, aperte **Qual modelo usar?**.
 
-## 6h. Situação dos mods (versão depois da 5.1.0; ainda sem instalador)
+## 6h. Situação dos mods (versão 5.2.0 ou mais nova)
 1. **Mods & jogos → Biblioteca → Mods no seu jogo → Ler os gerenciadores de mods**. **Esperado:** o Mod Organizer 2 aparece, com o perfil certo. Se usa o r2modman, ele também.
 2. Em **Explorar mods**, com o jogo vinculado, procure um mod que você tem e um que não tem. **Esperado:** “Já está ativo” em um. Pare o mouse na etiqueta do outro: ela diz por que não está instalado ou por que não dá para saber.
 3. Aperte **Já tenho** em um mod. **Esperado:** “Marcado por você”, separado da situação lida.
 
-## 6i. Tela do mod e comparação (versão depois da 5.1.0; ainda sem instalador)
+## 6i. Tela do mod e comparação (versão 5.2.0 ou mais nova)
 1. **Mods & jogos → Explorar mods**: procure um mod que você conhece e clique no título. **Esperado:** imagens, **Precisa de** com nomes, versões e arquivos, licença e descrição. Compare com a página oficial.
 2. Clique em uma imagem e use as setas. Em **Precisa de**, abra **Detalhes** de uma exigência e volte.
 3. Marque **Comparar** em dois ou três mods e aperte **Comparar**. O que o site não informa aparece como “não informado”.
 4. **Traduzir com um agente**: a conversa abre com o texto pronto e nada é enviado. Só aperte **Enviar** se quiser gastar cota.
 5. Mude alguns filtros e aperte **Limpar filtros**. **Esperado:** o jogo, os sites e as palavras ficam.
 
-## 6j. Tarefa de IA em um painel só (versão depois da 5.1.0; ainda sem instalador)
+## 6j. Tarefa de IA em um painel só (versão 5.2.0 ou mais nova)
 
 Este teste usa a sua assinatura. Escolha um pedido pequeno, com limite de 1 rodada.
 

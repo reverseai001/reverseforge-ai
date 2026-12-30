@@ -1,6 +1,6 @@
 # O que existe e o que falta
 
-Situação em 29/12/2026, na versão 5.1.0; as linhas marcadas **ciclo do motor** estão só na branch e em nenhum instalador. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
+Situação em 30/12/2026. A versão estável é a 5.1.0; as linhas marcadas **5.2.0, versão candidata** ou **ciclo do motor** estão na candidata, que nenhum teste no computador do dono validou ainda. Conferido no código e nos testes, em relação à [visão](VISION.md). Atualize esta página quando um estado mudar.
 
 | Estado | Significado |
 | --- | --- |
@@ -22,8 +22,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Escolher CPU, GPU ou automático, e ver o que foi usado de verdade | Aguarda validação | 3.5.0; GPU simulada nos testes |
 | Abrir pastas e exportar resultados | Aguarda validação | 3.5.0; o Explorer não foi testado |
 | Builds & releases como página completa | Aguarda validação | 3.7.0 |
-| Resultados em grupos por tarefa, origem ou ferramenta, com nomes claros, busca e filtros | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Com poucos arquivos, só a lista aparece |
-| Uma linha por computador em Workers, espera e trabalho separados, movimento só para o que acontece | Aguarda validação | Depois da 5.1.0, ainda sem instalador; visto no Chromium |
+| Resultados em grupos por tarefa, origem ou ferramenta, com nomes claros, busca e filtros | Aguarda validação | 5.2.0, versão candidata. Com poucos arquivos, só a lista aparece |
+| Uma linha por computador em Workers, espera e trabalho separados, movimento só para o que acontece | Aguarda validação | 5.2.0, versão candidata; visto no Chromium |
 | Excluir conversas; renomear qualquer conta | Aguarda validação | 3.8.0 |
 | Arrastar arquivos e importar pastas inteiras | Ausente | `studio-intake` |
 
@@ -51,8 +51,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | CurseForge, mod.io e Steam Workshop na pesquisa | Aguarda validação | 4.6.0; só com a sua chave. Testada com serviços simulados; nenhuma chave real foi usada |
 | ModDB | Bloqueada | Sem API pública; só link no navegador |
 | Pesquisa automática com fontes escolhidas, e situação de cada fonte | Aguarda validação | 4.6.0; reconhece o jogo pelo título da loja, diz o que foi consultado, falhou ou ficou de fora. Catálogos reais conferidos com um título; a pesquisa inteira só com simulados |
-| Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. Depois da 5.1.0: acha também o Mod Organizer 2 portátil, sem vasculhar o disco, e diz onde procurou e por que não usou. Testado com arquivos no formato desses programas, não com uma instalação real; na 5.1.0 o do dono não foi achado. Lê também r2modman e Thunderstore Mod Manager. Nexus Mods App (encerrado) e CurseForge não são lidos |
-| Tela do mod e comparação | Aguarda validação | Depois da 5.1.0, ainda sem instalador: imagens, exigências pelo nome, versões, licença, permissões e descrição de oito sites; até quatro mods lado a lado; **Limpar filtros**. Lido de verdade no Nexus, Modrinth, GameBanana e Thunderstore |
+| Mods já presentes no jogo: Mod Organizer 2 e Vortex | Aguarda validação | 4.6.0; só leitura: ativos, desativados, versão, conflitos de arquivo e dependências que faltam. 5.2.0, versão candidata: acha também o Mod Organizer 2 portátil, sem vasculhar o disco, e diz onde procurou e por que não usou. Testado com arquivos no formato desses programas, não com uma instalação real; na 5.1.0 o do dono não foi achado. Lê também r2modman e Thunderstore Mod Manager. Nexus Mods App (encerrado) e CurseForge não são lidos |
+| Tela do mod e comparação | Aguarda validação | 5.2.0, versão candidata: imagens, exigências pelo nome, versões, licença, permissões e descrição de oito sites; até quatro mods lado a lado; **Limpar filtros**. Lido de verdade no Nexus, Modrinth, GameBanana e Thunderstore |
 | Conflitos entre mods campo por campo, em JSON e INI, e a junção deles | Aguarda validação | Ciclo do motor. Até 8 mods; um conflito espera a sua decisão. Testado só com exemplos escritos, não em um jogo |
 | Versões publicadas e o que declaram | Aguarda validação | Menos Nexus e GameBanana na janela |
 | Central com oito seções | Aguarda validação | 4.0.0; visual aprovado pelo dono |
@@ -65,8 +65,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Criar mod por modelo, registrar permissão, comparar mods, ensaiar em cópia | Aguarda validação | 4.0.0; compara arquivos, não roda o jogo |
 | Empacotar | Aguarda validação | 3.7.0; o dono criou e exportou um pacote de textura na 4.4.0. Na 4.6.0 o formulário abre preenchido, uso geral não pede jogo, e revisão, integridade e exportação têm situações separadas |
 | Reconhecer engine, loaders, bibliotecas gráficas e anti-cheat de uma pasta | Aguarda validação | 4.0.0; por nomes e cabeçalhos, só leitura |
-| De onde vem cada tecnologia gráfica do jogo | Aguarda validação | Depois da 5.1.0; o programa carrega, o programa cita, arquivo no lugar do Windows, veio com um mod, ou só o arquivo existe. Não diz se está ligada no jogo. Um índice antigo é reavaliado sozinho. Testado com jogos criados para o teste |
-| Compatibilidade por edição (Skyrim de 2011, SE, 1.6 ou mais novo, VR) | Aguarda validação | Depois da 5.1.0; lida dos plugins, pacotes BSA e bibliotecas do SKSE do próprio mod, com os plugins de que ele precisa. O nome só avisa. Nenhum mod ou jogo real foi usado no teste |
+| De onde vem cada tecnologia gráfica do jogo | Aguarda validação | 5.2.0, versão candidata; o programa carrega, o programa cita, arquivo no lugar do Windows, veio com um mod, ou só o arquivo existe. Não diz se está ligada no jogo. Um índice antigo é reavaliado sozinho. Testado com jogos criados para o teste |
+| Compatibilidade por edição (Skyrim de 2011, SE, 1.6 ou mais novo, VR) | Aguarda validação | 5.2.0, versão candidata; lida dos plugins, pacotes BSA e bibliotecas do SKSE do próprio mod, com os plugins de que ele precisa. O nome só avisa. Nenhum mod ou jogo real foi usado no teste |
 | Compatibilidade em quatro estados | Aguarda validação | 4.2.0; declarada, inferida, desconhecida ou comprovada pelo seu teste, que deixa de valer quando o jogo muda |
 | Baixar os arquivos de um mod achado | Aguarda validação | 4.6.0; lista, tamanho e verificação do site antes, soma conferida depois. Arquivos reais baixados do Modrinth, Thunderstore e GameBanana; GitHub, CurseForge, mod.io e Nexus só com simulados. Nexus entrega arquivos só a contas Premium; nos outros casos a página abre e você adiciona o arquivo |
 | Biblioteca: mods do projeto, trabalhos e pacotes | Aguarda validação | 4.6.0; origem, versões, anotações, histórico, busca de arquivos mais novos e cópia em ZIP para outro projeto |
@@ -99,7 +99,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Limite de tokens para uma tarefa inteira | Aguarda validação | 4.6.0; conferido antes de cada resposta da equipe |
 | Resumo e compactação | Parcial | Conversa nova com um extrato da anterior; não há resumo por modelo |
 | Cache de pesquisas e análises entre agentes | Aguarda validação | 4.5.0; pesquisas guardadas de 1 a 14 dias, conforme o tipo, por projeto |
-| Sino com o que espera você, o que trabalha e o histórico do que terminou | Aguarda validação | Depois da 5.1.0, ainda sem instalador. O histórico fica neste computador (até 400) e limpar não apaga tarefas; sem avisos do Windows e sem pausar |
+| Sino com o que espera você, o que trabalha e o histórico do que terminou | Aguarda validação | 5.2.0, versão candidata. O histórico fica neste computador (até 400) e limpar não apaga tarefas; sem avisos do Windows e sem pausar |
 | Log central, estruturado, com níveis e correlação | Aguarda validação | 4.3.0; janela, motor, workers, agentes, MCP, internet, Google Drive, nuvem e hardware. O log de um worker em outro computador fica naquele computador; aqui aparece só o resultado da tarefa |
 | Página Diagnóstico com filtro e pesquisa | Aguarda validação | 4.3.0; texto, parte, projeto, período, gravidade e operação; limite de espaço e modo detalhado por 30 minutos |
 | Detecção de encerramento inesperado e relatório | Aguarda validação | 4.3.0; motor, worker, instalação e nuvem. O fim inesperado da própria janela fica no log dela, mas não gera relatório |
@@ -111,37 +111,37 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Transferir uma etapa ou o trabalho para outro agente | Aguarda validação | 4.4.0; testado entre Claude Code e Codex simulados, falta com as contas reais |
 | Dois agentes nunca mudam os mesmos arquivos sem coordenação | Aguarda validação | 4.4.0; pastas separadas, trava por conversa, aviso quando duas tarefas fazem o mesmo arquivo e junção com nova revisão |
 | Agentes compilam o que escrevem e corrigem pelos erros | Aguarda validação | 4.6.0; C# para jogos Unity, na Equipe de IA e na oficina. Compilador real, agentes simulados. Só o compilador roda; compilar não prova que funciona no jogo |
-| Equipe proposta a partir do objetivo, com limites e estimativa | Aguarda validação | 4.8.0; regras simples, sem chamar um modelo. Depois da 5.1.0, uma pergunta propõe um agente e uma rodada, e limites escritos no texto ("sem internet") são aplicados. A estimativa de tokens só aparece quando este projeto já tem tarefas medidas |
-| Perguntas sobre anotações, arquivos e tarefas respondidas sem IA | Aguarda validação | Depois da 5.1.0, ainda sem instalador. No Chat e em **Nova tarefa**. As regras leem português e inglês e, na dúvida, deixam a pergunta seguir para o agente |
-| Agente que recebe só as anotações, sem ferramentas | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Uma chamada, com agentes simulados; tokens reais não medidos |
+| Equipe proposta a partir do objetivo, com limites e estimativa | Aguarda validação | 4.8.0; regras simples, sem chamar um modelo. 5.2.0, versão candidata, uma pergunta propõe um agente e uma rodada, e limites escritos no texto ("sem internet") são aplicados. A estimativa de tokens só aparece quando este projeto já tem tarefas medidas |
+| Perguntas sobre anotações, arquivos e tarefas respondidas sem IA | Aguarda validação | 5.2.0, versão candidata. No Chat e em **Nova tarefa**. As regras leem português e inglês e, na dúvida, deixam a pergunta seguir para o agente |
+| Agente que recebe só as anotações, sem ferramentas | Aguarda validação | 5.2.0, versão candidata. Uma chamada, com agentes simulados; tokens reais não medidos |
 | Equipe recebe só o que mudou em cada rodada | Aguarda validação | 4.8.0; medido em bytes com agentes simulados. Tokens e qualidade com modelos reais não foram testados |
 | Uso real de processador, memória, disco e placa em cada tarefa | Aguarda validação | 4.8.0; conferido com uma carga de tamanho conhecido. Falta uma placa NVIDIA real |
 | Worker na nuvem: o que falta, tarefas que servem e custo antes de criar | Aguarda validação | 4.8.0; Google simulado. Hoje a criação está bloqueada: a `main` está em 3.1.2 e o worker precisa da mesma versão |
 | Chat sem projeto | Aguarda validação | 4.8.0; pasta própria, sem acesso aos projetos; agentes simulados |
 | Tamanho da interface e largura em monitores grandes | Aguarda validação | 4.8.0; falta ver o zoom na janela real do Windows |
 | Lista de ferramentas, com licença, permissões e a prova de que funcionam | Aguarda validação | 4.9.0; JADX, ILSpy e compilador C# reais testados no Linux. Falta no Windows |
-| Instalar várias ferramentas de uma vez, com pacotes oficiais conferidos | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Pacotes reais instalados e testados no Linux; Android SDK e Visual C++ continuam manuais |
-| Andamento real da instalação, parar e retomar de onde parou | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Downloads reais no Linux. Na etapa de pacotes do Python não há porcentagem, porque o `pip` não informa |
-| Reparar, atualizar, remover e mostrar a pasta de uma ferramenta | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Só o que o ReverseForge instalou pode ser removido |
+| Instalar várias ferramentas de uma vez, com pacotes oficiais conferidos | Aguarda validação | 5.2.0, versão candidata. Pacotes reais instalados e testados no Linux; Android SDK e Visual C++ continuam manuais |
+| Andamento real da instalação, parar e retomar de onde parou | Aguarda validação | 5.2.0, versão candidata. Downloads reais no Linux. Na etapa de pacotes do Python não há porcentagem, porque o `pip` não informa |
+| Reparar, atualizar, remover e mostrar a pasta de uma ferramenta | Aguarda validação | 5.2.0, versão candidata. Só o que o ReverseForge instalou pode ser removido |
 | Quais mods o BepInEx, o UE4SS ou o SKSE do jogo iniciaria, e por que não | Aguarda validação | 4.9.0; testado com DLLs e pastas próprias. Falta um jogo real. Mods que o Mod Organizer 2 só junta ao iniciar o jogo não aparecem |
 | Engenharia reversa passo a passo: o que é o arquivo, qual análise serve e por quê, índice em páginas, evidências ligadas ao trecho, relatório | Aguarda validação | 4.9.0; testado com arquivos próprios e um worker real no Linux. Falta o uso com um programa do proprietário |
-| Análise guiada por objetivo: plano, achados, significado, o que não se sabe e o próximo passo, sem escolher ferramentas | Aguarda validação | Depois da 5.1.0. Regras, sem IA; o trecho sugerido para um pedido em português é um palpite. Provada com o Ghidra real em um programa próprio no Linux |
-| Resultados legíveis: relatório da tarefa em frases, trecho com linhas e busca, fatos e estruturas em tabelas, até onde a análise foi | Aguarda validação | Depois da 5.1.0; testado com programas escritos para o teste |
+| Análise guiada por objetivo: plano, achados, significado, o que não se sabe e o próximo passo, sem escolher ferramentas | Aguarda validação | 5.2.0, versão candidata. Regras, sem IA; o trecho sugerido para um pedido em português é um palpite. Provada com o Ghidra real em um programa próprio no Linux |
+| Resultados legíveis: relatório da tarefa em frases, trecho com linhas e busca, fatos e estruturas em tabelas, até onde a análise foi | Aguarda validação | 5.2.0, versão candidata; testado com programas escritos para o teste |
 | Android passo a passo: separar um conjunto de APKs, evidências, requisitos, funções com exemplos, lógica, projeto e compilação | Aguarda validação | 4.9.0; APK próprio e respostas do agente escritas pelo teste. Não há teste em aparelho nem emulador |
 | Pasta inteira de texturas: o que cada uma é e com que certeza, grupos, plano, amostra, lote com pausa e retomada, comparação e cópia | Aguarda validação | 4.9.0; testado com imagens geradas e um worker real no Linux. Falta a RTX do proprietário com uma pasta e texturas de um jogo |
 | Texturas: comparar métodos em texturas da própria pasta, refazer ou tirar uma só, e montar o plano a partir de uma frase | Aguarda validação | 5.0, em construção; a frase usa palavras fixas, sem IA e sem tokens. Os números dizem a fidelidade ao original, não a beleza |
-| Texturas: histórico de cada textura, comparar dois resultados, excluir um só, e escolher no lote arquivo por arquivo | Aguarda validação | Depois da 5.1.0, ainda sem instalador; testado com imagens geradas e um worker real no Linux |
-| Texturas: memória de cada método e o que os resultados preservaram (normais, máscaras, recorte, transparência, DDS) | Aguarda validação | Depois da 5.1.0, ainda sem instalador; medido em imagens geradas no Linux. A memória da placa só com uma placa simulada |
-| Tarefa de IA em um painel só: decidir plano e resultado, ler a conversa, ver registros e pendências sem trocar de tela | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com agentes simulados |
-| Aceitar como está quando as rodadas acabam, sem pagar outra rodada | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com agentes simulados |
-| Diferença de um arquivo com o arquivo inteiro antes e depois, números de linha e busca | Aguarda validação | Depois da 5.1.0, ainda sem instalador |
-| Arquivos para agentes com nome claro, origem e estimativa de tokens | Aguarda validação | Depois da 5.1.0, ainda sem instalador. A estimativa é pelo tamanho, não uma medição |
-| Modelo e esforço recomendados por função, com motivo, alternativas, fonte e data | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Testado com programas simulados; nenhuma conta real foi consultada |
+| Texturas: histórico de cada textura, comparar dois resultados, excluir um só, e escolher no lote arquivo por arquivo | Aguarda validação | 5.2.0, versão candidata; testado com imagens geradas e um worker real no Linux |
+| Texturas: memória de cada método e o que os resultados preservaram (normais, máscaras, recorte, transparência, DDS) | Aguarda validação | 5.2.0, versão candidata; medido em imagens geradas no Linux. A memória da placa só com uma placa simulada |
+| Tarefa de IA em um painel só: decidir plano e resultado, ler a conversa, ver registros e pendências sem trocar de tela | Aguarda validação | 5.2.0, versão candidata; só com agentes simulados |
+| Aceitar como está quando as rodadas acabam, sem pagar outra rodada | Aguarda validação | 5.2.0, versão candidata; só com agentes simulados |
+| Diferença de um arquivo com o arquivo inteiro antes e depois, números de linha e busca | Aguarda validação | 5.2.0, versão candidata |
+| Arquivos para agentes com nome claro, origem e estimativa de tokens | Aguarda validação | 5.2.0, versão candidata. A estimativa é pelo tamanho, não uma medição |
+| Modelo e esforço recomendados por função, com motivo, alternativas, fonte e data | Aguarda validação | 5.2.0, versão candidata. Testado com programas simulados; nenhuma conta real foi consultada |
 | Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
 | Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Desde a 4.7.0 cada janela mostra fonte, hora e se o número ainda vale; o que o programa não informa aparece como desconhecido. O Claude Code (2.1.273 ou mais novo) é consultado por `/usage`, sem chamar um modelo; **com uma assinatura real isso ainda não foi testado**. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
 | Checkpoint enquanto o agente ainda escreve | Aguarda validação | 4.7.0; só quando os arquivos estão parados. Texto que não chegou e raciocínio interno não são recuperáveis |
 | Backup do projeto inteiro, restauração em outra pasta | Aguarda validação | 4.7.0; pasta de verdade nos testes, **Google Drive só simulado** |
-| Versões do backup: dar nome, conferir com resultado guardado, excluir uma só, abrir a pasta | Aguarda validação | Depois da 5.1.0, ainda sem instalador; pasta de verdade nos testes, **Google Drive só simulado** |
+| Versões do backup: dar nome, conferir com resultado guardado, excluir uma só, abrir a pasta | Aguarda validação | 5.2.0, versão candidata; pasta de verdade nos testes, **Google Drive só simulado** |
 | Limpar registros, trabalhos, equipes e fila | Aguarda validação | 4.7.0; mostra o que sai antes, e resultados ficam a menos que você escolha |
 | Tirar um projeto da lista, mover para a lixeira, restaurar, excluir de vez | Aguarda validação | 4.7.0; o jogo vinculado, os backups e o Google Drive não são tocados. Nada é apagado sozinho |
 | Testes de recuperação | Aguarda validação | 4.4.0; motor morto de verdade, escrita interrompida, estado e checkpoint danificados, duas tarefas ao mesmo tempo. O desligamento do computador só foi simulado |
@@ -181,8 +181,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Monitor de CPU, GPU e memória | Validada | |
 | Relatório do PresentMon | Aguarda validação | Falta uma captura real |
 | Gravar tempos de quadro pela janela | Aguarda validação | 4.6.0; usa o PresentMon que você baixou, sem entrar no jogo. Testado com um substituto; nenhuma gravação real foi feita |
-| Histórico de CPU, RAM, GPU, VRAM, temperatura e potência | Aguarda validação | 4.6.0; só o que o Windows e o driver informam. Depois da 5.1.0, ainda sem instalador: de 2 minutos a 1 hora, com hora, tarefas e tabela CSV |
-| Previsão de memória e tempo antes de ampliar uma textura | Aguarda validação | Depois da 5.1.0, ainda sem instalador; medida no processador. A conta da placa vem de uma só tarefa do dono |
+| Histórico de CPU, RAM, GPU, VRAM, temperatura e potência | Aguarda validação | 4.6.0; só o que o Windows e o driver informam. 5.2.0, versão candidata: de 2 minutos a 1 hora, com hora, tarefas e tabela CSV |
+| Previsão de memória e tempo antes de ampliar uma textura | Aguarda validação | 5.2.0, versão candidata; medida no processador. A conta da placa vem de uma só tarefa do dono |
 | Comparar desempenho antes e depois | Aguarda validação | 4.6.0; na janela, com três capturas de cada lado para dizer que melhorou ou piorou. Capturas simuladas |
 | Próximo passo de um trabalho, do pedido ao pacote: plano, arquivo, instalação, teste, desempenho | Aguarda validação | 5.1; compilador, fila, instalação e pacote reais, em um jogo criado para o teste |
 | O que dá para modernizar em um jogo, com motivos e limites | Aguarda validação | 5.0; dez áreas, por regras sobre o índice do jogo, sem modelo. Testado com pastas de jogo criadas para o teste |
@@ -195,9 +195,9 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | --- | --- | --- |
 | Conectar ao Drive e consultar espaço | Validada | Por comando, na conta do dono |
 | Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0. Na 5.1.0 o dono enviou 22 arquivos, fez um backup e o restaurou no Drive real; retomar depois de uma queda ainda não foi testado lá |
-| Velocidade e tempo que falta de um envio | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Na 5.1.0 os números estavam errados. A correção só foi testada com um Drive simulado |
-| Lista do Drive separada em Originais e Resultados, com filtros, pesquisa e o link da pasta | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com um Drive simulado. Miniaturas do que está neste computador |
-| Procurar, baixar e instalar uma versão nova do Studio | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Só com um GitHub e um instalador simulados: nenhuma versão está publicada. O instalador não tem assinatura de editor |
+| Velocidade e tempo que falta de um envio | Aguarda validação | 5.2.0, versão candidata. Na 5.1.0 os números estavam errados. A correção só foi testada com um Drive simulado |
+| Lista do Drive separada em Originais e Resultados, com filtros, pesquisa e o link da pasta | Aguarda validação | 5.2.0, versão candidata; só com um Drive simulado. Miniaturas do que está neste computador |
+| Procurar, baixar e instalar uma versão nova do Studio | Aguarda validação | 5.2.0, versão candidata. Só com um GitHub e um instalador simulados: nenhuma versão está publicada. O instalador não tem assinatura de editor |
 | Conectar, ver o espaço próprio e desconectar pela janela | Aguarda validação | 4.6.0; ainda falta um envio real na conta do dono |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
 | Página Integrações e APIs | Aguarda validação | 4.6.0; adicionar, testar, trocar e remover chaves de seis serviços |

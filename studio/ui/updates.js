@@ -2,6 +2,7 @@
 // A newer Studio: what the installed version brought, what a new one changes, and the way to its installer. Each step is a click of the person; nothing is looked up by itself before the person turns that on.
 // NEWS: for people, one line for one thing. The newest version first; the first one is the version of this window.
 const NEWS = {
+  "5.2.0": ["Análise guiada: o Studio diz o que encontrou em um programa, o que ainda não se sabe e o próximo passo.", "Tarefas de IA em um painel só, e perguntas simples respondidas sem gastar tokens.", "Ferramentas instaladas, reparadas e removidas pelo Studio.", "Texturas: escolha um resultado por vez, com previsão de memória e o que cada um preservou.", "Mods: tela com imagens, comparação, situação de cada mod instalado, Mod Organizer 2 e r2modman.", "Google Drive e backups mais claros, histórico no sino e aviso de versão nova.", "Motor: mais funções encontradas, pseudo-C que compila mais vezes e comparação entre versões de um programa."],
   "5.1.0": ["Um trabalho, um próximo passo: o Studio diz o que falta fazer em cada projeto.", "Busca de mods, biblioteca, instalação com desfazer e pacotes para publicar.", "Texturas em lote, com comparação lado a lado.", "Equipes de agentes de IA com as suas contas."],
 };
 const NewVersion = { seen: null, DAY: 86400,

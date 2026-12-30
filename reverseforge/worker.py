@@ -74,10 +74,11 @@ class Decompile:
     def run(ctx):
         from .ghidra import decompile
         most=ctx.params["max_functions"];end=time.monotonic()+ctx.seconds-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
-        state=ctx.checkpoint or {"steps":0,"functions":0,"more":True};at=lambda n:ctx.work/f"step-{n}"
+        fresh={"steps":0,"functions":0,"more":True,"engine":__version__};state=ctx.checkpoint or fresh;at=lambda n:ctx.work/f"step-{n}"
+        if state.get("engine")!=__version__:state=fresh  # one result is never read by two versions of the engine
         if state["steps"] and not at(state["steps"]).is_dir():
             if (ctx.out/"ghidra-run.json").is_file():return  # only the end was interrupted
-            state={"steps":0,"functions":0,"more":True}
+            state=fresh
         if not state["steps"] and kept and kept.exists():shutil.rmtree(kept)
         while state["more"] and state["functions"]<most:
             n=state["steps"];left=end-time.monotonic()
@@ -93,7 +94,7 @@ class Decompile:
                 print((r.get("stderr") or "")[-4000:])
                 if not n:raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
                 print(f"Step {n+1} did not finish; the result holds the functions so far");break
-            state={"steps":n+1,"functions":r["functions_exported"],"more":bool(r["limit_reached"])};ctx.save(state,state["functions"] if state["more"] else most,most)
+            state={"steps":n+1,"functions":r["functions_exported"],"more":bool(r["limit_reached"]),"engine":__version__};ctx.save(state,state["functions"] if state["more"] else most,most)
             if n:shutil.rmtree(at(n))
         if ctx.out.exists():shutil.rmtree(ctx.out)
         at(state["steps"]).rename(ctx.out)
@@ -313,7 +314,7 @@ def child(root,job):
         time.sleep(0.2)
     code=0
     try:
-        spec=jobs.check(root,load_object(base/"spec.json",16*MIB))
+        spec=jobs.check(root,load_object(base/"spec.json",16*MIB),older=True)
         if spec["job_id"]!=job:raise ValueError("spec.json describes another job")
         ctx=Context(root,base,spec);TYPES[spec["type"]].run(ctx)
     except (ValueError,OSError,KeyError,TypeError) as e:

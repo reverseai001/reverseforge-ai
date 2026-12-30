@@ -70,6 +70,8 @@ const MESSAGES = [
   [/^There is nothing to review without/, "Para revisar ou validar, alguém precisa executar. Escolha quem executa."],
   [/^A task needs at least who plans/, "Escolha pelo menos quem planeja ou quem executa."],
   [/^The files are not the ones that were reviewed/, "Os arquivos mudaram depois da revisão. Só uma nova rodada pode conferir o que existe agora."],
+  [/^The job was made for engine/, "Este trabalho é de outra versão do Studio. Atualize o Studio nos dois computadores, ou inicie o trabalho de novo."],
+  [/^An older version of the Studio made this job/, "Este trabalho foi criado por uma versão anterior do Studio, e a atual o entende de outro jeito. Inicie de novo."],
   [/^Nothing waits for this decision/, "Esta decisão não é mais necessária. A tela mostra a situação atual."],
   [/^A name has 1 to 80/, "O nome precisa ter de 1 a 80 caracteres."],
   [/^This role cannot be changed now/, "Esta função não pode ser mudada agora. Pare a tarefa primeiro, se ela estiver trabalhando."],

@@ -34,7 +34,7 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 17 | RF-05 e RF-06: r2modman e situação de cada mod | Pronto, aguarda o dono | `modinventory._r2`, `modinventory.state`, `tests/test_v705.py` |
 | 18 | RF-11 e RF-12: tela do mod, imagens, comparação e filtros | Pronto, aguarda o dono | `moddetails.py`, `studio/ui/details.js`, `tests/test_v706.py` e um teste da janela; leitura real sem chave de Nexus, Modrinth, GameBanana e Thunderstore |
 | 19 | RF-34: tarefa em um painel só | Pronto, aguarda o dono | `tests/test_v708.py` e três testes da janela, com agentes simulados |
-| 20 | Versão candidata: número novo, instalador e atualização sobre a 5.1.0 | Próximo | |
+| 20 | Versão candidata 5.2.0: número novo, instalador e atualização sobre a 5.1.0. Achado no caminho: um trabalho na fila da 5.1.0 ficava esperando para sempre depois da atualização | Escrito, em validação no GitHub | `tests/test_v709.py`, `scripts/verify-update.py`: 19 tipos de dados mantidos e o trabalho da fila feito, com os dois motores no Linux |
 
 Nesta máquina, com as etapas 1 a 13: 1608 testes do motor em 110 módulos, 35 ignorados, nenhuma falha; 99 testes da janela e o visual aprovados. No GitHub, tudo passou no commit `177147a` (etapas 1 a 12): [52650662226](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650662226) e [52650665774](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650665774). No GitHub, os pacotes oficiais foram instalados e iniciados em um Windows real (8 programas em 72 s, com o GCC em uma pasta com espaço no nome). Dois testes falharam lá em 29/12/2026 por causa do computador do GitHub, não do produto: ele já traz o Android SDK, e baixa rápido demais para haver velocidade; os dois foram corrigidos. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z e 6a a 6d.
 
@@ -121,7 +121,7 @@ A 5.0.0 passou inteira na [execução 52533627446](https://github.com/reverseai0
 O visual da página **Diagnóstico** e do painel de desenvolvimento foi aprovado em 29/12/2026 e tem imagem de referência. As imagens das outras 14 páginas não mudaram. Desde 29/12/2026 o dono aceita até 13% de diferença por página em relação à imagem aprovada; acima disso, peça aprovação. As imagens de referência não são trocadas sem ele.
 
 ## Para retomar
-1. Parta do topo de `claude/gifted-ramanujan-o4r396`.
+1. Parta do topo de `claude/charming-hawking-w5z1mv`.
 2. Leia os resultados do dono antes de começar. Uma falha dele vem antes de função nova.
 3. Siga o plano abaixo, uma etapa por vez, com teste, commit, push e comentário na issue.
 
