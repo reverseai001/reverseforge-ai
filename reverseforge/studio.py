@@ -33,7 +33,7 @@ PROTOCOL=1
 MAX_LINE=MIB
 MAX_PROJECTS=200
 WORKER_IDLE=600
-IMAGES={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}
+IMAGES=filecare.IMAGES
 
 class NeedsConfirmation(ValueError):pass
 class NotFound(ValueError):pass

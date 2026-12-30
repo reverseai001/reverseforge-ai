@@ -209,6 +209,7 @@ def _names(root):
             for f in filecare.outputs(root,r["job_id"]):out[f"runs/jobs/{r['job_id']}/out/{f['path']}"]=(filecare.shown_name(d["spec"],r["job_id"],f["path"]),made)
         except (ValueError,OSError,KeyError,TypeError):continue
     return out
+def _shows(path,f):return f["here"] and not f["changed"] and Path(path).suffix.lower() in filecare.IMAGES  # a picture that is only in Drive is not fetched to be shown
 def files(root,*,online=False):
     """The files of a project and whether Drive has them. Without online only the register is read. Results are one row for each job: what a person made, and beside it how many records of the engine go along."""
     root=_root(root);items=_load(root)["items"];store=None;others=0
@@ -218,10 +219,10 @@ def files(root,*,online=False):
     for r in items:
         have=bool(r["stored"]) if store is None else store.id is not None and store.has(r["sha256"],r["size"]);at=_inside(root,r["path"])[1];here=at.is_file();f={"id":r["id"],"size":r["size"],"here":here,"stored":have,"changed":here and at.stat().st_size!=r["size"]};m=re.match(r"runs/jobs/(J-[0-9a-f]{24})/",r["path"])
         if m:groups.setdefault(m[1],[]).append((r["path"],f))
-        else:rows.append({"key":r["id"],"group":"original","ids":[f["id"]],"name":r["path"],"path":r["path"],"type":None,"count":1,"inner":0,"changed":f["changed"],"unsent":[] if have else [f["id"]],"made":None,"private":r["sensitivity"]=="private","added":r["added"],**{k:f[k] for k in ("size","here","stored")},"missing":[] if f["here"] else [f["id"]]})
+        else:rows.append({"key":r["id"],"group":"original","ids":[f["id"]],"picture":f["id"] if _shows(r["path"],f) else None,"name":r["path"],"path":r["path"],"type":None,"count":1,"inner":0,"changed":f["changed"],"unsent":[] if have else [f["id"]],"made":None,"private":r["sensitivity"]=="private","added":r["added"],**{k:f[k] for k in ("size","here","stored")},"missing":[] if f["here"] else [f["id"]]})
     for job,v in groups.items():
         known=[(p,f,names[p]) for p,f in v if p in names];made=known[0][2][1] if known else None;show=[x for x in known if not x[0].endswith(".json")] or known  # a record of the engine is a technical detail, not a result
-        rows.append({"key":job,"group":"result","ids":[f["id"] for _,f in v],"name":show[0][2][0] if show else job,"path":f"runs/jobs/{job}","type":made["type"] if made else "job","made":made,"inner":len(v)-len(show),"changed":any(f["changed"] for _,f in v),"unsent":[f["id"] for _,f in v if not f["stored"]],"parts":[{"id":f["id"],"name":x[0],"size":f["size"],"here":f["here"],"stored":f["stored"]} for _,f,x in show[:20]],"count":max(1,len(show)),"private":True,"added":None,"size":sum(f["size"] for _,f in v),"here":all(f["here"] for _,f in v),"stored":all(f["stored"] for _,f in v),"missing":[f["id"] for _,f in v if not f["here"]]})
+        rows.append({"key":job,"group":"result","ids":[f["id"] for _,f in v],"name":show[0][2][0] if show else job,"path":f"runs/jobs/{job}","type":made["type"] if made else "job","made":made,"picture":next((f["id"] for p,f,_ in show if _shows(p,f)),None),"inner":len(v)-len(show),"changed":any(f["changed"] for _,f in v),"unsent":[f["id"] for _,f in v if not f["stored"]],"parts":[{"id":f["id"],"name":x[0],"size":f["size"],"here":f["here"],"stored":f["stored"]} for _,f,x in show[:20]],"count":max(1,len(show)),"private":True,"added":None,"size":sum(f["size"] for _,f in v),"here":all(f["here"] for _,f in v),"stored":all(f["stored"] for _,f in v),"missing":[f["id"] for _,f in v if not f["here"]]})
     if store is not None:_write(root,_inside(root,CHECKED)[1],{"schema_version":1,"at":int(time.time()),"stored":sum(not r["unsent"] for r in rows),"of":len(rows)})
     try:last=load_object(_inside(root,CHECKED)[1],65536);last={k:last[k] for k in ("at","stored","of")}
     except (OSError,ValueError,KeyError,TypeError):last=None

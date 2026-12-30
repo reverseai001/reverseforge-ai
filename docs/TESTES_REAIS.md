@@ -310,6 +310,8 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 4. **Usar uma pasta inteira**, com as quatro. Em **Ver uma por uma**, tire uma do plano. O plano deve dizer três. Faça o lote.
 5. Depois do lote, o plano deve dizer que as três estão prontas, e não “para calcular”. Em **Ver uma por uma**, exclua um resultado: deve sobrar uma para calcular, e a pasta original não muda.
 6. **Testar métodos** deve mostrar antes quais métodos e texturas usa. **Copiar para uma pasta** deve explicar o destino e oferecer **Abrir a pasta** no fim. Confira se nenhum nome termina em `.png.png`.
+7. Em **Ver métodos**, cada método deve dizer a RAM e a memória da placa que ocupou. Compare com o Gerenciador de Tarefas durante um novo teste e anote os dois números.
+8. Abra **O que os resultados preservaram**. Use uma normal e uma máscara entre as texturas: a direção e os valores devem mudar pouco, e a IA não entra nelas.
 
 **Passou se** só sumiu o que você excluiu, e os números do plano ficaram certos.
 

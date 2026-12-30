@@ -120,6 +120,11 @@ class Model:
         """Peak of one patch beyond the model itself."""
         import numpy as np
         c=self.torch.cuda;blank=np.zeros((1,side,side,3),np.uint8);self.infer(blank);c.reset_peak_memory_stats();before=c.memory_allocated();self.infer(blank);return c.max_memory_allocated()-before
+    def again(self):
+        """Count the memory of the card from here, for a comparison of methods."""
+        if self.device!="cpu":
+            from .usage import card_again
+            card_again(self.torch)
     def peak(self):return None if self.device=="cpu" else self.torch.cuda.max_memory_reserved()
 
 # ---- which kind of texture
@@ -243,6 +248,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
             share=float((alpha>=128).mean())
             b=_cover(b,share)
             facts["covered_area"]={"before":round(share,4),"after":round(float((_bytes(b)>=128).mean()),4)}
+        elif alpha.min()!=alpha.max():facts["alpha_difference_after_shrinking"]=round(float(abs(_shrink(_bytes(b).astype(np.float32),k)-alpha).mean()),3)
         out=np.dstack([out,_bytes(b)])
     return Image.fromarray(out),facts
 

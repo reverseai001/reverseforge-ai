@@ -2858,7 +2858,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "changes.py says what is new, gone or changed between two analyses; show takes since, also in the window. decompile --project and --after go on from an earlier run without a new Ghidra analysis, up to 20000 functions, and large jobs work in steps. In small steps 0 to 7% of the pseudo-C differs from one go. Open: a large program on a free machine, and the window asks only for 1000 functions. docs/BENCHMARK.md, sections 8 and 11.",
+      "note": "changes.py says what is new, gone or changed between two analyses; show takes since, also in the window. decompile --project and --after go on from an earlier run without a new Ghidra analysis, up to 20000 functions, and large jobs work in steps. In small steps 0 to 7% of the pseudo-C differs from one go. The window asks for 6000 functions and offers the rest. Open: a program of 8 MB does not fit a common task. docs/BENCHMARK.md, sections 8 and 11.",
       "proof": "partial"
     },
     {

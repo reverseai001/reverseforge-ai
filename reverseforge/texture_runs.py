@@ -12,6 +12,7 @@ import shutil
 import statistics
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path,PurePosixPath
 from . import artifacts,filecare,flow,jobs,projects,texture_sets as sets
 from .artifacts import _inside
@@ -87,11 +88,13 @@ def compared(root,ident):
     for j in run["jobs"]:
         for r in results(root,j):
             if r.get("problem"):continue
-            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[]});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
+            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[],"shift":[],"ram_peak_bytes":None,"gpu_peak_bytes":None});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
             if r.get("reference"):m["off"].append(r["reference"]["mean_difference"])
+            if (x:=(r.get("measured") or {}).get("mean_difference_after_shrinking")) is not None:m["shift"].append(x)
+            for k in ("ram_peak_bytes","gpu_peak_bytes"):m[k]=max((x for x in (m[k],r.get(k)) if x is not None),default=None)
             files.setdefault(r["path"],{})[name]={"job":j,"output":r["to"][0],"seconds":r["seconds"],"difference":(r.get("reference") or {}).get("mean_difference")}
-    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","seconds","pixels")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
-            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better."}
+    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","shift","seconds","pixels")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None,"mean_shift":round(statistics.mean(m["shift"]),2) if m["shift"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
+            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better. mean_shift: how far the colors of the result, made smaller again, are from the texture. The memory is the most that the job held while the method worked, with everything that was loaded."}
 def _reference(u,path,kind,k,**kw):
     """Make a texture smaller, enlarge it again and compare it with itself. None if it is too small for that."""
     import numpy as np
@@ -100,6 +103,18 @@ def _reference(u,path,kind,k,**kw):
     im=_read(path)[0].convert("RGB");w,h=im.width//k*k,im.height//k*k
     if min(w,h)//k<16:return None
     im=im.crop((0,0,w,h));small=im.resize((w//k,h//k),Image.Resampling.BOX);big=u.enlarge(small,kind="color",scale=k,**kw)[0];return {"mean_difference":round(float(abs(np.asarray(big.convert("RGB")).astype(int)-np.asarray(im).astype(int)).mean()),3),"size":[w//k,h//k]}
+def kept(rows):
+    """For each kind of texture, what its results kept of the original, from what was measured when each one was made. Nothing is read again."""
+    out={};two=lambda v:{"mean":round(statistics.mean(v),3),"max":round(max(v),3)} if v else None
+    for r in rows:
+        x=out.setdefault("normal" if r["class"]=="normal-xy" else r["class"],{"textures":0,"angle":[],"angle_max":[],"value":[],"area":[],"alpha":[],"packed":[],"packed_angle":[]});f=r.get("measured") or {};d=(r.get("dds") or {}).get("measured") or {};x["textures"]+=1
+        if a:=f.get("angle_after_shrinking_degrees"):x["angle"].append(a["mean"]);x["angle_max"].append(a["max"])
+        if (v:=f.get("mean_difference_after_shrinking")) is not None:x["value"].append(v)
+        if (v:=f.get("alpha_difference_after_shrinking")) is not None:x["alpha"].append(v)
+        if a:=f.get("covered_area"):x["area"].append(100*abs(a["after"]-a["before"]))
+        if a:=d.get("angle_degrees"):x["packed_angle"].append(a["mean"])
+        elif d:x["packed"].append(d["mean_error"])
+    return [{"class":c,"textures":x["textures"],"angle_degrees":{"mean":round(statistics.mean(x["angle"]),3),"max":max(x["angle_max"])} if x["angle"] else None,"value":two(x["value"]),"alpha":two(x["alpha"]),"area_points":two(x["area"]),"dds":two(x["packed"]),"dds_angle_degrees":two(x["packed_angle"])} for c,x in sorted(out.items())]
 def _parts(rows):
     out=[[]];size=0
     for r in rows:
@@ -195,10 +210,10 @@ def state(root,ident,*,ai=False,device=None):
         runs.append({**{k:r[k] for k in ("at","sample","files")},"compare":bool(r.get("compare")),"jobs":v})
     last=[x["state"] for x in runs[0]["jobs"]] if runs else [];failed=_problems(root,d)
     return {"wanted":len(want),"ready":len(want)-len(todo),"missing":len(todo),"runs":runs,"busy":any(s in ("queued","running","cancelling") for s in last),"paused":any(s in ("failed","cancelled") for s in last),"failed":failed[:50],"failed_count":len(failed),
-            "time":estimate(todo,[r for _,r in have.values()],device),"disk_bytes_at_most":sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in todo)}
+            "kept":kept([have[k][1] for k in want if k in have]),"time":estimate(todo,[r for _,r in have.values()],device),"disk_bytes_at_most":sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in todo)}
 def pairs(root,ident,*,limit=50,offset=0):
     """Texture and result side by side, newest first."""
-    d=sets.load(root,ident);v=[{"path":r["path"],"job":j,"output":r["to"][0],"class":r["class"],"backend":r["backend"],"device":r["device"],"scale":r["scale"],"format":r["format"],"width":r["width"],"height":r["height"],"seconds":r["seconds"],"measured":r.get("measured")} for x in reversed(d.get("runs",[])) if not x.get("compare") for j in reversed(x["jobs"]) for r in results(root,j) if not r.get("problem")]
+    d=sets.load(root,ident);v=[{"path":r["path"],"job":j,"output":r["to"][0],"class":r["class"],"backend":r["backend"],"device":r["device"],"scale":r["scale"],"format":r["format"],"width":r["width"],"height":r["height"],"seconds":r["seconds"],"kept":kept([r])[0]} for x in reversed(d.get("runs",[])) if not x.get("compare") for j in reversed(x["jobs"]) for r in results(root,j) if not r.get("problem")]
     return {"total":len(v),"results":v[offset:offset+limit]}
 def export(root,ident,folder,*,authorized,ai=False,say=lambda **k:None,stop=lambda:False):
     """Copy every ready result of the plan into a new folder, with the relative places of the textures."""
@@ -253,8 +268,8 @@ def _crowd(rows,free):
         except (OSError,ValueError,SyntaxError):pass
     return max(1,min(8,(os.cpu_count() or 2)-1,int((free or 2*GIB)//2//(most*64))))
 def run(ctx):
-    from . import monitor,tiles,upscale as u
-    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None
+    from . import monitor,tiles,upscale as u,usage
+    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None;fresh=set()
     if not folder.is_dir():raise ValueError("The folder with the textures is not there now")
     files.mkdir(exist_ok=True);done=min(old.get("done",0),n);have=_lines(log)[:done] if log.is_file() else [];done=len(have);log.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in have),encoding="utf-8",newline="\n");before=_earlier(ctx.root,sets.load(ctx.root,plan["set"]),ctx.job)
     def ready(name):
@@ -263,6 +278,7 @@ def run(ctx):
         if model:old.clear()  # the limits belong to one model
         model=None;named=name;model=u.Model(name,p["scale"],device=p["device"]);print("model:",json.dumps(model.about),flush=True)
         if model.about["device"]!=("cuda" if p["device"]=="gpu" else "cpu"):raise ValueError("The model would calculate somewhere else than was chosen")
+        if plan.get("reference"):model.again()
         limit=tiles.Budget(old["tile"],old["batch"],old["events"]) if old.get("tile") else tiles.budget(model,percent=p["memory_percent"],tile=None)
     def remember(i):ctx.save({"done":i,**(limit.state() if limit else {k:old[k] for k in ("tile","batch","events") if k in old})},i,n)
     def one(i,r):
@@ -278,7 +294,7 @@ def run(ctx):
             else:
                 if keep.exists() and ai and old.get("at")!=i:shutil.rmtree(keep)
                 if ai:remember_at(i)
-                got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
+                fresh.add(i);got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
                 row={**base,"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"dds":got["dds"]} if "dds" in got else {})}
                 if plan.get("reference") and (x:=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))):row["reference"]=x
             for to in r["to"][1:]:q=files/to;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(out,q)
@@ -294,17 +310,23 @@ def run(ctx):
         with log.open("a",encoding="utf-8",newline="\n") as f:f.writelines(json.dumps(r,ensure_ascii=False)+"\n" for r in v);f.flush();os.fsync(f.fileno())
     print(f"start: {done} of {n} are ready",flush=True)
     while done<n:
-        if rows[done]["backend"]=="realesrgan":ready(rows[done].get("model") or "x4plus");v=[one(done,rows[done])]
+        held=None
+        if rows[done]["backend"]=="realesrgan":
+            ready(rows[done].get("model") or "x4plus")
+            with usage.Held() if plan.get("reference") else nullcontext() as held:v=[one(done,rows[done])]
         else:
             part=[]
             while done+len(part)<n and len(part)<8 and rows[done+len(part)]["backend"]!="realesrgan":part.append(rows[done+len(part)])
             part=part[:_crowd([(r,folder/r["path"]) for r in part],(monitor.memory() or 0)-(monitor.ram_used() or 0))]
             begun=time.monotonic()
-            with ThreadPoolExecutor(len(part)) as pool:v=list(pool.map(one,range(done,done+len(part)),part))
+            with ThreadPoolExecutor(len(part)) as pool,usage.Held() if plan.get("reference") else nullcontext() as held:v=list(pool.map(one,range(done,done+len(part)),part))
             # Side by side, each took longer than alone. Their shares of the real time add up to it.
             real=(time.monotonic()-begun)/max(1e-6,sum(r.get("seconds",0) for r in v))
             for r in v:
                 if "seconds" in r:r["seconds"]=round(r["seconds"]*min(1,real),4)
+        if held:
+            for i,r in enumerate(v,done):
+                if i in fresh and "seconds" in r:r.update(ram_peak_bytes=held.most,gpu_peak_bytes=model.peak() if r["backend"]=="realesrgan" else None)
         write(v);have+=v;done+=len(v);old.pop("at",None);remember(done)
         for r in v:print(r["path"],"problem: "+r["problem"] if r.get("problem") else f"{r['width']} x {r['height']}",flush=True)
         if keep.exists():shutil.rmtree(keep)

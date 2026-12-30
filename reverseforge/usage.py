@@ -14,6 +14,30 @@ from .largefiles import MIB
 FILE="usage.json";OWN="own.json";EVERY=1;CARD=2  # seconds between two looks at the programs, and at the card
 NUMBERS=("cpu_seconds","memory_peak_bytes","read_bytes","written_bytes","gpu_memory_peak_bytes")
 
+_most=0  # what the card held at most before the last call of card_again
+def card_again(torch):
+    """Look at the memory of the card anew, for one method after another in the same job. own() still tells the most of all."""
+    global _most
+    _most=max(_most,int(torch.cuda.max_memory_reserved()));torch.cuda.empty_cache();torch.cuda.reset_peak_memory_stats()
+def now():
+    """Bytes of memory that this program holds now, or None."""
+    try:
+        if os.name=="nt":
+            import ctypes
+            from ctypes import wintypes as w
+            class Counters(ctypes.Structure):_fields_=[("size",w.DWORD),("faults",w.DWORD)]+[(n,ctypes.c_size_t) for n in ("peak","held","a","b","c","d","page","page_peak")]
+            k=ctypes.WinDLL("kernel32");k.GetCurrentProcess.restype=w.HANDLE;k.K32GetProcessMemoryInfo.argtypes=[w.HANDLE,ctypes.POINTER(Counters),w.DWORD];c=Counters();c.size=ctypes.sizeof(c)
+            return int(c.held) if k.K32GetProcessMemoryInfo(k.GetCurrentProcess(),ctypes.byref(c),c.size) else None
+        return int(Path("/proc/self/statm").read_text().split()[1])*os.sysconf("SC_PAGE_SIZE")
+    except (OSError,ValueError,IndexError,AttributeError):return None
+class Held:
+    """The most memory that this program held while the block ran, seen twenty times a second. Shorter peaks can be missed."""
+    def __enter__(self):self.most=now();self._over=threading.Event();self._t=threading.Thread(target=self._watch,daemon=True);self._t.start();return self
+    def _look(self):self.most=max((x for x in (self.most,now()) if x is not None),default=None)
+    def _watch(self):
+        while not self._over.wait(.05):self._look()
+    def __exit__(self,*_):self._over.set();self._t.join();self._look()
+
 def own():
     """Called by the job process at its end: exact for itself, and for what it started and waited for. Only what this system tells."""
     import sys
@@ -24,7 +48,7 @@ def own():
         out["cpu_seconds"]=a.ru_utime+a.ru_stime+b.ru_utime+b.ru_stime
         if sys.platform.startswith("linux"):out.update(_io("self"),memory_peak_bytes=1024*max(a.ru_maxrss,b.ru_maxrss))
     torch=sys.modules.get("torch")
-    if torch is not None and torch.cuda.is_initialized():out["gpu_memory_peak_bytes"]=int(torch.cuda.max_memory_reserved())
+    if torch is not None and torch.cuda.is_initialized():out["gpu_memory_peak_bytes"]=max(_most,int(torch.cuda.max_memory_reserved()))
     return out
 
 def _io(pid):io=dict(x.split(": ") for x in Path("/proc",str(pid),"io").read_text().splitlines());return {"read_bytes":int(io["rchar"]),"written_bytes":int(io["wchar"])}

@@ -20,7 +20,7 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 3 | RF-62 e RF-42, análises misturadas e resumo falso do pacote | Pronto (`ce942cc`), aguarda o dono | `tests/test_v642.py`, `tests/test_v468.py` |
 | 4 | 6.40 e 6.41, Mod Organizer 2 | Pronto (`226b466`), aguarda o dono | `tests/test_v467.py` e um teste da janela, com pastas escritas para o teste; nenhum gerenciador real |
 | 5 | 6.35 a 6.39, plano do mod | Pronto (`226b466`), aguarda o dono | `tests/test_v643.py` e um teste da janela; as regras não entendem o pedido |
-| 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono; RF-45 em parte | `tests/test_v650.py` e dois testes da janela, com imagens geradas. Faltam em RF-45: memória e placa por método, e medir normal e transparência |
+| 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono | `tests/test_v650.py`, `tests/test_v707.py` e três testes da janela, com imagens geradas. A memória da placa por método só com uma placa simulada |
 | 7 | RF-52, central de atividade | Pronto, aguarda o dono | `notices.py`, `tests/test_v651.py` e três testes da janela. Corrigido junto: em janela estreita o botão da navegação não abria nada |
 | 8 | RF-56, RF-57, RF-58 e RF-59, instalar, acompanhar, reparar e remover ferramentas | Pronto, aguarda o dono | `toolbox.py`, `needs.py`, `studio/ui/tools.js`, `tests/test_v652.py`, um teste da janela e `scripts/verify-tools.py` com pacotes oficiais reais |
 | 9 | RF-61, RF-60 e 6.20, resultados legíveis e análise guiada | Pronto, aguarda o dono | `explore.py`, `studio/ui/explore.js`, `tests/test_v660.py`, um teste da janela, e `explore.look` com o Ghidra 12.2 real em um programa próprio |
@@ -33,7 +33,7 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 16 | RF-25: modelo e esforço por função | Pronto, aguarda o dono | `modeladvice.py`: ao reler as páginas dos provedores, mude `CHECKED`. `tests/test_v704.py` |
 | 17 | RF-05 e RF-06: r2modman e situação de cada mod | Pronto, aguarda o dono | `modinventory._r2`, `modinventory.state`, `tests/test_v705.py` |
 | 18 | RF-11 e RF-12: tela do mod, imagens, comparação e filtros | Pronto, aguarda o dono | `moddetails.py`, `studio/ui/details.js`, `tests/test_v706.py` e um teste da janela; leitura real sem chave de Nexus, Modrinth, GameBanana e Thunderstore |
-| 19 | O que ficou parcial na matriz | Próximo | RF-45, 47, 34 |
+| 19 | O que ficou parcial na matriz | Próximo | RF-34 |
 
 Nesta máquina, com as etapas 1 a 13: 1608 testes do motor em 110 módulos, 35 ignorados, nenhuma falha; 99 testes da janela e o visual aprovados. No GitHub, tudo passou no commit `177147a` (etapas 1 a 12): [52650662226](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650662226) e [52650665774](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650665774). No GitHub, os pacotes oficiais foram instalados e iniciados em um Windows real (8 programas em 72 s, com o GCC em uma pasta com espaço no nome). Dois testes falharam lá em 29/12/2026 por causa do computador do GitHub, não do produto: ele já traz o Android SDK, e baixa rápido demais para haver velocidade; os dois foram corrigidos. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z e 6a a 6d.
 

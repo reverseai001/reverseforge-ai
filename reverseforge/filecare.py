@@ -20,6 +20,7 @@ from .largefiles import MIB,stream_hash
 from .projects import _lock,_root
 from .stores import _write
 from .worker import _measure,check_record
+IMAGES={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}  # what the window can show
 
 # Origins that artifacts.bring writes: only then is the file in inputs/ a copy.
 COPIED=("Chosen by the user: ","written by ","made by a team of agents, ")

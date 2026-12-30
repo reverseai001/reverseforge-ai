@@ -90,10 +90,13 @@ class RunTests(unittest.TestCase):
             def __init__(self,name,scale,device):self.scale=scale;self.about={"device":"cpu"};self.add=10 if name=="x2plus" else 0
             def infer(self,x):return np.repeat(np.repeat(np.clip(x.astype(int)+self.add,0,255).astype(np.uint8),2,1),2,2)
             def free(self):return None
-            def peak(self):return None
-        from reverseforge import upscale as u;j=r["jobs"][0];base=jobs.folder(self.root,j);base.mkdir(parents=True)
+            def peak(self):return 5000
+            def again(self):seen.append(1)
+        from reverseforge import upscale as u;seen=[];j=r["jobs"][0];base=jobs.folder(self.root,j);base.mkdir(parents=True)
         with patch.object(u,"Model",Fake):m.run(worker.Context(self.root,base,jobs.Queue(self.root).show(j)["spec"]))
         done=self.root/"runs/jobs"/j;done.parent.mkdir(parents=True,exist_ok=True);(base/"work").rename(done);jobs.Queue(self.root).cancel(j);c=m.compared(self.root,self.ident);self.assertEqual(["lanczos","x4plus","x4plus-tones","x2plus"],[x["name"] for x in c["methods"]]);self.assertEqual(4,len(c["textures"]));self.assertEqual(4,len(c["textures"][0]["results"]));self.assertTrue(all(x["seconds_per_megapixel"]>=0 for x in c["methods"]));self.assertNotIn("best",json.dumps(c["methods"]))
+        self.assertEqual([None,5000,5000,5000],[x["gpu_peak_bytes"] for x in c["methods"]]);self.assertEqual(2,len(seen),"the memory of the card is counted anew for each model")
+        for x in c["methods"]:self.assertIsInstance(x["mean_shift"],float);self.assertTrue(x["ram_peak_bytes"] is None or x["ram_peak_bytes"]>10**6)
         self.assertTrue([x for x in m._lines(done/"out"/m.ROWS) if x.get("reference")]);self.assertEqual(0,m.pairs(self.root,self.ident)["total"],"a comparison is not a result of the plan")
         sets.settle(self.root,self.ident,model="x2plus");s=m.state(self.root,self.ident,ai=True);self.assertEqual(4,s["ready"],"but what it made is not made twice")
     def test_single_textures_go_back_to_the_classic_method(self):

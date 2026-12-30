@@ -83,6 +83,7 @@ class InDrive(unittest.TestCase,test_v28.Fake):
     def test_files_by_what_they_are(self):
         r=self.call("drive.files",project=self.pid);self.assertIsNone(r["last_check"]);self.assertTrue(all(x["group"]=="original" and x["unsent"]==x["ids"] for x in r["files"]))
         x=self.root/"inputs/new.bin";x.parent.mkdir(exist_ok=True);x.write_bytes(b"12345");i=artifacts.add(self.root,"inputs/new.bin",authorized=True,origin="test")["id"];row=lambda **k:next(f for f in self.call("drive.files",project=self.pid,**k)["files"] if f["key"]==i);self.assertFalse(row()["changed"]);x.write_bytes(b"123456");self.assertTrue(row()["changed"])
+        y=self.root/"inputs/wall.png";y.write_bytes(b"not read here");j=artifacts.add(self.root,"inputs/wall.png",authorized=True,origin="test")["id"];look=lambda k:next(f for f in self.call("drive.files",project=self.pid)["files"] if f["key"]==k)["picture"];self.assertEqual((None,j),(look(i),look(j)));y.unlink();self.assertIsNone(look(j),"a picture that is not here is not fetched to be shown")
         r=self.call("drive.files",project=self.pid,online=True);self.assertEqual((r["last_check"]["stored"],r["last_check"]["of"]),(0,len(r["files"])));self.assertEqual(self.call("drive.files",project=self.pid)["last_check"],r["last_check"])
 
 if __name__=="__main__":unittest.main()
