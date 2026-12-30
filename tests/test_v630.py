@@ -85,7 +85,13 @@ class GoOn(unittest.TestCase):
             if len(self.calls)==1:(Path(args[1])/"RFProject.lock").touch();raise KeyboardInterrupt
             return self.run_tool(args,timeout)
         with self.assertRaises(KeyboardInterrupt):self.job(20,run=stops)
-        rows,saved,_=self.job(20,checkpoint={"steps":1,"functions":3,"more":True});self.assertEqual(rows,PLACES);self.assertEqual(len(self.calls),3);self.assertIn("-process",self.calls[1]);self.assertEqual(saved[-1][1:],(20,20))
+        rows,saved,_=self.job(20,checkpoint={"steps":1,"functions":3,"more":True,"engine":worker.__version__});self.assertEqual(rows,PLACES);self.assertEqual(len(self.calls),3);self.assertIn("-process",self.calls[1]);self.assertEqual(saved[-1][1:],(20,20))
+    def test_the_steps_of_an_older_engine_are_not_continued(self):
+        for n,mark in enumerate(({},{"engine":"5.1.0"})):
+            self.calls.clear()
+            with self.subTest(mark):
+                with self.assertRaises(KeyboardInterrupt):self.job(20,run=lambda args,timeout:self.run_tool(args,timeout) if not self.calls else (_ for _ in ()).throw(KeyboardInterrupt()))
+                self.calls.clear();rows,saved,_=self.job(20,checkpoint={"steps":1,"functions":3,"more":True,**mark});self.assertEqual(rows,PLACES);self.assertEqual([x[0]["steps"] for x in saved],[1,2,3]);self.assertEqual({x[0]["engine"] for x in saved},{worker.__version__})
     def test_a_step_that_fails_leaves_the_finished_ones(self):
         rows,saved,said=self.job(20,run=lambda args,timeout:self.run_tool(args,timeout) if not self.calls else {"status":"timeout"});self.assertEqual(rows,PLACES[:3]);self.assertIn("Step 2 did not finish",said);self.assertTrue(json.loads((self.root/"work/out/ghidra-run.json").read_text())["limit_reached"])
         with self.assertRaisesRegex(ValueError,"Ghidra ended"):self.job(20,run=lambda args,timeout:{"status":"timeout"})

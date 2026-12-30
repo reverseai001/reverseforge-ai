@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from pathlib import Path,PurePosixPath
-from . import capabilities,diagnostics,jobs,monitor,usage,winjob
+from . import __version__,capabilities,diagnostics,jobs,monitor,usage,winjob
 from .artifacts import _inside
 from .evidence import MAX_FUNCTIONS,canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
