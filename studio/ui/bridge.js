@@ -302,7 +302,7 @@ const MESSAGES = [
   [/The package is damaged. Make it again/, "O pacote está danificado. Crie de novo."],
   [/None of the chosen sources can be searched/, "Nenhuma das fontes escolhidas pode ser pesquisada para este jogo. Escolha outras, ou use todas."],
   [/No site knows this game under this name/, "Nenhum site conhece o jogo com este nome. Tente o nome mais curto."],
-  [/Choose the folder with ModOrganizer/, "Não achei o Mod Organizer 2 nesta pasta. Escolha a pasta do programa ou a que tem o arquivo ModOrganizer.ini. No Mod Organizer 2, o botão de pasta tem a opção Open Instance folder."],
+  [/Choose the folder with ModOrganizer/, "Não achei um gerenciador de mods nesta pasta. No Mod Organizer 2, escolha a pasta do programa ou a que tem ModOrganizer.ini (o botão de pasta tem a opção Open Instance folder). No r2modman, a pasta do perfil (Settings, Browse profile folder)."],
   [/This Mod Organizer 2 is for another game/, "Este Mod Organizer 2 cuida de outro jogo, e não do que está escolhido aqui."],
   [/profile of Mod Organizer 2 is not there/, "Este perfil do Mod Organizer 2 não existe mais. Leia de novo."],
   [/package with this name and version exists/, "Já existe um pacote com este identificador e esta versão. Mude a versão."],

@@ -435,9 +435,9 @@ class Service:
         r=modsearch.search(request,allow_network=True);kept=self._searches()
         if request.get("page",1)==1:kept.note(game,request)
         # Searches in a browser are links and no results.
-        if project and linked and (inv:=modinventory.known(self.projects.root(project),linked)):r["results"]=[{**m,"have":modinventory.state(inv,{"id":f"{m['provider']}:{m['id']}","title":m["title"]},request["sources"].get("nexus"))} for m in r["results"]]
+        if project and linked and (inv:=modinventory.known(self.projects.root(project),linked)):r["results"]=[{**m,"have":modinventory.state(inv,{"id":f"{m['provider']}:{m['id']}","title":m["title"],"version":m["version"]},request["sources"].get("nexus"))} for m in r["results"]]
         links=mod_scout.search_plan(game,request.get("text") or "mods",version=request.get("game_version"))["searches"]
-        return {**r,"browser":[{"provider":x["provider"],"url":x["url"]} for x in links],"owned":[x for x in kept.read()["owned"] if x in {f"{m['provider']}:{m['id']}" for m in r["results"]}]}
+        return {**r,"read":bool(project and linked and inv),"browser":[{"provider":x["provider"],"url":x["url"]} for x in links],"owned":[x for x in kept.read()["owned"] if x in {f"{m['provider']}:{m['id']}" for m in r["results"]}]}
     def mod_picture(self,url):
         from . import modsearch
         return modsearch.image(url)

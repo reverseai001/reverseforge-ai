@@ -3111,6 +3111,20 @@
       "target": "engine",
       "note": "RF-25. The pages were read on 2026-12-30 and have their address in modeladvice.py. Stand-ins only: no real account was asked. For Google accounts only an effort is named.",
       "proof": "partial"
+    },
+    {
+      "id": "mod-state",
+      "title": "The state of each found mod, from a list that was really read, and the profiles of r2modman",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "model-advice"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-05 and RF-06. Notes in the form of r2modman and the Thunderstore Mod Manager, written for the test; neither program ran, and their form was not found in a public document. Nexus Mods ended its app in January 2026, so no reader is planned.",
+      "proof": "partial"
     }
   ]
 }

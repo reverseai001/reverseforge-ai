@@ -388,6 +388,11 @@ Nenhuma tarefa precisa começar, e nada gasta cota.
 3. Em **Por quê, e outras opções**, confira se só aparecem modelos que a sua conta oferece.
 4. Em uma conversa parada, aperte **Qual modelo usar?**.
 
+## 6h. Situação dos mods (versão depois da 5.1.0; ainda sem instalador)
+1. **Mods & jogos → Biblioteca → Mods no seu jogo → Ler os gerenciadores de mods**. **Esperado:** o Mod Organizer 2 aparece, com o perfil certo. Se usa o r2modman, ele também.
+2. Em **Explorar mods**, com o jogo vinculado, procure um mod que você tem e um que não tem. **Esperado:** “Já está ativo” em um. Pare o mouse na etiqueta do outro: ela diz por que não está instalado ou por que não dá para saber.
+3. Aperte **Já tenho** em um mod. **Esperado:** “Marcado por você”, separado da situação lida.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -456,6 +461,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 6e. Workers, tempos e movimento | | |
 | 6f. Resultados, diferenças e arquivos | | |
 | 6g. Modelo e esforço recomendados | | |
+| 6h. Situação dos mods | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |
