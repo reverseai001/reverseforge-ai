@@ -33,7 +33,8 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 16 | RF-25: modelo e esforço por função | Pronto, aguarda o dono | `modeladvice.py`: ao reler as páginas dos provedores, mude `CHECKED`. `tests/test_v704.py` |
 | 17 | RF-05 e RF-06: r2modman e situação de cada mod | Pronto, aguarda o dono | `modinventory._r2`, `modinventory.state`, `tests/test_v705.py` |
 | 18 | RF-11 e RF-12: tela do mod, imagens, comparação e filtros | Pronto, aguarda o dono | `moddetails.py`, `studio/ui/details.js`, `tests/test_v706.py` e um teste da janela; leitura real sem chave de Nexus, Modrinth, GameBanana e Thunderstore |
-| 19 | O que ficou parcial na matriz | Próximo | RF-34 |
+| 19 | RF-34: tarefa em um painel só | Pronto, aguarda o dono | `tests/test_v708.py` e três testes da janela, com agentes simulados |
+| 20 | Versão candidata: número novo, instalador e atualização sobre a 5.1.0 | Próximo | |
 
 Nesta máquina, com as etapas 1 a 13: 1608 testes do motor em 110 módulos, 35 ignorados, nenhuma falha; 99 testes da janela e o visual aprovados. No GitHub, tudo passou no commit `177147a` (etapas 1 a 12): [52650662226](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650662226) e [52650665774](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650665774). No GitHub, os pacotes oficiais foram instalados e iniciados em um Windows real (8 programas em 72 s, com o GCC em uma pasta com espaço no nome). Dois testes falharam lá em 29/12/2026 por causa do computador do GitHub, não do produto: ele já traz o Android SDK, e baixa rápido demais para haver velocidade; os dois foram corrigidos. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z e 6a a 6d.
 

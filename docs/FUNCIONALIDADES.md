@@ -132,6 +132,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Texturas: comparar métodos em texturas da própria pasta, refazer ou tirar uma só, e montar o plano a partir de uma frase | Aguarda validação | 5.0, em construção; a frase usa palavras fixas, sem IA e sem tokens. Os números dizem a fidelidade ao original, não a beleza |
 | Texturas: histórico de cada textura, comparar dois resultados, excluir um só, e escolher no lote arquivo por arquivo | Aguarda validação | Depois da 5.1.0, ainda sem instalador; testado com imagens geradas e um worker real no Linux |
 | Texturas: memória de cada método e o que os resultados preservaram (normais, máscaras, recorte, transparência, DDS) | Aguarda validação | Depois da 5.1.0, ainda sem instalador; medido em imagens geradas no Linux. A memória da placa só com uma placa simulada |
+| Tarefa de IA em um painel só: decidir plano e resultado, ler a conversa, ver registros e pendências sem trocar de tela | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com agentes simulados |
+| Aceitar como está quando as rodadas acabam, sem pagar outra rodada | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com agentes simulados |
 | Diferença de um arquivo com o arquivo inteiro antes e depois, números de linha e busca | Aguarda validação | Depois da 5.1.0, ainda sem instalador |
 | Arquivos para agentes com nome claro, origem e estimativa de tokens | Aguarda validação | Depois da 5.1.0, ainda sem instalador. A estimativa é pelo tamanho, não uma medição |
 | Modelo e esforço recomendados por função, com motivo, alternativas, fonte e data | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Testado com programas simulados; nenhuma conta real foi consultada |

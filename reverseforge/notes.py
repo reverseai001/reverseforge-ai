@@ -26,6 +26,13 @@ def _read(root):
 def _clean(text):
     if not isinstance(text,str) or not (t:=re.sub(r"\s+"," ",text).strip()) or len(t)>LONG or not t.isprintable():raise ValueError(f"A note has 1 to {LONG} characters")
     return t
+_WORD=re.compile(r"\w+(?:[./\\-]\w+)*");_CODE=re.compile(r"`([^`]+)`");_RUNNER=re.compile(r"\b(unittest|pytest)\b",re.I);_FILE=re.compile(r"[\w./\\-]+\.\w{1,5}\b")
+def _alike(a,b):
+    """The same open point in other words: it names the same command, wants the same tests to run, or nearly all words are the same. Another file or number is another point."""
+    x,y=(set(_CODE.findall(t)) for t in (a,b))
+    if x and x==y:return True
+    if len({m[0].lower() if (m:=_RUNNER.search(t)) else i for i,t in enumerate((a,b))})==1 and (not (f:=set(_FILE.findall(a))) or not (g:=set(_FILE.findall(b))) or f==g):return True
+    x,y=(set(_WORD.findall(t.casefold())) for t in (a,b));exact=lambda v:{w for w in v if re.search(r"[\d./\\]",w)};return bool(x and y) and exact(x)==exact(y) and len(x&y)>=0.75*len(x|y)
 def _change(root,f):
     with projects._lock(root):
         rows=_read(root);r=f(rows);p=_inside(root,FILE)[1];stores._make(root,p.parent);stores._write(root,p,{"schema_version":1,"notes":rows});return r
@@ -39,6 +46,10 @@ def add(root,kind,text,*,by="person",source=None):
         old=next((n for n in rows if n["text"]==text and n["kind"]==kind and (by!="person" or not source or n["source"] in (None,source))),None)  # the same words about another place are another note
         if old:
             if by=="person":old.update(state="accepted",decided_at=int(time.time()),**({"source":source} if source else {}))
+            return dict(old)
+        # An agent that tells an open point of the same task again, in other words, does not make a second one. The newest words stay while nobody has decided.
+        if by!="person" and kind=="todo" and source and (old:=next((n for n in reversed(rows) if n["kind"]==kind and n["source"]==source and n["by"]!="person" and _alike(n["text"],text)),None)):
+            if old["state"]=="proposed":old.update(text=text,by=by,at=int(time.time()))
             return dict(old)
         if len(rows)>=MOST:raise ValueError(f"A project has at most {MOST} notes")
         now=int(time.time());n={"id":"N-"+uuid.uuid4().hex[:12],"kind":kind,"text":text,"by":by,"source":source,"state":"accepted" if by=="person" else "proposed","at":now,"decided_at":now if by=="person" else None};rows.append(n);return dict(n)

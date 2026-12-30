@@ -58,7 +58,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-31 aprovar o plano | Já existe | "Aprovar e começar" (`teams.js:96`). O caso do dono, com dois cliques, **não foi reproduzido** aqui |
 | RF-32 aviso de que algo espera o dono | Já existe | `activity.py` e a faixa `#needs`; `test_v466.py`, `test_a_team_works_and_then_waits_for_a_decision` |
 | RF-33 teste que nenhum agente podia rodar | Já existe | `proof.py`; `test_v465.py`, `test_the_task_of_the_owner` |
-| RF-34 tarefa em um painel só | Parcial | O painel de desenvolvimento reúne quase tudo; conversa e painel ainda são telas diferentes |
+| RF-34 tarefa em um painel só | Feito, falta o seu teste | O painel mostra as fases, decide o plano e o resultado, e abre a conversa e os registros ao lado, sem trocar de tela. O Chat tem **Voltar à tarefa**. Pendências ditas pelos agentes ficam na tarefa, sem repetição, e não na memória do projeto. Rodadas esgotadas: o painel diz o que se repete, e **Aceitar como está** segue sem chamar agente (`tests/test_v708.py` e um teste da janela, com agentes simulados) |
 | RF-35 tabelas nas respostas | Já existe | `chat.js:27` desenha tabelas. A sobreposição vista pelo dono **não foi reproduzida**: falta o texto original |
 | RF-36 diferenças de arquivos | Pronto, aguarda o dono | Uma coluna, lado a lado ou o arquivo inteiro antes e depois, com números de linha, busca, copiar o texto ou o caminho, e ampliar (`develop.js`, `checkpoints.whole`, `tests/test_v440.py`) |
 | RF-37 retorno visual ao clicar | Já existe | `busy` em `kit.js:54`. Atividades longas: ver RF-52 |

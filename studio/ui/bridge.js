@@ -69,6 +69,7 @@ const MESSAGES = [
   [/^The Python of the worker does not start/, "O Python escolhido para as tarefas não inicia. Escolha outro em Preparar este computador."],
   [/^There is nothing to review without/, "Para revisar ou validar, alguém precisa executar. Escolha quem executa."],
   [/^A task needs at least who plans/, "Escolha pelo menos quem planeja ou quem executa."],
+  [/^The files are not the ones that were reviewed/, "Os arquivos mudaram depois da revisão. Só uma nova rodada pode conferir o que existe agora."],
   [/^Nothing waits for this decision/, "Esta decisão não é mais necessária. A tela mostra a situação atual."],
   [/^A name has 1 to 80/, "O nome precisa ter de 1 a 80 caracteres."],
   [/^This role cannot be changed now/, "Esta função não pode ser mudada agora. Pare a tarefa primeiro, se ela estiver trabalhando."],

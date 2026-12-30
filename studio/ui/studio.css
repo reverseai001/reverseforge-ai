@@ -403,3 +403,5 @@ button.went{animation:went 1.2s ease-out}button.fell{animation:fell 1.2s ease-ou
 @keyframes pass{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
 @keyframes went{0%,40%{border-color:var(--teal);box-shadow:0 0 0 2px #35c9b433}}
 @keyframes fell{0%,40%{border-color:var(--danger);box-shadow:0 0 0 2px #e0607533}}
+.talk-in{display:flex;flex-direction:column;height:100%;padding:0}.talk-in .feed{min-height:0;padding:14px 2px}.talk-in .card-row{margin:10px 0 0}.develop>div:first-child{position:sticky;top:0;z-index:4;background:var(--bg);padding:10px 0;margin:-10px 0 14px}.develop>div:first-child .heading{margin-bottom:0}
+details.bubble>summary{cursor:pointer}details.bubble[open]>summary{margin-bottom:10px}

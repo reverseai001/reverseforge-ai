@@ -230,7 +230,7 @@ class Teams:
         base=_inside(root,FOLDER)[1];out=[];bad=0;broken=[]
         for p in sorted(base.iterdir()) if base.is_dir() else []:
             if not IDENT.fullmatch(p.name) or is_link(p) or (p/GONE).exists():continue
-            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here","archived")},"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
+            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here","archived")},"chats":[*{x for x in (*v["chats"].values(),*(p["chat"] for p in v["past"])) if x}],"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
             except (OSError,ValueError,KeyError,TypeError):
                 bad+=1
                 with contextlib.suppress(OSError,ValueError):broken.append({"id":p.name,"checkpoint":(checkpoints.newest(root,p.name) or {}).get("at")})
@@ -421,7 +421,7 @@ class Teams:
             if d["state"]=="paused" and d["reason"]!="consent":d.update(reason="decided")
             self._log(root,ident,"person","without",role=role);self._save(root,d);return self._view(root,d)
     def prove(self,root,ident,answer):
-        """The answer about the tests that agents wrote. once: these files, always: this task, never: not in this task, skip: review although they failed, waive: take the result although something could not be checked."""
+        """The answer about the tests that agents wrote. once: these files, always: this task, never: not in this task, skip: review although they failed, waive: take the result although something could not be checked, keep: take the files that were reviewed although the reviewer wants another round."""
         with self._alone(root,ident):
             d=self._load(root,ident)
             if d["state"] in ("accepted","closed"):raise ValueError("This task has ended")
@@ -429,6 +429,12 @@ class Teams:
                 if d["reason"]!="evidence" or not d["chats"].get("build"):raise ValueError("Nothing waits for this decision")
                 self._log(root,ident,"person","waived",role=d["next"]);p=d["members"].get(d["next"]) or d["members"]["build"];self._approve(root,d,self._provider(p),p,d["chats"].get(d["next"]),waived=True)
                 if d["state"]=="paused":d["reason"]="decided" if d["reason"]=="evidence" else d["reason"]
+            elif answer=="keep":  # no agent is asked again: what was reviewed counts because the person says so
+                if d["state"]!="paused" or d["reason"] not in ("rounds","stuck") or d["next"]!="build" or not d["judged"]:raise ValueError("Nothing waits for this decision")
+                rows,unseen=self._hand(root,d["chats"]["build"],*((d["approved"],) if not d["final"] and self._open_step(d) else ()))[1:];role=json.loads(d["judged"])[0]
+                if json.dumps([role,sorted([f["path"],f["sha256"]] for f in rows)])!=d["judged"]:raise ValueError("The files are not the ones that were reviewed. Another round is needed")
+                self._log(root,ident,"person","kept",role=role);p=d["members"].get(role) or d["members"]["build"];d.update(next=role,round=max(1,d["round"]-1),result=rows,unseen=unseen);self._approve(root,d,self._provider(p),p,d["chats"].get(role),waived=True)
+                if d["state"]=="paused":d["reason"]="decided"
             elif answer=="skip":
                 if d["reason"]!="tests" or not d["proof"]:raise ValueError("Nothing waits for this decision")
                 d["proof"]["waived"]=True;d.update(next="review",text=d["before"] or d["text"],due=True,fixes=0,before="",reason="decided");self._log(root,ident,"person","tests_skip")
@@ -873,7 +879,7 @@ class Teams:
             d.update(handover=None,remark="")
             for r in d["join"]:d["joined"][f"{r['team']}/{r['path']}"]=r["sha256"]
             d["join"]=[]
-        found=notes.propose(root,text,by=provider,source=d["id"]);about={"role":role,"round":d["round"],"text":text[:20000],"notes":len(found),**on}
+        found=dict.fromkeys(notes.propose(root,text,by=provider,source=d["id"]));about={"role":role,"round":d["round"],"text":text[:20000],"notes":len(found),**on}
         d["tests"]=[*d["tests"],*({"step":s and s["id"],"round":d["round"],"by":provider,"role":role,"result":a.lower(),"text":b[:300],"at":int(time.time())} for a,b in _TEST.findall(text)[:40])][-MOST_TESTS:]
         if role=="plan":
             if not text:raise ValueError("The planner gave no plan")

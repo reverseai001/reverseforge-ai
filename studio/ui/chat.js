@@ -3,7 +3,7 @@
 const MODE_NAMES = { chat: ["Só conversar", "O agente não vê a pasta e não altera nada."], assisted: ["Assistido", "Você aprova cada alteração antes que ela aconteça."], autonomous: ["Autônomo", "O agente altera a pasta de trabalho dele sem perguntar, até o tempo ou os passos acabarem. Comandos ainda pedem sua aprovação."] };
 const MODE_TAG = { chat: "", assisted: "violet", autonomous: "amber" };
 const EFFORTS = { minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo", ultra: "Ultra" };
-const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Concluída", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], budget: ["Limite de tokens", "amber"], revoked: ["Envio não permitido", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
+const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Resposta terminada", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], budget: ["Limite de tokens", "amber"], revoked: ["Envio não permitido", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
 const ACCOUNT_STATES = { subscription: ["Conectada", ""], signed_out: ["Sem login", "amber"], other: ["Não é assinatura", "red"], missing: ["Não instalado", "off"], old: ["Precisa atualizar", "amber"], error: ["Sem resposta", "red"] };
 const TOOL_ICON = { edit: "pencil", outside: "pencil", command: "terminal", read: "file", engine: "microscope", job: "list-checks", take: "folder-open", web: "search", other: "settings" };
 const TOOL_NAME = { edit: "Alterar arquivo", outside: "Alterar arquivo fora da pasta de trabalho", command: "Executar comando", read: "Ler arquivo", engine: "Consultar o motor", job: "Criar tarefa na fila", take: "Copiar arquivos do jogo", web: "Pesquisar na internet", other: "Usar ferramenta" };
@@ -85,7 +85,7 @@ function usedRow(e, sent, onnew) {
   return h("div.used", {}, h("details", {}, h("summary", { title: "Números informados pelo programa. Não são a cota da assinatura." }, `${num(freshOf(e))} tokens novos${e.cached ? ` · ${num(e.cached)} do cache` : ""}${e.calls ? ` · ${plural(e.calls, "chamada", "chamadas")}` : ""}`),
     pair("Lidos sem cache", num(Math.max(0, e.input - e.cached))), pair("Lidos do cache", num(e.cached)), e.written > 0 && pair("Guardados no cache", num(e.written)), pair("Escritos", num(e.output)), e.largest > 0 && pair("Maior chamada", num(e.largest) + (e.window ? ` de ${num(e.window)}` : "")), sent && [pair("Instruções do Studio nesta mensagem", bytes(sent.studio)), pair("Sua mensagem", bytes(sent.message)), sent.files > 0 && pair("Anexos em texto", bytes(sent.files))], e.tool_bytes > 0 && pair("Respostas das ferramentas do Studio", bytes(e.tool_bytes)),
     h("p.note", {}, e.calls ? "O programa chama o modelo de novo a cada ferramenta e relê a conversa. O resto são instruções e ferramentas do próprio programa." : "Resposta de uma versão anterior: no Codex, só a última chamada foi contada.")),
-  (high || long) && h("p.note.amber", {}, long ? "Esta conversa ficou longa, e cada mensagem relê tudo. " : "Consumo alto nesta resposta. ", long && button("Continuar em conversa nova", "arrow-right", onnew, "ghost")));
+  (high || long) && h("p.note.amber", {}, long ? "Esta conversa ficou longa, e cada mensagem relê tudo. " : "Consumo alto nesta resposta. ", long && onnew && button("Continuar em conversa nova", "arrow-right", onnew, "ghost")));
 }
 const PHASE = { chat: "Conversas", search: "Escolher as buscas", advice: "Recomendar", plan: "Planejar", build: "Executar", fix: "Corrigir", review: "Revisar", check: "Validar no fim", unknown: "Fase não registrada" };
 const modelName = r => `${PROVIDERS[r.provider] || r.provider} · ${r.model || "modelo não informado"}${r.effort ? ` · ${r.effort}` : ""}`;
@@ -98,36 +98,26 @@ async function projectUse(pid, el) {
     h("div.choose", {}, group("Por fase", u.phases, r => PHASE[r.phase] || r.phase, true), group("Por modelo", u.models, modelName, true), group("Por agente", u.agents, r => r.account || PROVIDERS[r.provider] + " (conta removida ou sem conversa)"), group("Por tarefa", u.tasks, r => r.title || "Tarefa sem nome"), group("Por conversa", u.chats, r => r.title || "Nova conversa"), group("Por dia", u.days.slice().reverse(), r => new Date(r.day * 1000).toLocaleDateString("pt-BR", { timeZone: "UTC" }))),
     u.removed ? h("p.note", {}, `Inclui ${plural(u.removed.chats, "conversa excluída", "conversas excluídas")}: só os números ficaram, sem textos nem títulos. `, h("button.ghost", { type: "button", onclick: () => forget(close) }, "Apagar estes números")) : h("p.note", {}, "Se uma conversa for excluída, só os números dela continuam aqui.")] : h("p", {}, "Nenhuma resposta com números ainda."), h("div.dialog-actions", {}, t && button("Exportar tabela", "download", save), button("Fechar", null, () => close(), "primary"))]);
 }
-Pages.chat = { title: "Chat com IA", mount() {
-  // A conversation belongs to the chosen project, or to none. Then the Studio gives the agent nothing of any project.
-  let alone = false; try { alone = sessionStorage.getItem("chat-alone") === "1"; } catch { /* storage can be off */ }
-  const where = () => alone ? NO_PROJECT.id : S.current, place = () => alone ? NO_PROJECT : current();
-  let list = null, open = null, chat = null, events = [], seq = 0, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, wrote = null, sent = null, shown = null, told = null, minute = 0, asked = 0;
-  const feed = h("div.feed", { tabIndex: 0, "aria-label": "Mensagens" }), log = h("div.messages"), now = h("div.messages", { role: "status", "aria-live": "off" }), chips = h("div.chips.attached"), threads = h("div", {}, waiting()), setup = h("div.controls"), title = h("h2", {}, "Nova conversa"), state = h("div.actions"), changes = h("div.pad"), changesCard = card("Arquivos do agente", null, changes), quota = h("div.pad"), quotaCard = card("Uso da assinatura", button("Ver contas", null, () => App.go("accounts"), "ghost"), quota);
-  const text = h("textarea", { id: "c-text", rows: 1, placeholder: "Escreva uma mensagem", "aria-label": "Mensagem", maxLength: 100000 }), send = button("", "arrow-up", () => submit(), "primary icon-only", { "aria-label": "Enviar mensagem" }), stop = button("Parar", "square", e => busy(e.currentTarget, () => rf.change("chats.stop", { project: where(), chat: open })), "small", { hidden: true }), clip = button("", "paperclip", e => attach(e.currentTarget), "icon-only", { "aria-label": "Anexar arquivos" }), hint = h("p.note");
-  feed.append(log, now); feed.addEventListener("scroll", () => { stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60; });
-  const grow = () => { text.style.height = "auto"; text.style.height = Math.min(text.scrollHeight, 220) + "px"; };
-  text.addEventListener("input", grow); text.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
-  const account = id => (accounts || []).find(a => a.id === id), acc = () => account(chat ? chat.profile : draft && draft.profile), settings = () => chat ? chat.settings : draft.settings;
-  const down = () => { if (stick) feed.scrollTop = feed.scrollHeight; };
-
-  // ---- what happened
+// What happened in one conversation, line by line, for the page of the conversations and for the panel of a task. project, chat: functions that name it.
+// folded: what the Studio itself wrote to the agent of a task is long, so it opens on a click.
+// goOn: makes a new conversation that knows a short extract of this one, where a person can do that.
+function chatLines({ project, chat, goOn, folded }) {
+  const log = h("div.messages"), tools = new Map(), asks = new Map(); let sent = null;
   const toolRow = e => {
     const status = h("div.status", {}, h("span", {}, "…")), body = h("div.tool-body", { hidden: true }), row = h("button.job", { type: "button", "aria-expanded": "false", onclick: () => { body.hidden = !body.hidden; row.setAttribute("aria-expanded", String(!body.hidden)); } }, h("div.job-icon", {}, icon(TOOL_ICON[e.what] || "settings")), h("div", {}, h("div.job-title", {}, TOOL_NAME[e.what] || TOOL_NAME.other), h("div.job-meta.mono", { title: e.title }, e.title)), status);
     if (hasDiff(e.detail)) body.append(diffBlock(e.detail)); else if (e.detail) { const v = Object.entries(e.detail).filter(([k, x]) => k !== "cut" && typeof x === "string" && x).map(([, x]) => x); if (v.length) body.append(h("pre.log", { tabIndex: 0 }, v.join("\n"))); }
     if (e.detail && e.detail.cut) body.append(h("p.note", {}, `… mais ${num(e.detail.cut)} caracteres não mostrados aqui`));
     const el = h("div.tool", {}, row, body); el.finish = r => { const v = $(".job-icon", el); v.className = "job-icon " + (r.ok ? "teal" : "red"); status.replaceChildren(h("span", { class: r.ok ? "teal" : "red" }, r.ok ? "Feito" : "Não feito")); if (r.output) body.append(h("pre.log", { tabIndex: 0 }, r.output)); }; return el;
   };
-  const tools = new Map(), asks = new Map();
   const askCard = e => {
-    const reply = (allow, rest) => async ev => { if (await busy(ev.currentTarget, () => rf.change("chats.answer", { project: where(), chat: open, question: e.id, allow, rest: !!rest }))) $$("button", el).forEach(b => { b.disabled = true; }); }, danger = e.what === "outside" || e.what === "command";
+    const reply = (allow, rest) => async ev => { if (await busy(ev.currentTarget, () => rf.change("chats.answer", { project: project(), chat: chat(), question: e.id, allow, rest: !!rest }))) $$("button", el).forEach(b => { b.disabled = true; }); }, danger = e.what === "outside" || e.what === "command";
     const el = h("section.card.ask", { role: "group", "aria-label": "Aprovação necessária" }, h("div.card-head", {}, h("h2", {}, icon("shield"), TOOL_NAME[e.what] || TOOL_NAME.other, "?"), tag("Aguardando você", "amber", "amber")), h("div.pad", {}, !["take", "web"].includes(e.what) && h("div.cmd", {}, h("code", { tabIndex: 0 }, e.title)), askDetail(e), e.what === "outside" && h("p.note.amber", {}, "Este arquivo não está na pasta de trabalho do agente."), e.what === "command" && h("p.note", {}, "O comando roda neste computador com as suas permissões."),
       h("div.actions", {}, button("Permitir", "check", reply(true), "primary", { data: { key: "yes" + e.id } }), !e.once && button(e.what === "web" ? "Permitir as pesquisas desta resposta" : "Permitir todas as alterações desta resposta", null, reply(true, true)), button("Recusar", "x", reply(false), danger ? "" : "danger"))));
     return el;
   };
   const END = { stopped: "Você parou esta resposta.", limit: "O limite da assinatura foi atingido. A conversa continua daqui quando ele reiniciar. Nenhuma conta é trocada sozinha.", time: "O limite de tempo desta conversa foi atingido.", steps: "O limite de passos desta conversa foi atingido.", budget: "A resposta passou do limite de tokens que você definiu e parou. O que já foi feito continua.", revoked: "Você retirou a permissão de envio, e a resposta parou. O que já tinha sido enviado não pode ser desfeito." };
   const show = e => {
-    if (e.kind === "user") sent = e.sent; if (e.kind === "user") return h("div.said", {}, h("div.bubble", {}, e.text), e.only === "notes" && h("div.chips", {}, tag("Só com as anotações, sem ferramentas")), e.files.length > 0 && h("div.chips", {}, e.files.map(f => tag([icon(f.as === "image" ? "image-upscale" : "file"), f.name, f.as === "other" ? " · só nome e tamanho" : ""]))));
+    if (e.kind === "user") sent = e.sent; if (e.kind === "user") return h("div.said", {}, folded ? h("details.bubble", {}, h("summary", {}, "O que o Studio pediu a este agente"), e.text) : h("div.bubble", {}, e.text), e.only === "notes" && h("div.chips", {}, tag("Só com as anotações, sem ferramentas")), e.files.length > 0 && h("div.chips", {}, e.files.map(f => tag([icon(f.as === "image" ? "image-upscale" : "file"), f.name, f.as === "other" ? " · só nome e tamanho" : ""]))));
     if (e.kind === "message") return h("div.answer", {}, prose(e.text), h("div.answer-foot", {}, e.part && tag("Incompleta", "amber"), copyButton(e.text)));
     if (e.kind === "tool") { const el = toolRow(e); tools.set(e.id, el); return el; }
     if (e.kind === "tool_end") { const t = tools.get(e.id); if (t && t.finish) t.finish(e); return null; }
@@ -138,15 +128,36 @@ Pages.chat = { title: "Chat com IA", mount() {
     return null;
   };
   const FAILED = { missing: "O programa do agente não está instalado.", old: "O programa do agente precisa ser atualizado.", signed_out: "Entre na sua conta antes de enviar mensagens.", foreign: "A pasta de trabalho do agente tem configurações que o programa dele obedeceria sem perguntar, até para iniciar outros programas. Veja o que há nela e remova a pasta para continuar.", not_subscription: "Esta conta usa cobrança por uso, e o Studio só aceita assinaturas.", storage: "Não foi possível salvar esta resposta por completo. Confira o espaço livre no disco. O que falta fica nesta janela e é salvo antes da próxima mensagem." };
-  const append = v => { for (const e of v) { if (e.n <= seq) continue; seq = e.n; events.push(e); const el = show(e); if (el) log.append(el); } };
-  const drawNow = () => {
-    if (!live) { now.replaceChildren(); wrote = null; return; }
-    if (live.text) { if (!wrote) { wrote = h("div.answer.writing"); now.replaceChildren(wrote); } wrote.replaceChildren(...prose(live.text)); }
-    else { wrote = null; now.replaceChildren(live.asks.length ? "" : h("div.working", {}, h("span.pulse", {}, h("i"), h("i"), h("i")), live.retry ? "O serviço está ocupado. Tentando de novo…" : live.thinking ? "Pensando…" : "Trabalhando…", live.used && h("small.quiet", {}, ` ${num(freshOf(live.used))} tokens novos até agora`))); }
+  const lines = { el: log, events: [], seq: 0, append(v) { for (const e of v) { if (e.n <= lines.seq) continue; lines.seq = e.n; lines.events.push(e); const el = show(e); if (el) log.append(el); } }, clear() { lines.events = []; lines.seq = 0; tools.clear(); asks.clear(); log.replaceChildren(); } };
+  return lines;
+}
+// What an agent is doing now: the words as they come, or that it thinks.
+function chatNow(el) {
+  let wrote = null; return live => {
+    if (!live) { el.replaceChildren(); wrote = null; return; }
+    if (live.text) { if (!wrote) { wrote = h("div.answer.writing"); el.replaceChildren(wrote); } wrote.replaceChildren(...prose(live.text)); }
+    else { wrote = null; el.replaceChildren(live.asks.length ? "" : h("div.working", {}, h("span.pulse", {}, h("i"), h("i"), h("i")), live.retry ? "O serviço está ocupado. Tentando de novo…" : live.thinking ? "Pensando…" : "Trabalhando…", live.used && h("small.quiet", {}, ` ${num(freshOf(live.used))} tokens novos até agora`))); }
   };
+}
+Pages.chat = { title: "Chat com IA", mount() {
+  // A conversation belongs to the chosen project, or to none. Then the Studio gives the agent nothing of any project.
+  let alone = false; try { alone = sessionStorage.getItem("chat-alone") === "1"; } catch { /* storage can be off */ }
+  const where = () => alone ? NO_PROJECT.id : S.current, place = () => alone ? NO_PROJECT : current();
+  let list = null, open = null, chat = null, total = 0, live = null, accounts = null, options = {}, files = [], turn = 0, was = null, draft = null, stick = true, archived = false, closed = false, shown = null, told = null, minute = 0, asked = 0;
+  const feed = h("div.feed", { tabIndex: 0, "aria-label": "Mensagens" }), now = h("div.messages", { role: "status", "aria-live": "off" }), chips = h("div.chips.attached"), threads = h("div", {}, waiting()), setup = h("div.controls"), title = h("h2", {}, "Nova conversa"), state = h("div.actions"), changes = h("div.pad"), changesCard = card("Arquivos do agente", null, changes), quota = h("div.pad"), quotaCard = card("Uso da assinatura", button("Ver contas", null, () => App.go("accounts"), "ghost"), quota);
+  const text = h("textarea", { id: "c-text", rows: 1, placeholder: "Escreva uma mensagem", "aria-label": "Mensagem", maxLength: 100000 }), send = button("", "arrow-up", () => submit(), "primary icon-only", { "aria-label": "Enviar mensagem" }), stop = button("Parar", "square", e => busy(e.currentTarget, () => rf.change("chats.stop", { project: where(), chat: open })), "small", { hidden: true }), clip = button("", "paperclip", e => attach(e.currentTarget), "icon-only", { "aria-label": "Anexar arquivos" }), hint = h("p.note");
+  feed.addEventListener("scroll", () => { stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60; });
+  const grow = () => { text.style.height = "auto"; text.style.height = Math.min(text.scrollHeight, 220) + "px"; };
+  text.addEventListener("input", grow); text.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
+  const account = id => (accounts || []).find(a => a.id === id), acc = () => account(chat ? chat.profile : draft && draft.profile), settings = () => chat ? chat.settings : draft.settings;
+  const down = () => { if (stick) feed.scrollTop = feed.scrollHeight; };
+
+  const lines = chatLines({ project: where, chat: () => open, goOn: c => goOn(c) }), log = lines.el, append = lines.append, showNow = chatNow(now), drawNow = () => showNow(live); feed.append(log, now);
+  // A conversation of a team leads back to its task.
+  let ofTeam = null; const findTeam = async () => { const id = open, pid = where(); ofTeam = null; if (!id || alone) return; try { const r = await rf.call("teams.list", { project: pid }); if (id !== open || pid !== where()) return; ofTeam = r.teams.find(t => (t.chats || []).includes(id)) || null; if (ofTeam) drawTop(); } catch { /* the conversation is there without it */ } };
   const drawTop = () => {
     const s = chat && CHAT_STATES[chat.state], run = !!live; title.textContent = chat ? chat.title || "Nova conversa" : "Nova conversa"; stop.hidden = !run; send.hidden = run;
-    state.replaceChildren(...[s && chat.state !== "new" && tag(s[0], s[1], run ? true : s[1] || "off"), tag(MODE_NAMES[settings().mode][0], MODE_TAG[settings().mode]), chat && button("", "pencil", rename, "icon-only small", { "aria-label": "Mudar o nome da conversa" }), chat && button("", "archive", archive, "icon-only small", { "aria-label": chat.archived ? "Tirar do arquivo" : "Arquivar conversa" }), chat && button("", "trash-2", e => erase(e.currentTarget, [chat]), "icon-only small", { "aria-label": "Excluir conversa" })].filter(Boolean));
+    state.replaceChildren(...[ofTeam && ofTeam.chats.includes(open) && button("Voltar à tarefa", "layout-dashboard", () => { App.team = ofTeam.id; App.go("develop"); }, "small", { title: ofTeam.title }), s && chat.state !== "new" && tag(s[0], s[1], run ? true : s[1] || "off"), tag(MODE_NAMES[settings().mode][0], MODE_TAG[settings().mode]), chat && button("", "pencil", rename, "icon-only small", { "aria-label": "Mudar o nome da conversa" }), chat && button("", "archive", archive, "icon-only small", { "aria-label": chat.archived ? "Tirar do arquivo" : "Arquivar conversa" }), chat && button("", "trash-2", e => erase(e.currentTarget, [chat]), "icon-only small", { "aria-label": "Excluir conversa" })].filter(Boolean));
     const a = acc(), ok = a && a.state === "subscription"; send.disabled = sending || !ok || !!(chat && chat.state === "elsewhere"); hint.textContent = !a ? "Verificando as contas…" : ok ? `${a.name} · Enter envia, Shift+Enter quebra a linha` : "";
   };
   const welcome = () => {
@@ -270,18 +281,18 @@ Pages.chat = { title: "Chat com IA", mount() {
   const watch = async () => {
     const mine = ++turn, pid = where(), id = open; let rev = null, errors = 0;
     for (;;) {
-      let r; try { r = await rf.call("chats.show", { project: pid, chat: id, since: seq, ...(rev === null ? {} : { rev, wait: 10 }) }); errors = 0; } catch (e) { if (mine !== turn || closed || !page.el.isConnected) return; if (++errors > 2 || e.code !== "offline") { oops(e); return; } await new Promise(x => setTimeout(x, 1500)); continue; }
+      let r; try { r = await rf.call("chats.show", { project: pid, chat: id, since: lines.seq, ...(rev === null ? {} : { rev, wait: 10 }) }); errors = 0; } catch (e) { if (mine !== turn || closed || !page.el.isConnected) return; if (++errors > 2 || e.code !== "offline") { oops(e); return; } await new Promise(x => setTimeout(x, 1500)); continue; }
       if (mine !== turn || !page.el.isConnected) return; const ran = !!live; chat = r.chat; live = r.live; total = r.total; append(r.events); drawNow(); drawTop(); drawSetup(); drawWelcome(); down(); if (live && live.asks.length) loadList();
       if (!live) { if (ran) { loadList(); drawFiles(); drawQuota(); App.tick(); } return; } rev = live.rev;
     }
   };
-  const older = () => { const first = events.length ? events[0].n : 1; if (first > 1) log.prepend(h("div.center", {}, button("Mostrar mensagens anteriores", null, async e => { const r = await busy(e.currentTarget, () => rf.call("chats.show", { project: where(), chat: open, before: first })); if (!r) return; const keep = events; const height = feed.scrollHeight; events = []; seq = 0; log.replaceChildren(); tools.clear(); asks.clear(); append([...r.events, ...keep]); older(); feed.scrollTop = feed.scrollHeight - height; }, "ghost"))); };
+  const older = () => { const first = lines.events.length ? lines.events[0].n : 1; if (first > 1) log.prepend(h("div.center", {}, button("Mostrar mensagens anteriores", null, async e => { const r = await busy(e.currentTarget, () => rf.call("chats.show", { project: where(), chat: open, before: first })); if (!r) return; const keep = lines.events, height = feed.scrollHeight; lines.clear(); append([...r.events, ...keep]); older(); feed.scrollTop = feed.scrollHeight - height; }, "ghost"))); };
   const remember = id => { try { id ? sessionStorage.setItem("chat-" + where(), id) : sessionStorage.removeItem("chat-" + where()); } catch { /* storage can be off */ } };
   const select = async (id, kept) => {  // kept: it was remembered, and can be gone by now
-    turn++; open = id; chat = null; events = []; seq = total = 0; live = null; tools.clear(); asks.clear(); log.replaceChildren(); now.replaceChildren(); files = []; drawChips(); stick = true; remember(id);
+    turn++; open = id; chat = null; total = 0; live = null; lines.clear(); now.replaceChildren(); files = []; drawChips(); stick = true; remember(id);
     if (!id) { newDraft(); drawTop(); drawSetup(true); drawWelcome(); drawFiles(); if (list) drawList(); loadOptions(); text.focus(); return; }
     if (list) drawList(); log.replaceChildren(waiting());
-    try { const r = await rf.call("chats.show", { project: where(), chat: id }); if (open !== id) return; log.replaceChildren(); chat = r.chat; live = r.live; total = r.total; append(r.events); older(); drawNow(); drawTop(); drawSetup(true); drawWelcome(); down(); drawFiles(); loadOptions(); if (live) watch(); } catch (e) { if (open !== id) return; if (kept && list && !list.chats.some(c => c.id === id)) select(null); else log.replaceChildren(problem(e)); }
+    try { const r = await rf.call("chats.show", { project: where(), chat: id }); if (open !== id) return; log.replaceChildren(); chat = r.chat; live = r.live; total = r.total; append(r.events); older(); drawNow(); drawTop(); drawSetup(true); drawWelcome(); down(); drawFiles(); findTeam(); loadOptions(); if (live) watch(); } catch (e) { if (open !== id) return; if (kept && list && !list.chats.some(c => c.id === id)) select(null); else log.replaceChildren(problem(e)); }
   };
   const loadList = async () => { const pid = where(); try { const r = await rf.call("chats.list", { project: pid }); if (pid === where()) { list = r; drawList(); if (chat || draft) drawSetup(); } } catch (e) { threads._was = null; threads.replaceChildren(problem(e)); } };
   const box = h("form.composer", { onsubmit: e => { e.preventDefault(); submit(); } }, chips, text, h("div.composer-foot", {}, clip, hint, stop, send)); chips.hidden = true; changesCard.hidden = quotaCard.hidden = true;

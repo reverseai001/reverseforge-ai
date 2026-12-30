@@ -402,6 +402,18 @@ Nenhuma tarefa precisa começar, e nada gasta cota.
 4. **Traduzir com um agente**: a conversa abre com o texto pronto e nada é enviado. Só aperte **Enviar** se quiser gastar cota.
 5. Mude alguns filtros e aperte **Limpar filtros**. **Esperado:** o jogo, os sites e as palavras ficam.
 
+## 6j. Tarefa de IA em um painel só (versão depois da 5.1.0; ainda sem instalador)
+
+Este teste usa a sua assinatura. Escolha um pedido pequeno, com limite de 1 rodada.
+
+1. Em **Equipe de IA**, crie uma tarefa com quem planeja, executa e revisa. Abra o painel. O plano deve aparecer ali, com **Aprovar e começar**.
+2. Aprove e clique em **Acompanhar a conversa**. O texto deve aparecer enquanto o agente escreve. Feche a gaveta: o painel continua no mesmo lugar.
+3. Se um agente pedir permissão, clique em **Responder ao agente** e responda na gaveta.
+4. Na gaveta, clique em **Abrir no Chat com IA** e depois em **Voltar à tarefa**. Você deve voltar ao painel da mesma tarefa.
+5. Se a revisão pedir mudanças e a rodada acabar, leia a explicação. **Aceitar como está** não deve gastar tokens: compare **Uso** antes e depois.
+6. Se houver **Pendências da tarefa**, marque uma como **Resolvida** e guarde outra no projeto. Só a guardada deve aparecer na memória do projeto.
+7. Clique em **Registros**. Eles devem abrir ao lado, só com os desta tarefa.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -472,6 +484,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 6g. Modelo e esforço recomendados | | |
 | 6h. Situação dos mods | | |
 | 6i. Tela do mod e comparação | | |
+| 6j. Tarefa de IA em um painel só | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

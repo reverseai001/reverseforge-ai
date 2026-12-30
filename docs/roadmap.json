@@ -3139,6 +3139,20 @@
       "target": "engine",
       "note": "RF-11 and RF-12. `moddetails.py`, `details.js`, tests v706. Read for real without a key: Nexus, Modrinth, GameBanana, Thunderstore; the other four sites only simulated. The owner still has to try it.",
       "proof": "partial"
+    },
+    {
+      "id": "task-panel",
+      "title": "One panel for a task: decide, read the conversation and see open points in one place",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "mod-details"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-34. Plan, result, conversations, logs and open points in the panel; files that were reviewed can be taken when the rounds are over, without another round. Tests v708 and the window, with stand-in agents. Waits for a check by the owner with a real subscription.",
+      "proof": "partial"
     }
   ]
 }
