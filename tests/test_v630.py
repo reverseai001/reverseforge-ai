@@ -75,6 +75,9 @@ class GoOn(unittest.TestCase):
     def test_a_job_reads_a_large_program_in_steps(self):
         rows,saved,_=self.job(6);self.assertEqual(rows,PLACES[:6]);self.assertEqual([(x[0]["steps"],*x[1:]) for x in saved],[(1,3,6),(2,6,6)]);self.assertEqual([x.name for x in (self.root/"work").iterdir()],["out"])
         self.assertEqual(self.job(6,checkpoint=saved[-1][0])[0],PLACES[:6]);self.assertEqual(len(self.calls),2)  # interrupted after the last step
+    def test_the_usual_number_is_more_than_one_step(self):
+        most=lambda size:worker.Decompile.check({},[{"size":size}])["max_functions"];self.assertGreater(most(8*1024*1024),worker.Decompile.FIRST);self.assertLessEqual(most(8*1024*1024),MAX_FUNCTIONS)
+        self.assertEqual(most(worker.Decompile.SMALL+1),worker.Decompile.FIRST);self.assertEqual(worker.Decompile.check({"max_functions":7},[{"size":1}])["max_functions"],7)
     def test_a_small_job_keeps_no_project(self):
         self.assertEqual(self.job(3)[0],PLACES[:3]);self.assertIn("-deleteProject",self.calls[0])
     def test_an_interrupted_job_goes_on(self):

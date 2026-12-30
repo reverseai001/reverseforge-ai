@@ -63,10 +63,11 @@ class Decompile:
     costs one step, and when the time ends, the functions of the finished steps are the result."""
     may_be_empty=False
     FIRST=1000;STEP=2500  # the first step also carries the analysis of Ghidra itself
+    USUAL=6000;SMALL=64*MIB  # without a number: three steps, a few minutes each. A larger file keeps to one step, because the steps need more disk
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1:raise ValueError("Use one program for each decompile job")
-        return _options(params,{"max_functions":(1000,_whole(1,MAX_FUNCTIONS)),"max_types":(500,_whole(0,5000))})
+        return _options(params,{"max_functions":(Decompile.USUAL if inputs[0].get("size",0)<=Decompile.SMALL else Decompile.FIRST,_whole(1,MAX_FUNCTIONS)),"max_types":(500,_whole(0,5000))})
     @staticmethod
     def needs(params,inputs):return _needs(tools=("ghidra",),ram=3*GIB,disk=GIB+(20 if params.get("max_functions",0)<=Decompile.FIRST else 60)*inputs[0]["size"])
     @staticmethod

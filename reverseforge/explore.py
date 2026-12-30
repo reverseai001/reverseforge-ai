@@ -11,8 +11,8 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
-from . import capabilities,choice,guide,knowledge
-from .evidence import load_object
+from . import artifacts,capabilities,choice,guide,knowledge
+from .evidence import MAX_FUNCTIONS,load_object
 from .largefiles import MIB
 
 GOALS=("understand","logic","depend","feature")
@@ -151,7 +151,8 @@ def _texts_with(seen,asked):
 # ---- how far an analysis went
 
 def coverage(root,binary=None,run=None):
-    """Three answers apart: did the job end well, was a limit reached, and what is not whole. A connection that is not known is no failure."""
+    """Three answers apart: did the job end well, was a limit reached, and what is not whole. A connection that is not known is no failure.
+    more: the file and the number of functions for a job that reads further, when a limit was reached and the program is still in the project."""
     c=knowledge.coverage(root,binary,run);n=c["counts"];kind=c["kind"];lines=[];add=lambda what,tone,text:lines.append({"what":what,"tone":tone,"text":text});unit=("função","funções") if kind=="ghidra" else ("classe","classes")
     if c["status"]=="ok":add("job","ok",f"A tarefa terminou sem falha. {_many(n['functions'],*unit)} no índice"+(f", {_many(c['types'],'estrutura','estruturas')}" if c["types"] else "")+(f" e {_many(c['facts'],'fato','fatos')}" if c["facts"] else "")+".")
     elif kind=="ghidra":add("job","warn","A análise parou antes do fim. O que foi lido até ali está no índice.")
@@ -164,7 +165,10 @@ def coverage(root,binary=None,run=None):
     if n["refs_partial"]:add("whole","info",f"Em {_many(n['refs_partial'],*unit)}, parte das ligações não pôde ser seguida: o destino só se decide com o programa em uso. O código está inteiro; só a lista de quem chama quem pode ter falhas ali.")
     if n["refs_missing"] and kind=="ghidra":add("whole","info",f"{_many(n['refs_missing'],unit[0]+' veio',unit[1]+' vieram')} sem a lista de ligações.")
     if n["functions"] and not any((n["without_code"],n["cut"],n["refs_partial"],n["refs_missing"] and kind=="ghidra")):add("whole","ok","O que foi lido está inteiro.")
-    return {**c,"lines":lines}
+    more=None
+    if c["limit"] and kind=="ghidra" and n["functions"]<MAX_FUNCTIONS:
+        file=next((x["id"] for x in artifacts._load(root)["items"] if str(x.get("sha256","")).startswith(c["binary"])),None);more={"file":file,"functions":n["functions"],"to":min(MAX_FUNCTIONS,max(6000,3*n["functions"]))} if file else None
+    return {**c,"lines":lines,"more":more}
 
 def result(root,job,outputs):
     """What a finished job wrote about itself, to read here instead of in a folder: [{path, about, input, lines, raw}]. A broken or missing report says so."""

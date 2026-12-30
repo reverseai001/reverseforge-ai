@@ -68,7 +68,7 @@ class CoverageTests(Guided):
     def test_three_answers_stay_apart(self):
         whole=[r for r in ROWS];self.code("a",whole);r=explore.coverage(self.p);self.assertEqual(self.tones(r),{("job","ok"),("limit","ok"),("whole","ok")})
         odd=[*ROWS,function("FUN_80","80","",status="error"),function("FUN_90","90","int x(void){ (*p)(); }",partial=True)]
-        self.code("b",odd,limit_reached=True);r=explore.coverage(self.p);self.assertIn(("job","ok"),self.tones(r));self.assertIn(("limit","warn"),self.tones(r));self.assertIn(("whole","warn"),self.tones(r));self.assertIn(("whole","info"),self.tones(r));self.assertNotIn(("whole","ok"),self.tones(r));self.assertEqual((r["counts"]["without_code"],r["counts"]["refs_partial"]),(1,1))
+        self.code("b",odd,limit_reached=True);r=explore.coverage(self.p);self.assertIn(("job","ok"),self.tones(r));self.assertIn(("limit","warn"),self.tones(r));self.assertIn(("whole","warn"),self.tones(r));self.assertIn(("whole","info"),self.tones(r));self.assertNotIn(("whole","ok"),self.tones(r));self.assertEqual((r["counts"]["without_code"],r["counts"]["refs_partial"]),(1,1));self.assertEqual((r["more"]["functions"],r["more"]["to"]),(len(odd),6000));self.assertIsNone(explore.coverage(self.p,self.sha,explore.knowledge.overview(self.p)["runs"][0]["run"])["more"])
         self.assertIn("O código está inteiro",next(x["text"] for x in r["lines"] if "ligações" in x["text"]))
         run=explore.knowledge.overview(self.p)["runs"][0]["run"];self.assertEqual(explore.coverage(self.p,self.sha,run)["run"],run)
     def test_a_map_of_a_native_program_has_no_functions_and_says_why(self):
