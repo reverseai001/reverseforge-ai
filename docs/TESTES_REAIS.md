@@ -340,6 +340,14 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 5. Em **Índice**, toque em **Por quê?** ou **Até onde foi**. Esperado: a diferença entre a tarefa ter terminado, um limite ter sido atingido e o programa ter sido lido inteiro.
 6. **Exploração livre (avançado)** tem que ser a página de antes.
 
+## 6a. Google Drive e backup mais claros (versão depois da 5.1.0; ainda sem instalador)
+1. **Armazenamento → Enviar ou restaurar**. **Esperado:** Originais e Resultados separados. Dois resultados da mesma imagem se distinguem por escala, método e data.
+2. Pesquise um nome, use os filtros e abra a lista de arquivos de um resultado. O que você marcou continua marcado.
+3. **Abrir pasta no Google Drive**. **Esperado:** abre a pasta do projeto, não a página inicial do Drive. **Copiar link** copia o mesmo endereço.
+4. **Backups do projeto → Versões guardadas → Conferir**. **Esperado:** o resultado fica escrito na versão, também depois de fechar e abrir o Studio.
+5. Use a seta **Voltar** em cada painel. **Esperado:** volta um passo, sem perder o que estava marcado. O **X** fecha tudo.
+6. Dê um nome a uma versão. Faça outro backup e exclua a versão mais velha. **Esperado:** antes, a janela diz quanto espaço volta e o que fica. Depois, **Conferir** a versão que ficou: tem que estar inteira. No Drive, a versão excluída está na lixeira do Google.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -401,6 +409,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5v. Plano de um mod | | |
 | 5y. Instalar e remover ferramentas | | |
 | 5z. Análise guiada | | |
+| 6a. Google Drive e backup | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

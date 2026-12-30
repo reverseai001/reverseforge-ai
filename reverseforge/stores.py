@@ -18,6 +18,7 @@ in Google Drive is in drive.py.
     snapshots(n)                (the newest n records, newest first, a damaged one as {}; whether there are more)
     type, cost, remote, valid() name, price, whether files leave this computer, and form of a place
 """
+import contextlib
 import json
 import os
 import re
@@ -194,6 +195,17 @@ class FolderStore:
     def _backups(self):
         b=self.path/"backups";return sorted((p for p in b.iterdir() if re.fullmatch(r"[0-9]{6}\.json",p.name)),reverse=True) if b.is_dir() else []
     def snapshot(self,doc):old=self._backups();_write(self.path,self.path/"backups"/f"{int(old[0].stem)+1 if old else 1:06d}.json",doc)
+    def forget(self,ident):
+        """Remove the record of one version. Contents stay until take()."""
+        for p in self._backups():
+            with contextlib.suppress(OSError,ValueError):
+                if load_object(p,MIB).get("id")==ident:p.unlink();return True
+        return False
+    def take(self,sha):
+        """Remove one content that nothing needs. Only backup.drop asks for this, and it looks at every version first."""
+        p=_object(self.path,sha)
+        if is_link(p) or not p.is_file():return False
+        p.unlink();return True
     def snapshots(self,n):
         def read(p):
             try:return load_object(p,MIB)

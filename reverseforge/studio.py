@@ -22,7 +22,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,explore,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,drive,explore,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -176,6 +176,7 @@ class Service:
     def drive_now(self,project=None):return {**self.moves.state(),"unfinished":self.moves.last(self.projects.root(project),project) if project else None}
     def drive_stop(self):return self.moves.stop()
     def drive_files(self,project,online=False):return moves.files(self.projects.root(project),online=online)
+    def drive_place(self,project=None):return drive.place(projects.status(self.projects.root(project))["project_id"] if project else None)
     def drive_plan(self,project,files):return artifacts.plan(self.projects.root(project),"gdrive:",files,authorized=True,max_bytes=artifacts.MAX_BYTES)
     def drive_send(self,project,plan):return self.moves.send(self.projects.root(project),project,plan)
     def drive_fetch(self,project,files):return self.moves.fetch(self.projects.root(project),project,files)
@@ -187,7 +188,19 @@ class Service:
     def backup_settings(self,project,auto=None,place=None,every=None,include=None):
         with self.write:return backup.configure(self.projects.root(project),**{k:v for k,v in {"auto":auto,"place":place,"every":every,"include":include}.items() if v is not None})
     def backup_plan(self,project,place,include=None):return self.backups.plan(self.projects.root(project),project,place,include)
-    def backup_save(self,project,place,anyway=False):return self.backups.save(self.projects.root(project),project,place,anyway)
+    def backup_save(self,project,place,anyway=False,called=""):return self.backups.save(self.projects.root(project),project,place,anyway,name=called)
+    def backup_name(self,project,version,called):
+        with self.write:return backup.name(self.projects.root(project),version,called)
+    def backup_drop_plan(self,project,place,version):return self.backups.drop_plan(self.projects.root(project),project,place,version)
+    def backup_drop(self,project,place,version,approve):return self.backups.drop(self.projects.root(project),project,place,version,approve)
+    def backup_open(self,project,show=True):
+        """Where the backups of this project are: a folder of this computer is opened, one of the Drive is an address for the browser."""
+        root=self.projects.root(project);place=backup.settings(root)["place"]
+        if place is None:raise ValueError("Choose where the backups go first")
+        if place=="gdrive:":return {"kind":"drive",**self.drive_place(project)}
+        p=Path(backup._open(root,place).path);p=p if p.is_dir() else p.parent
+        if show:filecare.show(p)
+        return {"kind":"folder","path":str(p)}
     def backup_check(self,project,place,version=None):return self.backups.check(self.projects.root(project),project,place,version)
     def _backup_place(self,place,source):
         r=next((x for x in backup.places(place) if x["project"]==source),None)
@@ -195,7 +208,7 @@ class Service:
         return r
     def backup_places(self,place):return {"projects":[{"project":x["project"],"name":x["name"]} for x in backup.places(place)]}
     def backup_versions(self,place,source):
-        x=self._backup_place(place,source);v=backup.versions(stores.open_store(x["place"],source));return {"versions":[{k:r.get(k) for k in ("id","at","title","slug","files","bytes","engine","whole")}|{"left":len(r.get("left") or [])} for r in v["versions"]],"more":v["more"],"damaged":v["damaged"]}
+        x=self._backup_place(place,source);v=backup.versions(stores.open_store(x["place"],source));return {"versions":[{k:r.get(k) for k in ("id","at","title","slug","files","bytes","engine","whole")}|{"left":len(r.get("left") or []),"name":backup.title(r)} for r in v["versions"]],"more":v["more"],"damaged":v["damaged"]}
     def backup_restore(self,place,source,folder,name_,version=None):
         """Into a new folder. A copy whose original is still open here is not put in its place without a yes of its own."""
         def done(r):
@@ -1217,6 +1230,9 @@ def _folder(v):
 def _note(v):
     if not isinstance(v,str) or len(v)>2000 or any(ord(c)<32 and c!="\n" for c in v):raise ValueError("Invalid text")
     return v.strip()
+def _label(v):
+    if not isinstance(v,str) or len(v)>80 or v and not v.isprintable():raise ValueError("Invalid name")
+    return v.strip()
 MANY=_several(ARTIFACT,artifacts.MAX_ITEMS)  # one result can have many files
 def _winners(v):
     if not isinstance(v,dict) or len(v)>300 or any(len(k)>400 for k in v):raise ValueError("Choose a mod for each file")
@@ -1234,9 +1250,9 @@ def _paths(v):
     return v
 METHODS={
     "hello":Method("hello"),"activity.now":Method("activity_now"),"notices.list":Method("notice_list"),"notices.add":Method("notice_add",True,label=_text(200),level=_one(*notices.LEVELS),ms=_whole(0,10**10),text=_said,verdict=_flag,page=_match("[a-z]{1,20}","page"),project=PROJECT),"notices.read":Method("notice_read",True,ids=_notices,read=_flag),"notices.remove":Method("notice_remove",True,ids=_notices,before=_whole(0,10**11)),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
-    "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
+    "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.place":Method("drive_place",project=PROJECT),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
     "backup.overview":Method("backup_overview",project=PROJECT,online=_flag),"backup.now":Method("backup_now"),"backup.stop":Method("backup_stop",True),"backup.settings":Method("backup_settings",True,project=PROJECT,auto=_flag,place=_place,every=_one(*backup.EVERY),include=_paths),
-    "backup.plan":Method("backup_plan",True,project=PROJECT,place=_place,include=_paths),"backup.save":Method("backup_save",True,project=PROJECT,place=_place,anyway=_flag),"backup.check":Method("backup_check",True,project=PROJECT,place=_place,version=VERSION),
+    "backup.plan":Method("backup_plan",True,project=PROJECT,place=_place,include=_paths),"backup.save":Method("backup_save",True,project=PROJECT,place=_place,anyway=_flag,called=_label),"backup.name":Method("backup_name",True,project=PROJECT,version=VERSION,called=_label),"backup.drop-plan":Method("backup_drop_plan",True,project=PROJECT,place=_place,version=VERSION),"backup.drop":Method("backup_drop",True,project=PROJECT,place=_place,version=VERSION,approve=_match("[0-9a-f]{16}","approval")),"backup.open":Method("backup_open",project=PROJECT,show=_flag),"backup.check":Method("backup_check",True,project=PROJECT,place=_place,version=VERSION),
     "backup.places":Method("backup_places",True,place=_place),"backup.versions":Method("backup_versions",True,place=_place,source=PROJECT),"backup.restore":Method("backup_restore",True,place=_place,source=PROJECT,folder=_path,name_=_match(r"(?![. ])[^\x00-\x1f<>:\"/\\|?*]{1,80}(?<![. ])","folder name"),version=VERSION),
     "projects.list":Method("project_list"),"projects.show":Method("project_show",project=PROJECT),"projects.create":Method("project_create",True,parent=_path,slug=projects._slug,title=_text(150,"title")),"projects.open":Method("project_open",True,folder=_path),"projects.forget":Method("project_forget",True,project=PROJECT),"projects.trash-plan":Method("project_trash_plan",project=PROJECT),"projects.trash":Method("project_trash",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),"projects.trashed":Method("project_trashed"),"projects.untrash":Method("project_untrash",True,item=_match("[0-9a-f]{12}","entry"),folder=_path,name_=projects._slug),"projects.erase":Method("project_erase",True,item=_match("[0-9a-f]{12}","entry"),title=_text(150,"title")),"projects.mode":Method("project_mode",True,project=PROJECT,mode=_one(*jobs.MODES),share_private=_flag,storage=_one(*policy.POLICIES)),"projects.storage":Method("project_storage",True,project=PROJECT,storage=_one(*policy.POLICIES),cache_bytes=_whole(0,1<<50)),
     "files.list":Method("files",project=PLACE),"captures.state":Method("capture_state"),"captures.tools":Method("capture_tools",project=PROJECT),"captures.choose":Method("capture_choose",True,path=_path),"captures.start":Method("capture_start",True,project=PROJECT,pid=_whole(5,2**31),name_=_text(120,"name"),seconds=_whole(10,600),delay=_whole(0,60),side=_one(*framecapture.SIDES)),"captures.stop":Method("capture_stop",True),"files.frames-compare":Method("frames_compare",project=PROJECT,before=_some,after=_some),"files.import":Method("file_import",True,project=PLACE,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results,textures=_pictures),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results,textures=_pictures),"places.open":Method("place_open",project=PLACE,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),

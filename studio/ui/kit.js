@@ -77,8 +77,10 @@ function modal(cls, build) {
   document.body.append(d); d.showModal(); return { answer, close, el: d };
 }
 const ask = (title, text, yes, danger) => modal("", close => [h("h2", {}, title), h("p", {}, text), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button(yes, null, () => close(true), danger ? "danger" : "primary"))]).answer;
-function drawer(title, sub) {
-  const head = h("div", {}, h("h2", {}, title), h("p", {}, sub)), body = h("div", {}, waiting()), m = modal("drawer", close => h("div.drawer-in", {}, h("header", {}, head, button("", "x", () => close(), "icon-only", { "aria-label": "Fechar" })), body));
+// over: the drawer that this one was opened from. It stays below as it was, with its filters and its place in the list; Voltar and Escape go back to it, the X closes both.
+function drawer(title, sub, over) {
+  const head = h("div", {}, h("h2", {}, title), h("p", {}, sub)), body = h("div", {}, waiting()), m = modal("drawer", close => h("div.drawer-in", {}, h("header", {}, over && button("", "arrow-left", () => close(), "icon-only", { "aria-label": "Voltar", title: "Voltar a " + $("h2", over.head).textContent, data: { key: "back" } }), head, button("", "x", () => { close(); if (over) over.shut(); }, "icon-only", { "aria-label": "Fechar" })), body));
+  if (over) m.el.classList.add("over"); m.shut = () => { m.close(); if (over) over.shut(); };
   m.el.setAttribute("aria-label", title); return { ...m, body, head };
 }
 function command(text) { const mine = S.hello && S.hello.command; if (mine) text = text.replace(/^reverseforge(?= )/, () => mine); return h("div.cmd", {}, h("code", {}, text), button("Copiar", "copy", async () => { try { await navigator.clipboard.writeText(text); toast("Comando copiado."); } catch { toast("Não foi possível copiar.", true); } }, "small")); }

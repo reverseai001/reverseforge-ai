@@ -10,11 +10,13 @@ import re
 import threading
 import time
 import webbrowser
+from pathlib import Path
 from . import artifacts,backup,diagnostics,drive,filecare,jobs,policy,projects,stores
 from .artifacts import _inside,_load,_root,_write
 from .evidence import load_object
 
 LAST="private/transfers/last.json"  # the transfer of this project that the person started last
+CHECKED="private/transfers/checked.json"  # when Google was asked last about the files of this project
 PLAN=r"private/transfers/[0-9a-f]{16}\.json"
 WINDOW=30  # seconds that the speed looks back
 LONG=120  # and the time that is left: long enough that one large file among small ones does not turn it over
@@ -148,11 +150,11 @@ class Backups(Runner):
     def _facts(**k):return {"phase":"look","files_total":None,"files_done":0,"bytes_total":None,"bytes_done":0,**k}
     def plan(self,root,project,place,include=None):
         root=_root(root);return self._start("plan",lambda tell:{"plan":backup.plan(root,place,include=include,end=self.end,step=self._step(tell)),"bytes_total":None},**self._facts(project=project))
-    def save(self,root,project,place,anyway=False,by="person"):
-        root=_root(root);backup._where(root,place);old=backup.last(root) or {};kept={k:old[k] for k in ("stored_at","stored_id") if k in old}
+    def save(self,root,project,place,anyway=False,by="person",name=""):
+        root=_root(root);name=backup.called(name);backup._where(root,place);old=backup.last(root) or {};kept={k:old[k] for k in ("stored_at","stored_id") if k in old}
         def work(tell):
             backup.note(root,"running",by=by,place=place,**kept)
-            try:r=backup.save(root,place,authorized=True,budget=self._budget,anyway=anyway,by=by,end=self.end,step=self._step(tell))
+            try:r=backup.save(root,place,authorized=True,budget=self._budget,anyway=anyway,by=by,name=name,end=self.end,step=self._step(tell))
             except BaseException as e:
                 backup.note(root,"cut_off" if self.quit.is_set() else "stopped" if self.end.is_set() else "failed",by=by,place=place,error=None if self.end.is_set() else str(e)[:500],**kept);raise
             if r is None:backup.note(root,"same",by=by,place=place,**kept);return {"same":True,"bytes_total":None}
@@ -160,8 +162,18 @@ class Backups(Runner):
         return self._start("save",work,**self._facts(project=project,by=by))
     def check(self,root,project,place,ident=None):
         root=_root(root)
-        def work(tell):r=backup.check(backup._open(root,place),ident,folder=backup._partial(root),end=self.end,step=self._step(tell));return {"check":r}
+        def work(tell):
+            seen=ident
+            try:store=backup._open(root,place);seen=ident or backup.find(store)["id"];r=backup.check(store,seen,folder=backup._partial(root),end=self.end,step=self._step(tell))
+            except Exception as e:
+                if seen and not self.end.is_set():backup.checked(root,seen,{"done_at":int(time.time()),"error":str(e)[:300]})
+                raise
+            backup.checked(root,r["id"],{"done_at":int(time.time()),**{k:v for k,v in r.items() if k not in ("id","at")},"bad":r["bad"][:20]});return {"check":r}
         return self._start("check",work,**self._facts(project=project,phase="check"))
+    def drop_plan(self,root,project,place,ident):
+        root=_root(root);return self._start("drop-plan",lambda tell:{"drop":backup.drop_plan(root,backup._open(root,place),ident,folder=backup._partial(root),end=self.end,step=self._step(tell))[0]},**self._facts(project=project,phase="versions"))
+    def drop(self,root,project,place,ident,approve):
+        root=_root(root);return self._start("drop",lambda tell:{"dropped":backup.drop(root,backup._open(root,place),ident,approve,authorized=True,folder=backup._partial(root),end=self.end,step=self._step(tell))},**self._facts(project=project,phase="versions"))
     def restore(self,where,folder,ident=None,done=lambda r:{}):
         def work(tell):r=backup.restore(where,folder,ident,authorized=True,budget=self._budget,end=self.end,step=self._step(tell));return {"restored":{**r,**done(r)},"files_done":r["files"]}
         return self._start("restore",work,**self._facts(project=None,folder=str(folder)))
@@ -188,24 +200,29 @@ class Backups(Runner):
         threading.Thread(target=work,daemon=True).start()
 
 def _names(root):
-    """Results under the names that a person knows: {path in the project: name}."""
-    out={}
+    """Results under the names that a person knows, and what made them: {path in the project: (name, facts of the job)}."""
+    out={};known={x["id"]:x["path"] for x in _load(root)["items"]}
     for r in jobs.Queue(root).list("done"):
         try:
-            p=_inside(root,f"runs/jobs/{r['job_id']}/job.json")[1];d=load_object(p,64*stores.MIB)
-            for f in filecare.outputs(root,r["job_id"]):out[f"runs/jobs/{r['job_id']}/out/{f['path']}"]=(filecare.shown_name(d["spec"],r["job_id"],f["path"]),d["spec"]["type"])
+            p=_inside(root,f"runs/jobs/{r['job_id']}/job.json")[1];d=load_object(p,64*stores.MIB);k=d["spec"]["params"];of=[Path(x.get("path") or known.get(x["id"],"")).name for x in d["spec"]["inputs"] if x.get("path") or x.get("id") in known]
+            made={"type":d["spec"]["type"],"at":int(p.stat().st_mtime),"of":of[:3],"of_count":len(of),**{x:k.get(x) for x in ("backend","model","scale","format","class","location") if k.get(x) is not None}}
+            for f in filecare.outputs(root,r["job_id"]):out[f"runs/jobs/{r['job_id']}/out/{f['path']}"]=(filecare.shown_name(d["spec"],r["job_id"],f["path"]),made)
         except (ValueError,OSError,KeyError,TypeError):continue
     return out
 def files(root,*,online=False):
-    """The files of a project and whether Drive has them. Without online only the register is read. Results are one row for each job."""
+    """The files of a project and whether Drive has them. Without online only the register is read. Results are one row for each job: what a person made, and beside it how many records of the engine go along."""
     root=_root(root);items=_load(root)["items"];store=None;others=0
     if online:
         store=stores.open_store(policy.allow(root,stores.place("gdrive:")),projects.status(root)["project_id"],root);here={r["id"] for r in items};sheet=store.current("manifest") if store.id else None;others=sum(isinstance(f,dict) and f.get("id") not in here for f in (sheet or {}).get("files",[]))
     names=_names(root);rows=[];groups={}
     for r in items:
-        have=bool(r["stored"]) if store is None else store.id is not None and store.has(r["sha256"],r["size"]);f={"id":r["id"],"size":r["size"],"here":_inside(root,r["path"])[1].is_file(),"stored":have};m=re.match(r"runs/jobs/(J-[0-9a-f]{24})/",r["path"])
+        have=bool(r["stored"]) if store is None else store.id is not None and store.has(r["sha256"],r["size"]);at=_inside(root,r["path"])[1];here=at.is_file();f={"id":r["id"],"size":r["size"],"here":here,"stored":have,"changed":here and at.stat().st_size!=r["size"]};m=re.match(r"runs/jobs/(J-[0-9a-f]{24})/",r["path"])
         if m:groups.setdefault(m[1],[]).append((r["path"],f))
-        else:rows.append({"ids":[f["id"]],"name":r["path"],"type":None,"count":1,"private":r["sensitivity"]=="private","added":r["added"],**{k:f[k] for k in ("size","here","stored")},"missing":[] if f["here"] else [f["id"]]})
+        else:rows.append({"key":r["id"],"group":"original","ids":[f["id"]],"name":r["path"],"path":r["path"],"type":None,"count":1,"inner":0,"changed":f["changed"],"unsent":[] if have else [f["id"]],"made":None,"private":r["sensitivity"]=="private","added":r["added"],**{k:f[k] for k in ("size","here","stored")},"missing":[] if f["here"] else [f["id"]]})
     for job,v in groups.items():
-        known=[names[p] for p,_ in v if p in names];rows.append({"ids":[f["id"] for _,f in v],"name":known[0][0] if known else job,"type":known[0][1] if known else "job","count":max(1,len(known)),"private":True,"added":None,"size":sum(f["size"] for _,f in v),"here":all(f["here"] for _,f in v),"stored":all(f["stored"] for _,f in v),"missing":[f["id"] for _,f in v if not f["here"]]})
-    return {"files":rows[::-1],"checked":store is not None,"elsewhere":others}
+        known=[(p,f,names[p]) for p,f in v if p in names];made=known[0][2][1] if known else None;show=[x for x in known if not x[0].endswith(".json")] or known  # a record of the engine is a technical detail, not a result
+        rows.append({"key":job,"group":"result","ids":[f["id"] for _,f in v],"name":show[0][2][0] if show else job,"path":f"runs/jobs/{job}","type":made["type"] if made else "job","made":made,"inner":len(v)-len(show),"changed":any(f["changed"] for _,f in v),"unsent":[f["id"] for _,f in v if not f["stored"]],"parts":[{"id":f["id"],"name":x[0],"size":f["size"],"here":f["here"],"stored":f["stored"]} for _,f,x in show[:20]],"count":max(1,len(show)),"private":True,"added":None,"size":sum(f["size"] for _,f in v),"here":all(f["here"] for _,f in v),"stored":all(f["stored"] for _,f in v),"missing":[f["id"] for _,f in v if not f["here"]]})
+    if store is not None:_write(root,_inside(root,CHECKED)[1],{"schema_version":1,"at":int(time.time()),"stored":sum(not r["unsent"] for r in rows),"of":len(rows)})
+    try:last=load_object(_inside(root,CHECKED)[1],65536);last={k:last[k] for k in ("at","stored","of")}
+    except (OSError,ValueError,KeyError,TypeError):last=None
+    return {"files":rows[::-1],"checked":store is not None,"elsewhere":others,"last_check":last}

@@ -299,6 +299,7 @@ dialog textarea{display:block;width:100%;padding:9px 11px;background:#0b1019;bor
 /* dialogs */
 dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(92%,460px);padding:24px;box-shadow:0 30px 100px #0009}
 dialog::backdrop{background:#05070bc7}
+dialog.over::backdrop{background:none}
 dialog h2{font-size:18px;margin-bottom:8px}
 dialog p{color:var(--soft);font-size:13px}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
@@ -370,3 +371,4 @@ dialog.list .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:
 .table-box{max-height:420px;overflow:auto;border:1px solid var(--line2);border-radius:9px;margin-top:10px}.table-box td small{display:block;color:var(--muted)}.cover{list-style:none;margin:8px 0;padding:0;font-size:13px}.cover li{display:flex;gap:9px;padding:6px 0}.cover .icon{flex:none;margin-top:2px;color:var(--muted)}.cover .ok .icon{color:var(--teal)}.cover .warn .icon{color:var(--amber)}.count{color:var(--muted);font-size:12px}
 .job[aria-current=true]{background:#1c1a30;box-shadow:inset 3px 0 var(--violet)}.rows h3.group{font-size:12px;color:var(--soft);margin:14px 0 4px}.store-row.fresh{background:#1c1a30}.chips.kinds{padding-top:12px}
 @media(min-width:861px){.cols.reading>.stack{position:sticky;top:0;max-height:calc(100vh - 90px);overflow-y:auto}}
+.drawer-in>header>div{flex:1;min-width:0}.drive-row{border-top:1px solid var(--line2);padding:2px 0 8px}.drive-row .check-row{margin:8px 0 2px}.drive-row details{margin:2px 0 4px 26px}.drive-group{margin-top:16px}.drive-group>summary{cursor:pointer;padding:6px 0}.drive-group>summary small{color:var(--muted);font-size:12px;margin-left:8px}.drive-row summary,.versions summary,.send-list summary{cursor:pointer;color:var(--muted);font-size:12px;padding:4px 0}ul.paths{margin:4px 0;padding-left:16px;font-size:12px;color:var(--soft);overflow-wrap:anywhere}ul.paths li{margin:3px 0}.versions small.teal{color:var(--teal)}.versions small.amber{color:var(--amber)}

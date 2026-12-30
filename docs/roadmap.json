@@ -2559,6 +2559,20 @@
       "note": "Issue 71. Off by default; a local project never sends anything. Storage is one choice and where jobs run is another one. Done when: a changed project is stored at the chosen interval and when a team stops, an unchanged one is not, and an error stays visible."
     },
     {
+      "id": "backup-versions",
+      "title": "Versions of a backup: name, kept check, removal of one, and the files in Drive by what made them",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "project-backup"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-47, 49, 50, 51. A content that another version or a sent file needs stays. Real folders in the tests; Google Drive only simulated.",
+      "proof": "partial"
+    },
+    {
       "id": "checkpoint-live",
       "title": "Checkpoints during a long answer, when files are stable, and visible errors of saving",
       "area": "collaboration",

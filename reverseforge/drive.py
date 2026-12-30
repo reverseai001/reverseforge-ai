@@ -3,6 +3,7 @@
 That scope reaches only what the app created and what the user selected in Google's picker. Each project gets one folder
 of its own below the connected folder. Other content is never listed, moved or deleted. See docs/DRIVE.md.
 """
+import contextlib
 import base64
 import hashlib
 import hmac
@@ -253,6 +254,15 @@ def status():
     r=_record();s=Session(r);m=s.meta(r["folder"]);used,limit=_space(s);mine=[f for f in s.list("trashed=false") if (f.get("appProperties") or {}).get("rfKind")];rows=s.list(f"'{r['folder']}' in parents and mimeType='{FOLDER}' and appProperties has {{ key='rfKind' and value='store' }}")
     return {"status":"ok" if not m.get("trashed") else "in_trash","folder":m.get("name"),"made_by_app":r["own"],"project_folders":[x.get("name") for x in rows],"own_bytes":sum(int(f["size"]) for f in mine if str(f.get("size","")).isdigit()),"own_files":sum(str(f.get("size","")).isdigit() for f in mine),"used_bytes":used,"limit_bytes":limit}
 
+def place(project=None):
+    """Where a person finds it in the browser: the folder of a project, or the connected one if the project has none there. Google is asked first, so that nobody lands on a page that says nothing."""
+    r=_record();s=Session(r);m=s.meta(r["folder"]);out={"kind":"folder","name":m.get("name"),"id":r["folder"]}
+    if m.get("trashed"):raise ValueError("The connected Drive folder is in the trash")
+    if project:
+        d=DriveStore(r["folder"],project).open()
+        if d.id is not None:out={"kind":"project","name":s.meta(d.home).get("name"),"id":d.home}
+    return {**out,"url":"https://drive.google.com/drive/folders/"+out["id"]}
+
 def disconnect():
     """End the permission and forget it. Files in Drive stay."""
     try:token=_record()["refresh_token"]
@@ -316,6 +326,17 @@ class DriveStore:
     @staticmethod
     def _good(f,sha,size):return f.get("sha256Checksum")==sha and str(f.get("size"))==str(size) and not f.get("trashed")
     def has(self,sha,size):return any(self._good(f,sha,size) for f in self.objects.get(sha,()))
+    def _bin(self,ident):self.s.call("PATCH","/drive/v3/files/"+ident,{"fields":"id"},{"trashed":True})
+    def forget(self,ident):
+        """The record of one version goes to the trash of the Drive, where the person can still take it out."""
+        for x in self._versions(self.home,"backup","backup"):
+            size=int(x[3].get("size") or 0)
+            if not x[2] or not 0<size<=stores.MIB:continue
+            with contextlib.suppress(ValueError):
+                if json.loads(self.s.read(x[1],0,size-1)).get("id")==ident:self._bin(x[1]);return True
+        return False
+    def take(self,sha):
+        rows=self.objects.pop(sha,());[self._bin(f["id"]) for f in rows];return bool(rows)
     def verify(self,sha,size):
         """Ask Google again: is the content whole, and is it still where a later listing finds it?"""
         for f in self.objects.get(sha,()):

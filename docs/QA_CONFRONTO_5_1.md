@@ -25,7 +25,8 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 7 (P1) | RF-52, central de atividades | Pronto, aguarda o dono |
 | 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | Pronto, aguarda o dono |
 | 9 (P1) | RF-61 e RF-60, resultados legíveis, e a análise guiada da 6.20 | Pronto, aguarda o dono |
-| Depois | RF-47, 49, 50, 54, 46, 09, 08; P2: RF-51, 53, 55 | |
+| 10 (P1) | RF-47, RF-49, RF-50 e RF-51, Drive e backup | Pronto, aguarda o dono |
+| Depois | RF-54, 46, 09, 08; P2: RF-53, 55 | |
 
 Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequeno.
 
@@ -73,11 +74,11 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-44 escolha por arquivo no lote | Pronto, aguarda o dono | “Ver uma por uma” e “Ver” em cada grupo: busca, filtro por situação, seleção múltipla. Tirar do plano, tirar da lista e excluir resultado são ações separadas; os originais nunca mudam. `tests/test_v650.py` e um teste da janela |
 | RF-45 plano claro | Parcial | O plano diz quantas estão prontas e quantas faltam. “Testar métodos” mostra antes o que vai fazer, a cópia explica a pasta de destino e abre no fim, e os nomes não ganham mais `.png.png`. Faltam: memória e placa por método, medir a preservação de normal, máscara e transparência, e o teste com as quatro texturas do dono |
 | RF-46 memória e progresso | Parcial | O uso real por tarefa existe (`usage.py`). A estimativa por modelo e tamanho não usa essas medidas |
-| RF-47 organização no Drive | Parcial | `moves.files` agrupa por tarefa, com nomes legíveis. Faltam filtros, pesquisa e separação por tipo |
+| RF-47 organização no Drive | Pronto, aguarda o dono | Originais e Resultados, com método, escala, data e origem; filtros, pesquisa, arquivos de cada tarefa e registros do motor à parte (`drive.js`, `tests/test_v670.py`). Faltam miniaturas |
 | RF-48 velocidade e previsão erradas | Corrigido depois desta conferência, aguarda o Drive real | Agora a velocidade é a dos últimos 30 s e a previsão a dos últimos 2 min, somando os arquivos; arquivos até 5 MiB vão em um pedido, pela mesma conexão (`tests/test_v640.py`, Drive simulado). **Causa que havia:** `Runner._count` (`moves.py`) apaga as amostras a cada arquivo, e `state` aplica a velocidade do arquivo atual a tudo o que resta. O envio usa ao menos três pedidos por arquivo (`DriveStore.put`), cada um com conexão nova (`net._request`) |
-| RF-49 abrir no Google Drive | Falta | Nenhum link para o Drive em `studio/ui` nem no motor |
-| RF-50 backup compreensível | Parcial | Fases e conferência existem (`backup.py`, `backup.js:3-4`). Falta o resumo que fica depois de Conferir |
-| RF-51 Voltar nos painéis | Falta | Nenhum Voltar nos painéis de armazenamento e backup |
+| RF-49 abrir no Google Drive | Pronto, aguarda o dono | `drive.place` acha a pasta real, do projeto ou a conectada; abrir e copiar o link. Só testado com um Drive simulado |
+| RF-50 backup compreensível | Pronto, aguarda o dono | Conferência guardada com a versão, nome da versão, excluir uma versão sem tocar nas outras, abrir a pasta (`backup.py`, `tests/test_v670.py`) |
+| RF-51 Voltar nos painéis | Pronto, aguarda o dono | Seta Voltar e Esc voltam ao painel de baixo, que fica como estava; o X fecha tudo (`drawer` em `kit.js`) |
 | RF-52 central de atividades | Pronto, aguarda o dono | O sino fica sempre visível, com o número de avisos não lidos. O histórico (até 400) fica guardado no computador (`notices.py`) e diz se deu certo, se terminou com ressalva ou se falhou. Ação terminada e resultado reprovado são coisas diferentes. Filtros, busca, abrir, marcar como lido e limpar sem tocar em tarefas. Fica para depois: pausar uma tarefa e avisos do Windows |
 | RF-53 animações | Parcial | Botão ocupado gira, e `prefers-reduced-motion` é respeitado (`studio.css:321,339`). O resto é visual e espera a diretriz 6.20 |
 | RF-54 atualizador | Falta | Nada em `studio/ui` nem em `studio/src-tauri` |
@@ -138,7 +139,7 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #67 retorno das operações | RF-52 e RF-58 prontos, aguardam o dono |
 | #68 pacotes | RF-42 corrigido depois desta conferência |
 | #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
-| #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |
+| #71 continuidade e backup | Já existe; RF-48 e RF-50 corrigidos depois desta conferência |
 | #72 texturas | Parcial: RF-43 e RF-44 prontos; faltam partes de RF-45 e RF-46 |
 | #73 ciclo de vida | Já existe |
 | #74 Android e engenharia reversa | RF-60 e RF-61 prontos, aguardam o dono |

@@ -130,6 +130,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Desde a 4.7.0 cada janela mostra fonte, hora e se o número ainda vale; o que o programa não informa aparece como desconhecido. O Claude Code (2.1.273 ou mais novo) é consultado por `/usage`, sem chamar um modelo; **com uma assinatura real isso ainda não foi testado**. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
 | Checkpoint enquanto o agente ainda escreve | Aguarda validação | 4.7.0; só quando os arquivos estão parados. Texto que não chegou e raciocínio interno não são recuperáveis |
 | Backup do projeto inteiro, restauração em outra pasta | Aguarda validação | 4.7.0; pasta de verdade nos testes, **Google Drive só simulado** |
+| Versões do backup: dar nome, conferir com resultado guardado, excluir uma só, abrir a pasta | Aguarda validação | Depois da 5.1.0, ainda sem instalador; pasta de verdade nos testes, **Google Drive só simulado** |
 | Limpar registros, trabalhos, equipes e fila | Aguarda validação | 4.7.0; mostra o que sai antes, e resultados ficam a menos que você escolha |
 | Tirar um projeto da lista, mover para a lixeira, restaurar, excluir de vez | Aguarda validação | 4.7.0; o jogo vinculado, os backups e o Google Drive não são tocados. Nada é apagado sozinho |
 | Testes de recuperação | Aguarda validação | 4.4.0; motor morto de verdade, escrita interrompida, estado e checkpoint danificados, duas tarefas ao mesmo tempo. O desligamento do computador só foi simulado |
@@ -183,6 +184,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Conectar ao Drive e consultar espaço | Validada | Por comando, na conta do dono |
 | Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0. Na 5.1.0 o dono enviou 22 arquivos, fez um backup e o restaurou no Drive real; retomar depois de uma queda ainda não foi testado lá |
 | Velocidade e tempo que falta de um envio | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Na 5.1.0 os números estavam errados. A correção só foi testada com um Drive simulado |
+| Lista do Drive separada em Originais e Resultados, com filtros, pesquisa e o link da pasta | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com um Drive simulado. Sem miniaturas |
 | Conectar, ver o espaço próprio e desconectar pela janela | Aguarda validação | 4.6.0; ainda falta um envio real na conta do dono |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
 | Página Integrações e APIs | Aguarda validação | 4.6.0; adicionar, testar, trocar e remover chaves de seis serviços |
