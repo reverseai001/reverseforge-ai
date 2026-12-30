@@ -175,7 +175,8 @@ def masters(path):
         head=f.read(24)
         if len(head)<24 or head[:4]!=b"TES4":raise ValueError("Not a plugin")
         size=struct.unpack_from("<I",head,4)[0];old=head[20:24]==b"HEDR"  # Oblivion has a shorter header
-        body=(head[20:] if old else b"")+f.read(min(size,MIB))
+        return masters_in((head[20:] if old else b"")+f.read(min(size,MIB)))
+def masters_in(body):
     out=[];at=0
     while at+6<=len(body):
         kind,n=struct.unpack_from("<4sH",body,at);at+=6
@@ -264,12 +265,12 @@ def _ue4ss(at):
 def _skse(at):
     from .gamefind import pe_version
     from .skse_plugin import inspect
-    p=_inside(at,"Data","SKSE","Plugins");exe=at/"SkyrimSE.exe"
+    p=_inside(at,"Data","SKSE","Plugins");vr=(at/"SkyrimVR.exe").is_file();exe=at/("SkyrimVR.exe" if vr else "SkyrimSE.exe")
     if not p or not exe.is_file():return
     try:runtime=".".join(re.findall(r"\d+",pe_version(exe)["file"])[:3]) or None
     except (OSError,ValueError,KeyError,TypeError):runtime=None
     names=[e.name for e in os.scandir(p) if e.is_file(follow_symlinks=False) and not is_link(e)][:MOST];library=runtime and any(n.casefold().startswith(tuple(f"{k}-{runtime.replace('.','-')}-" for k in ("version","versionlib"))) and n.casefold().endswith(".bin") for n in names)
-    out={"loader":"SKSE64","folder":p,"decided":runtime is not None,"runtime":runtime,"starts":[],"stopped":[],"open":[],"issues":[],"shared":0}
+    out={"loader":"SKSEVR" if vr else "SKSE64","folder":p,"decided":runtime is not None,"runtime":runtime,"starts":[],"stopped":[],"open":[],"issues":[],"shared":0}
     for n in sorted(n for n in names if n.casefold().endswith(".dll")):
         try:r=inspect(p/n,authorized=True,runtime=runtime,address_library="present" if library else "unknown")
         except (OSError,ValueError):out["open"].append({"name":n,"why":"unread"});continue

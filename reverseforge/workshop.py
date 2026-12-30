@@ -392,7 +392,7 @@ class Workshop:
         return str(len(names))
     def _linked(self,root,d):
         """The game as agents and the window see it in a work."""
-        g=games.load(root,d["link"]);v=games.version(g);p=g["profile"] or {};return {"title":g["title"],"store":g["store"],**{k:v[k] for k in ("version","source","certainty","build")},**{k:p[k] for k in ("engines","loaders","graphics","apis","anticheat","architecture") if p.get(k)},"plugins":[{k:x[k] for k in ("guid","name","version")} for x in p.get("plugins",[])[:30]],**({"mods":m} if (m:=modinventory.brief(modinventory.known(root,d["link"]))) else {})}
+        g=games.fresh(root,d["link"]);v=games.version(g);p=g["profile"] or {};return {"title":g["title"],"store":g["store"],**{k:v[k] for k in ("version","source","certainty","build")},**{k:p[k] for k in ("engines","loaders","graphics","apis","anticheat","architecture") if p.get(k)},**({"graphics":[{"name":x["name"],"how":x["how"]} for x in p["technologies"]]} if p.get("technologies") else {}),"plugins":[{k:x[k] for k in ("guid","name","version")} for x in p.get("plugins",[])[:30]],**({"mods":m} if (m:=modinventory.brief(modinventory.known(root,d["link"]))) else {})}
     def _analyse(self,root,d,run):
         have={r["id"]:r for r in artifacts._load(root)["items"]};rows=[];names=[]
         for f in d["files"]:
@@ -414,7 +414,7 @@ class Workshop:
         if game:seen.update({(c["engine"],c["variant"]):c for c in game.pop("engines",[])})
         marks=survey.markers(names)
         if game:
-            for k in ("loaders","graphics","anticheat"):marks[k]+=[{"name":x,"paths":[]} for x in game.get(k,[]) if x not in {m["name"] for m in marks[k]}]
+            for k in ("loaders","graphics","anticheat"):marks[k]+=[{"paths":[],**(x if isinstance(x,dict) else {"name":x})} for x in game.get(k,[]) if (x["name"] if isinstance(x,dict) else x) not in {m["name"] for m in marks[k]}]
         chosen=tools.choose(root,d["goal"],rows,areas_=d["areas"],names=names,engines=set(seen),loaders={x["name"] for x in marks["loaders"]},anticheat=marks["anticheat"])
         d["analysis"]={"others":chosen["others"],"at":int(time.time()),"files":rows,"counts":{k:v for k,v in n.items() if v},"engines":list(seen.values()),**marks,"game":game and {**game,"engines":[{k:c[k] for k in ("engine","variant")} for c in seen.values()]},"scope":"Names, headers and declarations were read. Nothing was run, and nothing here proves that a mod works."}
         return f"{len(rows)}"

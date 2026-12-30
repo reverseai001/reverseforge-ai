@@ -362,6 +362,13 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 5. **Gráficos & GPU → Histórico → 1 hora**. **Esperado:** horas embaixo de cada gráfico, uma faixa mais clara onde a tarefa trabalhou, e o valor do momento ao passar o mouse.
 6. **Salvar tabela (CSV)** e abra no Excel.
 
+## 6d. Motor, tecnologia gráfica e edição do Skyrim (versão depois da 5.1.0; ainda sem instalador)
+1. Abra **Mods & jogos → Analisar jogo ou programa** no projeto do Skyrim, **sem** clicar em Atualizar índice. **Esperado:** Motor: Creation Engine, e a linha **Edição**.
+2. Em **Tecnologias gráficas**, confira de onde cada uma vem. Um DLSS que veio com um mod deve dizer "veio com um mod".
+3. Em **Testes e compatibilidade**, escolha o jogo e um mod que você **já sabe** que funciona. **Esperado:** nenhum "Algo não combina". Anote se aparecer; é o erro que mais importa achar.
+4. Repita com um mod feito para outra edição (VR, ou do Skyrim de 2011). **Esperado:** aviso em amarelo ou vermelho, com o arquivo e o motivo.
+5. Se você usa o Mod Organizer 2, leia os gerenciadores antes: um plugin que está em outro mod aparece como "pode estar em um mod do gerenciador".
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -424,6 +431,9 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5y. Instalar e remover ferramentas | | |
 | 5z. Análise guiada | | |
 | 6a. Google Drive e backup | | |
+| 6b. Atualização do Studio | | |
+| 6c. Memória e histórico | | |
+| 6d. Motor e edição do Skyrim | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

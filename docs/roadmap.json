@@ -3041,6 +3041,34 @@
       "target": "engine",
       "note": "QA RF-46 and 6.16. Measured on a processor; the graphics card comes from one job of the owner.",
       "proof": "partial"
+    },
+    {
+      "id": "graphics-origin",
+      "title": "Each graphics technology of a game says where it comes from, and an old index is understood again",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "memory-forecast"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-09. Made programs and folders only. That a technology is on inside a running game is not known.",
+      "proof": "partial"
+    },
+    {
+      "id": "mod-editions",
+      "title": "A mod is compared with the edition of the game: Skyrim 2011, SE, 1.6 and VR",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "graphics-origin"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-08. Read from plugins, BSA and SKSE libraries; words only warn. No real mod or game was read. Not for F4SE and BA2.",
+      "proof": "partial"
     }
   ]
 }

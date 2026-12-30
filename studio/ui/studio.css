@@ -105,6 +105,7 @@ input::placeholder{color:#76859b}
 .hw-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .hw-title b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 canvas.spark{width:100%;height:64px;display:block;margin-top:10px}
+.techs{display:grid;gap:6px;justify-items:end;text-align:right}
 .trend .axis{display:flex;justify-content:space-between;gap:10px;margin:3px 0 14px;font-size:11px;color:var(--muted)}
 .note{color:var(--muted);font-size:12px;margin-top:10px}
 .projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:0 18px 18px}

@@ -17,7 +17,7 @@ import time
 import uuid
 from contextlib import closing
 from pathlib import Path,PurePosixPath
-from . import diagnostics,engine_profile,gamefind,projects,stores,survey
+from . import diagnostics,editions,engine_profile,gamefind,projects,stores,survey
 from .artifacts import _inside
 from .evidence import is_link,load_object,patient
 from .largefiles import MIB
@@ -30,6 +30,10 @@ SCHEMA="""CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY,size INTEGER NO
 CREATE INDEX IF NOT EXISTS by_kind ON files(kind,size)"""
 # Which library a program loads says more about its graphics than the name of a file next to it.
 APIS={"d3d8.dll":"Direct3D 8","d3d9.dll":"Direct3D 9","d3d10.dll":"Direct3D 10","d3d10_1.dll":"Direct3D 10","d3d11.dll":"Direct3D 11","d3d12.dll":"Direct3D 12","vulkan-1.dll":"Vulkan","opengl32.dll":"OpenGL"}
+RULES=2  # raise it when the same files are understood better now; an older profile is then made again from the index
+MOST_NAMED=256*MIB  # of one program, for the names of libraries that it loads later
+# Folders where a loader or a person puts things. What is there did not come with the game.
+_ADDED=("bepinex/","melonloader/","ue4ss/","mods/","reshade","enbseries/","skse/","f4se/")
 _reads=lambda kind,name,size:kind=="program" and size<=MOST_PROGRAM or kind=="code" and size<=MOST_TEXT
 
 def _path(root,ident,name="game.json"):
@@ -51,16 +55,16 @@ def _all(root):
     return sorted(out,key=lambda d:(d["title"].casefold(),d["id"])),bad
 def only(root,ident=None):
     """The game that is meant. Without an ID there must be exactly one."""
-    if ident:return load(root,ident)
+    if ident:return fresh(root,ident)
     rows,_=_all(root)
     if len(rows)!=1:raise ValueError("Several games are linked to this project; name one: "+", ".join(f"{d['id']} {d['title']}" for d in rows)[:400] if rows else "No game is linked to this project")
-    return rows[0]
+    return fresh(root,rows[0]["id"])
 def version(d):
     """What counts as the version: the word of the person, else a store, else the program. certainty tells which."""
     v=d["found"];own=d["own_version"]
     return {**{k:v[k] for k in ("version","source","certainty","build","newest_build","rows")},**({"version":own,"source":"person","certainty":"person","found":v["version"]} if own else {})}
 def view(d):
-    here=Path(d["folder"]).is_dir();return {**{k:d[k] for k in ("id","title","folder","exe","store","store_id","updating","linked","checked","changed","profile","given")},"here":here,"version":version(d)}
+    here=Path(d["folder"]).is_dir();return {**{k:d[k] for k in ("id","title","folder","exe","store","store_id","updating","linked","checked","changed","profile","given")},"here":here,"version":version(d),"edition":editions.of(d)}
 
 # ---- index
 
@@ -130,15 +134,49 @@ def _profile(c,d,base):
         if loader(base,exe):out["loaders"].append("Godot Mod Loader")  # it is inside the package of the game, so no name in the folder tells it
     row=c.execute("SELECT facts,sha FROM files WHERE path=?",(exe,)).fetchone() if exe else None;f=json.loads(row[0]) if row and row[0] else {};out.update({k:f.get(k) for k in ("architecture","bits","managed")},exe_sha256=row[1] if row else None)
     from .desktop_route import _pe
-    apis={}
-    for n in [exe,*(x for x in names if x.casefold().rsplit("/",1)[-1] in ("unityplayer.dll",) or x.casefold().endswith("-shipping.exe"))][:5]:
-        if not n:continue
+    apis={};imports=set();programs=[n for n in dict.fromkeys([exe,*(x for x in names if x.casefold().rsplit("/",1)[-1]=="unityplayer.dll" or x.casefold().endswith("-shipping.exe"))]) if n][:5]
+    for n in programs:
         try:
             with (base/n).open("rb") as g:found=_pe(g,(base/n).stat().st_size).get("imports",[]) if g.read(2)==b"MZ" else []
         except (OSError,ValueError,KeyError,IndexError,ArithmeticError,struct.error):continue
         for x in found:
+            imports.add(x.casefold())
             if a:=APIS.get(x.casefold()):apis.setdefault(a,n)
+    out["technologies"]=_technologies(base,exe,names,programs,imports,any(e["engine"]=="creation" for e in out["engines"]));out["rules"]=RULES
     out["apis"]=[{"name":k,"file":v} for k,v in sorted(apis.items())];out["plugins"]=[p for r in c.execute("SELECT path,facts FROM files WHERE facts LIKE '%\"plugin\"%' LIMIT 500") for p in _plugins(*r)][:300];out["loose_textures"]=c.execute("SELECT COUNT(*) FROM files WHERE kind='image'").fetchone()[0];return out
+def _names_in(path,names):
+    """Which of these file names are written in a program. A library that is loaded later is named there, not in the list of imports."""
+    want={n:(n.casefold().encode(),n.casefold().encode("utf-16-le")) for n in names};keep=max((len(b) for _,b in want.values()),default=0);have=set();tail=b"";left=MOST_NAMED
+    with path.open("rb") as f:
+        while left>0 and len(have)<len(want) and (raw:=f.read(min(left,8*MIB))):
+            left-=len(raw);part=tail+raw.lower();tail=part[-keep:];have|={n for n,v in want.items() if n not in have and any(x in part for x in v)}
+    return have
+def _technologies(base,exe,names,programs,imports,creation):
+    """Graphics libraries and where each comes from: imported or named by the program of the game, brought by a mod, in the place of the one of Windows, or only a file. None of these proves that it is used."""
+    own=PurePosixPath(exe).parent.as_posix().casefold() if exe else None;last=lambda n:n.casefold().rsplit("/",1)[-1];rows=[(what,n) for x in survey.markers(names,most=10**9)["graphics"] for what,n in ((x["name"],p) for p in x["paths"])]
+    rows+=[(APIS.get(last(n),"DXGI"),n) for n in names if last(n) in (*APIS,"dxgi.dll") and last(n)!="vulkan-1.dll" and PurePosixPath(n).parent.as_posix().casefold()==own];named=set();out={}
+    for p in programs:
+        try:named|=_names_in(base/p,{last(n) for _,n in rows})
+        except OSError:continue
+    for what,n in rows:
+        low=n.casefold();added=creation and low.startswith("data/") or any("/"+k in "/"+low for k in _ADDED)
+        how="mod" if added else "replaces" if (last(n) in APIS or last(n)=="dxgi.dll") and PurePosixPath(n).parent.as_posix().casefold()==own else "imports" if last(n) in imports else "named" if last(n) in named else "file"
+        r=out.setdefault((what,how),{"name":what,"how":how,"file":n,"count":0});r["count"]+=1
+    for r in list(out.values())[:40]:
+        with contextlib.suppress(OSError):
+            if v:=(x:=gamefind.pe_version(base/r["file"])).get("file") or x.get("product"):r["version"]=v
+    order=("imports","named","replaces","mod","file");return sorted(out.values(),key=lambda r:(order.index(r["how"]),r["name"]))[:40]
+def fresh(root,ident):
+    """The record of a game. A profile that older rules made is made again from the index; the folder is not listed again."""
+    d=load(root,ident);p=d["profile"];base=Path(d["folder"])
+    if not p or p.get("rules")==RULES or not base.is_dir():return d
+    try:
+        with _db(root,ident) as c:new=_profile(c,d,base)
+    except (ValueError,OSError,sqlite3.Error):return d
+    with projects._lock(root):
+        d=load(root,ident)
+        if d["profile"] and d["profile"].get("at")==p.get("at"):d["profile"]={**{k:p.get(k) for k in ("partial","unreadable","skipped","at","last")},**new};_save(root,d)
+    return d
 def _plugins(path,facts):
     f=json.loads(facts).get("plugin") or {};return [{"loader":f.get("loader"),"guid":p["guid"],"name":p["name"],"version":p["version"],"file":path} for p in f.get("plugins",[])]
 def _again(root,ident,profile=None):
@@ -237,7 +275,7 @@ class Games:
         d={"schema_version":1,"id":"G-"+uuid.uuid4().hex[:16],"title":g["title"],"folder":g["folder"],"exe":g["exe"],"store":g["store"],"store_id":g["store_id"],"updating":g["updating"],"linked":now,"checked":now,"found":v,"own_version":None,"mark":None,"changed":None,"profile":None,"given":[]}
         with projects._lock(root):_save(root,d)
         return view(d)
-    def list(self,root):rows_,bad=_all(root);return {"games":[{**view(d),"work":self._work(root,d["id"])} for d in rows_],"damaged":bad}
+    def list(self,root):rows_,bad=_all(root);rows_=[fresh(root,d["id"]) for d in rows_];return {"games":[{**view(d),"work":self._work(root,d["id"])} for d in rows_],"damaged":bad}
     def _work(self,root,ident):
         """How far the index is, or why it ended without one."""
         r=self.active.get((str(root),ident));why=self.failed.get((str(root),ident));return dict(r["state"]) if r else {"phase":"failed","problem":why} if why else None

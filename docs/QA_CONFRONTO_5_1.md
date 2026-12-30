@@ -26,7 +26,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | Pronto, aguarda o dono |
 | 9 (P1) | RF-61 e RF-60, resultados legíveis, e a análise guiada da 6.20 | Pronto, aguarda o dono |
 | 10 (P1) | RF-47, RF-49, RF-50 e RF-51, Drive e backup | Pronto, aguarda o dono |
-| Depois | ~~RF-54~~, 46, 09, 08; P2: RF-53, 55 | |
+| Depois | ~~RF-54, 46, 09, 08~~; P2: RF-53, 55 | |
 
 Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequeno.
 
@@ -40,8 +40,8 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-05 inventário de MO2 e Vortex | Parcial | `modinventory.py`, só leitura. Faltam Nexus Mods App e r2modman; o MO2 portátil passou a ser achado (ver 6.40) |
 | RF-06 situação de cada mod | Parcial | "Já tenho" à mão (`mods.js`) e inventário ativo/desativado existem separados |
 | RF-07 jogo e versão preenchidos | Já existe | `mods.js:26` preenche com o jogo vinculado; `games.version` diz a fonte |
-| RF-08 compatibilidade por edição | Parcial | `compat.py` tem quatro estados. Edições do Skyrim (SE, AE, VR) não têm regra própria |
-| RF-09 motor e tecnologia gráfica | Parcial | `engine_profile.clues` deduz de nomes, e a tela diz isso. Creation Engine não é reconhecido: não há nenhuma menção no motor |
+| RF-08 compatibilidade por edição | Feito, falta o seu teste | `editions.py`: Skyrim de 2011, SE, 1.6 ou mais novo (AE) e VR, e Fallout 4 pela versão. Lido do próprio mod: formato e cabeçalho dos plugins, versão dos pacotes BSA, dados das bibliotecas do SKSE, plugins de que ele precisa. Nome e página só avisam, nunca recusam. O jogo não é atualizado. Changelog e requisitos escritos na página não são lidos. Fallout 4 não tem regra para bibliotecas do F4SE nem para BA2 |
+| RF-09 motor e tecnologia gráfica | Feito, falta o seu teste | A Creation Engine já era reconhecida desde a 4.6; o que aparecia era o índice feito por uma versão anterior, que nunca era relido. Agora ele é reavaliado sozinho. Cada tecnologia diz de onde vem: o programa carrega, o programa cita, arquivo no lugar do Windows, veio com um mod, ou só o arquivo existe. Uso real com o jogo aberto continua sem prova, e a tela diz isso |
 | RF-10 acesso a arquivos por pedido | Já existe | Pedido de arquivos por agentes (4.2.0) e "O Studio escolhe os arquivos do jogo", que se desmarca (`workshop.js:76`) |
 | RF-11 detalhes do mod | Parcial | Versões, baixar, biblioteca e instalação com backup existem. Versões não aparecem para Nexus e GameBanana (`mods.js:117`) |
 | RF-12 filtros e pesquisas salvas | Parcial | Filtros, favoritos e histórico existem (`mods.js`). Tradução e comparação não |
