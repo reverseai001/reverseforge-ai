@@ -16,7 +16,12 @@ _SCHEMA={"type":"object","properties":{"tool_name":{"type":"string"},"input":{"t
 
 def write(path,value):
     """A reader sees the whole file or none."""
-    t=path.with_name(path.name+".part");t.write_text(json.dumps(value,ensure_ascii=False),encoding="utf-8",newline="\n");os.replace(t,path)
+    t=path.with_name(path.name+".part");t.write_text(json.dumps(value,ensure_ascii=False),encoding="utf-8",newline="\n")
+    for n in range(50):  # the same on Windows while somebody reads the old one
+        try:os.replace(t,path);return
+        except PermissionError:
+            if n==49:raise
+            time.sleep(0.02)
 
 def read(path):
     for _ in range(50):  # on Windows, a file that was just put in place can be busy for a moment

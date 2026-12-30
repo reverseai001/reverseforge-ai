@@ -381,6 +381,13 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 4. Em uma tarefa antiga com mudanças, abra uma diferença. **Esperado:** números de linha, busca, e **Arquivo inteiro** antes e depois.
 5. Em **Mods & jogos → Criar novo mod**, escreva “Um aviso quando o peso do inventário estiver perto do limite, sem mexer nas texturas”. **Esperado:** o Studio mostra QoL e Interface, não Texturas. Não precisa criar o trabalho.
 
+## 6g. Modelo e esforço recomendados (versão depois da 5.1.0; ainda sem instalador)
+Nenhuma tarefa precisa começar, e nada gasta cota.
+1. **Equipe de IA → Nova tarefa**: escreva “Explique em uma frase o que este programa faz” e aperte **Ver modelos recomendados**. **Esperado:** uma equipe pequena, com um modelo leve, o motivo, a fonte e a data. Nada muda antes de apertar **Usar**.
+2. Troque por um pedido grande, de engenharia reversa. **Esperado:** modelos mais capazes para quem planeja e revisa.
+3. Em **Por quê, e outras opções**, confira se só aparecem modelos que a sua conta oferece.
+4. Em uma conversa parada, aperte **Qual modelo usar?**.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -448,6 +455,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 6d. Motor e edição do Skyrim | | |
 | 6e. Workers, tempos e movimento | | |
 | 6f. Resultados, diferenças e arquivos | | |
+| 6g. Modelo e esforço recomendados | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

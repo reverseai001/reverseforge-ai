@@ -49,7 +49,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-14 detecção só por lojas | Já existe | `gamefind.py`; pasta ou executável à mão. Nenhuma busca geral no disco |
 | RF-23 modelo e esforço por função | Já existe | `teams.model`; `test_v465.py`, `test_model_and_name` |
 | RF-24 observado, inferido e hipótese | Já existe | `workshop.py:484-485`; `test_v467.py`, `test_what_the_engine_knows_keeps_its_class` |
-| RF-25 recomendar modelo e esforço | Falta | `teams.propose` escolhe só papéis, rodadas e tempo |
+| RF-25 recomendar modelo e esforço | Pronto, aguarda o dono | Para cada função da equipe e para a conversa: modelo e esforço pelo tamanho e tipo do pedido, entre os que a conta tem, com o motivo, um mais leve, um mais capaz, a fonte e a data. Nada muda sem o clique, e um modelo que a conta deixou de oferecer é recusado antes do envio (`modeladvice.py`, `tests/test_v704.py`). Limites: é indicação pela documentação, não medida; o Claude Code não lista os modelos da conta; para contas do Google só o esforço é indicado |
 | RF-26 escolher as fontes | Já existe | `test_v467.py`, `test_only_the_chosen_ones` |
 | RF-27 tokens em perguntas simples | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens", abaixo |
 | RF-28 histórico de consumo sem a conversa | Já existe | `usagelog.py`; `test_the_numbers_stay_when_the_conversation_goes` |

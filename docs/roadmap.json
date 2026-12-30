@@ -3101,7 +3101,7 @@
     {
       "id": "model-advice",
       "title": "A model and an effort for each part of a task, from the pages of the providers and the models of the account",
-      "area": "agents",
+      "area": "studio",
       "priority": 2,
       "depends": [
         "results-and-names"
