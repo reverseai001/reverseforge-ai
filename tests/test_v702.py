@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from reverseforge import artifacts,evidence,jobs,projects,studio
 
-GB=2**30;CAPS={"engine":"5.1.0","os":"windows","arch":"amd64","python":"3.11.9","cpus":16,"ram_bytes":32*GB,"gpus":[],"tools":[],"packages":[],"disk_free_bytes":10**12}
+GB=2**30;CAPS={"engine":jobs.__version__,"os":"windows","arch":"amd64","python":"3.11.9","cpus":16,"ram_bytes":32*GB,"gpus":[],"tools":[],"packages":[],"disk_free_bytes":10**12}
 
 class Records(unittest.TestCase):
     def setUp(self):
