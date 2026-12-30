@@ -2984,6 +2984,20 @@
       "target": "engine",
       "note": "QA RF-56 to RF-59. Real packages on Linux with scripts/verify-tools.py. Android SDK, Visual C++ and the NVIDIA driver stay with the person. pip tells no progress.",
       "proof": "partial"
+    },
+    {
+      "id": "guided-analysis",
+      "title": "From a goal in plain words to findings, evidence and a report",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "entry-runs"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-60, RF-61 and directive 6.20. Rules, no model; the place suggested for a wish is a guess until it is read. Words in Portuguese find English names through a short list.",
+      "proof": "partial"
     }
   ]
 }

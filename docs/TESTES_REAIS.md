@@ -332,6 +332,14 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 7. Se você já tem o JADX ou o Ghidra em outra pasta: **Detalhes → Já tenho em uma pasta**. **Esperado:** aceita a pasta certa e recusa uma errada, dizendo o que falta.
 8. Anote o que ficou confuso. Não precisa entender o **Registro técnico**.
 
+## 5z. Análise guiada (versão depois da 5.1.0; ainda sem instalador)
+1. Em **Engenharia reversa**, a lista não mostra mais arquivos internos. Se você tem planos de texturas, eles ficam em **Internos do Studio**. Um JSON que você trouxe continua na lista.
+2. Escolha um programa seu e **Entender um programa**. Siga só o botão de **Próximo passo**, sem escolher ferramentas. Esperado: um plano, depois o que foi achado, o que pode significar e o que não se sabe.
+3. Escolha **Encontrar a lógica de uma função** e escreva em português o que ela faz (“onde salva o jogo”). O trecho sugerido é um palpite: diga se ele acertou.
+4. **Ler** o trecho, **Guardar como evidência** e **Gerar relatório**. Confira se o relatório diz de que arquivo e função veio a frase.
+5. Em **Índice**, toque em **Por quê?** ou **Até onde foi**. Esperado: a diferença entre a tarefa ter terminado, um limite ter sido atingido e o programa ter sido lido inteiro.
+6. **Exploração livre (avançado)** tem que ser a página de antes.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -392,6 +400,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5u. Mod Organizer 2 e pacotes | | |
 | 5v. Plano de um mod | | |
 | 5y. Instalar e remover ferramentas | | |
+| 5z. Análise guiada | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

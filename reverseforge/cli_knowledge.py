@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-list","analysis-steps","analysis-report","knowledge-show","knowledge-neighbors","knowledge-pack","notes-carry","notes-ask")
+COMMANDS=("knowledge-import","knowledge-gather","knowledge-rebuild","knowledge-status","knowledge-search","knowledge-list","analysis-steps","analysis-look","analysis-report","knowledge-coverage","knowledge-show","knowledge-neighbors","knowledge-pack","notes-carry","notes-ask")
 
 def register(sub):
     def add(name,help_text,*more,authorized=False,choose=False):
@@ -17,6 +17,8 @@ def register(sub):
     p=add("knowledge-status","List indexed binaries and runs");p.add_argument("--verify",action="store_true",help="Compare the index with the run files")
     p=add("knowledge-list","Every indexed entry by name, in pages",choose=True);p.add_argument("--kind",choices=("function","class","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
     add("analysis-steps","What a file of the project is, and which analyses fit it and why","file")
+    p=add("analysis-look","From a goal to findings: which local analyses it takes, what they found, what that means, what is not known, and the next step. It starts nothing","file");p.add_argument("--goal",choices=("understand","logic","depend","feature"),default="understand");p.add_argument("--subject",default="",help="What to look for, in your own words, for logic and feature")
+    add("knowledge-coverage","How far one analysis went: did it end, was a limit reached, and what is not whole and why",choose=True)
     p=add("analysis-report","Write a Markdown report about a file of the project: facts, analyses, notes","file");p.add_argument("--authorized",action="store_true")
     p=add("knowledge-search","Find functions, types and facts by words or numbers","text",choose=True);p.add_argument("--kind",choices=("function","class","type","fact"));p.add_argument("--limit",type=int,default=20);p.add_argument("--offset",type=int,default=0)
     p=add("knowledge-show","Show one entry with its direct callers and callees","id",choose=True);p.add_argument("--max-chars",type=int,default=6000);p.add_argument("--offset",type=int,default=0);p.add_argument("--part",choices=("code","asm","cfg","flow","calls","callers","data","c"),default="code",help="of a function: its pseudo-C, machine code, blocks and loops, data flow, calls with arguments, who calls it with which arguments, the data that it uses, or its pseudo-C made ready for a compiler");p.add_argument("--at",help="start at this address");p.add_argument("--find",help="only lines with this text")
@@ -39,6 +41,8 @@ def run(args,parser):
         elif c=="knowledge-status":r=k.overview(args.root,verify=args.verify)
         elif c=="knowledge-list":r=k.browse(args.root,kind=args.kind,limit=args.limit,offset=args.offset,**pick)
         elif c=="analysis-steps":from .guide import steps;from .capabilities import discover;r=steps(args.root,args.file,discover())
+        elif c=="analysis-look":from .explore import look;from .capabilities import discover;r=look(args.root,args.file,args.goal,args.subject,discover())
+        elif c=="knowledge-coverage":from .explore import coverage;r=coverage(args.root,**pick)
         elif c=="analysis-report":
             if not args.authorized:raise ValueError("Explicit authorization required")
             from .guide import report;r=report(args.root,args.file)

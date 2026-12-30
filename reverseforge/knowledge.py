@@ -587,6 +587,25 @@ def neighbors(root,ident,*,depth=2,direction="callees",limit=100,binary=None,run
         edges=[[a,b] for a,b in db.execute("SELECT DISTINCT source,target FROM edges WHERE run=? AND target IS NOT NULL ORDER BY source,target",(r["run"],)) if a in seen and b in seen]
     return {"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"certainty":"inferred","functions":rows,"calls":edges[:2000],"outside_export":sorted(outside)[:50],"functions_with_unresolved_calls":unresolved,"cut":cut or len(edges)>2000 or len(outside)>50}
 
+@_query
+def outside(root,binary=None,run=None):
+    """What a program calls that is not its own code: {name: [(id, name) of each function that calls it]}. A function that only passes on to the system is skipped, and its callers stand in its place."""
+    _,db,_,r=_open(root,binary,run);out={}
+    with closing(db):
+        for name,i,who in db.execute("SELECT e.target_name,e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target IS NULL AND e.kind IN ('call','computed_call') AND e.target_name<>'' ORDER BY n.seq",(r["run"],)).fetchall():
+            v=out.setdefault(name,{})
+            for x in db.execute("SELECT DISTINCT n.id,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? AND e.kind IN ('call','computed_call') ORDER BY n.seq",(r["run"],i)).fetchall() if who==name else [(i,who)]:v[x]=1
+    return {k:list(v) for k,v in out.items()}
+@_query
+def coverage(root,binary=None,run=None):
+    """How far one analysis went, in numbers: whether it ended, whether a limit was reached, and how many functions are not whole and why."""
+    _,db,sha,r=_open(root,binary,run)
+    with closing(db):
+        config=json.loads(db.execute("SELECT config FROM runs WHERE run=?",(r["run"],)).fetchone()[0]);kinds=dict(db.execute("SELECT kind,count(*) FROM entries WHERE run=? GROUP BY kind",(r["run"],)).fetchall())
+        n=lambda w:db.execute("SELECT count(*) FROM entries WHERE run=? AND kind='function' AND "+w,(r["run"],)).fetchone()[0]
+        return {"binary":sha[:16],"run":r["run_id"][:16],"kind":r["kind"],"partial":bool(r["partial"]),"status":str(config.get("status")),"limit":bool(config.get("limit_reached")),"types":kinds.get("type",0),"facts":kinds.get("fact",0),
+            "counts":{"functions":kinds.get("function",0),"without_code":n("usable=0"),"cut":n("usable=1 AND partial=1 AND refs='available'"),"refs_partial":n("usable=1 AND refs='partial'"),"refs_missing":n("usable=1 AND refs='missing'")}}
+
 # ---- results of jobs
 
 def results(root):

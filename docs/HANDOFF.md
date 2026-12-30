@@ -23,9 +23,10 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono; RF-45 em parte | `tests/test_v650.py` e dois testes da janela, com imagens geradas. Faltam em RF-45: memória e placa por método, e medir normal e transparência |
 | 7 | RF-52, central de atividade | Pronto, aguarda o dono | `notices.py`, `tests/test_v651.py` e três testes da janela. Corrigido junto: em janela estreita o botão da navegação não abria nada |
 | 8 | RF-56, RF-57, RF-58 e RF-59, instalar, acompanhar, reparar e remover ferramentas | Pronto, aguarda o dono | `toolbox.py`, `needs.py`, `studio/ui/tools.js`, `tests/test_v652.py`, um teste da janela e `scripts/verify-tools.py` com pacotes oficiais reais |
-| 9 | RF-61 e RF-60, resultados legíveis | Próximo | `report.json` não tem tela |
+| 9 | RF-61, RF-60 e 6.20, resultados legíveis e análise guiada | Pronto, aguarda o dono | `explore.py`, `studio/ui/explore.js`, `tests/test_v660.py`, um teste da janela, e `explore.look` com o Ghidra 12.2 real em um programa próprio |
+| 10 | Drive, backup e o resto da tabela “Depois” | Próximo | RF-47, 49, 50, 54, 46, 09, 08 |
 
-Nesta máquina, com as etapas 1 a 6: 1511 testes do motor em 102 módulos, 35 ignorados, nenhuma falha; 92 testes da janela e o visual aprovados (um deles falhou na rodada inteira por um erro do próprio teste, foi corrigido e passou sozinho). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t, 5u, 5v, 5w e 5x.
+Nesta máquina, com as etapas 1 a 9: 1561 testes do motor em 105 módulos, 35 ignorados, nenhuma falha; 97 testes da janela e o visual aprovados. No GitHub, os pacotes oficiais foram instalados e iniciados em um Windows real (8 programas em 72 s, com o GCC em uma pasta com espaço no nome). Dois testes falharam lá em 29/12/2026 por causa do computador do GitHub, não do produto: ele já traz o Android SDK, e baixa rápido demais para haver velocidade; os dois foram corrigidos. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z.
 
 ## Ciclo do motor (falta a lista em aberto)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).

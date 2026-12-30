@@ -36,7 +36,7 @@ def add(root,kind,text,*,by="person",source=None):
     if kind not in KINDS:raise ValueError("Unknown kind of note: "+", ".join(KINDS))
     text=_clean(text)
     def f(rows):
-        old=next((n for n in rows if n["text"]==text and n["kind"]==kind),None)
+        old=next((n for n in rows if n["text"]==text and n["kind"]==kind and (by!="person" or not source or n["source"] in (None,source))),None)  # the same words about another place are another note
         if old:
             if by=="person":old.update(state="accepted",decided_at=int(time.time()),**({"source":source} if source else {}))
             return dict(old)

@@ -69,10 +69,14 @@ def _android(a):
     yield "Bibliotecas nativas para",", ".join(a.get("native_libraries") or {}) or "nenhuma";yield "Permissões pedidas",", ".join(x if isinstance(x,str) else str(x.get("name")) for x in (m.get("permissions") or [])[:80]) or "nenhuma"
 def text(root,file):
     """The report as Markdown, in the language of the person."""
+    from . import explore
     r,p=_item(root,file);sha=r["sha256"];f=facts(p);runs=_runs(root,sha);said=[n for n in notes.show(root,"accepted")["notes"]][::-1];mine=[n for n in said if _about(n,sha)];rest=[n for n in said if not isinstance(n.get("source"),dict)];out=[f"# Relatório: {_md(p.name)}","",f"Feito pelo ReverseForge em {time.strftime('%d/%m/%Y %H:%M')}. Análise estática: o programa não foi executado.","","## O arquivo","",f"- Tamanho: {p.stat().st_size} bytes",f"- SHA-256: `{sha}`",f"- Origem informada: {_md(r['origin'].replace('Chosen by the user','escolhido por você'))}"]
     if "apk" in f:out+=[f"- {k}: {_md(v)}" for k,v in _android(f["apk"]) if v];guess=[str(x if isinstance(x,str) else x.get("name") or x.get("framework")) for x in f["apk"].get("frameworks") or []]
     else:out+=[f"- Formato: {_md(f['format'])}",f"- Arquitetura: {'não informada' if f['architecture'] in (None,'unknown') else _md(f['architecture'])}"+(f", {f['bits']} bits" if f["bits"] else ""),"- Código gerenciado (.NET ou Java): "+{True:"sim",False:"não"}.get(f["managed"],"não se sabe")];guess=[]
-    out+=["","## Análises feitas",""]+([f"- {MADE.get(x['kind'],x['kind'])}, com {_md(x['tool'])} {_md(x['tool_version'] or '')}: ".replace(" :",":")+", ".join(f"{n} {WHAT[knowledge._called(k,x['kind'])]}" for k,n in x["entries"].items())+(". Resultado parcial" if x["partial"] else "") for x in runs] or ["Nenhuma ainda."])
+    out+=["","## Análises feitas",""]+([f"- {MADE.get(x['kind'],x['kind'])}, com {_md(x['tool'])} {_md(x['tool_version'] or '')}: ".replace(" :",":")+", ".join(f"{n} {WHAT[knowledge._called(k,x['kind'])]}" for k,n in x["entries"].items())+"".join("\n  - "+_md(l["text"]) for l in explore.coverage(root,sha,x["run"])["lines"]) for x in runs] or ["Nenhuma ainda."])
+    if uses:=explore.uses(root,sha):
+        out+=["","## O que o programa usa","","Observado no que as análises leram. O que isso significa é inferência.",""]
+        for u in uses:out+=[f"- {_md(u['title'])}: {_md(u['text'])}. {_md(u['means'])}",*(f"  - `{x['name'].replace('`','')}` (entrada {x['entry']})" for x in u["refs"] if x.get("why"))]
     def section(title,kinds):
         rows=[n for n in mine if n["kind"] in kinds]
         if rows:out.extend(["",f"### {title}","",*(f"- {_md(n['text'])} (em `{n['source']['name'].replace('`','')}`, entrada {n['source']['entry']}"+("" if n["by"]=="person" else ", proposta por um agente e aceita")+")" for n in rows)])

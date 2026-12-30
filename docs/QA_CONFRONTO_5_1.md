@@ -24,7 +24,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 6 (P1) | RF-43, RF-44 e RF-45, resultados de texturas | |
 | 7 (P1) | RF-52, central de atividades | Pronto, aguarda o dono |
 | 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | Pronto, aguarda o dono |
-| 9 (P1) | RF-61 e RF-60, resultados legíveis | |
+| 9 (P1) | RF-61 e RF-60, resultados legíveis, e a análise guiada da 6.20 | Pronto, aguarda o dono |
 | Depois | RF-47, 49, 50, 54, 46, 09, 08; P2: RF-51, 53, 55 | |
 
 Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequeno.
@@ -86,8 +86,8 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-57 desinstalar ferramentas | Pronto, aguarda o dono | Instalar, testar, reparar, atualizar, remover, mostrar a pasta, página oficial, versão, tamanho, licença e última prova. Antes de remover, diz o que deixa de funcionar e quem ainda precisa. Só sai o que o ReverseForge instalou (`tests/test_v652.py`) |
 | RF-58 progresso da preparação | Pronto, aguarda o dono | Ferramenta, etapa, bytes, velocidade, tempo que falta e tempo total; parar e retomar; registro técnico recolhido; motivo da falha em português. Na etapa do `pip` não há porcentagem, porque ele não informa |
 | RF-59 catálogo com filtros | Pronto, aguarda o dono | Busca, filtros por situação, seleção múltipla (`studio/ui/tools.js`) |
-| RF-60 JSON interno entre os programas | Falta corrigir | **Confirmado:** `filePane` em Engenharia reversa filtra só `!r.image && r.kind === "original"` (`pages.js`) |
-| RF-61 resultados legíveis | Falta | `report.json`, escrito por `analysis.py`, não tem visualizador. O detalhe do índice não acompanha a rolagem |
+| RF-60 JSON interno entre os programas | Corrigido, aguarda o dono | O que o Studio cria para si (planos de pastas de texturas) sai da lista e fica em “Internos do Studio”, com a contagem. Um JSON que a pessoa trouxe nunca some. Filtros por programas, imagens e outros (`filecare.role`, `tests/test_v660.py`) |
+| RF-61 resultados legíveis | Pronto, aguarda o dono | O relatório de uma tarefa aparece em frases, com o texto original recolhido. Trecho com número de linha, busca, copiar, ampliar e “Carregar o resto”; fatos e estruturas em tabelas; “Até onde foi” separa tarefa terminada, limite pedido e programa inteiro lido; o detalhe acompanha a rolagem (`explore.py`, `studio/ui/explore.js`) |
 | RF-62 "No such entry in this run" | Corrigido depois desta conferência, aguarda o dono | A análise acompanha cada item da lista, das referências e das evidências, e as análises anteriores abrem sozinhas (`tests/test_v642.py` e um teste da janela). **Causa que havia:** os números das entradas só valem dentro de uma análise, e a janela abre com `id` e `binary`, sem `run` (`Pages.reverse`). `knowledge.show` já aceita `run`. A ação exata do dono não foi reproduzida |
 
 ## Seções 6.6 a 6.42
@@ -100,7 +100,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.14 a 6.16 GPU | Aprovado pelo dono | |
 | 6.17 PresentMon | Não testado | O dono adiou |
 | 6.18, 6.19 Builds & releases confusa | Parcial | A origem abre ao clicar na linha. Faltam grupos, busca e nomes legíveis |
-| 6.20 profissional por dentro, simples por fora | Diretriz | Vale para todos os itens |
+| 6.20 profissional por dentro, simples por fora | Primeira aplicação pronta em Engenharia reversa, aguarda o dono | A página pergunta o que se quer descobrir (entender, achar a lógica, dependências, um recurso) e mostra o plano, o que foi achado, o que isso pode significar, o que não se sabe e um próximo passo. São regras, sem IA. O uso antigo continua em “Exploração livre (avançado)”. Vale para as outras telas também |
 | 6.21, 6.22 pacote herda dados errados | Corrigido depois desta conferência, aguarda o dono | Ver RF-42. A seleção que mudou sozinha **não foi reproduzida**; o dono esclareceu em 6.23 |
 | 6.23, 6.24 seleção e conferência | Aprovado pelo dono | |
 | 6.25, 6.26 formulário da equipe | Parcial | A lista de arquivos mostra nomes internos (`job.json`, `types.jsonl`), sem origem |
@@ -141,4 +141,4 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #71 continuidade e backup | Já existe; RF-48 corrigido depois desta conferência; falta RF-50 |
 | #72 texturas | Parcial: RF-43 e RF-44 prontos; faltam partes de RF-45 e RF-46 |
 | #73 ciclo de vida | Já existe |
-| #74 Android e engenharia reversa | Parcial: RF-60 e RF-61 |
+| #74 Android e engenharia reversa | RF-60 e RF-61 prontos, aguardam o dono |

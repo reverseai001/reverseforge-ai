@@ -13,7 +13,7 @@ import subprocess
 import uuid
 from datetime import date
 from pathlib import Path
-from . import cache,dds,jobs,policy,projects
+from . import cache,dds,jobs,policy,projects,survey
 from .artifacts import REGISTER,_inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -73,6 +73,10 @@ def gone(root,job):
     try:v=load_object(p,16*MIB).get("paths")
     except (ValueError,OSError,AttributeError):return frozenset()
     return frozenset(x for x in v if isinstance(x,str)) if isinstance(v,list) else frozenset()
+def role(row):
+    """What a recorded file is for: program, image, other, or internal when the Studio made it for its own work. Only its origin and place say internal, so a file that a person brought is never taken for one."""
+    if row["path"].startswith("inputs/texture-plans/") and str(row.get("origin")).startswith("Plan of the texture folder "):return "internal"
+    k=survey.kind(row["path"]);return "program" if k in ("program","archive") else "image" if k=="image" else "other"
 def outputs(root,job):
     """Files of a finished result, as recorded, with where they are now. What the person removed is not among them."""
     root=_root(root);jobs.folder(root,job);p=_inside(root,f"runs/jobs/{job}/job.json")[1]

@@ -4,6 +4,8 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^Unknown goal; use one of/, "O Studio não conhece este objetivo. Escolha um dos objetivos do passo a passo."],
+  [/^Describe what to look for in at most 200/, "Descreva o que procurar em até 200 letras."],
   [/^No texture of this folder has a name that fits/, "Nenhum nome de pasta ou de arquivo combina com esse pedido. Escolha pelos grupos do passo 1."],
   [/^Nothing in this sentence was understood/, "O Studio não entendeu este pedido. Diga o tamanho, o formato ou quais texturas; por exemplo: só as armas, 2x."],
   [/^The model for colors is not ready/, "A IA para cores ainda não está pronta neste computador. Prepare-o ou escolha o método clássico."],
