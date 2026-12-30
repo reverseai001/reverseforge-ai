@@ -4,6 +4,9 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The program does not offer this model/, "A conta não oferece agora o modelo escolhido. Nada foi enviado, e o Studio não troca de modelo sozinho. Escolha outro."],
+  [/^The model .+ does not have this effort/, "O modelo escolhido não tem este nível de esforço. Nada foi enviado. Escolha outro nível."],
+  [/^This work cannot change now/, "Este trabalho não pode mudar agora: o Studio ainda está lendo os arquivos dele, ou ele foi encerrado."],
   [/^GitHub allows no more questions/, "O GitHub não aceita mais perguntas desta rede por enquanto. Tente de novo daqui a uma hora."],
   [/^GitHub (answered with|sent an unexpected answer)/, "O GitHub não respondeu como esperado sobre as versões. Nada mudou. Tente de novo mais tarde."],
   [/^This is not the installer that the last look found/, "A versão publicada mudou. Procure a atualização de novo."],

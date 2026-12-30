@@ -2,7 +2,7 @@
 // Conversations with Claude Code, Codex and Antigravity, made of the parts of the other pages. What an agent writes is only ever text here.
 const MODE_NAMES = { chat: ["Só conversar", "O agente não vê a pasta e não altera nada."], assisted: ["Assistido", "Você aprova cada alteração antes que ela aconteça."], autonomous: ["Autônomo", "O agente altera a pasta de trabalho dele sem perguntar, até o tempo ou os passos acabarem. Comandos ainda pedem sua aprovação."] };
 const MODE_TAG = { chat: "", assisted: "violet", autonomous: "amber" };
-const EFFORTS = { minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo" };
+const EFFORTS = { minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo", ultra: "Ultra" };
 const CHAT_STATES = { new: ["Nova", ""], running: ["Respondendo", "teal"], done: ["Concluída", ""], stopped: ["Parada por você", ""], failed: ["Falhou", "red"], limit: ["Limite da assinatura", "amber"], time: ["Limite de tempo", "amber"], steps: ["Limite de passos", "amber"], budget: ["Limite de tokens", "amber"], revoked: ["Envio não permitido", "amber"], interrupted: ["Interrompida", "amber"], elsewhere: ["Em outra janela", "amber"] };
 const ACCOUNT_STATES = { subscription: ["Conectada", ""], signed_out: ["Sem login", "amber"], other: ["Não é assinatura", "red"], missing: ["Não instalado", "off"], old: ["Precisa atualizar", "amber"], error: ["Sem resposta", "red"] };
 const TOOL_ICON = { edit: "pencil", outside: "pencil", command: "terminal", read: "file", engine: "microscope", job: "list-checks", take: "folder-open", web: "search", other: "settings" };
@@ -203,6 +203,11 @@ Pages.chat = { title: "Chat com IA", mount() {
   const save = change => { if (chat) return update({ settings: change }, { settings: { ...chat.settings, ...change } }); if (open) return; Object.assign(draft.settings, change); drawSetup(true); drawTop(); };
   const select_ = (id, label, rows, value, onchange, more = {}) => [h("label", { htmlFor: id }, label), h("select", { id, onchange: e => onchange(e.target.value), ...more }, rows.map(([v, t, off]) => h("option", { value: v, selected: v === value, disabled: !!off }, t)))];
   const tick = (id, label, note, value, onchange, off) => h("label.check-row", { htmlFor: id }, h("input", { type: "checkbox", id, checked: value, disabled: off, onchange: e => onchange(e.target.checked) }), h("span", {}, label, note && h("small", {}, note)));
+  // The advice reads what is written in the box. The person decides.
+  const whichModel = async () => {
+    const goal = text.value.trim(), a = acc(), s = settings(); if (!goal) { toast("Escreva a mensagem primeiro. A recomendação depende do pedido."); text.focus(); return; }
+    const p = modelPick("cm", a.id, s, () => ({ role: "chat", goal })); if (await modal("", close => [h("h2", {}, "Modelo para esta conversa"), h("p", {}, "Vale para as próximas mensagens. O Studio não troca de modelo sozinho."), p.el, h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button("Usar esta escolha", null, () => close(true), "primary"))]).answer) save({ model: p.value.model || null, effort: p.value.effort || null });
+  };
   const drawSetup = force => {
     if (!accounts) { setup.replaceChildren(waiting()); return; }
     const s = settings(), a = acc(), o = a && options[a.id], run = !!live || sending, given = !!(a && list && list.consent[a.provider]), key = JSON.stringify([alone, open, s, accounts, o, run, chat && chat.started, given]); if (!force && setup._key === key) return; setup._key = key;
@@ -210,7 +215,8 @@ Pages.chat = { title: "Chat com IA", mount() {
     setup.replaceChildren(...[
       select_("c-acc", "Conta", accounts.map(x => [x.id, `${x.name} · ${ACCOUNT_STATES[x.state][0]}`]), a && a.id, pickAccount, { disabled: run || !!(chat && chat.started) }), chat && chat.started && h("p.note", {}, "Cada conversa fica com a conta em que começou."),
       select_("c-model", "Modelo", [["", "Padrão da conta"], ...models.map(x => [x.id, x.name]), ...(s.model && !m ? [[s.model, s.model]] : [])], s.model || "", v => save({ model: v || null, effort: null }), { disabled: run || !models.length }),
-      select_("c-effort", "Esforço de raciocínio", [["", "Padrão do modelo"], ...efforts.map(x => [x, EFFORTS[x] || x])], s.effort || "", v => save({ effort: v || null }), { disabled: run || !efforts.length }),
+      select_("c-effort", "Esforço de raciocínio", [["", "Padrão do modelo"], ...efforts.map(x => [x, EFFORTS[x] || `${x} (nome do programa)`])], s.effort || "", v => save({ effort: v || null }), { disabled: run || !efforts.length }),
+      a && a.state === "subscription" && models.length > 0 && button("Qual modelo usar?", "info", whichModel, "small", { disabled: run }),
       select_("c-mode", "Permissões", Object.entries(MODE_NAMES).map(([k, [t]]) => [k, t]), s.mode, v => save({ mode: v }), { disabled: run }), h("p.note", {}, MODE_NAMES[s.mode][1]),
       !alone && tick("c-data", "Dados do projeto", "Lista de arquivos, tarefas, resultados, logs e workers, só leitura.", s.data, v => save({ data: v, ...(v || s.engine ? {} : { jobs: [] }) }), run),
       !alone && tick("c-engine", "Consultar o motor", "Índice dos programas analisados deste projeto, só leitura.", s.engine, v => save({ engine: v, ...(v || s.data ? {} : { jobs: [] }) }), run),

@@ -80,7 +80,7 @@ class Run:
     def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.waited=0;self.waiting=None;self.model=None;self.heard=time.monotonic();self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
 
 class Chats:
-    def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock()
+    def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock();self.offered=lambda profile,model,effort:None  # the window asks the program, see studio.Service.offered
 
     # -- files of a conversation
     def _folder(self,root,ident):
@@ -372,6 +372,7 @@ class Chats:
         if len(files)>20:raise ValueError("Attach at most 20 files")
         if only not in (None,"notes"):raise ValueError("Unknown limit for a message")
         if only and (files or handed or needs.no_project(root)):raise ValueError("Only a message without files, in a project, can be answered from the notes alone")
+        d=self._load(root,ident);self.offered(d["profile"],d["settings"]["model"],d["settings"]["effort"])
         with self.lock:
             if key in self.runs:raise ValueError("The agent is still answering")
             if len(self.runs)>=AT_ONCE:raise ValueError(f"{AT_ONCE} conversations are already running. Wait for one of them")

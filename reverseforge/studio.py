@@ -130,7 +130,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.seen=History();self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.fetching=updater.Fetching();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.options={};self.watch=None;self.seen=History();self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.chats.offered=self.offered;self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.fetching=updater.Fetching();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.fetching.close();self.games.close();self.sets.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -679,7 +679,22 @@ class Service:
     def agent_marks(self):
         """For a page that is open: what it shows about an account is old when its mark is another one. No program is asked."""
         rows=self.chats.profiles.list();return {"marks":{p["id"]:self.chats.profiles.mark(p["id"]) for p in rows},"names":{p["id"]:p["name"] for p in rows}}
-    def agent_options(self,profile):return agents.options(self.chats.profiles.get(profile))
+    def agent_options(self,profile):
+        """What the program lists for this account. The list is kept for ten minutes, and never after somebody else signed in."""
+        old=self.options.get(profile);p=self.chats.profiles.get(profile);mark=self.chats.profiles.mark(profile)
+        if old and time.monotonic()-old[0]<600 and old[1]==mark:return old[2]
+        r={**agents.options(p),"at":int(time.time())};self.options[profile]=(time.monotonic(),mark,r);return r
+    def agent_advise(self,profile,goal,roles,files=0):
+        """Which model and effort fit this wish. Nothing is changed and no model is asked."""
+        from . import modeladvice
+        _,size,_,asks=teams.measure(goal,files);return {**modeladvice.advise(self.chats.profiles.get(profile)["provider"],self.agent_options(profile),roles,size,asks),"size":size,"asks":asks}
+    def offered(self,profile,model,effort):
+        """Refuse a chosen model or effort that the program does not list for the account. Without a list the program itself answers."""
+        from . import modeladvice
+        if not model and not effort:return
+        try:r=self.agent_options(profile)
+        except (agents.Unavailable,OSError,subprocess.SubprocessError):return
+        if why:=modeladvice.refused(r,model,effort):self.options.pop(profile,None);raise ValueError(why)
     def agent_login(self,profile):
         """The provider's own page opens in the browser. The answer goes to the provider's program."""
         import webbrowser
@@ -757,12 +772,16 @@ class Service:
     # -- several agents on one task, and what all of them should know
     def team_list(self,project):return self.teams.list(self.projects.root(project))
     def team_show(self,project,team):return self.teams.show(self.projects.root(project),team)
-    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None,web="ask",compile=None,prove="ask",models=None,tokens=None):return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [],web=web,compile=compile,prove=prove,models=models,tokens=tokens)
+    def team_create(self,project,goal,members,files=None,mode="assisted",rounds=3,minutes=60,jobs=None,steps=None,web="ask",compile=None,prove="ask",models=None,tokens=None):
+        for r,x in (models or {}).items():
+            if r in members:self.offered(members[r],x.get("model"),x.get("effort"))
+        return self.teams.create(self.projects.root(project),goal,members,files=files or [],mode=mode,rounds=rounds,minutes=minutes,jobs=jobs or [],steps=steps or [],web=web,compile=compile,prove=prove,models=models,tokens=tokens)
     def team_propose(self,project,goal,files=None):
         root=self.projects.root(project);v=[a for a in self.agent_list()["accounts"] if a["state"]=="subscription"];return {**self.teams.propose(root,goal,files or [],v),"accounts":len(v)}
     def team_prove(self,project,team,answer):return self.teams.prove(self.projects.root(project),team,answer)
     def team_without(self,project,team,role):return self.teams.without(self.projects.root(project),team,role)
-    def team_model(self,project,team,role,model=None,effort=None):return self.teams.model(self.projects.root(project),team,role,model,effort)
+    def team_model(self,project,team,role,model=None,effort=None):
+        root=self.projects.root(project);self.offered(self.teams.show(root,team)["team"]["members"].get(role),model,effort);return self.teams.model(root,team,role,model,effort)
     def team_rename(self,project,team,title):return self.teams.rename(self.projects.root(project),team,title)
     def team_compile(self,project,team,game=None):return self.teams.compile(self.projects.root(project),team,game)
     def team_start(self,project,team,rounds=0,minutes=0,anyway=False,tokens=0):return self.teams.start(self.projects.root(project),team,rounds=rounds,minutes=minutes,tokens=tokens,anyway=anyway)
@@ -1241,6 +1260,9 @@ def _members(v):
 def _models(v):
     if not isinstance(v,dict) or set(v)-set(teams.ROLES) or any(not isinstance(x,dict) or set(x)-{"model","effort"} for x in v.values()):raise ValueError("Expected a model for each role")
     return v
+def _roles(v):
+    if not isinstance(v,list) or not v or set(v)-{*teams.ROLES,"chat"}:raise ValueError("Expected roles")
+    return v
 def _kinds(v):
     if not isinstance(v,list) or any(not isinstance(x,str) or x not in worker.TYPES for x in v):raise ValueError("Unknown job type")
     return v
@@ -1320,7 +1342,7 @@ METHODS={
     "mods.build-plan":Method("mod_build_plan",project=PROJECT,files=_ids,game=GAME),"mods.build":Method("mod_build",True,project=PROJECT,files=_ids,game=GAME,title=_match("[A-Za-z_][A-Za-z0-9_.-]{0,63}","name"),approve=_match("[0-9a-f]{12}","approval")),"files.open-package":Method("archive_open",True,project=PROJECT,file=ARTIFACT),
     "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
     "agents.list":Method("agent_list",again=_flag),"agents.setup-plan":Method("agent_setup_plan",provider=_one(*agents.PROVIDERS)),"agents.setup":Method("agent_setup",True,provider=_one(*agents.PROVIDERS),approve=_match("[0-9a-f]{12}","approval")),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
-    "agents.options":Method("agent_options",profile=PROFILE),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
+    "agents.options":Method("agent_options",profile=PROFILE),"agents.advise":Method("agent_advise",profile=PROFILE,goal=_message,roles=_roles,files=_whole(0,1000)),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PLACE),"chats.show":Method("chat_show",project=PLACE,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PLACE,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PLACE),"chats.tokens-forget":Method("chat_tokens_forget",True,project=PLACE),"chats.tokens-export":Method("chat_tokens_export",True,project=PLACE,folder=_path),
     "chats.update":Method("chat_update",True,project=PLACE,chat=CHAT,title=_text(150,"title"),archived=_flag,settings=_settings,profile=PROFILE),"chats.search":Method("chat_search",project=PLACE,text=_text(200,"text")),"chats.archive":Method("chat_archive",True,project=PLACE,chats=_chats,archived=_flag),"chats.remove-plan":Method("chat_remove_plan",project=PLACE,chats=_chats),"chats.remove":Method("chat_remove",True,project=PLACE,chats=_chats,approve=_match("[0-9a-f]{12}","approval")),
     "chats.consent":Method("chat_consent",True,project=PLACE,provider=_one(*agents.PROVIDERS),allow=_flag),

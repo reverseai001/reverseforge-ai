@@ -139,6 +139,15 @@ def _is_text(p):
     try:return "\0" not in p.read_bytes().decode("utf-8")
     except UnicodeDecodeError:return False
 
+def measure(goal,files=0):
+    """(what the text wants, small, medium or large, its parts, is it only a question). Plain rules over the text."""
+    from . import localask
+    goal=goal.strip() if isinstance(goal,str) else ""
+    if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
+    parts=len(re.findall(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S",goal,re.M));size="large" if parts>=4 or len(goal)>=1200 or files>8 else "small" if parts<2 and len(goal)<200 and files<=2 else "medium"
+    # A question changes nothing: one agent answers it once. A look into the records needs no agent at all, see localask.
+    wish=localask.look(goal);asks=wish["intent"] in ("lookup","question") and files<=8;return wish,"small" if asks else size,parts,asks
+
 class Teams:
     def __init__(self,chats=None):self.chats=chats or Chats();self.fresh=lambda profile:None;self.asked={};self.active={};self.lock=threading.RLock();self.closing=False
 
@@ -294,13 +303,7 @@ class Teams:
     def propose(self,root,goal,files,accounts):
         """Who could do this task, with which limits, and what tasks of the same shape used in this project. Read from the text by plain rules: no model is asked, nothing is created.
         accounts: [{"id","provider"}] that are signed in, in the order of the person."""
-        goal=goal.strip() if isinstance(goal,str) else ""
-        if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
-        parts=len(re.findall(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S",goal,re.M));size="large" if parts>=4 or len(goal)>=1200 or len(files)>8 else "small" if parts<2 and len(goal)<200 and len(files)<=2 else "medium"
-        # A question changes nothing: one agent answers it once. A look into the records needs no agent at all, see localask.
-        from . import localask
-        wish=localask.look(goal);asks=wish["intent"] in ("lookup","question") and len(files)<=8
-        if asks:size="small"
+        wish,size,parts,asks=measure(goal,len(files))
         builder=next((a["id"] for a in accounts if a["provider"]=="claude"),accounts[0]["id"] if accounts else None);kind={a["id"]:a["provider"] for a in accounts};other=next((a["id"] for a in accounts if a["provider"]!=kind.get(builder)),None)
         members={} if builder is None else {**({"plan":other or builder} if size=="large" else {}),"build":builder,**({"review":other or builder} if size!="small" else {})}
         rounds,minutes={"small":(2,30),"medium":(3,60),"large":(3,120)}[size]

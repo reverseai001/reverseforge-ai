@@ -3097,6 +3097,20 @@
       "target": "engine",
       "note": "QA 6.18, 6.19, 6.25, 6.26, 6.34 and RF-36. Seen in Chromium. The areas are rules over words. The name of the page waits for the owner.",
       "proof": "partial"
+    },
+    {
+      "id": "model-advice",
+      "title": "A model and an effort for each part of a task, from the pages of the providers and the models of the account",
+      "area": "agents",
+      "priority": 2,
+      "depends": [
+        "results-and-names"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-25. The pages were read on 2026-12-30 and have their address in modeladvice.py. Stand-ins only: no real account was asked. For Google accounts only an effort is named.",
+      "proof": "partial"
     }
   ]
 }
