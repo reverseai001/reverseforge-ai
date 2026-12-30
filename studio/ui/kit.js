@@ -28,6 +28,8 @@ function bytes(v) {
   return num(v, i < 2 ? 0 : 1) + " " + u[i];
 }
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+// How long something took. Short work keeps its precision: 0:00 says nothing.
+const spell = s => s < .1 ? "menos de 0,1 s" : s < 10 ? num(s) + " s" : clockOf(s);
 function ago(s) { return s < 60 ? "agora há pouco" : s < 3600 ? `há ${Math.floor(s / 60)} min` : s < 86400 ? `há ${Math.floor(s / 3600)} h` : `há ${plural(Math.floor(s / 86400), "dia", "dias")}`; }
 const button = (text, ic, onclick, cls = "", more = {}) => h("button", { type: "button", class: cls, onclick, ...more }, ic && icon(ic), text);
 const tag = (text, cls = "", dot) => h("span.tag", { class: cls }, dot && h("span.dot", { class: dot === true ? "" : dot }), text);
@@ -53,7 +55,7 @@ const oops = e => { const x = explain(e); toast(x.text + (x.detail && !MESSAGES.
 // It is seen at once: on the button, at the top of the window if it takes longer, and in the list of activities with its end.
 async function busy(el, work, label) {
   const act = Act.begin(label || el && (el.getAttribute("aria-label") || el.textContent.trim()) || ""); if (el) { el.disabled = true; el.setAttribute("aria-busy", "true"); }
-  try { const r = await work(act); act.end(); return r; } catch (e) { act.end(false, explain(e).text); oops(e); return undefined; } finally { if (el) { el.disabled = false; el.removeAttribute("aria-busy"); } }
+  let how = "fell"; try { const r = await work(act); act.end(); how = "went"; return r; } catch (e) { act.end(false, explain(e).text); oops(e); return undefined; } finally { if (el) { el.disabled = false; el.removeAttribute("aria-busy"); el.classList.remove("went", "fell"); el.classList.add(how); setTimeout(() => el.classList.remove(how), 1200); } }
 }
 // Replaces the content only when its data changed, and keeps the keyboard focus on the same item.
 // A button that is replaced between press and release gets no click. So its part of the page waits for the release, at most a second.
@@ -62,18 +64,29 @@ function release() { clearTimeout(letGo); pressed = null; const all = [...late];
 addEventListener("pointerdown", e => { pressed = e.target.closest && e.target.closest("button,a,summary"); clearTimeout(letGo); letGo = setTimeout(release, 1000); }, true);
 for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { clearTimeout(letGo); letGo = setTimeout(release); }, true);
 addEventListener("click", () => { pressed = null; }, true);  // what the click itself draws does not wait
+// Movement is only for what really happened: a panel that opens or leaves, a bar that goes on from where it was. The setting of the system turns it all off.
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function barsGoOn(bars, had) { const to = bars.map(x => x.style.width); bars.forEach((x, i) => { x.style.width = had[i]; }); void bars[0].offsetWidth; bars.forEach((x, i) => { x.style.width = to[i]; }); }
+// The panel is gone at once. What fades is an empty shape in its place, which takes no click and says nothing.
+function fade(el) {
+  const r = el.getBoundingClientRect(); if (calm() || !r.width) return; const g = h("div.gone", { class: el.classList.contains("drawer") ? "side-gone" : "", "aria-hidden": "true" });
+  Object.assign(g.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); document.body.append(g); setTimeout(() => g.remove(), 200);
+}
 function live(el, data, build) {
   if (pressed && el.contains(pressed)) { late.set(el, [data, build]); return; }
   late.delete(el); const now = JSON.stringify(data); if (el._was === now) return; el._was = now;
   const a = document.activeElement, key = a && el.contains(a) ? a.dataset.key : null;
+  const bars = () => $$(".progress>i", el), had = calm() ? [] : bars().map(x => x.style.width);
   el.replaceChildren(...[build(data)].flat(9).filter(Boolean));
+  if (had.length) { const fresh = bars(); if (fresh.length === had.length) barsGoOn(fresh, had); }
   if (key) { const again = $$("[data-key]", el).find(x => x.dataset.key === key); if (again) again.focus({ preventScroll: true }); }
 }
 function modal(cls, build) {
   const d = h("dialog", { class: cls }); let done;
-  const answer = new Promise(r => { done = r; }), close = v => { done(v); d.close(); };
+  const answer = new Promise(r => { done = r; }), close = v => { done(v); shut(); }, shut = () => { if (d.open) fade(d); d.close(); };
   d.append(...[build(close)].flat(9).filter(x => x != null && x !== false)); d.addEventListener("close", () => { done(undefined); d.remove(); });
-  d.addEventListener("click", e => { if (e.target === d && cls === "drawer") d.close(); });
+  d.addEventListener("click", e => { if (e.target === d && cls === "drawer") shut(); });
+  d.addEventListener("cancel", () => fade(d));
   document.body.append(d); d.showModal(); return { answer, close, el: d };
 }
 const ask = (title, text, yes, danger) => modal("", close => [h("h2", {}, title), h("p", {}, text), h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button(yes, null, () => close(true), danger ? "danger" : "primary"))]).answer;

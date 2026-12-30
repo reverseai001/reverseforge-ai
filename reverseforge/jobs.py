@@ -29,6 +29,15 @@ class LostLease(Exception):
     """Another worker owns this job now, or it was closed."""
 
 def _now():return time.time()
+def _times(events,state):
+    """Seconds in the queue and at work, of the last attempt: {waited, worked}. What did not happen is None; what goes on counts until now."""
+    into=began=ended=None
+    for e in events:
+        if e["event"] in ("submitted","requeued","released","queued again"):into,began,ended=e["at"],None,None
+        elif e["event"]=="started":began,ended=e["at"],None
+        elif e["event"] in ("done","failed","cancelled"):ended=e["at"]
+    now=_now();wait=None if into is None else (began or ended or (now if state=="queued" else None));work=None if began is None else ended or (now if state=="running" else None)
+    return {"waited":None if wait is None else round(max(0,wait-into),3),"worked":None if work is None else round(max(0,work-began),3)}
 
 # ---- description
 
@@ -171,7 +180,10 @@ class Queue:
     def seen(self,worker,location,caps):
         with self._tx() as c:c.execute("INSERT INTO workers VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET location=excluded.location,caps=excluded.caps,seen=excluded.seen",(worker,location,json.dumps(caps),_now()))
     def workers(self):
-        with self._tx() as c:return [{"id":r["id"],"location":r["location"],"caps":json.loads(r["caps"]),"seen":r["seen"]} for r in c.execute("SELECT * FROM workers ORDER BY seen DESC LIMIT 100")]
+        with self._tx() as c:return [{"id":r["id"],"location":r["location"],"caps":json.loads(r["caps"]),"seen":r["seen"]} for r in c.execute("SELECT * FROM workers WHERE seen>0 ORDER BY seen DESC LIMIT 100")]
+    def forget_workers(self):
+        """Take the records of workers that are gone off the list. The rows stay, because the jobs that they did name them. How many."""
+        with self._tx() as c:self._expire(c);return c.execute("UPDATE workers SET seen=0 WHERE seen>0 AND seen<? AND id NOT IN (SELECT worker FROM jobs WHERE state='running' AND worker IS NOT NULL)",(_now()-SEEN,)).rowcount
     def _expire(self,c):
         """Jobs of workers that stopped answering go back, are closed, or fail after their last attempt."""
         for r in c.execute("SELECT * FROM jobs WHERE state='running' AND expires<?",(_now(),)).fetchall():
@@ -283,7 +295,8 @@ class Queue:
             self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None:raise ValueError("Unknown job")
-            return {**self._row(r),"spec":json.loads(r["spec"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
+            past=c.execute("SELECT at,event FROM events WHERE job=? ORDER BY n",(job,)).fetchall()
+            return {**self._row(r),"spec":json.loads(r["spec"]),"times":_times(past,r["state"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
 
 def folder(root,job):
     if not isinstance(job,str) or not re.fullmatch(r"J-[0-9a-f]{24}",job):raise ValueError("Invalid job ID")

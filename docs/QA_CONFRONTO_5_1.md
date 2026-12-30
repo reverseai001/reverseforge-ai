@@ -26,7 +26,7 @@ A prova é o arquivo e a função lidos, ou o teste que cobre o caso. Nenhum ite
 | 8 (P1) | RF-56, RF-57 e RF-58, instalar e desinstalar ferramentas | Pronto, aguarda o dono |
 | 9 (P1) | RF-61 e RF-60, resultados legíveis, e a análise guiada da 6.20 | Pronto, aguarda o dono |
 | 10 (P1) | RF-47, RF-49, RF-50 e RF-51, Drive e backup | Pronto, aguarda o dono |
-| Depois | ~~RF-54, 46, 09, 08~~; P2: RF-53, 55 | |
+| Depois | ~~RF-54, 46, 09, 08~~; P2: ~~RF-53, 55~~ | |
 
 Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequeno.
 
@@ -80,9 +80,9 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-50 backup compreensível | Pronto, aguarda o dono | Conferência guardada com a versão, nome da versão, excluir uma versão sem tocar nas outras, abrir a pasta (`backup.py`, `tests/test_v670.py`) |
 | RF-51 Voltar nos painéis | Pronto, aguarda o dono | Seta Voltar e Esc voltam ao painel de baixo, que fica como estava; o X fecha tudo (`drawer` em `kit.js`) |
 | RF-52 central de atividades | Pronto, aguarda o dono | O sino fica sempre visível, com o número de avisos não lidos. O histórico (até 400) fica guardado no computador (`notices.py`) e diz se deu certo, se terminou com ressalva ou se falhou. Ação terminada e resultado reprovado são coisas diferentes. Filtros, busca, abrir, marcar como lido e limpar sem tocar em tarefas. Fica para depois: pausar uma tarefa e avisos do Windows |
-| RF-53 animações | Parcial | Botão ocupado gira, e `prefers-reduced-motion` é respeitado (`studio.css:321,339`). O resto é visual e espera a diretriz 6.20 |
+| RF-53 animações | Feito, falta o seu teste | Abertura de painéis e avisos em 160 a 220 ms; o painel some na hora e só uma forma vazia se desfaz; a barra continua de onde estava; sem total conhecido, a barra passa em vez de inventar porcentagem; o botão mostra se deu certo ou falhou. A opção do sistema para menos movimento desliga tudo. Cores e formas não mudaram |
 | RF-54 atualizador | Pronto, aguarda uma versão publicada | Versão no fim do menu, procurar, notas, baixar com SHA-256, instalar só com nada em andamento (`updater.py`, `studio/ui/updates.js`, `tests/test_v680.py` e um teste da janela). GitHub e instalador simulados. Sem assinatura de editor e sem volta à versão anterior |
-| RF-55 estados e mensagens | Parcial | Último teste com data existe em ferramentas e GPU. Registros antigos de workers não foram conferidos |
+| RF-55 estados e mensagens | Feito, falta o seu teste | A lista de workers repetia o mesmo computador, porque cada início ganhava outro nome: agora é uma linha por computador, com inícios e último sinal, e os que não respondem podem sair da lista sem tocar em tarefas ou arquivos. A tarefa separa “Esperou na fila” de “Trabalhou”, com décimos de segundo. 401, 403, 404, 429 e 5xx têm frases próprias |
 | RF-56 instalar tudo o que é possível | Pronto, aguarda o dono | `toolbox.py`: JDK 25 e 17, Ghidra, JADX, Gradle, .NET SDK, ILSpy, CMake e, no Windows, GCC, da página oficial, com versão e SHA-256 fixados. Várias de uma vez, com as dependências. Android SDK, Visual C++ e driver NVIDIA continuam manuais, por licença ou instalador próprio, com página oficial e “Já tenho em uma pasta”. **Defeito achado no teste real:** o .NET SDK 10 não traz mais as classes que os mods em C# usam; o pacote oficial delas vem junto |
 | RF-57 desinstalar ferramentas | Pronto, aguarda o dono | Instalar, testar, reparar, atualizar, remover, mostrar a pasta, página oficial, versão, tamanho, licença e última prova. Antes de remover, diz o que deixa de funcionar e quem ainda precisa. Só sai o que o ReverseForge instalou (`tests/test_v652.py`) |
 | RF-58 progresso da preparação | Pronto, aguarda o dono | Ferramenta, etapa, bytes, velocidade, tempo que falta e tempo total; parar e retomar; registro técnico recolhido; motivo da falha em português. Na etapa do `pip` não há porcentagem, porque ele não informa |

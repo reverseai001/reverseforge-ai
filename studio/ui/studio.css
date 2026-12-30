@@ -375,3 +375,22 @@ dialog.list .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:
 .job[aria-current=true]{background:#1c1a30;box-shadow:inset 3px 0 var(--violet)}.rows h3.group{font-size:12px;color:var(--soft);margin:14px 0 4px}.store-row.fresh{background:#1c1a30}.chips.kinds{padding-top:12px}
 @media(min-width:861px){.cols.reading>.stack{position:sticky;top:0;max-height:calc(100vh - 90px);overflow-y:auto}}
 .drawer-in>header>div{flex:1;min-width:0}.drive-row{border-top:1px solid var(--line2);padding:2px 0 8px}.drive-row .check-row{margin:8px 0 2px}.drive-row details{margin:2px 0 4px 26px}.drive-group{margin-top:16px}.drive-group>summary{cursor:pointer;padding:6px 0}.drive-group>summary small{color:var(--muted);font-size:12px;margin-left:8px}.drive-row summary,.versions summary,.send-list summary{cursor:pointer;color:var(--muted);font-size:12px;padding:4px 0}ul.paths{margin:4px 0;padding-left:16px;font-size:12px;color:var(--soft);overflow-wrap:anywhere}ul.paths li{margin:3px 0}.versions small.teal{color:var(--teal)}.versions small.amber{color:var(--amber)}
+
+/* movement: short, shared by every page, and only where something really changed. The setting of the system for less movement turns it off. */
+@media(prefers-reduced-motion:no-preference){
+button,.nav,.job,.project,summary,input,select,textarea{transition:background .15s,border-color .15s,color .15s,opacity .15s,transform .15s}
+button:active:not(:disabled):not(.job):not(.project){transform:scale(.97)}
+dialog[open]{animation:appear .18s ease-out}dialog[open]::backdrop{animation:dim .18s ease-out}dialog.drawer[open]{animation:enter .22s ease-out}
+.toast:not([hidden]),.popup{animation:appear .16s ease-out}
+.gone{position:fixed;z-index:40;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;animation:leave .18s ease-in forwards}.gone.side-gone{border-radius:0;animation-name:exit}
+.progress.unknown i{width:32%!important;animation:pass 1.5s infinite ease-in-out}
+button.went{animation:went 1.2s ease-out}button.fell{animation:fell 1.2s ease-out}
+}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}}
+@keyframes dim{from{opacity:0}}
+@keyframes enter{from{opacity:.4;transform:translateX(36px)}}
+@keyframes leave{to{opacity:0;transform:translateY(6px)}}
+@keyframes exit{to{opacity:0;transform:translateX(36px)}}
+@keyframes pass{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+@keyframes went{0%,40%{border-color:var(--teal);box-shadow:0 0 0 2px #35c9b433}}
+@keyframes fell{0%,40%{border-color:var(--danger);box-shadow:0 0 0 2px #e0607533}}

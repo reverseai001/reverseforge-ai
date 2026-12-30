@@ -3059,7 +3059,7 @@
     {
       "id": "mod-editions",
       "title": "A mod is compared with the edition of the game: Skyrim 2011, SE, 1.6 and VR",
-      "area": "studio",
+      "area": "mods",
       "priority": 1,
       "depends": [
         "graphics-origin"
@@ -3068,6 +3068,20 @@
       "owner": "claude",
       "target": "engine",
       "note": "QA RF-08. Read from plugins, BSA and SKSE libraries; words only warn. No real mod or game was read. Not for F4SE and BA2.",
+      "proof": "partial"
+    },
+    {
+      "id": "states-and-movement",
+      "title": "Workers are one line for each computer, a job tells waiting and work apart, and panels and bars move only for what happens",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "mod-editions"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-53 and RF-55. Seen in Chromium, not in the window of Windows.",
       "proof": "partial"
     }
   ]
