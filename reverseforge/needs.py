@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 from . import policy,toolbox
-from .evidence import is_link
+from .evidence import is_link,patient
 
 MB=10**6
 GIB=1024**3
@@ -181,7 +181,7 @@ def show(ident,folder,*,authorized):
         now[ident]=p
     home().mkdir(parents=True,exist_ok=True);to=home()/PLACES;new=to.with_name(PLACES+".new")
     if is_link(to) or is_link(new):raise ValueError("Unsafe link in the folder of ReverseForge")
-    new.write_text(json.dumps({k:str(v) for k,v in now.items()},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(new,to);return {"id":ident,"folder":str(now[ident]) if ident in now else None}
+    new.write_text(json.dumps({k:str(v) for k,v in now.items()},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");patient(os.replace,new,to);return {"id":ident,"folder":str(now[ident]) if ident in now else None}
 
 GHIDRA_JAVA=21;GRADLE_JAVA=range(17,25)
 def _java_of(path):
@@ -252,7 +252,7 @@ def use(folder,*,authorized):
     else:p=caps=None
     home().mkdir(parents=True,exist_ok=True);to=home()/CHOICE;new=to.with_name(CHOICE+".new")
     if is_link(to) or is_link(new):raise ValueError("Unsafe link in the folder of ReverseForge")
-    new.write_text(json.dumps({"environment":None if p is None else str(p)},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(new,to)
+    new.write_text(json.dumps({"environment":None if p is None else str(p)},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");patient(os.replace,new,to)
     return {"environment":None if p is None else str(p),"gpu":caps and (caps["gpu_check"] or {}).get("status"),"packages":versions(p) if p else {}}
 
 # ---- what is there and what is missing

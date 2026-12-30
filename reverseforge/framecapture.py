@@ -18,7 +18,7 @@ import uuid
 from pathlib import Path
 from . import artifacts,diagnostics,presentmon
 from .artifacts import _inside,_root
-from .evidence import is_link
+from .evidence import is_link,patient
 from .largefiles import MIB
 from .moves import Runner
 
@@ -59,7 +59,7 @@ def choose(path):
     p=Path(path)
     if not p.is_absolute() or not _usable(p):raise ValueError("This is not the console program of PresentMon")
     to=_choice();to.parent.mkdir(parents=True,exist_ok=True);tmp=to.with_name(f".{uuid.uuid4().hex}.part")
-    try:tmp.write_text(json.dumps({"path":str(p)}),encoding="utf-8",newline="\n");os.replace(tmp,to)
+    try:tmp.write_text(json.dumps({"path":str(p)}),encoding="utf-8",newline="\n");patient(os.replace,tmp,to)
     finally:tmp.unlink(missing_ok=True)
     return tool()
 

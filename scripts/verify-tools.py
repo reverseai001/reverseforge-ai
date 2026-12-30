@@ -22,10 +22,10 @@ def main():
     if r["status"]!="ready":print(json.dumps(r["check"],indent=1));raise SystemExit("TOOLS_FAILED: something does not work after the installation")
     rows=needs.installed()["rows"];have={x["id"] for x in rows}
     if not set(parts)<=have:raise SystemExit(f"TOOLS_FAILED: missing {sorted(set(parts)-have)}")
-    # A download that is over within a second or two has no speed to tell; the servers of a cloud are that fast.
+    # A download that is over within a second or two has no speed to tell; the servers of a cloud are that fast. The wait for the first byte is not a part of it.
     pace={}
     for s in steps:
-        if s["stage"]=="download":pace.setdefault(s["tool"],[]).append(s)
+        if s["stage"]=="download" and s.get("done"):pace.setdefault(s["tool"],[]).append(s)
     if not any(s.get("speed") for v in pace.values() for s in v) and any(v[-1]["t"]-v[0]["t"]>=3 for v in pace.values()):raise SystemExit("TOOLS_FAILED: no download told its speed")
     for x in rows:print(f"{x['name']} {x['version']}: {x['bytes']//10**6} MB")
     # A program that the computer has in PATH is used before ours, so ours are also started by their own path.

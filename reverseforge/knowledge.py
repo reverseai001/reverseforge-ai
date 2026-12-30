@@ -17,7 +17,7 @@ from contextlib import closing
 from itertools import zip_longest
 from pathlib import Path
 from .callgraph import _xref,constants,MAX_REFERENCES
-from .evidence import MAX_FUNCTIONS,MAX_RUN,is_link,ROLES,digest_bytes,digest_object,load_object,prepare,read_bounded
+from .evidence import MAX_FUNCTIONS,MAX_RUN,is_link,ROLES,digest_bytes,digest_object,load_object,patient,prepare,read_bounded
 from .projects import _below,_lock,_root,status as ledger
 
 SCHEMA=3
@@ -448,7 +448,7 @@ def _changes(root,db,r,sha,since):
         d={"key":key,**changes.report(old_detail.run,new_detail.run,(old_detail,new_detail),authorized=True)}
         with contextlib.suppress(OSError,ValueError),_lock(root):
             # A reader may not write here. Then the comparison is made again the next time.
-            t=kept.with_suffix(".part");t.write_text(json.dumps(d,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(t,kept)
+            t=kept.with_suffix(".part");t.write_text(json.dumps(d,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");patient(os.replace,t,kept)
         return d,old,q
     except BaseException:old.close();raise
 def _changed(root,db,r,sha,ident,since,max_chars,offset):

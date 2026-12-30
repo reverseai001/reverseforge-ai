@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from reverseforge import artifacts,jobs,projects,studio
+from reverseforge import artifacts,evidence,jobs,projects,studio
 
 GB=2**30;CAPS={"engine":"5.1.0","os":"windows","arch":"amd64","python":"3.11.9","cpus":16,"ram_bytes":32*GB,"gpus":[],"tools":[],"packages":[],"disk_free_bytes":10**12}
 
@@ -20,6 +20,15 @@ class Records(unittest.TestCase):
         j=self.add();self.now+=5;self.assertEqual(self.times(j),(5,None));got=self.q.claim("w","local",CAPS);self.assertEqual(self.times(j),(5,0));self.now+=.25;self.assertEqual(self.times(j),(5,.25))
         self.q.fail(j,got["lease"],"no",again=False);self.now+=60;t=self.times(j);self.assertEqual(t[0],5);self.assertEqual(t[1],.25)  # what ended does not grow
         self.q.retry(j);self.now+=2;self.assertEqual(self.times(j),(2,None))  # a new try has times of its own
+    def test_a_start_is_noted_while_the_window_reads_the_note(self):
+        # On Windows a file cannot be replaced while somebody reads it. Seen on GitHub on 30/12/2026: the worker did not start for that.
+        import os
+        real=os.replace;busy=[1,1,1]
+        def replace(a,b):
+            if busy:busy.pop();raise PermissionError(13,"Access is denied")
+            return real(a,b)
+        with patch.object(evidence,"WINDOWS",True),patch.object(os,"replace",replace):studio._note_start(self.root,state="starting",python=None,executable="x")
+        self.assertEqual((busy,studio.last_start(self.root)["state"]),([],"starting"))
     def test_a_job_that_never_began_did_not_work(self):
         j=self.add();self.now+=3;self.q.cancel(j);self.now+=50;self.assertEqual(self.times(j),(3,None))
     def test_starts_of_one_computer_are_one_line(self):

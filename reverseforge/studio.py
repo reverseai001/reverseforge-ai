@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,drive,explore,filecare,flow,forecast,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,updater,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
-from .evidence import is_link,load_object
+from .evidence import is_link,load_object,patient
 from .largefiles import MIB
 from .monitor import History,Monitor
 from .stdio import take_input
@@ -1071,7 +1071,7 @@ def last_start(root):
     except (OSError,ValueError):return None
     return r if r.get("schema_version")==1 and r.get("state") in ("starting","started","failed") else None
 def _note_start(root,**row):
-    p=_inside(root,STARTED)[1];p.parent.mkdir(mode=0o700,exist_ok=True);new=p.with_name(p.name+f".{os.getpid()}.new");new.write_text(json.dumps({"schema_version":1,"at":round(time.time(),3),**row},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");os.replace(new,p)
+    p=_inside(root,STARTED)[1];p.parent.mkdir(mode=0o700,exist_ok=True);new=p.with_name(p.name+f".{os.getpid()}.new");new.write_text(json.dumps({"schema_version":1,"at":round(time.time(),3),**row},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");patient(os.replace,new,p)  # the window may just be reading it
 
 def worker_running(root):
     """A worker that the Studio started holds this lock. It is free again even after a crash."""

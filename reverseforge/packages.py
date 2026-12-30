@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from . import filecare,jobs,largefiles,policy,projects,releases
 from .artifacts import _inside,_load
-from .evidence import is_link,load_object
+from .evidence import is_link,load_object,patient
 from .largefiles import MIB,stream_hash
 from .projects import _lock,_root
 from .stores import _make,_write
@@ -179,7 +179,7 @@ def declare(root,name,*,reviewed=None,test=None,evidence=None,right=None,why=Non
     with _lock(root):
         for n,text in texts.items():
             tmp=p/f".{uuid.uuid4().hex}.part"
-            try:tmp.write_text(text,encoding="utf-8",newline="\n");os.replace(tmp,p/n)
+            try:tmp.write_text(text,encoding="utf-8",newline="\n");patient(os.replace,tmp,p/n)
             except PermissionError:raise ValueError("A file of this package is open in another program") from None
             finally:tmp.unlink(missing_ok=True)
     said={k:v for k,v in (("reviewed",reviewed),("test",test),("right",right)) if v is not None};_note(root,name,lambda row,d:row.update(declared=[*row["declared"],{"at":int(time.time()),**said}][-50:]))
