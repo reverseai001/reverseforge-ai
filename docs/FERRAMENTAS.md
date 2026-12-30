@@ -19,11 +19,37 @@ O Studio tem um Python próprio, pequeno, que cuida da janela. **As tarefas pode
 Em **Gráficos & GPU**, **Testar agora** usa o Python escolhido. Se ele não tem o PyTorch, **Escolher ambiente** leva a esta janela.
 
 ## Instalar só o que falta
-- JDK, Ghidra, Pillow, NumPy, etcpak, PyTorch, Spandrel e os modelos podem ser instalados pelo Studio, em uma pasta sua, sem administrador. Os demais aparecem com o endereço oficial.
+- O Studio instala, em uma pasta sua e sem administrador: Java (JDK 25 e JDK 17), Ghidra, JADX, Gradle, .NET SDK, ILSpy, CMake, GCC (no Windows), Pillow, NumPy, etcpak, PyTorch, Spandrel, os modelos e o texconv.
+- Android SDK, Visual C++ e o driver NVIDIA têm licença ou instalador próprio: aparecem com a página oficial. Se você já os tem em uma pasta, mostre-a.
+- Cada pacote vem da página oficial do projeto, com versão e SHA-256 fixados no código (`reverseforge/toolbox.py`). Um arquivo diferente é descartado, e nada é instalado.
+- O que uma ferramenta precisa vem junto. O Gradle, por exemplo, traz o JDK 17, porque não roda em todo Java mais novo.
+- Em **Workers → Ver ferramentas → Faltam** dá para marcar várias e instalar de uma vez.
+- Se já existe um programa seu que serve, ele é usado antes do nosso e nunca é alterado.
 - A aprovação vale só para a lista mostrada. Se algo mudar, o Studio pede de novo.
 - Sem espaço livre suficiente, nada começa. Nada é apagado para abrir espaço.
 - CUDA Toolkit, ComfyUI e chaiNNer não são necessários para ampliar texturas.
 - **Testar** inicia ou lê cada parte uma vez. "Encontrado" não é o mesmo que "testado".
+
+## Acompanhar, parar e retomar
+Durante a instalação a janela mostra a ferramenta, a etapa (baixar, conferir, extrair, testar), quanto já veio, a velocidade dos últimos segundos, o tempo que falta e o tempo desde o início. Só aparecem números contados; onde não há como contar, não há porcentagem. O texto técnico fica recolhido.
+
+- **Parar** não perde o que já foi baixado: a próxima tentativa continua daquele ponto. O mesmo vale se a internet cair ou o computador desligar.
+- Fechar a janela não interrompe. O aviso no alto do Studio leva de volta ao andamento.
+- Uma ferramenta só recebe o nome dela depois de completa. Uma instalação interrompida não deixa uma ferramenta pela metade.
+
+## Reparar, atualizar, remover e mostrar uma pasta
+Em **Workers → Ver ferramentas → Detalhes**:
+
+| Ação | O que faz |
+| --- | --- |
+| **Reparar** | Baixa o pacote de novo, confere e troca a pasta. Se falhar, a que está lá continua |
+| **Atualizar** | Aparece quando há uma versão nova conferida pelo ReverseForge. A antiga só sai depois que a nova está pronta |
+| **Remover** | Mostra antes o tamanho, a pasta, o que deixa de funcionar e quem ainda precisa. Só remove o que o ReverseForge instalou |
+| **Já tenho em uma pasta** | Você aponta a pasta; ela é conferida e anotada, sem copiar nem alterar. **Esquecer a pasta** desfaz |
+
+O filtro **Instaladas pelo ReverseForge** mostra o espaço de cada item, também o Python das tarefas, o PyTorch, os modelos e downloads interrompidos. Projetos, resultados e contas nunca entram nessa lista. Nada é removido enquanto uma tarefa ou um worker o usa.
+
+No Windows, o Ghidra não inicia a partir de uma pasta com letras como ã ou ç. Se o nome do seu usuário tem uma, o Studio avisa antes de baixar, e pede para mostrar pastas em outro lugar.
 
 ## O que cada ferramenta faz, e a prova de que ela funciona
 Em **Workers → Ver ferramentas** (4.9) está a lista inteira: para que o ReverseForge usa cada uma hoje, arquivos, licença, permissões, versão e a prova mais recente neste computador.
@@ -51,6 +77,10 @@ reverseforge tools-check texture-ai
 reverseforge tools-list
 reverseforge tools-try jadx --authorized
 reverseforge tools-install texture-ai --approve CODIGO --authorized
+reverseforge tools-needs --parts jadx gradle
+reverseforge tools-installed
+reverseforge tools-remove gradle
+reverseforge tools-place jadx "C:\Ferramentas\jadx" --authorized
 ```
 
 A escolha fica em `tools.json`, na pasta `ReverseForge`. A variável `REVERSEFORGE_PYTHON` serve só para desenvolver o Studio sem o instalador; ela não troca o Python das tarefas.

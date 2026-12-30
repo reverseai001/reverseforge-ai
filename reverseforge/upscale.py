@@ -41,22 +41,18 @@ def weights(name):
     if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(f"{m['file']} does not have the pinned SHA-256; delete it and download it again")
     return p
 
-def download(*,authorized,only=None):
+def download(*,authorized,only=None,stop=None,out=None,index=0,of=None):
     """Fetch missing models, and texconv on Windows, from their fixed addresses. Only a file with the pinned hash gets its name."""
     if not authorized:raise ValueError("Explicit authorization required")
-    import urllib.request
+    from . import toolbox
     home=models_home();home.mkdir(parents=True,exist_ok=True)
     from .dds import TEXCONV,texconv_here
-    for m in (*MODELS.values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())):
-        if only is not None and m.get("id","texconv") not in only:continue
-        if m.get("id") in found() or "id" not in m and texconv_here():continue
-        with tempfile.TemporaryDirectory(dir=home,prefix=".new-") as t:
-            p=Path(t)/m["file"];left=m["size"]
-            with urllib.request.urlopen(m["url"],timeout=60) as r,p.open("wb") as f:
-                if not r.geturl().startswith("https://"):raise ValueError("The download left HTTPS")
-                while left>=0 and (b:=r.read(1<<20)):left-=len(b);f.write(b)
-            if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(m["file"]+": the download does not have the pinned SHA-256")
-            os.replace(p,home/m["file"])
+    rows=[m for m in (*MODELS.values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())) if (only is None or m.get("id","texconv") in only) and not (m.get("id") in found() or "id" not in m and texconv_here())]
+    for n,m in enumerate(rows,1):
+        say=toolbox.Teller(m.get("id","texconv"),m.get("name","texconv"),index+n,of or index+len(rows),out) if out else toolbox._quiet
+        try:toolbox.download(m["url"],m["sha256"],home/m["file"],size=m["size"],say=say,stop=stop or toolbox._never,part=home/f".get-{m['sha256'][:16]}")
+        except (ValueError,OSError):say("failed");raise
+        say("done")
     return models()
 
 def models():
@@ -124,6 +120,11 @@ class Model:
         """Peak of one patch beyond the model itself."""
         import numpy as np
         c=self.torch.cuda;blank=np.zeros((1,side,side,3),np.uint8);self.infer(blank);c.reset_peak_memory_stats();before=c.memory_allocated();self.infer(blank);return c.max_memory_allocated()-before
+    def again(self):
+        """Count the memory of the card from here, for a comparison of methods."""
+        if self.device!="cpu":
+            from .usage import card_again
+            card_again(self.torch)
     def peak(self):return None if self.device=="cpu" else self.torch.cuda.max_memory_reserved()
 
 # ---- which kind of texture
@@ -247,6 +248,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
             share=float((alpha>=128).mean())
             b=_cover(b,share)
             facts["covered_area"]={"before":round(share,4),"after":round(float((_bytes(b)>=128).mean()),4)}
+        elif alpha.min()!=alpha.max():facts["alpha_difference_after_shrinking"]=round(float(abs(_shrink(_bytes(b).astype(np.float32),k)-alpha).mean()),3)
         out=np.dstack([out,_bytes(b)])
     return Image.fromarray(out),facts
 

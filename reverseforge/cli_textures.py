@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-COMMANDS=("texture-set","texture-classify","texture-models","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
+COMMANDS=("texture-set","texture-versions","texture-classify","texture-models","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
 
 def _dds(p,need):
     p.add_argument("--format",required=need,default="png",choices=(*(() if need else ("png",)),"rgba8","bc1","bc3","bc4","bc5","bc7"));p.add_argument("--header",choices=("auto","legacy","dx10"),default="auto",help="auto: legacy for bc1 and bc3, dx10 for the others");p.add_argument("--encoder",choices=("etcpak","texconv"),default="etcpak",help="For bc7; texconv only on Windows");p.add_argument("--no-mipmaps",dest="mips",action="store_false")
@@ -11,7 +11,8 @@ def _dds(p,need):
 def _frames(p):p.add_argument("--application",help="Name of the program, if the capture has several");p.add_argument("--skip-seconds",type=float,default=0,help="Leave out the start of each capture, for example loading")
 
 def register(sub):
-    p=sub.add_parser("texture-set",help="A whole folder of textures: read it, group it and plan it. The folder is never changed");p.add_argument("action",choices=("add","scan","list","show","plan","run","status"));p.add_argument("root",type=Path,help="Folder of the project");p.add_argument("what",nargs="?",help="add: the folder with textures. Else the ID of a set");p.add_argument("--authorized",action="store_true");p.add_argument("--follow",action="store_true",help="scan: tell each step, and end when standard input closes");p.add_argument("--device",choices=("cpu","gpu"),help="run: where the model calculates. It is never exchanged");p.add_argument("--sample",action="store_true",help="run: only a few textures of each group")
+    p=sub.add_parser("texture-set",help="A whole folder of textures: read it, group it and plan it. The folder is never changed");p.add_argument("action",choices=("add","scan","list","show","plan","run","status","files","methods"));p.add_argument("root",type=Path,help="Folder of the project");p.add_argument("what",nargs="?",help="add: the folder with textures. Else the ID of a set");p.add_argument("--authorized",action="store_true");p.add_argument("--follow",action="store_true",help="scan: tell each step, and end when standard input closes");p.add_argument("--device",choices=("cpu","gpu"),help="run: where the model calculates. It is never exchanged");p.add_argument("--sample",action="store_true",help="run: only a few textures of each group");p.add_argument("--find",help="files: only textures with these words in their place");p.add_argument("--only",choices=("planned","ready","missing","failed","out","hidden"),help="files: only textures in this state")
+    p=sub.add_parser("texture-versions",help="Every texture that single texture jobs made, with its original, method, size and time");p.add_argument("root",type=Path)
     p=sub.add_parser("texture-classify",help="Suggest what each texture in a folder is: color, normal map, data and so on");p.add_argument("folder",type=Path);p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("texture-models",help="Show the pinned Real-ESRGAN models, or download them");p.add_argument("--download",action="store_true",help="Get missing models, about 64 MB each, from github.com");p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("texture-dds",help="Write one texture as DDS with mipmaps, without enlarging it");p.add_argument("source",type=Path);p.add_argument("--out",type=Path,required=True,help="New folder for image.dds and receipt.json");p.add_argument("--class",dest="kind",required=True,help="color, cutout, data, normal, normal-xy or ui");_dds(p,True);p.add_argument("--authorized",action="store_true")
@@ -31,6 +32,9 @@ def run(args,parser):
         if args.command=="texture-set":
             from . import texture_sets
             print(json.dumps(texture_sets.main(args),ensure_ascii=False,**({} if args.follow else {"indent":2})));return 0
+        if args.command=="texture-versions":
+            from . import filecare
+            print(json.dumps(filecare.versions(args.root),indent=2,ensure_ascii=False));return 0
         from . import tiles,upscale as u
         if args.command=="texture-classify":r=u.classify(args.folder,authorized=args.authorized)
         elif args.command=="texture-models":r=u.download(authorized=args.authorized) if args.download else u.models()

@@ -122,6 +122,16 @@ def _lines(p):
     try:t=p.read_bytes().decode("utf-8")
     except UnicodeDecodeError:return None
     return None if "\0" in t else t.splitlines()
+def whole(p,path):
+    """One version of a file, from its first line. {path, text, cut, lines}; text is None when it is not text or is too large."""
+    x=_lines(p)
+    if x is None:return {"path":path,"text":None,"cut":False,"lines":None}
+    n=size=0
+    for line in x:
+        size+=len(line)+1
+        if size>SHOWN:break
+        n+=1
+    return {"path":path,"text":"\n".join(x[:n]),"cut":n<len(x),"lines":len(x)}
 def diff(a,b,path):
     """Text of the change of one file. a and b: where the contents are, or None if it was not there."""
     x,y=_lines(a),_lines(b)

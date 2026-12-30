@@ -79,7 +79,7 @@ class DraftTests(Base):
         m.take(self.root,s,"```kotlin\n"+LOGIC+"```");two=m.project(self.root,s,authorized=True);self.assertNotEqual(r["folder"],two["folder"]);self.assertIn("KM_PER_MILE",next((self.root/two["folder"]).rglob("Logic.kt")).read_text(encoding="utf-8"))
         a=m.freeze(self.root,s,authorized=True);self.assertEqual(a,m.freeze(self.root,s,authorized=True))
         with self.assertRaisesRegex(ValueError,"Confirm this first"):jobs.describe(self.root,"android-build",a["files"],mode="local")
-        j=jobs.describe(self.root,"android-build",a["files"],params={"trusted":True},mode="local");self.assertEqual({"java","gradle","android-sdk"},set(j["needs"]["tools"]))
+        j=jobs.describe(self.root,"android-build",a["files"],params={"trusted":True},mode="local");self.assertEqual({"jdk17","gradle","android-sdk"},set(j["needs"]["tools"]))
         m.save(self.root,s,{"logic":LOGIC+"\n// more\n"});b=m.freeze(self.root,s,authorized=True);self.assertNotEqual(a["folder"],b["folder"]);self.assertEqual(LOGIC.strip(),(self.root/a["folder"]/"Logic.kt").read_text(encoding="utf-8").strip())
     def test_the_build_job_tells_what_failed(self):
         s=self.draft()["slug"];m.take(self.root,s,self.functions());m.take(self.root,s,"```kotlin\n"+LOGIC+"```");f=m.freeze(self.root,s,authorized=True)["folder"];inputs=[(self.root/f/n,n) for n in ("spec.json","packet.json","Logic.kt")]

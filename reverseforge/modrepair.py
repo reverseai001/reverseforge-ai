@@ -31,7 +31,7 @@ _FRAME={"Update","LateUpdate","FixedUpdate","OnGUI"};_UNITY={"UnityEngine.MonoBe
 _BEPINEX=re.compile(r"^\[(?P<level>Fatal|Error|Warning|Message|Info|Debug)\s*:\s*(?P<source>[^\]]*)\] ?(?P<text>.*)$")
 _MELON=re.compile(r"^\[\d\d:\d\d:\d\d\.\d+\] ?(?P<marks>(?:\[[^\]]*\] ?)*)(?P<text>.*)$")
 LEVELS=("bad","warn","info")
-BAD={"library","type","method","field","method_changed","field_changed","patch_type","patch_method","loader","needs","architecture","file_gone","log_error"}
+BAD={"library","type","method","field","method_changed","field_changed","patch_type","patch_method","loader","needs","architecture","edition","file_gone","log_error"}
 WARN={"version","replaced_back","file_other","twice","unread","log_warning"}
 
 def _row(kind,*about,**more):return {"key":"|".join(str(x or "") for x in (kind,*about)),"kind":kind,"level":"bad" if kind in BAD else "warn" if kind in WARN else "info",**more}
@@ -166,7 +166,7 @@ def look(root,game,*,file=None,install=None):
             except (zipfile.BadZipFile,RuntimeError,NotImplementedError):raise ValueError("This package is damaged or protected with a password") from None
         world,others=_world(root,game,base,own);mine=[b for n,p in own if (b:=_code(world,n,p,out,seen))]
         if at and at.is_file():
-            with contextlib.suppress(ValueError,OSError):out+=[_row(x["what"],x.get("mod") if isinstance(x.get("mod"),str) else None,**{k:v for k,v in x.items() if k in ("mod","game")}) for x in compat.check(root,game,file=file)["rows"] if x["fits"] is False and x["what"]!="test"]
+            with contextlib.suppress(ValueError,OSError):out+=[_row(x["what"],x.get("mod") if isinstance(x.get("mod"),str) else None,**{k:v for k,v in x.items() if k in ("mod","game","of","says","files","count","reasons","ours")}) for x in compat.check(root,game,file=file)["rows"] if x["fits"] is False and x["what"]!="test"]
         guids={p["guid"] for b in mine for p in b["plugins"]};inside={n.casefold() for n,_ in own} if install else set();there=[p for p in d["profile"].get("plugins",[]) if p["guid"] in guids and p["file"].casefold() not in inside]
         for p in there:out.append(_row("twice" if install else "there",p["guid"],guid=p["guid"],version=p["version"],file=p["file"]))
         own_there={p["file"] for p in there};out+=_others(base,[n for n in others if n not in own_there],mine);log=None

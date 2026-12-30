@@ -32,6 +32,7 @@ ROWS={
     "jadx":_row("JADX","reverse","Java-like source of Java and Android programs","job",["source"],["JAR","APK","DEX"],"Apache-2.0",check="run"),
     "ilspycmd":_row("ILSpy","reverse","C# source of .NET programs","job",["source"],[".NET"],"MIT",check="run"),
     "java":_row("Java","reverse","runs Ghidra and JADX","job",["decompile","source"],license="GPL-2.0 with Classpath Exception",check="version"),
+    "jdk17":_row("JDK 17","build","runs Gradle, which does not run on every newer Java","job",["android-build"],license="GPL-2.0 with Classpath Exception",touches="builds"),
     "apktool":_row("Apktool","reverse","resources and Smali of APKs","none",files=["APK"],license="Apache-2.0",touches="none",source="https://apktool.org/"),
     "readelf":_row("GNU readelf","reverse","headers and symbols of ELF files","command",files=["ELF"],license="GPL-3.0-or-later",check="version",source="https://sourceware.org/binutils/"),
     "objdump":_row("GNU objdump","reverse","headers of ELF and PE files","command",files=["ELF","PE"],license="GPL-3.0-or-later",check="version",source="https://sourceware.org/binutils/"),
@@ -66,6 +67,7 @@ def _path(ident,env):
     if ident=="csc":
         from .modbuild import compiler
         c=compiler();return c["csc"] if c else None
+    if ident=="jdk17":return needs.gradle_java(env)
     if ident=="presentmon":
         from .framecapture import tool
         t=tool();return Path(t["path"]) if t and t.get("path") else None
@@ -125,7 +127,7 @@ def look(caps,roots=()):
         j=jobs.get(k);fresh=bool(c and not c["old"]);since=_since(k,stamp,packages) if j and here else None;newer=since is not None and since<=j["at"]+1 and not (fresh and not c["ok"] and c["at"]>j["at"])
         state="missing" if not here else "works" if newer else "failed" if fresh and not c["ok"] else "found" if not fresh else "works" if c["how"] in ("run","hash") else "starts"
         out.append({"id":k,**{n:r[n] for n in ("name","group","does","use","jobs","files","license","touches")},"here":here,"state":"known" if r["use"]=="none" else state,"version":packages.get(k) or (caps["gpus"][0].get("driver") if k=="nvidia" and caps["gpus"] else None) or (_ghidra_version(env) if k=="ghidra" and here else None) or (c["version"] if fresh else None),
-            "check":c or None,"job":j,"can_check":bool(here and r["check"]),"source":part.get("source") or r["source"],"get":part.get("how")})
+            "check":c or None,"job":j,"can_check":bool(here and r["check"]),"source":part.get("source") or r["source"],"get":part.get("how") if k!="texconv" or needs.WINDOWS else None,"can_show":k in needs.SHOWN})
     return {"tools":out,"at":int(time.time())}
 
 # ---- the check

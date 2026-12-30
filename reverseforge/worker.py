@@ -16,9 +16,9 @@ import threading
 import time
 import uuid
 from pathlib import Path,PurePosixPath
-from . import capabilities,diagnostics,jobs,monitor,usage,winjob
+from . import __version__,capabilities,diagnostics,jobs,monitor,usage,winjob
 from .artifacts import _inside
-from .evidence import canonical,digest_object,is_link,load_object
+from .evidence import MAX_FUNCTIONS,canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _root,lock_file,open_lock
 from .stdio import take_input
@@ -30,7 +30,7 @@ MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
-_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
+_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","REVERSEFORGE_HOME","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
 # ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
@@ -59,21 +59,46 @@ class Inspect:
             analyze(path,ctx.out/row["id"],authorized=True);ctx.save({"done":i+1},i+1,len(ctx.inputs))
 
 class Decompile:
-    """Ghidra export of one program, as with the decompile command. It starts over after an interruption."""
+    """Ghidra export of one program, as with the decompile command. A large program is read in steps from one Ghidra project: an interruption
+    costs one step, and when the time ends, the functions of the finished steps are the result."""
     may_be_empty=False
+    FIRST=1000;STEP=2500  # the first step also carries the analysis of Ghidra itself
+    USUAL=6000;SMALL=64*MIB  # without a number: three steps, a few minutes each. A larger file keeps to one step, because the steps need more disk
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1:raise ValueError("Use one program for each decompile job")
-        return _options(params,{"max_functions":(1000,_whole(1,5000)),"max_types":(500,_whole(0,5000))})
+        return _options(params,{"max_functions":(Decompile.USUAL if inputs[0].get("size",0)<=Decompile.SMALL else Decompile.FIRST,_whole(1,MAX_FUNCTIONS)),"max_types":(500,_whole(0,5000))})
     @staticmethod
-    def needs(params,inputs):return _needs(tools=("ghidra",),ram=3*GIB,disk=GIB+20*inputs[0]["size"])
+    def needs(params,inputs):return _needs(tools=("ghidra",),ram=3*GIB,disk=GIB+(20 if params.get("max_functions",0)<=Decompile.FIRST else 60)*inputs[0]["size"])
     @staticmethod
     def run(ctx):
         from .ghidra import decompile
-        if ctx.out.exists():shutil.rmtree(ctx.out);ctx.out.mkdir()
-        r=decompile(ctx.inputs[0][0],ctx.out,capabilities.ghidra_home(),authorized=True,max_functions=ctx.params["max_functions"],max_types=ctx.params["max_types"],timeout=max(30,min(1800,ctx.seconds-5)))
-        if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
-        ctx.save({},1,1)
+        most=ctx.params["max_functions"];end=time.monotonic()+ctx.seconds-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
+        fresh={"steps":0,"functions":0,"more":True,"engine":__version__};state=ctx.checkpoint or fresh;at=lambda n:ctx.work/f"step-{n}"
+        if state.get("engine")!=__version__:state=fresh  # one result is never read by two versions of the engine
+        if state["steps"] and not at(state["steps"]).is_dir():
+            if (ctx.out/"ghidra-run.json").is_file():return  # only the end was interrupted
+            state=fresh
+        if not state["steps"] and kept and kept.exists():shutil.rmtree(kept)
+        while state["more"] and state["functions"]<most:
+            n=state["steps"];left=end-time.monotonic()
+            if n and left<60:print("The time of the job ends; the result holds the functions so far");break
+            if at(n+1).exists():shutil.rmtree(at(n+1))
+            if kept:
+                for x in kept.glob("*.lock*"):x.unlink()  # of a step that was interrupted; the lock of the job keeps two attempts apart
+            try:r=decompile(ctx.inputs[0][0],at(n+1),capabilities.ghidra_home(),authorized=True,max_functions=min(Decompile.STEP if n else Decompile.FIRST,most-state["functions"]) if kept else most,max_types=ctx.params["max_types"],timeout=int(max(30,min(1800,left))),project=kept,after=at(n) if n else None)
+            except (ValueError,OSError) as e:
+                if not n:raise
+                r={"status":"error","stderr":str(e)}
+            if r.get("status")!="ok":
+                print((r.get("stderr") or "")[-4000:])
+                if not n:raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
+                print(f"Step {n+1} did not finish; the result holds the functions so far");break
+            state={"steps":n+1,"functions":r["functions_exported"],"more":bool(r["limit_reached"]),"engine":__version__};ctx.save(state,state["functions"] if state["more"] else most,most)
+            if n:shutil.rmtree(at(n))
+        if ctx.out.exists():shutil.rmtree(ctx.out)
+        at(state["steps"]).rename(ctx.out)
+        if kept:shutil.rmtree(kept,ignore_errors=True)
 
 class Texture:
     """Color textures at twice the size with the existing resumable batch, on the CPU."""
@@ -230,7 +255,7 @@ class AndroidBuild:
         if not p["trusted"]:raise ValueError("Gradle, its plugins and the tests run as you, without isolation, and Gradle downloads its libraries. Confirm this first")
         return p
     @staticmethod
-    def needs(params,inputs):return _needs(tools=("java","gradle","android-sdk"),ram=3*GIB,disk=3*GIB)
+    def needs(params,inputs):return _needs(tools=("jdk17","gradle","android-sdk"),ram=3*GIB,disk=3*GIB)
     @staticmethod
     def run(ctx):
         from .android_app import make
@@ -289,7 +314,7 @@ def child(root,job):
         time.sleep(0.2)
     code=0
     try:
-        spec=jobs.check(root,load_object(base/"spec.json",16*MIB))
+        spec=jobs.check(root,load_object(base/"spec.json",16*MIB),older=True)
         if spec["job_id"]!=job:raise ValueError("spec.json describes another job")
         ctx=Context(root,base,spec);TYPES[spec["type"]].run(ctx)
     except (ValueError,OSError,KeyError,TypeError) as e:
@@ -347,11 +372,12 @@ def check_record(d,job,spec=None):
 def check_result(root,job,spec=None,tick=None,place=None):
     """Read a finished job and compare all of it with its record. spec is the job as the queue has it."""
     def fail(why):raise ValueError("Invalid result: "+why)
-    root=_root(root);jobs.folder(root,job);place=place or _result(root,job);out=place/"out"
-    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}!={"out","job.json"}:fail("expected exactly job.json and out")
+    from .filecare import GONE,gone
+    root=_root(root);jobs.folder(root,job);away=gone(root,job) if place is None else frozenset();place=place or _result(root,job);out=place/"out"
+    if is_link(place) or not place.is_dir() or {p.name for p in place.iterdir()}-({GONE} if away else set())!={"out","job.json"}:fail("expected exactly job.json and out")
     if is_link(out) or not out.is_dir() or is_link(place/"job.json"):fail("out must be a real folder and job.json a real file")
-    d=load_object(place/"job.json",64*MIB);listed={f["path"]:f for f in check_record(d,job,spec)};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
-    if set(found)!=set(listed) or total!=d["bytes"]:fail("other files than recorded")
+    d=load_object(place/"job.json",64*MIB);listed={f["path"]:f for f in check_record(d,job,spec) if f["path"] not in away};rows,total=_measure(out);found={p.relative_to(out).as_posix():p for p in rows}
+    if set(found)!=set(listed) or total!=sum(f["size"] for f in listed.values()):fail("other files than recorded")
     for k,p in found.items():
         if stream_hash(p,tick)!={x:listed[k][x] for x in ("size","sha256")}:fail("a file was changed")
     return d

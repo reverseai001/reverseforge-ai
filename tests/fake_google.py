@@ -23,7 +23,7 @@ class Google:
         self.lock=threading.RLock();self.files={};self.uploads={};self.codes={};self.refresh={};self.access={};self.n=0;self.log=[];self.faults=[];self.scope=SCOPE;self.limit=10**12;self.writable=True;self.keep=None;self.checksum_delay=0;self.wrong_checksum=False;self.damage=None;self.shift=0;self.used=set()
         fake=self
         class H(BaseHTTPRequestHandler):
-            protocol_version="HTTP/1.1"
+            protocol_version="HTTP/1.1";disable_nagle_algorithm=True  # a kept connection would wait 40 ms for each answer
             def date_time_string(self,timestamp=None):return super().date_time_string(time.time()+fake.shift)
             def log_message(self,*a):pass
             def handle_one(self):fake.handle(self)

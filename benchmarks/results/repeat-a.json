@@ -1,0 +1,403 @@
+{
+ "builds": {
+  "lua O2": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 2",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 2",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 2",
+      "old 2"
+     ]
+    }
+   ],
+   "functions": 857,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "new 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 1",
+      "old 2"
+     ]
+    }
+   ]
+  },
+  "lua O2-bare": {
+   "between engines": [
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 0",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 1",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 2",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "detail 0012bbd0: data"
+     ],
+     "runs": [
+      "new 2",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 2",
+      "old 2"
+     ]
+    }
+   ],
+   "functions": 853,
+   "same engine": [
+    {
+     "differences": [
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 0",
+      "new 2"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "new 1",
+      "new 2"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "old 0",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [
+      "functions.jsonl 0012bbd0: strings,xrefs",
+      "functions.jsonl 0012cbb0: strings,xrefs",
+      "detail 0012bbd0: data",
+      "detail 0012cbb0: data"
+     ],
+     "runs": [
+      "old 1",
+      "old 2"
+     ]
+    }
+   ]
+  },
+  "zlib O0": {
+   "between engines": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 2",
+      "old 0"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 2",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 2",
+      "old 2"
+     ]
+    }
+   ],
+   "functions": 218,
+   "same engine": [
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 0",
+      "new 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "new 1",
+      "new 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 1"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 0",
+      "old 2"
+     ]
+    },
+    {
+     "differences": [],
+     "runs": [
+      "old 1",
+      "old 2"
+     ]
+    }
+   ]
+  }
+ },
+ "schema_version": 1,
+ "times": 3
+}

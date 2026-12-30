@@ -119,6 +119,9 @@ def _with_jobs(function):
 def _notes(root):
     from . import notes
     return notes.show(root,"accepted")["notes"]
+def _told(root):
+    from . import knowledge,notes
+    files=knowledge._names(root);return [{"kind":n["kind"],"text":n["text"]+notes._at(n.get("source"),files)} for n in _notes(root)[:100]]
 def _has_notes(root):
     try:return bool(_notes(root))
     except (OSError,ValueError):return False
@@ -130,7 +133,7 @@ def _game(root,game=None):
     """The game of the project as short facts. The version always comes with its source."""
     from . import games
     d=games.only(root,game);v=games.version(d);p=d["profile"];return {"id":d["id"],"title":d["title"],"store":d["store"],"here":Path(d["folder"]).is_dir(),"version":{k:v[k] for k in ("version","source","certainty","build","newest_build") if v[k]},"engine_version":next(({"engine":x["engine"],"version":x["value"]} for x in v["rows"] if x["what"]=="engine"),None),
-        **({k:p[k] for k in ("exe","architecture","engines","apis","graphics","loaders","anticheat","files","bytes","kinds","partial")}|{"engines":[{k:e[k] for k in ("engine","variant")} for e in p["engines"]],"formats":p["formats"][:8],"plugins":[{k:x[k] for k in ("guid","name","version")} for x in p["plugins"][:30]]} if p else {"note":"Its files are not indexed yet; the person starts that in the window"}),"scope":"From names, headers and notes of the store. Nothing was run."}
+        **({k:p[k] for k in ("exe","architecture","engines","apis","graphics","loaders","anticheat","files","bytes","kinds","partial")}|{"engines":[{k:e[k] for k in ("engine","variant")} for e in p["engines"]],**({"graphics":[{"name":x["name"],"how":x["how"]} for x in p["technologies"]]} if p.get("technologies") else {}),"formats":p["formats"][:8],"plugins":[{k:x[k] for k in ("guid","name","version")} for x in p["plugins"][:30]]} if p else {"note":"Its files are not indexed yet; the person starts that in the window"}),"scope":"From names, headers and notes of the store. Nothing was run."}
 def _game_files(root,game=None,**a):
     from . import games
     total,v=games.rows(root,games.only(root,game)["id"],**a);v=[{k:x for k,x in r.items() if k!="sha256"} for r in v];end=a["offset"]+len(v);return {"total":total,"files":v,**({"next_offset":end} if end<total else {})}
@@ -175,12 +178,12 @@ TOOLS={
     "projects":_tool("Projects","Projects that the owner allows here, what may be read, and their indexed binaries and runs.",_projects),
     "search":_tool("Search","Find functions, classes, types and facts (dependencies, imports, texts) of all analyzed programs by words or numbers. Returns ids, names and one matching line.",_on(knowledge.find),("project","text"),of=("queries",),
         text=_WORD("words, a name, a string or a number"),kind={"type":"string","enum":["function","class","type","fact"]},limit=_NUMBER(1,20,10),offset=_NUMBER(0,100000,0)),
-    "show":_tool("Show one entry","One function, class, type or fact with its text and its direct callers and callees.",_on(knowledge.show),("project","ident"),of=("queries",),
-        ident=_WORD("id from search"),max_chars=_NUMBER(100,12000,4000),offset=_NUMBER(0,100000000,0,"next_offset of the last answer")),
+    "show":_tool("Show one entry","One function, class, type or fact with its text and its direct callers and callees. For a function of a native program, part gives instead: asm, cfg (blocks, loops), flow (data flow), calls and callers (with arguments), data (variables), c (pseudo-C that a compiler accepts, with what is doubtful in it). The address or name of a variable tells who uses it, of a C++ class its bases and virtual functions; classes lists them; structures lists the inferred structures, S0001 shows one. With since, changes lists what is not the same as in an earlier program, and a function shows only its changed lines.",_on(knowledge.show),("project","ident"),of=("queries",),
+        ident=_WORD("id from search, or address or name of a variable"),part={"type":"string","enum":["code","asm","cfg","flow","calls","callers","data","c"]},at=_WORD("start at this address","^(?:0x)?[0-9a-fA-F]{1,16}$",18),find=_WORD("only lines of the part with this text"),since=_WORD("binary of the earlier program","^[0-9a-f]{4,64}$",64),max_chars=_NUMBER(100,12000,4000),offset=_NUMBER(0,100000000,0,"next_offset of the last answer")),
     "neighbors":_tool("Neighbors","Functions around one function in the call graph, without their code.",_on(knowledge.neighbors),("project","ident"),of=("queries",),
         ident=_WORD("id of a function"),depth=_NUMBER(1,4,1),direction={"type":"string","enum":["callees","callers","both"],"default":"both"},limit=_NUMBER(1,100,40)),
     "state":_tool("State of the project","Counts of files, results and jobs, storage, mode, whether a worker runs, and which programs are indexed. Start here.",_data(view.state),("project",),of=("data",),goal=_WORD("a wish in own words; adds which jobs fit it, for which files, and why",most=2000)),
-    "notes":_tool("Notes of the project","Decisions, facts with their kind of evidence and open points that the owner accepted.",lambda grants,project=None:{"notes":[{k:n[k] for k in ("kind","text")} for n in _notes(grants.find(project)[0])[:100]]},("project",),of=("notes",)),
+    "notes":_tool("Notes of the project","Decisions, facts with their kind of evidence and open points that the owner accepted.",lambda grants,project=None:{"notes":_told(grants.find(project)[0])},("project",),of=("notes",)),
     "files":_tool("Imported files","Imported files, newest first: id, name, kind, bytes; for pictures also format and pixels. With file: all about one.",_either(_data(lambda root,kind=None,**a:view.files(root,kind_=kind,**a)),_with_jobs(_files)),("project",),of=("data","jobs"),
         file=_FILE,text=_WORD("part of the name",most=100),kind={"type":"string","enum":[*view.KINDS,"other"]},limit=_NUMBER(1,100,30),offset=_NUMBER(0,100000,0)),
     "jobs":_tool("Jobs","Queue and history, newest first. With job: what was asked, what was really used, inputs, time and error.",_either(_data(view.job_list),_with_jobs(_jobs)),("project",),of=("data","jobs"),

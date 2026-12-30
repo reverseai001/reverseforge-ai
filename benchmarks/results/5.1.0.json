@@ -1,0 +1,3073 @@
+{
+ "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+ "engine": "5.1.0",
+ "export": "1b0eafb73316",
+ "ghidra": "12.2",
+ "note": "Two analyses ran at the same time. peak_mib is the largest single process.",
+ "own_peak_mib": 112,
+ "processors": 4,
+ "results": {
+  "cjson O0": {
+   "compile": {
+    "compiled": 131,
+    "compiled_share": 0.8912,
+    "functions": 147,
+    "not_same": [
+     "cJSON_Minify",
+     "detach_path",
+     "get_item_from_pointer",
+     "parse_string"
+    ],
+    "reached_by_cases": 97,
+    "same_behavior": 93,
+    "same_share_of_reached": 0.9588,
+    "why_not_compiled": {
+     "'\u2026' undeclared (first use in this function)": 12,
+     "expected '\u2026' before '\u2026' token": 2,
+     "unknown type name '\u2026'; use '\u2026' keyword to refer to the type": 2
+    }
+   },
+   "cost": {
+    "cpu_seconds": 31.8,
+    "peak_mib": 519,
+    "seconds": 18.6,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 313,
+     "hit": 313,
+     "precision": 1.0,
+     "recall": 0.828,
+     "true": 378
+    },
+    "calls_through_pointers_with_a_target": 11,
+    "cut_reference_lists": 16,
+    "export_bytes": 467387,
+    "exported": 200,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 153,
+     "hit": 153,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 153
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 153,
+     "right": 153,
+     "share": 1.0
+    },
+    "structures": {
+     "named": 6,
+     "same_layout": 6,
+     "true": 6
+    },
+    "variables": {
+     "found": 43,
+     "hit": 43,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 43
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 5538,
+    "import_seconds": 0.19,
+    "mean_bytes": 16614,
+    "no_match": 0,
+    "precision": 0.2453,
+    "questions": 6,
+    "recall": 0.8125,
+    "rows": [
+     {
+      "bytes": 17368,
+      "hit": 3,
+      "id": "number-out",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.16,
+      "selected": 8
+     },
+     {
+      "bytes": 14911,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.21,
+      "selected": 6
+     },
+     {
+      "bytes": 4108,
+      "hit": 2,
+      "id": "surrogates",
+      "missed": [
+       "parse_string"
+      ],
+      "needed": 3,
+      "seconds": 0.14,
+      "selected": 2
+     },
+     {
+      "bytes": 16042,
+      "hit": 2,
+      "id": "nesting",
+      "missed": [
+       "parse_object"
+      ],
+      "needed": 3,
+      "seconds": 0.13,
+      "selected": 7
+     },
+     {
+      "bytes": 30861,
+      "hit": 3,
+      "id": "patch",
+      "missed": [
+       "detach_path"
+      ],
+      "needed": 4,
+      "seconds": 0.15,
+      "selected": 20
+     },
+     {
+      "bytes": 16394,
+      "hit": 1,
+      "id": "version",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.15,
+      "selected": 10
+     }
+    ]
+   },
+   "size": 110712
+  },
+  "cjson O2": {
+   "compile": {
+    "compiled": 66,
+    "compiled_share": 0.6,
+    "functions": 110,
+    "not_same": [
+     "cJSON_AddItemToObject",
+     "cJSON_Print",
+     "cJSON_PrintUnformatted",
+     "cJSON_ReplaceItemInObject",
+     "detach_path",
+     "get_item_from_pointer"
+    ],
+    "reached_by_cases": 45,
+    "same_behavior": 39,
+    "same_share_of_reached": 0.8667,
+    "why_not_compiled": {
+     "'\u2026' has no member named '\u2026'": 26,
+     "'\u2026' undeclared (first use in this function)": 14,
+     "expected '\u2026' before '\u2026' token": 2,
+     "request for member '\u2026' in something not a structure or union": 1,
+     "unknown type name '\u2026'": 1
+    }
+   },
+   "cost": {
+    "cpu_seconds": 25.5,
+    "peak_mib": 496,
+    "seconds": 16.1,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 233,
+     "hit": 233,
+     "precision": 1.0,
+     "recall": 0.8694,
+     "true": 268
+    },
+    "calls_through_pointers_with_a_target": 53,
+    "cut_reference_lists": 2,
+    "export_bytes": 280218,
+    "exported": 162,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 119,
+     "hit": 119,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 119
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 112,
+     "right": 112,
+     "share": 1.0
+    },
+    "structures": {
+     "named": 6,
+     "same_layout": 6,
+     "true": 6
+    },
+    "variables": {
+     "found": 43,
+     "hit": 43,
+     "precision": 1.0,
+     "recall": 0.9348,
+     "true": 46
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 7354,
+    "import_seconds": 0.11,
+    "mean_bytes": 22062,
+    "no_match": 1,
+    "precision": 0.1224,
+    "questions": 6,
+    "recall": 0.6,
+    "rows": [
+     {
+      "bytes": 26811,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.2,
+      "selected": 6
+     },
+     {
+      "bytes": 19430,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.14,
+      "selected": 3
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "surrogates",
+      "missed": [
+       "parse_hex4",
+       "parse_string"
+      ],
+      "needed": 2,
+      "seconds": 0.12,
+      "selected": 0
+     },
+     {
+      "bytes": 28635,
+      "hit": 0,
+      "id": "nesting",
+      "missed": [
+       "parse_value"
+      ],
+      "needed": 1,
+      "seconds": 0.18,
+      "selected": 13
+     },
+     {
+      "bytes": 30304,
+      "hit": 2,
+      "id": "patch",
+      "missed": [
+       "detach_path"
+      ],
+      "needed": 3,
+      "seconds": 0.16,
+      "selected": 14
+     },
+     {
+      "bytes": 27196,
+      "hit": 1,
+      "id": "version",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.14,
+      "selected": 13
+     }
+    ]
+   },
+   "size": 183576
+  },
+  "cjson O2-bare": {
+   "cost": {
+    "cpu_seconds": 24.3,
+    "peak_mib": 483,
+    "seconds": 17.0,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 207,
+     "hit": 207,
+     "precision": 1.0,
+     "recall": 0.7724,
+     "true": 268
+    },
+    "calls_through_pointers_with_a_target": 45,
+    "cut_reference_lists": 2,
+    "export_bytes": 230866,
+    "exported": 136,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 93,
+     "hit": 93,
+     "precision": 1.0,
+     "recall": 0.7815,
+     "true": 119
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 86,
+     "right": 84,
+     "share": 0.9767
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 6
+    },
+    "variables": {
+     "found": 35,
+     "hit": 35,
+     "precision": 1.0,
+     "recall": 0.7609,
+     "true": 46
+    }
+   },
+   "query": {
+    "complete": 4,
+    "estimated_tokens": 6261,
+    "import_seconds": 0.09,
+    "mean_bytes": 18784,
+    "no_match": 0,
+    "precision": 0.1667,
+    "questions": 6,
+    "recall": 0.6,
+    "rows": [
+     {
+      "bytes": 21907,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 5
+     },
+     {
+      "bytes": 16977,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.05,
+      "selected": 3
+     },
+     {
+      "bytes": 18159,
+      "hit": 2,
+      "id": "surrogates",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.05,
+      "selected": 5
+     },
+     {
+      "bytes": 22047,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.1,
+      "selected": 6
+     },
+     {
+      "bytes": 31698,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "apply_patch",
+       "detach_path",
+       "overwrite_item"
+      ],
+      "needed": 3,
+      "seconds": 0.2,
+      "selected": 15
+     },
+     {
+      "bytes": 1919,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "needed": 1,
+      "seconds": 0.11,
+      "selected": 2
+     }
+    ]
+   },
+   "size": 39152
+  },
+  "cjson O2-stripped": {
+   "cost": {
+    "cpu_seconds": 22.2,
+    "peak_mib": 540,
+    "seconds": 11.3,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 195,
+     "hit": 195,
+     "precision": 1.0,
+     "recall": 0.7276,
+     "true": 268
+    },
+    "calls_through_pointers_with_a_target": 36,
+    "cut_reference_lists": 2,
+    "export_bytes": 217955,
+    "exported": 126,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 83,
+     "hit": 83,
+     "precision": 1.0,
+     "recall": 0.6975,
+     "true": 119
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 76,
+     "right": 74,
+     "share": 0.9737
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 6
+    },
+    "variables": {
+     "found": 27,
+     "hit": 27,
+     "precision": 1.0,
+     "recall": 0.587,
+     "true": 46
+    }
+   },
+   "query": {
+    "complete": 4,
+    "estimated_tokens": 6266,
+    "import_seconds": 0.1,
+    "mean_bytes": 18798,
+    "no_match": 0,
+    "precision": 0.1667,
+    "questions": 6,
+    "recall": 0.6,
+    "rows": [
+     {
+      "bytes": 21931,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.1,
+      "selected": 5
+     },
+     {
+      "bytes": 17001,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.1,
+      "selected": 3
+     },
+     {
+      "bytes": 18159,
+      "hit": 2,
+      "id": "surrogates",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 5
+     },
+     {
+      "bytes": 22047,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.13,
+      "selected": 6
+     },
+     {
+      "bytes": 31735,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "apply_patch",
+       "detach_path",
+       "overwrite_item"
+      ],
+      "needed": 3,
+      "seconds": 0.1,
+      "selected": 15
+     },
+     {
+      "bytes": 1919,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "needed": 1,
+      "seconds": 0.1,
+      "selected": 2
+     }
+    ]
+   },
+   "size": 47344
+  },
+  "cjson O3-stripped": {
+   "cost": {
+    "cpu_seconds": 27.1,
+    "peak_mib": 607,
+    "seconds": 17.7,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 201,
+     "hit": 201,
+     "precision": 1.0,
+     "recall": 0.6634,
+     "true": 303
+    },
+    "calls_through_pointers_with_a_target": 58,
+    "cut_reference_lists": 3,
+    "export_bytes": 266384,
+    "exported": 114,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 71,
+     "hit": 71,
+     "precision": 1.0,
+     "recall": 0.6455,
+     "true": 110
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 65,
+     "right": 64,
+     "share": 0.9846
+    },
+    "structures": {
+     "named": 0,
+     "same_layout": 0,
+     "true": 6
+    },
+    "variables": {
+     "found": 27,
+     "hit": 27,
+     "precision": 1.0,
+     "recall": 0.4655,
+     "true": 58
+    }
+   },
+   "query": {
+    "complete": 4,
+    "estimated_tokens": 7365,
+    "import_seconds": 0.08,
+    "mean_bytes": 22095,
+    "no_match": 0,
+    "precision": 0.1786,
+    "questions": 6,
+    "recall": 0.625,
+    "rows": [
+     {
+      "bytes": 27002,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.12,
+      "selected": 6
+     },
+     {
+      "bytes": 19052,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.08,
+      "selected": 3
+     },
+     {
+      "bytes": 24625,
+      "hit": 1,
+      "id": "surrogates",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.06,
+      "selected": 3
+     },
+     {
+      "bytes": 29210,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.05,
+      "selected": 4
+     },
+     {
+      "bytes": 30767,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "decode_patch_operation",
+       "detach_path"
+      ],
+      "needed": 2,
+      "seconds": 0.06,
+      "selected": 10
+     },
+     {
+      "bytes": 1919,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "needed": 1,
+      "seconds": 0.05,
+      "selected": 2
+     }
+    ]
+   },
+   "size": 55536
+  },
+  "cjson windows-O2-stripped": {
+   "cost": {
+    "cpu_seconds": 50.2,
+    "peak_mib": 929,
+    "seconds": 29.3,
+    "status": "ok"
+   },
+   "find": {
+    "cut_reference_lists": 8,
+    "export_bytes": 712106,
+    "exported": 280,
+    "failed": 0,
+    "functions": {
+     "found": 280,
+     "hit": 279,
+     "precision": 0.9964,
+     "recall": 0.9929,
+     "true": 281
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 5537,
+    "import_seconds": 0.16,
+    "mean_bytes": 16611,
+    "no_match": 0,
+    "precision": 0.119,
+    "questions": 6,
+    "recall": 0.5556,
+    "rows": [
+     {
+      "bytes": 22579,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.18,
+      "selected": 9
+     },
+     {
+      "bytes": 25277,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.14,
+      "selected": 6
+     },
+     {
+      "bytes": 19524,
+      "hit": 2,
+      "id": "surrogates",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.24,
+      "selected": 7
+     },
+     {
+      "bytes": 23686,
+      "hit": 0,
+      "id": "nesting",
+      "missed": [
+       "parse_value"
+      ],
+      "needed": 1,
+      "seconds": 0.19,
+      "selected": 15
+     },
+     {
+      "bytes": 5700,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "apply_patch",
+       "detach_path"
+      ],
+      "needed": 2,
+      "seconds": 0.21,
+      "selected": 4
+     },
+     {
+      "bytes": 2903,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "needed": 1,
+      "seconds": 0.16,
+      "selected": 1
+     }
+    ]
+   },
+   "size": 101888
+  },
+  "lua O0": {
+   "compile": {
+    "compiled": 199,
+    "compiled_share": 0.9128,
+    "functions": 218,
+    "not_same": [
+     "dumpSize",
+     "exp1",
+     "getdetails",
+     "getfield",
+     "l_str2dloc",
+     "luaB_tonumber",
+     "luaG_runerror",
+     "luaL_error",
+     "luaO_str2num",
+     "luaZ_fill",
+     "lua_pushfstring",
+     "mainfunc",
+     "read_string",
+     "reinsert",
+     "singlevar",
+     "tconcat",
+     "utflen"
+    ],
+    "reached_by_cases": 128,
+    "same_behavior": 111,
+    "same_share_of_reached": 0.8672,
+    "why_not_compiled": {
+     "'\u2026' has no member named '\u2026'": 3,
+     "'\u2026' undeclared (first use in this function)": 5,
+     "expected '\u2026' before '\u2026' token": 1,
+     "request for member '\u2026' in something not a structure or union": 2,
+     "subscripted value is pointer to function": 4,
+     "unknown type name '\u2026'; use '\u2026' keyword to refer to the type": 4
+    }
+   },
+   "cost": {
+    "cpu_seconds": 265.9,
+    "peak_mib": 2269,
+    "seconds": 164.5,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 3371,
+     "hit": 3371,
+     "precision": 1.0,
+     "recall": 0.948,
+     "true": 3556
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 59,
+    "export_bytes": 3131399,
+    "exported": 1246,
+    "failed": 1,
+    "function_pointers": {
+     "found": 40,
+     "hit": 39,
+     "precision": 0.975,
+     "recall": 1.0,
+     "true": 39
+    },
+    "functions": {
+     "found": 1079,
+     "hit": 1079,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 1079
+    },
+    "functions_in_tables": {
+     "found": 127,
+     "hit": 127,
+     "precision": 1.0,
+     "recall": 0.8089,
+     "true": 157
+    },
+    "parameter_count": {
+     "checked": 1073,
+     "right": 1073,
+     "share": 1.0
+    },
+    "structures": {
+     "named": 57,
+     "same_layout": 57,
+     "true": 57
+    },
+    "variables": {
+     "found": 83,
+     "hit": 83,
+     "precision": 1.0,
+     "recall": 0.9765,
+     "true": 85
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 8191,
+    "import_seconds": 1.73,
+    "mean_bytes": 24575,
+    "no_match": 1,
+    "precision": 0.1149,
+    "questions": 8,
+    "recall": 0.6071,
+    "rows": [
+     {
+      "bytes": 28822,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.4,
+      "selected": 26
+     },
+     {
+      "bytes": 31566,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [
+       "l_str2int"
+      ],
+      "needed": 3,
+      "seconds": 2.33,
+      "selected": 27
+     },
+     {
+      "bytes": 15110,
+      "hit": 3,
+      "id": "goto-scope",
+      "missed": [],
+      "needed": 3,
+      "seconds": 2.47,
+      "selected": 10
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "chunk-check",
+      "missed": [
+       "checkHeader",
+       "fchecksize",
+       "loadFunction",
+       "luaU_undump"
+      ],
+      "needed": 4,
+      "seconds": 2.88,
+      "selected": 0
+     },
+     {
+      "bytes": 31531,
+      "hit": 3,
+      "id": "stack-growth",
+      "missed": [],
+      "needed": 3,
+      "seconds": 2.72,
+      "selected": 20
+     },
+     {
+      "bytes": 31313,
+      "hit": 3,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "needed": 4,
+      "seconds": 2.81,
+      "selected": 21
+     },
+     {
+      "bytes": 30239,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "auxsort",
+       "sort"
+      ],
+      "needed": 4,
+      "seconds": 1.41,
+      "selected": 25
+     },
+     {
+      "bytes": 28024,
+      "hit": 1,
+      "id": "long-string",
+      "missed": [
+       "llex",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "needed": 4,
+      "seconds": 1.92,
+      "selected": 19
+     }
+    ]
+   },
+   "size": 846080
+  },
+  "lua O2": {
+   "compile": {
+    "compiled": 111,
+    "compiled_share": 0.8284,
+    "functions": 134,
+    "not_same": [
+     "dumpSize",
+     "getdetails",
+     "getfield",
+     "l_str2dloc",
+     "luaB_tonumber",
+     "luaG_runerror",
+     "luaL_error",
+     "luaV_concat",
+     "luaZ_fill",
+     "lua_pushfstring",
+     "match",
+     "tconcat",
+     "utflen"
+    ],
+    "reached_by_cases": 67,
+    "same_behavior": 54,
+    "same_share_of_reached": 0.806,
+    "why_not_compiled": {
+     "'\u2026' has no member named '\u2026'": 3,
+     "'\u2026' undeclared (first use in this function)": 6,
+     "request for member '\u2026' in something not a structure or union": 2,
+     "subscripted value is pointer to function": 6,
+     "unknown type name '\u2026'": 2,
+     "unknown type name '\u2026'; use '\u2026' keyword to refer to the type": 4
+    }
+   },
+   "cost": {
+    "cpu_seconds": 85.3,
+    "peak_mib": 1118,
+    "seconds": 50.3,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 2579,
+     "hit": 2579,
+     "precision": 1.0,
+     "recall": 0.9513,
+     "true": 2711
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 17,
+    "export_bytes": 1746649,
+    "exported": 855,
+    "failed": 0,
+    "function_pointers": {
+     "found": 45,
+     "hit": 44,
+     "precision": 0.9778,
+     "recall": 1.0,
+     "true": 44
+    },
+    "functions": {
+     "found": 690,
+     "hit": 690,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 690
+    },
+    "functions_in_tables": {
+     "found": 126,
+     "hit": 122,
+     "precision": 0.9683,
+     "recall": 0.7974,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 664,
+     "right": 664,
+     "share": 1.0
+    },
+    "structures": {
+     "named": 57,
+     "same_layout": 57,
+     "true": 57
+    },
+    "variables": {
+     "found": 86,
+     "hit": 84,
+     "precision": 0.9767,
+     "recall": 1.0,
+     "true": 84
+    }
+   },
+   "query": {
+    "complete": 4,
+    "estimated_tokens": 7301,
+    "import_seconds": 1.82,
+    "mean_bytes": 21905,
+    "no_match": 2,
+    "precision": 0.1867,
+    "questions": 8,
+    "recall": 0.7,
+    "rows": [
+     {
+      "bytes": 31090,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.8,
+      "selected": 17
+     },
+     {
+      "bytes": 26736,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "needed": 2,
+      "seconds": 1.59,
+      "selected": 14
+     },
+     {
+      "bytes": 30860,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "needed": 1,
+      "seconds": 1.98,
+      "selected": 15
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "chunk-check",
+      "missed": [
+       "fchecksize",
+       "loadFunction",
+       "luaU_undump"
+      ],
+      "needed": 3,
+      "seconds": 1.6,
+      "selected": 0
+     },
+     {
+      "bytes": 25087,
+      "hit": 3,
+      "id": "stack-growth",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.87,
+      "selected": 8
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "needed": 1,
+      "seconds": 1.51,
+      "selected": 0
+     },
+     {
+      "bytes": 31010,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "needed": 3,
+      "seconds": 1.56,
+      "selected": 15
+     },
+     {
+      "bytes": 30460,
+      "hit": 3,
+      "id": "long-string",
+      "missed": [
+       "read_long_string"
+      ],
+      "needed": 4,
+      "seconds": 1.6,
+      "selected": 6
+     }
+    ]
+   },
+   "size": 1339680
+  },
+  "lua O2-bare": {
+   "cost": {
+    "cpu_seconds": 59.1,
+    "peak_mib": 820,
+    "seconds": 34.7,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 1791,
+     "hit": 1789,
+     "precision": 0.9989,
+     "recall": 0.6599,
+     "true": 2711
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 11,
+    "export_bytes": 1387799,
+    "exported": 703,
+    "failed": 0,
+    "function_pointers": {
+     "found": 34,
+     "hit": 33,
+     "precision": 0.9706,
+     "recall": 0.75,
+     "true": 44
+    },
+    "functions": {
+     "found": 539,
+     "hit": 538,
+     "precision": 0.9981,
+     "recall": 0.7797,
+     "true": 690
+    },
+    "functions_in_tables": {
+     "found": 29,
+     "hit": 28,
+     "precision": 0.9655,
+     "recall": 0.183,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 512,
+     "right": 475,
+     "share": 0.9277
+    },
+    "structures": {
+     "named": 5,
+     "same_layout": 5,
+     "true": 57
+    },
+    "variables": {
+     "found": 74,
+     "hit": 72,
+     "precision": 0.973,
+     "recall": 0.8571,
+     "true": 84
+    }
+   },
+   "query": {
+    "complete": 4,
+    "estimated_tokens": 7518,
+    "import_seconds": 1.66,
+    "mean_bytes": 22556,
+    "no_match": 2,
+    "precision": 0.1667,
+    "questions": 8,
+    "recall": 0.65,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "rep-limit",
+      "missed": [
+       "luaL_buffinitsize",
+       "luaL_pushresultsize",
+       "str_rep"
+      ],
+      "needed": 3,
+      "seconds": 0.93,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tonumber-base",
+      "missed": [
+       "luaB_tonumber",
+       "lua_stringtonumber"
+      ],
+      "needed": 2,
+      "seconds": 0.65,
+      "selected": 0
+     },
+     {
+      "bytes": 30849,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.98,
+      "selected": 16
+     },
+     {
+      "bytes": 31849,
+      "hit": 3,
+      "id": "chunk-check",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.87,
+      "selected": 15
+     },
+     {
+      "bytes": 27777,
+      "hit": 3,
+      "id": "stack-growth",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.05,
+      "selected": 12
+     },
+     {
+      "bytes": 27213,
+      "hit": 1,
+      "id": "format-q",
+      "missed": [],
+      "needed": 1,
+      "seconds": 1.29,
+      "selected": 14
+     },
+     {
+      "bytes": 30955,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "needed": 3,
+      "seconds": 1.13,
+      "selected": 16
+     },
+     {
+      "bytes": 31806,
+      "hit": 3,
+      "id": "long-string",
+      "missed": [
+       "read_long_string"
+      ],
+      "needed": 4,
+      "seconds": 1.03,
+      "selected": 5
+     }
+    ]
+   },
+   "size": 235744
+  },
+  "lua O2-stripped": {
+   "cost": {
+    "cpu_seconds": 70.7,
+    "peak_mib": 1147,
+    "seconds": 42.8,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 1720,
+     "hit": 1718,
+     "precision": 0.9988,
+     "recall": 0.6337,
+     "true": 2711
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 11,
+    "export_bytes": 1352778,
+    "exported": 686,
+    "failed": 0,
+    "function_pointers": {
+     "found": 33,
+     "hit": 32,
+     "precision": 0.9697,
+     "recall": 0.7273,
+     "true": 44
+    },
+    "functions": {
+     "found": 522,
+     "hit": 522,
+     "precision": 1.0,
+     "recall": 0.7565,
+     "true": 690
+    },
+    "functions_in_tables": {
+     "found": 22,
+     "hit": 21,
+     "precision": 0.9545,
+     "recall": 0.1373,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 496,
+     "right": 458,
+     "share": 0.9234
+    },
+    "structures": {
+     "named": 5,
+     "same_layout": 5,
+     "true": 57
+    },
+    "variables": {
+     "found": 74,
+     "hit": 72,
+     "precision": 0.973,
+     "recall": 0.8571,
+     "true": 84
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 6384,
+    "import_seconds": 1.65,
+    "mean_bytes": 19154,
+    "no_match": 3,
+    "precision": 0.1875,
+    "questions": 8,
+    "recall": 0.6,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "rep-limit",
+      "missed": [
+       "luaL_buffinitsize",
+       "luaL_pushresultsize",
+       "str_rep"
+      ],
+      "needed": 3,
+      "seconds": 1.54,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tonumber-base",
+      "missed": [
+       "luaB_tonumber",
+       "lua_stringtonumber"
+      ],
+      "needed": 2,
+      "seconds": 1.01,
+      "selected": 0
+     },
+     {
+      "bytes": 30849,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "needed": 1,
+      "seconds": 1.15,
+      "selected": 16
+     },
+     {
+      "bytes": 31849,
+      "hit": 3,
+      "id": "chunk-check",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.16,
+      "selected": 15
+     },
+     {
+      "bytes": 27777,
+      "hit": 3,
+      "id": "stack-growth",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.98,
+      "selected": 12
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "needed": 1,
+      "seconds": 0.74,
+      "selected": 0
+     },
+     {
+      "bytes": 30955,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "needed": 3,
+      "seconds": 1.83,
+      "selected": 16
+     },
+     {
+      "bytes": 31806,
+      "hit": 3,
+      "id": "long-string",
+      "missed": [
+       "read_long_string"
+      ],
+      "needed": 4,
+      "seconds": 1.09,
+      "selected": 5
+     }
+    ]
+   },
+   "size": 272608
+  },
+  "lua O3-stripped": {
+   "cost": {
+    "cpu_seconds": 91.8,
+    "peak_mib": 1001,
+    "seconds": 54.8,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 1545,
+     "hit": 1543,
+     "precision": 0.9987,
+     "recall": 0.5646,
+     "true": 2733
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 16,
+    "export_bytes": 1733521,
+    "exported": 611,
+    "failed": 0,
+    "function_pointers": {
+     "found": 26,
+     "hit": 24,
+     "precision": 0.9231,
+     "recall": 0.5,
+     "true": 48
+    },
+    "functions": {
+     "found": 447,
+     "hit": 447,
+     "precision": 1.0,
+     "recall": 0.7129,
+     "true": 627
+    },
+    "functions_in_tables": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 0.0654,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 423,
+     "right": 398,
+     "share": 0.9409
+    },
+    "structures": {
+     "named": 5,
+     "same_layout": 5,
+     "true": 57
+    },
+    "variables": {
+     "found": 66,
+     "hit": 64,
+     "precision": 0.9697,
+     "recall": 0.7901,
+     "true": 81
+    }
+   },
+   "query": {
+    "complete": 1,
+    "estimated_tokens": 5787,
+    "import_seconds": 0.9,
+    "mean_bytes": 17363,
+    "no_match": 3,
+    "precision": 0.1556,
+    "questions": 8,
+    "recall": 0.3684,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "rep-limit",
+      "missed": [
+       "luaL_buffinitsize",
+       "luaL_pushresultsize",
+       "str_rep"
+      ],
+      "needed": 3,
+      "seconds": 0.96,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tonumber-base",
+      "missed": [
+       "luaB_tonumber",
+       "lua_stringtonumber"
+      ],
+      "needed": 2,
+      "seconds": 1.17,
+      "selected": 0
+     },
+     {
+      "bytes": 30372,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "needed": 1,
+      "seconds": 1.42,
+      "selected": 12
+     },
+     {
+      "bytes": 15870,
+      "hit": 2,
+      "id": "chunk-check",
+      "missed": [
+       "loadFunction"
+      ],
+      "needed": 3,
+      "seconds": 1.49,
+      "selected": 7
+     },
+     {
+      "bytes": 29041,
+      "hit": 2,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_growstack"
+      ],
+      "needed": 3,
+      "seconds": 2.08,
+      "selected": 13
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "needed": 1,
+      "seconds": 1.29,
+      "selected": 0
+     },
+     {
+      "bytes": 31644,
+      "hit": 1,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "needed": 2,
+      "seconds": 1.48,
+      "selected": 12
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "long-string",
+      "missed": [
+       "lexerror",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "needed": 4,
+      "seconds": 1.69,
+      "selected": 1
+     }
+    ]
+   },
+   "size": 338144
+  },
+  "lua windows-O2-stripped": {
+   "cost": {
+    "cpu_seconds": 102.9,
+    "peak_mib": 1373,
+    "seconds": 63.8,
+    "status": "ok"
+   },
+   "find": {
+    "cut_reference_lists": 19,
+    "export_bytes": 2114298,
+    "exported": 898,
+    "failed": 0,
+    "functions": {
+     "found": 892,
+     "hit": 891,
+     "precision": 0.9989,
+     "recall": 0.9978,
+     "true": 893
+    }
+   },
+   "query": {
+    "complete": 5,
+    "estimated_tokens": 10168,
+    "import_seconds": 1.09,
+    "mean_bytes": 30506,
+    "no_match": 0,
+    "precision": 0.1172,
+    "questions": 8,
+    "recall": 0.75,
+    "rows": [
+     {
+      "bytes": 31512,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.65,
+      "selected": 24
+     },
+     {
+      "bytes": 30887,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "needed": 2,
+      "seconds": 1.71,
+      "selected": 18
+     },
+     {
+      "bytes": 28862,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "needed": 1,
+      "seconds": 1.81,
+      "selected": 18
+     },
+     {
+      "bytes": 31042,
+      "hit": 3,
+      "id": "chunk-check",
+      "missed": [],
+      "needed": 3,
+      "seconds": 1.49,
+      "selected": 16
+     },
+     {
+      "bytes": 29324,
+      "hit": 1,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "needed": 3,
+      "seconds": 1.32,
+      "selected": 12
+     },
+     {
+      "bytes": 30638,
+      "hit": 1,
+      "id": "format-q",
+      "missed": [],
+      "needed": 1,
+      "seconds": 1.4,
+      "selected": 17
+     },
+     {
+      "bytes": 30607,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "needed": 3,
+      "seconds": 0.96,
+      "selected": 17
+     },
+     {
+      "bytes": 31183,
+      "hit": 2,
+      "id": "long-string",
+      "missed": [
+       "read_long_string",
+       "skip_sep"
+      ],
+      "needed": 4,
+      "seconds": 0.91,
+      "selected": 6
+     }
+    ]
+   },
+   "size": 281088
+  },
+  "tinyxml2 O0": {
+   "cost": {
+    "cpu_seconds": 36.8,
+    "peak_mib": 497,
+    "seconds": 23.6,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 692,
+     "hit": 692,
+     "precision": 1.0,
+     "recall": 0.9046,
+     "true": 765
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 8,
+    "export_bytes": 754643,
+    "exported": 468,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 399,
+     "hit": 399,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 399
+    },
+    "functions_in_tables": {
+     "found": 364,
+     "hit": 364,
+     "precision": 1.0,
+     "recall": 0.9945,
+     "true": 366
+    },
+    "parameter_count": {
+     "checked": 397,
+     "right": 356,
+     "share": 0.8967
+    },
+    "structures": {
+     "named": 33,
+     "same_layout": 33,
+     "true": 33
+    },
+    "variables": {
+     "found": 50,
+     "hit": 50,
+     "precision": 1.0,
+     "recall": 0.9804,
+     "true": 51
+    }
+   },
+   "query": {
+    "complete": 5,
+    "estimated_tokens": 6085,
+    "import_seconds": 0.16,
+    "mean_bytes": 18255,
+    "no_match": 0,
+    "precision": 0.1928,
+    "questions": 6,
+    "recall": 0.9412,
+    "rows": [
+     {
+      "bytes": 7640,
+      "hit": 4,
+      "id": "error-text",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.19,
+      "selected": 4
+     },
+     {
+      "bytes": 21138,
+      "hit": 4,
+      "id": "load-file",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.25,
+      "selected": 17
+     },
+     {
+      "bytes": 10200,
+      "hit": 1,
+      "id": "bool-text",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.18,
+      "selected": 10
+     },
+     {
+      "bytes": 31955,
+      "hit": 2,
+      "id": "node-kind",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.2,
+      "selected": 23
+     },
+     {
+      "bytes": 31677,
+      "hit": 2,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLElement::ParseDeep"
+      ],
+      "needed": 3,
+      "seconds": 0.17,
+      "selected": 21
+     },
+     {
+      "bytes": 6922,
+      "hit": 3,
+      "id": "header-out",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.15,
+      "selected": 8
+     }
+    ]
+   },
+   "size": 274976
+  },
+  "tinyxml2 O2": {
+   "cost": {
+    "cpu_seconds": 36.8,
+    "peak_mib": 574,
+    "seconds": 23.2,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 569,
+     "hit": 569,
+     "precision": 1.0,
+     "recall": 0.9343,
+     "true": 609
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 2,
+    "export_bytes": 631955,
+    "exported": 352,
+    "failed": 0,
+    "function_pointers": {
+     "found": 16,
+     "hit": 16,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 16
+    },
+    "functions": {
+     "found": 279,
+     "hit": 279,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 279
+    },
+    "functions_in_tables": {
+     "found": 785,
+     "hit": 785,
+     "precision": 1.0,
+     "recall": 0.9481,
+     "true": 828
+    },
+    "parameter_count": {
+     "checked": 270,
+     "right": 241,
+     "share": 0.8926
+    },
+    "structures": {
+     "named": 33,
+     "same_layout": 33,
+     "true": 33
+    },
+    "variables": {
+     "found": 87,
+     "hit": 87,
+     "precision": 1.0,
+     "recall": 0.9886,
+     "true": 88
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 4745,
+    "import_seconds": 0.24,
+    "mean_bytes": 14236,
+    "no_match": 2,
+    "precision": 0.4,
+    "questions": 6,
+    "recall": 0.5,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::StrPair::Reset",
+       "tinyxml2::StrPair::SetStr",
+       "tinyxml2::XMLDocument::ErrorIDToName",
+       "tinyxml2::XMLDocument::SetError"
+      ],
+      "needed": 4,
+      "seconds": 0.15,
+      "selected": 0
+     },
+     {
+      "bytes": 17553,
+      "hit": 4,
+      "id": "load-file",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.17,
+      "selected": 7
+     },
+     {
+      "bytes": 12882,
+      "hit": 1,
+      "id": "bool-text",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.22,
+      "selected": 6
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "node-kind",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.19,
+      "selected": 1
+     },
+     {
+      "bytes": 23006,
+      "hit": 2,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLElement::ParseDeep"
+      ],
+      "needed": 3,
+      "seconds": 0.36,
+      "selected": 6
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "needed": 3,
+      "seconds": 0.2,
+      "selected": 0
+     }
+    ]
+   },
+   "size": 475088
+  },
+  "tinyxml2 O2-stripped": {
+   "cost": {
+    "cpu_seconds": 28.8,
+    "peak_mib": 480,
+    "seconds": 17.3,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 375,
+     "hit": 375,
+     "precision": 1.0,
+     "recall": 0.6158,
+     "true": 609
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 2,
+    "export_bytes": 397877,
+    "exported": 256,
+    "failed": 0,
+    "function_pointers": {
+     "found": 15,
+     "hit": 15,
+     "precision": 1.0,
+     "recall": 0.9375,
+     "true": 16
+    },
+    "functions": {
+     "found": 178,
+     "hit": 178,
+     "precision": 1.0,
+     "recall": 0.638,
+     "true": 279
+    },
+    "functions_in_tables": {
+     "found": 529,
+     "hit": 529,
+     "precision": 1.0,
+     "recall": 0.6389,
+     "true": 828
+    },
+    "parameter_count": {
+     "checked": 169,
+     "right": 142,
+     "share": 0.8402
+    },
+    "structures": {
+     "named": 1,
+     "same_layout": 1,
+     "true": 33
+    },
+    "variables": {
+     "found": 58,
+     "hit": 58,
+     "precision": 1.0,
+     "recall": 0.6591,
+     "true": 88
+    }
+   },
+   "query": {
+    "complete": 1,
+    "estimated_tokens": 7917,
+    "import_seconds": 0.23,
+    "mean_bytes": 23753,
+    "no_match": 0,
+    "precision": 0.1045,
+    "questions": 6,
+    "recall": 0.4375,
+    "rows": [
+     {
+      "bytes": 6655,
+      "hit": 2,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::StrPair::Reset",
+       "tinyxml2::XMLDocument::ErrorIDToName"
+      ],
+      "needed": 4,
+      "seconds": 0.15,
+      "selected": 2
+     },
+     {
+      "bytes": 16274,
+      "hit": 4,
+      "id": "load-file",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.11,
+      "selected": 7
+     },
+     {
+      "bytes": 29503,
+      "hit": 0,
+      "id": "bool-text",
+      "missed": [
+       "tinyxml2::XMLUtil::ToBool"
+      ],
+      "needed": 1,
+      "seconds": 0.14,
+      "selected": 21
+     },
+     {
+      "bytes": 29937,
+      "hit": 0,
+      "id": "node-kind",
+      "missed": [
+       "tinyxml2::XMLDocument::Identify"
+      ],
+      "needed": 1,
+      "seconds": 0.14,
+      "selected": 12
+     },
+     {
+      "bytes": 30215,
+      "hit": 1,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLElement::ParseDeep",
+       "tinyxml2::XMLNode::ParseDeep"
+      ],
+      "needed": 3,
+      "seconds": 0.09,
+      "selected": 13
+     },
+     {
+      "bytes": 29937,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "needed": 3,
+      "seconds": 0.16,
+      "selected": 12
+     }
+    ]
+   },
+   "size": 88552
+  },
+  "tinyxml2 O3-stripped": {
+   "cost": {
+    "cpu_seconds": 32.7,
+    "peak_mib": 636,
+    "seconds": 19.2,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 476,
+     "hit": 476,
+     "precision": 1.0,
+     "recall": 0.5884,
+     "true": 809
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 2,
+    "export_bytes": 515737,
+    "exported": 264,
+    "failed": 0,
+    "function_pointers": {
+     "found": 39,
+     "hit": 39,
+     "precision": 1.0,
+     "recall": 0.6842,
+     "true": 57
+    },
+    "functions": {
+     "found": 184,
+     "hit": 184,
+     "precision": 1.0,
+     "recall": 0.6502,
+     "true": 283
+    },
+    "functions_in_tables": {
+     "found": 700,
+     "hit": 700,
+     "precision": 1.0,
+     "recall": 0.6931,
+     "true": 1010
+    },
+    "parameter_count": {
+     "checked": 173,
+     "right": 144,
+     "share": 0.8324
+    },
+    "structures": {
+     "named": 1,
+     "same_layout": 1,
+     "true": 33
+    },
+    "variables": {
+     "found": 68,
+     "hit": 68,
+     "precision": 1.0,
+     "recall": 0.701,
+     "true": 97
+    }
+   },
+   "query": {
+    "complete": 2,
+    "estimated_tokens": 8487,
+    "import_seconds": 0.16,
+    "mean_bytes": 25463,
+    "no_match": 0,
+    "precision": 0.1731,
+    "questions": 6,
+    "recall": 0.5625,
+    "rows": [
+     {
+      "bytes": 31958,
+      "hit": 3,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::XMLDocument::ErrorIDToName"
+      ],
+      "needed": 4,
+      "seconds": 0.13,
+      "selected": 11
+     },
+     {
+      "bytes": 18695,
+      "hit": 4,
+      "id": "load-file",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.24,
+      "selected": 6
+     },
+     {
+      "bytes": 9162,
+      "hit": 1,
+      "id": "bool-text",
+      "missed": [],
+      "needed": 1,
+      "seconds": 0.12,
+      "selected": 3
+     },
+     {
+      "bytes": 31136,
+      "hit": 0,
+      "id": "node-kind",
+      "missed": [
+       "tinyxml2::XMLDocument::Identify"
+      ],
+      "needed": 1,
+      "seconds": 0.23,
+      "selected": 11
+     },
+     {
+      "bytes": 30693,
+      "hit": 1,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLElement::ParseDeep",
+       "tinyxml2::XMLNode::ParseDeep"
+      ],
+      "needed": 3,
+      "seconds": 0.12,
+      "selected": 10
+     },
+     {
+      "bytes": 31136,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "needed": 3,
+      "seconds": 0.18,
+      "selected": 11
+     }
+    ]
+   },
+   "size": 113128
+  },
+  "zlib O0": {
+   "compile": {
+    "compiled": 113,
+    "compiled_share": 0.7483,
+    "functions": 151,
+    "not_same": [
+     "build_bl_tree",
+     "compress2",
+     "compress_block",
+     "deflate_fast",
+     "deflate_rle",
+     "deflate_slow",
+     "gen_codes",
+     "gz_avail",
+     "gz_read",
+     "gzgetc",
+     "gzprintf",
+     "gzputc",
+     "send_all_trees",
+     "uncompress2"
+    ],
+    "reached_by_cases": 81,
+    "same_behavior": 67,
+    "same_share_of_reached": 0.8272,
+    "why_not_compiled": {
+     "'\u2026' has no member named '\u2026'": 5,
+     "'\u2026' undeclared (first use in this function)": 2,
+     "expected '\u2026' before '\u2026' token": 1,
+     "unknown type name '\u2026'": 1,
+     "unknown type name '\u2026'; did you mean '\u2026'?": 1,
+     "unknown type name '\u2026'; use '\u2026' keyword to refer to the type": 28
+    }
+   },
+   "cost": {
+    "cpu_seconds": 45.1,
+    "peak_mib": 575,
+    "seconds": 26.5,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 244,
+     "hit": 244,
+     "precision": 1.0,
+     "recall": 0.7531,
+     "true": 324
+    },
+    "calls_through_pointers_with_a_target": 8,
+    "cut_reference_lists": 32,
+    "export_bytes": 719238,
+    "exported": 218,
+    "failed": 0,
+    "function_pointers": {
+     "found": 6,
+     "hit": 6,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 6
+    },
+    "functions": {
+     "found": 155,
+     "hit": 155,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 155
+    },
+    "functions_in_tables": {
+     "found": 6,
+     "hit": 6,
+     "precision": 1.0,
+     "recall": 0.6667,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 154,
+     "right": 154,
+     "share": 1.0
+    },
+    "structures": {
+     "named": 13,
+     "same_layout": 13,
+     "true": 13
+    },
+    "variables": {
+     "found": 29,
+     "hit": 29,
+     "precision": 1.0,
+     "recall": 0.58,
+     "true": 50
+    }
+   },
+   "query": {
+    "complete": 2,
+    "estimated_tokens": 7976,
+    "import_seconds": 0.2,
+    "mean_bytes": 23930,
+    "no_match": 0,
+    "precision": 0.4138,
+    "questions": 6,
+    "recall": 0.6667,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "needed": 4,
+      "seconds": 0.13,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 6596,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [
+       "gz_reset"
+      ],
+      "needed": 3,
+      "seconds": 0.14,
+      "selected": 2
+     },
+     {
+      "bytes": 23498,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.14,
+      "selected": 16
+     },
+     {
+      "bytes": 17546,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.14,
+      "selected": 8
+     }
+    ]
+   },
+   "size": 248136
+  },
+  "zlib O2": {
+   "compile": {
+    "compiled": 73,
+    "compiled_share": 0.5748,
+    "functions": 127,
+    "not_same": [
+     "compress2",
+     "compress_block",
+     "deflate",
+     "deflate_fast",
+     "deflate_slow",
+     "gz_avail",
+     "gz_read",
+     "gzgetc",
+     "gzprintf",
+     "gzputc",
+     "uncompress2"
+    ],
+    "reached_by_cases": 51,
+    "same_behavior": 40,
+    "same_share_of_reached": 0.7843,
+    "why_not_compiled": {
+     "'\u2026' has no member named '\u2026'": 6,
+     "'\u2026' undeclared (first use in this function)": 6,
+     "'\u2026' undeclared (first use in this function); did you mean '\u2026'?": 1,
+     "expected '\u2026' before '\u2026' token": 1,
+     "request for member '\u2026' in something not a structure or union": 5,
+     "unknown type name '\u2026'": 5,
+     "unknown type name '\u2026'; use '\u2026' keyword to refer to the type": 30
+    }
+   },
+   "cost": {
+    "cpu_seconds": 42.7,
+    "peak_mib": 521,
+    "seconds": 23.0,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 236,
+     "hit": 236,
+     "precision": 1.0,
+     "recall": 0.8551,
+     "true": 276
+    },
+    "calls_through_pointers_with_a_target": 6,
+    "cut_reference_lists": 5,
+    "export_bytes": 457254,
+    "exported": 196,
+    "failed": 0,
+    "function_pointers": {
+     "found": 6,
+     "hit": 6,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 6
+    },
+    "functions": {
+     "found": 133,
+     "hit": 133,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 133
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 126,
+     "right": 126,
+     "share": 1.0
+    },
+    "structures": {
+     "named": 13,
+     "same_layout": 13,
+     "true": 13
+    },
+    "variables": {
+     "found": 42,
+     "hit": 42,
+     "precision": 1.0,
+     "recall": 0.875,
+     "true": 48
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 8311,
+    "import_seconds": 0.14,
+    "mean_bytes": 24934,
+    "no_match": 0,
+    "precision": 0.4138,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "needed": 4,
+      "seconds": 0.12,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "needed": 2,
+      "seconds": 0.22,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "needed": 2,
+      "seconds": 0.12,
+      "selected": 1
+     },
+     {
+      "bytes": 7925,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 2
+     },
+     {
+      "bytes": 24985,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.13,
+      "selected": 16
+     },
+     {
+      "bytes": 20758,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.13,
+      "selected": 8
+     }
+    ]
+   },
+   "size": 324016
+  },
+  "zlib O2-bare": {
+   "cost": {
+    "cpu_seconds": 31.5,
+    "peak_mib": 559,
+    "seconds": 18.1,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 212,
+     "hit": 212,
+     "precision": 1.0,
+     "recall": 0.7681,
+     "true": 276
+    },
+    "calls_through_pointers_with_a_target": 5,
+    "cut_reference_lists": 4,
+    "export_bytes": 407003,
+    "exported": 156,
+    "failed": 0,
+    "function_pointers": {
+     "found": 4,
+     "hit": 4,
+     "precision": 1.0,
+     "recall": 0.6667,
+     "true": 6
+    },
+    "functions": {
+     "found": 93,
+     "hit": 93,
+     "precision": 1.0,
+     "recall": 0.6992,
+     "true": 133
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 89,
+     "right": 86,
+     "share": 0.9663
+    },
+    "structures": {
+     "named": 1,
+     "same_layout": 1,
+     "true": 13
+    },
+    "variables": {
+     "found": 35,
+     "hit": 35,
+     "precision": 1.0,
+     "recall": 0.7292,
+     "true": 48
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 8211,
+    "import_seconds": 0.17,
+    "mean_bytes": 24633,
+    "no_match": 0,
+    "precision": 0.4286,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "needed": 4,
+      "seconds": 0.09,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "needed": 2,
+      "seconds": 0.09,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 7233,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.18,
+      "selected": 2
+     },
+     {
+      "bytes": 23736,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.1,
+      "selected": 15
+     },
+     {
+      "bytes": 20890,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.12,
+      "selected": 8
+     }
+    ]
+   },
+   "size": 88280
+  },
+  "zlib O2-stripped": {
+   "cost": {
+    "cpu_seconds": 31.8,
+    "peak_mib": 540,
+    "seconds": 18.9,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 198,
+     "hit": 198,
+     "precision": 1.0,
+     "recall": 0.7174,
+     "true": 276
+    },
+    "calls_through_pointers_with_a_target": 5,
+    "cut_reference_lists": 4,
+    "export_bytes": 390123,
+    "exported": 150,
+    "failed": 0,
+    "function_pointers": {
+     "found": 4,
+     "hit": 4,
+     "precision": 1.0,
+     "recall": 0.6667,
+     "true": 6
+    },
+    "functions": {
+     "found": 87,
+     "hit": 87,
+     "precision": 1.0,
+     "recall": 0.6541,
+     "true": 133
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 83,
+     "right": 81,
+     "share": 0.9759
+    },
+    "structures": {
+     "named": 1,
+     "same_layout": 1,
+     "true": 13
+    },
+    "variables": {
+     "found": 33,
+     "hit": 33,
+     "precision": 1.0,
+     "recall": 0.6875,
+     "true": 48
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 8211,
+    "import_seconds": 0.12,
+    "mean_bytes": 24633,
+    "no_match": 0,
+    "precision": 0.4286,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "needed": 4,
+      "seconds": 0.21,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "needed": 2,
+      "seconds": 0.16,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "needed": 2,
+      "seconds": 0.09,
+      "selected": 1
+     },
+     {
+      "bytes": 7233,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.08,
+      "selected": 2
+     },
+     {
+      "bytes": 23736,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.09,
+      "selected": 15
+     },
+     {
+      "bytes": 20890,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.21,
+      "selected": 8
+     }
+    ]
+   },
+   "size": 96472
+  },
+  "zlib O3-stripped": {
+   "cost": {
+    "cpu_seconds": 34.2,
+    "peak_mib": 676,
+    "seconds": 18.8,
+    "status": "ok"
+   },
+   "find": {
+    "calls": {
+     "found": 182,
+     "hit": 182,
+     "precision": 1.0,
+     "recall": 0.6894,
+     "true": 264
+    },
+    "calls_through_pointers_with_a_target": 7,
+    "cut_reference_lists": 8,
+    "export_bytes": 507615,
+    "exported": 139,
+    "failed": 0,
+    "function_pointers": {
+     "found": 8,
+     "hit": 8,
+     "precision": 1.0,
+     "recall": 0.8,
+     "true": 10
+    },
+    "functions": {
+     "found": 76,
+     "hit": 76,
+     "precision": 1.0,
+     "recall": 0.5984,
+     "true": 127
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 72,
+     "right": 71,
+     "share": 0.9861
+    },
+    "structures": {
+     "named": 1,
+     "same_layout": 1,
+     "true": 13
+    },
+    "variables": {
+     "found": 31,
+     "hit": 31,
+     "precision": 1.0,
+     "recall": 0.6458,
+     "true": 48
+    }
+   },
+   "query": {
+    "complete": 3,
+    "estimated_tokens": 8331,
+    "import_seconds": 0.14,
+    "mean_bytes": 24993,
+    "no_match": 0,
+    "precision": 0.48,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "needed": 4,
+      "seconds": 0.14,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "needed": 2,
+      "seconds": 0.25,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "needed": 2,
+      "seconds": 0.21,
+      "selected": 1
+     },
+     {
+      "bytes": 7141,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "needed": 2,
+      "seconds": 0.14,
+      "selected": 2
+     },
+     {
+      "bytes": 24398,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "needed": 4,
+      "seconds": 0.1,
+      "selected": 12
+     },
+     {
+      "bytes": 22479,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "needed": 3,
+      "seconds": 0.12,
+      "selected": 8
+     }
+    ]
+   },
+   "size": 112856
+  }
+ },
+ "schema_version": 1
+}

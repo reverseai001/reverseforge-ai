@@ -16,16 +16,16 @@ from .largefiles import MIB
 WORDS={
     "textures":"textur* skin* retextur* upscal* imagens",
     "graphics":"grafic* graphic* visual* remaster* modeliza* modern* 4k hd",
-    "qol":"qol conveni* pratic* atalho* automatiz* shortcut*",
+    "qol":"qol conveni* pratic* atalho* automatiz* shortcut* aviso* avise* avisa* alert* notific* notif* warning* lembrete* reminder* inventario* inventory",
     "shaders":"shader* sombreador* hlsl glsl reshade enb",
     "lighting":"ilumina* luz luzes lighting lights sombra* shadow* hdr bloom",
     "technology":"dlss fsr xess ray-tracing raytracing rtx upscaler* frame-gen* framegen*",
     "performance":"desempenho performance otimiza* optimi* fps lent* slow* travamento* stutter* engasg* memoria memory",
     "bugs":"bug* corrig* correc* conserta* consert* fix* erro* error* crash* falha* quebra* broken fecha* trava",
     "gameplay":"gameplay jogabilidade mecanica* mechanic* inimig* enem* arma armas armamento* weapon* dano damage item* itens personagem* character* velocidade speed pulo jump* vida health dificuldade difficulty",
-    "interface":"interface hud menu* ui fontes font fonts legenda* subtitle* traduc* traduz* translat* idioma* language*",
+    "interface":"interface hud menu* ui aviso* avise* avisa* alert* notific* notif* warning* icone* icon icons tooltip* indicador* indicator* fontes font fonts legenda* subtitle* traduc* traduz* translat* idioma* language*",
     "compatibility":"compativel compatibilidade compatib* atualiza* update* versao versoes version* portar porte port porting migra* controle controller gamepad ultrawide widescreen resolucao resolution* windows linux android",
-    "reverse":"engenharia-reversa reverse* decompil* desmont* disassembl* analis* analy* entend* understand* descobr* formato* format* protocolo protocol* codigo-fonte source-code"}
+    "reverse":"engenharia-reversa reverse* decompil* desmont* disassembl* analis* analy* formato* format* protocolo protocol* codigo-fonte source-code"}
 _CODE={"qol","performance","bugs","gameplay","interface","compatibility","reverse","technology","shaders","lighting","graphics"}  # need to know how the program works
 _NATIVE={"reverse","bugs","compatibility","performance","gameplay"}
 # Libraries that come with many programs. Reading them says nothing about this one.
@@ -38,9 +38,26 @@ JAVA=("JAR","APK","DEX")
 def _plain(s):return "".join(c for c in unicodedata.normalize("NFKD",s) if not unicodedata.combining(c)).casefold()
 def _matcher(words):return re.compile(r"(?<![a-z0-9])(?:"+"|".join(re.escape(w).replace(r"\*","[a-z]*").replace(r"\-","[ -]") for w in words.split())+r")(?![a-z0-9])")
 _AREA={k:_matcher(v) for k,v in WORDS.items()}
+# To understand is a wish about the program only next to a thing of a program. "First I want to understand the options" is not.
+_LEARN=re.compile(r"\b(?:entend|compreend|descobr|understand|find out|figure out)\w*\W+(?:\w+\W+){0,3}?(?:jogos?|game|mods?|programas?|program|funciona\w*|works?|calcul\w*|codigo|code|classes?|class|funcao|funcoes|functions?|logica|logic|arquivos?|files?|saves?|dll|exe)\b")
+# What the wish rules out names no area: "without changing the textures", "don't touch the menu, nor the lighting".
+_CHANGE=r"(?:(?:quero|quer|deve\w*|pode\w*|precis\w*|preciso|want|should|need|must)\s+(?:\w+\s+)?)?(?:mud|alter|mex|toc|toqu|modific|modifiqu|troc|troqu|afet|usar|use\b|precis|chang|touch|affect|modify|alter|using|need|engenharia|decompil|reverse)"
+_OUT=re.compile(r"\b(?:sem|nao|nunca|without|do not|don'?t|does not|doesn'?t|should not|must not|never|not|no)\s+(?:se\s+|o\s+|a\s+)?"+_CHANGE);_REFUSE=re.compile(r"\b(?:nao quero|nao precis\w+ de|do not want|don'?t want|not want)\b")
+_BREAK=re.compile(r"[.;:,!?\n]+|\b(?:mas|porem|apenas|somente|but|only)\b|\be (?=quero\b)|\band (?=i want\b)");_ALSO=re.compile(r"\s*(?:nem|nor)\b")
+def _wanted(text,out):
+    """The wish without the parts that say what must not be touched."""
+    keep=[];cut=False
+    for part in _BREAK.split(text):
+        cut=cut and bool(_ALSO.match(part))
+        if not cut and (m:=next((m for r in out if (m:=r.search(part))),None)):keep.append(part[:m.start()]);cut=True
+        elif not cut:keep.append(part)
+    return " . ".join(keep)
 def areas(goal):
     """Areas that the wish names, each with the word that says so."""
-    text=_plain(goal[:8000]);return {k:m[0] for k,r in _AREA.items() if (m:=r.search(text))}
+    text=_plain(goal[:8000]);wish=_wanted(text,(_OUT,_REFUSE));rest=_wanted(text,(_OUT,))
+    # Who does not want stutter wants performance, and who only says "I don't want the HUD" speaks of the interface.
+    see=lambda text,keys:{k:m[0] for k in keys if (m:=_AREA[k].search(text) or (_LEARN.search(text) if k=="reverse" else None))}
+    out={**see(wish,_AREA),**see(rest,("bugs","performance"))} or see(rest,_AREA);return {k:out[k] for k in _AREA if k in out}
 
 # What only another program can do: when it matters, and the words to find one. Nothing here names a product as the right one.
 def _others(names,engines,loaders,want):

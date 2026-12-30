@@ -8,73 +8,34 @@ changes no system setting, installs no service and does not start by itself. To 
     python scripts/setup-worker.py --authorized     does it
 """
 import argparse
-import hashlib
 import os
 import platform
 import shutil
 import subprocess
 import sys
-import tarfile
-import tempfile
-import time
 import urllib.request
 import venv
-import zipfile
 from pathlib import Path
 if sys.version_info>=(3,11):import tomllib
 REPO=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(REPO))
+from reverseforge import toolbox
 WINDOWS=os.name=="nt"
-_JDK="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/"
-# folder: (address, SHA-256, size in MB). The Ghidra values are the ones of install-ghidra.sh; a test compares them.
-JDK=("jdk-25.0.5.1",_JDK+"OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip","849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b",142) if WINDOWS else ("jdk-25.0.5.1",_JDK+"OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz","760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",142)
-GHIDRA=("ghidra_12.2_PUBLIC","https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip","2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67",550)
+# (folder, address, SHA-256, size in bytes). The Ghidra values are the ones of install-ghidra.sh; a test compares them.
+JDK,GHIDRA=((r["folder"],*r["get"][:3]) for r in (toolbox.RECIPES["java"],toolbox.RECIPES["ghidra"]))
 ROOM=4*1024**3
 # PyTorch for enlarging textures: package index, space in GB. cu128 is needed for RTX 50 cards. The versions are in pyproject.toml.
 TORCH={"gpu":("https://download.pytorch.org/whl/cu128",7),"cpu":("https://download.pytorch.org/whl/cpu",2)}
-CAP=2*1024**3
-
-def long(p):
-    """Ghidra has long paths, which Windows accepts only in this form."""
-    return Path("\\\\?\\"+str(p)) if WINDOWS and not str(p).startswith("\\\\") else p
-
-def download(url,sha,target):
-    for n in range(3):
-        try:
-            h=hashlib.sha256();size=0
-            with urllib.request.urlopen(url,timeout=60) as r,target.open("wb") as f:
-                if not r.geturl().startswith("https://"):raise ValueError("The download left HTTPS")
-                while b:=r.read(1<<20):
-                    size+=len(b);h.update(b);f.write(b)
-                    if size>CAP:raise ValueError("The download is larger than expected")
-            break
-        except OSError as e:
-            if n==2:raise ValueError(f"Download failed: {e}") from None
-            time.sleep(3*(n+1))
-    if h.hexdigest()!=sha:raise ValueError("The download does not have the pinned SHA-256; nothing was installed")
-
-def extract(archive,into):
-    """Only called for a file with the pinned hash. Both formats still refuse paths outside the folder."""
-    if archive.suffix==".zip":
-        with zipfile.ZipFile(archive) as z:
-            for i in z.infolist():
-                p=z.extract(i,into)
-                if not WINDOWS and i.external_attr>>16&0o111 and not i.is_dir():os.chmod(p,0o755)
-    else:
-        with tarfile.open(archive) as t:t.extractall(into,**({"filter":"data"} if hasattr(tarfile,"data_filter") else {}))  # Debian 12 may lack it
 
 def tool(folder,spec):
-    name,url,sha,_=spec;dest=folder/name
+    """One pinned package becomes one folder. How it is fetched, checked and unpacked is in reverseforge/toolbox.py."""
+    name,url,sha,size=spec;dest=folder/name
     if dest.is_dir():print(f"{name}: already there (not checked again)");return dest
-    # In the same folder, so that the last step is one rename: an interrupted setup leaves no half tool.
-    with tempfile.TemporaryDirectory(prefix=".new-",dir=folder,ignore_cleanup_errors=True) as t:
-        t=Path(t);a=t/("a.zip" if url.endswith(".zip") else "a.tar.gz");print(f"{name}: downloading");download(url,sha,a);print(f"{name}: hash matches, unpacking");out=long(t)/"x";out.mkdir();extract(a,out);inner=list(out.iterdir())
-        if len(inner)!=1 or not inner[0].is_dir():raise ValueError("Unexpected content of "+name)
-        for n in range(20):
-            try:os.rename(inner[0],long(dest));break
-            except PermissionError:  # Windows, while a virus scanner reads the new files
-                if n==19:raise
-                time.sleep(1)
-    return dest
+    print(f"{name}: downloading");return toolbox.put(folder,name,url,sha,size)
+
+def step(tool,name,stage):
+    """Told to the window that waits for this setup. pip does not say how far it is, so only the stage and its time are known."""
+    if os.environ.get("REVERSEFORGE_STEPS"):toolbox.Teller(tool,name,out=lambda x:print(x,flush=True))(stage)
 
 # Only paths relative to the start command, so that names with accents work in every console.
 CMD='''@echo off
@@ -108,7 +69,7 @@ def main():
         if folder==REPO or REPO in folder.parents:raise ValueError("Choose a folder outside the repository")
         refuse(folder,bool(specs))
         print(f"Folder: {folder}")
-        for name,url,sha,mb in specs:print(f"  {name}, about {mb} MB, {url}, SHA-256 {sha}")
+        for name,url,sha,size in specs:print(f"  {name}, about {size//10**6} MB, {url}, SHA-256 {sha}")
         if a.no_python and (a.no_ghidra or a.upscale):raise ValueError("--no-python is only for JDK and Ghidra")
         if not a.no_python:print("  Python environment with this repository, Pillow, NumPy and etcpak, from pypi.org")
         if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models, 64 MB each, and on Windows texconv, from github.com with pinned SHA-256")
@@ -125,10 +86,10 @@ def main():
         if not python.is_file():
             try:venv.create(folder/"venv",with_pip=True)
             except subprocess.CalledProcessError:shutil.rmtree(folder/"venv",ignore_errors=True);raise ValueError("Python cannot create environments here. On Debian and Ubuntu, install python3-venv") from None
-        subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures,bc7]"],check=True);rf=start_command(folder,bool(specs))
+        step("python","Pillow, NumPy, etcpak","packages");subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures,bc7]"],check=True);step("python","Pillow, NumPy, etcpak","done");rf=start_command(folder,all((folder/"tools"/s[0]).is_dir() for s in (JDK,GHIDRA)))
         if a.upscale:
             pip=[python,"-m","pip","install","--disable-pip-version-check","--no-cache-dir","-q"];wanted=tomllib.loads((REPO/"pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]["upscale"]
-            subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,bc7,upscale]"],check=True);subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
+            step("torch","PyTorch","packages");subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,bc7,upscale]"],check=True);step("torch","PyTorch","done");subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
         import json
         caps=json.loads(subprocess.run([rf,"capabilities"],stdout=subprocess.PIPE,check=True).stdout)
         if specs and "ghidra" not in caps["tools"] or "pillow" not in caps["packages"]:raise ValueError("The check after the setup failed")

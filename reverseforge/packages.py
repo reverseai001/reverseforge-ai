@@ -8,11 +8,12 @@ import os
 import re
 import shutil
 import time
+import unicodedata
 import uuid
 from pathlib import Path
 from . import filecare,jobs,largefiles,policy,projects,releases
 from .artifacts import _inside,_load
-from .evidence import is_link,load_object
+from .evidence import is_link,load_object,patient
 from .largefiles import MIB,stream_hash
 from .projects import _lock,_root
 from .stores import _make,_write
@@ -23,23 +24,54 @@ MANIFEST="release-manifest.json"
 STATE="private/packages.json"  # what was checked, declared and copied out, with its time. It stays when the window closes
 NAME=re.compile(r"[a-z0-9][a-z0-9-]{0,63}-[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]{1,40})?")
 
+_IMAGE=re.compile(r"A-[0-9a-f]{16}/image\.\w+")
 # ---- results
 
-def results(root,*,text=None,limit=100,offset=0):
-    """Files that finished jobs made, the newest job first. Receipts are part of a result, but not listed one by one."""
-    root=_root(root);rows=[r for r in jobs.Queue(root).list("done")];out=[];bad=[]
+def _made(root):
+    """(every file that finished jobs made, jobs whose record cannot be read). Receipts are part of a result, but not listed one by one."""
+    rows=[r for r in jobs.Queue(root).list("done")];out=[];bad=[]
     for r in rows:
         try:p=_inside(root,f"runs/jobs/{r['job_id']}/job.json")[1];d=load_object(p,64*MIB) if p.is_file() else None;made=filecare.outputs(root,r["job_id"]) if d else []
         except (ValueError,OSError,KeyError,TypeError):bad.append(r["job_id"]);continue
         for f in made:
             if d["spec"]["type"]=="texture-upscale" and f["path"].endswith("/receipt.json"):continue
             out.append((r["job_id"],d,f,p))
-    named=lambda j,d,f:filecare.shown_name(d["spec"],j,f["path"])
-    if text:out=[x for x in out if text.lower() in named(*x[:3]).lower()]
-    page=[]
-    for j,d,f,p in out[offset:offset+limit]:
-        facts=filecare.picture_facts(f["place"]) if f["here"] else None;page.append({"job":j,"type":d["spec"]["type"],"path":f["path"],"name":named(j,d,f),"size":f["size"],"place":f["place"],"here":f["here"],"picture":facts,"made":int(p.stat().st_mtime),"method":d["spec"]["params"].get("backend")})
-    return {"files":page,"total":len(out),"bytes":sum(x[2]["size"] for x in out),"damaged":bad}
+    return out,bad
+def _shown(j,d,f):return filecare.shown_name(d["spec"],j,f["path"])
+def _row(j,d,f,p):
+    s=d["spec"];facts=filecare.picture_facts(f["place"]) if f["here"] else None;use,what=filecare.what(s["type"],f["path"])
+    return {"job":j,"type":s["type"],"path":f["path"],"name":_shown(j,d,f),"title":_shown(j,d,f) if _IMAGE.fullmatch(f["path"]) else re.sub(r"^(A-[0-9a-f]{16}|files|batch)/","",f["path"]),"size":f["size"],"place":f["place"],"here":f["here"],"picture":facts,"made":int(p.stat().st_mtime),"method":s["params"].get("backend"),"model":s["params"].get("model") if s["params"].get("backend")!="lanczos" else None,"use":use,"what":what}
+def results(root,*,text=None,limit=100,offset=0):
+    """Files that finished jobs made, the newest job first."""
+    out,bad=_made(root:=_root(root))
+    if text:out=[x for x in out if text.lower() in _shown(*x[:3]).lower()]
+    return {"files":[_row(*x) for x in out[offset:offset+limit]],"total":len(out),"bytes":sum(x[2]["size"] for x in out),"damaged":bad}
+
+SORTS={"new":lambda g:-g["made"],"old":lambda g:g["made"],"name":lambda g:(g["name"] or "~").casefold(),"size":lambda g:-g["bytes"]}
+_USE={"ready":0,"report":1,"record":2}
+def _parent(d,f):
+    """The file that this one was made from: the folder of the result names it, or there was only one."""
+    v=d["spec"]["inputs"];first=f["path"].split("/",1)[0];return next((x for x in v if x["id"]==first),None) or (v[0] if len(v)==1 else None)
+def groups(root,*,by="job",text=None,type=None,use=None,sort="new",limit=30,offset=0,group=None,few=6):
+    """The same files, one group for each job or for each file they were made from. The words of text can be in the name of a file, of its source or in the number of the job.
+    A group brings its most useful files first and at most `few`; group=key gives all files of one."""
+    if by not in ("job","source") or sort not in SORTS:raise ValueError("Unknown order of the results")
+    out,bad=_made(root:=_root(root));kinds={};uses={};got={};fold=lambda s:unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().casefold() or s.casefold();words=fold(text or "").split();base=lambda x:x["path"].rsplit("/",1)[-1]
+    for x in out:
+        j,d,f,p=x;t=d["spec"]["type"];u=filecare.what(t,f["path"])[0];src=_parent(d,f);names=[_shown(j,d,f),j,base(f)]+([base(src)] if src else [base(i) for i in d["spec"]["inputs"][:200]])
+        if words and not all(any(w in n for n in map(fold,names)) for w in words):continue
+        kinds[t]=kinds.get(t,0)+1;uses[u]=uses.get(u,0)+1
+        if type and t!=type or use and u!=use:continue
+        k=j if by=="job" else src["id"] if src else j
+        if group and k!=group:continue
+        g=got.setdefault(k,{"key":k,"rows":[],"jobs":{},"bytes":0,"made":0,"name":None,"uses":{}});g["rows"].append((_USE[u],x));g["jobs"][j]=d;g["bytes"]+=f["size"];g["made"]=max(g["made"],int(p.stat().st_mtime));g["uses"][u]=g["uses"].get(u,0)+1
+        if g["name"] is None:g["name"]=base(src) if src and by=="source" else base(d["spec"]["inputs"][0]) if d["spec"]["inputs"] else None
+    v=sorted(got.values(),key=SORTS[sort]);page=[]
+    for g in v[offset:offset+limit]:
+        rows=[x for _,x in sorted(g["rows"],key=lambda r:r[0])];d=next(iter(g["jobs"].values()));s=d["spec"];one=len(g["jobs"])==1
+        page.append({"key":g["key"],"name":g["name"],"sources":len(s["inputs"]) if one else 1,"jobs":list(g["jobs"])[:100],"type":s["type"] if one else None,"params":{k:s["params"][k] for k in ("backend","model","scale","format","name") if k in s["params"]} if one else None,"location":d.get("location") if one else None,"seconds":d.get("seconds") if one else None,
+            "count":len(rows),"bytes":g["bytes"],"made":g["made"],"uses":g["uses"],"files":[_row(*x) for x in rows[:1000 if group else few]]})
+    return {"groups":page,"total":len(v),"files":sum(len(g["rows"]) for g in v),"bytes":sum(g["bytes"] for g in v),"all":len(out),"types":kinds,"uses":uses,"damaged":bad}
 
 # ---- packages
 
@@ -147,7 +179,7 @@ def declare(root,name,*,reviewed=None,test=None,evidence=None,right=None,why=Non
     with _lock(root):
         for n,text in texts.items():
             tmp=p/f".{uuid.uuid4().hex}.part"
-            try:tmp.write_text(text,encoding="utf-8",newline="\n");os.replace(tmp,p/n)
+            try:tmp.write_text(text,encoding="utf-8",newline="\n");patient(os.replace,tmp,p/n)
             except PermissionError:raise ValueError("A file of this package is open in another program") from None
             finally:tmp.unlink(missing_ok=True)
     said={k:v for k,v in (("reviewed",reviewed),("test",test),("right",right)) if v is not None};_note(root,name,lambda row,d:row.update(declared=[*row["declared"],{"at":int(time.time()),**said}][-50:]))

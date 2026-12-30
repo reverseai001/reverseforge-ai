@@ -1,0 +1,3944 @@
+{
+ "export": "40c75d5395c7",
+ "packs": {
+  "cjson O0 -> cjson O2-stripped": {
+   "after": {
+    "complete": 4,
+    "estimated_tokens": 8000,
+    "import_seconds": 0.09,
+    "mean_bytes": 24001,
+    "names": {
+     "right": 32,
+     "without": 26,
+     "wrong": 1
+    },
+    "no_match": 0,
+    "precision": 0.1017,
+    "questions": 6,
+    "recall": 0.6,
+    "rows": [
+     {
+      "bytes": 24444,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "names": {
+       "right": 6,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 6
+     },
+     {
+      "bytes": 17137,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "names": {
+       "right": 3,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.08,
+      "selected": 3
+     },
+     {
+      "bytes": 19026,
+      "hit": 2,
+      "id": "surrogates",
+      "missed": [],
+      "names": {
+       "right": 3,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.06,
+      "selected": 5
+     },
+     {
+      "bytes": 23019,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "names": {
+       "right": 4,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.06,
+      "selected": 6
+     },
+     {
+      "bytes": 30832,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "apply_patch",
+       "detach_path",
+       "overwrite_item"
+      ],
+      "names": {
+       "right": 9,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.13,
+      "selected": 22
+     },
+     {
+      "bytes": 29549,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "names": {
+       "right": 7,
+       "without": 9,
+       "wrong": 1
+      },
+      "needed": 1,
+      "seconds": 0.07,
+      "selected": 17
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 1,
+    "estimated_tokens": 5180,
+    "import_seconds": 0.06,
+    "mean_bytes": 15540,
+    "names": {
+     "right": 26,
+     "without": 35,
+     "wrong": 1
+    },
+    "no_match": 3,
+    "precision": 0.0484,
+    "questions": 6,
+    "recall": 0.3,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "number-out",
+      "missed": [
+       "ensure"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "escape-out",
+      "missed": [
+       "ensure",
+       "print_string_ptr"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "surrogates",
+      "missed": [
+       "parse_hex4",
+       "parse_string"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.04,
+      "selected": 0
+     },
+     {
+      "bytes": 30832,
+      "hit": 0,
+      "id": "nesting",
+      "missed": [
+       "parse_value"
+      ],
+      "names": {
+       "right": 9,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.08,
+      "selected": 22
+     },
+     {
+      "bytes": 31831,
+      "hit": 2,
+      "id": "patch",
+      "missed": [
+       "detach_path"
+      ],
+      "names": {
+       "right": 8,
+       "without": 9,
+       "wrong": 1
+      },
+      "needed": 3,
+      "seconds": 0.07,
+      "selected": 18
+     },
+     {
+      "bytes": 30579,
+      "hit": 1,
+      "id": "version",
+      "missed": [],
+      "names": {
+       "right": 9,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 22
+     }
+    ]
+   },
+   "before": {
+    "complete": 4,
+    "estimated_tokens": 6463,
+    "import_seconds": 0.06,
+    "mean_bytes": 19389,
+    "names": {
+     "right": 0,
+     "without": 45,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1333,
+    "questions": 6,
+    "recall": 0.6,
+    "rows": [
+     {
+      "bytes": 24223,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 6,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.06,
+      "selected": 6
+     },
+     {
+      "bytes": 17089,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 3,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.07,
+      "selected": 3
+     },
+     {
+      "bytes": 18768,
+      "hit": 2,
+      "id": "surrogates",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 5,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.06,
+      "selected": 5
+     },
+     {
+      "bytes": 22656,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 6,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.07,
+      "selected": 6
+     },
+     {
+      "bytes": 31681,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "apply_patch",
+       "detach_path",
+       "overwrite_item"
+      ],
+      "names": {
+       "right": 0,
+       "without": 23,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.08,
+      "selected": 23
+     },
+     {
+      "bytes": 1919,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "names": {
+       "right": 0,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.06,
+      "selected": 2
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 0,
+    "estimated_tokens": 0,
+    "import_seconds": 0.08,
+    "mean_bytes": 0,
+    "names": {
+     "right": 0,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": null,
+    "questions": 6,
+    "recall": 0.0,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "number-out",
+      "missed": [
+       "ensure"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "escape-out",
+      "missed": [
+       "ensure",
+       "print_string_ptr"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "surrogates",
+      "missed": [
+       "parse_hex4",
+       "parse_string"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "nesting",
+      "missed": [
+       "parse_value"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "apply_patch",
+       "detach_path",
+       "overwrite_item"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.05,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.05,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.1
+  },
+  "cjson O2 -> cjson O3-stripped": {
+   "after": {
+    "complete": 5,
+    "estimated_tokens": 7744,
+    "import_seconds": 0.08,
+    "mean_bytes": 23232,
+    "names": {
+     "right": 20,
+     "without": 10,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.2,
+    "questions": 6,
+    "recall": 0.75,
+    "rows": [
+     {
+      "bytes": 29550,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "names": {
+       "right": 5,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.14,
+      "selected": 7
+     },
+     {
+      "bytes": 19194,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "names": {
+       "right": 3,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.21,
+      "selected": 3
+     },
+     {
+      "bytes": 24896,
+      "hit": 1,
+      "id": "surrogates",
+      "missed": [],
+      "names": {
+       "right": 2,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.12,
+      "selected": 3
+     },
+     {
+      "bytes": 29585,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "names": {
+       "right": 2,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.07,
+      "selected": 4
+     },
+     {
+      "bytes": 4441,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "decode_patch_operation",
+       "detach_path"
+      ],
+      "names": {
+       "right": 2,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.07,
+      "selected": 2
+     },
+     {
+      "bytes": 31729,
+      "hit": 1,
+      "id": "version",
+      "missed": [],
+      "names": {
+       "right": 6,
+       "without": 5,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 11
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 1,
+    "estimated_tokens": 3494,
+    "import_seconds": 0.07,
+    "mean_bytes": 10483,
+    "names": {
+     "right": 12,
+     "without": 10,
+     "wrong": 0
+    },
+    "no_match": 4,
+    "precision": 0.0455,
+    "questions": 6,
+    "recall": 0.125,
+    "rows": [
+     {
+      "bytes": 31449,
+      "hit": 0,
+      "id": "number-out",
+      "missed": [
+       "ensure"
+      ],
+      "names": {
+       "right": 6,
+       "without": 5,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 11
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "escape-out",
+      "missed": [
+       "ensure",
+       "print_string_ptr"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.06,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "surrogates",
+      "missed": [
+       "parse_string"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.06,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "nesting",
+      "missed": [
+       "parse_value"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.06,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "decode_patch_operation",
+       "detach_path"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.06,
+      "selected": 0
+     },
+     {
+      "bytes": 31449,
+      "hit": 1,
+      "id": "version",
+      "missed": [],
+      "names": {
+       "right": 6,
+       "without": 5,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.07,
+      "selected": 11
+     }
+    ]
+   },
+   "before": {
+    "complete": 4,
+    "estimated_tokens": 7555,
+    "import_seconds": 0.08,
+    "mean_bytes": 22666,
+    "names": {
+     "right": 0,
+     "without": 31,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1613,
+    "questions": 6,
+    "recall": 0.625,
+    "rows": [
+     {
+      "bytes": 29364,
+      "hit": 1,
+      "id": "number-out",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 7,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.08,
+      "selected": 7
+     },
+     {
+      "bytes": 19140,
+      "hit": 2,
+      "id": "escape-out",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 3,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 3
+     },
+     {
+      "bytes": 24795,
+      "hit": 1,
+      "id": "surrogates",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 3,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.12,
+      "selected": 3
+     },
+     {
+      "bytes": 29486,
+      "hit": 1,
+      "id": "nesting",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 4,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 4
+     },
+     {
+      "bytes": 31297,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "decode_patch_operation",
+       "detach_path"
+      ],
+      "names": {
+       "right": 0,
+       "without": 12,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.1,
+      "selected": 12
+     },
+     {
+      "bytes": 1919,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "names": {
+       "right": 0,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.09,
+      "selected": 2
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 0,
+    "estimated_tokens": 0,
+    "import_seconds": 0.12,
+    "mean_bytes": 0,
+    "names": {
+     "right": 0,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": null,
+    "questions": 6,
+    "recall": 0.0,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "number-out",
+      "missed": [
+       "ensure"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.1,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "escape-out",
+      "missed": [
+       "ensure",
+       "print_string_ptr"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.07,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "surrogates",
+      "missed": [
+       "parse_string"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.07,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "nesting",
+      "missed": [
+       "parse_value"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.07,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "patch",
+      "missed": [
+       "decode_patch_operation",
+       "detach_path"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.07,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "version",
+      "missed": [
+       "cJSON_Version"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.08,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.3
+  },
+  "lua O2 -> lua O2-bare": {
+   "after": {
+    "complete": 5,
+    "estimated_tokens": 10029,
+    "import_seconds": 0.35,
+    "mean_bytes": 30087,
+    "names": {
+     "right": 107,
+     "without": 1,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1481,
+    "questions": 8,
+    "recall": 0.8,
+    "rows": [
+     {
+      "bytes": 31768,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "names": {
+       "right": 16,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.8,
+      "selected": 16
+     },
+     {
+      "bytes": 27315,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "names": {
+       "right": 14,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.45,
+      "selected": 14
+     },
+     {
+      "bytes": 31158,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 15,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.41,
+      "selected": 15
+     },
+     {
+      "bytes": 31127,
+      "hit": 3,
+      "id": "chunk-check",
+      "missed": [],
+      "names": {
+       "right": 13,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.41,
+      "selected": 14
+     },
+     {
+      "bytes": 26107,
+      "hit": 1,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "names": {
+       "right": 15,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.46,
+      "selected": 15
+     },
+     {
+      "bytes": 29318,
+      "hit": 1,
+      "id": "format-q",
+      "missed": [],
+      "names": {
+       "right": 14,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.64,
+      "selected": 14
+     },
+     {
+      "bytes": 31948,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 15,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.45,
+      "selected": 15
+     },
+     {
+      "bytes": 31957,
+      "hit": 3,
+      "id": "long-string",
+      "missed": [
+       "read_long_string"
+      ],
+      "names": {
+       "right": 5,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.47,
+      "selected": 5
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 4,
+    "estimated_tokens": 7452,
+    "import_seconds": 0.35,
+    "mean_bytes": 22356,
+    "names": {
+     "right": 73,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 2,
+    "precision": 0.1918,
+    "questions": 8,
+    "recall": 0.7,
+    "rows": [
+     {
+      "bytes": 31768,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "names": {
+       "right": 16,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.44,
+      "selected": 16
+     },
+     {
+      "bytes": 27315,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "names": {
+       "right": 14,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.43,
+      "selected": 14
+     },
+     {
+      "bytes": 31158,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 15,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.51,
+      "selected": 15
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "chunk-check",
+      "missed": [
+       "fchecksize",
+       "loadFunction",
+       "luaU_undump"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.33,
+      "selected": 0
+     },
+     {
+      "bytes": 24703,
+      "hit": 3,
+      "id": "stack-growth",
+      "missed": [],
+      "names": {
+       "right": 8,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.39,
+      "selected": 8
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.45,
+      "selected": 0
+     },
+     {
+      "bytes": 31948,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 15,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.63,
+      "selected": 15
+     },
+     {
+      "bytes": 31957,
+      "hit": 3,
+      "id": "long-string",
+      "missed": [
+       "read_long_string"
+      ],
+      "names": {
+       "right": 5,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.44,
+      "selected": 5
+     }
+    ]
+   },
+   "before": {
+    "complete": 5,
+    "estimated_tokens": 9774,
+    "import_seconds": 0.33,
+    "mean_bytes": 29323,
+    "names": {
+     "right": 0,
+     "without": 107,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1495,
+    "questions": 8,
+    "recall": 0.8,
+    "rows": [
+     {
+      "bytes": 30884,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 16,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.73,
+      "selected": 16
+     },
+     {
+      "bytes": 26550,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 14,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.67,
+      "selected": 14
+     },
+     {
+      "bytes": 30366,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 15,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.43,
+      "selected": 15
+     },
+     {
+      "bytes": 30609,
+      "hit": 3,
+      "id": "chunk-check",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 14,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.62,
+      "selected": 14
+     },
+     {
+      "bytes": 25281,
+      "hit": 1,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "names": {
+       "right": 0,
+       "without": 15,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.68,
+      "selected": 15
+     },
+     {
+      "bytes": 28471,
+      "hit": 1,
+      "id": "format-q",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 14,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.43,
+      "selected": 14
+     },
+     {
+      "bytes": 31287,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 0,
+       "without": 15,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.43,
+      "selected": 15
+     },
+     {
+      "bytes": 31140,
+      "hit": 3,
+      "id": "long-string",
+      "missed": [
+       "read_long_string"
+      ],
+      "names": {
+       "right": 0,
+       "without": 4,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.47,
+      "selected": 4
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 1,
+    "estimated_tokens": 2568,
+    "import_seconds": 0.3,
+    "mean_bytes": 7706,
+    "names": {
+     "right": 0,
+     "without": 30,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": 0.1,
+    "questions": 8,
+    "recall": 0.15,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "rep-limit",
+      "missed": [
+       "luaL_buffinitsize",
+       "luaL_pushresultsize",
+       "str_rep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.3,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tonumber-base",
+      "missed": [
+       "luaB_tonumber",
+       "lua_stringtonumber"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.31,
+      "selected": 0
+     },
+     {
+      "bytes": 30366,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 15,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.34,
+      "selected": 15
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "chunk-check",
+      "missed": [
+       "fchecksize",
+       "loadFunction",
+       "luaU_undump"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.32,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_growstack",
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.36,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.36,
+      "selected": 0
+     },
+     {
+      "bytes": 31287,
+      "hit": 2,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 0,
+       "without": 15,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.43,
+      "selected": 15
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "long-string",
+      "missed": [
+       "lexerror",
+       "llex",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.34,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.6
+  },
+  "lua O2 -> lua O3-stripped": {
+   "after": {
+    "complete": 4,
+    "estimated_tokens": 9010,
+    "import_seconds": 0.47,
+    "mean_bytes": 27032,
+    "names": {
+     "right": 89,
+     "without": 1,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1111,
+    "questions": 8,
+    "recall": 0.5263,
+    "rows": [
+     {
+      "bytes": 30470,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "names": {
+       "right": 11,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.58,
+      "selected": 11
+     },
+     {
+      "bytes": 27649,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "names": {
+       "right": 13,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.67,
+      "selected": 13
+     },
+     {
+      "bytes": 22170,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 9,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.64,
+      "selected": 9
+     },
+     {
+      "bytes": 16574,
+      "hit": 2,
+      "id": "chunk-check",
+      "missed": [
+       "loadFunction"
+      ],
+      "names": {
+       "right": 6,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.54,
+      "selected": 7
+     },
+     {
+      "bytes": 30965,
+      "hit": 0,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_growstack",
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "names": {
+       "right": 13,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.55,
+      "selected": 13
+     },
+     {
+      "bytes": 28804,
+      "hit": 1,
+      "id": "format-q",
+      "missed": [],
+      "names": {
+       "right": 13,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.51,
+      "selected": 13
+     },
+     {
+      "bytes": 28912,
+      "hit": 1,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 11,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.51,
+      "selected": 11
+     },
+     {
+      "bytes": 30716,
+      "hit": 0,
+      "id": "long-string",
+      "missed": [
+       "lexerror",
+       "llex",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "names": {
+       "right": 13,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 1.07,
+      "selected": 13
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 4,
+    "estimated_tokens": 7207,
+    "import_seconds": 0.46,
+    "mean_bytes": 21622,
+    "names": {
+     "right": 51,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 2,
+    "precision": 0.2157,
+    "questions": 8,
+    "recall": 0.5789,
+    "rows": [
+     {
+      "bytes": 30470,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "names": {
+       "right": 11,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.56,
+      "selected": 11
+     },
+     {
+      "bytes": 27649,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "names": {
+       "right": 13,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.64,
+      "selected": 13
+     },
+     {
+      "bytes": 22170,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 9,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.58,
+      "selected": 9
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "chunk-check",
+      "missed": [
+       "fchecksize",
+       "loadFunction",
+       "luaU_undump"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.51,
+      "selected": 0
+     },
+     {
+      "bytes": 31799,
+      "hit": 3,
+      "id": "stack-growth",
+      "missed": [],
+      "names": {
+       "right": 6,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.59,
+      "selected": 6
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.4,
+      "selected": 0
+     },
+     {
+      "bytes": 28912,
+      "hit": 1,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 11,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.57,
+      "selected": 11
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "long-string",
+      "missed": [
+       "lexerror",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.75,
+      "selected": 1
+     }
+    ]
+   },
+   "before": {
+    "complete": 4,
+    "estimated_tokens": 8881,
+    "import_seconds": 0.69,
+    "mean_bytes": 26643,
+    "names": {
+     "right": 0,
+     "without": 91,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1099,
+    "questions": 8,
+    "recall": 0.5263,
+    "rows": [
+     {
+      "bytes": 29823,
+      "hit": 3,
+      "id": "rep-limit",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 11,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.67,
+      "selected": 11
+     },
+     {
+      "bytes": 26925,
+      "hit": 2,
+      "id": "tonumber-base",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.62,
+      "selected": 13
+     },
+     {
+      "bytes": 21650,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 9,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.49,
+      "selected": 9
+     },
+     {
+      "bytes": 16343,
+      "hit": 2,
+      "id": "chunk-check",
+      "missed": [
+       "loadFunction"
+      ],
+      "names": {
+       "right": 0,
+       "without": 7,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.57,
+      "selected": 7
+     },
+     {
+      "bytes": 30117,
+      "hit": 0,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_growstack",
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "names": {
+       "right": 0,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.55,
+      "selected": 13
+     },
+     {
+      "bytes": 27972,
+      "hit": 1,
+      "id": "format-q",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.59,
+      "selected": 13
+     },
+     {
+      "bytes": 28471,
+      "hit": 1,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 0,
+       "without": 11,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.74,
+      "selected": 11
+     },
+     {
+      "bytes": 31846,
+      "hit": 0,
+      "id": "long-string",
+      "missed": [
+       "lexerror",
+       "llex",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 14,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.93,
+      "selected": 14
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 1,
+    "estimated_tokens": 2088,
+    "import_seconds": 0.47,
+    "mean_bytes": 6265,
+    "names": {
+     "right": 0,
+     "without": 20,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": 0.1,
+    "questions": 8,
+    "recall": 0.1053,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "rep-limit",
+      "missed": [
+       "luaL_buffinitsize",
+       "luaL_pushresultsize",
+       "str_rep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.49,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tonumber-base",
+      "missed": [
+       "luaB_tonumber",
+       "lua_stringtonumber"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.69,
+      "selected": 0
+     },
+     {
+      "bytes": 21650,
+      "hit": 1,
+      "id": "goto-scope",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 9,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.64,
+      "selected": 9
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "chunk-check",
+      "missed": [
+       "fchecksize",
+       "loadFunction",
+       "luaU_undump"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.38,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "stack-growth",
+      "missed": [
+       "luaD_growstack",
+       "luaD_reallocstack",
+       "luaG_runerror"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.45,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "format-q",
+      "missed": [
+       "str_format"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.58,
+      "selected": 0
+     },
+     {
+      "bytes": 28471,
+      "hit": 1,
+      "id": "sort-order",
+      "missed": [
+       "sort"
+      ],
+      "names": {
+       "right": 0,
+       "without": 11,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.85,
+      "selected": 11
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "long-string",
+      "missed": [
+       "lexerror",
+       "llex",
+       "read_long_string",
+       "skip_sep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.87,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.9
+  },
+  "tinyxml2 O2 -> tinyxml2 O3-stripped": {
+   "after": {
+    "complete": 1,
+    "estimated_tokens": 7470,
+    "import_seconds": 0.15,
+    "mean_bytes": 22411,
+    "names": {
+     "right": 41,
+     "without": 4,
+     "wrong": 8
+    },
+    "no_match": 0,
+    "precision": 0.125,
+    "questions": 6,
+    "recall": 0.375,
+    "rows": [
+     {
+      "bytes": 6870,
+      "hit": 2,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::StrPair::Reset",
+       "tinyxml2::XMLDocument::ErrorIDToName"
+      ],
+      "names": {
+       "right": 1,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.2,
+      "selected": 2
+     },
+     {
+      "bytes": 30797,
+      "hit": 1,
+      "id": "load-file",
+      "missed": [
+       "tinyxml2::XMLDocument::Clear",
+       "tinyxml2::XMLDocument::LoadFile",
+       "tinyxml2::XMLDocument::Parse"
+      ],
+      "names": {
+       "right": 10,
+       "without": 1,
+       "wrong": 3
+      },
+      "needed": 4,
+      "seconds": 0.19,
+      "selected": 12
+     },
+     {
+      "bytes": 13266,
+      "hit": 1,
+      "id": "bool-text",
+      "missed": [],
+      "names": {
+       "right": 5,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.2,
+      "selected": 6
+     },
+     {
+      "bytes": 28920,
+      "hit": 0,
+      "id": "node-kind",
+      "missed": [
+       "tinyxml2::XMLDocument::Identify"
+      ],
+      "names": {
+       "right": 9,
+       "without": 0,
+       "wrong": 2
+      },
+      "needed": 1,
+      "seconds": 0.31,
+      "selected": 10
+     },
+     {
+      "bytes": 25698,
+      "hit": 2,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLElement::ParseDeep"
+      ],
+      "names": {
+       "right": 7,
+       "without": 1,
+       "wrong": 1
+      },
+      "needed": 3,
+      "seconds": 0.29,
+      "selected": 8
+     },
+     {
+      "bytes": 28920,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "names": {
+       "right": 9,
+       "without": 0,
+       "wrong": 2
+      },
+      "needed": 3,
+      "seconds": 0.31,
+      "selected": 10
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 3,
+    "estimated_tokens": 3239,
+    "import_seconds": 0.14,
+    "mean_bytes": 9719,
+    "names": {
+     "right": 17,
+     "without": 2,
+     "wrong": 17
+    },
+    "no_match": 3,
+    "precision": 0.2308,
+    "questions": 6,
+    "recall": 0.375,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::StrPair::Reset",
+       "tinyxml2::StrPair::SetStr",
+       "tinyxml2::XMLDocument::ErrorIDToName",
+       "tinyxml2::XMLDocument::SetError"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.15,
+      "selected": 0
+     },
+     {
+      "bytes": 17872,
+      "hit": 4,
+      "id": "load-file",
+      "missed": [],
+      "names": {
+       "right": 5,
+       "without": 1,
+       "wrong": 1
+      },
+      "needed": 4,
+      "seconds": 0.18,
+      "selected": 5
+     },
+     {
+      "bytes": 13266,
+      "hit": 1,
+      "id": "bool-text",
+      "missed": [],
+      "names": {
+       "right": 5,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.19,
+      "selected": 6
+     },
+     {
+      "bytes": 27180,
+      "hit": 1,
+      "id": "node-kind",
+      "missed": [],
+      "names": {
+       "right": 7,
+       "without": 0,
+       "wrong": 16
+      },
+      "needed": 1,
+      "seconds": 0.24,
+      "selected": 15
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLDocument::SetError",
+       "tinyxml2::XMLElement::ParseDeep",
+       "tinyxml2::XMLNode::ParseDeep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.14,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.15,
+      "selected": 0
+     }
+    ]
+   },
+   "before": {
+    "complete": 2,
+    "estimated_tokens": 7745,
+    "import_seconds": 0.16,
+    "mean_bytes": 23236,
+    "names": {
+     "right": 0,
+     "without": 55,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.1633,
+    "questions": 6,
+    "recall": 0.5,
+    "rows": [
+     {
+      "bytes": 6824,
+      "hit": 2,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::StrPair::Reset",
+       "tinyxml2::XMLDocument::ErrorIDToName"
+      ],
+      "names": {
+       "right": 0,
+       "without": 2,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.33,
+      "selected": 2
+     },
+     {
+      "bytes": 31305,
+      "hit": 4,
+      "id": "load-file",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.18,
+      "selected": 11
+     },
+     {
+      "bytes": 13112,
+      "hit": 1,
+      "id": "bool-text",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 6,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.17,
+      "selected": 6
+     },
+     {
+      "bytes": 28401,
+      "hit": 0,
+      "id": "node-kind",
+      "missed": [
+       "tinyxml2::XMLDocument::Identify"
+      ],
+      "names": {
+       "right": 0,
+       "without": 11,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.35,
+      "selected": 10
+     },
+     {
+      "bytes": 31376,
+      "hit": 1,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLElement::ParseDeep",
+       "tinyxml2::XMLNode::ParseDeep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 12,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.27,
+      "selected": 10
+     },
+     {
+      "bytes": 28401,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "names": {
+       "right": 0,
+       "without": 11,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.43,
+      "selected": 10
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 0,
+    "estimated_tokens": 0,
+    "import_seconds": 0.13,
+    "mean_bytes": 0,
+    "names": {
+     "right": 0,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": null,
+    "questions": 6,
+    "recall": 0.0,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "error-text",
+      "missed": [
+       "tinyxml2::StrPair::Reset",
+       "tinyxml2::StrPair::SetStr",
+       "tinyxml2::XMLDocument::ErrorIDToName",
+       "tinyxml2::XMLDocument::SetError"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.19,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "load-file",
+      "missed": [
+       "tinyxml2::XMLDocument::Clear",
+       "tinyxml2::XMLDocument::LoadFile",
+       "tinyxml2::XMLDocument::Parse",
+       "tinyxml2::XMLDocument::SetError"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.2,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "bool-text",
+      "missed": [
+       "tinyxml2::XMLUtil::ToBool"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.22,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "node-kind",
+      "missed": [
+       "tinyxml2::XMLDocument::Identify"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 1,
+      "seconds": 0.23,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "mismatch",
+      "missed": [
+       "tinyxml2::XMLDocument::SetError",
+       "tinyxml2::XMLElement::ParseDeep",
+       "tinyxml2::XMLNode::ParseDeep"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.26,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "header-out",
+      "missed": [
+       "tinyxml2::XMLPrinter::PushDeclaration",
+       "tinyxml2::XMLPrinter::PushHeader",
+       "tinyxml2::XMLPrinter::SealElementIfJustOpened"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.23,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.5
+  },
+  "zlib O2 -> zlib O3-stripped": {
+   "after": {
+    "complete": 3,
+    "estimated_tokens": 7941,
+    "import_seconds": 0.1,
+    "mean_bytes": 23823,
+    "names": {
+     "right": 30,
+     "without": 2,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.3438,
+    "questions": 6,
+    "recall": 0.6471,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.21,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.17,
+      "selected": 1
+     },
+     {
+      "bytes": 3404,
+      "hit": 0,
+      "id": "far-back",
+      "missed": [
+       "inflate",
+       "inflate_fast"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 27353,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "names": {
+       "right": 8,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.12,
+      "selected": 8
+     },
+     {
+      "bytes": 25491,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "names": {
+       "right": 12,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.12,
+      "selected": 13
+     },
+     {
+      "bytes": 22735,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "names": {
+       "right": 7,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.14,
+      "selected": 8
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 3,
+    "estimated_tokens": 9528,
+    "import_seconds": 0.12,
+    "mean_bytes": 28586,
+    "names": {
+     "right": 30,
+     "without": 2,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.375,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.18,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.16,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.18,
+      "selected": 1
+     },
+     {
+      "bytes": 27353,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "names": {
+       "right": 8,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.16,
+      "selected": 8
+     },
+     {
+      "bytes": 25491,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "names": {
+       "right": 12,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.14,
+      "selected": 13
+     },
+     {
+      "bytes": 22735,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "names": {
+       "right": 7,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.13,
+      "selected": 8
+     }
+    ]
+   },
+   "before": {
+    "complete": 3,
+    "estimated_tokens": 7917,
+    "import_seconds": 0.11,
+    "mean_bytes": 23752,
+    "names": {
+     "right": 0,
+     "without": 32,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.3438,
+    "questions": 6,
+    "recall": 0.6471,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 0,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.17,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "names": {
+       "right": 0,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.17,
+      "selected": 1
+     },
+     {
+      "bytes": 3349,
+      "hit": 0,
+      "id": "far-back",
+      "missed": [
+       "inflate",
+       "inflate_fast"
+      ],
+      "names": {
+       "right": 0,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.13,
+      "selected": 1
+     },
+     {
+      "bytes": 27337,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 8,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.16,
+      "selected": 8
+     },
+     {
+      "bytes": 25167,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 13,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.11,
+      "selected": 13
+     },
+     {
+      "bytes": 22699,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 8,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.11,
+      "selected": 8
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 0,
+    "estimated_tokens": 0,
+    "import_seconds": 0.14,
+    "mean_bytes": 0,
+    "names": {
+     "right": 0,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": null,
+    "questions": 6,
+    "recall": 0.0,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "inflate",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.13,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tables",
+      "missed": [
+       "inflate",
+       "inflate_table"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.13,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "far-back",
+      "missed": [
+       "inflate",
+       "inflate_fast"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.13,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "open-descriptor",
+      "missed": [
+       "gz_open",
+       "gzdopen"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.22,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "read-memory",
+      "missed": [
+       "gz_avail",
+       "gz_error",
+       "gz_load",
+       "gz_look"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.17,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "write-size",
+      "missed": [
+       "gz_error",
+       "gz_write",
+       "gzwrite"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.18,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.2
+  },
+  "zlib old O2 -> zlib O2-stripped": {
+   "after": {
+    "complete": 3,
+    "estimated_tokens": 8577,
+    "import_seconds": 0.1,
+    "mean_bytes": 25733,
+    "names": {
+     "right": 36,
+     "without": 1,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.3243,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.1,
+      "selected": 1
+     },
+     {
+      "bytes": 19594,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate"
+      ],
+      "names": {
+       "right": 3,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.1,
+      "selected": 3
+     },
+     {
+      "bytes": 24332,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "names": {
+       "right": 7,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 8
+     },
+     {
+      "bytes": 25260,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "names": {
+       "right": 16,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.11,
+      "selected": 16
+     },
+     {
+      "bytes": 21252,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "names": {
+       "right": 8,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.11,
+      "selected": 8
+     }
+    ]
+   },
+   "after_asked_by_name": {
+    "complete": 3,
+    "estimated_tokens": 9265,
+    "import_seconds": 0.1,
+    "mean_bytes": 27797,
+    "names": {
+     "right": 34,
+     "without": 1,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.3429,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.15,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate_fast"
+      ],
+      "names": {
+       "right": 1,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 24332,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "names": {
+       "right": 7,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.14,
+      "selected": 8
+     },
+     {
+      "bytes": 25260,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "names": {
+       "right": 16,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.11,
+      "selected": 16
+     },
+     {
+      "bytes": 21252,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "names": {
+       "right": 8,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.11,
+      "selected": 8
+     }
+    ]
+   },
+   "before": {
+    "complete": 3,
+    "estimated_tokens": 8527,
+    "import_seconds": 0.1,
+    "mean_bytes": 25583,
+    "names": {
+     "right": 0,
+     "without": 37,
+     "wrong": 0
+    },
+    "no_match": 0,
+    "precision": 0.3243,
+    "questions": 6,
+    "recall": 0.7059,
+    "rows": [
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 0,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.11,
+      "selected": 1
+     },
+     {
+      "bytes": 31980,
+      "hit": 1,
+      "id": "tables",
+      "missed": [
+       "inflate_table"
+      ],
+      "names": {
+       "right": 0,
+       "without": 1,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.12,
+      "selected": 1
+     },
+     {
+      "bytes": 19435,
+      "hit": 1,
+      "id": "far-back",
+      "missed": [
+       "inflate"
+      ],
+      "names": {
+       "right": 0,
+       "without": 3,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.15,
+      "selected": 3
+     },
+     {
+      "bytes": 24358,
+      "hit": 2,
+      "id": "open-descriptor",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 8,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.11,
+      "selected": 8
+     },
+     {
+      "bytes": 24631,
+      "hit": 4,
+      "id": "read-memory",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 16,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.1,
+      "selected": 16
+     },
+     {
+      "bytes": 21119,
+      "hit": 3,
+      "id": "write-size",
+      "missed": [],
+      "names": {
+       "right": 0,
+       "without": 8,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.14,
+      "selected": 8
+     }
+    ]
+   },
+   "before_asked_by_name": {
+    "complete": 0,
+    "estimated_tokens": 0,
+    "import_seconds": 0.12,
+    "mean_bytes": 0,
+    "names": {
+     "right": 0,
+     "without": 0,
+     "wrong": 0
+    },
+    "no_match": 6,
+    "precision": null,
+    "questions": 6,
+    "recall": 0.0,
+    "rows": [
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "header",
+      "missed": [
+       "adler32",
+       "crc32",
+       "inflate",
+       "updatewindow"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.09,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "tables",
+      "missed": [
+       "inflate",
+       "inflate_table"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.09,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "far-back",
+      "missed": [
+       "inflate",
+       "inflate_fast"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.09,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "open-descriptor",
+      "missed": [
+       "gz_open",
+       "gzdopen"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 2,
+      "seconds": 0.08,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "read-memory",
+      "missed": [
+       "gz_avail",
+       "gz_error",
+       "gz_load",
+       "gz_look"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 4,
+      "seconds": 0.08,
+      "selected": 0
+     },
+     {
+      "bytes": 0,
+      "hit": 0,
+      "id": "write-size",
+      "missed": [
+       "gz_error",
+       "gz_write",
+       "gzwrite"
+      ],
+      "names": {
+       "right": 0,
+       "without": 0,
+       "wrong": 0
+      },
+      "needed": 3,
+      "seconds": 0.09,
+      "selected": 0
+     }
+    ]
+   },
+   "carry_seconds": 0.1
+  }
+ },
+ "pairs": {
+  "cjson O0 -> cjson O2-stripped": {
+   "in_both": 119,
+   "precision": 0.9773,
+   "recall": 0.3613,
+   "right": 43,
+   "right_by": {
+    "calls": 41,
+    "signature": 2
+   },
+   "seconds": 0.05,
+   "wrong": 1,
+   "wrong_by": {
+    "calls": 1
+   },
+   "wrong_pairs": [
+    [
+     "decode_patch_operation",
+     "apply_patch",
+     "calls",
+     26.74,
+     0.1409
+    ]
+   ]
+  },
+  "cjson O2 -> cjson O3-stripped": {
+   "in_both": 108,
+   "precision": 0.9737,
+   "recall": 0.6852,
+   "right": 74,
+   "right_by": {
+    "calls": 32,
+    "order": 17,
+    "signature": 25
+   },
+   "seconds": 0.09,
+   "wrong": 2,
+   "wrong_by": {
+    "calls": 2
+   },
+   "wrong_pairs": [
+    [
+     "apply_patch",
+     "decode_patch_operation",
+     "calls",
+     56.92,
+     0.2678
+    ],
+    [
+     "add_item_to_object",
+     "cJSON_AddItemToObjectCS",
+     "calls",
+     46.95,
+     0.653
+    ]
+   ]
+  },
+  "lua O2 -> lua O2-bare": {
+   "in_both": 688,
+   "precision": 1.0,
+   "recall": 0.9971,
+   "right": 686,
+   "right_by": {
+    "calls": 161,
+    "order": 2,
+    "signature": 523
+   },
+   "seconds": 0.34,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  },
+  "lua O2 -> lua O3-stripped": {
+   "in_both": 619,
+   "precision": 0.9716,
+   "recall": 0.9386,
+   "right": 581,
+   "right_by": {
+    "calls": 252,
+    "order": 4,
+    "signature": 325
+   },
+   "seconds": 0.5,
+   "wrong": 17,
+   "wrong_by": {
+    "calls": 14,
+    "signature": 3
+   },
+   "wrong_pairs": [
+    [
+     "auxsetstr",
+     "lua_setglobal",
+     "signature",
+     53.56,
+     0.7041
+    ],
+    [
+     "funcnamefromcall",
+     "luaG_callerror",
+     "signature",
+     111.09,
+     0.7357
+    ],
+    [
+     "iter_aux",
+     "iter_auxstrict",
+     "signature",
+     81.22,
+     0.893
+    ],
+    [
+     "auxupvalue",
+     "db_getupvalue",
+     "calls",
+     25.9,
+     0.1657
+    ],
+    [
+     "allocupvalue",
+     "singlevaraux",
+     "calls",
+     52.51,
+     0.3236
+    ],
+    [
+     "push_onecapture",
+     "push_captures",
+     "calls",
+     32.36,
+     0.2054
+    ],
+    [
+     "luaK_exp2nextreg",
+     "codearith",
+     "calls",
+     61.89,
+     0.5676
+    ],
+    [
+     "loadUnsigned",
+     "loadStringN",
+     "calls",
+     65.71,
+     0.5331
+    ],
+    [
+     "aux_lines",
+     "f_lines",
+     "calls",
+     54.25,
+     0.4099
+    ],
+    [
+     "freeexps",
+     "finishbinexpval",
+     "calls",
+     49.44,
+     0.6206
+    ],
+    [
+     "pushstr",
+     "addstr2buff",
+     "calls",
+     36.85,
+     0.4183
+    ],
+    [
+     "load_aux",
+     "luaB_loadfile",
+     "calls",
+     37.46,
+     0.3686
+    ],
+    [
+     "save",
+     "luaM_saferealloc_",
+     "calls",
+     49.77,
+     0.22
+    ],
+    [
+     "lookforfunc",
+     "ll_loadlib",
+     "calls",
+     56.39,
+     0.4047
+    ],
+    [
+     "internshrstr",
+     "luaS_newlstr",
+     "calls",
+     61.28,
+     0.5529
+    ],
+    [
+     "stack_init",
+     "lua_newthread",
+     "calls",
+     19.52,
+     0.3244
+    ],
+    [
+     "freestack",
+     "luaE_freethread",
+     "calls",
+     28.84,
+     0.4968
+    ]
+   ]
+  },
+  "lua O2 -> zlib O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.23,
+   "wrong": 1,
+   "wrong_by": {
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "luaO_pushfstring",
+     "gzprintf",
+     "signature",
+     27.05,
+     0.8121
+    ]
+   ]
+  },
+  "lz4 O2 -> lz4 O3-stripped": {
+   "in_both": 149,
+   "precision": 0.9739,
+   "recall": 0.7517,
+   "right": 112,
+   "right_by": {
+    "calls": 40,
+    "order": 23,
+    "signature": 49
+   },
+   "seconds": 0.29,
+   "wrong": 3,
+   "wrong_by": {
+    "calls": 2,
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "LZ4F_flush",
+     "LZ4F_compressEnd",
+     "signature",
+     72.09,
+     0.702
+    ],
+    [
+     "LZ4F_initStream",
+     "LZ4F_compressBlockHC",
+     "calls",
+     33.09,
+     0.3919
+    ],
+    [
+     "LZ4F_compressBlockHC",
+     "LZ4F_compressBlockHC_continue",
+     "calls",
+     14.54,
+     0.0
+    ]
+   ]
+  },
+  "lz4 old O2 -> lz4 O2-stripped": {
+   "in_both": 147,
+   "precision": 0.9821,
+   "recall": 0.7483,
+   "right": 110,
+   "right_by": {
+    "calls": 43,
+    "order": 22,
+    "signature": 45
+   },
+   "seconds": 0.12,
+   "wrong": 2,
+   "wrong_by": {
+    "calls": 2
+   },
+   "wrong_pairs": [
+    [
+     "LZ4F_compressUpdate",
+     "LZ4F_compressUpdateImpl",
+     "calls",
+     58.83,
+     0.452
+    ],
+    [
+     "LZ4F_createCDict",
+     "LZ4F_createCDict_advanced",
+     "calls",
+     17.68,
+     0.145
+    ]
+   ]
+  },
+  "pugixml O2 -> pugixml O3-stripped": {
+   "in_both": 437,
+   "precision": 0.9886,
+   "recall": 0.7963,
+   "right": 348,
+   "right_by": {
+    "calls": 116,
+    "order": 105,
+    "signature": 127
+   },
+   "seconds": 0.41,
+   "wrong": 4,
+   "wrong_by": {
+    "calls": 3,
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node13optimize_selfEPNS1_15xpath_allocatorE",
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node8optimizeEPNS1_15xpath_allocatorE",
+     "signature",
+     329.67,
+     0.9598
+    ],
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_112xpath_parser10alloc_nodeENS1_10ast_type_tENS_16xpath_value_typeEPNS1_14xpath_ast_nodeES6_",
+     "_ZN4pugi4impl12_GLOBAL__N_115xpath_allocator8allocateEm",
+     "calls",
+     38.14,
+     0.5758
+    ],
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node15apply_predicateERNS1_18xpath_node_set_rawEmRKNS1_11xpath_stackEb",
+     "_ZN4pugi4impl12_GLOBAL__N_114xpath_ast_node16apply_predicatesERNS1_18xpath_node_set_rawEmRKNS1_11xpath_stackENS1_14nodeset_eval_tE",
+     "calls",
+     34.47,
+     0.2046
+    ],
+    [
+     "_ZN4pugi4impl12_GLOBAL__N_118new_xpath_variableENS_16xpath_value_typeEPKc",
+     "_ZN4pugi18xpath_variable_set3setEPKcS2_",
+     "calls",
+     17.08,
+     0.1546
+    ]
+   ]
+  },
+  "pugixml O2 -> tinyxml2 O2-stripped": {
+   "in_both": 1,
+   "precision": 0.3333,
+   "recall": null,
+   "right": 1,
+   "right_by": {
+    "calls": 1
+   },
+   "seconds": 0.12,
+   "wrong": 2,
+   "wrong_by": {
+    "calls": 2
+   },
+   "wrong_pairs": [
+    [
+     "_ZN4pugi13xml_attributeaSEb",
+     "_ZN8tinyxml27XMLUtil5ToStrEbPci",
+     "calls",
+     12.11,
+     0.1171
+    ],
+    [
+     "_ZNK4pugi12xml_document4saveERSoPKcjNS_12xml_encodingE",
+     "_ZN8tinyxml212XMLAttribute12SetAttributeEd",
+     "calls",
+     20.8,
+     0.6318
+    ]
+   ]
+  },
+  "pugixml old O2 -> pugixml O2-stripped": {
+   "in_both": 453,
+   "precision": 0.9978,
+   "recall": 0.9823,
+   "right": 445,
+   "right_by": {
+    "calls": 106,
+    "order": 130,
+    "signature": 209
+   },
+   "seconds": 0.28,
+   "wrong": 1,
+   "wrong_by": {
+    "calls": 1
+   },
+   "wrong_pairs": [
+    [
+     "_GLOBAL__sub_I__ZN4pugi15xml_writer_fileC2EPv",
+     "_GLOBAL__sub_I__ZN4pugi10xml_writerD2Ev",
+     "calls",
+     25.2,
+     1.0
+    ]
+   ]
+  },
+  "tinyxml2 O2 -> pugixml O2-stripped": {
+   "in_both": 1,
+   "precision": 0.3333,
+   "recall": null,
+   "right": 1,
+   "right_by": {
+    "calls": 1
+   },
+   "seconds": 0.11,
+   "wrong": 2,
+   "wrong_by": {
+    "calls": 2
+   },
+   "wrong_pairs": [
+    [
+     "_ZN8tinyxml27XMLUtil5ToStrEbPci",
+     "_ZN4pugi13xml_attributeaSEb",
+     "calls",
+     12.15,
+     0.1171
+    ],
+    [
+     "_ZN8tinyxml212XMLAttribute12SetAttributeEd",
+     "_ZNK4pugi12xml_document4saveERSoPKcjNS_12xml_encodingE",
+     "calls",
+     20.8,
+     0.6318
+    ]
+   ]
+  },
+  "tinyxml2 O2 -> tinyxml2 O3-stripped": {
+   "in_both": 276,
+   "precision": 0.9957,
+   "recall": 0.837,
+   "right": 231,
+   "right_by": {
+    "calls": 145,
+    "order": 23,
+    "signature": 63
+   },
+   "seconds": 0.16,
+   "wrong": 1,
+   "wrong_by": {
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "_ZN8tinyxml210XMLElement7SetTextEPKc",
+     "_ZN8tinyxml210XMLElement20InsertNewDeclarationEPKc",
+     "signature",
+     167.37,
+     0.7539
+    ]
+   ]
+  },
+  "zlib O2 -> cjson O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.04,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  },
+  "zlib O2 -> lua O2-stripped": {
+   "in_both": 1,
+   "precision": null,
+   "recall": null,
+   "right": 0,
+   "right_by": {},
+   "seconds": 0.08,
+   "wrong": 1,
+   "wrong_by": {
+    "signature": 1
+   },
+   "wrong_pairs": [
+    [
+     "gzprintf",
+     "lua_pushfstring",
+     "signature",
+     30.18,
+     0.8284
+    ]
+   ]
+  },
+  "zlib O2 -> zlib O3-stripped": {
+   "in_both": 127,
+   "precision": 1.0,
+   "recall": 0.9055,
+   "right": 115,
+   "right_by": {
+    "calls": 31,
+    "order": 14,
+    "signature": 70
+   },
+   "seconds": 0.08,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  },
+  "zlib old O2 -> zlib O2-stripped": {
+   "in_both": 128,
+   "precision": 1.0,
+   "recall": 0.9531,
+   "right": 122,
+   "right_by": {
+    "calls": 18,
+    "order": 6,
+    "signature": 98
+   },
+   "seconds": 0.06,
+   "wrong": 0,
+   "wrong_by": {},
+   "wrong_pairs": []
+  }
+ },
+ "schema_version": 1
+}

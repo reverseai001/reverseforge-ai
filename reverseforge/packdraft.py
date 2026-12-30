@@ -34,7 +34,23 @@ def _result(root,job,output,cache):
     s=d["spec"];m=re.match(r"(A-[0-9a-f]{16})/",output);one=(used["runs"] or [{}])[0] if used and len(used["runs"])==1 else {}
     made={"job":job,"type":s["type"],"method":one.get("method") or s["params"].get("backend"),"device":one.get("device"),"gpu":one.get("name"),"model":one.get("model"),"scale":s["params"].get("scale"),"seconds":d["seconds"]}
     if not m and len(s["inputs"])==1:m=[None,s["inputs"][0]["id"]]
-    return {"name":filecare.shown_name(s,job,output),"size":f["size"],"here":f["here"],"picture":filecare.picture_facts(f["place"]) if f["here"] else None},made,m and m[1]
+    return {"name":filecare.shown_name(s,job,output),"size":f["size"],"sha256":f["sha256"],"here":f["here"],"picture":filecare.picture_facts(f["place"]) if f["here"] else None},made,m and m[1]
+def _held(place):
+    """Hash of each file of an earlier package by its name, from its receipt. Nothing if the receipt cannot be read; a name that is there twice has none."""
+    out={}
+    for name in ("release-receipt.json","parts-receipt.json"):
+        try:r=load_object(Path(place)/name,16*MIB);rows=r["files"] if "files" in r else [f for p in r["parts"] for f in p["files"]]
+        except (ValueError,OSError,KeyError,TypeError):continue
+        for f in rows:n=f["path"].rsplit("/",1)[-1].casefold();out[n]=None if n in out else f["sha256"]
+        break
+    return out
+def _differs(manifest,place,files):
+    """What is not as in an earlier package, by name and hash: new, changed, same, gone, and unknown without a hash."""
+    was={f["destination"].rsplit("/",1)[-1].casefold():f["destination"].rsplit("/",1)[-1] for f in manifest["files"]};held=_held(place);out={}
+    for f in files:
+        n=Path(f["name"]).name;old=held.get(n.casefold());out.setdefault("new" if n.casefold() not in was else "unknown" if not old else "same" if old==f["sha256"] else "changed",[]).append(n);was.pop(n.casefold(),None)
+    if was:out["gone"]=list(was.values())
+    return {k:{"count":len(v),"names":v[:5]} for k,v in out.items()}
 def draft(root,entries,games=()):
     """entries: the chosen files, as for packages.pack. games: the linked games, as games.view tells them."""
     root=_root(root)
@@ -50,7 +66,7 @@ def draft(root,entries,games=()):
         else:
             r=items.get(x.get("file"))
             if r is None:raise ValueError("Unknown file")
-            p=_inside(root,r["path"])[1];row={"name":r["path"].rsplit("/",1)[-1],"size":r["size"],"here":p.is_file(),"picture":filecare.picture_facts(p) if p.is_file() else None}
+            p=_inside(root,r["path"])[1];row={"name":r["path"].rsplit("/",1)[-1],"size":r["size"],"sha256":r["sha256"],"here":p.is_file(),"picture":filecare.picture_facts(p) if p.is_file() else None}
         if r:
             origins[r["origin"]]+=1;w=_by_agents(root,r["origin"])
             if w and w not in works:works.append(w)
@@ -63,7 +79,8 @@ def draft(root,entries,games=()):
         try:m=load_object(Path(p["place"])/packages.MANIFEST,16*MIB)
         except (ValueError,OSError):continue
         if {f["destination"].rsplit("/",1)[-1].casefold() for f in m.get("files",[])}&names:
-            top={f["destination"].rsplit("/",1)[0] if "/" in f["destination"] else "" for f in m["files"]};old={**{k:m[k] for k in KEEP if k in m},"folder":top.pop() if len(top)==1 else None,"next":_next(m["id"],m["version"],root)}
+            top={f["destination"].rsplit("/",1)[0] if "/" in f["destination"] else "" for f in m["files"]};old={**{k:m[k] for k in KEEP if k in m},"folder":top.pop() if len(top)==1 else None,"next":_next(m["id"],m["version"],root),"differs":_differs(m,p["place"],files)}
+    for f in files:del f["sha256"]
     return {"project":projects.status(root)["title"],"kind":kind,"files":files,"bytes":sum(f["size"] for f in files),"sizes":[{"from":list(s[:2]),"to":list(s[2:])} for s in sorted(sizes)][:20],
         "made":[{**dict(k),"count":n} for k,n in made.most_common(20)],"origins":[{"text":k,"count":n} for k,n in origins.most_common(20)],"works":works[:10],"ai":sorted({"Real-ESRGAN" for k in made if dict(k)["method"]=="realesrgan"}|{b for w in works for b in w["by"]}),
         "games":[{"id":g["id"],"title":g["title"],"version":(g.get("version") or {}).get("version"),"platform":"Windows" if str(g.get("exe") or "").lower().endswith(".exe") else None} for g in games],"before":old,"taken":taken}

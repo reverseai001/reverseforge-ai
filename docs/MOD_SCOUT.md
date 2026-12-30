@@ -55,7 +55,7 @@ CurseForge, mod.io and Steam Workshop join the same search when the person saved
 | GameBanana | direct | size, MD5 |
 | CurseForge | with a key, unless the author forbids it | size, SHA-1 or MD5 |
 | mod.io | with a key | size, MD5 |
-| Nexus Mods | list with a key; the file only for premium members, a rule of Nexus | size told by the site |
+| Nexus Mods | list without a key; the file only for premium members, a rule of Nexus | size told by the site |
 | Steam Workshop | only through Steam | – |
 
 - Where a file cannot come this way, its page opens and **Já baixei: adicionar** takes the file from the browser. It is compared with what the site tells.
@@ -63,6 +63,16 @@ CurseForge, mod.io and Steam Workshop join the same search when the person saved
 - A file that is cut off, larger or with another checksum is not kept. Nothing is opened, unpacked, run or installed. MD5 and SHA-1 find broken files, not a planned forgery.
 - **Biblioteca de mods** keeps for each project origin, versions, notes and history in `private/mods/library.json`. **Verificar atualizações** asks the sites for newer files and loads nothing. **Criar cópia** writes one ZIP with the list and the files; **Ler uma cópia** adds it to another project after every checksum was tested. Removing a mod from the list keeps its files.
 - **Real check (2026-12-29):** one file each from Modrinth, Thunderstore and GameBanana, loaded by the engine and recorded. **Only with stand-ins:** GitHub, CurseForge, mod.io and Nexus.
+
+### One mod in full, and side by side (after 5.1.0)
+The title or the picture of a found mod opens it in the Studio. `reverseforge/moddetails.py` asks the site once and keeps the answer for ten minutes.
+
+- **Shown:** summary, pictures, what it needs by name with its page, versions of the game and loaders, files, licence, permissions, links and the description. HTML, Markdown and BBCode become plain blocks of text; no code or picture address of the page reaches the window, and pictures come only from the servers of the sites.
+- **Never filled in:** what a site does not tell stands as "não informado". Nexus does not tell permissions to programs, and Steam does not list files.
+- **Nexus without a key:** details and the list of files come from its public GraphQL. Loading a file still follows the rule of the table above.
+- **Comparar** puts up to four mods side by side. Downloads and votes of different sites are not the same measure, and the window says so.
+- **Traduzir com um agente** and **Perguntar se serve para mim** write a message in the chat. Nothing is sent before the person presses Enviar, and the answer uses the quota of the person's account.
+- **Real check (2026-12-30), without a key:** Nexus, Modrinth, GameBanana and Thunderstore. **Only with stand-ins:** GitHub, CurseForge, mod.io and Steam.
 
 ### More than mods (4.5.0)
 `reverseforge/research.py` is one search for the window, the workshop and every agent of a project:
@@ -162,9 +172,10 @@ A game from a shop has a longer name than the catalog of a site. Each source get
 
 ## Mods that are already in a game (4.6.0)
 `reverseforge/modinventory.py` reads what mod managers wrote down and changes nothing. It runs after a click, and the answer stays in the project.
-- **Mod Organizer 2:** `ModOrganizer.ini`, the profile, `modlist.txt` with order and state, `meta.ini` of each mod, files that two active mods share, and the load order. A folder can be chosen when it is not in the usual place.
-- **Vortex:** the list of deployed files that it leaves in the folder of the game. A mod that is installed there but not deployed is not in that list.
+- **Mod Organizer 2:** `ModOrganizer.ini`, the profile, `modlist.txt` with order and state, `meta.ini` of each mod, files that two active mods share, and the load order. It is looked for in the folder of the named instances, beside the program that opens the links of Nexus Mods, where Windows says it is installed, and in a short list of usual folders (`FOLDERS`). No disk is searched. The answer says where was looked and, for each one found, why it is not used: another game, another folder of the same game, or an older one of two. A person can choose the folder of the program, of the instance, or the one above; the choice is kept until it is forgotten.
+- **Vortex:** the list of deployed files that it leaves in the folder of the game. A mod that is installed there but not deployed is not in that list. Without a list in this game, the window says whether Vortex is on the computer and names the games it keeps mods for, from the names of its folders.
 - **Load order of Bethesda games:** missing masters, with the difference between not there, not active and inside a disabled mod.
-- **Not read:** the Nexus Mods App (a database of its own), r2modman, and saves.
+- **r2modman and the Thunderstore Mod Manager:** `profiles/NAME/mods.yml` in their data folder. The profile that was changed last is used, or the one that the person chooses; which one the program shows now is only in its own database. A missing or disabled dependency of an active mod is told.
+- **Not read:** the Nexus Mods App (ended by Nexus Mods in January 2026), CurseForge, and saves.
 
 "There is a newer version" is what the manager noted at its last check. A mod with the same name but no id is only "maybe installed".

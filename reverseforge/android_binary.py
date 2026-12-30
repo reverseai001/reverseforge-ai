@@ -65,9 +65,9 @@ def elements(raw):
         at+=length
     return out
 
-def manifest(raw):
+def manifest(raw,rows=None):
     """Identity, SDK levels, permissions and components that the manifest declares."""
-    rows=elements(raw)
+    rows=elements(raw) if rows is None else rows
     if not rows or rows[0][1]!="manifest":raise ValueError("Manifest root missing")
     top=rows[0][2];clip=lambda v:v[:500] if isinstance(v,str) else v
     r={"package":clip(top.get("package")),"version_code":top.get("versionCode"),"version_name":clip(top.get("versionName")),"split":clip(top.get("split")),"min_sdk":None,"target_sdk":None,"debuggable":False,"permissions":[],"declared_permissions":[],"components":[]}

@@ -117,14 +117,15 @@
       "id": "loader-oracles",
       "title": "Compare Quilt and NeoForge results with the official loader APIs in the cloud",
       "area": "mods",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "loader-catalog"
       ],
       "status": "todo",
       "owner": "gpt",
       "target": "2.8",
-      "note": "Same method as scripts/verify-fabric-ranges.py."
+      "note": "Same method as scripts/verify-fabric-ranges.py.",
+      "proof": "pending"
     },
     {
       "id": "skse-metadata",
@@ -249,7 +250,8 @@
       "status": "blocked",
       "owner": null,
       "target": "2.3",
-      "note": "Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4."
+      "note": "Needs a disposable Windows VM with a snapshot and no network. None was available in v2.3 or v2.4.",
+      "proof": "blocked"
     },
     {
       "id": "bepinex-6",
@@ -268,14 +270,15 @@
       "id": "bepinex-5-oracle",
       "title": "Compare the BepInEx 5 rules with its real loader",
       "area": "mods",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "bepinex-review"
       ],
       "status": "todo",
       "owner": null,
       "target": "2.8",
-      "note": "Its chainloader needs Unity assemblies from an authorized project."
+      "note": "Its chainloader needs Unity assemblies from an authorized project.",
+      "proof": "pending"
     },
     {
       "id": "graphics-sdk",
@@ -286,7 +289,8 @@
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Plan G4. Needs an authorized SDK, project and supported GPU to validate."
+      "note": "Plan G4. Needs an authorized SDK, project and supported GPU to validate.",
+      "proof": "blocked"
     },
     {
       "id": "cli-split",
@@ -366,14 +370,15 @@
       "id": "mobile-splits",
       "title": "Read AAB, APKS and XAPK packages as complete apps",
       "area": "mobile",
-      "priority": 4,
+      "priority": 2,
       "depends": [
         "mobile-intake"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Plan Mobile 2.5."
+      "status": "review",
+      "owner": "claude",
+      "target": "after engine",
+      "note": "android_set.py reads APKS, XAPK and AAB as one app and tells what does not fit. Checked against aapt2 and bundletool on an original example, also hosted, and shown on the Android page. APKM and XAPK files of real stores were not tried.",
+      "proof": "validated"
     },
     {
       "id": "mobile-flutter",
@@ -386,7 +391,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.5."
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-hermes",
@@ -399,20 +405,22 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.5."
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-native",
       "title": "Native library evidence through the existing Ghidra adapter",
       "area": "mobile",
-      "priority": 3,
+      "priority": 2,
       "depends": [
         "mobile-pilot"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
-      "note": "Plan Mobile 2.5. Includes the ELF segment alignment check."
+      "status": "review",
+      "owner": "claude",
+      "target": "after engine",
+      "note": "android_native.py: processor, 16 KB pages, Java methods and their functions; one library goes to Ghidra. Checked with d8, javac, readelf and nm, also hosted. The engine on ARM64 code was measured on cJSON, zlib and lz4. Shown on the Android page. No app of a store was used.",
+      "proof": "validated"
     },
     {
       "id": "mobile-unity",
@@ -425,7 +433,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.5."
+      "note": "Plan Mobile 2.5.",
+      "proof": "pending"
     },
     {
       "id": "mobile-ui-state",
@@ -438,7 +447,8 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Plan Mobile 2.6."
+      "note": "Plan Mobile 2.6.",
+      "proof": "pending"
     },
     {
       "id": "mobile-robolectric",
@@ -451,7 +461,8 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429)."
+      "note": "Plan Mobile 2.6. A first try stopped because Maven Central refused the download (HTTP 429).",
+      "proof": "pending"
     },
     {
       "id": "mobile-emulator",
@@ -464,20 +475,22 @@
       "status": "blocked",
       "owner": null,
       "target": "later",
-      "note": "Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it."
+      "note": "Plans Mobile 2.6 and C2. Needs a machine with hardware virtualization. Check first whether a free hosted runner offers it.",
+      "proof": "blocked"
     },
     {
       "id": "mobile-backend",
       "title": "Independent backend from a documented data contract",
       "area": "mobile",
-      "priority": 4,
+      "priority": 5,
       "depends": [
         "mobile-ui-state"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan Mobile 2.6."
+      "note": "Plan Mobile 2.6.",
+      "proof": "pending"
     },
     {
       "id": "mobile-query",
@@ -490,7 +503,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plans Mobile and D4 ask for the same service, so this is one task."
+      "note": "Plans Mobile and D4 ask for the same service, so this is one task.",
+      "proof": "pending"
     },
     {
       "id": "knowledge-index",
@@ -572,40 +586,45 @@
       "id": "library-functions",
       "title": "Label known library functions, and keep ambiguous matches visible",
       "area": "reverse",
-      "priority": 3,
+      "priority": 1,
       "depends": [
-        "knowledge-index"
+        "version-diff"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Plan D2 and issue #29. Evaluate Ghidra BSim with its H2 database, one process at a time. Measure wrong labels. Windows programs carry about 500 library functions."
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "libraries.py with library-make and library-find. Programs without the library got no name. Other compilers and sizes lower the share a lot (25 to 69% in one library). Reference files are made by the user; none is shipped. docs/BENCHMARK.md, section 6.",
+      "proof": "partial"
     },
     {
       "id": "version-diff",
       "title": "Compare two versions of a program and reuse verified matches",
       "area": "reverse",
-      "priority": 3,
+      "priority": 1,
       "depends": [
-        "knowledge-index"
+        "knowledge-index",
+        "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Plans D3 and M4, issue #29. Evaluate BinDiff with BinExport. A high score is a hint, not proof; nothing is carried over by score alone."
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "match.py and match-runs, measured against BinDiff, with old and new versions: docs/BENCHMARK.md, section 3. changes and since give agents only what changed. Names are marked as inferred; no code or offset is carried.",
+      "proof": "partial"
     },
     {
       "id": "class-inference",
       "title": "Infer C++ classes from RTTI and virtual tables without symbols",
       "area": "reverse",
-      "priority": 4,
+      "priority": 2,
       "depends": [
-        "dwarf-classes"
+        "dwarf-classes",
+        "evidence-ir"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Plan D4."
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "classes.py reads RTTI: 16 of 16 classes, 12 of 12 bases and 173 of 173 virtual functions of tinyxml2 without symbols, none wrong. Only GCC and Clang RTTI was measured; a program built without RTTI or with MSVC is open. docs/BENCHMARK.md, section 5.",
+      "proof": "partial"
     },
     {
       "id": "model-research",
@@ -618,7 +637,8 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU."
+      "note": "Plan D4 and issue #29, for example LLM4Decompile. Optional; may need a GPU.",
+      "proof": "pending"
     },
     {
       "id": "game-profile",
@@ -646,50 +666,54 @@
       "id": "loader-runtime",
       "title": "Build, load, check and remove original mods in real loaders",
       "area": "mods",
-      "priority": 4,
+      "priority": 2,
       "depends": [
         "game-profile",
         "mod-starters"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.8",
-      "note": "Plan M3. Godot can run here. Unity and Unreal need an authorized project and engine."
+      "status": "review",
+      "owner": "claude",
+      "target": "after engine",
+      "note": "Godot: an original game exported with Godot 4.5.1 and Godot Mod Loader 7.0.1. The Studio recognizes the loader in the PCK, makes a mod from a template, installs it, says what would start, and takes it out; the real loader agreed in 150 random sets. scripts/verify-godot-mod.py. Open: Unity and Unreal need a project and an engine that the owner authorizes.",
+      "proof": "partial"
     },
     {
       "id": "mod-conflicts",
       "title": "Find conflicting fields inside structured mod files and preview a merge",
       "area": "mods",
-      "priority": 4,
+      "priority": 2,
       "depends": [],
-      "status": "todo",
-      "owner": null,
-      "target": "2.8",
-      "note": "Plan M4. Extends the existing stack rehearsal, which compares whole files."
+      "status": "review",
+      "owner": "claude",
+      "target": "after engine",
+      "note": "mod_merge.py compares JSON and INI files of up to 8 mods field by field and merges them; a conflict waits for a person. Command mod-merge, and modcheck names the fields. Tried on written examples, not in a real game. XML and binary formats are open.",
+      "proof": "partial"
     },
     {
       "id": "release-formats",
       "title": "Thunderstore and FOMOD release drafts",
       "area": "mods",
-      "priority": 4,
+      "priority": 5,
       "depends": [],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan M4. The common and Nexus ZIP stays the default."
+      "note": "Plan M4. The common and Nexus ZIP stays the default.",
+      "proof": "pending"
     },
     {
       "id": "engine-data",
       "title": "Data adapters for single engines, one at a time",
       "area": "mods",
-      "priority": 4,
+      "priority": 3,
       "depends": [
         "game-profile"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result."
+      "note": "Plan M3. Each needs a verified version, license and round trip. Unsupported is a valid result.",
+      "proof": "pending"
     },
     {
       "id": "texture-classes",
@@ -940,18 +964,33 @@
       "id": "knowledge-adapters",
       "title": "Index ILSpy, JADX and javap reports and shared data",
       "area": "reverse",
-      "priority": 2,
+      "priority": 3,
       "depends": [
         "knowledge-more-sources"
       ],
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "Split from knowledge-more-sources."
+      "note": "Split from knowledge-more-sources.",
+      "proof": "pending"
     },
     {
       "id": "desktop-files",
       "title": "Desktop cases with input and output files",
+      "area": "reverse",
+      "priority": 3,
+      "depends": [
+        "desktop-pilot"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "2.7",
+      "note": "The kit and the containers handle only arguments and standard streams today.",
+      "proof": "pending"
+    },
+    {
+      "id": "desktop-independent",
+      "title": "Repeat the desktop pilot with an open-source program and a second author",
       "area": "reverse",
       "priority": 2,
       "depends": [
@@ -960,20 +999,8 @@
       "status": "todo",
       "owner": null,
       "target": "2.7",
-      "note": "The kit and the containers handle only arguments and standard streams today."
-    },
-    {
-      "id": "desktop-independent",
-      "title": "Repeat the desktop pilot with an open-source program and a second author",
-      "area": "reverse",
-      "priority": 1,
-      "depends": [
-        "desktop-pilot"
-      ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
-      "note": "Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons."
+      "note": "Another agent writes the new program from the brief only. First item of issue #29: it gives the baseline for later comparisons.",
+      "proof": "pending"
     },
     {
       "id": "windows-core",
@@ -1294,14 +1321,13 @@
       "id": "benchmark-suite",
       "title": "Repeatable benchmark on original and open-source programs",
       "area": "reverse",
-      "priority": 2,
-      "depends": [
-        "desktop-independent"
-      ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.7",
-      "note": "Issue #29, after the method of DecompileBench: compilation, behavior on held-out cases, recall, size, time and memory."
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "docs/BENCHMARK.md: six open programs, Linux, Windows and ARM64 builds, with the truth from the linker and DWARF; section 10 has each build before and now. lz4 and pugixml are never used to tune. Answers of a real model were not measured, because that uses the account of the owner; only what reaches the packet was.",
+      "proof": "partial"
     },
     {
       "id": "ghidra-bridge",
@@ -1309,38 +1335,41 @@
       "area": "reverse",
       "priority": 2,
       "depends": [
-        "knowledge-adapters"
+        "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "2.8",
-      "note": "Issue #29. Pinned version, read-only, small pilot before any adoption."
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. Version 0.2.0 ran on three programs: docs/BENCHMARK.md, section 4. Proposal: adapt the idea in evidence-ir, no dependency.",
+      "proof": "researched"
     },
     {
       "id": "reagent-pilot",
       "title": "Try ReAgent against the current sessions on original programs",
       "area": "reverse",
-      "priority": 4,
+      "priority": 2,
       "depends": [
         "benchmark-suite"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "later",
-      "note": "Issue #29. Its overlay is not a sandbox. No paid provider."
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. plan and evidence ran without a model. Not run: reverse and parity, which need a model or a source tree. No paid provider without permission.",
+      "proof": "researched"
     },
     {
       "id": "angr-cases",
       "title": "Generate harmless test cases for original functions with angr",
       "area": "reverse",
-      "priority": 5,
+      "priority": 3,
       "depends": [
         "benchmark-suite"
       ],
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Issue #29. Limits for states, time and memory."
+      "note": "Issue #29. Limits for states, time and memory.",
+      "proof": "pending"
     },
     {
       "id": "storage-policy",
@@ -2530,6 +2559,20 @@
       "note": "Issue 71. Off by default; a local project never sends anything. Storage is one choice and where jobs run is another one. Done when: a changed project is stored at the chosen interval and when a team stops, an unchanged one is not, and an error stays visible."
     },
     {
+      "id": "backup-versions",
+      "title": "Versions of a backup: name, kept check, removal of one, and the files in Drive by what made them",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "project-backup"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-47, 49, 50, 51. A content that another version or a sent file needs stays. Real folders in the tests; Google Drive only simulated.",
+      "proof": "partial"
+    },
+    {
       "id": "checkpoint-live",
       "title": "Checkpoints during a long answer, when files are stable, and visible errors of saving",
       "area": "collaboration",
@@ -2747,6 +2790,369 @@
       "owner": "claude",
       "target": "5.0",
       "note": "docs/TEXTURE_TOOLS.md. texconv is in use; Blender (bpy 5.2.6) drew a material without a window here and kept a script inside a file from running. chaiNNer and ComfyUI are known from their documents only. The adapters are texture-adapters."
+    },
+    {
+      "id": "engine-starts",
+      "title": "Function starts from the unwind table and from gaps, whole reference lists, tail calls",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Commit 8342f7b. Measured: docs/BENCHMARK.md, section 2. Open: hosted run of tests.yml and ghidra-smoke.yml, ELF files without section headers, ARM and Windows programs without unwind data.",
+      "proof": "partial"
+    },
+    {
+      "id": "evidence-ir",
+      "title": "P-code, control flow, assembly, globals and virtual tables as bounded evidence for each function",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "engine-starts"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "detail.py keeps assembly, blocks, data flow, tables and data of each function, and hands out one part at a time (knowledge-show --part, show). Checked on real Ghidra 12.2 exports and in the hosted smoke test. Open: the owner has not used it.",
+      "proof": "validated"
+    },
+    {
+      "id": "struct-recovery",
+      "title": "Structures and types in programs without symbols",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "evidence-ir"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "structures.py infers fields from offsets through one pointer; marked as inferred. Against DWARF without symbols: 15 of 16 types in tinyxml2, 29 of 33 in Lua, 73 to 92% of the fields exact. Sizes and names of the original are mostly not known. docs/BENCHMARK.md, section 5.",
+      "proof": "partial"
+    },
+    {
+      "id": "pseudo-compile",
+      "title": "More pseudo-C that compiles and behaves the same",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "pseudo.py writes one function as a C file that stands alone and tells its doubts. Development programs: 99.8% compile. lz4 and pugixml, which guided no correction: 86.5% compile, 91% of the functions that the cases reach behave the same, and 448 of 451 without a doubt. C++ with symbols is weak: 30% of pugixml does not compile. Windows and ARM64: only compiling. docs/BENCHMARK.md, section 7.",
+      "proof": "partial"
+    },
+    {
+      "id": "index-incremental",
+      "title": "Technical index that only reads again what changed between two analyses",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "version-diff"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "changes.py says what is new, gone or changed between two analyses; show takes since, also in the window. decompile --project and --after go on from an earlier run without a new Ghidra analysis, up to 20000 functions, and large jobs work in steps. In small steps 0 to 7% of the pseudo-C differs from one go. The window asks for 6000 functions and offers the rest. Open: a program of 8 MB does not fit a common task. docs/BENCHMARK.md, sections 8 and 11.",
+      "proof": "partial"
+    },
+    {
+      "id": "mcp-query-pilot",
+      "title": "Compare REA and GhidrAssistMCP as optional query services",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "benchmark-suite"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #29. Both ran on an open program: docs/BENCHMARK.md, section 4. Proposal: use them externally, no integration.",
+      "proof": "researched"
+    },
+    {
+      "id": "drive-speed",
+      "title": "True speed and time left of a transfer, and small files in one request",
+      "area": "cloud",
+      "priority": 1,
+      "depends": [
+        "drive-provider"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-48 of docs/QA_STUDIO_5_1.md. Speed over 30 seconds and time left over two minutes, across files. Files up to 5 MiB in one request on a kept connection. Simulated Drive only; the owner tests the real one.",
+      "proof": "partial"
+    },
+    {
+      "id": "local-answers",
+      "title": "Questions about notes, files and jobs answered without a model",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "context-economy"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-27, 6.13 and 6.27 of docs/QA_STUDIO_5_1.md, issue 69. Local answer, one call with only the notes, and one agent for a question. Stand-ins only; the owner compares the tokens with 33,354.",
+      "proof": "partial"
+    },
+    {
+      "id": "entry-runs",
+      "title": "Entries of the index opened in the analysis that they come from",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "evidence-ir"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-62. The window names the run for lists, references, notes and comparisons, and opens earlier analyses. Runs written by hand; the action of the owner was not reproduced.",
+      "proof": "partial"
+    },
+    {
+      "id": "package-facts",
+      "title": "A package described only by its own files",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "package-draft"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-42. New package or new version is a choice; the summary and the list of changes come from receipts and hashes, and what came from the earlier package is named.",
+      "proof": "partial"
+    },
+    {
+      "id": "manager-discovery",
+      "title": "Mod managers found where they are, with the reason when they are not used",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "mod-inventory"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA 6.40 and 6.41. Portable Mod Organizer 2 from the link handler, installed programs and usual folders; Vortex names the games it serves. No real manager was used; the computer of the owner decides.",
+      "proof": "partial"
+    },
+    {
+      "id": "mod-plan",
+      "title": "A plan for a mod from the wish, without an agent",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "manager-discovery"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA 6.35 to 6.39. Rules write behaviour, tests, questions, limits and undo; the person changes any line; the starting points say what they are not. The rules do not understand the wish.",
+      "proof": "partial"
+    },
+    {
+      "id": "texture-versions",
+      "title": "The results of each texture, compared, made again and removed one by one",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-batch"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-43, RF-44 and part of RF-45. History with pictures, two results side by side, a list of the batch with search, and three separate actions: plan, list, result. Memory for each method and measures for normals and alpha are missing.",
+      "proof": "partial"
+    },
+    {
+      "id": "activity-history",
+      "title": "A bell that is always there, with the history of what ended",
+      "area": "mods",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-52. Kept on the computer, up to 400. A check that ran and did not pass is not a success. No pause and no notification of Windows.",
+      "proof": "partial"
+    },
+    {
+      "id": "tool-setup",
+      "title": "Tools installed from pinned official packages, followed, repaired and removed",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "tool-registry"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-56 to RF-59. Real packages on Linux with scripts/verify-tools.py. Android SDK, Visual C++ and the NVIDIA driver stay with the person. pip tells no progress.",
+      "proof": "partial"
+    },
+    {
+      "id": "guided-analysis",
+      "title": "From a goal in plain words to findings, evidence and a report",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "entry-runs"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-60, RF-61 and directive 6.20. Rules, no model; the place suggested for a wish is a guess until it is read. Words in Portuguese find English names through a short list.",
+      "proof": "partial"
+    },
+    {
+      "id": "studio-updater",
+      "title": "The Studio looks for, checks and installs its next version",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "activity-history"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-54. GitHub releases only, SHA-256 from GitHub, each step a click, never while something works. Stand-ins only; no release is published and the installer has no publisher signature.",
+      "proof": "partial"
+    },
+    {
+      "id": "memory-forecast",
+      "title": "Memory and time are foreseen from real use, and the history of the computer has times, jobs and a table",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "measure-by-task",
+        "studio-updater"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-46 and 6.16. Measured on a processor; the graphics card comes from one job of the owner.",
+      "proof": "partial"
+    },
+    {
+      "id": "graphics-origin",
+      "title": "Each graphics technology of a game says where it comes from, and an old index is understood again",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "memory-forecast"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-09. Made programs and folders only. That a technology is on inside a running game is not known.",
+      "proof": "partial"
+    },
+    {
+      "id": "mod-editions",
+      "title": "A mod is compared with the edition of the game: Skyrim 2011, SE, 1.6 and VR",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "graphics-origin"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-08. Read from plugins, BSA and SKSE libraries; words only warn. No real mod or game was read. Not for F4SE and BA2.",
+      "proof": "partial"
+    },
+    {
+      "id": "states-and-movement",
+      "title": "Workers are one line for each computer, a job tells waiting and work apart, and panels and bars move only for what happens",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "mod-editions"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-53 and RF-55. Seen in Chromium, not in the window of Windows.",
+      "proof": "partial"
+    },
+    {
+      "id": "results-and-names",
+      "title": "Results in groups with names that a person knows, whole files in a difference, and the areas of a wish with the words that decided",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "states-and-movement"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA 6.18, 6.19, 6.25, 6.26, 6.34 and RF-36. Seen in Chromium. The areas are rules over words. The name of the page waits for the owner.",
+      "proof": "partial"
+    },
+    {
+      "id": "model-advice",
+      "title": "A model and an effort for each part of a task, from the pages of the providers and the models of the account",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "results-and-names"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-25. The pages were read on 2026-12-30 and have their address in modeladvice.py. Stand-ins only: no real account was asked. For Google accounts only an effort is named.",
+      "proof": "partial"
+    },
+    {
+      "id": "mod-state",
+      "title": "The state of each found mod, from a list that was really read, and the profiles of r2modman",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "model-advice"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-05 and RF-06. Notes in the form of r2modman and the Thunderstore Mod Manager, written for the test; neither program ran, and their form was not found in a public document. Nexus Mods ended its app in January 2026, so no reader is planned.",
+      "proof": "partial"
+    },
+    {
+      "id": "mod-details",
+      "title": "A found mod in full, compared side by side, and filters that can be cleared",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-state"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-11 and RF-12. `moddetails.py`, `details.js`, tests v706. Read for real without a key: Nexus, Modrinth, GameBanana, Thunderstore; the other four sites only simulated. The owner still has to try it.",
+      "proof": "partial"
+    },
+    {
+      "id": "task-panel",
+      "title": "One panel for a task: decide, read the conversation and see open points in one place",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "mod-details"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-34. Plan, result, conversations, logs and open points in the panel; files that were reviewed can be taken when the rounds are over, without another round. Tests v708 and the window, with stand-in agents. Waits for a check by the owner with a real subscription.",
+      "proof": "partial"
     }
   ]
 }

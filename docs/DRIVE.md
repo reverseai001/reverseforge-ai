@@ -34,8 +34,10 @@ ReverseForge AI/              selected by the user
 Manifests and receipts are never replaced. A change adds a version, and each version names its own hash, so a damaged one is not used and the older one stays. Old versions are small and are not removed. Names are readable, but the app finds its folders by private properties. Two folders for the same project are refused.
 
 ## Transfers
-- Files go up in parts of 8 MiB. After an interruption, Google is asked how much arrived. An unfinished upload is kept for a week.
+- A file of up to 5 MiB goes up whole, in one request, and the requests of one transfer share one connection. The local hash is checked before anything is sent. If the answer is lost, the file is looked for before it is sent again.
+- A larger file goes up in parts of 8 MiB. After an interruption, Google is asked how much arrived. An unfinished upload is kept for a week.
 - The last part is sent only if the whole source has the recorded hash. Then Google's own SHA-256 is compared. A copy counts as stored only if both match.
+- The speed in the window is that of the last 30 seconds, and the time left uses the last two minutes, over all files together. Neither starts again with each file. Waiting for Google counts as time.
 - Downloads keep a journal of part hashes and are hashed again at the end.
 - Rate limits, server errors and lost connections are repeated up to six times with growing pauses.
 - The address of an unfinished upload would let someone complete that upload. It is kept outside the project, in the user's local application folder. It counts only for the same file, store and folder, and Google cannot have more than was sent.

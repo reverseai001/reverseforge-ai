@@ -39,6 +39,16 @@ Tauri was chosen for its size, because disk space is limited on the target compu
 - A method that changes something needs `confirmed`, which the interface sends only after a click by the person. Text from the engine is never used as HTML.
 - The list of projects is in `ReverseForge/studio.json` in the home folder, or below `REVERSEFORGE_HOME`. Removing a project from the list deletes no file.
 
+## A newer version of the Studio
+The version at the foot of the navigation opens a menu: look for an update, what changed, the official page. `reverseforge/updater.py` does the work and `studio/ui/updates.js` shows it.
+- **One source:** the published releases of `reverseai001/reverseforge-ai` on GitHub. Nothing of the person is sent. By itself the Studio looks at most once a day, and only after the person turned it on. Drafts are never seen; releases for tests only with their own switch.
+- **Offered only if it can be checked:** the installer needs the expected name, an address below the releases of that repository, and the SHA-256 that GitHub gives for the file. A release without them is named, with a link, and not offered.
+- **Three steps, each a click:** look, download, install. A download can stop and go on. The SHA-256 is checked after the download and again right before the installer starts.
+- **Installing:** refused while something works. Idle workers end by a marker file, the installer of Windows opens, and the window closes. Projects, keys and settings are in other folders than the program.
+- **What it does not do:** the installer has no signature of a publisher, so SmartScreen still warns, and the SHA-256 proves only that the file is the one that GitHub holds. No going back to an older version. Nothing is published yet, so the whole way with a real release has never run.
+
+Command: `python -m reverseforge.cli updates --allow-network`. Each new version puts its entry first in `NEWS` of `updates.js`; a test refuses a version without one.
+
 ## The look stays
 The owner approved this look as permanent; the rule is in [AGENTS.md](../AGENTS.md). `studio/tests/visual.test.js` checks it against `studio/tests/visual/`:
 - `style.json`: exact colors, type, sizes, spacing and corners of 60 parts, the frame, and the order of the navigation.

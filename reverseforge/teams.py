@@ -139,6 +139,15 @@ def _is_text(p):
     try:return "\0" not in p.read_bytes().decode("utf-8")
     except UnicodeDecodeError:return False
 
+def measure(goal,files=0):
+    """(what the text wants, small, medium or large, its parts, is it only a question). Plain rules over the text."""
+    from . import localask
+    goal=goal.strip() if isinstance(goal,str) else ""
+    if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
+    parts=len(re.findall(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S",goal,re.M));size="large" if parts>=4 or len(goal)>=1200 or files>8 else "small" if parts<2 and len(goal)<200 and files<=2 else "medium"
+    # A question changes nothing: one agent answers it once. A look into the records needs no agent at all, see localask.
+    wish=localask.look(goal);asks=wish["intent"] in ("lookup","question") and files<=8;return wish,"small" if asks else size,parts,asks
+
 class Teams:
     def __init__(self,chats=None):self.chats=chats or Chats();self.fresh=lambda profile:None;self.asked={};self.active={};self.lock=threading.RLock();self.closing=False
 
@@ -221,7 +230,7 @@ class Teams:
         base=_inside(root,FOLDER)[1];out=[];bad=0;broken=[]
         for p in sorted(base.iterdir()) if base.is_dir() else []:
             if not IDENT.fullmatch(p.name) or is_link(p) or (p/GONE).exists():continue
-            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here","archived")},"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
+            try:v=self._view(root,self._load(root,p.name));out.append({**{k:v[k] for k in ("id","title","state","reason","round","next","updated","asks","blocked","chat","here","archived")},"chats":[*{x for x in (*v["chats"].values(),*(p["chat"] for p in v["past"])) if x}],"steps":len(v["steps"]),"done":sum(1 for s in v["steps"] if s["state"]=="done")})
             except (OSError,ValueError,KeyError,TypeError):
                 bad+=1
                 with contextlib.suppress(OSError,ValueError):broken.append({"id":p.name,"checkpoint":(checkpoints.newest(root,p.name) or {}).get("at")})
@@ -294,15 +303,14 @@ class Teams:
     def propose(self,root,goal,files,accounts):
         """Who could do this task, with which limits, and what tasks of the same shape used in this project. Read from the text by plain rules: no model is asked, nothing is created.
         accounts: [{"id","provider"}] that are signed in, in the order of the person."""
-        goal=goal.strip() if isinstance(goal,str) else ""
-        if not 0<len(goal)<=20000:raise ValueError("Describe the task in 1 to 20000 characters")
-        parts=len(re.findall(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S",goal,re.M));size="large" if parts>=4 or len(goal)>=1200 or len(files)>8 else "small" if parts<2 and len(goal)<200 and len(files)<=2 else "medium"
+        wish,size,parts,asks=measure(goal,len(files))
         builder=next((a["id"] for a in accounts if a["provider"]=="claude"),accounts[0]["id"] if accounts else None);kind={a["id"]:a["provider"] for a in accounts};other=next((a["id"] for a in accounts if a["provider"]!=kind.get(builder)),None)
         members={} if builder is None else {**({"plan":other or builder} if size=="large" else {}),"build":builder,**({"review":other or builder} if size!="small" else {})}
         rounds,minutes={"small":(2,30),"medium":(3,60),"large":(3,120)}[size]
+        if asks:rounds,minutes=1,15
         # An answer for each role is the least. A plan has a number of steps that nobody knows yet, so then there is no most.
         least=len(members);most=None if size=="large" else rounds*(least or 1)
-        return {"size":size,"parts":parts,"members":members,"rounds":rounds,"minutes":minutes,"answers":{"least":least,"most":most},"other_provider":None if size=="small" or not members else other is not None,"past":self._used(root,set(members))}
+        return {"size":size,"parts":parts,"intent":wish["intent"],"local":wish["intent"]=="lookup" and not files,"limits":wish["limits"],"tokens":50000 if asks else None,"members":members,"rounds":rounds,"minutes":minutes,"answers":{"least":least,"most":most},"other_provider":None if size=="small" or not members else other is not None,"past":self._used(root,set(members))}
     def _used(self,root,roles):
         """What ended tasks with the same roles used here, or None. It is a record, not a promise."""
         base=_inside(root,FOLDER)[1];v=[]
@@ -413,7 +421,7 @@ class Teams:
             if d["state"]=="paused" and d["reason"]!="consent":d.update(reason="decided")
             self._log(root,ident,"person","without",role=role);self._save(root,d);return self._view(root,d)
     def prove(self,root,ident,answer):
-        """The answer about the tests that agents wrote. once: these files, always: this task, never: not in this task, skip: review although they failed, waive: take the result although something could not be checked."""
+        """The answer about the tests that agents wrote. once: these files, always: this task, never: not in this task, skip: review although they failed, waive: take the result although something could not be checked, keep: take the files that were reviewed although the reviewer wants another round."""
         with self._alone(root,ident):
             d=self._load(root,ident)
             if d["state"] in ("accepted","closed"):raise ValueError("This task has ended")
@@ -421,6 +429,12 @@ class Teams:
                 if d["reason"]!="evidence" or not d["chats"].get("build"):raise ValueError("Nothing waits for this decision")
                 self._log(root,ident,"person","waived",role=d["next"]);p=d["members"].get(d["next"]) or d["members"]["build"];self._approve(root,d,self._provider(p),p,d["chats"].get(d["next"]),waived=True)
                 if d["state"]=="paused":d["reason"]="decided" if d["reason"]=="evidence" else d["reason"]
+            elif answer=="keep":  # no agent is asked again: what was reviewed counts because the person says so
+                if d["state"]!="paused" or d["reason"] not in ("rounds","stuck") or d["next"]!="build" or not d["judged"]:raise ValueError("Nothing waits for this decision")
+                rows,unseen=self._hand(root,d["chats"]["build"],*((d["approved"],) if not d["final"] and self._open_step(d) else ()))[1:];role=json.loads(d["judged"])[0]
+                if json.dumps([role,sorted([f["path"],f["sha256"]] for f in rows)])!=d["judged"]:raise ValueError("The files are not the ones that were reviewed. Another round is needed")
+                self._log(root,ident,"person","kept",role=role);p=d["members"].get(role) or d["members"]["build"];d.update(next=role,round=max(1,d["round"]-1),result=rows,unseen=unseen);self._approve(root,d,self._provider(p),p,d["chats"].get(role),waived=True)
+                if d["state"]=="paused":d["reason"]="decided"
             elif answer=="skip":
                 if d["reason"]!="tests" or not d["proof"]:raise ValueError("Nothing waits for this decision")
                 d["proof"]["waived"]=True;d.update(next="review",text=d["before"] or d["text"],due=True,fixes=0,before="",reason="decided");self._log(root,ident,"person","tests_skip")
@@ -582,14 +596,16 @@ class Teams:
         k=checkpoints.load(root,d["id"],which);return k["files"],lambda r:checkpoints._object(root,d["id"],r["sha256"])
     def compare(self,root,ident,before,after="now"):
         d=self._load(root,ident);return {"files":checkpoints.compare(self._side(root,d,before)[0] if before!="start" else [],self._side(root,d,after)[0])}
-    def diff(self,root,ident,before,after,path):
+    def diff(self,root,ident,before,after,path,whole=None):
+        """What changed in one file, or one of its two versions from the first line to the last (whole: before or after)."""
         d=self._load(root,ident);out=[]
         for w in (before,after):
             rows,where=([],None) if w=="start" else self._side(root,d,w);f=next((f for f in rows if f["path"]==path),None);p=where(f) if f else None
             if p is not None and (is_link(p) or not p.is_file()):raise ValueError("This content is not there any more")
             out.append(p)
         if out==[None,None]:raise ValueError("This file is in neither of the two")
-        return checkpoints.diff(*out,path)
+        if whole and out[whole=="after"] is None:raise ValueError("This file is not in this version")
+        return checkpoints.whole(out[whole=="after"],path) if whole else checkpoints.diff(*out,path)
     def accept(self,root,ident):
         """Copy the files that the agents approved into the project, exactly as they were reviewed. One task at a time in the whole project."""
         from . import artifacts
@@ -863,7 +879,7 @@ class Teams:
             d.update(handover=None,remark="")
             for r in d["join"]:d["joined"][f"{r['team']}/{r['path']}"]=r["sha256"]
             d["join"]=[]
-        found=notes.propose(root,text,by=provider,source=d["id"]);about={"role":role,"round":d["round"],"text":text[:20000],"notes":len(found),**on}
+        found=dict.fromkeys(notes.propose(root,text,by=provider,source=d["id"]));about={"role":role,"round":d["round"],"text":text[:20000],"notes":len(found),**on}
         d["tests"]=[*d["tests"],*({"step":s and s["id"],"round":d["round"],"by":provider,"role":role,"result":a.lower(),"text":b[:300],"at":int(time.time())} for a,b in _TEST.findall(text)[:40])][-MOST_TESTS:]
         if role=="plan":
             if not text:raise ValueError("The planner gave no plan")

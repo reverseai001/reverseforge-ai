@@ -20,7 +20,7 @@ from reverseforge import __version__,needs,studio,upscale,worker
 RTX={"name":"NVIDIA GeForce RTX 5070","compute_capability":"12.0"}
 
 def caps(*have,gpu=False):
-    tools={"java","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__,"worker":{"ok":True,"python":"3.11.9","failed":[]}}
+    tools={"java","jdk17","ghidra","x2plus","x4plus","texconv","jadx","ilspycmd","gcc","cl","cmake","gradle"};return {"tools":[x for x in have if x in tools],"packages":[x for x in have if x not in tools],"gpus":[RTX] if gpu else [],"gpu_check":None,"python":"3.11.9","engine":__version__,"worker":{"ok":True,"python":"3.11.9","failed":[]}}
 
 class Case(unittest.TestCase):
     def setUp(self):
@@ -45,15 +45,16 @@ class PlanTests(Case):
         for p in needs.PARTS.values():
             self.assertTrue(p["source"].startswith("https://"));self.assertLessEqual(set(p.get("pin","").split()),pins)
         s=importlib.util.spec_from_file_location("sw",HERE.parent/"scripts/setup-worker.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
-        self.assertEqual((m.JDK[3]*needs.MB,m.GHIDRA[3]*needs.MB),(needs.PARTS["java"]["download"],needs.PARTS["ghidra"]["download"]));self.assertEqual({k:v[1]*needs.GIB for k,v in m.TORCH.items()},needs.PARTS["torch"]["disk"])
+        self.assertEqual((m.JDK[3],m.GHIDRA[3]),(needs.PARTS["java"]["download"],needs.PARTS["ghidra"]["download"]));self.assertEqual({k:v[1]*needs.GIB for k,v in m.TORCH.items()},needs.PARTS["torch"]["disk"])
     def test_only_what_is_missing(self):
         p=needs.plan("inspect",caps());self.assertTrue(p["ready"]);self.assertEqual((p["steps"],p["code"]),([],None))
-        p=needs.plan("decompile",caps("java","pillow"));self.assertEqual((p["missing"],p["steps"]),(["ghidra"],[{"do":"setup","tools":True,"python":False,"upscale":"none"}]));self.assertEqual(p["download_bytes"],550*needs.MB)
+        p=needs.plan("decompile",caps("java","pillow"));self.assertEqual((p["missing"],p["steps"]),(["ghidra"],[{"do":"tools","parts":["ghidra"]}]));self.assertEqual(p["download_bytes"],569712708)
         p=needs.plan("texture-ai",caps("pillow","numpy","torch","spandrel",gpu=True),found={"torch":"2.9.1+cu128"});self.assertEqual(p["steps"],[{"do":"models","parts":["x4plus"]}]);self.assertEqual(p["download_bytes"],64*needs.MB)
         p=needs.plan("texture-ai",caps(gpu=True),found={});self.assertEqual(p["steps"],[{"do":"setup","tools":False,"python":True,"upscale":"gpu"}]);self.assertGreater(p["download_bytes"],3*10**9);self.assertGreater(p["space_needed_bytes"],14*needs.GIB);self.assertEqual({x["id"] for x in p["without"]},{"cuda-toolkit","comfyui","chainner"});self.assertEqual(p["lighter"],"texture")
         c=needs.plan("texture-ai",caps(gpu=True),found={},device="cpu");self.assertLess(c["download_bytes"],10**9);self.assertNotEqual(c["code"],p["code"]);self.assertNotIn("nvidia",[r["id"] for r in c["parts"]])
         p=needs.plan("texture-ai",caps(),device="gpu",found={});self.assertIsNone(p["code"]);self.assertEqual(p["download_bytes"],0)  # 3 GB for a card that is not there
-        p=needs.plan("dotnet",caps());self.assertIsNone(p["code"]);self.assertEqual(p["steps"][0]["do"],"own");self.assertIsNone(p["parts"][0]["download_bytes"])
+        p=needs.plan("dotnet",caps());self.assertEqual(p["steps"],[{"do":"tools","parts":["csc","ilspycmd"]}])  # with the .NET that it runs on
+        p=needs.plan("android-build",caps("jdk17","gradle"));self.assertIsNone(p["code"]);self.assertEqual(p["steps"][0]["do"],"own");self.assertIsNone(p["parts"][1]["download_bytes"])
         for a in (("rm -rf",caps()),("texture",caps(),"tpu")):self.assertRaises(ValueError,needs.plan,a[0],a[1],device=a[2] if len(a)>2 else None)
     def test_a_build_that_does_not_fit_the_card(self):
         have=caps("pillow","numpy","torch","spandrel","x4plus",gpu=True)
@@ -94,7 +95,7 @@ class EnvironmentTests(Case):
         with patch.object(needs,"facts",lambda probe,python:seen.append((probe,python)) or good):r=needs.use(d,authorized=True)
         self.assertEqual((r["gpu"],seen),("usable",[(True,str(needs._python(d)))]));self.assertEqual(needs.worker_python(),str(needs._python(d)))
         p=needs.plan("texture-bc7",caps("pillow","numpy"));self.assertEqual((p["steps"][0]["do"],p["code"]),("own",None));self.assertIn("etcpak==0.9.15",p["steps"][0]["command"]);self.assertEqual(p["steps"][0]["command"].split('"')[1],str(needs._python(d)))
-        p=needs.plan("texture-ai",good);self.assertEqual([s["do"] for s in p["steps"]],["models"]);p=needs.plan("decompile",good);self.assertEqual(p["steps"],[{"do":"setup","tools":True,"python":False,"upscale":"none"}])
+        p=needs.plan("texture-ai",good);self.assertEqual([s["do"] for s in p["steps"]],["models"]);p=needs.plan("decompile",good);self.assertEqual(p["steps"],[{"do":"tools","parts":["java","ghidra"]}])
         needs.use(None,authorized=True);self.assertIsNone(needs.chosen());(self.home/needs.CHOICE).write_text("[1");self.assertIsNone(needs.chosen())
     def test_a_real_environment(self):
         d=self.home/"small";venv.create(d);r=needs.use(d,authorized=True);self.assertEqual(r["packages"],{});self.assertEqual(needs.facts()["packages"],[]);self.assertFalse(needs.check("texture",needs.facts())["ok"])
@@ -160,12 +161,16 @@ class InstallTests(Case):
             (self.home/"models/RealESRGAN_x4plus.pth").write_bytes(b"mudel");self.assertFalse(needs.check("texture-ai",state())["ok"])
     def test_the_setup_gets_only_its_part_and_a_failure_is_told(self):
         ran=[]
-        def run(cmd,**k):ran.append(cmd);return subprocess.CompletedProcess(cmd,0)
-        with patch.object(needs,"facts",lambda *a:caps()),patch.object(needs.subprocess,"run",run):
-            p=needs.plan("decompile",caps());r=needs.install("decompile",approve=p["code"],authorized=True,log=lambda m:None);self.assertEqual(ran[0][1:],[str(needs.SETUP),"--into",str(self.home),"--no-python","--authorized"]);self.assertEqual(r["status"],"failed")
-        with patch.object(needs,"facts",lambda *a:caps()),patch.object(needs.subprocess,"run",lambda c,**k:subprocess.CompletedProcess(c,1)),self.assertRaisesRegex(ValueError,"setup failed"):needs.install("decompile",approve=p["code"],authorized=True)
-        # Java comes from here, jadx from the person.
-        with patch.object(needs,"facts",lambda *a:caps("java")):p=needs.plan("android-read",caps("java"));self.assertIsNone(p["code"]);self.assertRaisesRegex(ValueError,"official pages",needs.install,"android-read",approve="x",authorized=True)
+        class Done:
+            code=0;pid=0
+            def __init__(self,cmd,**k):ran.append((cmd,k["env"].get("REVERSEFORGE_STEPS")));self.returncode=self.code
+            def poll(self):return self.code
+        with patch.object(needs,"facts",lambda *a:caps()),patch.object(needs.subprocess,"Popen",Done):
+            with patch.object(needs,"_run",lambda *a,**k:b"RF_CHECK{}"),patch.object(needs,"starts",lambda *a:{"ok":True,"python":"3","failed":[]}):p=needs.plan("texture",caps());r=needs.install("texture",approve=p["code"],authorized=True,log=lambda m:None);self.assertEqual(ran[0],([*needs.setup_command(p["steps"][0]),"--authorized"],"1"));self.assertIn("--no-ghidra",ran[0][0]);self.assertEqual(r["status"],"failed")
+            Done.code=1
+            with self.assertRaisesRegex(ValueError,"setup failed"):needs.install("texture",approve=p["code"],authorized=True)
+        # Java and Gradle come from here, the Android SDK from the person.
+        with patch.object(needs,"facts",lambda *a:caps("jdk17","gradle")):p=needs.plan("android-build",caps("jdk17","gradle"));self.assertIsNone(p["code"]);self.assertRaisesRegex(ValueError,"official pages",needs.install,"android-build",approve="x",authorized=True)
     def test_setup_script_without_python(self):
         def run(*a):return subprocess.run([sys.executable,str(needs.SETUP),"--into",str(self.home/"new"),*a],capture_output=True,text=True)
         r=run("--no-python");self.assertEqual(r.returncode,0,r.stderr);self.assertIn("ghidra",r.stdout);self.assertNotIn("Python environment",r.stdout);self.assertFalse(self.home.exists())
@@ -173,10 +178,10 @@ class InstallTests(Case):
     def test_from_the_studio_in_a_separate_process(self):
         self.home.mkdir();s=studio.Service();self.addCleanup(s.close)
         def ask(m,**p):return studio.answer(s,json.dumps({"id":1,"method":m,"params":p}))
-        p=ask("tools.plan",task="decompile");self.assertIn("result",p,p);p=p["result"];self.assertEqual(ask("tools.install",task="decompile",approve=p["code"] or "x")["error"]["code"],"needs_confirmation");self.assertIn("not approved",ask("tools.install",task="decompile",approve="x",confirmed=True)["error"]["message"])
+        p=ask("tools.plan",task="texture-ai",device="cpu");self.assertIn("result",p,p);p=p["result"];self.assertEqual(ask("tools.install",task="texture-ai",device="cpu",approve=p["code"] or "x")["error"]["code"],"needs_confirmation");self.assertIn("not approved",ask("tools.install",task="texture-ai",device="cpu",approve="x",confirmed=True)["error"]["message"])
         code="import sys;from pathlib import Path;from reverseforge import studio,needs;needs.SETUP=Path(sys.argv[1]);raise SystemExit(studio.main(sys.argv[2:]))"
         script=self.home/"s.py";script.write_text("print('setup ran');raise SystemExit(4)");e={**os.environ,"PYTHONPATH":str(HERE.parent)}
-        r=subprocess.run([sys.executable,"-c",code,str(script),"--install","decompile","auto",p["code"]],env=e,capture_output=True,text=True,timeout=120);self.assertEqual(r.returncode,1);self.assertIn("The setup failed",r.stdout);self.assertRegex(r.stdout,r"SETUP_ENDED 1\s*$")
+        r=subprocess.run([sys.executable,"-c",code,str(script),"--install",json.dumps({"task":"texture-ai","device":"cpu","parts":None,"again":False}),p["code"]],env=e,capture_output=True,text=True,timeout=120);self.assertEqual(r.returncode,1);self.assertIn("The setup failed",r.stdout);self.assertRegex(r.stdout,r"SETUP_ENDED 1\s*$")
     def test_commands(self):
         r=subprocess.run([sys.executable,"-m","reverseforge.cli","tools-needs","inspect"],cwd=HERE.parent,capture_output=True,text=True);self.assertEqual((r.returncode,json.loads(r.stdout)["ready"]),(0,True))
         r=subprocess.run([sys.executable,"-m","reverseforge.cli","tools-environments"],cwd=HERE.parent,capture_output=True,text=True);self.assertEqual(json.loads(r.stdout),{"environments":[]})

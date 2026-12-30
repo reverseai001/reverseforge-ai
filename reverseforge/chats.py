@@ -34,6 +34,7 @@ IMAGE_KINDS={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp"
 PICTURES={*IMAGE_KINDS,".tga",".dds",".bmp"}
 DEFAULTS={"mode":"assisted","commands":False,"model":None,"effort":None,"minutes":30,"steps":60,"engine":True,"data":True,"jobs":[],"ask_jobs":True,"web":"ask","reader":False,"context":"balanced","budget":None}
 WEB=("off","ask","auto")  # searches on the internet through the engine
+ALONE={"mode":"chat","commands":False,"engine":False,"data":False,"jobs":[],"web":"off","reader":True}  # an answer from the notes alone: no tool, no file, no search
 STATES=("new","running","done","stopped","failed","limit","time","steps","budget","revoked","interrupted")
 
 def check(settings):
@@ -79,7 +80,7 @@ class Run:
     def __init__(self,first,lock,profile):self.held=[];self.profile=profile["id"];self.provider=profile["provider"];self.turn=None;self.change=threading.Condition();self.rev=1;self.text={};self.thinking=True;self.asks={};self.first=first;self.rows=[];self.lock=lock;self.over=False;self.waited=0;self.waiting=None;self.model=None;self.heard=time.monotonic();self.thread=None;self.began=int(time.time());self.retry=None;self.unsaved=[];self.new={}
 
 class Chats:
-    def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock()
+    def __init__(self,profiles=None):self.profiles=profiles or agents.Profiles();self.usage=Usage(self.profiles);self.runs={};self.unsaved={};self.lock=threading.RLock();self.offered=lambda profile,model,effort:None  # the window asks the program, see studio.Service.offered
 
     # -- files of a conversation
     def _folder(self,root,ident):
@@ -363,11 +364,15 @@ class Chats:
             told.append(f"- {name}, changes:\n<changes name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{change[0]}\n</changes>" if change else f"- {name}, whole text:\n<file name={json.dumps(name,ensure_ascii=False)} sha256={sha}>\n{text}\n</file>");shown.append({"id":None,"name":name,"size":size,"as":"text"})
         if sum(len(d) for _,d in pictures)>20*MIB:raise ValueError("The pictures are too large together. Attach fewer")
         return pictures,told,shown
-    def send(self,root,ident,text,files=(),handed=(),about=None):
-        """First the turn is reserved, so that a message that is refused changes nothing. Then come the files, then the program."""
+    def send(self,root,ident,text,files=(),handed=(),about=None,only=None):
+        """First the turn is reserved, so that a message that is refused changes nothing. Then come the files, then the program.
+        only: "notes" gives the agent the accepted notes that fit and no tool, so that one call is enough."""
         folder=self._folder(root,ident);text=text.strip();key=(str(root),ident)
         if not text or len(text)>MOST_TEXT:raise ValueError(f"A message has 1 to {MOST_TEXT} characters")
         if len(files)>20:raise ValueError("Attach at most 20 files")
+        if only not in (None,"notes"):raise ValueError("Unknown limit for a message")
+        if only and (files or handed or needs.no_project(root)):raise ValueError("Only a message without files, in a project, can be answered from the notes alone")
+        d=self._load(root,ident);self.offered(d["profile"],d["settings"]["model"],d["settings"]["effort"])
         with self.lock:
             if key in self.runs:raise ValueError("The agent is still answering")
             if len(self.runs)>=AT_ONCE:raise ValueError(f"{AT_ONCE} conversations are already running. Wait for one of them")
@@ -375,7 +380,7 @@ class Chats:
             held=[]
             try:
                 # Only now, with the lock: from here on, nobody can change the settings, and nobody misses this turn.
-                self._save_rest(root,ident,folder);d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s=d["settings"];provider=profile["provider"];given,ids=self._consent(root)
+                self._save_rest(root,ident,folder);d=self._load(root,ident);profile=self.profiles.get(d["profile"]);s={**d["settings"],**(ALONE if only else {})};provider=profile["provider"];given,ids=self._consent(root)
                 if what:=self.missing(root,provider,s):os.close(fd);return {"status":"needs_consent","provider":provider,"what":what}
                 held=self.profiles.for_turn(profile["id"])
                 _whole_lines(folder/"events.jsonl");run=Run(len(self._events(folder))+1,fd,profile);work=_inside(root,f"runs/agents/{ident}")[1];stores._make(root,work)
@@ -389,12 +394,15 @@ class Chats:
             self.runs[key]=run
         try:
             pictures,told,shown=self._attach(root,folder,work,s["mode"]=="chat",files,f"{run.first:05d}-{uuid.uuid4().hex[:8]}",handed,provider=="codex" and not s["commands"])  # without commands, Codex has no tool to read a file
-            first=_start(None if needs.no_project(root) else inside["title"],s,notes.told(root,budget.PROFILES[s["context"]]["notes"]),_now(root) if s["data"] else "",d.get("before",""),s["data"] and _game(root)) if not d["session"] else "";added="Attached files:\n"+"\n".join(told) if told else ""
+            bare=not d["session"] or d.get("bare") and not only  # an answer from the notes alone was the first one: what the tools are for was not told yet
+            first=_start(None if needs.no_project(root) else inside["title"],s,"" if only else notes.told(root,budget.PROFILES[s["context"]]["notes"]),_now(root) if s["data"] else "",d.get("before","") if not d["session"] else "",s["data"] and _game(root)) if bare else ""
+            if only:from . import localask;first="\n\n".join(x for x in (first,localask.pack(root,text,budget.PROFILES[s["context"]]["notes"])[0]) if x)
+            added="Attached files:\n"+"\n".join(told) if told else ""
             whole="\n\n".join(x for x in (first,text,added) if x);sent={"studio":len(first.encode()),"message":len(text.encode()),"files":len(added.encode("utf-8","replace")),"pictures":len(pictures)}
             run.thread=threading.Thread(target=run.turn.run,args=(whole,pictures),daemon=True);log=folder/"events.jsonl";size=log.stat().st_size if log.is_file() else 0
             with run.change:
-                self._add(folder,run,"user",{"text":text,"files":shown,"sent":sent,**({"about":{**about,"model":s["model"],"effort":s["effort"]}} if about else {})})
-                try:self._change(root,ident,state="running",**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.thread.start()
+                self._add(folder,run,"user",{"text":text,"files":shown,"sent":sent,**({"only":only} if only else {}),**({"about":{**about,"model":s["model"],"effort":s["effort"]}} if about else {})})
+                try:self._change(root,ident,state="running",**({"bare":bool(only)} if bare else {}),**({} if d["title"] else {"title":re.sub(r"\s+"," ",text)[:80]}));run.thread.start()
                 except BaseException:os.truncate(log,size);raise  # nothing was sent, so nothing may look like it
                 run.rev+=1;run.change.notify_all()
             diagnostics.log("INFO","answer.start",part="agents",project=inside["project_id"],task=ident,data={"provider":provider,"account":profile["id"],"model":s["model"],"mode":s["mode"],"files":len(files),"bytes":sum(sent[k] for k in ("studio","message","files"))})

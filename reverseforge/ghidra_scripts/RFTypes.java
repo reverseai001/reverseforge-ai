@@ -5,6 +5,8 @@ import ghidra.program.model.data.BitFieldDataType;
 import ghidra.program.model.data.Composite;
 import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.DataTypeComponent;
+import ghidra.program.model.data.Enum;
+import ghidra.program.model.data.FunctionDefinition;
 import ghidra.program.model.data.SourceArchive;
 import ghidra.program.model.data.TypeDef;
 import ghidra.program.model.data.Union;
@@ -71,7 +73,20 @@ public class RFTypes extends GhidraScript {
                     + ",\"size\":" + (c.isZeroLength() ? 0 : c.getLength()) + ",\"undefined\":" + c.isNotYetDefined() + ",\"fields\":" + fields(c) + "}");
                 w.newLine();
             }
-            w.write("{\"record\":\"end\",\"types\":" + n + ",\"complete\":" + !all.hasNext() + "}");
+            // Other names that the pseudo-C uses: typedefs, enumerations and types of functions.
+            Iterator<DataType> every = currentProgram.getDataTypeManager().getAllDataTypes(); int names = 0;
+            while (every.hasNext() && names < 20 * cap && !monitor.isCancelled()) {
+                DataType t = every.next(); String row = null;
+                if (t instanceof TypeDef) row = "{\"record\":\"typedef\",\"name\":" + json(t.getName(), 512) + ",\"of\":" + json(((TypeDef)t).getDataType().getDisplayName(), 512) + "}";
+                else if (t instanceof FunctionDefinition) row = "{\"record\":\"function_type\",\"name\":" + json(t.getName(), 512) + "}";
+                else if (t instanceof Enum) {
+                    StringBuilder b = new StringBuilder("{\"record\":\"enum\",\"name\":" + json(t.getName(), 512) + ",\"size\":" + t.getLength() + ",\"values\":["); int k = 0;
+                    for (String v : ((Enum)t).getNames()) { if (k >= FIELD_CAP) break; b.append(k++ > 0 ? "," : "").append("[").append(json(v, 256)).append(",").append(((Enum)t).getValue(v)).append("]"); }
+                    row = b.append("]}").toString();
+                }
+                if (row != null) { names++; w.write(row); w.newLine(); }
+            }
+            w.write("{\"record\":\"end\",\"types\":" + n + ",\"names\":" + names + ",\"complete\":" + !all.hasNext() + "}");
             w.newLine();
         }
     }

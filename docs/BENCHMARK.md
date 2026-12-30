@@ -1,0 +1,414 @@
+# Medição do motor e pilotos da issue #29
+
+Trabalho em andamento desde 29/12/2026. Os números saíram de execuções reais em Linux x86-64, com 4 processadores e o Ghidra 12.2. Nenhum jogo, conta ou GPU foi usado. O que ainda não foi medido está marcado.
+
+## Método
+- **Programas:** Lua 5.4.7, cJSON 1.7.18, tinyxml2 10.0.0 e zlib 1.3.1, em um commit fixo (`benchmarks/programs.json`), compilados aqui em O0, O2 e O3, com e sem símbolos, sem a tabela de desenrolamento (`O2-bare`), para Windows e, desde a seção 5, para ARM64. Programas, perguntas e casos foram gravados no commit `adbbbab`, antes da primeira medida.
+- **lz4 1.9.4 e pugixml 1.14** entraram só depois da mudança no motor, para saber se ela não serve apenas aos outros quatro.
+- **Verdade:** símbolos, relocações do ligador e DWARF de um programa gêmeo com o mesmo código, conferido por hash. O motor nunca recebe esse gêmeo.
+- **Medidas:** funções, chamadas, ponteiros, variáveis, tabelas, parâmetros, estruturas; pacotes de contexto para perguntas fixas; pseudo-C recolocado no fonte, compilado e executado com os casos; tempo, processador e memória.
+
+```bash
+bash scripts/install-ghidra.sh                                   # precisa de um JDK 25
+python3 -m venv ENV && ENV/bin/pip install pyelftools            # e gcc, clang, git, mingw-w64
+PYTHONPATH=. ENV/bin/python scripts/bench-engine.py GHIDRA --work PASTA --stages find,query --out medida.json
+PYTHONPATH=. ENV/bin/python scripts/bench-engine.py GHIDRA --work PASTA --programs cjson --builds O0,O2 --stages compile
+PYTHONPATH=. ENV/bin/python scripts/bench-match.py GHIDRA --work PASTA --out pares.json
+```
+Use uma `PASTA` fora do repositório. As análises ficam guardadas por versão do motor; a primeira vez leva uns 10 minutos.
+
+## 1. Linha de base, 5.1.0
+Completa em `benchmarks/results/5.1.0.json` e `unseen-5.1.0.json`.
+
+| Medida | Com símbolos | Sem símbolos, Linux |
+| --- | --- | --- |
+| Funções encontradas, quatro programas | 100% | 60 a 78% |
+| Funções encontradas, lz4 e pugixml | não medido | 32 a 50% |
+| Precisão das funções | 100% | 99,8 a 100% |
+| Chamadas encontradas | 75 a 95% | 56 a 77% |
+| Estruturas com a disposição certa | todas | quase nenhuma |
+
+- Nos programas de Windows sem símbolos, 99,3 a 99,8% das funções já eram encontradas.
+- Pseudo-C que compila: 57 a 91%. Das funções que os casos alcançam, 78 a 96% se comportam igual (cJSON, Lua e zlib, O0 e O2).
+- Perguntas: o pacote traz 37 a 94% das funções necessárias, em 14 a 31 kB. Tokens são estimados por bytes ÷ 3, não medidos.
+- Custo: 11 a 64 s e 480 a 1373 MiB por programa; Lua O0, 165 s e 2269 MiB.
+
+## 2. Mudança 1: inícios de função e listas completas (commit `8342f7b`, medida no `be16ee0`)
+Medição completa das 30 compilações: `benchmarks/results/engine-cycle-1.json`.
+O Ghidra não cria uma função que ninguém chama, mas o ELF sem símbolos guarda o início dela na tabela `.eh_frame`. O motor agora a lê. Sem a tabela, procura código inteiro entre funções conhecidas e marca o achado como suposição (`found_by: gap`). Variáveis na pilha não gastam mais o limite de referências, e um salto para outra função conta como chamada.
+
+| Programa sem símbolos | Funções antes → depois | Chamadas antes → depois |
+| --- | --- | --- |
+| cJSON O2 | 69,8 → 100% | 72,8 → 100% |
+| zlib O2 | 65,4 → 100% | 71,7 → 100% |
+| tinyxml2 O2 | 63,8 → 100% | 61,6 → 100% |
+| cJSON, sem a tabela | 78,1 → 100% | 77,2 → 100% |
+| zlib, sem a tabela | 69,9 → 100% | 76,8 → 100% |
+| Lua O2 | 75,6 → 100% | 63,4 → 98,7% |
+| Lua, sem a tabela | 78,0 → 99,7% | 66,0 → 98,5% |
+| **lz4 O2, não visto antes** | 45,9 → 100% | 54,8 → 100% |
+| **lz4 O3, não visto antes** | 43,0 → 100% | 49,0 → 100% |
+| **lz4, sem a tabela, não visto antes** | 49,7 → 100% | 62,4 → 100% |
+| **pugixml O2, não visto antes** | 37,3 → 100% | 50,5 → 98,6% |
+| **pugixml O3, não visto antes** | 32,3 → 100% | 44,3 → 98,8% |
+
+A precisão das funções ficou entre 99,2 e 100%; a das chamadas, entre 99,3 e 100%. Tempo e memória ficaram parecidos em quase todos, já com as assinaturas da mudança 2; pugixml O2 e O3 e lz4 O2, sem símbolos, levaram de 44 a 80% mais tempo.
+
+**Perguntas, sem ganho geral:** na Lua sem símbolos o recall subiu (60 → 75%, 65 → 80%, 37 → 53%), com pacotes 7 a 11 kB maiores. Em zlib O3 caiu de 71 para 65% e em tinyxml2 O3 de 56 para 50%. Nos outros programas sem símbolos ficou igual.
+
+**Sem melhora:** estruturas sem símbolos, e as funções em tabelas do zlib (3 de 9), que o ajuste para linhas que começam com números não resolveu. O pseudo-C foi medido de novo na seção 7.
+
+## 3. Mudança 2: as mesmas funções em dois programas (commit `be16ee0`)
+`match-runs REFERENCIA ANALISE --authorized [--named PASTA_NOVA]` compara duas análises pela assinatura do BSim, textos e chamadas. Com `--named`, grava uma cópia com os nomes conhecidos, marcados como inferidos; a análise original não muda.
+
+Os nomes certos saem dos símbolos, que o comparador não vê. BinDiff 8: todos os pares dele / só os de similaridade e confiança a partir de 0,5.
+
+| De → para | ReverseForge: certas / erradas | BinDiff: certas / erradas |
+| --- | --- | --- |
+| Lua O2 → O2 sem a tabela (688) | 687 / 0 | 676 / 5 · 674 / 4 |
+| Lua O2 → O3 (619) | 582 / 16 | 540 / 78 · 481 / 16 |
+| zlib O2 → O3 (127) | 116 / 0 | 107 / 10 · 101 / 0 |
+| tinyxml2 O2 → O3 (276) | 231 / 1 | 185 / 70 · 169 / 17 |
+| cJSON O2 → O3 (108) | 73 / 3 | 67 / 39 · 57 / 6 |
+| cJSON O0 → O2 (119) | 40 / 1 | 15 / 52 · 2 / 1 |
+| **zlib 1.2.11 → 1.3.1, O2 (128)** | 121 / 0 | 124 / 1 · 120 / 0 |
+| **lz4 1.9.2 → 1.9.4, O2 (147), não visto antes** | 103 / 2 | não medido |
+| **lz4 O2 → O3 (149), não visto antes** | 106 / 3 | não medido |
+| **pugixml 1.11 → 1.14, O2 (453), não visto antes** | 445 / 1 | não medido |
+| **pugixml O2 → O3 (437), não visto antes** | 343 / 4 | não medido |
+| zlib → Lua, sem relação | 0 / 1 | 0 / 97 · 0 / 9 |
+| zlib → cJSON, sem relação | 0 / 0 | 0 / 53 · 0 / 8 |
+| Lua → zlib, sem relação | 0 / 1 | 0 / 91 · 0 / 11 |
+| tinyxml2 → pugixml, sem relação | 0 / 1 | não medido |
+| pugixml → tinyxml2, sem relação | 1 / 2 (uma função da biblioteca C++ está nos dois) | não medido |
+
+O destino está sempre sem símbolos; os pares completos estão em `benchmarks/results/engine-cycle-1-pairs.json`. Medidos de novo com o motor do fim do ciclo (`engine-cycle-2-pairs.json`), os pares mudaram pouco: lz4 1.9.2 → 1.9.4 foi a 110 certas e lz4 O2 → O3 a 112, com os mesmos erros; nenhum outro mudou mais de 5. O BinDiff acha um pouco mais entre as duas versões do zlib. **Ainda não medido:** o BinDiff nos programas não vistos. Limites: uma função embutida em outra não tem par, e funções pequenas parecidas podem ser trocadas.
+
+## 4. Pilotos da issue #29
+Rodaram isolados, fora do repositório, só com os programas acima. Os scripts estão em `benchmarks/pilots/`, como registro: os caminhos são da sessão em que rodaram.
+
+| Ferramenta | O que rodou de verdade | Resultado | Decisão proposta |
+| --- | --- | --- | --- |
+| Ghidra BSim 12.2 (Apache-2.0) | Assinaturas de 14 programas; pares pela fórmula do BSim | Sozinho, 11 a 60% das funções entre programas aparentados e quase nenhum erro; 2% de O0 para O2 | **Integrar.** Feito em `RFSign.java` e `match.py` |
+| BinDiff 8 + BinExport `77c09ad` (Apache-2.0) | BinExport compilado aqui para o Ghidra 12.2; 10 pares | Tabela acima | **Utilizar externamente**, como comparação. O BinExport oficial para Ghidra é o da versão 11.0.3 |
+| Ghidra Bridge 0.2.0, `faaf053` (MIT) | Exportação completa de 3 programas | Traz P-code, CFG e assembly. Mais chamadas que a 5.1.0 em C++ (98,9 contra 93,4%), menos no cJSON (69,4 contra 72,8%); não traz ponteiros nem tabelas de funções; nenhuma das 14 vtables; 7 a 12 vezes mais bytes | **Adaptar conceitos:** P-code e CFG, por função e com limite |
+| REA 7.2.0, `ab4a829` (MIT) | Lista, decompilação completa e consulta de uma função no cJSON sem símbolos | 89 das 126 funções (5.1.0: 90). O leitor separado da tabela de desenrolamento mostra 120. Uma função: 18 s e 252 kB | **Utilizar externamente** |
+| GhidrAssistMCP 3.4.0, `f4e073c` (MIT) | Compilado para o Ghidra 12.2 e iniciado sem janela; respondeu a consultas | 103 ferramentas, muitas delas de edição; só as descrições têm 141 kB | **Utilizar externamente** |
+| ReAgent 0.4.0, `d12cea3` (MIT) | `plan` e `evidence`, sem modelo, sobre o Ghidra Bridge | 17 funções em 4,8 s e 226 kB. `reverse` e `parity` não rodaram | **Em aberto.** Estudar a ordem por dependências e o limite por alvo |
+| DecompileBench, `2c6eaa8` (sem licença) | Só o método publicado | Compilação e comportamento medidos separadamente | **Adaptar conceitos.** Nenhum código copiado |
+
+## 5. Estruturas e classes em programas sem símbolos
+`structures.py` infere campos pelos deslocamentos usados a partir de um ponteiro, dentro de uma função e pelas chamadas. `classes.py` lê o RTTI. Conferidos contra o DWARF, que o motor não vê. "Campo exato": mesmo lugar e mesmo tamanho.
+
+| Programa sem símbolos, O2 | Tipos encontrados | Campos exatos | Campos errados | Campos do tipo que apareceram |
+| --- | --- | --- | --- | --- |
+| cJSON | 4 de 4 | 76% | 0 de 45 | 82% |
+| zlib | 7 de 8 | 73% (86%) | 71 de 454 (6) | 59% (62%) |
+| Lua | 29 de 33 | 92% | 55 de 1090 | 67% |
+| tinyxml2 | 15 de 16 | 80% | 5 de 421 | 48% |
+
+- **Zlib, entre parênteses:** o parâmetro é declarado como `gzFile_s`, um tipo público de 24 bytes, mas o ponteiro mostra uma estrutura interna de 240. Conferidos contra ela, os campos "errados" caem de 71 para 6. O primeiro número é o da medida automática. Os 5 a 10 campos errados do lz4 também estão em tipos públicos que escondem a estrutura; isso não foi conferido.
+- **Independentes, O2 sem símbolos:** lz4 com 11 de 15 tipos e 81% de campos exatos; pugixml com 28 de 30 e 82%.
+- O resto dos campos cobre vários campos pequenos de uma vez ou só parte de um; 52 dos 86 inexatos do tinyxml2 saem marcados como duvidosos; no zlib só 18 de 122 e na Lua 6 de 88. Ou seja, a falta de marca não garante o campo.
+- **Um tipo sai em vários pedaços** (4 a 6,5 por tipo): o motor não sabe que dois ponteiros mostram o mesmo tipo. O tamanho total quase nunca é conhecido, e os nomes nunca são.
+- **Classes C++ do tinyxml2, O2 sem símbolos:** 16 de 16 classes, 12 de 12 heranças e 173 de 173 funções virtuais, nenhuma errada. Só o RTTI do GCC foi medido; sem RTTI, ou com o compilador da Microsoft, nada foi medido.
+
+## 6. Bibliotecas conhecidas
+`library-make` grava uma referência feita de um programa com símbolos; `library-find` procura as funções dela em outro programa. Medido com `scripts/bench-library.py`: dois programas nossos que embutem zlib e cJSON, ou LZ4, compilados de vários modos e sem símbolos. A referência vem de outro programa, feito com GCC O2. Números em `benchmarks/results/library-2.json`.
+
+| Programa | zlib 1.3.1 + cJSON: certas de quantas, erradas | zlib 1.2.11 | LZ4, não visto antes |
+| --- | --- | --- | --- |
+| GCC O2, como a referência | 151 de 220, 0 | 97 de 126, 0 | 98 de 156, 0 |
+| GCC O1 | 98 de 219, 0 | 75 de 125, 0 | 49 de 154, 1 |
+| GCC O3 | 99 de 209, 0 | 78 de 121, 0 | 69 de 148, 2 |
+| GCC Os | 82 de 219, 0 | 74 de 125, 1 | 44 de 154, 4 |
+| Clang O2 | 58 de 208, 0 | 57 de 117, 0 | 23 de 146, 2 |
+
+- **Falsos positivos:** em seis programas que não têm a biblioteca (Lua, tinyxml2, pugixml, lz4, cJSON, zlib), nenhuma biblioteca foi dada como presente e nenhuma função recebeu nome.
+- **O que falta:** com Os e Clang a cJSON não foi reconhecida; o zlib foi. Fora do mesmo compilador e nível, mais da metade das funções costuma ficar sem nome.
+- **Erros:** quase todos entre funções irmãs da mesma biblioteca, como `LZ4_decompress_safe` e `LZ4_decompress_safe_withSmallPrefix`.
+- **Custo:** 0,1 a 2,4 s por programa, depois da análise do Ghidra. Uma referência tem de 23 a 620 kB.
+
+## 7. Pseudo-C: compilar e fazer o mesmo são duas medidas
+`pseudo.py` escreve cada função como um arquivo C que se basta. A etapa `swap` de `bench-engine.py` responde a duas perguntas separadas:
+1. **Compila?** GCC 13, GCC 14 e Clang 18, um arquivo por função. A tabela mostra o GCC 13; o GCC 14 deu os mesmos totais, menos na Lua O3 (4 funções), e o Clang recusou até 4 funções a mais por compilação.
+2. **Faz o mesmo?** A função compilada entra no lugar da original no programa em execução, e os casos fixos rodam de novo. Só conta uma função que os casos alcançam. Mesma saída nos casos não prova que ela é igual em tudo.
+
+Cada função traz as próprias ressalvas. A pior falha é a **silenciosa**: a saída muda e nenhuma ressalva avisava.
+
+Números do motor atual, em `benchmarks/results/engine-cycle-3.json`:
+
+| Programa | Compilam: como o Ghidra escreve → agora, de | Mesma saída, das alcançadas | Sem ressalva: mesma saída, de | Silenciosas |
+| --- | --- | --- | --- | --- |
+| **lz4 O2, sem símbolos, independente** | 118 → 157, 161 | 34 de 39 | 29 de 29 | 0 |
+| **lz4 O3, sem símbolos, independente** | 95 → 147, 153 | 25 de 31 | 20 de 20 | 0 |
+| **pugixml O2, sem símbolos, independente** | 309 → 532, 534 | 67 de 71 | 51 de 51 | 0 |
+| **pugixml O3, sem símbolos, independente** | 246 → 516, 519 | 63 de 66 | 46 de 47 | 1 |
+| **pugixml O2, com símbolos, independente** | 4 → 355, 509 | 30 de 39 | 22 de 22 | 0 |
+| **pugixml O0, com símbolos, independente** | 2 → 563, 809 | 156 de 174 | 147 de 148 | 1 |
+| Lua O2, sem símbolos | 471 → 694, 696 | 436 de 453 | 314 de 314 | 0 |
+| Lua O2, com símbolos | 3 → 689, 692 | 427 de 448 | 337 de 337 | 0 |
+| Lua O0, com símbolos | 17 → 1078, 1078 | 736 de 743 | 657 de 658 | 1 |
+| tinyxml2 O2, sem símbolos | 140 → 288, 288 | 132 de 136 | 72 de 72 | 0 |
+| tinyxml2 O2, com símbolos | 0 → 279, 279 | 118 de 137 | 59 de 59 | 0 |
+| tinyxml2 O0, com símbolos | 1 → 398, 399 | 271 de 286 | 247 de 247 | 0 |
+| cJSON O2, sem símbolos | 55 → 121, 121 | 77 de 81 | 71 de 71 | 0 |
+| zlib O2, sem símbolos | 88 → 137, 137 | 85 de 88 | 74 de 74 | 0 |
+| zlib O2, com símbolos | 3 → 133, 133 | 81 de 84 | 73 de 73 | 0 |
+| zlib O0, com símbolos | 5 → 155, 155 | 101 de 103 | 98 de 98 | 0 |
+
+- **Prova independente, lz4 e pugixml, 9 compilações:** 86,5% das funções compilam, 515 das 568 alcançadas dão a mesma saída (91%), e 448 das 451 sem ressalva (99,3%). Eles nunca guiaram uma correção, mas foram medidos três vezes; na primeira foram 85%, 507 de 561 e 441 de 448. A última rodada quase não mudou nada neles: 4 funções a mais compilam, 2 delas são alcançadas pelos casos, e as duas mudam a saída, com ressalva. Quatro das sete falhas silenciosas da primeira vez eram do medidor (`malloc` e `free`), que foi corrigido.
+- **Programas que guiaram as correções, 19 compilações:** 99,8% compilam (6357 de 6368; antes da última rodada, 6312), 3898 de 4050 dão a mesma saída (96%), e 3085 de 3086 sem ressalva. A primeira medida está em `pseudo-first-sight.json`: 97,4%, 3619 de 3958 e 3113 de 3160. Parte da melhora das funções sem ressalva vem de avisar mais.
+- **Só compilação, porque não rodam aqui:** Windows, 1052 de 1061; ARM64, 529 de 534.
+- **O "zlib 84/88 (95%)" da sessão anterior** foi reproduzido e hoje é 85 de 88.
+
+- **A última rodada**, guiada só por zlib, tinyxml2, Lua e cJSON com símbolos: uma estrutura pequena tratada como número em um registrador, um tipo do programa com o nome `code`, que o Ghidra também usa, variáveis estáticas dentro de uma função e tipos que contêm um ao outro. A troca no programa real mostrou o que só compilar não mostra: `inflate_table` compilava e errava em silêncio, porque um laço termina onde começa o vetor vizinho na pilha. O C não promete essa ordem; agora isso é uma ressalva.
+
+**Limites conhecidos**
+- **C++ com símbolos é o ponto fraco:** 30% das funções do pugixml ainda não compilam.
+- Funções cujo texto passa de 64 KiB são cortadas e não têm arquivo.
+- Às vezes o próprio Ghidra perde uma gravação na memória (`dumpSize` da Lua), e nada avisa.
+- Restam três falhas silenciosas: `LZ4F_compressFrame`, e no pugixml `first` e uma função sem nome no O3.
+
+## 8. O que mudou entre duas versões
+`changes.py` só chama uma função de igual quando o código de máquina é o mesmo e leva aos mesmos lugares. Conferido contra o ligador por `scripts/bench-changes.py`; números em `benchmarks/results/changes-1.json`.
+
+| De → para (sem símbolos) | Iguais achadas | Ditas iguais sem ser | Em aberto | Texto a ler de novo |
+| --- | --- | --- | --- | --- |
+| zlib 1.2.11 → 1.3.1 | 54 de 57 | 0 | 0 | 292 → 225 kB |
+| **lz4 1.9.2 → 1.9.4** | 53 de 68 | 0 | 0 | 641 → 617 kB |
+| **pugixml 1.11 → 1.14** | 306 de 350 | 1 | 11 | 807 → 551 kB |
+| Lua O2 → a mesma, sem símbolos | 645 de 692 | 0 | 0 | 867 → 142 kB |
+| zlib O2 → O3 | 66 de 73 | 0 | 0 | 413 → 355 kB |
+| cJSON O2 → O3 | 45 de 49 | 0 | 0 | 201 → 178 kB |
+
+- **O único erro** é um bloco de tratamento de erro que o Ghidra divide em pedaços: o pedaço comparado é mesmo igual, mas a função do compilador é maior.
+- **Em aberto:** só diferem no que vem depois de um texto vazio, e a verdade do ligador não diz se aquilo pertence ao texto.
+- Entre versões distantes o ganho é pequeno, porque quase tudo mudou. Custo: 0,3 a 1,5 s.
+- Importar uma análise no índice leva cerca de 1 ms por função; o Ghidra leva de 16 a 194 s. Por isso o ganho está no que os agentes não releem, não na importação.
+
+## 9. Ciclo completo: tempo, memória e perguntas
+33 compilações, com 4 processadores. Comparado à 5.1.0:
+- **Funções e chamadas:** 99,3 a 100% das funções e 97,2 a 100% das chamadas, também sem símbolos e em ARM64, como na seção 2. A precisão das chamadas é de 99,3 a 100%.
+- **Custo, medido à parte:** os dois motores nos mesmos arquivos, um de cada vez, duas rodadas, sem nenhuma outra tarefa (`scripts/bench-time.py`, `clean-time-2.json`; a tabela da seção 10 traz os tempos do ciclo, com duas análises ao mesmo tempo).
+
+| O2 sem símbolos | Segundos, 5.1.0 → agora | Memória, MiB | Resultado em disco, kB |
+| --- | --- | --- | --- |
+| cJSON | 13,2 → 15,1 | 574 → 488 | 244 → 734 |
+| zlib | 16,2 → 19,9 | 580 → 610 | 420 → 1413 |
+| tinyxml2 | 15,8 → 18,4 | 584 → 564 | 432 → 1387 |
+| Lua | 40,6 → 52,2 | 1094 → 1008 | 1395 → 4784 |
+| **lz4** | 22,2 → 25,4 | 748 → 718 | 702 → 2397 |
+| **pugixml** | 26,3 → 34,0 | 664 → 668 | 1116 → 3843 |
+
+  **O motor está de 14 a 29% mais lento que a 5.1.0**, e grava cerca de três vezes mais dados: encontra mais funções e guarda a evidência de cada uma. A memória quase não mudou.
+  Antes, a Lua custava 60% a mais (`clean-time.json`, código anterior): das quatro releituras depois de corrigir assinaturas, cada uma lia de novo a mesma função enorme. Agora uma função com mais de 8192 bytes só é relida uma vez, no fim, e o excesso da Lua caiu para 29%. Nas 48 compilações comparadas, só 6 mudaram, em 58 funções ao todo; na Lua O2 sem símbolos, `luaV_execute` ficou com os 2 parâmetros do código-fonte.
+- **A análise em etapas não mudou o resultado comum:** o código do `d160e72` contra o do `d939418`, repetidos nos mesmos arquivos. Em 10 compilações de lz4 e pugixml, duas vezes por código, nenhuma diferença (`repeat-b.json`). Das três compilações que tinham diferido em uma função, três vezes por código (`repeat-a.json`): Lua O2 e zlib O0 não diferiram em nenhum par, e a causa daquela única vez **não é conhecida**; na Lua O2-bare o próprio Ghidra varia, porque o mesmo código difere dele mesmo nas mesmas duas funções.
+- **Perguntas:** com a 5.1.0 e com a seção 2, o pacote perdia funções por três motivos: uma função enorme ocupava tudo, só a primeira de várias iguais era usada, e palavras espalhadas em duas funções não achavam nada. Agora uma função longa entra só com as linhas em volta do que foi perguntado, até quatro funções começam o pacote, e o mais perto vem primeiro (`questions-2.json`).
+
+| Programas | Funções necessárias no pacote | Delas, inteiras | Sem resposta | Pacote médio |
+| --- | --- | --- | --- | --- |
+| Lua, cJSON, tinyxml2 e zlib, que guiaram a mudança | 241 → 303 de 368 (65 → 82%) | 224 → 260 | 6 → 1 de 150 | 24,4 → 28,0 kB |
+| **lz4 e pugixml, perguntas gravadas antes da mudança** | 76 → 115 de 147 (52 → 78%) | 73 → 98 | 7 → 0 de 64 | 20,8 → 23,8 kB |
+
+  As perguntas do lz4 e do pugixml entraram no commit `cae1724`, antes da mudança, e foram medidas uma vez. **Piorou** a Lua de Windows (75 → 60%), porque a biblioteca do compilador usa o mesmo texto, e a leitura do zlib perde uma função pequena. Uma função "não inteira" traz só parte das linhas: ela pode não bastar.
+- **Limite:** o pacote hoje sai pela linha de comando (`knowledge-pack`). Pelo MCP, os agentes usam `search` e `show`; eles ganham a busca nova, mas não o pacote.
+- **Com nomes trazidos por `match-runs`** (medido antes dessa mudança): quem pergunta pelo nome da função passa de 0% para 71% do necessário em zlib, e de 15 para 70% na Lua. Em tinyxml2 O3 o pacote comum piorou (50 para 38%).
+- **Índice:** importar 1246 funções leva 0,28 s (antes 0,34) e um pacote por busca 0,39 s (antes 0,45), com o mesmo conteúdo.
+- **Respostas de um modelo real não foram medidas:** gastariam a conta do dono. Estes números dizem só se a evidência certa chega ao agente.
+
+## 10. Todas as compilações, antes e agora
+Feito por `scripts/bench-table.py` a partir de `benchmarks/results`. "Antes" é a 5.1.0; um traço diz que aquilo não foi medido nela. Em negrito, os programas independentes, que nunca guiaram uma correção do motor.
+
+**Falsos positivos, reunidos**
+
+| O que o motor afirma | Errado, de quantos | Onde |
+| --- | --- | --- |
+| Aqui começa uma função | 4 de 10939 | esta seção |
+| Esta função chama aquela | 28 de 27507 | esta seção |
+| Esta biblioteca está no programa | 0 em 6 programas sem ela | seção 6 |
+| Esta função é a da biblioteca | 0 a 4 por programa, até 150 nomes | seção 6 |
+| Estas duas são a mesma função | 0 a 3% na maioria dos pares; 2 em 3 entre tinyxml2 e pugixml | seção 3 |
+| Esta função não mudou | 1 de 1813, e 11 em aberto | seção 8 |
+| Este campo existe | 0 a 24%; o pior é o zlib, pela medida automática, e depois a Lua O0 e o pugixml O2 | seção 5 |
+| Este pseudo-C não tem ressalva | 4 de 3537 mudam a saída | seção 7 |
+
+### Funções e chamadas
+
+| Compilação | Funções achadas, % | Funções a mais | Chamadas achadas, % | Chamadas a mais |
+| --- | --- | --- | --- | --- |
+| cjson O0 | 100,0 → 100,0 | 0 → 0 | 82,8 → 100,0 | 0 → 0 |
+| cjson O2 | 100,0 → 100,0 | 0 → 0 | 86,9 → 100,0 | 0 → 0 |
+| cjson O2-bare | 78,1 → 100,0 | 0 → 0 | 77,2 → 100,0 | 0 → 0 |
+| cjson O2-stripped | 69,8 → 100,0 | 0 → 0 | 72,8 → 100,0 | 0 → 0 |
+| cjson O3-stripped | 64,5 → 100,0 | 0 → 0 | 66,3 → 100,0 | 0 → 0 |
+| cjson windows-O2-stripped | 99,3 → 99,3 | 1 → 1 | – → – | – → – |
+| cjson arm64-O2-stripped | – → 100,0 | – → 0 | – → 100,0 | – → 0 |
+| lua O0 | 100,0 → 100,0 | 0 → 0 | 94,8 → 100,0 | 0 → 0 |
+| lua O2 | 100,0 → 100,0 | 0 → 0 | 95,1 → 100,0 | 0 → 0 |
+| lua O2-bare | 78,0 → 99,7 | 1 → 1 | 66,0 → 98,5 | 2 → 3 |
+| lua O2-stripped | 75,6 → 100,0 | 0 → 0 | 63,4 → 98,7 | 2 → 0 |
+| lua O3-stripped | 71,3 → 100,0 | 0 → 0 | 56,5 → 98,7 | 2 → 0 |
+| lua windows-O2-stripped | 99,8 → 99,8 | 1 → 1 | – → – | – → – |
+| tinyxml2 O0 | 100,0 → 100,0 | 0 → 0 | 90,5 → 98,0 | 0 → 0 |
+| tinyxml2 O2 | 100,0 → 100,0 | 0 → 0 | 93,4 → 98,9 | 0 → 0 |
+| tinyxml2 O2-stripped | 63,8 → 100,0 | 0 → 0 | 61,6 → 100,0 | 0 → 0 |
+| tinyxml2 O3-stripped | 65,0 → 100,0 | 0 → 0 | 58,8 → 100,0 | 0 → 0 |
+| zlib O0 | 100,0 → 100,0 | 0 → 0 | 75,3 → 100,0 | 0 → 0 |
+| zlib O2 | 100,0 → 100,0 | 0 → 0 | 85,5 → 100,0 | 0 → 0 |
+| zlib O2-bare | 69,9 → 100,0 | 0 → 1 | 76,8 → 100,0 | 0 → 0 |
+| zlib O2-stripped | 65,4 → 100,0 | 0 → 0 | 71,7 → 100,0 | 0 → 0 |
+| zlib O3-stripped | 59,8 → 100,0 | 0 → 0 | 68,9 → 100,0 | 0 → 0 |
+| zlib arm64-O2-stripped | – → 100,0 | – → 0 | – → 100,0 | – → 0 |
+| **lz4 O0** | – → 100,0 | – → 0 | – → 100,0 | – → 0 |
+| **lz4 O2** | – → 100,0 | – → 0 | – → 100,0 | – → 0 |
+| **lz4 O2-bare** | 49,7 → 100,0 | 0 → 0 | 62,4 → 100,0 | 0 → 0 |
+| **lz4 O2-stripped** | 45,9 → 100,0 | 0 → 0 | 54,8 → 100,0 | 0 → 0 |
+| **lz4 O3-stripped** | 43,0 → 100,0 | 0 → 0 | 49,0 → 100,0 | 0 → 0 |
+| **lz4 arm64-O2-stripped** | – → 100,0 | – → 0 | – → 100,0 | – → 0 |
+| **pugixml O0** | – → 100,0 | – → 0 | – → 97,8 | – → 8 |
+| **pugixml O2** | – → 100,0 | – → 0 | – → 97,2 | – → 5 |
+| **pugixml O2-stripped** | 37,3 → 100,0 | 0 → 0 | 50,5 → 98,6 | 4 → 5 |
+| **pugixml O3-stripped** | 32,3 → 100,0 | 0 → 0 | 44,3 → 98,8 | 11 → 7 |
+
+### Pseudo-C
+
+| Compilação | Funções | Compilam: Ghidra → primeira medida → agora | Mesma saída: primeira medida → agora | Sem ressalva (silenciosas): primeira medida → agora |
+| --- | --- | --- | --- | --- |
+| cjson O0 | 153 | 10 → 153 → 153 | 116 de 116 → 116 de 116 | 103 (0) → 113 (0) |
+| cjson O2 | 117 | 2 → 116 → 117 | 73 de 76 → 73 de 77 | 58 (0) → 57 (0) |
+| cjson O2-bare | 121 | 55 → 120 → 121 | 77 de 81 → 77 de 81 | 69 (0) → 71 (0) |
+| cjson O2-stripped | 121 | 55 → 120 → 121 | 77 de 81 → 77 de 81 | 69 (0) → 71 (0) |
+| cjson O3-stripped | 112 | 37 → 111 → 112 | 66 de 70 → 66 de 70 | 57 (0) → 59 (0) |
+| cjson windows-O2-stripped | 234 | 84 → 228 → 231 | não roda aqui | – |
+| cjson arm64-O2-stripped | 162 | 73 → 162 → 162 | não roda aqui | – |
+| lua O0 | 1078 | 17 → 1068 → 1078 | 716 de 734 → 736 de 743 | 715 (11) → 658 (1) |
+| lua O2 | 692 | 3 → 649 → 689 | 386 de 418 → 427 de 448 | 374 (12) → 337 (0) |
+| lua O2-bare | 693 | 472 → 691 → 691 | 434 de 452 → 436 de 452 | 368 (6) → 316 (0) |
+| lua O2-stripped | 696 | 472 → 694 → 694 | 434 de 453 → 436 de 453 | 356 (6) → 314 (0) |
+| lua O3-stripped | 633 | 415 → 627 → 631 | 379 de 395 → 384 de 398 | 320 (7) → 267 (0) |
+| lua windows-O2-stripped | 827 | 481 → 818 → 821 | não roda aqui | – |
+| tinyxml2 O0 | 399 | 1 → 355 → 398 | 137 de 261 → 271 de 286 | 119 (4) → 247 (0) |
+| tinyxml2 O2 | 279 | 0 → 257 → 279 | 58 de 129 → 118 de 137 | 34 (0) → 59 (0) |
+| tinyxml2 O2-stripped | 288 | 140 → 288 → 288 | 132 de 136 → 132 de 136 | 78 (0) → 72 (0) |
+| tinyxml2 O3-stripped | 292 | 114 → 292 → 292 | 122 de 131 → 122 de 131 | 63 (0) → 61 (0) |
+| zlib O0 | 155 | 5 → 130 → 155 | 90 de 92 → 101 de 103 | 89 (1) → 98 (0) |
+| zlib O2 | 133 | 3 → 129 → 133 | 79 de 81 → 81 de 84 | 69 (0) → 73 (0) |
+| zlib O2-bare | 138 | 88 → 137 → 137 | 85 de 88 → 85 de 88 | 76 (0) → 74 (0) |
+| zlib O2-stripped | 137 | 88 → 137 → 137 | 85 de 88 → 85 de 88 | 76 (0) → 74 (0) |
+| zlib O3-stripped | 131 | 76 → 129 → 131 | 73 de 76 → 75 de 78 | 67 (0) → 65 (0) |
+| zlib arm64-O2-stripped | 183 | 97 → 182 → 182 | não roda aqui | – |
+| **lz4 O0** | 207 | 33 → 205 → 206 | 75 de 75 → 76 de 76 | 75 (0) → 76 (0) |
+| **lz4 O2** | 157 | 37 → 143 → 144 | 30 de 32 → 30 de 33 | 29 (1) → 29 (1) |
+| **lz4 O2-bare** | 161 | 118 → 155 → 157 | 34 de 37 → 34 de 39 | 29 (0) → 29 (0) |
+| **lz4 O2-stripped** | 161 | 118 → 155 → 157 | 34 de 37 → 34 de 39 | 29 (0) → 29 (0) |
+| **lz4 O3-stripped** | 153 | 95 → 145 → 147 | 25 de 29 → 25 de 31 | 20 (0) → 20 (0) |
+| **lz4 arm64-O2-stripped** | 189 | 128 → 185 → 185 | não roda aqui | – |
+| **pugixml O0** | 809 | 2 → 542 → 563 | 153 de 177 → 156 de 174 | 146 (1) → 148 (1) |
+| **pugixml O2** | 509 | 4 → 342 → 355 | 30 de 39 → 30 de 39 | 22 (0) → 22 (0) |
+| **pugixml O2-stripped** | 534 | 309 → 531 → 532 | 65 de 70 → 67 de 71 | 51 (2) → 51 (0) |
+| **pugixml O3-stripped** | 519 | 246 → 515 → 516 | 61 de 65 → 63 de 66 | 47 (3) → 47 (1) |
+
+### Custo e perguntas
+
+| Compilação | Segundos | MiB | Funções necessárias no pacote, %: 5.1.0 → ciclo → agora | Inteiras, %: ciclo → agora | Pacote, kB: ciclo → agora |
+| --- | --- | --- | --- | --- | --- |
+| cjson O0 | 18,6 → 20,5 | 519 → 497 | 81,2 → 87,5 → 93,8 | 87,5 → 93,8 | 21,3 → 21,5 |
+| cjson O2 | 16,1 → 17,4 | 496 → 455 | 60,0 → 60,0 → 60,0 | 60,0 → 60,0 | 23,1 → 24,2 |
+| cjson O2-bare | 17,0 → 16,0 | 483 → 551 | 60,0 → 60,0 → 70,0 | 60,0 → 60,0 | 19,4 → 22,4 |
+| cjson O2-stripped | 11,3 → 16,2 | 540 → 605 | 60,0 → 60,0 → 70,0 | 60,0 → 60,0 | 19,4 → 22,4 |
+| cjson O3-stripped | 17,7 → 16,9 | 607 → 539 | 62,5 → 62,5 → 75,0 | 62,5 → 75,0 | 22,7 → 26,0 |
+| cjson windows-O2-stripped | 29,3 → 32,9 | 929 → 796 | 55,6 → 55,6 → 55,6 | 55,6 → 55,6 | 22,1 → 28,7 |
+| cjson arm64-O2-stripped | – → 15,2 | – → 720 | – → 60,0 → 70,0 | 60,0 → 60,0 | 20,0 → 23,3 |
+| lua O0 | 164,5 → 152,0 | 2269 → 2196 | 60,7 → 60,7 → 92,9 | 60,7 → 89,3 | 25,6 → 30,0 |
+| lua O2 | 50,3 → 62,1 | 1118 → 1285 | 70,0 → 70,0 → 100,0 | 70,0 → 90,0 | 22,1 → 31,6 |
+| lua O2-bare | 34,7 → 58,8 | 820 → 1132 | 65,0 → 80,0 → 85,0 | 80,0 → 75,0 | 29,3 → 31,8 |
+| lua O2-stripped | 42,8 → 51,2 | 1147 → 1117 | 60,0 → 75,0 → 85,0 | 75,0 → 75,0 | 30,2 → 31,7 |
+| lua O3-stripped | 54,8 → 84,6 | 1001 → 1162 | 36,8 → 52,6 → 84,2 | 52,6 → 73,7 | 26,6 → 31,7 |
+| lua windows-O2-stripped | 63,8 → 76,5 | 1373 → 1181 | 75,0 → 75,0 → 60,0 | 75,0 → 55,0 | 30,5 → 31,8 |
+| tinyxml2 O0 | 23,6 → 30,3 | 497 → 573 | 94,1 → 94,1 → 94,1 | 94,1 → 94,1 | 19,8 → 20,0 |
+| tinyxml2 O2 | 23,2 → 25,8 | 574 → 666 | 50,0 → 50,0 → 62,5 | 43,8 → 56,2 | 16,6 → 19,6 |
+| tinyxml2 O2-stripped | 17,3 → 19,0 | 480 → 713 | 43,8 → 43,8 → 68,8 | 43,8 → 62,5 | 27,3 → 27,5 |
+| tinyxml2 O3-stripped | 19,2 → 31,8 | 636 → 668 | 56,2 → 50,0 → 56,2 | 50,0 → 50,0 | 23,2 → 24,8 |
+| zlib O0 | 26,5 → 39,7 | 575 → 607 | 66,7 → 72,2 → 94,4 | 55,6 → 72,2 | 27,7 → 30,3 |
+| zlib O2 | 23,0 → 33,4 | 521 → 573 | 70,6 → 70,6 → 100,0 | 52,9 → 70,6 | 27,6 → 30,5 |
+| zlib O2-bare | 18,1 → 33,4 | 559 → 690 | 70,6 → 70,6 → 88,2 | 52,9 → 64,7 | 27,7 → 31,8 |
+| zlib O2-stripped | 18,9 → 22,5 | 540 → 674 | 70,6 → 70,6 → 94,1 | 58,8 → 64,7 | 25,6 → 31,7 |
+| zlib O3-stripped | 18,8 → 29,5 | 676 → 578 | 70,6 → 64,7 → 94,1 | 52,9 → 64,7 | 23,8 → 31,8 |
+| zlib arm64-O2-stripped | – → 25,2 | – → 854 | – → 41,2 → 88,2 | 23,5 → 64,7 | 23,3 → 31,7 |
+| **lz4 O0** | – → 253,4 | – → 1170 | – → 20,0 → 66,7 | 20,0 → 53,3 | 9,5 → 18,7 |
+| **lz4 O2** | – → 70,9 | – → 769 | – → 26,7 → 66,7 | 26,7 → 66,7 | 9,5 → 18,5 |
+| **lz4 O2-bare** | 20,5 → 39,7 | 726 → 762 | – → 73,3 → 93,3 | 73,3 → 86,7 | 19,2 → 18,6 |
+| **lz4 O2-stripped** | 18,9 → 29,3 | 755 → 639 | – → 73,3 → 93,3 | 73,3 → 86,7 | 19,2 → 18,6 |
+| **lz4 O3-stripped** | 29,8 → 59,0 | 813 → 759 | – → 64,3 → 92,9 | 64,3 → 85,7 | 21,2 → 19,1 |
+| **lz4 arm64-O2-stripped** | – → 35,7 | – → 748 | – → 66,7 → 93,3 | 66,7 → 86,7 | 14,6 → 19,6 |
+| **pugixml O0** | – → 48,4 | – → 778 | – → 68,2 → 68,2 | 68,2 → 63,6 | 29,0 → 30,8 |
+| **pugixml O2** | – → 54,3 | – → 759 | – → 33,3 → 41,7 | 16,7 → 16,7 | 23,3 → 27,4 |
+| **pugixml O2-stripped** | 23,8 → 52,1 | 734 → 736 | – → 41,7 → 91,7 | 33,3 → 58,3 | 27,4 → 31,0 |
+| **pugixml O3-stripped** | 25,6 → 64,5 | 674 → 794 | – → 33,3 → 75,0 | 33,3 → 50,0 | 30,3 → 31,7 |
+
+Os segundos e a memória desta tabela foram medidos com outras medições ao lado, por isso são maiores que com a máquina livre; veja a seção 9.
+
+## 11. Analisar um programa grande em etapas
+Uma análise lê até 5000 funções. Antes, pedir mais era analisar tudo de novo. Agora `decompile --project PASTA` guarda o projeto do Ghidra, e `--after ANÁLISE` lê as próximas funções sem repetir a análise dele. A execução nova traz as antigas também, até 20000. Uma função antiga é lida de novo quando uma nova diz mais sobre a assinatura dela.
+
+Conferido com o Ghidra real: a mesma análise de uma vez e em etapas pequenas, de propósito o pior caso (`scripts/verify-continue.py` repete a ideia com um programa original, também no GitHub).
+
+| O2 sem símbolos | Etapas | Mesmas funções, referências e assembly | Pseudo-C diferente |
+| --- | --- | --- | --- |
+| cJSON | 3 de até 60 | 162 de 162 | 0 |
+| tinyxml2 | 3 de até 150 | 357 de 357 | 0 |
+| zlib | 3 de até 80 | 196 de 196 | 5 |
+| Lua | 3 de até 300 | 856 de 856 | 60 |
+
+- **O que muda:** a assinatura de algumas funções. O motor a corrige pelo que quem chama diz, e em etapas ele ouve menos vozes de uma vez. Na Lua são 7% das funções, quase sempre o tamanho de um parâmetro; algumas ficam piores. Etapas maiores mudam menos.
+- **Tempo:** com outras medições ao lado, a Lua levou 59 + 37 + 19 s em três etapas e 88 s de uma vez. O ganho é não repetir a análise, não é ser mais rápido no total. O projeto guardado ocupa de 2 a 7 MiB nesses programas.
+- **Programas grandes, com as etapas da tarefa da janela** (1000, depois 2500 por vez), em uma máquina com 4 processadores e outros testes ao lado:
+
+| Programa, sem símbolos salvo indicação | Tamanho | Segundos por etapa | Funções | Memória, maior processo |
+| --- | --- | --- | --- | --- |
+| SQLite 3.45 | 1,5 MB | 131 + 82 | 2925, todas | 1,1 GB |
+| SQLite 3.51 (com símbolos) | 1,8 MB | 92 + 131 | 2716, todas; 1 falhou | 1,0 GB |
+| libstdc++ 6.0.33 | 2,6 MB | 76 + 36 + 49 | 6000; há mais. 7 falharam | 1,1 GB |
+| Python 3.12 | 8 MB | não terminou a primeira em 30 min | — | 11,7 GB ao todo |
+
+- **Por isso a tarefa lê agora até 6000 funções sem pedir** (antes 1000), em até três etapas, se o programa tem até 64 MiB. O que já foi lido fica quando o tempo da tarefa acaba. Um arquivo maior continua com 1000, porque as etapas pedem mais disco. Na janela, **Até onde foi → Ler o resto do programa** pede mais, até 20000.
+- **Limite que continua:** um programa como o Python 3.12 não coube na tarefa comum. O tempo é da análise do Ghidra, não do ReverseForge, e a máquina estava ocupada.
+
+### Comparar, indexar e perguntar em um programa grande
+- **`match-runs`, SQLite 3.45 contra 3.51** (2925 e 2716 funções, compiladores diferentes): 5,7 s e 131 MiB. Com 6000 contra 6000 (a libstdc++ com ela mesma): 6,4 s e 140 MiB. O tempo não é um problema nesse tamanho. Acima de 6000 não foi medido.
+- **Acertos:** 892 funções têm um nome que está nos dois programas. Com esses nomes escondidos da comparação, 564 pares foram certos, 72 errados e 256 ficaram sem par: 89% dos pares propostos estão certos, e 63% das funções foram achadas. A assinatura errou 1 em 154; os errados vêm quase todos de `calls`. Um nome repetido no mesmo programa conta como erro, então o número real pode ser um pouco melhor.
+- **O que mudou entre as duas:** 10,8 s e 243 MiB. Com outro compilador, quase tudo aparece como mudado (1909 mudadas, 458 novas, 867 tiradas, 6 iguais). A lista serve para versões feitas do mesmo jeito, não para comparar duas distribuições.
+- **Índice:** 2925 funções entram em 1,2 s. Depois de uma etapa nova, só o que mudou é trocado, em tempo parecido.
+- **Contexto:** o pseudo-C inteiro do SQLite 3.51 tem 6,3 MB, algo como 2 milhões de tokens. Um pacote para uma pergunta tem de 16 a 32 kB (5 a 10 mil tokens) e sai em 1,5 a 2 s.
+- **Perguntas escritas como frase:** a busca exigia também “how”, “is”, “the” e “and”, e uma frase quase nunca achava nada. Agora, se nenhuma função tem todas as palavras, as que só ligam a frase não contam, em inglês e português.
+
+| Perguntas em frase, pacote de 32 kB | Funções necessárias no pacote | Sem resposta |
+| --- | --- | --- |
+| Lua e zlib | 1 → 17 de 46 | 13 → 6 de 14 |
+| **lz4 e pugixml, medidos uma vez, sem ajuste** | 0 → 5 de 37 | 13 → 3 de 13 |
+
+  Com palavras escolhidas, o resultado não mudou: 37 de 46 e 15 de 37. **Uma frase continua muito pior que boas palavras-chave**, porque a busca não conhece sinônimos. Quem pergunta por um agente ganha com a busca feita por ele, em palavras do código. Repetir: etapa `ask` de `scripts/bench-engine.py`. Dados: `sentences-1.json`.
+
+## 12. Memória ao ampliar uma textura
+O Studio anunciava sempre 4 GB de RAM e 3 GB de placa. No teste do dono, uma imagem de 512 para 1024 com o modelo usou 8,7 GB de RAM e 6,7 GB de placa. Medido em 29/12/2026, um processo por caso, com imagens geradas e um processador de 4 núcleos (Pillow 13, NumPy 2.3.5, PyTorch 2.8.0 sem placa). “Antes” é o programa carregado, sem imagem.
+
+| Caso | Antes | Pico | Tempo |
+| --- | --- | --- | --- |
+| Lanczos, cor 256 ×2, PNG | 48 MiB | 59 MiB | 0,1 s |
+| Lanczos, cor 1024 ×2, PNG | 52 MiB | 202 MiB | 1,2 s |
+| Lanczos, cor 2048 ×2, PNG | 73 MiB | 671 MiB | 8,7 s |
+| Lanczos, cor 2048 ×4, PNG, com transparência | 62 MiB | 2506 MiB | 24 s |
+| Lanczos, normal 2048 ×4, PNG | 73 MiB | 3216 MiB | 18 s |
+| Lanczos, cor 1024 ×4, BC1 | 52 MiB | 1143 MiB | 5,3 s |
+| Lanczos, normal 1024 ×4, BC5 | 52 MiB | 1106 MiB | 24 s |
+| Lanczos, cor 2048 ×4, BC7, com transparência | 61 MiB | **4480 MiB** | 84 s |
+| Caminho do modelo, com uma rede falsa, cor 2048 ×4, PNG, com transparência | 61 MiB | 3707 MiB | 25 s |
+| Caminho do modelo, com uma rede falsa, recorte 1024 ×4, BC7, com transparência | 49 MiB | 1635 MiB | 51 s |
+| Real-ESRGAN x4plus real no processador, 128 ×4 | 490 MiB | 831 MiB | 5,4 s |
+| Real-ESRGAN x4plus real no processador, 384 ×2 | 489 MiB | 1035 MiB | 85 s |
+| Real-ESRGAN na RTX 5070 do dono, 512 ×2 | — | 8,7 GB de RAM, 6,7 GB de placa | 6,9 s |
+
+- **O tamanho do resultado decide.** O pico cresce com os pixels da maior imagem de saída: 50 bytes por pixel com Lanczos em PNG, 72 em DDS, 62 com o modelo em PNG e 100 em DDS. Um resultado de 8192 × 8192 em BC7 passa dos 4 GB que eram anunciados.
+- **O que mudou** (`forecast.py`): a página Texturas mostra a previsão da maior imagem escolhida. Se este computador já terminou uma tarefa com o mesmo modelo e o mesmo aparelho, vale o que ela usou; se não, vale a conta acima, e a janela diz que é estimativa. Falta de memória livre é avisada antes.
+- **Limite:** o número da placa vem de **uma** tarefa do dono. Nenhuma placa foi usada aqui. Um recorte 2048 ×4 em BC7 pelo caminho do modelo não terminou em 90 s.

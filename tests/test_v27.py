@@ -36,7 +36,7 @@ class SpecTests(Jobs):
         self.assertEqual(len({a["job_id"],self.spec(n=5)["job_id"],self.spec(limits={"seconds":11})["job_id"],self.spec(mode="cloud",share=True)["job_id"]}),4)
         self.assertNotIn(str(self.root),json.dumps(a))
     def test_refused(self):
-        for kw in ({"kind":"shell"},{"mode":"any"},{"n":-1},{"n":True},{"command":"ls"},{"limits":{"cost":5}},{"limits":{"seconds":0}},{"limits":{"seconds":True}},{"kind":"decompile","max_functions":9999},{"kind":"texture-2x"}):
+        for kw in ({"kind":"shell"},{"mode":"any"},{"n":-1},{"n":True},{"command":"ls"},{"limits":{"cost":5}},{"limits":{"seconds":0}},{"limits":{"seconds":True}},{"kind":"decompile","max_functions":99999},{"kind":"texture-2x"}):
             with self.subTest(kw),self.assertRaises(ValueError):self.spec(**kw)
         for ids in ([],["A-0"]):
             with self.assertRaises(ValueError):jobs.describe(self.p,"inspect",ids)
@@ -136,14 +136,14 @@ class WorkerTests(Jobs):
         job=self.add("hang",n=1);t=threading.Thread(target=self.work);t.start();self.wait(lambda:(jobs.folder(self.p,job)/"pids").exists());self.assertEqual(self.q.cancel(job),"cancelling");t.join(20);self.assertEqual(self.state(job),"cancelled");self.assertTrue(self.gone(job))
         job=self.add("steps",n=7);self.assertEqual(self.q.cancel(job),"cancelled");self.assertEqual(self.work()["jobs"],[])
     def test_cancel_keeps_the_checkpoint(self):
-        job=self.add(n=30);t=threading.Thread(target=self.work);t.start();done=self.p/"private/jobs"/job/"work/out/2.txt";self.wait(done.exists);self.q.cancel(job);t.join(20);first=done.read_text();self.assertEqual(self.q.retry(job),"queued");self.work()
+        job=self.add(n=30);t=threading.Thread(target=self.work);t.start();done=self.p/"private/jobs"/job/"work/out/2.txt";self.wait(lambda:done.exists() and done.read_text());self.q.cancel(job);t.join(20);first=done.read_text();self.assertEqual(self.q.retry(job),"queued");self.work()
         out=self.p/"runs/jobs"/job/"out";self.assertEqual((len(list(out.iterdir())),(out/"2.txt").read_text()),(30,first));self.assertNotEqual((out/"29.txt").read_text(),first)
     def start(self,*extra):
         code=f"import sys;sys.path[:0]={[str(HERE.parent),str(HERE)]!r};import job_child;from reverseforge import worker,jobs;worker.ENTRY=({str(HERE/'job_child.py')!r},);jobs.LEASE=2;worker.BEAT=0.5;print(worker.work({str(self.p)!r},location='local',authorized=True,keep_free=0))"
         return subprocess.Popen([sys.executable,"-c",code],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     def test_killed_worker(self):
         job=self.add("hang");p=self.start();self.wait(lambda:(jobs.folder(self.p,job)/"pids").exists());p.kill();p.communicate();self.assertTrue(self.gone(job))
-        job2=self.add(n=20);self.q.cancel(job);self.wait(lambda:self.q.list("cancelled"));p=self.start();done=self.p/"private/jobs"/job2/"work/out/2.txt";self.wait(done.exists);p.kill();p.communicate();first=done.read_text();time.sleep(2.2)
+        job2=self.add(n=20);self.q.cancel(job);self.wait(lambda:self.q.list("cancelled"));p=self.start();done=self.p/"private/jobs"/job2/"work/out/2.txt";self.wait(lambda:done.exists() and done.read_text());p.kill();p.communicate();first=done.read_text();time.sleep(2.2)
         self.assertEqual(self.work()["jobs"],[{"job_id":job2,"state":"done"}]);r=self.q.show(job2);self.assertEqual(r["attempt"],2);self.assertEqual((self.p/"runs/jobs"/job2/"out/2.txt").read_text(),first)
     @unittest.skipIf(os.name=="nt","no SIGTERM on Windows")
     def test_shutdown_gives_the_job_back(self):

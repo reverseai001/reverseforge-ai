@@ -2,14 +2,14 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 5.1.0
+## Ordem para a versão 5.2.0
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
-| A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
-| B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
-| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5p (passos 1 a 7), 5r, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
-| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5p (passo 8), 5q, 5d | sim, mais | Pausa, transferência, checkpoints e limites |
-| E. Oficina e nuvem | 5s, 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
+| A. Instalar por cima da 5.1.0 | 2 | não | Se nada se perdeu no seu computador. Sem isto, não siga |
+| B. O que você achou na 5.1.0 | 5z, 5y, 5w, 5v, 5u, 5x, 6a, 6f, 6h | não | Se os problemas que você relatou acabaram |
+| C. Agentes | 5t, 6g, 6j | sim, pouco (5t passo 4 e 6j) | Se as perguntas simples não gastam e se um painel basta |
+| D. Placa e jogos | 6c, 6d, 6e, 6i, 7 | não | Se a previsão de memória e a edição do Skyrim estão certas |
+| E. O que ainda falta das versões anteriores | 3, 4, 5, 5b a 5s que não estão acima, 6 | alguns | Backup em outro computador, mod em um jogo de verdade, Antigravity |
 
 - **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
 - Se A falhar, pare e mande o erro. Se algo falhar depois, a página **Diagnóstico** gera o pacote para mostrar o erro.
@@ -44,15 +44,14 @@ cd reverseforge-ai
 python --version
 python -m reverseforge.cli capabilities
 ```
-Enquanto os PRs não estiverem integrados, a `main` é a 3.1.2. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
+A `main` está na 5.2.0. Se a pasta já existia, atualize-a, dentro dela:
 ```powershell
-git fetch origin claude/v460-integrations
-git switch claude/v460-integrations
+git switch main
 git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Feche o Studio, se estiver aberto. Abra a [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456) (versão 5.1.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
+1. Faça antes um backup do projeto mais importante (**Armazenamento**) e, se quiser, deixe uma **Inspeção estática** na fila com o worker parado. Feche o Studio. Abra a [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) (versão 5.2.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 06/01/2027; depois disso, peça uma execução nova. O código do instalador deve ser `911d06e66c386b5b582050d9f79fa3fe219ac32beb70f50098aeee3fe78f16d2`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -60,8 +59,9 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
-5. Em **Configurações**, Studio e Motor devem mostrar **5.1.0**.
-6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
+5. Em **Configurações**, Studio e Motor devem mostrar **5.2.0**.
+6. Abra um projeto antigo: conversas, tarefas da equipe, anotações, texturas, jogos vinculados e resultados devem continuar lá. A tarefa que ficou na fila deve terminar depois que você iniciar o worker.
+7. Para voltar à 5.1.0, instale-a por cima. Isso não foi testado: use o backup se algo não abrir.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
 
@@ -218,7 +218,8 @@ Use um jogo Unity seu, sem anti-cheat, e um mod em DLL que parou de funcionar ou
 ## 5l. Pacote pré-preenchido (versão 4.6.0 ou mais nova)
 1. Em **Builds & releases**, crie um pacote com uma textura ampliada. O formulário deve abrir preenchido, sem direitos nem testes declarados por você.
 2. Confira que revisão, integridade e exportação aparecem separadas.
-3. Exporte duas vezes para a mesma pasta. Na segunda, o Studio deve avisar que o nome já existe e usar outro, sem gravar por cima.
+3. Depois da 5.1.0: escolha de novo um arquivo que já está em um pacote. O Studio pergunta se é um pacote novo ou uma nova versão. Nos dois casos o resumo deve falar do arquivo de agora, com o método certo.
+4. Exporte duas vezes para a mesma pasta. Na segunda, o Studio deve avisar que o nome já existe e usar outro, sem gravar por cima.
 
 **Passou se** nada foi inventado no formulário e a primeira cópia ficou como estava.
 
@@ -270,6 +271,148 @@ Os passos 1 a 7 não usam agentes. Use só um jogo, um APK e texturas que você 
 1. **Mods & jogos → Criar novo mod**, com um jogo vinculado. Use um jogo de um jogador e sem anti-cheat.
 2. Siga só o cartão **Próximo passo**, até o fim. Anote onde você não soube o que fazer.
 3. Abra o jogo e registre o resultado de verdade, bom ou ruim. Depois tire o mod em **Biblioteca de mods** e confira se o jogo voltou ao que era.
+
+## 5t. Perguntas sem IA e velocidade do Drive (versão 5.2.0 ou mais nova)
+Precisa de um projeto com ao menos uma anotação sobre uma função. Só o passo 4 usa a sua cota.
+1. Em **Equipe de IA**, **Nova tarefa**, cole: `Liste, em até cinco linhas, a evidência de engenharia reversa já registrada neste projeto, com o arquivo e a função citada. Use apenas a memória existente, sem consultar arquivos, sem pesquisar na internet, sem executar tarefas ou comandos e sem alterar nada.` Deve aparecer **O Studio responde isto sem IA**. Clique em **Responder aqui** e confira a anotação, o arquivo e a função.
+2. Envie o mesmo texto no **Chat com IA**, dentro do projeto. Deve aparecer **Resposta do projeto**, com a marca **Sem IA**, e nenhuma linha de tokens.
+3. Envie `Por que esta função lê esse arquivo?`. Isto não é uma consulta: a pergunta deve seguir para o agente. Se não quiser gastar cota, pule este passo.
+4. Repita o passo 2 e clique em **Enviar ao agente só estas anotações**. Anote tokens novos, cache e chamadas. No teste da 5.1.0 foram 33.354 novos, 72.501 do cache e 5 chamadas.
+5. Em **Armazenamento**, envie ao Drive uns 20 arquivos pequenos. A velocidade não pode voltar a zero a cada arquivo, o tempo que falta deve fazer sentido, e a linha deve dizer **N de M arquivos prontos**. Anote quanto demorou: na 5.1.0, 22 arquivos (8,4 MB) levaram quase 2 minutos.
+
+**Passou se** os passos 1 e 2 respondem sem agente, o passo 4 usa uma chamada, e o tempo do passo 5 bate com o relógio.
+
+## 5u. Mod Organizer 2 e pacotes (versão 5.2.0 ou mais nova)
+1. No projeto ligado ao Skyrim: **Mods & jogos → Biblioteca de mods → Ler de novo**. O Mod Organizer 2 deve aparecer como **Lido**, com o perfil e o número de mods que você vê nele.
+2. Se não aparecer, abra **Onde o Studio procurou** e anote. Depois use **Escolher pasta do Mod Organizer 2** e escolha a pasta do programa.
+3. Se aparecer **Outra pasta deste jogo**, confira se o caminho é a cópia que ele usa e clique em **Usar este**.
+4. Em um projeto ligado ao Final Fantasy XII, repita o passo 1 e veja o que o Vortex diz.
+5. **Engenharia reversa**, com duas análises do mesmo programa: em **Índice de funções e classes** cada uma tem o botão **Ver**. Abra uma função de cada; não pode aparecer "No such entry in this run".
+
+**Passou se** a lista e a ordem são as do Mod Organizer 2 e nada mudou nele.
+
+## 5v. Plano de um mod, sem IA (versão 5.2.0 ou mais nova)
+Repete o teste do aviso de inventário, no projeto ligado ao Skyrim. Não gasta cota.
+1. **Mods & jogos → Criar novo mod**, com o mesmo pedido que você usou na 5.1.0, em **Desenvolver direto**. Clique em **Analisar e montar o plano**.
+2. Leia **Plano do mod**. Ele deve falar do seu pedido, com testes, dúvidas, limites e como desfazer. Anote o que está errado ou falta: as regras não entendem o texto.
+3. **Mudar o plano**: troque uma linha e salve. Escolha o modelo **SKSE64**, refaça o plano e veja se a sua linha continua.
+4. Aprove e execute. O próximo passo deve dizer que é **só a estrutura inicial** e que a compilação não foi testada.
+5. Abra a pasta criada: `PLANO.md` tem o seu plano, e `README.md` diz em português o que instalar e os comandos. Se tiver CMake e Visual Studio, rode os dois comandos e anote se a DLL saiu.
+6. **Ferramentas de desenvolvimento**: o modelo do seu jogo deve vir escolhido.
+
+**Passou se** você entendeu, sem ajuda, o que foi feito, o que não foi e o que falta.
+
+## 5w. Resultados de texturas, um por um (versão 5.2.0 ou mais nova)
+Use as quatro texturas do teste da 5.1.0. Não gasta cota.
+1. **Texturas IA**: amplie a mesma textura duas vezes, com métodos ou escalas diferentes. No fim da página, ou pelo botão **2 resultados**, devem aparecer os dois, com miniatura, método, tamanho, placa ou processador e duração.
+2. Clique em cada um: a comparação deve mudar. Marque os dois e use **Comparar os dois**.
+3. No menu de um deles, **Excluir só este resultado**. O outro e a textura original devem continuar. Feche o Studio, abra e confira de novo.
+4. **Usar uma pasta inteira**, com as quatro. Em **Ver uma por uma**, tire uma do plano. O plano deve dizer três. Faça o lote.
+5. Depois do lote, o plano deve dizer que as três estão prontas, e não “para calcular”. Em **Ver uma por uma**, exclua um resultado: deve sobrar uma para calcular, e a pasta original não muda.
+6. **Testar métodos** deve mostrar antes quais métodos e texturas usa. **Copiar para uma pasta** deve explicar o destino e oferecer **Abrir a pasta** no fim. Confira se nenhum nome termina em `.png.png`.
+7. Em **Ver métodos**, cada método deve dizer a RAM e a memória da placa que ocupou. Compare com o Gerenciador de Tarefas durante um novo teste e anote os dois números.
+8. Abra **O que os resultados preservaram**. Use uma normal e uma máscara entre as texturas: a direção e os valores devem mudar pouco, e a IA não entra nelas.
+
+**Passou se** só sumiu o que você excluiu, e os números do plano ficaram certos.
+
+## 5x. Sino de atividades (versão 5.2.0 ou mais nova)
+1. Abra o Studio sem nada rodando. **Esperado:** o sino aparece no alto, sem número. Clique nele: a gaveta diz que nada espera você e que nada trabalha agora.
+2. Em **Configurações**, teste as ferramentas com alguma faltando. **Esperado:** a linha do histórico diz "A operação terminou. Resultado: reprovado" e o que não respondeu ou ainda não está instalado; não fica verde.
+3. Rode uma tarefa rápida (Inspeção estática) e uma decompilação. **Esperado:** as duas aparecem no histórico com a duração, mesmo que terminem antes de você olhar. Se o Ghidra parou no limite de funções, a linha é um alerta e diz quantas de quantas.
+4. Clique em **Abrir** na linha. **Esperado:** a tarefa abre por cima da lista; ao fechar, você volta à lista e a linha está lida.
+5. Feche o Studio e abra de novo. **Esperado:** o histórico continua lá.
+6. **Limpar histórico**. **Esperado:** pede confirmação; a lista fica vazia, e a Fila de tarefas e os resultados continuam iguais.
+7. Estreite a janela até a navegação lateral sumir e clique no botão do canto. **Esperado:** a navegação abre.
+
+## 5y. Instalar e remover ferramentas (versão 5.2.0 ou mais nova)
+1. **Workers → Ver ferramentas → Faltam**. Marque duas pequenas, por exemplo **JADX** (117 MB) e **CMake**, e clique em **Instalar 2 escolhidas**. **Esperado:** a lista diz quanto baixa e quanto ocupa, e nada começa antes de **Instalar o que falta**.
+2. Durante o download, veja a ferramenta, a etapa, os MB, a velocidade e o tempo que falta. Clique em **Parar** no meio. **Esperado:** "Você parou. O que já foi baixado continua guardado".
+3. Instale de novo. **Esperado:** continua de onde parou, não do zero, e termina com "Instalação concluída e verificada".
+4. Feche a janela no meio de uma instalação e clique no aviso no alto do Studio. **Esperado:** o andamento volta a aparecer.
+5. Em **Detalhes** do JADX: **Testar agora** e depois **Reparar**. **Esperado:** os dois terminam bem.
+6. Filtro **Instaladas pelo ReverseForge → Remover** no CMake. **Esperado:** antes de remover, a janela diz o tamanho e a pasta. Depois ele aparece em **Faltam** de novo. O CMake que já estava no computador, se havia, continua.
+7. Se você já tem o JADX ou o Ghidra em outra pasta: **Detalhes → Já tenho em uma pasta**. **Esperado:** aceita a pasta certa e recusa uma errada, dizendo o que falta.
+8. Anote o que ficou confuso. Não precisa entender o **Registro técnico**.
+
+## 5z. Análise guiada (versão 5.2.0 ou mais nova)
+1. Em **Engenharia reversa**, a lista não mostra mais arquivos internos. Se você tem planos de texturas, eles ficam em **Internos do Studio**. Um JSON que você trouxe continua na lista.
+2. Escolha um programa seu e **Entender um programa**. Siga só o botão de **Próximo passo**, sem escolher ferramentas. Esperado: um plano, depois o que foi achado, o que pode significar e o que não se sabe.
+3. Escolha **Encontrar a lógica de uma função** e escreva em português o que ela faz (“onde salva o jogo”). O trecho sugerido é um palpite: diga se ele acertou.
+4. **Ler** o trecho, **Guardar como evidência** e **Gerar relatório**. Confira se o relatório diz de que arquivo e função veio a frase.
+5. Em **Índice**, toque em **Por quê?** ou **Até onde foi**. Esperado: a diferença entre a tarefa ter terminado, um limite ter sido atingido e o programa ter sido lido inteiro.
+6. **Exploração livre (avançado)** tem que ser a página de antes.
+
+## 6a. Google Drive e backup mais claros (versão 5.2.0 ou mais nova)
+1. **Armazenamento → Enviar ou restaurar**. **Esperado:** Originais e Resultados separados. Dois resultados da mesma imagem se distinguem por escala, método e data.
+2. Pesquise um nome, use os filtros e abra a lista de arquivos de um resultado. O que você marcou continua marcado.
+3. **Abrir pasta no Google Drive**. **Esperado:** abre a pasta do projeto, não a página inicial do Drive. **Copiar link** copia o mesmo endereço.
+4. **Backups do projeto → Versões guardadas → Conferir**. **Esperado:** o resultado fica escrito na versão, também depois de fechar e abrir o Studio.
+5. Use a seta **Voltar** em cada painel. **Esperado:** volta um passo, sem perder o que estava marcado. O **X** fecha tudo.
+6. Dê um nome a uma versão. Faça outro backup e exclua a versão mais velha. **Esperado:** antes, a janela diz quanto espaço volta e o que fica. Depois, **Conferir** a versão que ficou: tem que estar inteira. No Drive, a versão excluída está na lixeira do Google.
+
+## 6b. Atualização do Studio (versão 5.2.0 ou mais nova)
+1. No fim do menu, clique no número da versão. **Esperado:** Procurar atualização, O que mudou, Abrir a página oficial.
+2. **Procurar atualização**. **Esperado, enquanto nada estiver publicado:** “Nenhuma versão foi publicada”. Isso está certo.
+3. Desligue a internet e procure de novo. **Esperado:** um aviso que diz o que houve, e o Studio continua funcionando.
+4. O caminho completo (achar, baixar, instalar e abrir com os dados de antes) só pode ser testado depois que você autorizar a publicação de uma versão.
+
+## 6c. Memória e histórico do computador (versão 5.2.0 ou mais nova)
+1. **Texturas IA**, escolha uma imagem de 512 × 512, Real-ESRGAN, GPU. **Esperado:** antes de iniciar, a previsão de RAM e de memória da placa. Anote os dois números.
+2. Inicie, espere o fim e abra os detalhes da tarefa. Compare com o que foi previsto. Isto é o que mais falta medir.
+3. Escolha a mesma imagem outra vez. **Esperado:** agora a previsão diz que vem de tarefas deste computador.
+4. Repita com **Memória da placa: até 25%**. **Esperado:** usa menos placa e demora mais.
+5. **Gráficos & GPU → Histórico → 1 hora**. **Esperado:** horas embaixo de cada gráfico, uma faixa mais clara onde a tarefa trabalhou, e o valor do momento ao passar o mouse.
+6. **Salvar tabela (CSV)** e abra no Excel.
+
+## 6d. Motor, tecnologia gráfica e edição do Skyrim (versão 5.2.0 ou mais nova)
+1. Abra **Mods & jogos → Analisar jogo ou programa** no projeto do Skyrim, **sem** clicar em Atualizar índice. **Esperado:** Motor: Creation Engine, e a linha **Edição**.
+2. Em **Tecnologias gráficas**, confira de onde cada uma vem. Um DLSS que veio com um mod deve dizer "veio com um mod".
+3. Em **Testes e compatibilidade**, escolha o jogo e um mod que você **já sabe** que funciona. **Esperado:** nenhum "Algo não combina". Anote se aparecer; é o erro que mais importa achar.
+4. Repita com um mod feito para outra edição (VR, ou do Skyrim de 2011). **Esperado:** aviso em amarelo ou vermelho, com o arquivo e o motivo.
+5. Se você usa o Mod Organizer 2, leia os gerenciadores antes: um plugin que está em outro mod aparece como "pode estar em um mod do gerenciador".
+
+## 6e. Workers, tempos e movimento (versão 5.2.0 ou mais nova)
+1. Abra **Workers**. **Esperado:** uma linha por computador, mesmo depois de vários inícios. Um que não responde pode sair da lista; as tarefas e os arquivos ficam.
+2. Rode uma ampliação pequena. **Esperado:** a tarefa separa “Esperou na fila” de “Trabalhou”.
+3. Abra e feche painéis e avisos. **Esperado:** movimento curto, sem travar o clique. Com **Efeitos de animação** desligado no Windows, nenhum movimento.
+
+## 6f. Resultados, diferenças e arquivos para agentes (versão 5.2.0 ou mais nova)
+1. Abra **Builds & releases** no projeto do `where.exe`. **Esperado:** um grupo por tarefa, “Funções decompiladas” em vez de só `functions.jsonl`. Busque pelo nome do programa e troque para **Por origem**.
+2. Marque um grupo de análise e clique em **Empacotar**. **Esperado:** o Studio pergunta antes de pôr relatórios no pacote.
+3. Em **Equipe de IA → Nova tarefa**, escreva um pedido que cita um arquivo e abra **Arquivos do projeto para os agentes**. **Esperado:** o arquivo citado vem primeiro, com nome claro, origem e estimativa de tokens. Não precisa começar a tarefa.
+4. Em uma tarefa antiga com mudanças, abra uma diferença. **Esperado:** números de linha, busca, e **Arquivo inteiro** antes e depois.
+5. Em **Mods & jogos → Criar novo mod**, escreva “Um aviso quando o peso do inventário estiver perto do limite, sem mexer nas texturas”. **Esperado:** o Studio mostra QoL e Interface, não Texturas. Não precisa criar o trabalho.
+
+## 6g. Modelo e esforço recomendados (versão 5.2.0 ou mais nova)
+Nenhuma tarefa precisa começar, e nada gasta cota.
+1. **Equipe de IA → Nova tarefa**: escreva “Explique em uma frase o que este programa faz” e aperte **Ver modelos recomendados**. **Esperado:** uma equipe pequena, com um modelo leve, o motivo, a fonte e a data. Nada muda antes de apertar **Usar**.
+2. Troque por um pedido grande, de engenharia reversa. **Esperado:** modelos mais capazes para quem planeja e revisa.
+3. Em **Por quê, e outras opções**, confira se só aparecem modelos que a sua conta oferece.
+4. Em uma conversa parada, aperte **Qual modelo usar?**.
+
+## 6h. Situação dos mods (versão 5.2.0 ou mais nova)
+1. **Mods & jogos → Biblioteca → Mods no seu jogo → Ler os gerenciadores de mods**. **Esperado:** o Mod Organizer 2 aparece, com o perfil certo. Se usa o r2modman, ele também.
+2. Em **Explorar mods**, com o jogo vinculado, procure um mod que você tem e um que não tem. **Esperado:** “Já está ativo” em um. Pare o mouse na etiqueta do outro: ela diz por que não está instalado ou por que não dá para saber.
+3. Aperte **Já tenho** em um mod. **Esperado:** “Marcado por você”, separado da situação lida.
+
+## 6i. Tela do mod e comparação (versão 5.2.0 ou mais nova)
+1. **Mods & jogos → Explorar mods**: procure um mod que você conhece e clique no título. **Esperado:** imagens, **Precisa de** com nomes, versões e arquivos, licença e descrição. Compare com a página oficial.
+2. Clique em uma imagem e use as setas. Em **Precisa de**, abra **Detalhes** de uma exigência e volte.
+3. Marque **Comparar** em dois ou três mods e aperte **Comparar**. O que o site não informa aparece como “não informado”.
+4. **Traduzir com um agente**: a conversa abre com o texto pronto e nada é enviado. Só aperte **Enviar** se quiser gastar cota.
+5. Mude alguns filtros e aperte **Limpar filtros**. **Esperado:** o jogo, os sites e as palavras ficam.
+
+## 6j. Tarefa de IA em um painel só (versão 5.2.0 ou mais nova)
+
+Este teste usa a sua assinatura. Escolha um pedido pequeno, com limite de 1 rodada.
+
+1. Em **Equipe de IA**, crie uma tarefa com quem planeja, executa e revisa. Abra o painel. O plano deve aparecer ali, com **Aprovar e começar**.
+2. Aprove e clique em **Acompanhar a conversa**. O texto deve aparecer enquanto o agente escreve. Feche a gaveta: o painel continua no mesmo lugar.
+3. Se um agente pedir permissão, clique em **Responder ao agente** e responda na gaveta.
+4. Na gaveta, clique em **Abrir no Chat com IA** e depois em **Voltar à tarefa**. Você deve voltar ao painel da mesma tarefa.
+5. Se a revisão pedir mudanças e a rodada acabar, leia a explicação. **Aceitar como está** não deve gastar tokens: compare **Uso** antes e depois.
+6. Se houver **Pendências da tarefa**, marque uma como **Resolvida** e guarde outra no projeto. Só a guardada deve aparecer na memória do projeto.
+7. Clique em **Registros**. Eles devem abrir ao lado, só com os desta tarefa.
 
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
@@ -327,6 +470,23 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5n. Limpeza | | |
 | 5o. Novidades da 4.8 (anote os tokens) | | |
 | 5p. Novidades da 4.9 | | |
+| 5t. Perguntas sem IA e Drive (anote tokens e tempo) | | |
+| 5u. Mod Organizer 2 e pacotes | | |
+| 5v. Plano de um mod | | |
+| 5w. Resultados de texturas | | |
+| 5x. Sino de atividades | | |
+| 5y. Instalar e remover ferramentas | | |
+| 5z. Análise guiada | | |
+| 6a. Google Drive e backup | | |
+| 6b. Atualização do Studio | | |
+| 6c. Memória e histórico | | |
+| 6d. Motor e edição do Skyrim | | |
+| 6e. Workers, tempos e movimento | | |
+| 6f. Resultados, diferenças e arquivos | | |
+| 6g. Modelo e esforço recomendados | | |
+| 6h. Situação dos mods | | |
+| 6i. Tela do mod e comparação | | |
+| 6j. Tarefa de IA em um painel só | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

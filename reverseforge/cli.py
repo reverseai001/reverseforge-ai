@@ -19,6 +19,8 @@ def main(argv=None):
     g.add_argument("--max-functions",type=int,default=100)
     g.add_argument("--timeout",type=int,default=300)
     g.add_argument("--max-types",type=int,default=500,help="Structures and unions to export; 0 skips them")
+    g.add_argument("--project",type=Path,help="Keep the Ghidra project in this empty folder, so that --after can go on without a new analysis")
+    g.add_argument("--after",type=Path,help="Go on from this earlier run that reached its limit: read the next functions with the project in --project, and write one run with all of them")
     g.add_argument("--authorized",action="store_true")
     v=sub.add_parser("verify-demo",help="Compare original checked-in C fixtures")
     v.add_argument("--out",type=Path,required=True)
@@ -77,7 +79,7 @@ def main(argv=None):
     ti.add_argument("target",type=Path);ti.add_argument("--tool",choices=("javap","wasm-objdump","ilspycmd","jadx","rabin2"),required=True);ti.add_argument("--out",type=Path,required=True);ti.add_argument("--class-name");ti.add_argument("--authorized",action="store_true")
     mod=sub.add_parser("mod-scaffold",help="Generate an original mod scaffold")
     mod.add_argument("--slug",required=True);mod.add_argument("--out",type=Path,required=True);mod.add_argument("--authorized",action="store_true")
-    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","ue4ss-lua","skse","bepinex","bepinex6-il2cpp","melonloader","fabric","reshade"),default="godot")
+    mod.add_argument("--kind",choices=("godot","rules-demo","unity","unreal","godot-mod","ue4ss-lua","skse","bepinex","bepinex6-il2cpp","melonloader","fabric","reshade"),default="godot")
     md=sub.add_parser("mod-demo",help="Run original data-only scoring fixture")
     md.add_argument("--rules",type=Path);md.add_argument("--coins",type=int,required=True);md.add_argument("--enemies",type=int,required=True);md.add_argument("--finished",action="store_true")
     ep=sub.add_parser("engine-profile",help="Inventory engine/backend filename clues")
@@ -116,6 +118,14 @@ def main(argv=None):
     pd.add_argument("--damage",type=int,required=True);pd.add_argument("--practice",action="store_true");pd.add_argument("--qol",action="store_true");pd.add_argument("--online",action="store_true")
     cg=sub.add_parser("callgraph",help="Build verified static call/reference graph")
     cg.add_argument("run",type=Path);cg.add_argument("--out",type=Path,required=True);cg.add_argument("--authorized",action="store_true")
+    mr=sub.add_parser("match-runs",help="Find the same functions in two Ghidra runs, for example two versions")
+    mr.add_argument("reference",type=Path,help="Run of the program whose names are known");mr.add_argument("run",type=Path);mr.add_argument("--report",type=Path);mr.add_argument("--named",type=Path,help="New folder: a copy of RUN with the names of the reference");mr.add_argument("--weak",action="store_true",help="Also carry names found only by their place");mr.add_argument("--authorized",action="store_true")
+    lm=sub.add_parser("library-make",help="Make a reference of a library from a Ghidra run that has its names; it keeps no code")
+    lm.add_argument("run",type=Path);lm.add_argument("--name",required=True);lm.add_argument("--version",default="");lm.add_argument("--only",help="Pattern for the names that belong to the library");lm.add_argument("--without",type=Path,action="append",default=[],help="Reference whose functions are left out, such as the C library; repeatable");lm.add_argument("--out",type=Path,required=True);lm.add_argument("--authorized",action="store_true")
+    lf=sub.add_parser("library-find",help="Which known libraries a program without names contains, and which function is which")
+    lf.add_argument("run",type=Path);lf.add_argument("references",type=Path,nargs="+");lf.add_argument("--report",type=Path);lf.add_argument("--named",type=Path,help="New folder: a copy of RUN with the names of the recognized functions");lf.add_argument("--authorized",action="store_true")
+    pc=sub.add_parser("pseudo-c",help="Write the pseudo-C of a Ghidra run as files that a C compiler accepts, and say what is doubtful")
+    pc.add_argument("run",type=Path);pc.add_argument("--address",action="append",help="Only this function; repeatable");pc.add_argument("--out",type=Path,required=True);pc.add_argument("--check",action="store_true",help="Ask gcc or clang whether each file is correct C; nothing is run");pc.add_argument("--authorized",action="store_true")
     bug=sub.add_parser("bug-review",help="Compare baseline and revised regression observations")
     bug.add_argument("before",type=Path);bug.add_argument("after",type=Path);bug.add_argument("--out",type=Path,required=True);bug.add_argument("--authorized",action="store_true")
     bd=sub.add_parser("bug-demo",help="Compile and test original intentionally buggy/fixed fixtures")
@@ -257,6 +267,26 @@ def main(argv=None):
             print(json.dumps(r,indent=2,ensure_ascii=False))
             return 0 if r["status"]=="equivalent_in_model" else 1
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command=="match-runs":
+        from .match import compare,carry
+        try:
+            if args.report and args.report.exists():raise ValueError("Choose a fresh report file")
+            r=carry(args.reference,args.run,args.named,authorized=args.authorized,weak=args.weak) if args.named else compare(args.reference,args.run,authorized=args.authorized)
+            if args.report:args.report.write_text((args.named/"match.json").read_text(encoding="utf-8") if args.named else json.dumps(r,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+            print(json.dumps({k:v for k,v in r.items() if k not in ("functions","only_a","only_b")},indent=2,ensure_ascii=False))
+            return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command in ("library-make","library-find","pseudo-c"):
+        from . import libraries,pseudo
+        try:
+            if args.command=="library-make":r=libraries.make(args.run,args.out,name=args.name,version=args.version,only=args.only,without=args.without,authorized=args.authorized)
+            elif args.command=="pseudo-c":r=pseudo.write(args.run,args.out,addresses=args.address,checked=args.check,authorized=args.authorized)
+            else:
+                if args.report and args.report.exists():raise ValueError("Choose a fresh report file")
+                r=libraries.name(args.run,args.references,args.named,authorized=args.authorized) if args.named else libraries.recognize(args.run,args.references,authorized=args.authorized)
+                if args.report:args.report.write_text((args.named/"libraries.json").read_text(encoding="utf-8") if args.named else json.dumps(r,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+            print(json.dumps({k:v for k,v in r.items() if k!="functions" or type(v) is int},indent=2,ensure_ascii=False));return 0
+        except (ValueError,OSError,KeyError,TypeError,AttributeError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("callgraph","bug-review","bug-demo"):
         from .callgraph import graph
         from .bugforge import review,demo
@@ -391,7 +421,7 @@ def main(argv=None):
         from .ghidra import decompile
         try:
             result=decompile(args.input,args.out,args.ghidra_home,authorized=args.authorized,
-                             max_functions=args.max_functions,timeout=args.timeout,max_types=args.max_types)
+                             max_functions=args.max_functions,timeout=args.timeout,max_types=args.max_types,project=args.project,after=args.after)
         except (ValueError,OSError) as e:
             parser.exit(2,f"Error: {e}\n")
         print(json.dumps({k:v for k,v in result.items() if k not in ("stdout","stderr")},indent=2))

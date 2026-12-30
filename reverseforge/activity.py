@@ -2,6 +2,8 @@
 
 Only facts: a state, since when, what was counted, and how long nothing was heard. No percentage where the total is not known.
 Jobs are not here, the window has them from the queue already."""
+import contextlib
+import threading
 import time
 from .artifacts import _inside
 from .chats import FOLDER
@@ -10,7 +12,7 @@ from .needs import GENERAL
 from .teams import IDENT
 
 class Activity:
-    def __init__(self,service):self.s=service;self.seen={}
+    def __init__(self,service):self.s=service;self.seen={};self.last={};self.told={};self.lock=threading.Lock()
     def _waiting(self,root):
         """Tasks of teams that a person has to answer, from their files. A file is read again only after it changed."""
         base=_inside(root,FOLDER)[1];out=[]
@@ -27,6 +29,36 @@ class Activity:
     def _answer(self,run):
         """An answer that is being written: does it wait for the person, or for the service, and when was it heard last?"""
         now=time.monotonic();return {"asks":len(run.asks),"tools":getattr(run,"tools",0),"quiet":round(now-run.heard),"retry":bool(run.retry),"waited":round(run.waited+(now-run.waiting if run.waiting else 0))}
+    def _over(self,row):
+        """How something ended that worked a moment ago: (level, what, text), or None when it is not there any more or did not end."""
+        s=self.s;kind,ident=row["kind"],row.get("id");root=s.projects.root(row["project"]) if row.get("project") else None
+        if kind=="team":
+            d=s.teams._load(root,ident);why=d["reason"]
+            if d["state"]!="paused":return ("ok",d["state"],None) if d["state"] in ("plan_ready","ready") else None
+            return ("error" if why=="failed" else "info" if why in ("paused","stopped","decided","agreed","restored") else "warning"),why,d["problem"]
+        if kind=="chat":
+            state=s.chats._state(root,s.chats._load(root,ident))
+            if state in ("running","new","elsewhere"):return None
+            end=next((e for e in reversed(s.chats.show(root,ident)["events"]) if e["kind"]=="end"),{});return {"done":"ok","stopped":"info","failed":"error"}.get(state,"warning"),state,end.get("text") if state!="done" else None
+        if kind=="work":
+            d=s.workshop._load(root,ident);why=d["problem"];return "ok" if not why else "info" if why=="stopped" else "error",row["what"],None if why=="stopped" else why
+        if kind=="index":why=s.games.failed.get((str(root),ident));return "error" if why else "ok",None,why
+        if kind=="textures":
+            x=s.sets.work(root,ident) or {};bad=x.get("phase")=="failed";return "error" if bad else "ok",x.get("what") or ("export" if x.get("phase")=="exported" else "read"),x.get("problem") if bad else None
+        if kind=="login":x=s.logins.get(ident);return ({"done":"ok","failed":"error"}.get(x.state,"info"),x.state,x.error) if x and x.state!="waiting" else None
+        if kind=="setup":x=s.setup_status();return None if x["running"] else ({"ok":"ok","stopped":"info","interrupted":"warning"}.get(x["result"],"error"),x["result"],None)
+    def _tell(self,rows):
+        """What worked at the last look and does not any more goes to the list of notices, with how it ended."""
+        s=self.s;key=lambda r:(r["kind"],r.get("project"),r.get("id"));now={key(r):r for r in rows if r["kind"] in ("chat","work","index","textures","login","setup") or r["kind"]=="team" and "chat" in r}
+        with self.lock:
+            gone=[r for k,r in self.last.items() if k not in now];self.last=now
+            for kind,x in (("drive",s.moves.state()),("download",s.downloads.state()),("backup",s.backups.state()),("capture",s.captures.state()),("update",s.fetching.state())):
+                if x["state"] not in ("done","failed","stopped") or self.told.get(kind)==(x["started"],x["what"]):continue
+                self.told[kind]=(x["started"],x["what"]);own=x.get("by")=="engine"  # nobody waits for a backup that goes by itself; its end is no news, its failure is
+                s.notices.add(kind,{"done":"ok","failed":"error"}.get(x["state"],"info"),since=x["started"],project=x.get("project"),what=x["what"],title=x.get("name"),text=x.get("error"),read=own and x["state"]=="done")
+            for r in gone:
+                with contextlib.suppress(OSError,ValueError,KeyError,TypeError):
+                    if e:=self._over(r):s.notices.add(r["kind"],e[0],since=r["since"],project=r.get("project"),ref=r.get("id"),what=e[1],title=r.get("title") or r.get("provider"),text=e[2])
     def now(self):
         s=self.s;out=[]
         def add(kind,state,since,**more):out.append({"kind":kind,"state":state,"since":int(since),**more})
@@ -58,13 +90,13 @@ class Activity:
                 if r==here:add("index","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
             for (r,ident),v in list(s.sets.active.items()):
                 if r==here:add("textures","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
-        for kind,x in (("drive",s.moves.state()),("download",s.downloads.state())):
-            if x["state"] in ("running","stopping"):add(kind,"working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",title=x.get("name"))
+        for kind,x in (("drive",s.moves.state()),("download",s.downloads.state()),("update",s.fetching.state())):
+            if x["state"] in ("running","stopping"):add(kind,"working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",title=x.get("name"),left=x.get("seconds_left"))
         x=s.backups.state()
-        if x["state"] in ("running","stopping"):add("backup","working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",by=x.get("by"))
+        if x["state"] in ("running","stopping"):add("backup","working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",by=x.get("by"),left=x.get("seconds_left"))
         x=s.captures.state()
         if x["state"] in ("running","stopping"):add("capture","working" if x["state"]=="running" else "stopping",x["started"],what=x["step"],project=x["project"],title=x["name"],done=x["seconds_done"],total=x["seconds_total"],unit="seconds")
         for ident,x in list(s.logins.items()):
             if x.state=="waiting":add("login","waits",x.since,id=ident,provider=x.profile["provider"],reason="login")
         if s.setup_since():add("setup","working",s.setup_since())
-        return {"at":int(time.time()),"rows":sorted(out,key=lambda r:(r["state"]!="waits",-r["since"]))}
+        self._tell(out);return {"at":int(time.time()),"notices":s.notices.count(),"rows":sorted(out,key=lambda r:(r["state"]!="waits",-r["since"]))}

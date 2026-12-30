@@ -56,8 +56,8 @@ def road(root,d):
     out=[];research=d["research"] or {};plan=d["plan"];only=d["kind"]=="research"
     def add(name,state,**facts):out.append({"name":name,"state":state,**facts})
     working=d["state"]=="working"
-    add("analysis","running" if working and not d["analysis"] else "done" if d["analysis"] else "skipped" if d["state"] not in ("draft","working") else "todo")
-    add("research","skipped" if d["way"]=="direct" else "done" if research.get("at") or research.get("found") else "running" if working else "skipped" if d["state"] not in ("draft","working") else "todo",found=len(research.get("found",[])))
+    add("analysis","running" if working and not d["analysis"] else "done" if d["analysis"] else "skipped" if d["state"] not in ("draft","working") else "todo",why=None if d["files"] or d["analysis"] or working else "no_files")
+    add("research","skipped" if d["way"]=="direct" else "done" if research.get("at") or research.get("found") else "running" if working else "skipped" if d["state"] not in ("draft","working") else "todo",found=len(research.get("found",[])),why="not_searched" if not (research.get("at") or research.get("found")) and not working and (d["way"]=="direct" or d["state"]!="draft") else None)
     if only:
         add("advice","done" if d["advice"] else "running" if working else "todo");return _end(out,None)
     ok=bool(d["approved"]) or _bare(d);add("plan","done" if ok else "yours" if d["state"] in ("advised","planned") else "todo",why=None if ok else "approve" if plan else "decide")
@@ -68,9 +68,10 @@ def road(root,d):
         if r["kind"]=="job" and r["state"]=="done" and str(r.get("type","")).startswith("texture"):made|=set(r["_sha"].values())
         elif r["kind"]=="team" and r["state"]=="accepted":made|={items[f["id"]]["sha256"] for f in r["files"] if f.get("id") in items}
     mine=[r for r in d["runs"] if plan and r["plan"]==plan["plan_id"]];code=lambda r:[f["id"] for f in r["files"] if f.get("id") and f["path"].lower().endswith((".cs",".csproj"))]
-    source=next((code(r) for r in reversed(mine) if r["kind"]=="team" and r["state"]=="accepted" and code(r)),[]);bare=any(r["kind"]=="template" for r in mine)
+    source=next((code(r) for r in reversed(mine) if r["kind"]=="team" and r["state"]=="accepted" and code(r)),[]);bare=next((r["template"] for r in mine if r["kind"]=="template"),None);first={s["id"] for s in plan["steps"] if s["kind"]=="build"} if plan else set();tried=any(r["step"] in first and r["kind"]=="job" and r["state"]=="done" for r in mine);team=any(k!="research" for k in d["agents"]);textures=any(s["kind"]=="job" and s["type"].startswith("texture") for s in plan["steps"]) if plan else False
     # Without a file that can enter, the steps in the game cannot be named.
-    if not file:add("file","optional" if state in ("done","skipped") and not (use or source or bare) else "todo",why="download" if use else "compile" if source else "only_template" if bare else "nothing_to_install",source=source)
+    alone=not team and not textures and plan and not use  # the tools of this plan only look: nobody writes the mod
+    if not file:add("file","optional" if state in ("done","skipped") and not (use or source or bare or alone) else "todo",why="download" if use else "compile" if source else ("template_built" if tried else "only_template") if bare else "not_planned" if not ok else "nobody_writes" if alone else "nothing_to_install",source=source,template=bare)
     else:add("file","done",by=file["by"])
     linked=d.get("link");game=None
     if linked:

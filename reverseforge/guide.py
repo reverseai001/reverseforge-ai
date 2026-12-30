@@ -41,10 +41,24 @@ def steps(root,file,caps):
     for t in out:t["why"]=[w for w in t["why"] if w["what"]!="area"]  # the goal is ours here, not a wish of the person
     return {"file":file,"name":p.name,"facts":facts(p),"analyses":out,"others":plan["others"],"runs":[{k:x[k] for k in ("kind","tool","tool_version","partial","entries","run")} for x in _runs(root,r["sha256"])],"binary":r["sha256"][:16]}
 
-def note(root,kind,text,entry,binary=None):
+def note(root,kind,text,entry,binary=None,run=None):
     """A note that names the entry of the index it is about, so that everybody can look it up."""
-    e=knowledge.show(root,entry,max_chars=100,binary=binary);return notes.add(root,kind,text,source={"index":e["binary"],"run":e["run"],"entry":e["id"],"name":e["name"][:200]})
+    e=knowledge.show(root,entry,max_chars=100,binary=binary,run=run);return notes.add(root,kind,text,source={"index":e["binary"],"run":e["run"],"entry":e["id"],"name":e["name"][:200]})
 def _about(n,sha):return isinstance(n.get("source"),dict) and n["source"].get("index")==sha[:16]
+
+def carry(root,since,binary,*,write=False):
+    """What was noted about functions of an earlier version of a program, for a new one.
+
+    A note goes along only when the function is the same: the same machine code that leads to the same places. A note about a changed function is told, with the
+    reason, for somebody to look at again; it is never taken over. Without write nothing is changed."""
+    said=[n for n in notes.show(root,"accepted")["notes"] if isinstance(n.get("source"),dict) and {"index","entry"}<=set(n["source"])];d=knowledge.partners(root,since,binary);out={"same":[],"changed":[],"removed":[],"other":[]};moves=[]
+    for n in said:
+        s=n["source"]
+        if s["index"]!=d["was"][:16]:continue
+        state,to,name,why=d["entries"].get(s["entry"],("other",None,None,None)) if s.get("run")==d["was_run"] else ("other",None,None,"the note belongs to another analysis of that program")
+        out[state].append({"note":n["id"],"kind":n["kind"],"text":n["text"],"entry":s["entry"],"name":s.get("name"),**({"to":to,"to_name":name} if to else {}),**({"why":why} if why else {})})
+        if state=="same":moves.append((n["id"],{"index":d["now"][:16],"run":d["now_run"],"entry":to,"name":name[:200],"from":{k:s[k] for k in ("index","entry")}}))
+    return {"since":d["was"][:16],"binary":d["now"][:16],"written":len(notes.carry(root,moves)) if write and moves else 0,**out,"note":"same: the machine code is the same, so the note still holds for the function itself; functions that it calls can have changed. changed: look again before you trust it. other: the note is not about a function of the analysis that was compared."}
 
 SAID={"observed":"Observado","inferred":"Inferido","hypothesis":"Hipóteses, ainda sem confirmação","decision":"Decisões","todo":"Pendências"}
 MADE={"ghidra":"Decompilação com Ghidra","outline":"Mapa do programa","code":"Código-fonte","android":"Classes do APK"}
@@ -55,10 +69,14 @@ def _android(a):
     yield "Bibliotecas nativas para",", ".join(a.get("native_libraries") or {}) or "nenhuma";yield "Permissões pedidas",", ".join(x if isinstance(x,str) else str(x.get("name")) for x in (m.get("permissions") or [])[:80]) or "nenhuma"
 def text(root,file):
     """The report as Markdown, in the language of the person."""
+    from . import explore
     r,p=_item(root,file);sha=r["sha256"];f=facts(p);runs=_runs(root,sha);said=[n for n in notes.show(root,"accepted")["notes"]][::-1];mine=[n for n in said if _about(n,sha)];rest=[n for n in said if not isinstance(n.get("source"),dict)];out=[f"# Relatório: {_md(p.name)}","",f"Feito pelo ReverseForge em {time.strftime('%d/%m/%Y %H:%M')}. Análise estática: o programa não foi executado.","","## O arquivo","",f"- Tamanho: {p.stat().st_size} bytes",f"- SHA-256: `{sha}`",f"- Origem informada: {_md(r['origin'].replace('Chosen by the user','escolhido por você'))}"]
     if "apk" in f:out+=[f"- {k}: {_md(v)}" for k,v in _android(f["apk"]) if v];guess=[str(x if isinstance(x,str) else x.get("name") or x.get("framework")) for x in f["apk"].get("frameworks") or []]
     else:out+=[f"- Formato: {_md(f['format'])}",f"- Arquitetura: {'não informada' if f['architecture'] in (None,'unknown') else _md(f['architecture'])}"+(f", {f['bits']} bits" if f["bits"] else ""),"- Código gerenciado (.NET ou Java): "+{True:"sim",False:"não"}.get(f["managed"],"não se sabe")];guess=[]
-    out+=["","## Análises feitas",""]+([f"- {MADE.get(x['kind'],x['kind'])}, com {_md(x['tool'])} {_md(x['tool_version'] or '')}: ".replace(" :",":")+", ".join(f"{n} {WHAT[knowledge._called(k,x['kind'])]}" for k,n in x["entries"].items())+(". Resultado parcial" if x["partial"] else "") for x in runs] or ["Nenhuma ainda."])
+    out+=["","## Análises feitas",""]+([f"- {MADE.get(x['kind'],x['kind'])}, com {_md(x['tool'])} {_md(x['tool_version'] or '')}: ".replace(" :",":")+", ".join(f"{n} {WHAT[knowledge._called(k,x['kind'])]}" for k,n in x["entries"].items())+"".join("\n  - "+_md(l["text"]) for l in explore.coverage(root,sha,x["run"])["lines"]) for x in runs] or ["Nenhuma ainda."])
+    if uses:=explore.uses(root,sha):
+        out+=["","## O que o programa usa","","Observado no que as análises leram. O que isso significa é inferência.",""]
+        for u in uses:out+=[f"- {_md(u['title'])}: {_md(u['text'])}. {_md(u['means'])}",*(f"  - `{x['name'].replace('`','')}` (entrada {x['entry']})" for x in u["refs"] if x.get("why"))]
     def section(title,kinds):
         rows=[n for n in mine if n["kind"] in kinds]
         if rows:out.extend(["",f"### {title}","",*(f"- {_md(n['text'])} (em `{n['source']['name'].replace('`','')}`, entrada {n['source']['entry']}"+("" if n["by"]=="person" else ", proposta por um agente e aceita")+")" for n in rows)])

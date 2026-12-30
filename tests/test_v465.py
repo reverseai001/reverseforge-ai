@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
-from reverseforge import proof,teams
+from reverseforge import agents,proof,teams
 import test_v330
 from test_v330 import BAD,OK
 
@@ -107,7 +107,8 @@ class Flow(test_v330.Team):
         self.assertEqual(self.do("rename",t,title="  Minha   calculadora ")["title"],"Minha calculadora");self.assertRaises(ValueError,self.do,"rename",t,title="a"*81);self.assertRaises(ValueError,self.make,models={"plan":{"model":"x"}})
     def test_a_model_stays_with_its_program(self):
         """"opus" means nothing to Codex, and what a program told before a change says nothing about the next one."""
-        t=self.task(models={"build":{"model":"opus"},"review":{"model":"gpt-x"}},prove="never");self.script("codex",OK,OK);self.go(t);d=self.s.teams._load(self.root,t);self.assertEqual((d["met"]["build"],d["met"]["review"]),("opus","gpt-x"))
+        real=agents.options;listed=lambda p:{**(r:=real(p)),"models":[*r["models"],*([{"id":n,"name":n,"default":False,"efforts":[]} for n in ("gpt-x","gpt-y")] if p["provider"]=="codex" else [])]}  # the account has them: another one is refused before a message is sent
+        x=patch.object(agents,"options",side_effect=listed);x.start();self.addCleanup(x.stop);t=self.task(models={"build":{"model":"opus"},"review":{"model":"gpt-x"}},prove="never");self.script("codex",OK,OK);self.go(t);d=self.s.teams._load(self.root,t);self.assertEqual((d["met"]["build"],d["met"]["review"]),("opus","gpt-x"))
         self.assertEqual(self.s.teams._settings(d,"build",d["members"]["review"])["model"],None);self.assertEqual(self.s.teams._settings(d,"build",d["members"]["build"])["model"],"opus")
         self.do("change",t,text="x");self.do("model",t,role="review",model="gpt-y");self.do("hand",t,profile="codex");d=self.s.teams._load(self.root,t);self.assertEqual((d["models"],d["met"]),({"review":{"model":"gpt-y","effort":None}},{}))
         self.do("member",t,role="review",profile="claude");self.assertEqual(self.s.teams._load(self.root,t)["models"],{})

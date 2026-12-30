@@ -93,8 +93,17 @@ def _nexus_ask(path):
     k=credentials.saved("nexus")
     if not k:raise modsearch.NeedsKey("nexus") if "nexus" in modsearch.KEYED else ValueError("A key for Nexus Mods is needed. Save it under integrations")
     return ms._get("nexus",path,{},{"apikey":k,"Application-Name":"ReverseForge","Application-Version":"1"})
+_NEXUS_ID="query($ids:[CompositeDomainWithIdInput!]!){legacyModsByDomain(ids:$ids){nodes{gameId}}}";_NEXUS_FILES="query($mod:ID!,$game:ID!){modFiles(modId:$mod,gameId:$game){fileId name version category date sizeInBytes uri scannedV2}}"
+def _nexus_open(m):
+    """The same list without a key, from the public questions. A file still comes only from its page."""
+    d=modsearch._post(_NEXUS_ID,{"ids":[{"gameDomain":m["game"],"modId":int(m["key"])}]});game=next((x.get("gameId") for x in _dicts((d.get("legacyModsByDomain") or {}).get("nodes"))),None);out=[]
+    if game is None:raise ValueError("The site no longer has this mod")
+    for x in _dicts(modsearch._post(_NEXUS_FILES,{"mod":m["key"],"game":str(game)}).get("modFiles")):
+        kind=str(x.get("category") or "").upper();size=x.get("sizeInBytes")
+        if kind not in ("ARCHIVED","REMOVED","DELETED"):out.append(_file(x.get("fileId"),x["uri"] if "/" not in str(x.get("uri") or "/") else x.get("name"),None,size=int(size) if str(size).isdigit() else None,date=x.get("date"),version=x.get("version"),channel={"MAIN":"release","OLD_VERSION":"old"}.get(kind,kind.lower() or None),scan="warned" if x.get("scannedV2")=="QUARANTINED" else "clean" if str(x.get("scannedV2")).endswith("VERIFIED") else "pending"))
+    return sorted(out,key=lambda f:(f["channel"]!="release",-(f["date"] or 0)))[:MOST_FILES]
 def _nexus(m):
-    if not credentials.saved("nexus"):return [],"key"
+    if not credentials.saved("nexus"):return _nexus_open(m),"key"
     out=[]
     for x in _dicts(_nexus_ask(f"/v1/games/{m['game']}/mods/{m['key']}/files.json").get("files")):
         kind=str(x.get("category_name") or "").upper()

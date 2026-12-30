@@ -123,7 +123,9 @@ class QueueTests(Shared):
         self.assertFalse((self.p/"runs/jobs"/job).exists());o["appProperties"]["rfRecord"]=r["id"];self.assertEqual(self.queue().fetch(job)["status"],"fetched")
     def test_upload_of_the_result_continues(self):
         # The connection fails while the result goes up. The next attempt uses the finished work.
-        job=self.add(n=3);away=self.away();self.g.fault("POST /upload.*resumable",*[(500,"x")]*6);r=self.work(self.queue(away));self.assertEqual([x["state"] for x in r["jobs"]],["queued","done"]);self.assertEqual(len((away/"private/jobs"/job/"log.txt").read_text().split("--- attempt")),2)
+        job=self.add(n=3);away=self.away();self.g.fault("POST /upload.*resumable",*[(500,"x")]*6)
+        with patch.object(drive,"SMALL",0):r=self.work(self.queue(away))
+        self.assertEqual([x["state"] for x in r["jobs"]],["queued","done"]);self.assertEqual(len((away/"private/jobs"/job/"log.txt").read_text().split("--- attempt")),2)
     def test_cache_leaves_inputs_of_a_running_job(self):
         r=artifacts.add;out="runs/jobs/J-"+"1"*24+"/out/r.bin";b=self.item(out,b"B"*50,"derived");self.assertIsNotNone(r);self.store(b);self.q=self.queue();s=jobs.describe(self.p,"fake",[b],params={"what":"steps","n":1},mode="local");self.q.submit(s);c=self.claim(self.q,"local");self.q.prepare(c["spec"],lambda:None);k=cache.preview(self.p,"gdrive:",max_bytes=0,authorized=True);self.assertEqual((k["would_remove"],k["kept"][0]["reason"]),([],cache.BUSY));self.q.release(s["job_id"],c["lease"]);self.assertEqual(len(cache.apply(self.p,cache.preview(self.p,"gdrive:",max_bytes=0,authorized=True)["approve"],authorized=True)["removed"]),1)
         self.assertEqual(self.work(self.queue(),"local")["jobs"][0]["state"],"done");self.assertTrue((self.p/out).is_file())
@@ -179,7 +181,7 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((self.root/"new").exists());t=(HERE.parent/"scripts/install-ghidra.sh").read_text();self.assertIn(self.m.GHIDRA[2],t);self.assertIn(self.m.GHIDRA[1].rsplit("/",1)[1],t)
     def tool(self,data,sha):
         class Answer(io.BytesIO):geturl=lambda self:"https://example.invalid/x"
-        with patch.object(self.m.urllib.request,"urlopen",lambda *a,**k:Answer(data)),contextlib.redirect_stdout(io.StringIO()):return self.m.tool(self.root,("tool-1","https://example.invalid/tool.zip",sha,1))
+        with patch.object(self.m.urllib.request,"urlopen",lambda *a,**k:Answer(data)),contextlib.redirect_stdout(io.StringIO()):return self.m.tool(self.root,("tool-1","https://example.invalid/tool.zip",sha,len(data)))
     def test_only_the_pinned_file_is_installed(self):
         b=io.BytesIO()
         with zipfile.ZipFile(b,"w") as z:i=zipfile.ZipInfo("inner/run");i.external_attr=0o755<<16;z.writestr(i,"x");z.writestr("inner/data","y")

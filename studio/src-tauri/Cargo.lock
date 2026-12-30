@@ -2281,7 +2281,7 @@ dependencies = [
 
 [[package]]
 name = "reverseforge-studio"
-version = "5.1.0"
+version = "5.2.0"
 dependencies = [
  "regex",
  "serde_json",

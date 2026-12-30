@@ -10,7 +10,7 @@ dest="$root/ghidra_${version}_PUBLIC"
 for tool in java javac curl sha256sum; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
-java_major="$(javac -version 2>&1 | awk '{print $2}' | cut -d. -f1)"
+java_major="$(javac -version 2>&1 | awk '$1=="javac"{print $2}' | cut -d. -f1)"  # JAVA_TOOL_OPTIONS puts a line before it
 if [[ ! "$java_major" =~ ^[0-9]+$ ]] || (( java_major < 25 )); then
   echo "Ghidra 12.2 requires a 64-bit JDK 25 or newer. Rebuild the Codespace." >&2
   exit 2

@@ -1,10 +1,10 @@
 "use strict";
 const App = {
-  version: "5.1.0", touched: Date.now(), REST: 60000, resting: false, name: null, page: null, lab: null, team: null, detail: null,
+  version: "5.2.0", touched: Date.now(), REST: 60000, resting: false, name: null, page: null, lab: null, team: null, detail: null,
   go(name) {
     if (!Pages[name]) return; if (name !== "projects") this.detail = null;
     this.name = name; $$(".nav").forEach(b => { const on = b.dataset.page === (Pages[name].under || name); b.classList.toggle("active", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
-    $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#menu").setAttribute("aria-expanded", "false");
+    $("#crumb").textContent = Pages[name].title; document.title = Pages[name].title + " · ReverseForge Studio"; $("#side").classList.remove("open"); $("#nav-open").setAttribute("aria-expanded", "false");
     this.page = Pages[name].mount(); $("#content").replaceChildren(this.page.el); $("#scroll").scrollTop = 0; this.refresh(); Act.draw();
   },
   refresh() {
@@ -13,18 +13,20 @@ const App = {
     const sel = $("#project"); live(sel, list.map(p => [p.id, p.title]), v => v.length ? v.map(([i, t]) => h("option", { value: i }, t)) : h("option", { value: "" }, "Nenhum")); sel.value = S.current || ""; sel.disabled = !list.length;
     const p = current(); $$("#mode button").forEach(b => { b.disabled = !p || p.state !== "ok"; b.setAttribute("aria-pressed", String(!!p && p.mode === b.dataset.mode)); });
     if (S.jobs) { const n = (S.jobs.counts.running || 0) + (S.jobs.counts.cancelling || 0), b = $('.nav[data-page="queue"]'); let c = $(".count", b); if (!c) b.append(c = h("span.count")); c.textContent = n ? n : ""; c.title = n ? `${n} em execução` : ""; }
-    live($("#engine"), [rf.online, S.hello && S.hello.engine], ([on, v]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? `Versão ${v} · local` : " ")]);
+    live($("#engine"), [rf.online, S.hello && S.hello.engine, NewVersion.ready], ([on, v, fresh]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? button(fresh ? `Nova versão ${fresh}` : `Versão ${v} · local`, null, fresh ? () => updateDialog() : versionMenu, "ghost own-version" + (fresh ? " fresh" : ""), { data: { key: "version" }, title: fresh ? "Ver a atualização" : "Procurar atualização e ver o que mudou" }) : " ")]);
     if (this.page) try { this.page.refresh(); } catch (e) { console.error(e); rf.fault("refresh", e); }
   },
+  asked: 0, told: 0,
+  // Several looks can be on their way at once. An answer that was asked for before the one on the screen is old news.
   async tick() {
-    try { const [p, j] = await Promise.all([rf.call("projects.list"), rf.call("jobs.list")]); S.projects = p.projects; S.jobs = j; } catch (e) { if (e.code !== "offline") oops(e); }
+    const n = ++this.asked; try { const [p, j] = await Promise.all([rf.call("projects.list"), rf.call("jobs.list")]); if (n < this.told) return; this.told = n; S.projects = p.projects; S.jobs = j; } catch (e) { if (e.code !== "offline") oops(e); }
     this.refresh();
   },
   async start() {
     try { S.current = localStorage.getItem("project"); } catch { /* storage can be off */ }
     try { S.hello = await rf.call("hello"); } catch { /* the banner says it */ }
     await this.tick(); const extra = (k, m, p) => rf.call(m, p).then(v => { S[k] = v; this.refresh(); }, () => {});
-    extra("drive", "drive.status"); extra("tools", "tools.list");
+    NewVersion.auto(); extra("drive", "drive.status"); extra("tools", "tools.list");
     // A part that ended by itself is told, also when nobody was looking.
     rf.call("diagnostics.overview", { hours: 1 }).then(v => this.dead(v.crashes.filter(c => !c.seen).length), () => {});
   },
@@ -38,10 +40,10 @@ const App = {
   },
 };
 $$(".nav").forEach(b => { b.onclick = () => { App.detail = null; App.go(b.dataset.page); }; });
-$("#menu").onclick = () => { const open = $("#side").classList.toggle("open"); $("#menu").setAttribute("aria-expanded", String(open)); };
+$("#nav-open").onclick = () => { const open = $("#side").classList.toggle("open"); $("#nav-open").setAttribute("aria-expanded", String(open)); };
 $("#project").onchange = e => { S.current = e.target.value; if (App.detail) App.detail = S.current; App.go(App.name); };
 $$("#mode button").forEach(b => { b.onclick = () => App.setMode(b.dataset.mode); });
-$("#working").onclick = () => Act.openList();
+$("#working").onclick = $("#alerts").onclick = () => Act.openList();
 // The size of everything and the width of the pages. Without a choice, nothing changes.
 const Look = { SIZES: [90, 100, 110, 125, 150], size: 100, wide: false,
   read() { try { const v = JSON.parse(localStorage.getItem("look") || "{}"); if (this.SIZES.includes(v.size)) this.size = v.size; this.wide = v.wide === true; } catch { /* storage can be off */ } document.body.classList.toggle("wide", this.wide); if (this.size !== 100) rf.zoom(this.size / 100).catch(() => {}); },

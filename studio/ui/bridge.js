@@ -4,6 +4,19 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^The program does not offer this model/, "A conta não oferece agora o modelo escolhido. Nada foi enviado, e o Studio não troca de modelo sozinho. Escolha outro."],
+  [/^The model .+ does not have this effort/, "O modelo escolhido não tem este nível de esforço. Nada foi enviado. Escolha outro nível."],
+  [/^This work cannot change now/, "Este trabalho não pode mudar agora: o Studio ainda está lendo os arquivos dele, ou ele foi encerrado."],
+  [/^GitHub allows no more questions/, "O GitHub não aceita mais perguntas desta rede por enquanto. Tente de novo daqui a uma hora."],
+  [/^GitHub (answered with|sent an unexpected answer)/, "O GitHub não respondeu como esperado sobre as versões. Nada mudou. Tente de novo mais tarde."],
+  [/^This is not the installer that the last look found/, "A versão publicada mudou. Procure a atualização de novo."],
+  [/^The installer is not whole any more/, "O instalador guardado aqui mudou ou está incompleto. Ele foi apagado. Baixe de novo."],
+  [/^Something still works in the Studio/, "Há algo em andamento no Studio. Espere terminar ou pare, e então instale. Nada foi interrompido."],
+  [/^A worker of a project still runs/, "O worker de um projeto ainda está ligado. Espere a tarefa dele terminar e tente de novo."],
+  [/^Not enough free disk space for the update/, "Falta espaço em disco para baixar a atualização com segurança."],
+  [/^The update is being downloaded already/, "A atualização já está sendo baixada."],
+  [/^Unknown goal; use one of/, "O Studio não conhece este objetivo. Escolha um dos objetivos do passo a passo."],
+  [/^Describe what to look for in at most 200/, "Descreva o que procurar em até 200 letras."],
   [/^No texture of this folder has a name that fits/, "Nenhum nome de pasta ou de arquivo combina com esse pedido. Escolha pelos grupos do passo 1."],
   [/^Nothing in this sentence was understood/, "O Studio não entendeu este pedido. Diga o tamanho, o formato ou quais texturas; por exemplo: só as armas, 2x."],
   [/^The model for colors is not ready/, "A IA para cores ainda não está pronta neste computador. Prepare-o ou escolha o método clássico."],
@@ -20,6 +33,10 @@ const MESSAGES = [
   [/^The model would calculate somewhere else/, "A IA calcularia em outro lugar, não onde você escolheu. Nada foi trocado."],
   [/^Choose a folder outside of the project/, "Escolha uma pasta fora do projeto, que não contenha o projeto."],
   [/^At most \d+ texture folders/, "Este projeto já tem pastas de texturas demais. Esqueça uma delas antes."],
+  [/^Unknown output of this job/, "Este resultado não existe mais. Ele pode ter sido excluído em outra tela."],
+  [/^Only the textures of a result can be removed one by one/, "Só resultados de texturas podem ser excluídos um a um. Para este, exclua o resultado inteiro."],
+  [/^The folder of the copy is not there now/, "A pasta da última cópia não está mais no lugar. Copie de novo."],
+  [/^Name a job and one of its outputs/, "Escolha qual resultado excluir."],
   [/^Unknown texture folder/, "Esta pasta de texturas não está mais na lista do projeto."],
   [/^(The list|The record) of this texture folder is damaged/, "A lista desta pasta de texturas está danificada. Esqueça a pasta e escolha-a de novo; as texturas não mudaram."],
   [/^This folder is not there now/, "A pasta não está mais no lugar. Se ela fica em outro disco, conecte-o e tente de novo."],
@@ -52,6 +69,9 @@ const MESSAGES = [
   [/^The Python of the worker does not start/, "O Python escolhido para as tarefas não inicia. Escolha outro em Preparar este computador."],
   [/^There is nothing to review without/, "Para revisar ou validar, alguém precisa executar. Escolha quem executa."],
   [/^A task needs at least who plans/, "Escolha pelo menos quem planeja ou quem executa."],
+  [/^The files are not the ones that were reviewed/, "Os arquivos mudaram depois da revisão. Só uma nova rodada pode conferir o que existe agora."],
+  [/^The job was made for engine/, "Este trabalho é de outra versão do Studio. Atualize o Studio nos dois computadores, ou inicie o trabalho de novo."],
+  [/^An older version of the Studio made this job/, "Este trabalho foi criado por uma versão anterior do Studio, e a atual o entende de outro jeito. Inicie de novo."],
   [/^Nothing waits for this decision/, "Esta decisão não é mais necessária. A tela mostra a situação atual."],
   [/^A name has 1 to 80/, "O nome precisa ter de 1 a 80 caracteres."],
   [/^This role cannot be changed now/, "Esta função não pode ser mudada agora. Pare a tarefa primeiro, se ela estiver trabalhando."],
@@ -79,7 +99,24 @@ const MESSAGES = [
   [/^This checkpoint is damaged/, "Este checkpoint está danificado e não foi usado. Escolha outro."],
   [/^(This checkpoint does not exist|There is no whole checkpoint)/, "Este checkpoint não existe mais."],
   [/^Files of this checkpoint are missing or damaged/, "Faltam arquivos deste checkpoint, ou eles estão danificados. Nada foi mudado. Escolha outro."],
+  [/is in use\. Close what uses it and try again/, "Um arquivo desta ferramenta está em uso. Feche o programa que a usa e tente de novo. Nada foi trocado."],
+  [/^This is not (something|a program) that ReverseForge installed/, "Isto não foi instalado pelo ReverseForge, então ele não remove."],
+  [/^ReverseForge itself runs in this Python/, "O próprio ReverseForge usa este Python. Ele não pode ser removido daqui."],
+  [/^This folder does not have /, "Esta não é a pasta desta ferramenta: falta o programa principal dentro dela. Escolha a pasta que contém a ferramenta inteira."],
+  [/^This is Java \d+\. Ghidra needs/, "Este Java é antigo demais para o Ghidra, que precisa do 21 ou mais novo."],
+  [/^This is Java \d+\. Gradle/, "O Gradle precisa de um Java do 17 ao 24. Este é de outra versão."],
+  [/^Download failed/, "O download não terminou, por causa da internet ou do site. O que já veio continua guardado, e a próxima tentativa segue daí."],
+  [/pinned SHA-256/, "O arquivo recebido não é o que o ReverseForge conferiu antes (SHA-256 diferente). Ele foi descartado, e nada foi instalado."],
   [/^Not enough free disk space for a checkpoint/, "Não há espaço livre no disco para um checkpoint."],
+  [/^Not enough free disk space(:| for )/, "Não há espaço livre no disco para isto. Nada foi mudado."],
+  [/^A job is running on this computer/, "Uma tarefa está em execução neste computador. Espere ela terminar, ou pare-a em Tarefas."],
+  [/^A worker still uses this Python/, "O worker ainda usa este Python. Sem tarefas, ele termina sozinho em dez minutos."],
+  [/^The setup is running/, "Uma instalação está em andamento. Espere ela terminar."],
+  [/^The list changed or was not approved/, "A lista mudou enquanto a janela estava aberta. Confira de novo antes de confirmar."],
+  [/^Only programs and models that ReverseForge installed can be repaired/, "Só o que o ReverseForge instalou pode ser reparado por aqui."],
+  [/^Nothing was installed yet/, "O ReverseForge ainda não instalou nada neste computador."],
+  [/^The setup failed, see above/, "O preparo do Python não terminou. O registro técnico diz onde parou, e tentar de novo segue com o que falta."],
+  [/^pip could not remove/, "O Python não conseguiu remover estes pacotes. Feche o que usa este ambiente e tente de novo."],
   [/^Another task made its own version of/, "Outra tarefa fez a própria versão de um destes arquivos. Junte as versões ou diga que as duas ficam."],
   [/^The other version is not text/, "A outra versão não é texto ou mudou. Junte à mão, ou mantenha as duas."],
   [/^The warning has to come before the stop/, "O aviso precisa vir antes da parada."],
@@ -117,7 +154,11 @@ const MESSAGES = [
   [/^An original work uses no other mod/, "Um trabalho original não usa outros mods. Tire os incluídos ou mude o caminho."],
   [/^Permission needed/, "Um mod incluído ainda não permite alterações. Registre a permissão do autor antes."],
   [/^The plan changed since it was shown/, "O plano mudou. Veja a versão nova antes de aprovar."],
+  [/^Only a plan that waits for approval can be changed/, "O plano já foi aprovado. Monte o plano de novo para mudar."],
+  [/^A part of the plan has at most/, "Cada parte do plano tem até 15 linhas de 400 caracteres."],
+  [/^Say what the mod does/, "Diga o que o mod faz."],
   [/^Choose at least one step/, "Marque ao menos uma etapa do plano."],
+  [/^Choose at least one notice|^Name the notices/, "Escolha ao menos um aviso do histórico."],
   [/^This work is closed/, "Este trabalho está encerrado."],
   [/^Unknown output of this job/, "Este resultado não existe mais. Ele pode ter sido excluído."],
   [/^This step was not approved/, "Esta etapa não foi aprovada."],
@@ -141,6 +182,8 @@ const MESSAGES = [
   [/^Google Drive is full|^Not enough free space in Google Drive/, "Não há espaço livre suficiente no Google Drive."],
   [/^Google Drive (refused access|has no copy)|^The connected Drive folder is in the trash/, "O Google Drive não deixa usar a pasta ou o arquivo. Veja se ele não está na lixeira."],
   [/Google Drive limits the number|Google Drive has a problem|The upload makes no progress/, "O Google Drive não está respondendo bem agora. Continue mais tarde; o que já foi não é reenviado."],
+  [/^No such (entry in this run|run in this index)/, "Este item não está mais no índice, porque a análise de onde ele veio foi trocada ou removida. Use “Ver todos” para atualizar a lista."],
+  [/^The copy does not match the recorded hash/, "O arquivo mudou durante o envio, ou não pôde ser lido inteiro. A cópia não conta como guardada. Confira o arquivo e envie de novo."],
   [/^Select(ing)? (exactly )?the folder|Selecting the folder was not enough|^The selected item is not a folder/, "A pasta escolhida não pôde ser usada. Nada foi salvo. Escolha uma só pasta, ou deixe o Studio criar uma."],
   [/^The file does not have the checksum that the site tells/, "A soma do arquivo não é a que o site informa. Ele não foi guardado. Tente de novo ou baixe pela página."],
   [/^The download was cut off|^The file is larger than the site says/, "O arquivo chegou diferente do tamanho informado e não foi guardado. Tente de novo."],
@@ -175,6 +218,9 @@ const MESSAGES = [
   [/^The destination must be outside the project/, "Escolha uma pasta fora do projeto."],
   [/^The destination is inside a Git repository/, "Esta pasta está dentro de um repositório Git, onde arquivos privados poderiam ser publicados. Escolha outra."],
   [/^Another copy of this project stored a newer backup/, "Outra cópia deste projeto guardou uma versão mais nova neste lugar. Veja as versões e faça o backup pela janela para decidir."],
+  [/^A version here is damaged or there are too many/, "Há uma versão danificada ou versões demais neste lugar, então não dá para saber do que elas precisam. Nada foi excluído."],
+  [/^The backups changed since this was shown/, "Os backups mudaram depois da lista. Veja de novo. Nada foi excluído."],
+  [/^The name is too long/, "O nome é longo demais."],
   [/^(There is no backup in this place|This backup is not there)/, "Não há backup deste projeto neste lugar."],
   [/^Choose a new folder\. Nothing that is there/, "Já existe uma pasta com este nome. Escolha outro nome; nada foi trocado."],
   [/^A file in the folder is not from this backup/, "Há na pasta um arquivo que não é deste backup. Escolha outra pasta; nada foi trocado."],
@@ -188,6 +234,10 @@ const MESSAGES = [
   [/^A key for .+ is needed/, "Este site pede uma chave sua. Veja Integrações e APIs."],
   [/^HTTP \d+; the service does not accept/, "O serviço não aceitou a chave guardada. Teste ou troque em Integrações e APIs."],
   [/^This credential is not set/, "Esta chave não está mais guardada."],
+  [/^HTTP 401\b/, "O site pediu uma identificação (401). Confira a chave dele em Integrações e APIs."],
+  [/^HTTP 403\b/, "O site não deixou entrar (403). Pode ser uma regra dele para o seu acesso ou para este pedido. Nada foi tentado de novo."],
+  [/^HTTP 404\b/, "O site não encontrou o que foi pedido (404)."],
+  [/^HTTP 5\d\d\b/, "O site está com problemas agora. Não é falha do Studio nem da sua chave. Tente de novo mais tarde."],
   [/^HTTP \d+; no automatic/, "O site recusou a pesquisa. Nada foi tentado de novo."],
   [/^Network unavailable or timed out/, "O site não respondeu. Confira a internet e tente de novo."],
   [/^Unexpected (answer|response)|^Response exceeds/, "O site respondeu de um jeito que o Studio não conhece. Ele pode ter mudado."],
@@ -250,12 +300,13 @@ const MESSAGES = [
   [/Another account has this name/, "Outra conta já tem este nome. Escolha um nome diferente."],
   [/Unknown conversation/, "Esta conversa não existe mais. Ela pode ter sido excluída em outra janela."],
   [/tokens for this task are used up/, "Os tokens permitidos para esta tarefa acabaram. Permita mais antes de continuar."],
+  [/Nothing was measured in this time/, "Ainda não há medidas neste período."],
   [/There are no numbers yet/, "Ainda não há números de consumo neste projeto."],
   [/The package is damaged. Make it again/, "O pacote está danificado. Crie de novo."],
   [/None of the chosen sources can be searched/, "Nenhuma das fontes escolhidas pode ser pesquisada para este jogo. Escolha outras, ou use todas."],
   [/No site knows this game under this name/, "Nenhum site conhece o jogo com este nome. Tente o nome mais curto."],
-  [/Choose the folder with ModOrganizer/, "Esta pasta não é do Mod Organizer 2. Escolha a que tem o arquivo ModOrganizer.ini."],
-  [/This Mod Organizer 2 is for another game/, "Este Mod Organizer 2 é de outro jogo."],
+  [/Choose the folder with ModOrganizer/, "Não achei um gerenciador de mods nesta pasta. No Mod Organizer 2, escolha a pasta do programa ou a que tem ModOrganizer.ini (o botão de pasta tem a opção Open Instance folder). No r2modman, a pasta do perfil (Settings, Browse profile folder)."],
+  [/This Mod Organizer 2 is for another game/, "Este Mod Organizer 2 cuida de outro jogo, e não do que está escolhido aqui."],
   [/profile of Mod Organizer 2 is not there/, "Este perfil do Mod Organizer 2 não existe mais. Leia de novo."],
   [/package with this name and version exists/, "Já existe um pacote com este identificador e esta versão. Mude a versão."],
   [/file of this package is open/, "Um arquivo deste pacote está aberto em outro programa. Feche-o e tente de novo."],
@@ -273,7 +324,7 @@ function explain(e) {
   return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -292,5 +343,5 @@ const rf = (() => {
     call("diagnostics.report", { error }).catch(() => shell && shell.fault && shell.fault(error)).catch(() => {});
   }
   addEventListener("error", e => fault("script", e.error || e.message)); addEventListener("unhandledrejection", e => fault("promise", e.reason));
-  return { fault, zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  return { fault, quit: () => shell && shell.quit ? shell.quit() : Promise.resolve(), zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();

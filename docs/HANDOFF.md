@@ -2,37 +2,116 @@
 
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
-## Agora (29/12/2026)
-- **Versão pronta:** 5.1.0, validada no GitHub, à espera do teste no computador do dono. O plano de 29/12/2026 está todo escrito. O que falta agora são testes reais do dono e a aprovação do visual das telas novas.
-- **Branch mais nova:** `claude/v460-integrations`, criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
+## Agora (30/12/2026)
+- **Versão atual:** 5.2.0, integrada à `main` em 30/12/2026 com autorização do dono, antes do teste dele, commit `48479743e1ea857e6808d23249c052ebb828280a`, [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045), artefato `studio-installer-windows`, até 06/01/2027. SHA-256 `911d06e66c386b5b582050d9f79fa3fe219ac32beb70f50098aeee3fe78f16d2`. Tudo o que o dono pediu em 29/12/2026 está escrito; falta o teste dele, na ordem de [TESTES_REAIS.md](TESTES_REAIS.md). **Publicação:** autorizada; a sessão não tem permissão para criar versões no GitHub, então o dono conclui na página de releases, com a etiqueta `v5.2.0` e o texto de [releases/5.2.0.md](releases/5.2.0.md).
+- **Versão anterior:** 5.1.0. O plano de 29/12/2026 está todo escrito. O dono aprovou o visual das telas novas da 4.8 à 5.1 em 29/12/2026 (referências de android, reverse, accounts e workers trocadas). **Nova prioridade do dono, 29/12/2026: aprofundar o motor**, não a janela. O estado está em **Retome aqui**, logo abaixo.
+- **Branch mais nova:** `claude/charming-hawking-w5z1mv`, que parte do topo de `claude/gifted-ramanujan-o4r396` (`4415ce5`). Esta contém `claude/v460-integrations` inteira. A anterior foi criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
-- **Último instalador com validação completa:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
-- **`main` está em 3.1.2** (`9bbde5e`). Não comece trabalho novo a partir dela enquanto os PRs abaixo estiverem abertos.
+- **Testes do dono na 5.1.0, no Windows:** [QA_STUDIO_5_1.md](QA_STUDIO_5_1.md), escrito pelo ChatGPT com o dono e publicado primeiro na branch `qa/studio-5.1.0-2026-12-29` (`d797ba5`). Comece pela seção 6: a 6.3 tem os pedidos novos RF-43 a RF-61, a 6.20 a diretriz de uso simples para leigos, e a 6.42 o ponto onde os testes pararam. **Confrontado com o código em 29/12/2026:** [QA_CONFRONTO_5_1.md](QA_CONFRONTO_5_1.md) diz, item por item, o que já existe, o que falta, a prova e a ordem de trabalho.
+- **Instalador da versão anterior:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
+- **`main` está na 5.2.0**, com tudo desta branch, inclusive o ciclo do motor. Trabalho novo começa em uma branch a partir dela; nada volta à `main` sem autorização do dono.
 
-## PRs abertos, na ordem de integração
-| PR | Conteúdo | Base hoje | Teste no GitHub |
+## Retome aqui: o que os testes do dono mostraram (tudo escrito, aguarda o dono)
+Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir os achados da 5.1.0, na ordem de [QA_CONFRONTO_5_1.md](QA_CONFRONTO_5_1.md). Branch `claude/charming-hawking-w5z1mv`, integrada à `main` em 30/12/2026.
+
+| Ordem | Achado | Estado | Prova |
 | --- | --- | --- | --- |
-| #51, #52 | Documentos; teste da RTX 5070 | `main` | só documentos |
-| #53 | 3.2.0, workers na nuvem | `main` | passou, 52367193763 |
-| #54 | 3.3.0, equipe de IA | `main` | passou em `cb532de`; o último commit (correção em 3 arquivos) foi testado dentro do #57 |
-| #55 | 3.4.0, ferramentas e ambientes | #54 | não teve execução própria; testado dentro do #57 |
-| #56 | 3.4.1, divisor do comparador | #55 | passou em `c7b2402`; a mesma correção do #54 foi testada dentro do #57 |
-| #57 | 3.5.0, arquivos e dispositivo | #56 | passou, 52379449759 |
-| #58 | 3.6.0, dados do projeto para agentes | #57 | passou, 52379882232 |
-| #59 | 3.7.0, Builds & releases | #58 | passou, 52384420042 |
-| #60 | 3.8.0, conversas e contas | #59 | passou, 52384417082 |
-| #61 | 3.9.0 a 4.4.0 | #60 | passou, 52416435588 |
-| #62 | 4.5.0 | #61 | passou, 52430424169 |
-| #70 | 4.6.0 a 4.9.0, 5.0.0 e 5.1.0 | #62 | passou, 52452215545, 52464408253, 52517775237, 52529314269, 52533627446 e 52539638456 |
+| 1 | RF-48, velocidade e tempo do Google Drive | Pronto (`58a5f14`), aguarda o dono | `tests/test_v640.py`, com um Drive simulado |
+| 2 | RF-27 e issue #69, tokens em perguntas simples | Pronto (`4848baa`), aguarda o dono | `tests/test_v641.py` e um teste da janela; nenhum modelo real foi chamado |
+| 3 | RF-62 e RF-42, análises misturadas e resumo falso do pacote | Pronto (`ce942cc`), aguarda o dono | `tests/test_v642.py`, `tests/test_v468.py` |
+| 4 | 6.40 e 6.41, Mod Organizer 2 | Pronto (`226b466`), aguarda o dono | `tests/test_v467.py` e um teste da janela, com pastas escritas para o teste; nenhum gerenciador real |
+| 5 | 6.35 a 6.39, plano do mod | Pronto (`226b466`), aguarda o dono | `tests/test_v643.py` e um teste da janela; as regras não entendem o pedido |
+| 6 | RF-43, RF-44 e RF-45, texturas | Pronto, aguarda o dono | `tests/test_v650.py`, `tests/test_v707.py` e três testes da janela, com imagens geradas. A memória da placa por método só com uma placa simulada |
+| 7 | RF-52, central de atividade | Pronto, aguarda o dono | `notices.py`, `tests/test_v651.py` e três testes da janela. Corrigido junto: em janela estreita o botão da navegação não abria nada |
+| 8 | RF-56, RF-57, RF-58 e RF-59, instalar, acompanhar, reparar e remover ferramentas | Pronto, aguarda o dono | `toolbox.py`, `needs.py`, `studio/ui/tools.js`, `tests/test_v652.py`, um teste da janela e `scripts/verify-tools.py` com pacotes oficiais reais |
+| 9 | RF-61, RF-60 e 6.20, resultados legíveis e análise guiada | Pronto, aguarda o dono | `explore.py`, `studio/ui/explore.js`, `tests/test_v660.py`, um teste da janela, e `explore.look` com o Ghidra 12.2 real em um programa próprio |
+| 10 | RF-47, RF-49, RF-50 e RF-51, Drive e backup | Pronto, aguarda o dono | `backup.py`, `moves.py`, `drive.place`, `studio/ui/drive.js`, `studio/ui/backup.js`, `tests/test_v670.py` e dois testes da janela, com pasta real e Drive simulado |
+| 11 | RF-54, atualizador | Pronto, aguarda uma versão publicada | `updater.py`, `studio/ui/updates.js`, `tests/test_v680.py` e um teste da janela, com GitHub e instalador simulados. O comando que fecha a janela (`quit`, em Rust) só é compilado no GitHub |
+| 12 | RF-46 e 6.16, previsão de memória e histórico do computador | Pronto, aguarda uma placa real | `forecast.py`, `monitor.History`, `studio/ui/telemetry.js`, `tests/test_v690.py`, BENCHMARK seção 12 e dois testes da janela |
+| 13 | RF-09 e RF-08, origem da tecnologia gráfica e edição do jogo | Pronto, aguarda o dono | `games._technologies`, `games.fresh`, `editions.py`, `compat.py`, `tests/test_v700.py`, `tests/test_v701.py` e um teste da janela, com jogos e mods criados para o teste; nenhum mod real |
+| 14 | RF-53 e RF-55, movimento, workers e tempos | Pronto (`7b63600`), aguarda o dono | `tests/test_v702.py` e dois testes da janela |
+| 15 | RF-36, 6.18, 6.19, 6.25, 6.26 e 6.34: arquivo inteiro nas diferenças, resultados em grupos, arquivos com nomes claros para agentes, áreas do pedido | Pronto, aguarda o dono | `checkpoints.whole`, `packages.groups`, `filecare.origin`, `choice.areas`, `tests/test_v703.py`, `tests/test_v440.py`, `tests/test_v450.py` e testes da janela. O nome da página “Builds & releases” ficou: trocar por “Resultados e pacotes” é decisão do dono |
+| 16 | RF-25: modelo e esforço por função | Pronto, aguarda o dono | `modeladvice.py`: ao reler as páginas dos provedores, mude `CHECKED`. `tests/test_v704.py` |
+| 17 | RF-05 e RF-06: r2modman e situação de cada mod | Pronto, aguarda o dono | `modinventory._r2`, `modinventory.state`, `tests/test_v705.py` |
+| 18 | RF-11 e RF-12: tela do mod, imagens, comparação e filtros | Pronto, aguarda o dono | `moddetails.py`, `studio/ui/details.js`, `tests/test_v706.py` e um teste da janela; leitura real sem chave de Nexus, Modrinth, GameBanana e Thunderstore |
+| 19 | RF-34: tarefa em um painel só | Pronto, aguarda o dono | `tests/test_v708.py` e três testes da janela, com agentes simulados |
+| 20 | Versão candidata 5.2.0: número novo, instalador e atualização sobre a 5.1.0. Achado no caminho: um trabalho na fila da 5.1.0 ficava esperando para sempre depois da atualização | Pronto, aguarda o dono | `tests/test_v709.py`, `scripts/verify-update.py`: 19 tipos de dados mantidos e o trabalho da fila feito, no Linux e com os dois instaladores no Windows do GitHub, [execução 52679207673](https://github.com/reverseai001/reverseforge-ai/actions/runs/52679207673) |
 
-**Conferido em 29/12/2026:** cada branch contém a anterior, nenhum PR tem conflito nem comentário. Uma simulação local da integração, nesta ordem, terminou com arquivos idênticos aos da branch do #61.
+No commit `4847974`, nesta máquina: 1661 testes em 118 módulos, 35 ignorados, nenhuma falha; 104 testes da janela e o visual aprovados. No GitHub, tudo passou: [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) e [execução 52676790931](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676790931). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z e 6a a 6j.
 
-**Como integrar** (decisão do dono, depois do bloco A de [TESTES_REAIS.md](TESTES_REAIS.md)):
-1. Na ordem da tabela, sempre com **Create a merge commit**. Com *Squash* ou *Rebase*, os PRs seguintes passam a ter conflitos.
-2. A partir do #55, mude a base do PR para `main` antes de integrar. Sem isso, ele entra na branch do PR anterior, e não na `main`.
-3. Não apague nenhuma branch antes do fim. Depois do #61, rode **ReverseForge checks** na `main`.
+## Ciclo do motor (falta a lista em aberto)
+Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
 
-**Fora da sequência:** #40 já está inteiro na `main` e pode ser fechado. #35 tem só dois documentos de desenho que não estão em lugar nenhum da `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); não tem conflito, e o dono decide se quer guardá-los.
+**Onde está:** branch `claude/gifted-ramanujan-o4r396`. Ela contém todo o topo de `claude/v460-integrations` (PR #70, `93a8c6b`), os commits de integração da `main` (sem conteúdo novo) e o trabalho novo. O PR #70 pode avançar até ela sem conflito, se o dono autorizar. Nada disso está na 5.1.0 nem em um instalador.
+
+**Pronto, com teste e medição**
+| Etapa | Onde | Prova |
+| --- | --- | --- |
+| Inícios de função, listas completas | `ghidra_scripts/RFExport.java` | BENCHMARK, seção 2 |
+| Mesmas funções em dois programas | `RFSign.java`, `match.py`, `match-runs`, `tests/test_v540.py` | seção 3 |
+| Pilotos da issue #29 | `benchmarks/pilots/` | seção 4 |
+| A. Evidência por função, sob demanda | `detail.py`, `knowledge-show --part`, ferramenta `show` | `tests/test_v550.py`, `scripts/verify-ghidra.sh` |
+| B. Estruturas sem símbolos (inferência) | `structures.py`, `structures.json` | seção 5 |
+| D. Classes C++ pelo RTTI | `classes.py` | seção 5 |
+| C. Bibliotecas conhecidas | `libraries.py`, `library-make`, `library-find` | seção 6, `scripts/bench-library.py` |
+| E. Pseudo-C que compila sozinho | `pseudo.py`, `pseudo-c`, `show part=c` | seção 7, etapa `swap` de `scripts/bench-engine.py` |
+| O que mudou entre duas análises | `changes.py`, `knowledge-show changes --since`, `show` com `since` | seção 8, `scripts/bench-changes.py` |
+| Notas que seguem para a versão nova de um programa | `guide.carry`, `notes-carry` | `tests/test_v570.py` |
+| As duas linhas acima na janela: Engenharia reversa, "O que mudou de … para …" | `studio.changes`, `studio.note_carry`, `compare` em `studio/ui/pages.js` | `tests/test_v570.py` e um teste da janela |
+| Análise que continua de outra, e tarefas em etapas | `ghidra.py` (`project`, `after`), `RFExport.java`, `detail.pack`, `Decompile` em `worker.py` | seção 11, `tests/test_v630.py`, `scripts/verify-continue.py` |
+| Pacotes e buscas para perguntas | `evidence._fit`, `knowledge.find`, `knowledge.pack` | seção 9, `tests/test_v610.py` |
+| Bibliotecas nativas de um APK | `android_native.py`, `apk-native`, `apk-native-take`, botão na página Android | `tests/test_v580.py`, `scripts/verify-android-native.sh` |
+| Mod carregado por um carregador real, no Godot | `godot.py`, modelo `godot-mod`, `modinstall.ways`, `modinventory.starts` | `tests/test_v620.py`, `scripts/verify-godot-mod.py` (Godot e Godot Mod Loader reais, jogo original) |
+| Conflitos por campo entre mods | `mod_merge.py`, `mod-merge`, campos em `modcheck.py` e na Oficina | `tests/test_v590.py`; só exemplos escritos, nenhum jogo real |
+| APKS, XAPK e AAB como um aplicativo | `android_set.py`, `apk-parts`, botão na página Android | `tests/test_v600.py`, `scripts/verify-android-set.sh` (aapt2 e bundletool reais) |
+
+**Testes no GitHub:** tudo passou no commit `d939418`, em [52600228921](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600228921) (motor e janela, Linux e Windows) e [52600232065](https://github.com/reverseai001/reverseforge-ai/actions/runs/52600232065) (Ghidra, Android e Godot reais). No commit `d160e72`, com a análise em etapas, tudo passou também: [52605923146](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605923146) e [52605926526](https://github.com/reverseai001/reverseforge-ai/actions/runs/52605926526).
+
+**Nesta máquina, com o código do `d160e72`:** 1439 testes em 97 módulos, 34 ignorados. Um falhou (`test_v340`), foi corrigido e repetido sozinho com sucesso; a suíte inteira não rodou de novo depois. Os 86 testes da janela passaram, e `scripts/verify-continue.py` passou com o Ghidra 12.2 real.
+
+**A sessão parou aqui em 29/12/2026, por falta de cota.** Em aberto, nesta ordem:
+1. ~~Conferir a execução 52605923146.~~ Passou.
+2. ~~Exportação padrão do `d160e72` contra a do `d939418`.~~ Nenhuma diferença nas 10 compilações de lz4 e pugixml que faltavam repetir. Das três que diferiam, a Lua O2-bare varia por causa do próprio Ghidra, e as outras duas não diferiram de novo; a causa daquela única vez não é conhecida. BENCHMARK, seção 9.
+3. ~~Tempo e memória com a máquina livre.~~ De 14 a 29% mais lento que a 5.1.0; a Lua caiu de 60 para 29%. BENCHMARK, seção 9.
+4. ~~Medir um programa grande em etapas e subir o padrão da tarefa.~~ Feito (BENCHMARK, seção 11): 6000 funções sem pedir, e **Ler o resto do programa** na janela. Um programa de 8 MB ainda não cabe na tarefa comum.
+5. ~~Tempo de `match.py` acima de 2000 funções.~~ 6 s com 2925 contra 2716 e com 6000 contra 6000. Acima disso não foi medido.
+
+**Correção de um registro antigo:** o "zlib 84/88 (95%)" da sessão anterior é o **comportamento do pseudo-C** (88 funções do zlib O2 sem símbolos alcançadas pelos casos, 84 com a mesma saída). Não é reconhecimento de bibliotecas, que só foi medido depois.
+
+**Próximos passos, nesta ordem**
+1. Terminar a lista em aberto acima. O índice não é o gargalo (0,28 s para 1246 funções); o tempo é do Ghidra.
+2. Pacotes: melhoraram (65 → 82% das funções necessárias; 52 → 78% em lz4 e pugixml), mas só saem por `knowledge-pack`. Pelo MCP os agentes têm a busca nova, sem o pacote. Antes de dar essa ferramenta a eles, pese os tokens da descrição.
+3. Pseudo-C: C++ com símbolos é o ponto fraco. As falhas que restam estão em BENCHMARK.md, seção 7. As que dependem da exportação (`RFExport.java`) invalidam as análises guardadas e pedem uma medição completa.
+4. ModForge: `loader-runtime` está provado no Godot. Faltam Unity (BepInEx) e Unreal (UE4SS), que pedem um projeto e um motor autorizados pelo dono. Android: um aplicativo real autorizado pelo dono.
+5. Qualidade das respostas com um modelo real: não medida, porque gasta a conta do dono. A medida que existe é indireta: se a evidência certa chega ao pacote do agente.
+6. No fim do ciclo, o dono pediu um relatório com 9 itens e, se tudo estiver firme, uma versão nova com instalador validado que preserve os dados da 5.1.
+
+Não ajuste o comparador, as estruturas nem o pseudo-C aos programas lz4 e pugixml: eles são a prova independente.
+
+**Regras do dono para este ciclo:** nada de versões só visuais, abas sem capacidade nova, provedores de IA novos sem necessidade ou catálogos sem piloto. A janela só muda para expor uma capacidade nova do motor. Não integrar PRs à `main`, não reescrever o histórico, não usar serviços pagos nem contas sem autorização, não apresentar simulação como teste real.
+
+As análises e ferramentas dos pilotos ficaram na máquina temporária da sessão e se perdem com ela. Tudo se refaz com os comandos de BENCHMARK.md. Se `gcc-14`, `clang` e `aarch64-linux-gnu-gcc` estiverem instalados, as medições usam os três.
+
+## PRs
+- **Integrados à `main`:** #51 a #62 e #75, pelo ChatGPT. A 5.2.0 entrou em 30/12/2026 com um commit de união, sem PR.
+- **Aberto: #70.** Todo o conteúdo dele já está na `main`; o dono pode fechá-lo.
+- **#40** já está inteiro na `main` e pode ser fechado. **#35** tem só dois documentos de desenho que não estão na `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); o dono decide se quer guardá-los.
+- Não apague nenhuma branch.
+
+## Testes da 5.2.0
+Só o que rodou de verdade.
+
+| Teste | Resultado |
+| --- | --- |
+| Motor, no Linux | 1661 testes em 118 módulos, 35 ignorados, nenhuma falha |
+| Janela em um navegador, com o motor real; agentes, sites, lojas, Google, placa e instaladores simulados | 104 testes no Linux e no Windows |
+| Visual | 16 páginas, `VISUAL_OK`, no máximo 9,6% de diferença com o limite de 13% que o dono definiu. Desde a 5.1.0 só mudaram as referências que o dono aprovou em 29/12/2026 |
+| Linux e Windows do GitHub, Python 3.11, 3.12 e 3.13, com o instalador | todos os trabalhos passaram, [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) |
+| Ghidra, Android e Godot de verdade, com programas criados para o teste | [execução 52676790931](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676790931) |
+| Atualização por cima da 5.1.0, com os dois instaladores, no Windows do GitHub | nada se perdeu e a tarefa da fila terminou, [execução 52679207673](https://github.com/reverseai001/reverseforge-ai/actions/runs/52679207673) |
+| Análise real do Ghidra feita pela 5.1.0 e aberta pela 5.2.0, e uma decompilação que esperava na fila | passaram, no Linux |
+| Páginas de mods de Nexus, Modrinth, GameBanana e Thunderstore, sem chave; ferramentas oficiais instaladas no Windows do GitHub | lidas e instaladas de verdade |
+| Studio 5.2.0 no computador do dono; RTX 5070 com a previsão de memória; assinaturas reais; Google Drive real; mod em um jogo; atualização pelo próprio Studio, que precisa de uma versão publicada | **não testado** |
 
 ## Testes da 5.1.0
 Só o que rodou de verdade.
@@ -53,12 +132,13 @@ A 5.0.0 passou inteira na [execução 52533627446](https://github.com/reverseai0
 
 ## Esperando o dono
 1. Testar a versão instalada, na ordem de [TESTES_REAIS.md](TESTES_REAIS.md), e devolver a tabela do fim da página.
-2. Integrar os PRs.
+2. Concluir a publicação da 5.2.0 na página de releases. O aviso de versão nova só funciona depois disso.
+3. Escolher o nome da página “Builds & releases”: manter, ou trocar por “Resultados e pacotes”.
 
 O visual da página **Diagnóstico** e do painel de desenvolvimento foi aprovado em 29/12/2026 e tem imagem de referência. As imagens das outras 14 páginas não mudaram. Desde 29/12/2026 o dono aceita até 13% de diferença por página em relação à imagem aprovada; acima disso, peça aprovação. As imagens de referência não são trocadas sem ele.
 
 ## Para retomar
-1. Parta do topo de `claude/v460-integrations`.
+1. Parta da `main`, em uma branch nova.
 2. Leia os resultados do dono antes de começar. Uma falha dele vem antes de função nova.
 3. Siga o plano abaixo, uma etapa por vez, com teste, commit, push e comentário na issue.
 
@@ -96,7 +176,7 @@ Os [requisitos permanentes](VISION.md) do dono valem para todas. Detalhes e depe
 ## Como verificar rápido
 ```bash
 python scripts/run-tests.py                  # todos os testes do motor, um módulo por processo, cerca de 2 minutos
-node studio/tests/ui.test.js                    # com Playwright, cerca de 2 minutos; ONLY="texto" roda parte
+node studio/tests/ui.test.js                    # com Playwright, cerca de 6 minutos; ONLY="texto" roda parte, PART=0/3, 1/3 e 2/3 rodam ao mesmo tempo
 node studio/tests/visual.test.js
 python scripts/verify-nexus-live.py --allow-network --others     # sites reais, 20 segundos
 ```

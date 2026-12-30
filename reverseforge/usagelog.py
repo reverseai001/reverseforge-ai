@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 from . import projects,stores
 from .artifacts import _inside
-from .evidence import is_link
+from .evidence import is_link,patient
 
 FILE="private/usage/answers.jsonl"
 NUMBERS=("input","cached","written","output","calls","largest","tool_bytes","studio_bytes")
@@ -92,7 +92,7 @@ def forget(root,keep,*,authorized):
         v=rows(root);stay=[r for r in v if r["chat"] in keep]
         if len(stay)==len(v):return {"removed":0}
         tmp=p.with_name(f".{uuid.uuid4().hex}.part")
-        try:tmp.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in stay),encoding="utf-8",newline="\n");os.replace(tmp,p)
+        try:tmp.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in stay),encoding="utf-8",newline="\n");patient(os.replace,tmp,p)
         finally:tmp.unlink(missing_ok=True)
     return {"removed":len(v)-len(stay)}
 def export(root,folder,name,*,authorized):

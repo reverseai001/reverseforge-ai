@@ -30,7 +30,10 @@ São anotações curtas que todos os agentes recebem ao começar uma conversa: d
 reverseforge note-list PASTA_DO_PROJETO
 reverseforge note-add PASTA_DO_PROJETO decision "Usar BC7 nas texturas de cor"
 reverseforge note-decide PASTA_DO_PROJETO N-ID accepted
+reverseforge notes-ask PASTA_DO_PROJETO "Liste as evidências já registradas, com o arquivo e a função"
 ```
+O último comando responde pelo que está guardado, sem agente e sem gastar tokens. É a mesma resposta que o Studio mostra no Chat e em **Nova tarefa** quando o texto é só uma consulta. Se o texto pede investigar, comparar ou criar algo, ele não é tratado como consulta.
+
 Clientes MCP com permissão de leitura no projeto veem as anotações aceitas com a ferramenta `notes`.
 
 ## Limites

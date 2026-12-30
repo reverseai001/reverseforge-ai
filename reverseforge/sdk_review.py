@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 from .evidence import is_link,digest_bytes,digest_object,read_bounded,load_object
+from . import modplan
 from .releases import _path,_source
 
 def _read(root):
@@ -13,14 +14,14 @@ def _read(root):
     if is_link(root) or not root.is_dir():raise ValueError("Expected non-link scaffold directory")
     manifest=load_object(_source(root,"mod-manifest.json"),65536)
     slug=manifest.get("slug");kind=manifest.get("kind")
-    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","skse64-plugin-source","bepinex5-plugin-source","bepinex6-il2cpp-plugin-source","melonloader-mod-source","fabric-mod-source","reshade-effect"):
+    if manifest.get("schema_version")!=1 or not isinstance(slug,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}",slug) or kind not in ("godot4-editor-addon","unity-source-package","unreal-source-plugin","ue4ss-lua-mod","godot-mod-loader-mod","skse64-plugin-source","bepinex5-plugin-source","bepinex6-il2cpp-plugin-source","melonloader-mod-source","fabric-mod-source","reshade-effect"):
         raise ValueError("Unsupported scaffold manifest")
     rows=manifest.get("files");files={}
     if not isinstance(rows,list) or not 1<=len(rows)<=64:raise ValueError("Invalid file allowlist")
     for row in rows:
         if not isinstance(row,dict):raise ValueError("Invalid file record")
         rel=_path(row.get("path"))
-        if rel=="mod-manifest.json" or Path(rel).suffix.lower() not in (".gd",".cfg",".json",".asmdef",".cs",".csproj",".cpp",".h",".uplugin",".md",".lua",".txt") or any(rel.casefold()==x.casefold() or rel.casefold().startswith(x.casefold()+"/") or x.casefold().startswith(rel.casefold()+"/") for x in files):
+        if rel=="mod-manifest.json" or Path(rel).suffix.lower() not in (".gd",".cfg",".json",".asmdef",".cs",".csproj",".cpp",".h",".uplugin",".md",".lua",".txt",".fx",".java",".gradle",".properties") or any(rel.casefold()==x.casefold() or rel.casefold().startswith(x.casefold()+"/") or x.casefold().startswith(rel.casefold()+"/") for x in files):
             raise ValueError("Unexpected or conflicting scaffold path")
         data=read_bounded(_source(root,rel),256*1024)
         if digest_bytes(data)!=row.get("sha256"):raise ValueError("Scaffold hash mismatch")
@@ -39,7 +40,7 @@ def _read(root):
     return manifest,files
 
 def _descriptor(m,files):
-    kind=m["kind"];slug=m["slug"];issues=[];deps={}
+    kind=m["kind"];slug=m["slug"];issues=[];deps={};files={k:v for k,v in files.items() if k!=modplan.NAME}  # the plan of the workshop is no part of the mod
     def doc(path):return json.loads(files[path])
     def require(ok,msg):
         if not ok:issues.append(msg)
@@ -65,6 +66,12 @@ def _descriptor(m,files):
             require(set(files)=={f"Mods/{slug}/scripts/main.lua","README.md"},"Unexpected UE4SS mod files")
             deps={"loader":"UE4SS (exact version unverified)"}
             destinations={p:p for p in files if p.startswith("Mods/")}
+        elif kind=="godot-mod-loader-mod":
+            from .godot import manifest
+            at=next((p.rsplit("/",1)[0] for p in files if p.count("/")==2 and p.startswith("mods-unpacked/") and p.endswith("/mod_main.gd")),"");said,why=manifest(files.get(at+"/manifest.json",b""))
+            require(bool(at) and all(p=="README.md" or p.startswith(at+"/") for p in files),"Unexpected Godot mod files");require(why is None and at=="mods-unpacked/"+said["id"],"The Godot Mod Loader would refuse this manifest or folder")
+            deps={"loader":"Godot Mod Loader 7 (the game brings it)"}
+            destinations={p:f"mods/{slug}.zip/{p}" for p in files if p!="README.md"}
         elif kind=="skse64-plugin-source":
             require(set(files)=={"CMakeLists.txt","src/plugin.cpp","README.md"},"Unexpected SKSE64 source files")
             require(b"SKSEPlugin_Version" in files.get("src/plugin.cpp",b"") and b"SKSEPlugin_Load" in files.get("src/plugin.cpp",b""),"SKSE64 exports missing")

@@ -19,10 +19,10 @@ KINDS=("program","archive","image","code","other")
 def kind(name):s=PurePosixPath(name.casefold()).suffix;return "program" if s in PROGRAM else "archive" if s in ARCHIVE else "image" if s in IMAGE else "code" if s in CODE else "other"
 
 # What a file name says. A name can be wrong, so these are inferences.
-_LOADER={"bepinex/core/":"BepInEx","melonloader/":"MelonLoader","ue4ss.dll":"UE4SS","skse64_loader.exe":"SKSE64","f4se_loader.exe":"F4SE","scripthookv.dll":"Script Hook V","reshade.ini":"ReShade","fabric.mod.json":"Fabric","modengine2_launcher.exe":"Mod Engine 2"}
+_LOADER={"bepinex/core/":"BepInEx","melonloader/":"MelonLoader","ue4ss.dll":"UE4SS","skse64_loader.exe":"SKSE64","sksevr_loader.exe":"SKSEVR","skse_loader.exe":"SKSE","f4se_loader.exe":"F4SE","scripthookv.dll":"Script Hook V","reshade.ini":"ReShade","fabric.mod.json":"Fabric","modengine2_launcher.exe":"Mod Engine 2"}
 _GRAPHICS={"nvngx_dlss.dll":"NVIDIA DLSS Super Resolution","nvngx_dlssg.dll":"NVIDIA DLSS Frame Generation","nvngx_dlssd.dll":"NVIDIA DLSS Ray Reconstruction","sl.interposer.dll":"NVIDIA Streamline","amd_fidelityfx_dx12.dll":"AMD FidelityFX (DirectX 12)","amd_fidelityfx_vk.dll":"AMD FidelityFX (Vulkan)","ffx_fsr2_api_x64.dll":"AMD FSR 2","libxess.dll":"Intel XeSS","d3d12core.dll":"DirectX 12 Agility SDK","dxcompiler.dll":"DirectX Shader Compiler","vulkan-1.dll":"Vulkan"}
 _GUARD={"easyanticheat":"Easy Anti-Cheat","battleye":"BattlEye","vanguard":"Riot Vanguard"}
-def markers(names):
+def markers(names,most=5):
     """Loaders, graphics libraries and anti-cheat programs, each with the names that point to them."""
     def find(table,part=False):
         out={}
@@ -30,7 +30,7 @@ def markers(names):
             low=n.casefold();last=low.rsplit("/",1)[-1]
             for k,what in table.items():
                 if (k in low) if part or k.endswith("/") else last==k:
-                    if len(v:=out.setdefault(what,[]))<5:v.append(n)
+                    if len(v:=out.setdefault(what,[]))<most:v.append(n)
         return [{"name":k,"paths":v} for k,v in sorted(out.items())]
     return {"loaders":find(_LOADER),"graphics":find(_GRAPHICS),"anticheat":find(_GUARD,True)}
 

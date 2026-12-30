@@ -17,7 +17,7 @@ _SETTINGS="ext IN ('.ini','.cfg','.json','.xml','.toml') AND ("+" OR ".join(f"pa
 
 def advice(root,game):
     """{game, areas: [{area, state, why: [{code, …}], needs: [codes]}], warnings}. why holds only what the index shows."""
-    d=games.load(root,game);p=d["profile"]
+    d=games.fresh(root,game);p=d["profile"]
     if not p:raise ValueError("The files of this game are not indexed yet")
     with games._db(root,game) as c:
         def find(where,most=5):
@@ -35,8 +35,9 @@ def advice(root,game):
     if "ReShade" in p["loaders"]:area("light","possible",[saw("reshade"),*api],["screen_only","test"])
     elif shaders[0]:area("light","depends",[saw("shader_sources",shaders),*api],["game_loads_them","test"])
     else:area("light","depends" if apis else "unknown",api,["screen_tool","screen_only"] if apis else ["game_mod"])
-    have=sorted({UPSCALERS[x] for x in p["graphics"] if x in UPSCALERS})
+    tech=p.get("technologies") or [{"name":x,"how":"file"} for x in p["graphics"]];have=sorted({UPSCALERS[x["name"]] for x in tech if x["name"] in UPSCALERS and x["how"]!="mod"});added=sorted({UPSCALERS[x["name"]] for x in tech if x["name"] in UPSCALERS and x["how"]=="mod"}-set(have))
     if have:area("upscaling","possible",[saw("has_upscaler",names=have)],["use_game_option"])
+    elif added:area("upscaling","depends",[saw("mod_upscaler",names=added)],["test"])
     elif source:area("upscaling","depends",[saw("source"),*api],["engine_plugin","test"])
     elif apis and not NEW&set(apis):area("upscaling","no",api+[saw("old_api")],["spatial_only"])
     else:area("upscaling","depends" if apis else "unknown",api,["motion_vectors","game_mod"])

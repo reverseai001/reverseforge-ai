@@ -12,8 +12,9 @@ import shutil
 import statistics
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path,PurePosixPath
-from . import artifacts,flow,jobs,projects,texture_sets as sets
+from . import artifacts,filecare,flow,jobs,projects,texture_sets as sets
 from .artifacts import _inside
 from .evidence import digest_object,load_object
 from .largefiles import MIB,stream_hash
@@ -38,7 +39,8 @@ def _read(path,stamp):return _lines(Path(path))
 def results(root,job):
     """Rows of a finished job, or [] if its result is not here any more."""
     p=_inside(root,f"runs/jobs/{job}/out/{ROWS}")[1]
-    return _read(str(p),p.stat().st_mtime_ns) if p.is_file() else []
+    if not p.is_file():return []
+    v=_read(str(p),p.stat().st_mtime_ns);away=filecare.gone(root,job);return [r for r in v if r.get("problem") or not away.intersection("files/"+t for t in r["to"])] if away else v
 def _jobs(d):return [j for r in d.get("runs",[]) for j in r["jobs"]]
 def made(root,d):
     """{key: (job, row)} of everything that is ready for this folder."""
@@ -48,16 +50,14 @@ def made(root,d):
 
 def _wanted(root,d,ai):
     """Every different texture of the plan once, with all places where its result belongs."""
-    out={};names=set()
-    with sets.closing(sets._db(root,d["id"])) as db:
-        for r,s,_ in sets.steps(d,db.execute("SELECT * FROM files ORDER BY path"),ai):
-            if s is None:continue
-            p=PurePosixPath(r["path"]);end="."+("png" if s["format"]=="png" else "dds");to=str(p.with_suffix(end))
-            # wall.png and wall.tga would both become wall.png.
-            if to.casefold() in names:to=str(p)+end
-            names.add(to.casefold());x={"sha":r["sha"],**s};k=_key(x)
-            if k in out:out[k]["to"].append(to)
-            else:out[k]={"path":r["path"],**x,"pixels":r["width"]*r["height"]*s["scale"]**2,"to":[to]}
+    out={};names=set();rows=[(r,s) for r,s,_ in _all(root,d,ai) if s];end=lambda s:"."+("png" if s["format"]=="png" else "dds");own={r["path"].casefold() for r,s in rows if r["path"].casefold().endswith(end(s))}
+    for r,s in rows:
+        p=PurePosixPath(r["path"]);to=str(p.with_suffix(end(s)))
+        # wall.png and wall.tga would both become wall.png. The one that has this name already keeps it.
+        if to.casefold() in names or to.casefold() in own and to.casefold()!=r["path"].casefold():to=str(p)+end(s)
+        names.add(to.casefold());x={"sha":r["sha"],**s};k=_key(x)
+        if k in out:out[k]["to"].append(to)
+        else:out[k]={"path":r["path"],**x,"pixels":r["width"]*r["height"]*s["scale"]**2,"to":[to]}
     return out
 def _sample(rows):
     """Small, middle and large textures of each group: enough to see and to measure."""
@@ -88,11 +88,13 @@ def compared(root,ident):
     for j in run["jobs"]:
         for r in results(root,j):
             if r.get("problem"):continue
-            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[]});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
+            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[],"shift":[],"ram_peak_bytes":None,"gpu_peak_bytes":None});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
             if r.get("reference"):m["off"].append(r["reference"]["mean_difference"])
+            if (x:=(r.get("measured") or {}).get("mean_difference_after_shrinking")) is not None:m["shift"].append(x)
+            for k in ("ram_peak_bytes","gpu_peak_bytes"):m[k]=max((x for x in (m[k],r.get(k)) if x is not None),default=None)
             files.setdefault(r["path"],{})[name]={"job":j,"output":r["to"][0],"seconds":r["seconds"],"difference":(r.get("reference") or {}).get("mean_difference")}
-    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","seconds","pixels")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
-            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better."}
+    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","shift","seconds","pixels")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None,"mean_shift":round(statistics.mean(m["shift"]),2) if m["shift"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
+            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better. mean_shift: how far the colors of the result, made smaller again, are from the texture. The memory is the most that the job held while the method worked, with everything that was loaded."}
 def _reference(u,path,kind,k,**kw):
     """Make a texture smaller, enlarge it again and compare it with itself. None if it is too small for that."""
     import numpy as np
@@ -101,6 +103,18 @@ def _reference(u,path,kind,k,**kw):
     im=_read(path)[0].convert("RGB");w,h=im.width//k*k,im.height//k*k
     if min(w,h)//k<16:return None
     im=im.crop((0,0,w,h));small=im.resize((w//k,h//k),Image.Resampling.BOX);big=u.enlarge(small,kind="color",scale=k,**kw)[0];return {"mean_difference":round(float(abs(np.asarray(big.convert("RGB")).astype(int)-np.asarray(im).astype(int)).mean()),3),"size":[w//k,h//k]}
+def kept(rows):
+    """For each kind of texture, what its results kept of the original, from what was measured when each one was made. Nothing is read again."""
+    out={};two=lambda v:{"mean":round(statistics.mean(v),3),"max":round(max(v),3)} if v else None
+    for r in rows:
+        x=out.setdefault("normal" if r["class"]=="normal-xy" else r["class"],{"textures":0,"angle":[],"angle_max":[],"value":[],"area":[],"alpha":[],"packed":[],"packed_angle":[]});f=r.get("measured") or {};d=(r.get("dds") or {}).get("measured") or {};x["textures"]+=1
+        if a:=f.get("angle_after_shrinking_degrees"):x["angle"].append(a["mean"]);x["angle_max"].append(a["max"])
+        if (v:=f.get("mean_difference_after_shrinking")) is not None:x["value"].append(v)
+        if (v:=f.get("alpha_difference_after_shrinking")) is not None:x["alpha"].append(v)
+        if a:=f.get("covered_area"):x["area"].append(100*abs(a["after"]-a["before"]))
+        if a:=d.get("angle_degrees"):x["packed_angle"].append(a["mean"])
+        elif d:x["packed"].append(d["mean_error"])
+    return [{"class":c,"textures":x["textures"],"angle_degrees":{"mean":round(statistics.mean(x["angle"]),3),"max":max(x["angle_max"])} if x["angle"] else None,"value":two(x["value"]),"alpha":two(x["alpha"]),"area_points":two(x["area"]),"dds":two(x["packed"]),"dds_angle_degrees":two(x["packed_angle"])} for c,x in sorted(out.items())]
 def _parts(rows):
     out=[[]];size=0
     for r in rows:
@@ -134,8 +148,29 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
     with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
     return {"status":"queued","jobs":out,"files":sum(map(len,parts))}
-def _all(root,d):
-    with sets.closing(sets._db(root,d["id"])) as db:return list(sets.steps(d,db.execute("SELECT * FROM files ORDER BY path"),True))
+def _all(root,d,ai=True,**which):
+    s,v=sets._where(**which)
+    with sets.closing(sets._db(root,d["id"])) as db:return list(sets.steps(d,db.execute(f"SELECT *,{sets._KIND} is_,{sets._TRUST} trust FROM files WHERE {s} ORDER BY path",v),ai))
+def _problems(root,d):return [{"path":r["path"],"problem":r["problem"]} for x in d.get("runs",[])[-1:] for j in x["jobs"] for r in results(root,j) if r.get("problem")]
+def listed(root,ident,*,ai=False,only=None,limit=50,offset=0,**which):
+    """Textures one by one: what they are, what the plan does with them, and every result that is still here, newest first."""
+    if type(limit) is not int or not 1<=limit<=sets.AT_ONCE or type(offset) is not int or offset<0 or only not in (None,"planned","ready","missing","failed","out","hidden"):raise ValueError("Invalid search options")
+    d=sets.load(root,ident);have=made(root,d);bad={x["path"]:x["problem"] for x in _problems(root,d)};by={};out=[];total=0
+    for x in reversed(d.get("runs",[])):
+        for j in () if x.get("compare") else reversed(x["jobs"]):
+            for r in results(root,j):
+                if not r.get("problem"):by.setdefault(r["sha"],[]).append((j,r))
+    for r,s,why in _all(root,d,ai,**which):
+        at=have.get(_key({"sha":r["sha"],**s})) if s else None;state="hidden" if why=="hidden" else "out" if s is None else "ready" if at else "failed" if r["path"] in bad else "missing"
+        if state=="hidden"!=only or only and only!=state and not (only=="planned" and s) and not (only=="missing" and state=="failed"):continue
+        total+=1
+        if not offset<total<=offset+limit:continue
+        out.append({**{k:r[k] for k in ("path","size","width","height","form","mips","alpha","trust","skip","problem","way")},"kind":r["is_"],"why":"person" if r["own"] is not None else r["why"],"state":state,"out_why":why,"plan":s,"failed":bad.get(r["path"]) if state=="failed" else None,
+            "results":[{"job":j,"output":x["to"][0],"shared":len(x["to"]),"current":bool(at) and at[0]==j and at[1]["to"]==x["to"],**{k:x.get(k) for k in ("class","backend",*NET,"scale","format","width","height","seconds","device","size")}} for j,x in by.get(r["sha"],[])[:20]]})
+    return {"total":total,"files":out,**({"next_offset":offset+limit} if offset+limit<total else {})}
+def methods(root,ident,*,ai=False):
+    """What a comparison of methods would make: the methods and the textures. Nothing is made."""
+    rows=_recipes(root,sets.load(root,ident),ai);return {"methods":list(dict.fromkeys(r["to"][0].split("/",1)[0] for r in rows)),"textures":[{k:r[k] for k in ("path","class","pixels")} for r in {r["path"]:r for r in rows}.values()]}
 def pause(root,ident):
     """Stop after the piece in hand. What is finished stays, and go_on() continues there."""
     q=jobs.Queue(root);now=_states(root);v=[j for j in _jobs(sets.load(root,ident)) if now.get(j,{}).get("state") in ("queued","running")]
@@ -173,12 +208,12 @@ def state(root,ident,*,ai=False,device=None):
             q=now.get(j) or {};rows=results(root,j);u=usage.of(root,j) or {};bad=[x for x in rows if x.get("problem")]
             v.append({"job":j,"state":q.get("state","removed" if not rows else "done"),"progress":q.get("progress"),"error":q.get("error"),"ready":len(rows)-len(bad),"failed":len(bad),"seconds":u.get("seconds"),"memory_peak_bytes":u.get("memory_peak_bytes"),"gpu_memory_peak_bytes":u.get("gpu_memory_peak_bytes")})
         runs.append({**{k:r[k] for k in ("at","sample","files")},"compare":bool(r.get("compare")),"jobs":v})
-    last=[x["state"] for x in runs[0]["jobs"]] if runs else [];failed=[{"path":r["path"],"problem":r["problem"]} for x in d.get("runs",[])[-1:] for j in x["jobs"] for r in results(root,j) if r.get("problem")]
+    last=[x["state"] for x in runs[0]["jobs"]] if runs else [];failed=_problems(root,d)
     return {"wanted":len(want),"ready":len(want)-len(todo),"missing":len(todo),"runs":runs,"busy":any(s in ("queued","running","cancelling") for s in last),"paused":any(s in ("failed","cancelled") for s in last),"failed":failed[:50],"failed_count":len(failed),
-            "time":estimate(todo,[r for _,r in have.values()],device),"disk_bytes_at_most":sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in todo)}
+            "kept":kept([have[k][1] for k in want if k in have]),"time":estimate(todo,[r for _,r in have.values()],device),"disk_bytes_at_most":sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in todo)}
 def pairs(root,ident,*,limit=50,offset=0):
     """Texture and result side by side, newest first."""
-    d=sets.load(root,ident);v=[{"path":r["path"],"job":j,"output":r["to"][0],"class":r["class"],"backend":r["backend"],"device":r["device"],"scale":r["scale"],"format":r["format"],"width":r["width"],"height":r["height"],"seconds":r["seconds"],"measured":r.get("measured")} for x in reversed(d.get("runs",[])) if not x.get("compare") for j in reversed(x["jobs"]) for r in results(root,j) if not r.get("problem")]
+    d=sets.load(root,ident);v=[{"path":r["path"],"job":j,"output":r["to"][0],"class":r["class"],"backend":r["backend"],"device":r["device"],"scale":r["scale"],"format":r["format"],"width":r["width"],"height":r["height"],"seconds":r["seconds"],"kept":kept([r])[0]} for x in reversed(d.get("runs",[])) if not x.get("compare") for j in reversed(x["jobs"]) for r in results(root,j) if not r.get("problem")]
     return {"total":len(v),"results":v[offset:offset+limit]}
 def export(root,ident,folder,*,authorized,ai=False,say=lambda **k:None,stop=lambda:False):
     """Copy every ready result of the plan into a new folder, with the relative places of the textures."""
@@ -233,8 +268,8 @@ def _crowd(rows,free):
         except (OSError,ValueError,SyntaxError):pass
     return max(1,min(8,(os.cpu_count() or 2)-1,int((free or 2*GIB)//2//(most*64))))
 def run(ctx):
-    from . import monitor,tiles,upscale as u
-    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None
+    from . import monitor,tiles,upscale as u,usage
+    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None;fresh=set()
     if not folder.is_dir():raise ValueError("The folder with the textures is not there now")
     files.mkdir(exist_ok=True);done=min(old.get("done",0),n);have=_lines(log)[:done] if log.is_file() else [];done=len(have);log.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in have),encoding="utf-8",newline="\n");before=_earlier(ctx.root,sets.load(ctx.root,plan["set"]),ctx.job)
     def ready(name):
@@ -243,6 +278,7 @@ def run(ctx):
         if model:old.clear()  # the limits belong to one model
         model=None;named=name;model=u.Model(name,p["scale"],device=p["device"]);print("model:",json.dumps(model.about),flush=True)
         if model.about["device"]!=("cuda" if p["device"]=="gpu" else "cpu"):raise ValueError("The model would calculate somewhere else than was chosen")
+        if plan.get("reference"):model.again()
         limit=tiles.Budget(old["tile"],old["batch"],old["events"]) if old.get("tile") else tiles.budget(model,percent=p["memory_percent"],tile=None)
     def remember(i):ctx.save({"done":i,**(limit.state() if limit else {k:old[k] for k in ("tile","batch","events") if k in old})},i,n)
     def one(i,r):
@@ -258,7 +294,7 @@ def run(ctx):
             else:
                 if keep.exists() and ai and old.get("at")!=i:shutil.rmtree(keep)
                 if ai:remember_at(i)
-                got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
+                fresh.add(i);got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
                 row={**base,"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"dds":got["dds"]} if "dds" in got else {})}
                 if plan.get("reference") and (x:=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))):row["reference"]=x
             for to in r["to"][1:]:q=files/to;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(out,q)
@@ -274,17 +310,23 @@ def run(ctx):
         with log.open("a",encoding="utf-8",newline="\n") as f:f.writelines(json.dumps(r,ensure_ascii=False)+"\n" for r in v);f.flush();os.fsync(f.fileno())
     print(f"start: {done} of {n} are ready",flush=True)
     while done<n:
-        if rows[done]["backend"]=="realesrgan":ready(rows[done].get("model") or "x4plus");v=[one(done,rows[done])]
+        held=None
+        if rows[done]["backend"]=="realesrgan":
+            ready(rows[done].get("model") or "x4plus")
+            with usage.Held() if plan.get("reference") else nullcontext() as held:v=[one(done,rows[done])]
         else:
             part=[]
             while done+len(part)<n and len(part)<8 and rows[done+len(part)]["backend"]!="realesrgan":part.append(rows[done+len(part)])
             part=part[:_crowd([(r,folder/r["path"]) for r in part],(monitor.memory() or 0)-(monitor.ram_used() or 0))]
             begun=time.monotonic()
-            with ThreadPoolExecutor(len(part)) as pool:v=list(pool.map(one,range(done,done+len(part)),part))
+            with ThreadPoolExecutor(len(part)) as pool,usage.Held() if plan.get("reference") else nullcontext() as held:v=list(pool.map(one,range(done,done+len(part)),part))
             # Side by side, each took longer than alone. Their shares of the real time add up to it.
             real=(time.monotonic()-begun)/max(1e-6,sum(r.get("seconds",0) for r in v))
             for r in v:
                 if "seconds" in r:r["seconds"]=round(r["seconds"]*min(1,real),4)
+        if held:
+            for i,r in enumerate(v,done):
+                if i in fresh and "seconds" in r:r.update(ram_peak_bytes=held.most,gpu_peak_bytes=model.peak() if r["backend"]=="realesrgan" else None)
         write(v);have+=v;done+=len(v);old.pop("at",None);remember(done)
         for r in v:print(r["path"],"problem: "+r["problem"] if r.get("problem") else f"{r['width']} x {r['height']}",flush=True)
         if keep.exists():shutil.rmtree(keep)

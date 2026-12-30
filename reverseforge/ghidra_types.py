@@ -6,6 +6,7 @@ from .evidence import digest_bytes,load_object,read_bounded
 from .type_layout import MAX_DEPTH,MAX_FIELDS,valid_name
 
 MAX_EXPORT=32*1024*1024
+ALIASES=("typedef","enum","function_type")
 _MACHINES={("x86",8):"EM_X86_64",("x86",4):"EM_386",("AARCH64",8):"EM_AARCH64",("ARM",4):"EM_ARM",("RISCV",8):"EM_RISCV",("RISCV",4):"EM_RISCV",("MIPS",4):"EM_MIPS",("MIPS",8):"EM_MIPS"}
 _NAME=re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,127}")
 
@@ -17,6 +18,11 @@ def parse(raw):
     if not rows or not isinstance(rows[0],dict) or rows[0].get("record")!="program" or rows[0].get("pointer_size") not in (4,8) or type(rows[0].get("big_endian")) is not bool or not isinstance(rows[0].get("processor"),str):raise ValueError("Invalid Ghidra type export")
     end=rows[-1] if isinstance(rows[-1],dict) and rows[-1].get("record")=="end" else None;types={}
     for r in rows[1:len(rows)-(end is not None)]:
+        if isinstance(r,dict) and r.get("record") in ALIASES:
+            # Names for other types. They have no fields; pseudo.py reads them to declare what the pseudo-C names.
+            good=isinstance(r.get("name"),str) and (r["record"]!="typedef" or isinstance(r.get("of"),str)) and (r["record"]!="enum" or _count(r.get("size"),17) and isinstance(r.get("values"),list) and all(isinstance(v,list) and len(v)==2 and isinstance(v[0],str) and type(v[1]) is int for v in r["values"]))
+            if not good:raise ValueError("Invalid Ghidra type name row")
+            continue
         if not isinstance(r,dict) or r.get("record") not in ("struct","union") or not isinstance(r.get("name"),str) or not isinstance(r.get("path"),str) or not _count(r.get("size")) or not isinstance(r.get("fields"),list) or len(r["fields"])>MAX_FIELDS or not _count(r.get("fields_total")) or not (r.get("archive") is None or isinstance(r["archive"],str)):raise ValueError("Invalid Ghidra type row")
         for f in r["fields"]:
             if not isinstance(f,dict) or not (f.get("name") is None or isinstance(f["name"],str)) or not _count(f.get("offset")) or not _count(f.get("size")) or not isinstance(f.get("type"),str) or not (f.get("composite") is None or isinstance(f["composite"],str)) or any(f.get(k) is not None and not _count(f[k],1025) for k in ("bit_size","bit_offset")):raise ValueError("Invalid Ghidra field row")

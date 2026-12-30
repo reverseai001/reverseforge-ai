@@ -2,8 +2,9 @@
 from pathlib import Path
 import json
 from collections import Counter
-from .evidence import load_object, read_bounded, digest_bytes
+from .evidence import MAX_FUNCTIONS,MAX_RUN,load_object, read_bounded, digest_bytes
 
+MAX_REFERENCES=1024  # Per function. RFExport.java has the same number.
 def _str(value,cap=256,empty=False):
     if not isinstance(value,str) or len(value)>cap or (not empty and not value):raise ValueError("Invalid reference string")
     return value
@@ -22,9 +23,9 @@ def _xref(ref):
 def constants(row):
     """Strings and function addresses that a function reaches through data. Exports made before v2.6 have none."""
     out=[]
-    for key,field,empty in (("strings","text",False),("code_refs","target",False)):
+    for key,field,cap in (("strings","text",32),("code_refs","target",256)):
         rows=row.get(key,[])
-        if not isinstance(rows,list) or len(rows)>32 or any(not isinstance(x,dict) or x.get("how") not in ("direct","table") for x in rows):raise ValueError("Invalid constant export")
+        if not isinstance(rows,list) or len(rows)>cap or any(not isinstance(x,dict) or x.get("how") not in ("direct","table") for x in rows):raise ValueError("Invalid constant export")
         out.append([{field:_str(x.get(field),200),"how":x["how"],**({"target_name":_str(x.get("target_name",""),256,empty=True)} if key=="code_refs" else {})} for x in rows])
     return out
 
@@ -33,10 +34,10 @@ def graph(run,output,*,authorized):
     run=Path(run).resolve();output=Path(output).resolve()
     if output.exists() or output in run.parents or output==run:raise ValueError("Choose a fresh graph output")
     meta=load_object(run/"ghidra-run.json")
-    raw=read_bounded(run/"functions.jsonl",64*1024*1024)
+    raw=read_bounded(run/"functions.jsonl",MAX_RUN)
     if digest_bytes(raw)!=meta.get("functions_sha256"):raise ValueError("Ghidra export integrity mismatch")
     rows=[json.loads(l) for l in raw.splitlines() if l.strip()]
-    if not 1<=len(rows)<=5000:raise ValueError("Invalid function count")
+    if not 1<=len(rows)<=MAX_FUNCTIONS:raise ValueError("Invalid function count")
     nodes={};missing=0;truncated=0
     for row in rows:
         if not isinstance(row,dict):raise ValueError("Malformed function")
@@ -44,7 +45,7 @@ def graph(run,output,*,authorized):
         if addr in nodes:raise ValueError("Duplicate entry address")
         refs=row.get("xrefs")
         if refs is None:missing+=1;refs=[]
-        elif not isinstance(refs,list) or len(refs)>64 or type(row.get("xref_partial")) is not bool:raise ValueError("Invalid xref export")
+        elif not isinstance(refs,list) or len(refs)>MAX_REFERENCES or type(row.get("xref_partial")) is not bool:raise ValueError("Invalid xref export")
         if row.get("xref_partial"):truncated+=1
         nodes[addr]={"id":addr,"name":_str(row.get("name"),512),"xref_status":"missing" if "xrefs" not in row else "partial" if row["xref_partial"] else "available",
                      "refs":[_xref(x) for x in refs]}

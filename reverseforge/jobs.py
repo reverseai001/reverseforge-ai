@@ -29,6 +29,15 @@ class LostLease(Exception):
     """Another worker owns this job now, or it was closed."""
 
 def _now():return time.time()
+def _times(events,state):
+    """Seconds in the queue and at work, of the last attempt: {waited, worked}. What did not happen is None; what goes on counts until now."""
+    into=began=ended=None
+    for e in events:
+        if e["event"] in ("submitted","requeued","released","queued again"):into,began,ended=e["at"],None,None
+        elif e["event"]=="started":began,ended=e["at"],None
+        elif e["event"] in ("done","failed","cancelled"):ended=e["at"]
+    now=_now();wait=None if into is None else (began or ended or (now if state=="queued" else None));work=None if began is None else ended or (now if state=="running" else None)
+    return {"waited":None if wait is None else round(max(0,wait-into),3),"worked":None if work is None else round(max(0,work-began),3)}
 
 # ---- description
 
@@ -50,11 +59,20 @@ def describe(root,kind,ids,*,params=None,mode="hybrid",limits=None,share_private
           "mode":mode,"share_private":bool(share_private),"needs":TYPES[kind].needs(params,[rows[i] for i in ids]),"limits":{**chosen,"cost":0}}
     spec["job_id"]="J-"+digest_object(spec)[:24];return spec
 
-def check(root,spec):
-    """Build the job again from its choices and compare. An edited queue cannot widen a job this way."""
+def _rank(v):return tuple(int(x) for x in re.findall(r"\d+",v)[:3]) if isinstance(v,str) else ()
+def check(root,spec,older=False):
+    """Build the job again from its choices and compare. An edited queue cannot widen a job this way.
+
+    older: a job that waited while the Studio was updated. This engine reads its choices as its own, and returns what it will do."""
     if not isinstance(spec,dict) or set(spec)!=_KEYS or not isinstance(spec["inputs"],list) or not isinstance(spec["limits"],dict) or any(not isinstance(x,dict) for x in spec["inputs"]):raise ValueError("Invalid job")
-    if spec["engine"]!=__version__:raise ValueError(f"The job was made for engine {str(spec['engine'])[:20]}")
+    old=spec["engine"]!=__version__
+    if old and not (older and 0<len(_rank(spec["engine"])) and _rank(spec["engine"])<=_rank(__version__)):raise ValueError(f"The job was made for engine {str(spec['engine'])[:20]}")
+    if old and spec["job_id"]!="J-"+digest_object({k:v for k,v in spec.items() if k!="job_id"})[:24]:raise ValueError("The job does not match its artifacts or was changed; submit it again")
     again=describe(root,spec["type"],[x.get("id") for x in spec["inputs"]],params=spec["params"],mode=spec["mode"],limits={k:v for k,v in spec["limits"].items() if k!="cost"},share_private=spec["share_private"])
+    if old:
+        again={**again,"engine":spec["engine"],"job_id":spec["job_id"]}  # what it needs and what is new in its choices come from this engine
+        if canonical({**again,"needs":0,"params":{k:v for k,v in again["params"].items() if k in spec["params"]}})!=canonical({**spec,"needs":0}):raise ValueError("An older version of the Studio made this job, and this one reads it differently. Start it again")
+        return again
     if canonical(again)!=canonical(spec):raise ValueError("The job does not match its artifacts or was changed; submit it again")
     return spec
 
@@ -141,7 +159,9 @@ class Queue:
             if not p.is_file() or p.stat().st_size!=x["size"]:raise ValueError(f"{x['id']} is not here or was changed. If cache-clean removed it, bring it back first: transfer-fetch --id {x['id']} --out {x['path']}")
     def gone(self):pass
     def prepare(self,spec,alive):pass  # the files are here, see _present
-    def waiting(self,caps,location,**room):return [{"job_id":s["job_id"],"reasons":why} for s in (self.show(r["job_id"])["spec"] for r in self.list("queued")) if (why:=why_not(s,caps,location,**room))]
+    def waiting(self,caps,location,**room):return [{"job_id":s["job_id"],"reasons":why} for s in (self.show(r["job_id"])["spec"] for r in self.list("queued")) if (why:=why_not(s,self._as(s,caps),location,**room))]
+    @staticmethod
+    def _as(spec,caps):return {**caps,"engine":spec["engine"]} if caps["engine"]==__version__ and 0<len(_rank(spec["engine"])) and _rank(spec["engine"])<=_rank(__version__) else caps  # this engine does the jobs of older ones too
     def unless_used(self,path,action):
         """Run a quick action, such as removing a file, only if no waiting or running job reads the path.
 
@@ -149,13 +169,15 @@ class Queue:
         with self._tx() as c:
             if path in self._pins(c) or any(x["path"]==path for r in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(r["spec"])["inputs"]):return False
             action();return True
-    def drop_result(self,job,prefix,action):
-        """Move the result of a finished job away, in one step that no job can enter. Returns whether that was done."""
+    def drop_result(self,job,prefix,action,whole=True):
+        """Move the result of a finished job away, in one step that no job can enter. Returns whether that was done.
+
+        With whole=False only some of its files go, and the job stays finished."""
         with self._tx() as c:
             r=c.execute("SELECT state FROM jobs WHERE id=?",(job,)).fetchone();used=self._pins(c)|{x["path"] for s in c.execute("SELECT spec FROM jobs WHERE state IN ('queued','running')") for x in json.loads(s["spec"])["inputs"]}
             if r and r["state"] in ("queued","running") or any(x.startswith(prefix) for x in used):return False
             action()
-            if r and r["state"]=="done":self._set(c,job,"result removed","by the person",state="removed")
+            if r and r["state"]=="done":self._set(c,job,"result removed","by the person",state="removed") if whole else self._event(c,job,"textures removed","by the person")
             return True
     def _pins(self,c):
         c.execute("CREATE TABLE IF NOT EXISTS pins(path TEXT NOT NULL,owner TEXT NOT NULL,until REAL NOT NULL)");c.execute("DELETE FROM pins WHERE until<?",(_now(),));return {r[0] for r in c.execute("SELECT path FROM pins")}
@@ -169,7 +191,10 @@ class Queue:
     def seen(self,worker,location,caps):
         with self._tx() as c:c.execute("INSERT INTO workers VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET location=excluded.location,caps=excluded.caps,seen=excluded.seen",(worker,location,json.dumps(caps),_now()))
     def workers(self):
-        with self._tx() as c:return [{"id":r["id"],"location":r["location"],"caps":json.loads(r["caps"]),"seen":r["seen"]} for r in c.execute("SELECT * FROM workers ORDER BY seen DESC LIMIT 100")]
+        with self._tx() as c:return [{"id":r["id"],"location":r["location"],"caps":json.loads(r["caps"]),"seen":r["seen"]} for r in c.execute("SELECT * FROM workers WHERE seen>0 ORDER BY seen DESC LIMIT 100")]
+    def forget_workers(self):
+        """Take the records of workers that are gone off the list. The rows stay, because the jobs that they did name them. How many."""
+        with self._tx() as c:self._expire(c);return c.execute("UPDATE workers SET seen=0 WHERE seen>0 AND seen<? AND id NOT IN (SELECT worker FROM jobs WHERE state='running' AND worker IS NOT NULL)",(_now()-SEEN,)).rowcount
     def _expire(self,c):
         """Jobs of workers that stopped answering go back, are closed, or fail after their last attempt."""
         for r in c.execute("SELECT * FROM jobs WHERE state='running' AND expires<?",(_now(),)).fetchall():
@@ -183,13 +208,13 @@ class Queue:
             self._expire(c)
             for r in c.execute("SELECT * FROM jobs WHERE state='queued' ORDER BY priority,created,id").fetchall():
                 spec=json.loads(r["spec"])
-                try:check(self.root,spec);bad=spec["job_id"]!=r["id"]
+                try:does=check(self.root,spec,older=caps["engine"]==__version__);bad=spec["job_id"]!=r["id"]
                 except (ValueError,KeyError,TypeError) as e:
                     if "made for engine" in str(e):continue
                     self._set(c,r["id"],"failed",str(e),state="failed",error=str(e)[:500]);continue
                 if bad:self._set(c,r["id"],"failed","wrong ID",state="failed",error="The stored job has another ID");continue
-                if why_not(spec,caps,location,disk_free=disk_free,reserve=reserve):continue
-                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}",state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
+                if why_not(does,self._as(does,caps),location,disk_free=disk_free,reserve=reserve):continue
+                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}"+("" if spec["engine"]==__version__ else f", made by engine {spec['engine']}, done by {__version__}"),state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
                 return {"spec":spec,"lease":lease,"attempt":r["attempt"]+1}
         return None
     def _held(self,c,job,lease):
@@ -267,6 +292,11 @@ class Queue:
             self._expire(c);self._away(c);rows=c.execute("SELECT * FROM jobs "+("" if away else "WHERE id NOT IN (SELECT job FROM away) ")+"ORDER BY created DESC,id LIMIT 1000").fetchall()
             begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
             return [{**self._row(r),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
+    def ended(self,after,most=200):
+        """The jobs that ended after a moment, the oldest first, with their files and when their last attempt began."""
+        with self._tx() as c:
+            rows=c.execute("SELECT j.*,(SELECT MAX(at) FROM events e WHERE e.job=j.id AND e.event='started') AS began FROM jobs j WHERE j.state IN ('done','failed','cancelled') AND j.updated>? ORDER BY j.updated DESC LIMIT ?",(after,most)).fetchall()
+        return [{**self._row(r),"ended":r["updated"],"began":r["began"],"files":[x["path"] for x in json.loads(r["spec"])["inputs"]]} for r in reversed(rows)]
     def done_here(self,most=300):
         """The newest jobs that a worker of this computer ended well: (job, when, the tools and packages that it needed)."""
         with self._tx() as c:rows=c.execute("SELECT j.id,j.spec,j.updated FROM jobs j JOIN workers w ON w.id=j.worker WHERE j.state='done' AND w.location='local' ORDER BY j.updated DESC LIMIT ?",(most,)).fetchall()
@@ -276,7 +306,8 @@ class Queue:
             self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None:raise ValueError("Unknown job")
-            return {**self._row(r),"spec":json.loads(r["spec"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
+            past=c.execute("SELECT at,event FROM events WHERE job=? ORDER BY n",(job,)).fetchall()
+            return {**self._row(r),"spec":json.loads(r["spec"]),"times":_times(past,r["state"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
 
 def folder(root,job):
     if not isinstance(job,str) or not re.fullmatch(r"J-[0-9a-f]{24}",job):raise ValueError("Invalid job ID")

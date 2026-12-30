@@ -13,7 +13,7 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
-from . import artifacts,games,mod_scout,projects,survey
+from . import artifacts,editions,games,mod_scout,projects,survey
 from .artifacts import _inside
 from .largefiles import MIB
 
@@ -39,15 +39,29 @@ def _mod(path,name):
     return out
 def _row(what,state,fits,**more):return {"what":what,"state":state,"fits":fits,**more}
 
+def _edition(root,game,d,own,at):
+    """The edition of the game and that of this mod, and the plugins that it needs. Mods of Mod Organizer 2 are not in the folder of the game: then what is absent there is not known to be absent."""
+    from . import modinventory
+    seen=modinventory.known(root,game) or {};away=any(m.get("manager")=="mo2" and m.get("state") in ("read","other_instance") for m in seen.get("managers",[]));names=set()
+    if d["profile"]:
+        with games._db(root,game) as c:names={r[0].casefold().replace("\\","/") for r in c.execute("SELECT path FROM files WHERE path LIKE 'data/%' ESCAPE '!'")}
+    run=own["version"];library=run and any(re.fullmatch(rf"data/skse/plugins/version(lib)?-{re.escape(run.replace('.','-'))}(-\d+)?\.bin",n) for n in names)
+    support="data/skse/plugins/"+editions._ESL in names or any(m["state"]=="active" and "extended esl" in m["name"].casefold() for m in seen.get("mods",[]))
+    data=editions.read(at,run if run and own["game"]=="skyrim" and len(run.split("."))==3 else None,d["store"] if d["store"] in ("gog","epic") else "steam","present" if library else "unknown");out=editions.rows(own,data,words=at.stem,support=support)
+    have={n.split("/")[1] for n in names if n.count("/")==1}|{x["name"].casefold() for x in (seen.get("order") or {}).get("plugins",[]) if x["active"]}|{x["name"].casefold().rsplit("/",1)[-1] for x in data["plugins"]}
+    for n in sorted({m for x in data["plugins"] for m in x["masters"]},key=str.casefold)[:30]:
+        there=n.casefold() in have;out.append(_row("needs","inferred" if d["profile"] else "unknown",True if there else None if away or data["chooser"] or not d["profile"] else False,mod=n,**({"why":"elsewhere"} if d["profile"] and not there else {})))
+    return out
 def check(root,game,*,file=None,found=None):
     """found: a mod of a search, as the workshop keeps it. file: a file of the project."""
-    d=games.load(root,game);v=games.version(d);p=d["profile"] or {};rows=[]
+    d=games.load(root,game);v=games.version(d);p=d["profile"] or {};own=editions.of(d);rows=[]
     if (file is None)==(found is None):raise ValueError("Name one mod")
     if found:
         key="mod:"+found["id"];title=found["title"] or found["id"];said=found["game_versions"]
         if not said:rows.append(_row("version","unknown",None))
         elif not v["version"]:rows.append(_row("version","unknown",None,mod=said[-8:]))
         else:rows.append(_row("version","declared",any(_same(x,v["version"]) for x in said),mod=said[-8:],game=v["version"]))
+        if own:rows+=editions.rows(own,None,words=f"{title} {found.get('summary') or ''} {' '.join(said[-40:])}",url=found.get("url"))
         mod=None
     else:
         r=next((x for x in artifacts._load(root)["items"] if x["id"]==file),None)
@@ -55,12 +69,15 @@ def check(root,game,*,file=None,found=None):
         at=_inside(root,r["path"])[1]
         if not at.is_file():raise ValueError("A mod is not on this computer now")
         key="file:"+r["sha256"];title=at.name;mod=_mod(at,at.name);runtimes=sorted({x for g in mod["plugins"] for x in g.get("runtimes",[])});program=next((x["value"] for x in v["rows"] if x["source"]=="program" and x["what"]=="version"),None);now=program or v["version"]
-        if runtimes:rows.append(_row("version","declared" if now else "unknown",any(_same(x,now) for x in runtimes) if now else None,mod=runtimes[:8],game=now))
+        about=_edition(root,game,d,own,at) if own else [];skse=any(x.get("of")=="library" for x in about)  # its libraries answer for the version
+        if skse:pass
+        elif runtimes:rows.append(_row("version","declared" if now else "unknown",any(_same(x,now) for x in runtimes) if now else None,mod=runtimes[:8],game=now))
         else:rows.append(_row("version","unknown",None))
         loaders=set(p.get("loaders",[]));wants={g["loader"].split(" ")[0] for g in mod["plugins"] if g.get("loader")}
+        if own and own["edition"]=="vr":wants={"SKSEVR" if w=="SKSE64" else w for w in wants}
         asked=sorted(wants or ({"BepInEx"} if any("bepinex" in n.casefold() for n in mod["needs"]) else set()))
         for w in asked:rows.append(_row("loader","inferred" if p else "unknown",w in loaders if p else None,mod=w))
-        have={x["guid"] for x in p.get("plugins",[]) if x["guid"]};own={x["guid"] for g in mod["plugins"] for x in g["plugins"] if x["guid"]}
+        rows+=about;have={x["guid"] for x in p.get("plugins",[]) if x["guid"]};own={x["guid"] for g in mod["plugins"] for x in g["plugins"] if x["guid"]}
         for n in sorted({n for g in mod["plugins"] for x in g["plugins"] for n in x["needs"]}-own)[:30]:rows.append(_row("needs","inferred" if p else "unknown",n in have if p else None,mod=n))
         native={x["architecture"] for x in mod["parts"] if x.get("format")=="PE" and not x.get("managed") and x.get("architecture") not in (None,"unknown")}
         if native and p.get("architecture"):rows.append(_row("architecture","inferred",p["architecture"] in native,mod=", ".join(sorted(native)),game=p["architecture"]))

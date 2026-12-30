@@ -5,7 +5,8 @@
         backups    one small record for each version, the newest last
 
 A version names every file with its size, its SHA-256 and where its content lies. Only contents that the place does not have
-travel, so a version after a small change is small. Nothing in the place is replaced or removed. A restore writes into a new
+travel, so a version after a small change is small. Nothing in the place is replaced. Only drop() removes: one version that
+the person names, and the contents that no other version and no stored file needs. A restore writes into a new
 folder, checks each file and makes project.json last: a folder that was cut off is no project yet, and the same call goes on.
 
 Left out and told: keys (by name, or by what is in a small text), and what this computer can make again. Links are never followed.
@@ -23,7 +24,7 @@ import uuid
 import zlib
 from pathlib import Path
 from . import __version__,diagnostics,needs,policy,projects,stores
-from .artifacts import _inside,_root
+from .artifacts import _inside,_load,_root
 from .evidence import digest_bytes,digest_object,is_link,load_object,patient
 from .largefiles import MIB,stream_hash
 
@@ -76,7 +77,7 @@ class _Known:
 def _state(root,store):
     """What is known about one place: {"packs": {sha: [pack, size, at]}, "seen": [versions of this copy]}"""
     d=_Known._read(_place_file(root,store));ok=d.get("store")==store
-    return {"store":store,"packs":d["packs"] if ok and isinstance(d.get("packs"),dict) else {},"seen":d["seen"] if ok and isinstance(d.get("seen"),list) else [],"files":d.get("files") if ok else None}
+    return {"store":store,"packs":d["packs"] if ok and isinstance(d.get("packs"),dict) else {},"seen":d["seen"] if ok and isinstance(d.get("seen"),list) else [],"loose":d["loose"] if ok and isinstance(d.get("loose"),list) else [],"files":d.get("files") if ok else None}
 def _place_file(root,store):return _inside(root,f"{HOME}/place-{store[:16]}.json")[1]
 def _keep_state(root,s):stores._write(root,_place_file(root,s["store"]),s)
 
@@ -96,6 +97,19 @@ def configure(root,**changes):
 def last(root):
     d=_Known._read(_inside(_root(root),HOME+"/last.json")[1]);return d if d.get("state") else None
 def note(root,state,**more):stores._write(root,_inside(root,HOME+"/last.json")[1],{"state":state,"at":int(time.time()),**more})
+
+# -- what the person calls a version, and what its last check found. Both stay on this computer
+def names(root):return {k:v for k,v in _Known._read(_inside(_root(root),HOME+"/names.json")[1]).items() if IDENT.fullmatch(k) and isinstance(v,str)}
+def called(text):
+    text=" ".join(str(text or "").split())
+    if len(text)>80 or any(ord(c)<32 for c in text):raise ValueError("The name is too long")
+    return text
+def name(root,ident,text):
+    root=_root(root);d=names(root);d[ident]=called(text);stores._write(root,_inside(root,HOME+"/names.json")[1],dict(list(d.items())[-KEPT_LIST:]));return {"version":ident,"name":d[ident]}
+def checks(root):return {k:v for k,v in _Known._read(_inside(_root(root),HOME+"/checks.json")[1]).items() if IDENT.fullmatch(k) and isinstance(v,dict)}
+def checked(root,ident,row):
+    """Keep what a check found. One that could not finish does not hide the last one that did."""
+    root=_root(root);d=checks(root);old=d.pop(ident,{});d[ident]=row if "error" not in row else {**old,"tried":row};stores._write(root,_inside(root,HOME+"/checks.json")[1],dict(list(d.items())[-200:]))
 
 # -- places
 def _slug(root):
@@ -132,6 +146,7 @@ def _record(d,project):
     w=d.get("list")
     if not isinstance(w,dict) or not re.fullmatch("[0-9a-f]{64}",str(w.get("sha256"))) or type(w.get("size")) is not int or not 0<w["size"]<=LIST or any(type(d.get(k)) is not int or d[k]<0 for k in ("at","files","bytes")):raise ValueError("Damaged record of a backup")
     return d
+def title(r):return " ".join(str(r.get("name") or "").split())[:80]
 def versions(store,limit=20):
     """The newest first. A damaged record is left out and counted."""
     if store.id is None:return {"versions":[],"more":False,"damaged":0}
@@ -143,7 +158,7 @@ def versions(store,limit=20):
 def overview(root,*,online=False):
     root=_root(root);s=settings(root);r={"settings":s,"last":last(root),"storage":policy.settings(root)["storage"],"versions":None}
     if online and s["place"]:
-        st=_open(root,s["place"]);v=versions(st);seen=_state(root,st.id)["seen"] if st.id else [];r["versions"]=[{k:x.get(k) for k in ("id","at","files","bytes","engine","whole","sent")}|{"left":len(x.get("left") or []),"own":x["id"] in seen} for x in v["versions"]];r.update(more=v["more"],damaged=v["damaged"])
+        st=_open(root,s["place"]);v=versions(st);seen=_state(root,st.id)["seen"] if st.id else [];mine=names(root);done=checks(root);r["versions"]=[{k:x.get(k) for k in ("id","at","files","bytes","engine","whole","sent")}|{"left":len(x.get("left") or []),"own":x["id"] in seen,"by":x.get("by"),"name":mine.get(x["id"],title(x)),"check":done.get(x["id"])} for x in v["versions"]];r.update(more=v["more"],damaged=v["damaged"])
     return r
 
 # -- a new version
@@ -195,10 +210,10 @@ def plan(root,place,*,include=None,end=None,step=lambda **k:None):
     v=versions(store,1)["versions"];seen=_state(root,store.id)["seen"] if store.id else []
     return {"place":store.describe(),"files":len(rows),"bytes":sum(r[1] for r in rows),"new_files":len(new),"new_bytes":sum(r[1] for r in new),"left":[{"path":k,"why":w} for k,w in sorted(left.items(),key=lambda x:(x[1]=="again",x[0]))][:1000],"newest":v[0]["at"] if v else None,"conflict":bool(v) and v[0]["id"] not in seen}
 
-def save(root,place,*,authorized,budget=None,anyway=False,by="person",end=None,step=lambda **k:None):
+def save(root,place,*,authorized,budget=None,anyway=False,by="person",name="",end=None,step=lambda **k:None):
     """One more version. (record, or None if nothing changed since the last one of this copy)"""
     if not authorized:raise ValueError("Explicit authorization required")
-    root=_root(root);base=_inside(root,HOME)[1];stores._make(root,base);fd=projects.open_lock(_inside(root,HOME+"/backup.lock")[1]);tmp=None
+    root=_root(root);name=called(name);base=_inside(root,HOME)[1];stores._make(root,base);fd=projects.open_lock(_inside(root,HOME+"/backup.lock")[1]);tmp=None
     try:
         if not projects.take_lock(fd):raise ValueError("A backup of this project is already running")
         store=_open(root,place,make=True)
@@ -264,7 +279,7 @@ def save(root,place,*,authorized,budget=None,anyway=False,by="person",end=None,s
             ident="B-"+uuid.uuid4().hex[:16];p=projects.status(root);doc=json.dumps({"schema_version":1,"id":ident,"project_id":p["project_id"],"files":files},ensure_ascii=False,separators=(",",":")).encode();data=_pack(doc);lp=tmp/"list";lp.write_bytes(data);sha=digest_bytes(data)
             if len(doc)>LIST:raise ValueError("The list of the backup is too large")
             step(phase="list");base_=need;ship(lp,sha,len(data),0);told=sorted(left.items(),key=lambda x:(x[1]=="again",x[0]))
-            r={"schema_version":1,"kind":"reverseforge-backup","id":ident,"project_id":p["project_id"],"slug":p["slug"],"title":p["title"],"at":int(time.time()),"engine":__version__,"by":by,"after":v[0]["id"] if v else None,"files":len(files),"bytes":sum(f[1] for f in files),"sent":sent,"left":[list(x) for x in told if x[1]!="again"][:200],"whole":not any(w=="busy" for w in left.values()),"list":{"sha256":sha,"size":len(data),"bytes":len(doc)}}
+            r={"schema_version":1,"kind":"reverseforge-backup","id":ident,"project_id":p["project_id"],"slug":p["slug"],"title":p["title"],"at":int(time.time()),"engine":__version__,"by":by,**({"name":name} if name else {}),"after":v[0]["id"] if v else None,"files":len(files),"bytes":sum(f[1] for f in files),"sent":sent,"left":[list(x) for x in told if x[1]!="again"][:200],"whole":not any(w=="busy" for w in left.values()),"list":{"sha256":sha,"size":len(data),"bytes":len(doc)}}
             store.snapshot(r);s["seen"]=[*s["seen"],ident][-KEPT_LIST:];s["files"]=same() if r["whole"] else None;_keep_state(root,s);return r
     finally:
         os.close(fd)
@@ -298,16 +313,58 @@ def check(store,ident=None,*,folder,end=None,step=lambda **k:None):
     """Is every content of a version still there, whole? A folder is read; Google tells the SHA-256 that it has."""
     r=find(store,ident)
     with tempfile.TemporaryDirectory(dir=folder) as t:files=_list(store,r,Path(t),[None])
-    want={};bad=set()
+    start=time.monotonic();want={};bad={"missing":set(),"damaged":set(),"unread":set()}
     for f in files:want.setdefault((f[4][0],f[4][1]) if f[4] else (f[2],f[1]),[]).append(f[0])
     step(files_total=len(files),files_done=0);done=0
     for (sha,size),names in want.items():
         if end is not None and end.is_set():raise Stopped
-        try:ok=store.has(sha,size) and store.verify(sha,size)
-        except (OSError,ValueError):ok=False
-        if not ok:bad.update(names)
+        try:why="missing" if not store.has(sha,size) else None if store.verify(sha,size) else "damaged"
+        except (OSError,ValueError):why="unread"
+        if why:bad[why].update(names)
         done+=len(names);step(files_done=done)
-    return {"id":r["id"],"at":r["at"],"files":len(files),"bad":sorted(bad)[:200],"bad_count":len(bad)}
+    every=set().union(*bad.values());return {"id":r["id"],"at":r["at"],"files":len(files),"bytes":sum(f[1] for f in files),"contents":len(want),"stored_bytes":sum(k[1] for k in want),"seconds":round(time.monotonic()-start,1),"asked":store.type,"bad":sorted(every)[:200],"bad_count":len(every),**{k:len(v) for k,v in bad.items()}}
+
+def _parts(files,r):
+    """Every content that a version needs, once: {hash: size}"""
+    return {**{(f[4][0] if f[4] else f[2]):(f[4][1] if f[4] else f[1]) for f in files},r["list"]["sha256"]:r["list"]["size"]}
+def drop_plan(root,store,ident,*,folder,end=None,step=lambda **k:None):
+    """What would go with one version. Every other version is read first; one that cannot be read stops this, because what it needs is not known."""
+    if store.id is None:raise ValueError("This backup is not there")
+    v=versions(store,1000)
+    if v["damaged"] or v["more"]:raise ValueError("A version here is damaged or there are too many, so what they need is not known. Nothing was removed")
+    r=next((x for x in v["versions"] if x["id"]==ident),None);need=set();own={}
+    if r is None:raise ValueError("This backup is not there")
+    step(files_total=len(v["versions"]),files_done=0)
+    for n,x in enumerate(v["versions"]):
+        if end is not None and end.is_set():raise Stopped
+        with tempfile.TemporaryDirectory(dir=folder) as t:parts=_parts(_list(store,x,Path(t),[None]),x)
+        if x is r:own=parts
+        else:need|=set(parts)
+        step(files_done=n+1)
+    # The files that were sent one by one lie in the same store: by its list, and by the register of this computer.
+    sheet=store.current("manifest") if store.type!="folder" else load_object(store.path/"manifest.json",16*MIB) if (store.path/"manifest.json").is_file() else None
+    for f in [*((sheet or {}).get("files") or []),*(x for x in _load(root)["items"] if store.id in x["stored"])]:need.add(f["sha256"])
+    loose={sha:size for sha,size in _state(root,store.id)["loose"]};go=sorted((sha,size) for sha,size in {**loose,**own}.items() if sha not in need)
+    return {"id":ident,"at":r["at"],"files":r["files"],"bytes":r["bytes"],"own":ident in _state(root,store.id)["seen"],"left":len(v["versions"])-1,"contents":len(go),"free_bytes":sum(x[1] for x in go),"shared":len(set(own)&need),"trash":store.type!="folder","approve":digest_object([store.id,ident,go,sorted(x["id"] for x in v["versions"])])[:16]},go
+def drop(root,store,ident,approve,*,authorized,folder,end=None,step=lambda **k:None):
+    """Remove one version: first its record, then the contents that only it had. Cut off in the middle, the rest goes with the next one."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=_root(root)
+    with store.lock():
+        plan,go=drop_plan(root,store,ident,folder=folder,end=end,step=step)
+        if plan["approve"]!=approve:raise ValueError("The backups changed since this was shown. Look at it again. Nothing was removed")
+        s=_state(root,store.id);s["loose"]=[list(x) for x in go];_keep_state(root,s)
+        if not store.forget(ident):raise ValueError("This backup is not there")
+        gone={x[0] for x in go};s["packs"]={k:v for k,v in s["packs"].items() if v[0] not in gone};s["seen"]=[x for x in s["seen"] if x!=ident];s["files"]=None;_keep_state(root,s);step(phase="remove",files_total=len(go),files_done=0)
+        for n,(sha,_) in enumerate(go):store.take(sha);step(files_done=n+1)
+        s["loose"]=[];_keep_state(root,s)
+    for p in ("names","checks"):
+        d=_Known._read(_inside(root,f"{HOME}/{p}.json")[1])
+        if d.pop(ident,None) is not None:stores._write(root,_inside(root,f"{HOME}/{p}.json")[1],d)
+    old=last(root)
+    if old and old.get("stored_id")==ident:
+        rows=versions(store,1)["versions"];note(root,"gone" if not rows else old["state"],**{k:v for k,v in old.items() if k not in ("state","at","stored_at","stored_id")},**({"stored_at":rows[0]["at"],"stored_id":rows[0]["id"]} if rows else {}))
+    return {k:plan[k] for k in ("id","contents","free_bytes","left","trash")}
 
 def restore(where,folder,ident=None,*,authorized,budget=None,end=None,step=lambda **k:None):
     """where: a row of places(). folder: a new one, or one that a restore of the same version left unfinished."""

@@ -80,6 +80,11 @@ class CheckpointTests(Dev):
         self.assertEqual({p.name:p.read_text() for p in self.folder(t).iterdir()},{"note0.txt":"hi","note1.txt":"hi"});self.assertEqual((self.root/"runs/agents"/old/"note1.txt").read_text(),"changed");self.assertEqual(self.do("compare",t,before=rows[0]["id"])["files"],[])
         back=self.marks(t)[0];self.assertEqual(back["why"],"before_restore");self.do("restore",t,checkpoint=back["id"]);self.assertEqual((self.folder(t)/"sub/new.txt").read_text(),"new")
         self.do("restore",t,checkpoint=rows[0]["id"]);self.assertEqual(len(self.do("accept",t)["files"]),2);self.assertRaisesRegex(ValueError,"ended",self.do,"restore",t,checkpoint=rows[0]["id"])
+    def test_a_whole_version_of_a_file(self):
+        t=self.ready();k=self.marks(t)[0]["id"];self.file(t,"note1.txt","one\ntwo");see=lambda which,path="note1.txt",before=k:self.do("diff",t,before=before,after="now",path=path,whole=which)
+        self.assertEqual(see("before"),{"path":"note1.txt","text":"hi","cut":False,"lines":1});self.assertEqual((see("after")["text"],see("after")["lines"]),("one\ntwo",2))
+        self.file(t,"new.txt","x\n"*300_000);r=see("after","new.txt");self.assertEqual((r["cut"],r["lines"],r["text"].count("\n")+1),(True,300_000,200_000));self.assertRaisesRegex(ValueError,"not in this version",see,"before","new.txt")
+        (self.folder(t)/"b.bin").write_bytes(b"\0\1");self.assertEqual(see("after","b.bin"),{"path":"b.bin","text":None,"cut":False,"lines":None})
     def test_go_on_from_an_older_one(self):
         t=self.ready();built=self.marks(t)[1];v=self.do("restore",t,checkpoint=built["id"]);self.assertEqual((v["state"],v["reason"],v["next"]),("paused","restored","review"));self.script("codex",OK);self.assertEqual(self.go(t)["state"],"ready")
         self.do("change",t,text="More");self.script("codex",OK);self.assertEqual(self.go(t)["state"],"ready");self.assertIn("Its files lie in your folder",self.texts("claude")[-1])

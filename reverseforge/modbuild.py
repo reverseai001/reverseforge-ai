@@ -44,14 +44,20 @@ class Stopped(Exception):"""The person stopped it."""
 def _number(text):return tuple(int(x) for x in re.findall(r"\d+",text)[:4])
 def compiler():
     """The C# compiler of an installed .NET SDK, found by its files, or None. Nothing is started."""
-    places=[Path(os.path.realpath(exe)).parent] if (exe:=shutil.which("dotnet")) else []
+    from . import needs,toolbox
+    places=[p] if (p:=needs.places().get("csc")) else []
+    if exe:=shutil.which("dotnet"):places.append(Path(os.path.realpath(exe)).parent)
     if os.environ.get("DOTNET_ROOT"):places.append(Path(os.environ["DOTNET_ROOT"]))
+    if p:=toolbox.find(needs.tools_home(),"csc"):places.append(p)
+    first=None
     for p in places:
         exe=p/("dotnet.exe" if os.name=="nt" else "dotnet")
         try:sdks=sorted(p.glob("sdk/*/Roslyn/bincore/csc.dll"),key=lambda x:_number(x.parents[2].name));base=sorted(p.glob("packs/NETStandard.Library.Ref/*/ref/netstandard2.1"),key=lambda x:_number(x.parents[1].name))
         except OSError:continue
-        if sdks and exe.is_file():return {"dotnet":exe,"csc":sdks[-1],"version":sdks[-1].parents[2].name,"base":base[-1] if base else None}
-    return None
+        # The first one compiles. Its base classes may come from another one, because .NET 10 does not bring them.
+        if sdks and exe.is_file() and not first:first={"dotnet":exe,"csc":sdks[-1],"version":sdks[-1].parents[2].name,"base":None}
+        if base and first and not first["base"]:first["base"]=base[-1]
+    return first
 
 # ---- what is compiled
 

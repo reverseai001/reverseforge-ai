@@ -53,8 +53,29 @@ def compare(root,ids,winners=None,*,authorized):
         chosen[path.casefold()]={"path":path,"winner":by[i]}
     order,shared,blocks=mod_stack._order({m["id"]:{"requires":[],"files":m["files"]} for m in mods},chosen);file={v:k for k,v in by.items()}
     say=lambda r:{**{k:v for k,v in r.items() if k not in ("owners","winner","mods")},**({"owners":[{"file":file[x],"name":name[x]} for x in r["owners"]]} if "owners" in r else {}),**({"winner":file[r["winner"]]} if "winner" in r else {})}
-    open_=[say(b) for b in blocks];return {"status":"conflicts" if open_ else "clear","mods":[{"file":m["file"],"name":m["name"],"files":len(m["files"]),"bytes":sum(f["size"] for f in m["files"])} for m in mods],"open":open_[:300],"open_count":len(open_),"shared":[say(s) for s in shared][:300],
-        "order":[{"file":file[x],"name":name[x]} for x in order] if not open_ else [],"scope":"Files with the same path, as they lie in the ZIP files. Fields inside a file, load order rules of a game and versions were not looked at."}
+    open_=[say(b) for b in blocks];_fields(mods,open_,name)
+    return {"status":"conflicts" if open_ else "clear","mods":[{"file":m["file"],"name":m["name"],"files":len(m["files"]),"bytes":sum(f["size"] for f in m["files"])} for m in mods],"open":open_[:300],"open_count":len(open_),"shared":[say(s) for s in shared][:300],
+        "order":[{"file":file[x],"name":name[x]} for x in order] if not open_ else [],"scope":"Files with the same path, as they lie in the ZIP files. JSON and INI files that differ were also compared field by field, without the original of the game. Other formats, load order rules of a game and versions were not looked at."}
+
+def _fields(mods,rows,name):
+    """For a settings file that differs: whether the mods disagree about a field, or only change different ones."""
+    from . import mod_merge
+    left=40
+    for r in rows:
+        kind=mod_merge.KINDS.get(Path(r.get("path","")).suffix.lower()) if r["kind"]=="different_file_content" else None
+        if kind is None or not left:continue
+        left-=1;files={}
+        for m in mods:
+            f=next((f for f in m["files"] if f["path"]==r["path"]),None)
+            if f is None:continue
+            if f["size"]>mod_merge.MOST_BYTES or len(files)>=mod_merge.MOST_MODS:files={};break
+            with zipfile.ZipFile(m["path"]) as z:raw=z.read(f["path"])
+            if digest_bytes(raw)!=f["sha256"]:raise ValueError("A mod changed while it was read")
+            files[f"{m['id']} {name[m['id']]}"[:120]]=raw
+        if not files:continue
+        try:x=mod_merge.compare(files,kind=kind)[0]
+        except ValueError as e:r["fields"]={"status":"unread","reason":str(e)[:300]};continue
+        r["fields"]={"status":x["status"],"conflicts":x["conflicts_count"],"only_in_some":x["unknown_count"],"examples":x["conflicts"][:5]}
 
 def rehearse(root,ids,winners=None,*,authorized):
     """Install the mods one after the other into an empty folder that is thrown away, take them out again, and compare every byte."""
