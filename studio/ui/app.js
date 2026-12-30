@@ -13,7 +13,7 @@ const App = {
     const sel = $("#project"); live(sel, list.map(p => [p.id, p.title]), v => v.length ? v.map(([i, t]) => h("option", { value: i }, t)) : h("option", { value: "" }, "Nenhum")); sel.value = S.current || ""; sel.disabled = !list.length;
     const p = current(); $$("#mode button").forEach(b => { b.disabled = !p || p.state !== "ok"; b.setAttribute("aria-pressed", String(!!p && p.mode === b.dataset.mode)); });
     if (S.jobs) { const n = (S.jobs.counts.running || 0) + (S.jobs.counts.cancelling || 0), b = $('.nav[data-page="queue"]'); let c = $(".count", b); if (!c) b.append(c = h("span.count")); c.textContent = n ? n : ""; c.title = n ? `${n} em execução` : ""; }
-    live($("#engine"), [rf.online, S.hello && S.hello.engine], ([on, v]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? `Versão ${v} · local` : " ")]);
+    live($("#engine"), [rf.online, S.hello && S.hello.engine, NewVersion.ready], ([on, v, fresh]) => [h("span.dot", { class: on === false ? "red" : on ? "" : "amber" }), on === false ? "Motor desconectado" : on ? "Motor conectado" : "Conectando…", h("small", {}, v ? button(fresh ? `Nova versão ${fresh}` : `Versão ${v} · local`, null, fresh ? () => updateDialog() : versionMenu, "ghost version" + (fresh ? " fresh" : ""), { data: { key: "version" }, title: fresh ? "Ver a atualização" : "Procurar atualização e ver o que mudou" }) : " ")]);
     if (this.page) try { this.page.refresh(); } catch (e) { console.error(e); rf.fault("refresh", e); }
   },
   asked: 0, told: 0,
@@ -26,7 +26,7 @@ const App = {
     try { S.current = localStorage.getItem("project"); } catch { /* storage can be off */ }
     try { S.hello = await rf.call("hello"); } catch { /* the banner says it */ }
     await this.tick(); const extra = (k, m, p) => rf.call(m, p).then(v => { S[k] = v; this.refresh(); }, () => {});
-    extra("drive", "drive.status"); extra("tools", "tools.list");
+    NewVersion.auto(); extra("drive", "drive.status"); extra("tools", "tools.list");
     // A part that ended by itself is told, also when nobody was looking.
     rf.call("diagnostics.overview", { hours: 1 }).then(v => this.dead(v.crashes.filter(c => !c.seen).length), () => {});
   },

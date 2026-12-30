@@ -348,6 +348,12 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 5. Use a seta **Voltar** em cada painel. **Esperado:** volta um passo, sem perder o que estava marcado. O **X** fecha tudo.
 6. Dê um nome a uma versão. Faça outro backup e exclua a versão mais velha. **Esperado:** antes, a janela diz quanto espaço volta e o que fica. Depois, **Conferir** a versão que ficou: tem que estar inteira. No Drive, a versão excluída está na lixeira do Google.
 
+## 6b. Atualização do Studio (versão depois da 5.1.0; ainda sem instalador)
+1. No fim do menu, clique no número da versão. **Esperado:** Procurar atualização, O que mudou, Abrir a página oficial.
+2. **Procurar atualização**. **Esperado, enquanto nada estiver publicado:** “Nenhuma versão foi publicada”. Isso está certo.
+3. Desligue a internet e procure de novo. **Esperado:** um aviso que diz o que houve, e o Studio continua funcionando.
+4. O caminho completo (achar, baixar, instalar e abrir com os dados de antes) só pode ser testado depois que você autorizar a publicação de uma versão.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.

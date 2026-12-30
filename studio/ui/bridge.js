@@ -4,6 +4,14 @@ class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
 const MESSAGES = [
+  [/^GitHub allows no more questions/, "O GitHub não aceita mais perguntas desta rede por enquanto. Tente de novo daqui a uma hora."],
+  [/^GitHub (answered with|sent an unexpected answer)/, "O GitHub não respondeu como esperado sobre as versões. Nada mudou. Tente de novo mais tarde."],
+  [/^This is not the installer that the last look found/, "A versão publicada mudou. Procure a atualização de novo."],
+  [/^The installer is not whole any more/, "O instalador guardado aqui mudou ou está incompleto. Ele foi apagado. Baixe de novo."],
+  [/^Something still works in the Studio/, "Há algo em andamento no Studio. Espere terminar ou pare, e então instale. Nada foi interrompido."],
+  [/^A worker of a project still runs/, "O worker de um projeto ainda está ligado. Espere a tarefa dele terminar e tente de novo."],
+  [/^Not enough free disk space for the update/, "Falta espaço em disco para baixar a atualização com segurança."],
+  [/^The update is being downloaded already/, "A atualização já está sendo baixada."],
   [/^Unknown goal; use one of/, "O Studio não conhece este objetivo. Escolha um dos objetivos do passo a passo."],
   [/^Describe what to look for in at most 200/, "Descreva o que procurar em até 200 letras."],
   [/^No texture of this folder has a name that fits/, "Nenhum nome de pasta ou de arquivo combina com esse pedido. Escolha pelos grupos do passo 1."],
@@ -305,7 +313,7 @@ function explain(e) {
   return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -324,5 +332,5 @@ const rf = (() => {
     call("diagnostics.report", { error }).catch(() => shell && shell.fault && shell.fault(error)).catch(() => {});
   }
   addEventListener("error", e => fault("script", e.error || e.message)); addEventListener("unhandledrejection", e => fault("promise", e.reason));
-  return { fault, zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  return { fault, quit: () => shell && shell.quit ? shell.quit() : Promise.resolve(), zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();

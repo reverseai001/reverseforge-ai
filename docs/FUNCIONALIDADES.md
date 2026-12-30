@@ -185,6 +185,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Enviar, baixar, retomar e verificar arquivos | Aguarda validação | 4.6.0. Na 5.1.0 o dono enviou 22 arquivos, fez um backup e o restaurou no Drive real; retomar depois de uma queda ainda não foi testado lá |
 | Velocidade e tempo que falta de um envio | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Na 5.1.0 os números estavam errados. A correção só foi testada com um Drive simulado |
 | Lista do Drive separada em Originais e Resultados, com filtros, pesquisa e o link da pasta | Aguarda validação | Depois da 5.1.0, ainda sem instalador; só com um Drive simulado. Sem miniaturas |
+| Procurar, baixar e instalar uma versão nova do Studio | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Só com um GitHub e um instalador simulados: nenhuma versão está publicada. O instalador não tem assinatura de editor |
 | Conectar, ver o espaço próprio e desconectar pela janela | Aguarda validação | 4.6.0; ainda falta um envio real na conta do dono |
 | Chave do Nexus no cofre do Windows | Validada | `credential-check nexus` aceita; por comando |
 | Página Integrações e APIs | Aguarda validação | 4.6.0; adicionar, testar, trocar e remover chaves de seis serviços |

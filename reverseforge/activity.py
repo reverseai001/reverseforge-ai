@@ -52,7 +52,7 @@ class Activity:
         s=self.s;key=lambda r:(r["kind"],r.get("project"),r.get("id"));now={key(r):r for r in rows if r["kind"] in ("chat","work","index","textures","login","setup") or r["kind"]=="team" and "chat" in r}
         with self.lock:
             gone=[r for k,r in self.last.items() if k not in now];self.last=now
-            for kind,x in (("drive",s.moves.state()),("download",s.downloads.state()),("backup",s.backups.state()),("capture",s.captures.state())):
+            for kind,x in (("drive",s.moves.state()),("download",s.downloads.state()),("backup",s.backups.state()),("capture",s.captures.state()),("update",s.fetching.state())):
                 if x["state"] not in ("done","failed","stopped") or self.told.get(kind)==(x["started"],x["what"]):continue
                 self.told[kind]=(x["started"],x["what"]);own=x.get("by")=="engine"  # nobody waits for a backup that goes by itself; its end is no news, its failure is
                 s.notices.add(kind,{"done":"ok","failed":"error"}.get(x["state"],"info"),since=x["started"],project=x.get("project"),what=x["what"],title=x.get("name"),text=x.get("error"),read=own and x["state"]=="done")
@@ -90,7 +90,7 @@ class Activity:
                 if r==here:add("index","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
             for (r,ident),v in list(s.sets.active.items()):
                 if r==here:add("textures","working",v["since"],id=ident,what=v["state"].get("phase"),done=v["state"].get("done"),total=v["state"].get("total"),**on)
-        for kind,x in (("drive",s.moves.state()),("download",s.downloads.state())):
+        for kind,x in (("drive",s.moves.state()),("download",s.downloads.state()),("update",s.fetching.state())):
             if x["state"] in ("running","stopping"):add(kind,"working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",title=x.get("name"),left=x.get("seconds_left"))
         x=s.backups.state()
         if x["state"] in ("running","stopping"):add("backup","working" if x["state"]=="running" else "stopping",x["started"],what=x["what"],project=x.get("project"),done=x.get("bytes_done"),total=x.get("bytes_total"),unit="bytes",by=x.get("by"),left=x.get("seconds_left"))

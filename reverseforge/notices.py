@@ -14,7 +14,7 @@ from . import diagnostics,projects,stores
 from .evidence import load_object
 
 MOST=400;SAME=24*3600;LEVELS=("ok","info","warning","error");FIELDS=("id","kind","level","project","ref","what","title","text","since","at","count","read")
-KINDS=("own","job","team","chat","work","index","textures","drive","backup","download","capture","login","setup")
+KINDS=("own","job","team","chat","work","index","textures","drive","backup","download","capture","login","setup","update")
 
 def _short(v,n):return None if v is None else diagnostics.clean(" ".join(str(v).split()))[:n]
 def _row(x):return isinstance(x,dict) and set(x)==set(FIELDS) and x["kind"] in KINDS and x["level"] in LEVELS and isinstance(x["id"],str) and all(type(x[k]) is int for k in ("at","count")) and type(x["read"]) is bool and all(x[k] is None or isinstance(x[k],str) for k in ("project","ref","what","title","text"))

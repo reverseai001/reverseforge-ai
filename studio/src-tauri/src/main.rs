@@ -141,6 +141,12 @@ fn engine_restart(engine: State<'_, Engine>) {
     engine.stop();
 }
 
+/// The window ends in the usual way, so that the engine ends too before an installer changes its files.
+#[tauri::command(async)]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
 /// A fault of the page while the engine is away; otherwise the engine keeps it.
 #[tauri::command(async)]
 fn page_fault(error: Value) {
@@ -231,7 +237,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Engine::default())
-        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, pick, open_page, page_fault, rescue_package, zoom])
+        .invoke_handler(tauri::generate_handler![engine_call, engine_restart, quit, pick, open_page, page_fault, rescue_package, zoom])
         .build(tauri::generate_context!())
         .expect("the window could not start")
         .run(|app, event| {

@@ -6,10 +6,11 @@ import time
 import webbrowser
 from pathlib import Path
 
-COMMANDS=("credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","artifact-pin","credential-pipe","project-rebuild","backup-make","backup-list","backup-check","backup-restore","backup-name","backup-drop","drive-place")
+COMMANDS=("updates","credential-list","credential-set","credential-delete","credential-check","drive-connect","drive-status","drive-disconnect","cache-clean","artifact-pin","credential-pipe","project-rebuild","backup-make","backup-list","backup-check","backup-restore","backup-name","backup-drop","drive-place")
 NAMES=("gemini","nexus","github","curseforge","modio","steam")
 
 def register(sub):
+    p=sub.add_parser("updates",help="Tell what is known about newer versions of this program; ask GitHub only with --allow-network");p.add_argument("--allow-network",action="store_true");p.add_argument("--early",choices=("on","off"),help="Count versions for testing too");p.add_argument("--auto",choices=("on","off"),help="Let the Studio look once a day while it is open")
     sub.add_parser("credential-list",help="Show which credentials are saved on this computer, never their values")
     p=sub.add_parser("credential-set",help="Save a credential in the store of the operating system; asks for it without showing it");p.add_argument("name",choices=NAMES);p.add_argument("--stdin",action="store_true",help="Read it from standard input, for a password manager")
     p=sub.add_parser("credential-delete",help="Remove a credential from this computer");p.add_argument("name",choices=NAMES)
@@ -57,6 +58,9 @@ def run(args,parser):
         if c=="credential-list":r=credentials.overview()
         elif c=="credential-set":
             credentials.backend();v=sys.stdin.readline() if args.stdin else getpass.getpass(credentials.KNOWN[args.name][0]+": ");r={"status":"saved","saved_in":credentials.put(args.name,v.strip())}
+        elif c=="updates":
+            from . import updater
+            new={k:v=="on" for k,v in (("early",args.early),("auto",args.auto)) if v};r=updater.configure(**new) if new else None;r=updater.look() if args.allow_network else r or updater.overview()
         elif c=="credential-delete":r={"status":"deleted" if credentials.delete(args.name) else "was_not_set"}
         elif c=="credential-check":r={"status":credentials.check(args.name)}
         elif c=="credential-pipe":

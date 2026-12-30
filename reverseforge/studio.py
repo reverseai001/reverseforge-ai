@@ -22,7 +22,7 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,drive,explore,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,drive,explore,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,updater,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -129,10 +129,10 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.fetching=updater.Fetching();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
-        self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.games.close();self.sets.close();self.workshop.close();self.teams.close();self.chats.close()
+        self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.fetching.close();self.games.close();self.sets.close();self.workshop.close();self.teams.close();self.chats.close()
 
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"python":".".join(map(str,sys.version_info[:3])),"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
@@ -870,6 +870,19 @@ class Service:
         """When the setup that runs now began, or None."""
         return int((home()/SETUP_LOCK).stat().st_mtime) if setup_running() else None
     def activity_now(self):return self.activity.now()
+    # -- a newer Studio
+    def updates_overview(self):return {**updater.overview(),"download":self.fetching.state()}
+    def updates_look(self):updater.look();return self.updates_overview()
+    def updates_settings(self,auto=None,early=None):updater.configure(**{k:v for k,v in {"auto":auto,"early":early}.items() if v is not None});return self.updates_overview()
+    def updates_get(self,sha256):return self.fetching.start(sha256)
+    def updates_stop(self):return self.fetching.stop()
+    def _roots(self):
+        for x in self.projects.rows():
+            with contextlib.suppress(OSError,ValueError,KeyError):yield self.projects.root(x["id"])
+    def updates_install(self,sha256):
+        """Nothing is interrupted for it: while anything works, it says no."""
+        if any(r["state"] in ("working","stopping") for r in self.activity.now()["rows"]) or any(worker_running(r) and jobs.Queue(r).list("running") for r in self._roots()):raise ValueError("Something still works in the Studio. Wait until it has ended, or stop it, and install then")
+        return updater.install(sha256,authorized=True,workers=lambda:any(worker_running(r) for r in self._roots()))
     def notice_list(self):
         """What ended, and for each row whether the thing itself is still there: `gone` is "project" or "target"."""
         r=self.notices.list();roots={};known={GENERAL,*(x["id"] for x in self.projects.rows())}
@@ -1080,9 +1093,9 @@ def run_worker(root):
     root=projects._root(root);fd=projects.open_lock(_inside(root,LOCK)[1])
     if not projects.take_lock(fd):print("Another worker of the Studio is running");return 0
     _note_start(root,state="started",python=platform.python_version(),executable=sys.executable);print(f"Python {platform.python_version()}: {sys.executable}",flush=True)
-    mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine
+    mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine;over=lambda:changed() or updater.leaving()
     # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
-    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=changed,log=lambda m:print(m,flush=True))),flush=True)
+    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=over,log=lambda m:print(m,flush=True))),flush=True)
     except Exception as e:
         # It ended later than at its start. The window tells it in the same place, and the lock is free for the next try.
         _note_start(root,state="failed",python=platform.python_version(),executable=sys.executable,code=1,ms=None,why=diagnostics.clean(f"{type(e).__name__}: {e}")[:300],ready=True,log=diagnostics.clean(traceback.format_exc()[-4000:]));raise
@@ -1251,6 +1264,7 @@ def _paths(v):
 METHODS={
     "hello":Method("hello"),"activity.now":Method("activity_now"),"notices.list":Method("notice_list"),"notices.add":Method("notice_add",True,label=_text(200),level=_one(*notices.LEVELS),ms=_whole(0,10**10),text=_said,verdict=_flag,page=_match("[a-z]{1,20}","page"),project=PROJECT),"notices.read":Method("notice_read",True,ids=_notices,read=_flag),"notices.remove":Method("notice_remove",True,ids=_notices,before=_whole(0,10**11)),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
     "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.place":Method("drive_place",project=PROJECT),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
+    "updates.overview":Method("updates_overview"),"updates.look":Method("updates_look",True),"updates.settings":Method("updates_settings",True,auto=_flag,early=_flag),**{f"updates.{k}":Method(f"updates_{k}",True,sha256=_match("[0-9a-f]{64}","SHA-256")) for k in ("get","install")},"updates.stop":Method("updates_stop",True),
     "backup.overview":Method("backup_overview",project=PROJECT,online=_flag),"backup.now":Method("backup_now"),"backup.stop":Method("backup_stop",True),"backup.settings":Method("backup_settings",True,project=PROJECT,auto=_flag,place=_place,every=_one(*backup.EVERY),include=_paths),
     "backup.plan":Method("backup_plan",True,project=PROJECT,place=_place,include=_paths),"backup.save":Method("backup_save",True,project=PROJECT,place=_place,anyway=_flag,called=_label),"backup.name":Method("backup_name",True,project=PROJECT,version=VERSION,called=_label),"backup.drop-plan":Method("backup_drop_plan",True,project=PROJECT,place=_place,version=VERSION),"backup.drop":Method("backup_drop",True,project=PROJECT,place=_place,version=VERSION,approve=_match("[0-9a-f]{16}","approval")),"backup.open":Method("backup_open",project=PROJECT,show=_flag),"backup.check":Method("backup_check",True,project=PROJECT,place=_place,version=VERSION),
     "backup.places":Method("backup_places",True,place=_place),"backup.versions":Method("backup_versions",True,place=_place,source=PROJECT),"backup.restore":Method("backup_restore",True,place=_place,source=PROJECT,folder=_path,name_=_match(r"(?![. ])[^\x00-\x1f<>:\"/\\|?*]{1,80}(?<![. ])","folder name"),version=VERSION),
@@ -1313,7 +1327,7 @@ METHODS={
 }
 
 _PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","backup":"backup","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
-_OFTEN={"activity.now","notices.list","notices.add","captures.state","hardware.sample","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+_OFTEN={"activity.now","updates.overview","notices.list","notices.add","captures.state","hardware.sample","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
 def _told(name,m,service,params):
     """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
     p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}
@@ -1345,7 +1359,7 @@ def answer(service,line):
 
 def serve(source,target,service=None):
     """Answer until the input ends. Answers can come in another order than the questions."""
-    if service is None:service=Service();service.backups.watch(service.projects)
+    if service is None:service=Service();service.backups.watch(service.projects);updater.stay()
     lock=threading.Lock();pool=ThreadPoolExecutor(8)  # one can wait for the next part of an answer
     def work(line):
         data=(json.dumps(answer(service,line),ensure_ascii=True)+"\n").encode()
