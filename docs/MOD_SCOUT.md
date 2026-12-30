@@ -55,7 +55,7 @@ CurseForge, mod.io and Steam Workshop join the same search when the person saved
 | GameBanana | direct | size, MD5 |
 | CurseForge | with a key, unless the author forbids it | size, SHA-1 or MD5 |
 | mod.io | with a key | size, MD5 |
-| Nexus Mods | list with a key; the file only for premium members, a rule of Nexus | size told by the site |
+| Nexus Mods | list without a key; the file only for premium members, a rule of Nexus | size told by the site |
 | Steam Workshop | only through Steam | – |
 
 - Where a file cannot come this way, its page opens and **Já baixei: adicionar** takes the file from the browser. It is compared with what the site tells.
@@ -63,6 +63,16 @@ CurseForge, mod.io and Steam Workshop join the same search when the person saved
 - A file that is cut off, larger or with another checksum is not kept. Nothing is opened, unpacked, run or installed. MD5 and SHA-1 find broken files, not a planned forgery.
 - **Biblioteca de mods** keeps for each project origin, versions, notes and history in `private/mods/library.json`. **Verificar atualizações** asks the sites for newer files and loads nothing. **Criar cópia** writes one ZIP with the list and the files; **Ler uma cópia** adds it to another project after every checksum was tested. Removing a mod from the list keeps its files.
 - **Real check (2026-12-29):** one file each from Modrinth, Thunderstore and GameBanana, loaded by the engine and recorded. **Only with stand-ins:** GitHub, CurseForge, mod.io and Nexus.
+
+### One mod in full, and side by side (after 5.1.0)
+The title or the picture of a found mod opens it in the Studio. `reverseforge/moddetails.py` asks the site once and keeps the answer for ten minutes.
+
+- **Shown:** summary, pictures, what it needs by name with its page, versions of the game and loaders, files, licence, permissions, links and the description. HTML, Markdown and BBCode become plain blocks of text; no code or picture address of the page reaches the window, and pictures come only from the servers of the sites.
+- **Never filled in:** what a site does not tell stands as "não informado". Nexus does not tell permissions to programs, and Steam does not list files.
+- **Nexus without a key:** details and the list of files come from its public GraphQL. Loading a file still follows the rule of the table above.
+- **Comparar** puts up to four mods side by side. Downloads and votes of different sites are not the same measure, and the window says so.
+- **Traduzir com um agente** and **Perguntar se serve para mim** write a message in the chat. Nothing is sent before the person presses Enviar, and the answer uses the quota of the person's account.
+- **Real check (2026-12-30), without a key:** Nexus, Modrinth, GameBanana and Thunderstore. **Only with stand-ins:** GitHub, CurseForge, mod.io and Steam.
 
 ### More than mods (4.5.0)
 `reverseforge/research.py` is one search for the window, the workshop and every agent of a project:

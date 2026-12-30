@@ -3125,6 +3125,20 @@
       "target": "engine",
       "note": "RF-05 and RF-06. Notes in the form of r2modman and the Thunderstore Mod Manager, written for the test; neither program ran, and their form was not found in a public document. Nexus Mods ended its app in January 2026, so no reader is planned.",
       "proof": "partial"
+    },
+    {
+      "id": "mod-details",
+      "title": "A found mod in full, compared side by side, and filters that can be cleared",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "mod-state"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RF-11 and RF-12. `moddetails.py`, `details.js`, tests v706. Read for real without a key: Nexus, Modrinth, GameBanana, Thunderstore; the other four sites only simulated. The owner still has to try it.",
+      "proof": "partial"
     }
   ]
 }

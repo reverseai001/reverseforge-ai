@@ -393,6 +393,13 @@ Nenhuma tarefa precisa começar, e nada gasta cota.
 2. Em **Explorar mods**, com o jogo vinculado, procure um mod que você tem e um que não tem. **Esperado:** “Já está ativo” em um. Pare o mouse na etiqueta do outro: ela diz por que não está instalado ou por que não dá para saber.
 3. Aperte **Já tenho** em um mod. **Esperado:** “Marcado por você”, separado da situação lida.
 
+## 6i. Tela do mod e comparação (versão depois da 5.1.0; ainda sem instalador)
+1. **Mods & jogos → Explorar mods**: procure um mod que você conhece e clique no título. **Esperado:** imagens, **Precisa de** com nomes, versões e arquivos, licença e descrição. Compare com a página oficial.
+2. Clique em uma imagem e use as setas. Em **Precisa de**, abra **Detalhes** de uma exigência e volte.
+3. Marque **Comparar** em dois ou três mods e aperte **Comparar**. O que o site não informa aparece como “não informado”.
+4. **Traduzir com um agente**: a conversa abre com o texto pronto e nada é enviado. Só aperte **Enviar** se quiser gastar cota.
+5. Mude alguns filtros e aperte **Limpar filtros**. **Esperado:** o jogo, os sites e as palavras ficam.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -462,6 +469,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 6f. Resultados, diferenças e arquivos | | |
 | 6g. Modelo e esforço recomendados | | |
 | 6h. Situação dos mods | | |
+| 6i. Tela do mod e comparação | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |
