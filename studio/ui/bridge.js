@@ -290,6 +290,7 @@ const MESSAGES = [
   [/Another account has this name/, "Outra conta já tem este nome. Escolha um nome diferente."],
   [/Unknown conversation/, "Esta conversa não existe mais. Ela pode ter sido excluída em outra janela."],
   [/tokens for this task are used up/, "Os tokens permitidos para esta tarefa acabaram. Permita mais antes de continuar."],
+  [/Nothing was measured in this time/, "Ainda não há medidas neste período."],
   [/There are no numbers yet/, "Ainda não há números de consumo neste projeto."],
   [/The package is damaged. Make it again/, "O pacote está danificado. Crie de novo."],
   [/None of the chosen sources can be searched/, "Nenhuma das fontes escolhidas pode ser pesquisada para este jogo. Escolha outras, ou use todas."],

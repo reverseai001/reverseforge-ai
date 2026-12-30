@@ -170,7 +170,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Monitor de CPU, GPU e memória | Validada | |
 | Relatório do PresentMon | Aguarda validação | Falta uma captura real |
 | Gravar tempos de quadro pela janela | Aguarda validação | 4.6.0; usa o PresentMon que você baixou, sem entrar no jogo. Testado com um substituto; nenhuma gravação real foi feita |
-| Histórico de dois minutos de CPU, RAM, GPU, VRAM, temperatura e potência | Aguarda validação | 4.6.0; só o que o Windows e o driver informam |
+| Histórico de CPU, RAM, GPU, VRAM, temperatura e potência | Aguarda validação | 4.6.0; só o que o Windows e o driver informam. Depois da 5.1.0, ainda sem instalador: de 2 minutos a 1 hora, com hora, tarefas e tabela CSV |
+| Previsão de memória e tempo antes de ampliar uma textura | Aguarda validação | Depois da 5.1.0, ainda sem instalador; medida no processador. A conta da placa vem de uma só tarefa do dono |
 | Comparar desempenho antes e depois | Aguarda validação | 4.6.0; na janela, com três capturas de cada lado para dizer que melhorou ou piorou. Capturas simuladas |
 | Próximo passo de um trabalho, do pedido ao pacote: plano, arquivo, instalação, teste, desempenho | Aguarda validação | 5.1; compilador, fila, instalação e pacote reais, em um jogo criado para o teste |
 | O que dá para modernizar em um jogo, com motivos e limites | Aguarda validação | 5.0; dez áreas, por regras sobre o índice do jogo, sem modelo. Testado com pastas de jogo criadas para o teste |

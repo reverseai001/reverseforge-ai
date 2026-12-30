@@ -26,7 +26,8 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 9 | RF-61, RF-60 e 6.20, resultados legíveis e análise guiada | Pronto, aguarda o dono | `explore.py`, `studio/ui/explore.js`, `tests/test_v660.py`, um teste da janela, e `explore.look` com o Ghidra 12.2 real em um programa próprio |
 | 10 | RF-47, RF-49, RF-50 e RF-51, Drive e backup | Pronto, aguarda o dono | `backup.py`, `moves.py`, `drive.place`, `studio/ui/drive.js`, `studio/ui/backup.js`, `tests/test_v670.py` e dois testes da janela, com pasta real e Drive simulado |
 | 11 | RF-54, atualizador | Pronto, aguarda uma versão publicada | `updater.py`, `studio/ui/updates.js`, `tests/test_v680.py` e um teste da janela, com GitHub e instalador simulados. O comando que fecha a janela (`quit`, em Rust) só é compilado no GitHub |
-| 12 | O resto da tabela “Depois” | Próximo | RF-46, 09, 08; depois RF-53, 55 e o que ficou parcial |
+| 12 | RF-46 e 6.16, previsão de memória e histórico do computador | Pronto, aguarda uma placa real | `forecast.py`, `monitor.History`, `studio/ui/telemetry.js`, `tests/test_v690.py`, BENCHMARK seção 12 e dois testes da janela |
+| 13 | O resto da tabela “Depois” | Próximo | RF-09, 08; depois RF-53, 55 e o que ficou parcial |
 
 Nesta máquina, com as etapas 1 a 9: 1561 testes do motor em 105 módulos, 35 ignorados, nenhuma falha; 97 testes da janela e o visual aprovados. No GitHub, os pacotes oficiais foram instalados e iniciados em um Windows real (8 programas em 72 s, com o GCC em uma pasta com espaço no nome). Dois testes falharam lá em 29/12/2026 por causa do computador do GitHub, não do produto: ele já traz o Android SDK, e baixa rápido demais para haver velocidade; os dois foram corrigidos. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z.
 

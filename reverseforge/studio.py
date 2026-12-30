@@ -22,10 +22,11 @@ import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,drive,explore,filecare,flow,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,updater,usage,usagelog,worker,workshop
+from . import __version__,activity,agents,agentsetup,android_app,artifacts,backup,capabilities,chats,choice,cloud,credentials,diagnostics,drive,explore,filecare,flow,forecast,framecapture,games,guide,jobs,knowledge,localask,modinstall,modinventory,modrepair,modlibrary,moves,needs,notes,notices,packages,packdraft,policy,projects,quota,registry,research,stores,teams,texture_runs,texture_sets,tidy,toolbox,trash,updater,usage,usagelog,worker,workshop
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
+from .monitor import History,Monitor
 from .stdio import take_input
 
 PROTOCOL=1
@@ -129,7 +130,7 @@ def _command():
     return f'& "{sys.executable}" -m reverseforge.cli' if os.name=="nt" else f'"{sys.executable}" -m reverseforge.cli'
 
 class Service:
-    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.fetching=updater.Fetching();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
+    def __init__(self,register=None):self.projects=register or Register();self.write=threading.RLock();self.watch=None;self.seen=History();self.told_hw={};self.reports=[];self.watched=threading.Lock();self.caps=None;self.chats=chats.Chats();self.teams=teams.Teams(self.chats);self.teams.fresh=lambda p:self.agent_usage(p,True);self.usage_no={};self.usage_ok={};self.workshop=workshop.Workshop(self.chats,self.teams,self.tools,start_worker);self.games=games.Games();self.sets=texture_sets.Sets();self.moves=moves.Moves();self.backups=moves.Backups();self.downloads=modlibrary.Downloads();self.captures=framecapture.Captures();self.fetching=updater.Fetching();self.logins={};self.activity=activity.Activity(self);self.notices=notices.Notices();self.accounts={};self.changing=threading.Lock();self.opening={};self.opening_lock=threading.Lock()
     def close(self):
         for x in self.logins.values():x.cancel()
         self.moves.close();self.backups.close();self.captures.close();self.downloads.close();self.fetching.close();self.games.close();self.sets.close();self.workshop.close();self.teams.close();self.chats.close()
@@ -137,11 +138,19 @@ class Service:
     # -- general
     def hello(self):return {"protocol":PROTOCOL,"engine":__version__,"python":".".join(map(str,sys.version_info[:3])),"platform":"windows" if os.name=="nt" else sys.platform,"command":_command(),"methods":{k:{"changes":m.changes} for k,m in METHODS.items()}}
     def hardware(self):
-        from .monitor import Monitor
         with self.watched:
             if self.watch is None:self.watch=Monitor();time.sleep(0.2)
             r=self.watch.sample(Path.home())
-        self._watch(r);return r
+        self.seen.add(r);self._watch(r);return r
+    def hardware_history(self,minutes):
+        """What was seen in the last minutes, and the tasks of all projects that ran then. One does not prove that the other caused it."""
+        out=self.seen.look(minutes);ran=[]
+        for x in self.projects.rows():
+            try:
+                q=jobs.Queue(self.projects.root(x["id"]));ran+=[{"type":r["type"],"state":r["state"],"began":r["began"],"ended":r["ended"]} for r in q.ended(out["from"]) if r["began"]]+[{"type":r["type"],"state":"running","began":r["started"],"ended":None} for r in q.list("running") if r["started"]]
+            except (ValueError,OSError):continue
+        return {**out,"jobs":sorted(ran,key=lambda r:r["began"])[-40:]}
+    def hardware_export(self,folder,minutes):return self.seen.export(folder,minutes,authorized=True)
     def _watch(self,r):
         """Every sample at TRACE, one in five minutes at INFO, and a warning for each kind of shortage at most once in an hour."""
         now=time.monotonic();old=self.told_hw;full=lambda a,b:bool(a and b and a/b>0.96);facts={"cpu_percent":r["cpu_percent"],"ram_used_mb":(r["ram_used_bytes"] or 0)//MIB,"disk_free_mb":r["disk_free_bytes"]//MIB,"gpus":[{k:g[k] for k in ("load_percent","vram_used_bytes","vram_bytes","temperature_c")} for g in r["gpus"]]}
@@ -393,7 +402,10 @@ class Service:
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
         p=spec["params"];ai=p.get("backend")=="realesrgan"
         if ai and p["device"]!="cpu" and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
-        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"],spec["needs"]["tools"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":needs.device(caps,p["device"],ai) if type=="texture-upscale" else None}
+        where=needs.device(caps,p["device"],ai) if type=="texture-upscale" else None
+        # The project first, then others of this computer: what a method needs does not depend on the project.
+        roots=[root,*(x for r in self.projects.rows()[:8] if (x:=Path(r["root"]))!=root and x.is_dir())] if where and where["use"] else []
+        return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"],spec["needs"]["tools"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":where,"forecast":forecast.look(roots,[root/x["path"] for x in spec["inputs"]],p,where["use"]) if roots else None}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
         with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
@@ -1262,7 +1274,7 @@ def _paths(v):
     if not isinstance(v,list) or len(v)>1000 or any(not isinstance(x,str) or not 0<len(x)<=500 for x in v):raise ValueError("Invalid list of files")
     return v
 METHODS={
-    "hello":Method("hello"),"activity.now":Method("activity_now"),"notices.list":Method("notice_list"),"notices.add":Method("notice_add",True,label=_text(200),level=_one(*notices.LEVELS),ms=_whole(0,10**10),text=_said,verdict=_flag,page=_match("[a-z]{1,20}","page"),project=PROJECT),"notices.read":Method("notice_read",True,ids=_notices,read=_flag),"notices.remove":Method("notice_remove",True,ids=_notices,before=_whole(0,10**11)),"hardware.sample":Method("hardware"),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
+    "hello":Method("hello"),"activity.now":Method("activity_now"),"notices.list":Method("notice_list"),"notices.add":Method("notice_add",True,label=_text(200),level=_one(*notices.LEVELS),ms=_whole(0,10**10),text=_said,verdict=_flag,page=_match("[a-z]{1,20}","page"),project=PROJECT),"notices.read":Method("notice_read",True,ids=_notices,read=_flag),"notices.remove":Method("notice_remove",True,ids=_notices,before=_whole(0,10**11)),"hardware.sample":Method("hardware"),"hardware.history":Method("hardware_history",minutes=_one(2,5,15,60)),"hardware.export":Method("hardware_export",True,folder=_path,minutes=_one(2,5,15,60)),"tools.list":Method("tools",again=_flag,probe=_flag),"credentials.status":Method("credential_status"),"credentials.save":Method("credential_save",True,service=SERVICE,value=_text(2400,"key")),"credentials.check":Method("credential_check",True,service=SERVICE),"credentials.remove":Method("credential_remove",True,service=SERVICE),"drive.status":Method("drive",online=_flag),
     "drive.connect":Method("drive_connect",True,client=_path,own=_flag),"drive.disconnect":Method("drive_disconnect",True),"drive.now":Method("drive_now",project=PROJECT),"drive.stop":Method("drive_stop",True),"drive.files":Method("drive_files",project=PROJECT,online=_flag),"drive.place":Method("drive_place",project=PROJECT),"drive.plan":Method("drive_plan",True,project=PROJECT,files=MANY),"drive.send":Method("drive_send",True,project=PROJECT,plan=_match(moves.PLAN,"plan")),"drive.fetch":Method("drive_fetch",True,project=PROJECT,files=MANY),
     "updates.overview":Method("updates_overview"),"updates.look":Method("updates_look",True),"updates.settings":Method("updates_settings",True,auto=_flag,early=_flag),**{f"updates.{k}":Method(f"updates_{k}",True,sha256=_match("[0-9a-f]{64}","SHA-256")) for k in ("get","install")},"updates.stop":Method("updates_stop",True),
     "backup.overview":Method("backup_overview",project=PROJECT,online=_flag),"backup.now":Method("backup_now"),"backup.stop":Method("backup_stop",True),"backup.settings":Method("backup_settings",True,project=PROJECT,auto=_flag,place=_place,every=_one(*backup.EVERY),include=_paths),
@@ -1327,7 +1339,7 @@ METHODS={
 }
 
 _PART={"chats":"agents","agents":"agents","teams":"agents","notes":"agents","games":"games","compat":"games","mods":"workshop","workshop":"workshop","packages":"builds","drive":"drive","backup":"backup","results":"drive","cloud":"cloud","jobs":"worker","workers":"worker","tools":"tools","setup":"setup","hardware":"hardware"}
-_OFTEN={"activity.now","updates.overview","notices.list","notices.add","captures.state","hardware.sample","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
+_OFTEN={"activity.now","updates.overview","notices.list","notices.add","captures.state","hardware.sample","hardware.history","drive.now","backup.now","mods.download-state","projects.list","jobs.list","chats.show","teams.show","workshop.show","diagnostics.search","diagnostics.overview","diagnostics.report"}  # asked again and again by the open page
 def _told(name,m,service,params):
     """One request with its duration in the log: what changes something always, what only reads when it is slow or fails. Never its parameters."""
     p=params if isinstance(params,dict) else {};task=next((p[k] for k in ("job","work","chat","team","game") if isinstance(p.get(k),str)),None);who={"part":_PART.get(name.partition(".")[0],"engine"),"project":p.get("project") if isinstance(p.get("project"),str) else None}

@@ -354,6 +354,14 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 3. Desligue a internet e procure de novo. **Esperado:** um aviso que diz o que houve, e o Studio continua funcionando.
 4. O caminho completo (achar, baixar, instalar e abrir com os dados de antes) só pode ser testado depois que você autorizar a publicação de uma versão.
 
+## 6c. Memória e histórico do computador (versão depois da 5.1.0; ainda sem instalador)
+1. **Texturas IA**, escolha uma imagem de 512 × 512, Real-ESRGAN, GPU. **Esperado:** antes de iniciar, a previsão de RAM e de memória da placa. Anote os dois números.
+2. Inicie, espere o fim e abra os detalhes da tarefa. Compare com o que foi previsto. Isto é o que mais falta medir.
+3. Escolha a mesma imagem outra vez. **Esperado:** agora a previsão diz que vem de tarefas deste computador.
+4. Repita com **Memória da placa: até 25%**. **Esperado:** usa menos placa e demora mais.
+5. **Gráficos & GPU → Histórico → 1 hora**. **Esperado:** horas embaixo de cada gráfico, uma faixa mais clara onde a tarefa trabalhou, e o valor do momento ao passar o mouse.
+6. **Salvar tabela (CSV)** e abra no Excel.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.

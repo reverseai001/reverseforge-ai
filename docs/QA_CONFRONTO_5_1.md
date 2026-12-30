@@ -73,7 +73,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-43 resultados por textura | Pronto, aguarda o dono | Texturas IA mostra os resultados de cada textura com miniatura, método, tamanho, formato, onde foi calculado, data e duração. Cada um pode ser comparado, aberto, exportado, refeito e excluído sozinho; dois resultados podem ser comparados entre si. `tests/test_v650.py` e um teste da janela |
 | RF-44 escolha por arquivo no lote | Pronto, aguarda o dono | “Ver uma por uma” e “Ver” em cada grupo: busca, filtro por situação, seleção múltipla. Tirar do plano, tirar da lista e excluir resultado são ações separadas; os originais nunca mudam. `tests/test_v650.py` e um teste da janela |
 | RF-45 plano claro | Parcial | O plano diz quantas estão prontas e quantas faltam. “Testar métodos” mostra antes o que vai fazer, a cópia explica a pasta de destino e abre no fim, e os nomes não ganham mais `.png.png`. Faltam: memória e placa por método, medir a preservação de normal, máscara e transparência, e o teste com as quatro texturas do dono |
-| RF-46 memória e progresso | Parcial | O uso real por tarefa existe (`usage.py`). A estimativa por modelo e tamanho não usa essas medidas |
+| RF-46 memória e progresso | Pronto, aguarda uma placa real | A previsão usa o tamanho do resultado e o que tarefas iguais já usaram neste computador (`forecast.py`, `tests/test_v690.py`), avisa quando falta memória, e deixa escolher quanto da placa usar. O histórico tem período de 2 min a 1 h, hora, tarefas e tabela CSV (`telemetry.js`). A conta da placa vem de uma só tarefa do dono. Sem pausa de tarefa no meio de uma imagem |
 | RF-47 organização no Drive | Pronto, aguarda o dono | Originais e Resultados, com método, escala, data e origem; filtros, pesquisa, arquivos de cada tarefa e registros do motor à parte (`drive.js`, `tests/test_v670.py`). Faltam miniaturas |
 | RF-48 velocidade e previsão erradas | Corrigido depois desta conferência, aguarda o Drive real | Agora a velocidade é a dos últimos 30 s e a previsão a dos últimos 2 min, somando os arquivos; arquivos até 5 MiB vão em um pedido, pela mesma conexão (`tests/test_v640.py`, Drive simulado). **Causa que havia:** `Runner._count` (`moves.py`) apaga as amostras a cada arquivo, e `state` aplica a velocidade do arquivo atual a tudo o que resta. O envio usa ao menos três pedidos por arquivo (`DriveStore.put`), cada um com conexão nova (`net._request`) |
 | RF-49 abrir no Google Drive | Pronto, aguarda o dono | `drive.place` acha a pasta real, do projeto ou a conectada; abrir e copiar o link. Só testado com um Drive simulado |
@@ -98,7 +98,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.7 a 6.10 índice, referências, evidência | Aprovado pelo dono | Menos RF-61 e RF-62 |
 | 6.11, 6.12 relatório e evidência que continua | Aprovado pelo dono | |
 | 6.13 pergunta simples cara | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens" |
-| 6.14 a 6.16 GPU | Aprovado pelo dono | |
+| 6.14 a 6.16 GPU | Aprovado pelo dono | O que a 6.16 pedia a mais no histórico está pronto e aguarda o dono |
 | 6.17 PresentMon | Não testado | O dono adiou |
 | 6.18, 6.19 Builds & releases confusa | Parcial | A origem abre ao clicar na linha. Faltam grupos, busca e nomes legíveis |
 | 6.20 profissional por dentro, simples por fora | Primeira aplicação pronta em Engenharia reversa, aguarda o dono | A página pergunta o que se quer descobrir (entender, achar a lógica, dependências, um recurso) e mostra o plano, o que foi achado, o que isso pode significar, o que não se sabe e um próximo passo. São regras, sem IA. O uso antigo continua em “Exploração livre (avançado)”. Vale para as outras telas também |
@@ -140,6 +140,6 @@ O que já existe e fica: medição, histórico, CSV, perfis, modelo e esforço p
 | #68 pacotes | RF-42 corrigido depois desta conferência |
 | #69 tokens | Parcial: RF-27 programado; a economia não foi medida com uma conta real |
 | #71 continuidade e backup | Já existe; RF-48 e RF-50 corrigidos depois desta conferência |
-| #72 texturas | Parcial: RF-43 e RF-44 prontos; faltam partes de RF-45 e RF-46 |
+| #72 texturas | Parcial: RF-43 e RF-44 prontos; falta parte de RF-45 |
 | #73 ciclo de vida | Já existe |
 | #74 Android e engenharia reversa | RF-60 e RF-61 prontos, aguardam o dono |

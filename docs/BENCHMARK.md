@@ -389,3 +389,26 @@ Conferido com o Ghidra real: a mesma análise de uma vez e em etapas pequenas, d
 | **lz4 e pugixml, medidos uma vez, sem ajuste** | 0 → 5 de 37 | 13 → 3 de 13 |
 
   Com palavras escolhidas, o resultado não mudou: 37 de 46 e 15 de 37. **Uma frase continua muito pior que boas palavras-chave**, porque a busca não conhece sinônimos. Quem pergunta por um agente ganha com a busca feita por ele, em palavras do código. Repetir: etapa `ask` de `scripts/bench-engine.py`. Dados: `sentences-1.json`.
+
+## 12. Memória ao ampliar uma textura
+O Studio anunciava sempre 4 GB de RAM e 3 GB de placa. No teste do dono, uma imagem de 512 para 1024 com o modelo usou 8,7 GB de RAM e 6,7 GB de placa. Medido em 29/12/2026, um processo por caso, com imagens geradas e um processador de 4 núcleos (Pillow 13, NumPy 2.3.5, PyTorch 2.8.0 sem placa). “Antes” é o programa carregado, sem imagem.
+
+| Caso | Antes | Pico | Tempo |
+| --- | --- | --- | --- |
+| Lanczos, cor 256 ×2, PNG | 48 MiB | 59 MiB | 0,1 s |
+| Lanczos, cor 1024 ×2, PNG | 52 MiB | 202 MiB | 1,2 s |
+| Lanczos, cor 2048 ×2, PNG | 73 MiB | 671 MiB | 8,7 s |
+| Lanczos, cor 2048 ×4, PNG, com transparência | 62 MiB | 2506 MiB | 24 s |
+| Lanczos, normal 2048 ×4, PNG | 73 MiB | 3216 MiB | 18 s |
+| Lanczos, cor 1024 ×4, BC1 | 52 MiB | 1143 MiB | 5,3 s |
+| Lanczos, normal 1024 ×4, BC5 | 52 MiB | 1106 MiB | 24 s |
+| Lanczos, cor 2048 ×4, BC7, com transparência | 61 MiB | **4480 MiB** | 84 s |
+| Caminho do modelo, com uma rede falsa, cor 2048 ×4, PNG, com transparência | 61 MiB | 3707 MiB | 25 s |
+| Caminho do modelo, com uma rede falsa, recorte 1024 ×4, BC7, com transparência | 49 MiB | 1635 MiB | 51 s |
+| Real-ESRGAN x4plus real no processador, 128 ×4 | 490 MiB | 831 MiB | 5,4 s |
+| Real-ESRGAN x4plus real no processador, 384 ×2 | 489 MiB | 1035 MiB | 85 s |
+| Real-ESRGAN na RTX 5070 do dono, 512 ×2 | — | 8,7 GB de RAM, 6,7 GB de placa | 6,9 s |
+
+- **O tamanho do resultado decide.** O pico cresce com os pixels da maior imagem de saída: 50 bytes por pixel com Lanczos em PNG, 72 em DDS, 62 com o modelo em PNG e 100 em DDS. Um resultado de 8192 × 8192 em BC7 passa dos 4 GB que eram anunciados.
+- **O que mudou** (`forecast.py`): a página Texturas mostra a previsão da maior imagem escolhida. Se este computador já terminou uma tarefa com o mesmo modelo e o mesmo aparelho, vale o que ela usou; se não, vale a conta acima, e a janela diz que é estimativa. Falta de memória livre é avisada antes.
+- **Limite:** o número da placa vem de **uma** tarefa do dono. Nenhuma placa foi usada aqui. Um recorte 2048 ×4 em BC7 pelo caminho do modelo não terminou em 90 s.

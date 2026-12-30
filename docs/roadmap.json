@@ -3026,6 +3026,21 @@
       "target": "engine",
       "note": "QA RF-54. GitHub releases only, SHA-256 from GitHub, each step a click, never while something works. Stand-ins only; no release is published and the installer has no publisher signature.",
       "proof": "partial"
+    },
+    {
+      "id": "memory-forecast",
+      "title": "Memory and time are foreseen from real use, and the history of the computer has times, jobs and a table",
+      "area": "studio",
+      "priority": 1,
+      "depends": [
+        "measure-by-task",
+        "studio-updater"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA RF-46 and 6.16. Measured on a processor; the graphics card comes from one job of the owner.",
+      "proof": "partial"
     }
   ]
 }
