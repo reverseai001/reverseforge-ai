@@ -2,15 +2,16 @@
 
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
-## Agora (29/12/2026)
-- **Versão pronta:** 5.1.0, validada no GitHub, à espera do teste no computador do dono. O plano de 29/12/2026 está todo escrito. O dono aprovou o visual das telas novas da 4.8 à 5.1 em 29/12/2026 (referências de android, reverse, accounts e workers trocadas). **Nova prioridade do dono, 29/12/2026: aprofundar o motor**, não a janela. O estado está em **Retome aqui**, logo abaixo.
+## Agora (30/12/2026)
+- **Versão candidata:** 5.2.0, commit `48479743e1ea857e6808d23249c052ebb828280a`, [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045), artefato `studio-installer-windows`, até 06/01/2027. SHA-256 `911d06e66c386b5b582050d9f79fa3fe219ac32beb70f50098aeee3fe78f16d2`. Tudo o que o dono pediu em 29/12/2026 está escrito; falta o teste dele, na ordem de [TESTES_REAIS.md](TESTES_REAIS.md). Não é uma versão publicada.
+- **Versão estável:** 5.1.0. O plano de 29/12/2026 está todo escrito. O dono aprovou o visual das telas novas da 4.8 à 5.1 em 29/12/2026 (referências de android, reverse, accounts e workers trocadas). **Nova prioridade do dono, 29/12/2026: aprofundar o motor**, não a janela. O estado está em **Retome aqui**, logo abaixo.
 - **Branch mais nova:** `claude/charming-hawking-w5z1mv`, que parte do topo de `claude/gifted-ramanujan-o4r396` (`4415ce5`). Esta contém `claude/v460-integrations` inteira. A anterior foi criada a partir de `claude/v450-tools-and-research`. A 4.6.0 termina no commit `58a3dba`, a 4.7.0 no `480ddf9`, a 4.8.0 no `deb95f4`, a 4.9.0 no `2282cae`, a 5.0.0 no `f4a9039`, a 5.1.0 no `97af48b`; tudo na mesma branch, porque o dono só autorizou o envio para ela.
 - **Pedidos do dono:** issues #63 a #69 (4.6) e #71 a #74 (novas), abertas até ele testar. Cada uma tem comentários com o que foi feito e como foi testado.
 - **Testes do dono na 5.1.0, no Windows:** [QA_STUDIO_5_1.md](QA_STUDIO_5_1.md), escrito pelo ChatGPT com o dono e publicado primeiro na branch `qa/studio-5.1.0-2026-12-29` (`d797ba5`). Comece pela seção 6: a 6.3 tem os pedidos novos RF-43 a RF-61, a 6.20 a diretriz de uso simples para leigos, e a 6.42 o ponto onde os testes pararam. **Confrontado com o código em 29/12/2026:** [QA_CONFRONTO_5_1.md](QA_CONFRONTO_5_1.md) diz, item por item, o que já existe, o que falta, a prova e a ordem de trabalho.
-- **Último instalador com validação completa:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
+- **Instalador da versão estável:** 5.1.0, [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456), commit `97af48be867b0ac9abd2e41731c8f9941e32e405`, artefato `studio-installer-windows`, até 05/01/2027. SHA-256 `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
 - **`main` está na 5.1.0** (`e3bc483`). O ChatGPT integrou os PRs #51 a #62 e, pelo PR #75, a 5.1.0. **O ciclo do motor abaixo ainda não está nela**: está só em `claude/gifted-ramanujan-o4r396`, e em parte no PR #70 (aberto). Não integre nada à `main` sem autorização do dono.
 
-## Retome aqui: o que os testes do dono mostraram (em andamento)
+## Retome aqui: o que os testes do dono mostraram (tudo escrito, aguarda o dono)
 Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir os achados da 5.1.0, na ordem de [QA_CONFRONTO_5_1.md](QA_CONFRONTO_5_1.md). Branch `claude/charming-hawking-w5z1mv`; nada foi à `main` nem a um instalador publicado.
 
 | Ordem | Achado | Estado | Prova |
@@ -34,9 +35,9 @@ Pedido do dono de 29/12/2026: fechar a lista do motor (mais abaixo) e corrigir o
 | 17 | RF-05 e RF-06: r2modman e situação de cada mod | Pronto, aguarda o dono | `modinventory._r2`, `modinventory.state`, `tests/test_v705.py` |
 | 18 | RF-11 e RF-12: tela do mod, imagens, comparação e filtros | Pronto, aguarda o dono | `moddetails.py`, `studio/ui/details.js`, `tests/test_v706.py` e um teste da janela; leitura real sem chave de Nexus, Modrinth, GameBanana e Thunderstore |
 | 19 | RF-34: tarefa em um painel só | Pronto, aguarda o dono | `tests/test_v708.py` e três testes da janela, com agentes simulados |
-| 20 | Versão candidata 5.2.0: número novo, instalador e atualização sobre a 5.1.0. Achado no caminho: um trabalho na fila da 5.1.0 ficava esperando para sempre depois da atualização | Escrito, em validação no GitHub | `tests/test_v709.py`, `scripts/verify-update.py`: 19 tipos de dados mantidos e o trabalho da fila feito, com os dois motores no Linux |
+| 20 | Versão candidata 5.2.0: número novo, instalador e atualização sobre a 5.1.0. Achado no caminho: um trabalho na fila da 5.1.0 ficava esperando para sempre depois da atualização | Pronto, aguarda o dono | `tests/test_v709.py`, `scripts/verify-update.py`: 19 tipos de dados mantidos e o trabalho da fila feito, no Linux e com os dois instaladores no Windows do GitHub, [execução 52679207673](https://github.com/reverseai001/reverseforge-ai/actions/runs/52679207673) |
 
-Nesta máquina, com as etapas 1 a 13: 1608 testes do motor em 110 módulos, 35 ignorados, nenhuma falha; 99 testes da janela e o visual aprovados. No GitHub, tudo passou no commit `177147a` (etapas 1 a 12): [52650662226](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650662226) e [52650665774](https://github.com/reverseai001/reverseforge-ai/actions/runs/52650665774). No GitHub, os pacotes oficiais foram instalados e iniciados em um Windows real (8 programas em 72 s, com o GCC em uma pasta com espaço no nome). Dois testes falharam lá em 29/12/2026 por causa do computador do GitHub, não do produto: ele já traz o Android SDK, e baixa rápido demais para haver velocidade; os dois foram corrigidos. O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z e 6a a 6d.
+No commit `4847974`, nesta máquina: 1661 testes em 118 módulos, 35 ignorados, nenhuma falha; 104 testes da janela e o visual aprovados. No GitHub, tudo passou: [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) e [execução 52676790931](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676790931). O que o dono deve testar no Windows: [TESTES_REAIS.md](TESTES_REAIS.md), seções 5t a 5z e 6a a 6j.
 
 ## Ciclo do motor (falta a lista em aberto)
 Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Números, método e decisões: [BENCHMARK.md](BENCHMARK.md).
@@ -97,6 +98,21 @@ As análises e ferramentas dos pilotos ficaram na máquina temporária da sessã
 - **#40** já está inteiro na `main` e pode ser fechado. **#35** tem só dois documentos de desenho que não estão na `main` (`docs/STUDIO_DESIGN.md`, `docs/studio-preview.html`); o dono decide se quer guardá-los.
 - Não apague nenhuma branch.
 
+## Testes da 5.2.0, candidata
+Só o que rodou de verdade.
+
+| Teste | Resultado |
+| --- | --- |
+| Motor, no Linux | 1661 testes em 118 módulos, 35 ignorados, nenhuma falha |
+| Janela em um navegador, com o motor real; agentes, sites, lojas, Google, placa e instaladores simulados | 104 testes no Linux e no Windows |
+| Visual | 16 páginas, `VISUAL_OK`, no máximo 9,6% de diferença com o limite de 13% que o dono definiu. Desde a 5.1.0 só mudaram as referências que o dono aprovou em 29/12/2026 |
+| Linux e Windows do GitHub, Python 3.11, 3.12 e 3.13, com o instalador | todos os trabalhos passaram, [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) |
+| Ghidra, Android e Godot de verdade, com programas criados para o teste | [execução 52676790931](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676790931) |
+| Atualização por cima da 5.1.0, com os dois instaladores, no Windows do GitHub | nada se perdeu e a tarefa da fila terminou, [execução 52679207673](https://github.com/reverseai001/reverseforge-ai/actions/runs/52679207673) |
+| Análise real do Ghidra feita pela 5.1.0 e aberta pela 5.2.0, e uma decompilação que esperava na fila | passaram, no Linux |
+| Páginas de mods de Nexus, Modrinth, GameBanana e Thunderstore, sem chave; ferramentas oficiais instaladas no Windows do GitHub | lidas e instaladas de verdade |
+| Studio 5.2.0 no computador do dono; RTX 5070 com a previsão de memória; assinaturas reais; Google Drive real; mod em um jogo; atualização pelo próprio Studio, que precisa de uma versão publicada | **não testado** |
+
 ## Testes da 5.1.0
 Só o que rodou de verdade.
 
@@ -116,7 +132,8 @@ A 5.0.0 passou inteira na [execução 52533627446](https://github.com/reverseai0
 
 ## Esperando o dono
 1. Testar a versão instalada, na ordem de [TESTES_REAIS.md](TESTES_REAIS.md), e devolver a tabela do fim da página.
-2. Integrar os PRs.
+2. Decidir, depois do teste, se a 5.2.0 vai para a `main` e se é publicada. O aviso de versão nova só funciona com uma versão publicada.
+3. Escolher o nome da página “Builds & releases”: manter, ou trocar por “Resultados e pacotes”.
 
 O visual da página **Diagnóstico** e do painel de desenvolvimento foi aprovado em 29/12/2026 e tem imagem de referência. As imagens das outras 14 páginas não mudaram. Desde 29/12/2026 o dono aceita até 13% de diferença por página em relação à imagem aprovada; acima disso, peça aprovação. As imagens de referência não são trocadas sem ele.
 

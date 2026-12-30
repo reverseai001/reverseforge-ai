@@ -2,14 +2,14 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 5.1.0
+## Ordem para a versão 5.2.0 (candidata)
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
-| A. Instalar por cima | 2 | não | Se os PRs podem ser integrados: sem isto, não integre |
-| B. O que falhou na 4.4.0 | 7 (worker e uma textura), 5j (calculadora), 5c (pesquisa delegada) | 5j e 5c, pouco | Se as três correções principais funcionam no seu computador |
-| C. Sem agentes | 5m (passos 1 a 4), 5n, 5o (passos 1 a 4), 5p (passos 1 a 7), 5r, 5u, 5v, 5g, 5f, 5l, 5k (passos 1, 2, 4 a 7) | não | Backup, limpeza, diagnóstico, jogos, pacote, correção de mods e desempenho |
-| D. Agentes e desenvolvimento | 3, 4, 5, 5b, 5h, 5m (passo 5), 5o (passos 5 e 6), 5p (passo 8), 5q, 5d | sim, mais | Pausa, transferência, checkpoints e limites |
-| E. Oficina e nuvem | 5s, 5e, 5i, 6 | só se você escolher um agente | Do pedido ao mod, e Google Drive |
+| A. Instalar por cima da 5.1.0 | 2 | não | Se nada se perdeu no seu computador. Sem isto, não siga |
+| B. O que você achou na 5.1.0 | 5z, 5y, 5w, 5v, 5u, 5x, 6a, 6f, 6h | não | Se os problemas que você relatou acabaram |
+| C. Agentes | 5t, 6g, 6j | sim, pouco (5t passo 4 e 6j) | Se as perguntas simples não gastam e se um painel basta |
+| D. Placa e jogos | 6c, 6d, 6e, 6i, 7 | não | Se a previsão de memória e a edição do Skyrim estão certas |
+| E. O que ainda falta das versões anteriores | 3, 4, 5, 5b a 5s que não estão acima, 6 | alguns | Backup em outro computador, mod em um jogo de verdade, Antigravity |
 
 - **Se tiver pouco tempo, faça só A e B.** Os dois respondem o que mais importa.
 - Se A falhar, pare e mande o erro. Se algo falhar depois, a página **Diagnóstico** gera o pacote para mostrar o erro.
@@ -44,15 +44,15 @@ cd reverseforge-ai
 python --version
 python -m reverseforge.cli capabilities
 ```
-Enquanto os PRs não estiverem integrados, a `main` é a 3.1.2. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
+A `main` está na 5.1.0. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
 ```powershell
-git fetch origin claude/v460-integrations
-git switch claude/v460-integrations
+git fetch origin claude/charming-hawking-w5z1mv
+git switch claude/charming-hawking-w5z1mv
 git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Feche o Studio, se estiver aberto. Abra a [execução 52539638456](https://github.com/reverseai001/reverseforge-ai/actions/runs/52539638456) (versão 5.1.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 5 de janeiro de 2027; depois disso, peça uma execução nova. O código do instalador deve ser `e518588b1d5218f7b0ef480f0c4e3a97bbc4094ff4d6785da041689f9acd05fd`.
+1. Faça antes um backup do projeto mais importante (**Armazenamento**) e, se quiser, deixe uma **Inspeção estática** na fila com o worker parado. Feche o Studio. Abra a [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) (versão 5.2.0, candidata) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 06/01/2027; depois disso, peça uma execução nova. O código do instalador deve ser `911d06e66c386b5b582050d9f79fa3fe219ac32beb70f50098aeee3fe78f16d2`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
@@ -60,8 +60,9 @@ Get-Content .\SHA256.txt
 ```
 3. Instale. Ele vale só para o seu usuário e não pede administrador. Não há assinatura digital, então o SmartScreen avisa; continue só se os dois códigos forem iguais.
 4. Abra o Studio e confira: as páginas abrem, o texto está nítido em 2560×1440, e a página **Gráficos & GPU** mostra a RTX 5070.
-5. Em **Configurações**, Studio e Motor devem mostrar **5.1.0**.
-6. Se você já usava uma versão anterior, abra um projeto antigo: conversas, tarefas da equipe e resultados devem continuar lá.
+5. Em **Configurações**, Studio e Motor devem mostrar **5.2.0**.
+6. Abra um projeto antigo: conversas, tarefas da equipe, anotações, texturas, jogos vinculados e resultados devem continuar lá. A tarefa que ficou na fila deve terminar depois que você iniciar o worker.
+7. Para voltar à 5.1.0, instale-a por cima. Isso não foi testado: use o backup se algo não abrir.
 
 **Passou se** o Studio abre em um Windows 11 comum e o visual é o aprovado.
 
@@ -473,6 +474,8 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5t. Perguntas sem IA e Drive (anote tokens e tempo) | | |
 | 5u. Mod Organizer 2 e pacotes | | |
 | 5v. Plano de um mod | | |
+| 5w. Resultados de texturas | | |
+| 5x. Sino de atividades | | |
 | 5y. Instalar e remover ferramentas | | |
 | 5z. Análise guiada | | |
 | 6a. Google Drive e backup | | |
