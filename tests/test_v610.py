@@ -46,6 +46,9 @@ class Searches(Knowledge):
     def test_the_entry_with_most_words_when_none_has_all(self):
         r=k.search(self.p,"growstack stack overflow");self.assertEqual([(x["name"],x["words"]) for x in r["results"]],[("grow",["stack","overflow"])])
         self.assertEqual(k.search(self.p,"stack overflow")["results"][0].get("words"),None);self.assertEqual(k.search(self.p,"one two overflow")["status"],"no_match");self.assertEqual(k.search(self.p,"in of overflowing")["status"],"no_match")
+        # A question written as a sentence finds what its words find; the words that hold it together are not asked for.
+        for text in ("how is the stack overflow handled and where","como e onde a stack faz overflow","so where and when does it do the stack overflow that is what we had"):self.assertEqual([x["name"] for x in k.search(self.p,text)["results"]],["grow"],text)
+        self.assertEqual(k.search(self.p,"what is this")["status"],"no_match")
     def test_the_whole_phrase_comes_first(self):self.assertEqual([x["name"] for x in k.search(self.p,"xml version")["results"]],["version","both"])
     def test_a_program_with_every_word_hides_the_others(self):
         self.add("b",[function("half","1","int half(void){ overflow(); }")],sha="ef"*32);self.assertEqual([x["name"] for x in k.find(self.p,"stack overflow")["results"]],["grow"]);self.assertEqual({x["name"] for x in k.find(self.p,"overflow nothing")["results"]},{"grow","half"})

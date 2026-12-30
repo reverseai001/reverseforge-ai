@@ -63,8 +63,8 @@ Pedido do dono de 29/12/2026, que vale acima do plano antigo mais abaixo. Númer
 1. ~~Conferir a execução 52605923146.~~ Passou.
 2. ~~Exportação padrão do `d160e72` contra a do `d939418`.~~ Nenhuma diferença nas 10 compilações de lz4 e pugixml que faltavam repetir. Das três que diferiam, a Lua O2-bare varia por causa do próprio Ghidra, e as outras duas não diferiram de novo; a causa daquela única vez não é conhecida. BENCHMARK, seção 9.
 3. ~~Tempo e memória com a máquina livre.~~ De 14 a 29% mais lento que a 5.1.0; a Lua caiu de 60 para 29%. BENCHMARK, seção 9.
-4. Medir um programa grande em etapas (seção 11). Se for viável, subir o padrão de 1000 funções da tarefa `decompile` em `worker.py`: a janela não deixa escolher, então jogos grandes ficam só com as primeiras 1000.
-5. `match.py` aceita agora até 20000 funções, sem medida de tempo acima de 2000.
+4. ~~Medir um programa grande em etapas e subir o padrão da tarefa.~~ Feito (BENCHMARK, seção 11): 6000 funções sem pedir, e **Ler o resto do programa** na janela. Um programa de 8 MB ainda não cabe na tarefa comum.
+5. ~~Tempo de `match.py` acima de 2000 funções.~~ 6 s com 2925 contra 2716 e com 6000 contra 6000. Acima disso não foi medido.
 
 **Correção de um registro antigo:** o "zlib 84/88 (95%)" da sessão anterior é o **comportamento do pseudo-C** (88 funções do zlib O2 sem símbolos alcançadas pelos casos, 84 com a mesma saída). Não é reconhecimento de bibliotecas, que só foi medido depois.
 

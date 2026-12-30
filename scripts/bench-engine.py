@@ -498,6 +498,7 @@ def main():
             if "find" in stages:r["find"]=find(run,t)
             if "types" in stages and t["base"] and (run/"detail.json").is_file():r["types"]=structures(run,t,made[name,b][1])
             if "query" in stages and name in ASKED:r["query"]=query(run,t,name,b,td)
+            if "ask" in stages and name in ASKED:r["ask"]=query(run,t,name,b,td,"question")  # the questions as a person writes them
             if "compile" in stages and PLAN["programs"][name]["sample"] and not PLAN["builds"][b]["strip"]:r["compile"]=compiled(work,run,t,name,b,made[name,b][1])
             if "swap" in stages and (run/"detail.json").is_file():r["swap"]=swapped(run,made[name,b][0],name,runs="compiler" not in PLAN["builds"][b])
             out["results"][f"{name} {b}"]=r;show(name,b,r)

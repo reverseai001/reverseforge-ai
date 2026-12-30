@@ -363,4 +363,29 @@ Conferido com o Ghidra real: a mesma análise de uma vez e em etapas pequenas, d
 
 - **O que muda:** a assinatura de algumas funções. O motor a corrige pelo que quem chama diz, e em etapas ele ouve menos vozes de uma vez. Na Lua são 7% das funções, quase sempre o tamanho de um parâmetro; algumas ficam piores. Etapas maiores mudam menos.
 - **Tempo:** com outras medições ao lado, a Lua levou 59 + 37 + 19 s em três etapas e 88 s de uma vez. O ganho é não repetir a análise, não é ser mais rápido no total. O projeto guardado ocupa de 2 a 7 MiB nesses programas.
-- **Programa grande, não concluído:** o Python 3.12 (8 MB) foi interrompido depois de uns 18 minutos, ainda na primeira etapa de 5000 funções e com a máquina ocupada. A análise do Ghidra sozinha levou uns 10 minutos, e os descompiladores em paralelo chegaram a 2,1 GB de memória cada um. Falta medir com a máquina livre e com as etapas da tarefa da janela (1000, depois 2500).
+- **Programas grandes, com as etapas da tarefa da janela** (1000, depois 2500 por vez), em uma máquina com 4 processadores e outros testes ao lado:
+
+| Programa, sem símbolos salvo indicação | Tamanho | Segundos por etapa | Funções | Memória, maior processo |
+| --- | --- | --- | --- | --- |
+| SQLite 3.45 | 1,5 MB | 131 + 82 | 2925, todas | 1,1 GB |
+| SQLite 3.51 (com símbolos) | 1,8 MB | 92 + 131 | 2716, todas; 1 falhou | 1,0 GB |
+| libstdc++ 6.0.33 | 2,6 MB | 76 + 36 + 49 | 6000; há mais. 7 falharam | 1,1 GB |
+| Python 3.12 | 8 MB | não terminou a primeira em 30 min | — | 11,7 GB ao todo |
+
+- **Por isso a tarefa lê agora até 6000 funções sem pedir** (antes 1000), em até três etapas, se o programa tem até 64 MiB. O que já foi lido fica quando o tempo da tarefa acaba. Um arquivo maior continua com 1000, porque as etapas pedem mais disco. Na janela, **Até onde foi → Ler o resto do programa** pede mais, até 20000.
+- **Limite que continua:** um programa como o Python 3.12 não coube na tarefa comum. O tempo é da análise do Ghidra, não do ReverseForge, e a máquina estava ocupada.
+
+### Comparar, indexar e perguntar em um programa grande
+- **`match-runs`, SQLite 3.45 contra 3.51** (2925 e 2716 funções, compiladores diferentes): 5,7 s e 131 MiB. Com 6000 contra 6000 (a libstdc++ com ela mesma): 6,4 s e 140 MiB. O tempo não é um problema nesse tamanho. Acima de 6000 não foi medido.
+- **Acertos:** 892 funções têm um nome que está nos dois programas. Com esses nomes escondidos da comparação, 564 pares foram certos, 72 errados e 256 ficaram sem par: 89% dos pares propostos estão certos, e 63% das funções foram achadas. A assinatura errou 1 em 154; os errados vêm quase todos de `calls`. Um nome repetido no mesmo programa conta como erro, então o número real pode ser um pouco melhor.
+- **O que mudou entre as duas:** 10,8 s e 243 MiB. Com outro compilador, quase tudo aparece como mudado (1909 mudadas, 458 novas, 867 tiradas, 6 iguais). A lista serve para versões feitas do mesmo jeito, não para comparar duas distribuições.
+- **Índice:** 2925 funções entram em 1,2 s. Depois de uma etapa nova, só o que mudou é trocado, em tempo parecido.
+- **Contexto:** o pseudo-C inteiro do SQLite 3.51 tem 6,3 MB, algo como 2 milhões de tokens. Um pacote para uma pergunta tem de 16 a 32 kB (5 a 10 mil tokens) e sai em 1,5 a 2 s.
+- **Perguntas escritas como frase:** a busca exigia também “how”, “is”, “the” e “and”, e uma frase quase nunca achava nada. Agora, se nenhuma função tem todas as palavras, as que só ligam a frase não contam, em inglês e português.
+
+| Perguntas em frase, pacote de 32 kB | Funções necessárias no pacote | Sem resposta |
+| --- | --- | --- |
+| Lua e zlib | 1 → 17 de 46 | 13 → 6 de 14 |
+| **lz4 e pugixml, medidos uma vez, sem ajuste** | 0 → 5 de 37 | 13 → 3 de 13 |
+
+  Com palavras escolhidas, o resultado não mudou: 37 de 46 e 15 de 37. **Uma frase continua muito pior que boas palavras-chave**, porque a busca não conhece sinônimos. Quem pergunta por um agente ganha com a busca feita por ele, em palavras do código. Repetir: etapa `ask` de `scripts/bench-engine.py`. Dados: `sentences-1.json`.

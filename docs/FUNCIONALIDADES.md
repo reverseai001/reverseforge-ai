@@ -140,7 +140,7 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | --- | --- | --- |
 | Inspeção estática | Validada | Workers locais do dono |
 | Decompilar com Ghidra pelo Studio | Aguarda validação | Ghidra real testado no GitHub, não pelo dono |
-| Continuar a análise de um programa grande sem começar de novo | Aguarda validação | Ciclo do motor. Por comando (`decompile --project` e `--after`), até 20000 funções. Uma tarefa com mais de 1000 funções trabalha em etapas e volta de onde parou; a janela ainda pede só 1000. Conferido com o Ghidra real em programas pequenos |
+| Continuar a análise de um programa grande sem começar de novo | Aguarda validação | Ciclo do motor. Por comando (`decompile --project` e `--after`), até 20000 funções. Uma tarefa com mais de 1000 funções trabalha em etapas e volta de onde parou. Sem número, lê até 6000, e a janela oferece ler o resto. Conferido com o Ghidra real em programas pequenos |
 | Levar a decompilação ao índice | Aguarda validação | 4.5.0; sozinho, quando a tarefa termina |
 | Mapa de classes, chamadas, textos e dependências, sem ferramenta extra | Aguarda validação | 4.5.0; .NET, Java, Android, PE e ELF. Em programas nativos, só importações, exportações e textos |
 | Código-fonte de .NET e Java pelo Studio | Aguarda validação | 4.5.0; com ILSpy ou JADX instalados. Testado com os dois programas reais |

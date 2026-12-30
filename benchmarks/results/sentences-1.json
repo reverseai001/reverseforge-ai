@@ -1,0 +1,654 @@
+{
+ "note": "Packets of 32000 bytes. question: the sentence as written. text: the chosen words. before: 55ab93f. Each row: needed functions found, needed, answered.",
+ "rows": {
+  "lua question chunk-check": {
+   "after": [
+    0,
+    4,
+    false
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "lua question format-q": {
+   "after": [
+    1,
+    4,
+    true
+   ],
+   "before": [
+    1,
+    4,
+    true
+   ]
+  },
+  "lua question goto-scope": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lua question long-string": {
+   "after": [
+    4,
+    4,
+    true
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "lua question rep-limit": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lua question sort-order": {
+   "after": [
+    0,
+    4,
+    false
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "lua question stack-growth": {
+   "after": [
+    1,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lua question tonumber-base": {
+   "after": [
+    0,
+    3,
+    false
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lua text chunk-check": {
+   "after": [
+    3,
+    4,
+    true
+   ],
+   "before": [
+    3,
+    4,
+    true
+   ]
+  },
+  "lua text format-q": {
+   "after": [
+    1,
+    4,
+    true
+   ],
+   "before": [
+    1,
+    4,
+    true
+   ]
+  },
+  "lua text goto-scope": {
+   "after": [
+    1,
+    3,
+    true
+   ],
+   "before": [
+    1,
+    3,
+    true
+   ]
+  },
+  "lua text long-string": {
+   "after": [
+    4,
+    4,
+    true
+   ],
+   "before": [
+    4,
+    4,
+    true
+   ]
+  },
+  "lua text rep-limit": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    3,
+    3,
+    true
+   ]
+  },
+  "lua text sort-order": {
+   "after": [
+    3,
+    4,
+    true
+   ],
+   "before": [
+    3,
+    4,
+    true
+   ]
+  },
+  "lua text stack-growth": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    3,
+    3,
+    true
+   ]
+  },
+  "lua text tonumber-base": {
+   "after": [
+    2,
+    3,
+    true
+   ],
+   "before": [
+    2,
+    3,
+    true
+   ]
+  },
+  "lz4 question error-name": {
+   "after": [
+    1,
+    2,
+    true
+   ],
+   "before": [
+    0,
+    2,
+    false
+   ]
+  },
+  "lz4 question hash32": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lz4 question hash64": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lz4 question header-in": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lz4 question skippable": {
+   "after": [
+    2,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "lz4 question version": {
+   "after": [
+    0,
+    1,
+    false
+   ],
+   "before": [
+    0,
+    1,
+    false
+   ]
+  },
+  "lz4 text error-name": {
+   "after": [
+    1,
+    2,
+    true
+   ],
+   "before": [
+    1,
+    2,
+    true
+   ]
+  },
+  "lz4 text hash32": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    3,
+    3,
+    true
+   ]
+  },
+  "lz4 text hash64": {
+   "after": [
+    2,
+    3,
+    true
+   ],
+   "before": [
+    2,
+    3,
+    true
+   ]
+  },
+  "lz4 text header-in": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    3,
+    3,
+    true
+   ]
+  },
+  "lz4 text skippable": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    true
+   ]
+  },
+  "lz4 text version": {
+   "after": [
+    1,
+    1,
+    true
+   ],
+   "before": [
+    1,
+    1,
+    true
+   ]
+  },
+  "pugixml question depth": {
+   "after": [
+    0,
+    4,
+    false
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "pugixml question error-text": {
+   "after": [
+    1,
+    1,
+    true
+   ],
+   "before": [
+    0,
+    1,
+    false
+   ]
+  },
+  "pugixml question function": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "pugixml question language": {
+   "after": [
+    0,
+    3,
+    false
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "pugixml question number-out": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "pugixml question save-head": {
+   "after": [
+    1,
+    4,
+    true
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "pugixml question variable": {
+   "after": [
+    0,
+    4,
+    true
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "pugixml text depth": {
+   "after": [
+    1,
+    4,
+    true
+   ],
+   "before": [
+    1,
+    4,
+    true
+   ]
+  },
+  "pugixml text error-text": {
+   "after": [
+    1,
+    1,
+    true
+   ],
+   "before": [
+    1,
+    1,
+    true
+   ]
+  },
+  "pugixml text function": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    true
+   ]
+  },
+  "pugixml text language": {
+   "after": [
+    2,
+    3,
+    true
+   ],
+   "before": [
+    2,
+    3,
+    true
+   ]
+  },
+  "pugixml text number-out": {
+   "after": [
+    0,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    true
+   ]
+  },
+  "pugixml text save-head": {
+   "after": [
+    1,
+    4,
+    true
+   ],
+   "before": [
+    1,
+    4,
+    true
+   ]
+  },
+  "pugixml text variable": {
+   "after": [
+    0,
+    4,
+    true
+   ],
+   "before": [
+    0,
+    4,
+    true
+   ]
+  },
+  "zlib question far-back": {
+   "after": [
+    0,
+    2,
+    false
+   ],
+   "before": [
+    0,
+    2,
+    false
+   ]
+  },
+  "zlib question header": {
+   "after": [
+    2,
+    4,
+    true
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "zlib question open-descriptor": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "zlib question read-memory": {
+   "after": [
+    0,
+    4,
+    false
+   ],
+   "before": [
+    0,
+    4,
+    false
+   ]
+  },
+  "zlib question tables": {
+   "after": [
+    0,
+    2,
+    false
+   ],
+   "before": [
+    0,
+    2,
+    false
+   ]
+  },
+  "zlib question write-size": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    0,
+    3,
+    false
+   ]
+  },
+  "zlib text far-back": {
+   "after": [
+    2,
+    2,
+    true
+   ],
+   "before": [
+    2,
+    2,
+    true
+   ]
+  },
+  "zlib text header": {
+   "after": [
+    4,
+    4,
+    true
+   ],
+   "before": [
+    4,
+    4,
+    true
+   ]
+  },
+  "zlib text open-descriptor": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    3,
+    3,
+    true
+   ]
+  },
+  "zlib text read-memory": {
+   "after": [
+    4,
+    4,
+    true
+   ],
+   "before": [
+    4,
+    4,
+    true
+   ]
+  },
+  "zlib text tables": {
+   "after": [
+    1,
+    2,
+    true
+   ],
+   "before": [
+    1,
+    2,
+    true
+   ]
+  },
+  "zlib text write-size": {
+   "after": [
+    3,
+    3,
+    true
+   ],
+   "before": [
+    3,
+    3,
+    true
+   ]
+  }
+ },
+ "schema_version": 1
+}

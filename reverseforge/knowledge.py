@@ -59,6 +59,9 @@ def _terms(w,minus):
         parts=[p.casefold()[:64] for p in _PART.findall(w)]
         if len(parts)>1:out+=[p for p in parts if len(p)>1]
     return tuple(out)
+# Words that only hold a sentence together, in English and Portuguese. A question can be written as a sentence.
+_LINKING=frozenset("a an and are at be been being but by can could did do does for from had has have how if in into is it its of on or out so than that the their then there these they this those to was were what when where which while who why will with would "
+    "ao aos as até com como cada da das de dela dele do dos e é ela ele em entre essa esse esta este eu faz foi isso isto mais mas na nas no nos não o onde os ou para pela pelo por porque qual quais quando que quem se sem ser seu são sua também tem um uma vai é".split())
 @functools.lru_cache(1<<16)
 def _noisy(term):return _NOISE.fullmatch(term) is not None
 def words(text):
@@ -338,9 +341,13 @@ def _scored(db,run,text,kind=None):
     # These words are not indexed in code, so asking for them would hide every match.
     asked=[w for w in asked if not _NOISE.fullmatch(w)]
     if not asked:raise ValueError("Use a more specific word; decompiler names and C keywords are not indexed")
-    if len(asked)>10:raise ValueError("Use up to 10 words")
+    if len(asked)>10:asked=[w for w in asked if w not in _LINKING]
+    if not 0<len(asked)<=10:raise ValueError("Use up to 10 words")
     found=[{i:(named,exact,n) for i,named,exact,n in db.execute("SELECT id,max(named),max(term=?),sum(n) FROM terms WHERE run=? AND term>=? AND term<? GROUP BY id",(w,run,w,w+"\U0010ffff"))} for w in asked]
     ids=set.intersection(*map(set,found));least=len(asked)
+    kept=[(w,g) for w,g in zip(asked,found) if w not in _LINKING]
+    if not ids and len(kept)<len(asked) and any(len(w)>2 for w,_ in kept):
+        asked,found=map(list,zip(*kept));ids=set.intersection(*map(set,found));least=len(asked)
     if not ids and len(asked)>1:
         # No entry has every word: the ones with the most words, if that is at least half of them. A word of one or two letters is in too many names.
         found=[{} if len(w)<3 and not w.isdigit() else g for w,g in zip(asked,found)];count={}
@@ -664,7 +671,8 @@ def pack(root,*,authorized,ids=(),text=None,seeds=None,depth=3,direction="around
             e=_entry(db,1,i)
             if e["kind"]!="function" or not e["usable"]:raise ValueError("Not a usable function: "+i)
         # One step further than asked, so the pack can name what lies just outside.
-        focus=list(dict.fromkeys(w.casefold() for w in (*(_WORD.findall(text) if text else ()),*(db.execute("SELECT name FROM entries WHERE run=1 AND id=?",(i,)).fetchone()[0] for i in ids))))
+        told=_WORD.findall(text) if text else [];told=[w for w in told if w.casefold() not in _LINKING] or told
+        focus=list(dict.fromkeys(w.casefold() for w in (*told,*(db.execute("SELECT name FROM entries WHERE run=1 AND id=?",(i,)).fetchone()[0] for i in ids))))
         seen,cut=_around(db,1,ids,depth,1000) if direction=="around" else _walk(db,1,ids,min(depth+1,9),direction,1000);order=[];outside=[]
         for i,d in seen.items():
             name,usable,stub=db.execute("SELECT name,usable,stub FROM entries WHERE run=1 AND id=?",(i,)).fetchone()
