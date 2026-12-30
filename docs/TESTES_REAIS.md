@@ -2,7 +2,7 @@
 
 Para o dono do projeto, no computador com a RTX 5070. A etapa 7 (RTX 5070) já passou. O resto ainda está **sem teste real**; até agora só houve testes simulados e em computadores do GitHub. Você pode parar depois de qualquer bloco.
 
-## Ordem para a versão 5.2.0 (candidata)
+## Ordem para a versão 5.2.0
 | Bloco | Etapas | Usa a sua assinatura | Decide |
 | --- | --- | --- | --- |
 | A. Instalar por cima da 5.1.0 | 2 | não | Se nada se perdeu no seu computador. Sem isto, não siga |
@@ -44,15 +44,14 @@ cd reverseforge-ai
 python --version
 python -m reverseforge.cli capabilities
 ```
-A `main` está na 5.1.0. Para usar os pilotos da versão que você instalou, rode também (se a pasta já existia, comece aqui, dentro dela):
+A `main` está na 5.2.0. Se a pasta já existia, atualize-a, dentro dela:
 ```powershell
-git fetch origin claude/charming-hawking-w5z1mv
-git switch claude/charming-hawking-w5z1mv
+git switch main
 git pull
 ```
 
 ## 2. ReverseForge Studio
-1. Faça antes um backup do projeto mais importante (**Armazenamento**) e, se quiser, deixe uma **Inspeção estática** na fila com o worker parado. Feche o Studio. Abra a [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) (versão 5.2.0, candidata) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 06/01/2027; depois disso, peça uma execução nova. O código do instalador deve ser `911d06e66c386b5b582050d9f79fa3fe219ac32beb70f50098aeee3fe78f16d2`.
+1. Faça antes um backup do projeto mais importante (**Armazenamento**) e, se quiser, deixe uma **Inspeção estática** na fila com o worker parado. Feche o Studio. Abra a [execução 52676788045](https://github.com/reverseai001/reverseforge-ai/actions/runs/52676788045) (versão 5.2.0) e baixe **studio-installer-windows** no fim da página. É preciso estar conectado ao GitHub. O arquivo fica disponível até 06/01/2027; depois disso, peça uma execução nova. O código do instalador deve ser `911d06e66c386b5b582050d9f79fa3fe219ac32beb70f50098aeee3fe78f16d2`.
 2. Extraia o ZIP e compare o código do instalador com o do arquivo `SHA256.txt` que vem junto:
 ```powershell
 Get-FileHash .\*-setup.exe -Algorithm SHA256
