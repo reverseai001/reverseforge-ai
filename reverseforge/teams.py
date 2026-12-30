@@ -587,14 +587,16 @@ class Teams:
         k=checkpoints.load(root,d["id"],which);return k["files"],lambda r:checkpoints._object(root,d["id"],r["sha256"])
     def compare(self,root,ident,before,after="now"):
         d=self._load(root,ident);return {"files":checkpoints.compare(self._side(root,d,before)[0] if before!="start" else [],self._side(root,d,after)[0])}
-    def diff(self,root,ident,before,after,path):
+    def diff(self,root,ident,before,after,path,whole=None):
+        """What changed in one file, or one of its two versions from the first line to the last (whole: before or after)."""
         d=self._load(root,ident);out=[]
         for w in (before,after):
             rows,where=([],None) if w=="start" else self._side(root,d,w);f=next((f for f in rows if f["path"]==path),None);p=where(f) if f else None
             if p is not None and (is_link(p) or not p.is_file()):raise ValueError("This content is not there any more")
             out.append(p)
         if out==[None,None]:raise ValueError("This file is in neither of the two")
-        return checkpoints.diff(*out,path)
+        if whole and out[whole=="after"] is None:raise ValueError("This file is not in this version")
+        return checkpoints.whole(out[whole=="after"],path) if whole else checkpoints.diff(*out,path)
     def accept(self,root,ident):
         """Copy the files that the agents approved into the project, exactly as they were reviewed. One task at a time in the whole project."""
         from . import artifacts

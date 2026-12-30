@@ -369,6 +369,18 @@ Use as quatro texturas do teste da 5.1.0. Não gasta cota.
 4. Repita com um mod feito para outra edição (VR, ou do Skyrim de 2011). **Esperado:** aviso em amarelo ou vermelho, com o arquivo e o motivo.
 5. Se você usa o Mod Organizer 2, leia os gerenciadores antes: um plugin que está em outro mod aparece como "pode estar em um mod do gerenciador".
 
+## 6e. Workers, tempos e movimento (versão depois da 5.1.0; ainda sem instalador)
+1. Abra **Workers**. **Esperado:** uma linha por computador, mesmo depois de vários inícios. Um que não responde pode sair da lista; as tarefas e os arquivos ficam.
+2. Rode uma ampliação pequena. **Esperado:** a tarefa separa “Esperou na fila” de “Trabalhou”.
+3. Abra e feche painéis e avisos. **Esperado:** movimento curto, sem travar o clique. Com **Efeitos de animação** desligado no Windows, nenhum movimento.
+
+## 6f. Resultados, diferenças e arquivos para agentes (versão depois da 5.1.0; ainda sem instalador)
+1. Abra **Builds & releases** no projeto do `where.exe`. **Esperado:** um grupo por tarefa, “Funções decompiladas” em vez de só `functions.jsonl`. Busque pelo nome do programa e troque para **Por origem**.
+2. Marque um grupo de análise e clique em **Empacotar**. **Esperado:** o Studio pergunta antes de pôr relatórios no pacote.
+3. Em **Equipe de IA → Nova tarefa**, escreva um pedido que cita um arquivo e abra **Arquivos do projeto para os agentes**. **Esperado:** o arquivo citado vem primeiro, com nome claro, origem e estimativa de tokens. Não precisa começar a tarefa.
+4. Em uma tarefa antiga com mudanças, abra uma diferença. **Esperado:** números de linha, busca, e **Arquivo inteiro** antes e depois.
+5. Em **Mods & jogos → Criar novo mod**, escreva “Um aviso quando o peso do inventário estiver perto do limite, sem mexer nas texturas”. **Esperado:** o Studio mostra QoL e Interface, não Texturas. Não precisa criar o trabalho.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
@@ -434,6 +446,8 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 6b. Atualização do Studio | | |
 | 6c. Memória e histórico | | |
 | 6d. Motor e edição do Skyrim | | |
+| 6e. Workers, tempos e movimento | | |
+| 6f. Resultados, diferenças e arquivos | | |
 | 5f. Jogos instalados | | |
 | 5c. Pesquisa de mods | | |
 | 5. Agentes no Studio | | |

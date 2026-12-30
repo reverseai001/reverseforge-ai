@@ -173,7 +173,7 @@ class Workshop:
     def list(self,root):
         rows,bad=self._all(root);return {"works":[{**{k:d[k] for k in ("id","name","kind","game","version","state","areas","created","updated")},"files":len(d["files"]),"archived":bool(d.get("archived")),"choice":(d["plan"] or d["advice"] or {}).get("choice"),"found":len(d["research"]["found"]) if d["research"] else None} for d in rows],"damaged":bad}
     def show(self,root,ident):
-        d=self._now(root,self._load(root,ident));d["here"]=(str(root),ident) in self.active;d.setdefault("way","delegated");d.setdefault("web","ask");d["carry"]=self._carry_now(root,d)
+        d=self._now(root,self._load(root,ident));d["here"]=(str(root),ident) in self.active;d.setdefault("way","delegated");d.setdefault("web","ask");d["carry"]=self._carry_now(root,d);d["area_words"]=tools.areas(d["goal"]) if d.get("areas_from")=="goal" else {}
         d["runs"]=[self._result(root,r) for r in d["runs"]]
         d["suggested"]=suggest(d["analysis"]);d["fitting"]=modplan.fitting(d["analysis"]);d.setdefault("outline",None)
         if d["outline"]:d["outline"]["tools"]=modplan.found(d["outline"]["template"])

@@ -3,11 +3,16 @@
 const STEP_STATE = { todo: ["Pronta para fazer", ""], waits: ["Espera outra etapa", ""], blocked: ["Bloqueada", "amber"], doing: ["Em andamento", "teal"], done: ["Aprovada", "teal"], failed: ["Falhou", "red"], skipped: ["Pulada", ""] };
 const MARK_WHY = { live: "Durante uma resposta", person: "Criado por você", step: "Antes de uma etapa", planned: "Plano pronto", built: "Depois da execução", reviewed: "Depois da revisão", paused: "Na pausa", stopped: "Na parada", interrupted: "Depois de uma interrupção", limit: "No limite da assinatura", quota: "Antes do limite", handover: "Antes de transferir", before_restore: "Antes de restaurar", before_repeat: "Antes de repetir", before_skip: "Antes de pular", before_fail: "Antes de deixar", accepted: "Antes de aceitar", failed: "Depois de uma falha", compile: "Com erros de compilação", tests: "Com testes falhando", permission: "Antes da sua permissão", evidence: "Antes da sua conferência", stuck: "No impasse", consent: "Antes da permissão de envio", time: "No limite de tempo", rounds: "No limite de rodadas" };
 const CHANGE = { added: ["Novo", "teal"], changed: ["Mudou", "violet"], removed: ["Saiu", "amber"] }, TEST = { passed: ["Passou", "teal"], failed: ["Falhou", "red"], "not run": ["Não feito", "amber"] };
-// Read only: one column, or both versions beside each other, and a copy of what is shown.
-function diffView(text) {
-  const box = h("div"), one = button("Uma coluna", null, () => show(false), "small", { "aria-pressed": "true" }), two = button("Lado a lado", null, () => show(true), "small", { "aria-pressed": "false" });
-  const show = wide => { one.setAttribute("aria-pressed", String(!wide)); two.setAttribute("aria-pressed", String(wide)); box.replaceChildren(wide ? diffSides(text) : diffLines(text)); };
-  show(false); return h("div.diff-view", {}, h("div.actions", {}, one, two, copyButton(text)), box);
+// Read only: one column, both versions beside each other, or a whole version. Every line has its number, and the text can be searched and copied.
+// whole(side): asks for the file from its first line to the last. sides: which of the two versions there are.
+function diffView(text, { name, whole, sides = [], big } = {}) {
+  const box = h("div"), kept = {}, said = h("div"), modes = [["one", "Uma coluna"], ["two", "Lado a lado"], ...(whole ? sides.map(s => [s, s === "before" ? "Arquivo inteiro, antes" : sides.length > 1 ? "Arquivo inteiro, depois" : "Arquivo inteiro"]) : [])], tabs = modes.map(([k, t]) => button(t, null, e => show(k, e.currentTarget), "small", { "aria-pressed": "false" }));
+  const show = async (k, el) => {
+    let v = null; if (k === "before" || k === "after") { v = kept[k] || await busy(el, () => whole(k)); if (!v) return; kept[k] = v; } tabs.forEach((b, i) => b.setAttribute("aria-pressed", String(modes[i][0] === k)));
+    if (v) { said.replaceChildren(); box.replaceChildren(...(v.text == null ? [h("p.note", {}, "Este arquivo não é texto, ou é grande demais para mostrar.")] : [codeView(v.text, { name, big }), v.cut ? h("p.note", {}, `Só o começo é mostrado. O arquivo tem ${num(v.lines)} linhas.`) : ""])); return; }
+    const view = k === "two" ? diffSides(text) : diffLines(text), find = finder(view, () => k === "two" ? $$("tbody tr", view) : [...view.children], "Buscar nas mudanças"); said.replaceChildren(h("div.tools", {}, find.parts, copyButton(text))); box.replaceChildren(view);
+  };
+  show("one"); return h("div.diff-view.code-view", {}, h("div.actions", {}, tabs, name && button("Copiar caminho", "copy", () => copyText(name), "small"), !big && button("Ampliar", "maximize", () => modal("wide huge", close => [h("h2.mono", {}, name || "Mudanças"), diffView(text, { name, whole, sides, big: true }), h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]), "small")), said, box);
 }
 function diffSides(text) {
   const rows = []; let a = 0, b = 0, out = [], add = []; const flush = () => { for (let i = 0; i < Math.max(out.length, add.length); i++) rows.push([out[i], add[i]]); out = []; add = []; }, cell = (x, cls) => [h("td.nr", {}, x ? String(x[0]) : ""), h("td", { class: x ? cls : "none" }, x ? x[1] : "")];
@@ -15,15 +20,18 @@ function diffSides(text) {
     const at = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/); if (/^(---|\+\+\+) /.test(l) && !a && !b) continue;
     if (at) { flush(); a = +at[1]; b = +at[2]; rows.push(l); } else if (l[0] === "-") out.push([a++, l.slice(1)]); else if (l[0] === "+") add.push([b++, l.slice(1)]); else if (l[0] === "\\") continue; else { flush(); rows.push([[a++, l.slice(1)], [b++, l.slice(1)], true]); }
   }
-  flush(); return h("div.log.diff.sides", { tabIndex: 0 }, h("table", {}, h("colgroup", {}, h("col.nr"), h("col"), h("col.nr"), h("col")), h("thead", {}, h("tr", {}, h("th", { colSpan: 2 }, "Antes"), h("th", { colSpan: 2 }, "Depois"))), h("tbody", {}, rows.map(r => typeof r === "string" ? h("tr", {}, h("td.at", { colSpan: 4 }, r)) : h("tr", {}, cell(r[0], r[2] ? "" : "out"), cell(r[1], r[2] ? "" : "in"))))));
+  flush(); return h("div.log.diff.sides", { tabIndex: 0 }, h("table", {}, h("colgroup", {}, h("col.nr"), h("col"), h("col.nr"), h("col")), h("thead", {}, h("tr", {}, h("th", { colSpan: 2 }, "Antes"), h("th", { colSpan: 2 }, "Depois"))), h("tbody", {}, rows.map(r => typeof r === "string" ? h("tr", {}, h("td.head", { colSpan: 4 }, r)) : h("tr", {}, cell(r[0], r[2] ? "" : "out"), cell(r[1], r[2] ? "" : "in"))))));
 }
-function diffLines(text) { return h("pre.log.diff", { tabindex: 0 }, text.split("\n").map(l => h("span", { class: /^(---|\+\+\+|@@)/.test(l) ? "at" : l[0] === "+" ? "in" : l[0] === "-" ? "out" : "" }, l + "\n"))); }
+// The number is the one of the new file; a line that left has the one of the old file.
+function diffLines(text) {
+  let a = 0, b = 0; return h("pre.log.diff.numbered", { tabindex: 0 }, text.split("\n").map(l => { const at = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/); if (at) { a = +at[1]; b = +at[2]; } const head = at || !a && !b || l[0] === "\\" || !l; let n = ""; if (!head) { n = l[0] === "-" ? a++ : b++; if (l[0] !== "-" && l[0] !== "+") a++; } return h("span", { class: head ? "head" : l[0] === "+" ? "in" : l[0] === "-" ? "out" : "", data: { nr: String(n) } }, l + "\n"); }));
+}
 // What changed between two states of the files. "start" is an empty folder, "now" is the folder of the builder.
 async function changesDrawer(team, before, after, title, sub) {
   const d = drawer(title, sub), pid = S.current;
   try {
     const { files } = await rf.call("teams.compare", { project: pid, team, before, after }); if (!files.length) { d.body.replaceChildren(empty("file", "Nenhuma diferença", "Os arquivos são os mesmos.")); return; }
-    d.body.replaceChildren(h("div.pad", {}, files.map(f => { const view = h("div", { hidden: true }); return h("div.change", {}, h("div.store-row", {}, h("div", {}, h("b.mono", {}, f.path), " ", tag(...CHANGE[f.change]), h("small", {}, f.change === "added" ? bytes(f.after) : f.change === "removed" ? bytes(f.before) : `${bytes(f.before)} → ${bytes(f.after)}`)), button("Ver", "search", async e => { if (view.childNodes.length) { view.hidden = !view.hidden; return; } const r = await busy(e.currentTarget, () => rf.call("teams.diff", { project: pid, team, before, after, path: f.path })); if (!r) return; view.hidden = false; view.append(r.text === null ? h("p.note", {}, "Este arquivo não é texto, ou é grande demais para mostrar.") : diffView(r.text), r.cut ? h("p.note", {}, "Só o começo é mostrado.") : ""); }, "small", { "aria-label": "Ver mudanças de " + f.path })), view); })));
+    d.body.replaceChildren(h("div.pad", {}, files.map(f => { const view = h("div", { hidden: true }); return h("div.change", {}, h("div.store-row", {}, h("div", {}, h("b.mono", {}, f.path), " ", tag(...CHANGE[f.change]), h("small", {}, f.change === "added" ? bytes(f.after) : f.change === "removed" ? bytes(f.before) : `${bytes(f.before)} → ${bytes(f.after)}`)), button("Ver", "search", async e => { if (view.childNodes.length) { view.hidden = !view.hidden; return; } const r = await busy(e.currentTarget, () => rf.call("teams.diff", { project: pid, team, before, after, path: f.path })); if (!r) return; view.hidden = false; view.append(r.text === null ? h("p.note", {}, "Este arquivo não é texto, ou é grande demais para mostrar.") : diffView(r.text, { name: f.path, sides: f.change === "added" ? ["after"] : f.change === "removed" ? ["before"] : ["before", "after"], whole: side => rf.call("teams.diff", { project: pid, team, before, after, path: f.path, whole: side }) }), r.cut ? h("p.note", {}, "Só o começo é mostrado.") : ""); }, "small", { "aria-label": "Ver mudanças de " + f.path })), view); })));
   } catch (e) { d.body.replaceChildren(problem(e)); }
 }
 

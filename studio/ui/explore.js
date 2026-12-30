@@ -48,13 +48,18 @@ const factName = n => FACT_NAME[n] || n.replace(/^imports from /, "Importações
 const FACT_GROUP = [[/^(identity|declarations)$/, "O arquivo"], [/^(dependencies|programs inside|native libraries)$/, "De que ele depende"], [/^imports from /, "O que ele pede de cada biblioteca"], [/^exports$/, "O que ele oferece"], [/^texts$/, "Textos"]], groupOf = n => (FACT_GROUP.find(([r]) => r.test(n)) || [0, "Outros fatos"])[1];
 const IDENTITY_OF = { exports: "Funções oferecidas a outros", imports_from: "Bibliotecas que ele pede", name: "Nome", version: "Versão", runtime: "Versão do .NET", classes: "Classes", main: "Classe principal", culture: "Idioma" };
 // Text of a program: line numbers, a search in it, copying, and a large view. more() brings what did not fit.
+// Finds text in the lines that are shown, and goes from one to the next with Enter.
+function finder(box, lines, label = "Buscar neste trecho") {
+  const said = h("span.note", { role: "status" }), q = h("input", { type: "search", placeholder: label, "aria-label": label }); let at = -1, hits = [];
+  const seek = jump => { const v = q.value.trim().toLowerCase(), all = lines(); hits = v ? all.filter(l => l.textContent.toLowerCase().includes(v)) : []; const found = new Set(hits); for (const l of all) l.classList.toggle("hit", found.has(l)); at = !hits.length ? -1 : jump ? (at + 1) % hits.length : 0; for (const l of all) l.classList.toggle("at", l === hits[at]); said.textContent = !v ? "" : hits.length ? `${at + 1} de ${plural(hits.length, "linha", "linhas")}` : "Nenhuma linha"; if (hits[at]) box.scrollTop = hits[at].offsetTop - box.clientHeight / 3; };
+  q.addEventListener("input", () => seek(false)); q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); seek(true); } }); return { parts: [q, said], seek };
+}
 function codeView(text, { name, more, big } = {}) {
-  const box = h("pre.log.code", { tabIndex: 0, "aria-label": name || "Código" }), said = h("span.note", { role: "status" }), q = h("input", { type: "search", placeholder: "Buscar neste trecho", "aria-label": "Buscar neste trecho" }); let all = text, at = -1, hits = [];
+  const box = h("pre.log.code", { tabIndex: 0, "aria-label": name || "Código" }), find = finder(box, () => [...box.children]); let all = text;
   const fill = () => box.replaceChildren(...all.replace(/^\s*\n/, "").trimEnd().split("\n").map(l => h("span.ln", {}, l + "\n")));
-  const seek = jump => { const v = q.value.trim().toLowerCase(); hits = v ? [...box.children].filter(l => l.textContent.toLowerCase().includes(v)) : []; for (const l of box.children) l.classList.toggle("hit", hits.includes(l)); at = !hits.length ? -1 : jump ? (at + 1) % hits.length : 0; for (const l of box.children) l.classList.toggle("at", l === hits[at]); said.textContent = !v ? "" : hits.length ? `${at + 1} de ${plural(hits.length, "linha", "linhas")}` : "Nenhuma linha"; if (hits[at]) box.scrollTop = hits[at].offsetTop - box.clientHeight / 3; };
-  q.addEventListener("input", () => seek(false)); q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); seek(true); } }); fill();
-  const next = more && button("Carregar o resto", "plus", async e => { const v = await busy(e.currentTarget, more); if (v == null) return; all += v.text; fill(); seek(false); if (!v.more) next.remove(); }, "small");
-  return h("div.code-view", {}, h("div.tools", {}, q, said, button("Copiar", "copy", () => copyText(all), "small", { "aria-label": "Copiar o trecho" }), !big && button("Ampliar", "maximize", () => modal("wide huge", close => [h("h2.mono", {}, name || "Código"), codeView(all, { name, big: true }), h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]), "small")), box, next);
+  fill();
+  const next = more && button("Carregar o resto", "plus", async e => { const v = await busy(e.currentTarget, more); if (v == null) return; all += v.text; fill(); find.seek(false); if (!v.more) next.remove(); }, "small");
+  return h("div.code-view", {}, h("div.tools", {}, find.parts, button("Copiar", "copy", () => copyText(all), "small", { "aria-label": "Copiar o trecho" }), !big && button("Ampliar", "maximize", () => modal("wide huge", close => [h("h2.mono", {}, name || "Código"), codeView(all, { name, big: true }), h("div.dialog-actions", {}, button("Fechar", null, () => close(), "primary"))]), "small")), box, next);
 }
 // "struct size 16: +0 int count; +8 char * name" as a table. Another shape stays as text.
 function typeView(text, name) {

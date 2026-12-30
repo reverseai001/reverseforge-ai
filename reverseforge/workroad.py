@@ -70,7 +70,7 @@ def road(root,d):
     mine=[r for r in d["runs"] if plan and r["plan"]==plan["plan_id"]];code=lambda r:[f["id"] for f in r["files"] if f.get("id") and f["path"].lower().endswith((".cs",".csproj"))]
     source=next((code(r) for r in reversed(mine) if r["kind"]=="team" and r["state"]=="accepted" and code(r)),[]);bare=next((r["template"] for r in mine if r["kind"]=="template"),None);first={s["id"] for s in plan["steps"] if s["kind"]=="build"} if plan else set();tried=any(r["step"] in first and r["kind"]=="job" and r["state"]=="done" for r in mine);team=any(k!="research" for k in d["agents"]);textures=any(s["kind"]=="job" and s["type"].startswith("texture") for s in plan["steps"]) if plan else False
     # Without a file that can enter, the steps in the game cannot be named.
-    alone=not team and not textures and plan and plan["choice"]=="original"  # the tools of this plan only look: nobody writes the mod
+    alone=not team and not textures and plan and not use  # the tools of this plan only look: nobody writes the mod
     if not file:add("file","optional" if state in ("done","skipped") and not (use or source or bare or alone) else "todo",why="download" if use else "compile" if source else ("template_built" if tried else "only_template") if bare else "not_planned" if not ok else "nobody_writes" if alone else "nothing_to_install",source=source,template=bare)
     else:add("file","done",by=file["by"])
     linked=d.get("link");game=None

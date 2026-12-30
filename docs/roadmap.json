@@ -3083,6 +3083,20 @@
       "target": "engine",
       "note": "QA RF-53 and RF-55. Seen in Chromium, not in the window of Windows.",
       "proof": "partial"
+    },
+    {
+      "id": "results-and-names",
+      "title": "Results in groups with names that a person knows, whole files in a difference, and the areas of a wish with the words that decided",
+      "area": "studio",
+      "priority": 2,
+      "depends": [
+        "states-and-movement"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "QA 6.18, 6.19, 6.25, 6.26, 6.34 and RF-36. Seen in Chromium. The areas are rules over words. The name of the page waits for the owner.",
+      "proof": "partial"
     }
   ]
 }

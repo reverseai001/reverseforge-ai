@@ -77,6 +77,32 @@ def role(row):
     """What a recorded file is for: program, image, other, or internal when the Studio made it for its own work. Only its origin and place say internal, so a file that a person brought is never taken for one."""
     if row["path"].startswith("inputs/texture-plans/") and str(row.get("origin")).startswith("Plan of the texture folder "):return "internal"
     k=survey.kind(row["path"]);return "program" if k in ("program","archive") else "image" if k=="image" else "other"
+# What a file of a result is, from the kind of the job and its name: ready (the thing that was made), report (what an analysis found)
+# or record (what the engine wrote about its own work). It only sorts a list; every file stays visible.
+_REPORT={"functions.jsonl":"functions","types.jsonl":"types","signatures.jsonl":"signatures","report.json":"report"}
+_RECORD={"job.json":"job","ghidra-run.json":"run","outline-run.json":"run","code-run.json":"run","build.json":"build","build-report.json":"build","receipt.json":"receipt","summary.json":"summary","results.jsonl":"rows","batch.json":"batch","checkpoint.json":"batch"}
+ANALYSES=("inspect","outline","source","decompile")
+def what(type,path):
+    """(use, name of the content or None) of one file that a job of this type made."""
+    name=path.rsplit("/",1)[-1].lower()
+    if type in ANALYSES and name in _REPORT:return "report",_REPORT[name]
+    if name in _RECORD:return "record",_RECORD[name]
+    if type in ANALYSES:return "report",None
+    return ("record",None) if name.endswith((".json",".jsonl",".log")) else ("ready",None)
+@functools.lru_cache(4096)
+def _origin(path,stamp):
+    d=load_object(Path(path),64*MIB)["spec"];v=d["inputs"];return d["type"],{x["id"]:x["path"].rsplit("/",1)[-1] for x in v}
+def origin(root,path):
+    """Where a recorded file came from when a job of this project made it: the job, its type, the file it read and what the content is. None for the others."""
+    m=re.fullmatch(r"runs/jobs/(J-[0-9a-f]{24})/(?:out/(.+)|job\.json)",path)
+    if not m:return None
+    try:
+        p=_inside(root,f"runs/jobs/{m[1]}/job.json")[1]
+        if is_link(p) or not p.is_file():return None
+        type,names=_origin(str(p),p.stat().st_mtime_ns)
+    except (ValueError,OSError,KeyError,TypeError,AttributeError):return None
+    of=names.get((m[2] or "").split("/",1)[0]) or (next(iter(names.values())) if len(names)==1 else None);use,name=what(type,m[2] or "job.json")
+    return {"job":m[1],"type":type,"of":of,"inputs":len(names),"use":use,"what":name}
 def outputs(root,job):
     """Files of a finished result, as recorded, with where they are now. What the person removed is not among them."""
     root=_root(root);jobs.folder(root,job);p=_inside(root,f"runs/jobs/{job}/job.json")[1]

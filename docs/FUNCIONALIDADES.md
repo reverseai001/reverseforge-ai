@@ -22,6 +22,8 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Escolher CPU, GPU ou automático, e ver o que foi usado de verdade | Aguarda validação | 3.5.0; GPU simulada nos testes |
 | Abrir pastas e exportar resultados | Aguarda validação | 3.5.0; o Explorer não foi testado |
 | Builds & releases como página completa | Aguarda validação | 3.7.0 |
+| Resultados em grupos por tarefa, origem ou ferramenta, com nomes claros, busca e filtros | Aguarda validação | Depois da 5.1.0, ainda sem instalador. Com poucos arquivos, só a lista aparece |
+| Uma linha por computador em Workers, espera e trabalho separados, movimento só para o que acontece | Aguarda validação | Depois da 5.1.0, ainda sem instalador; visto no Chromium |
 | Excluir conversas; renomear qualquer conta | Aguarda validação | 3.8.0 |
 | Arrastar arquivos e importar pastas inteiras | Ausente | `studio-intake` |
 
@@ -128,6 +130,8 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Pasta inteira de texturas: o que cada uma é e com que certeza, grupos, plano, amostra, lote com pausa e retomada, comparação e cópia | Aguarda validação | 4.9.0; testado com imagens geradas e um worker real no Linux. Falta a RTX do proprietário com uma pasta e texturas de um jogo |
 | Texturas: comparar métodos em texturas da própria pasta, refazer ou tirar uma só, e montar o plano a partir de uma frase | Aguarda validação | 5.0, em construção; a frase usa palavras fixas, sem IA e sem tokens. Os números dizem a fidelidade ao original, não a beleza |
 | Texturas: histórico de cada textura, comparar dois resultados, excluir um só, e escolher no lote arquivo por arquivo | Aguarda validação | Depois da 5.1.0, ainda sem instalador; testado com imagens geradas e um worker real no Linux |
+| Diferença de um arquivo com o arquivo inteiro antes e depois, números de linha e busca | Aguarda validação | Depois da 5.1.0, ainda sem instalador |
+| Arquivos para agentes com nome claro, origem e estimativa de tokens | Aguarda validação | Depois da 5.1.0, ainda sem instalador. A estimativa é pelo tamanho, não uma medição |
 | Painel de desenvolvimento | Aguarda validação | 4.4.0; em **Equipe de IA**, **Abrir painel**. Os testes são os que os agentes contam; o Studio não os repete |
 | Cotas por conta, com janelas, renovação, fonte e hora | Aguarda validação | 4.4.0; avisos e ponto de parada configuráveis, com checkpoint antes. Desde a 4.7.0 cada janela mostra fonte, hora e se o número ainda vale; o que o programa não informa aparece como desconhecido. O Claude Code (2.1.273 ou mais novo) é consultado por `/usage`, sem chamar um modelo; **com uma assinatura real isso ainda não foi testado**. Limite por modelo aparece só quando o programa informa. Não há retomada automática depois da renovação |
 | Checkpoint enquanto o agente ainda escreve | Aguarda validação | 4.7.0; só quando os arquivos estão parados. Texto que não chegou e raciocínio interno não são recuperáveis |

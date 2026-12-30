@@ -60,7 +60,7 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | RF-33 teste que nenhum agente podia rodar | Já existe | `proof.py`; `test_v465.py`, `test_the_task_of_the_owner` |
 | RF-34 tarefa em um painel só | Parcial | O painel de desenvolvimento reúne quase tudo; conversa e painel ainda são telas diferentes |
 | RF-35 tabelas nas respostas | Já existe | `chat.js:27` desenha tabelas. A sobreposição vista pelo dono **não foi reproduzida**: falta o texto original |
-| RF-36 diferenças de arquivos | Parcial | Uma coluna, lado a lado e copiar (`develop.js:7`). Faltam arquivo inteiro, busca e números de linha |
+| RF-36 diferenças de arquivos | Pronto, aguarda o dono | Uma coluna, lado a lado ou o arquivo inteiro antes e depois, com números de linha, busca, copiar o texto ou o caminho, e ampliar (`develop.js`, `checkpoints.whole`, `tests/test_v440.py`) |
 | RF-37 retorno visual ao clicar | Já existe | `busy` em `kit.js:54`. Atividades longas: ver RF-52 |
 | RF-38 e RF-40 worker que não iniciava | Já existe | `test_v464.py`, `test_every_file_can_be_read_by_3_11` e `test_the_case_of_the_owner` |
 | RF-39 imagem pedida depois de excluída | Já existe | `removed` em `files.js:70`, usado em `pages.js:218` |
@@ -100,15 +100,15 @@ Os itens 3 e 9 mexem na mesma página. O 3 vem antes porque é um defeito pequen
 | 6.13 pergunta simples cara | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens" |
 | 6.14 a 6.16 GPU | Aprovado pelo dono | O que a 6.16 pedia a mais no histórico está pronto e aguarda o dono |
 | 6.17 PresentMon | Não testado | O dono adiou |
-| 6.18, 6.19 Builds & releases confusa | Parcial | A origem abre ao clicar na linha. Faltam grupos, busca e nomes legíveis |
+| 6.18, 6.19 Builds & releases confusa | Pronto, aguarda o dono | Um grupo por tarefa, origem ou ferramenta, com busca, filtros e ordem. “Funções decompiladas” em vez de `functions.jsonl`, e o nome do arquivo embaixo. Registros técnicos ficam à parte e não entram no pacote sem aviso (`packages.groups`, `tests/test_v703.py`). O nome da página espera a sua decisão |
 | 6.20 profissional por dentro, simples por fora | Primeira aplicação pronta em Engenharia reversa, aguarda o dono | A página pergunta o que se quer descobrir (entender, achar a lógica, dependências, um recurso) e mostra o plano, o que foi achado, o que isso pode significar, o que não se sabe e um próximo passo. São regras, sem IA. O uso antigo continua em “Exploração livre (avançado)”. Vale para as outras telas também |
 | 6.21, 6.22 pacote herda dados errados | Corrigido depois desta conferência, aguarda o dono | Ver RF-42. A seleção que mudou sozinha **não foi reproduzida**; o dono esclareceu em 6.23 |
 | 6.23, 6.24 seleção e conferência | Aprovado pelo dono | |
-| 6.25, 6.26 formulário da equipe | Parcial | A lista de arquivos mostra nomes internos (`job.json`, `types.jsonl`), sem origem |
+| 6.25, 6.26 formulário da equipe | Pronto, aguarda o dono | A lista diz o que cada arquivo é e de onde veio, põe primeiro os que o pedido cita, soma o tamanho e estima os tokens; registros do Studio ficam fechados. Vale também para a conversa. Uma tarefa encerrada diz como terminou (`files.js`, `teams.js`) |
 | 6.27 equipe grande para consulta simples | Programado depois desta conferência; falta medir com uma conta real | Ver "Tokens" |
 | 6.28, 6.29 modelo e esforço | Aprovado pelo dono | |
 | 6.30 a 6.33 oficina, começo | Já existe | Formulário longo; diretriz 6.20 |
-| 6.34 áreas deduzidas | Parcial | Regras por palavras; o dono achou áreas a menos e a mais |
+| 6.34 áreas deduzidas | Pronto, aguarda o dono | O formulário mostra, enquanto você escreve, as áreas entendidas e a palavra de cada uma. O que o pedido exclui (“sem mexer na iluminação”) e “entender as opções” não viram mais áreas; aviso e inventário viram QoL e interface. Continuam sendo regras por palavras, não compreensão (`choice.areas`, `tests/test_v450.py`). “Não foi preciso” e “leia a página dele” já tinham mudado com o plano do mod |
 | 6.35 catálogo de modelos | **Programado em 29/12/2026** | Os modelos do jogo vêm primeiro; os outros ficam em um grupo separado (`modplan.fitting`) |
 | 6.36 plano só gera um modelo | **Programado em 29/12/2026** | Card **Plano do mod**: o que faz, testes, dúvidas, limites, arquivos, ferramentas e como desfazer, em três fases: planejar, preparar a estrutura, implementar. Sai por regras, sem IA, e cada linha pode ser mudada (`modplan.py`, `tests/test_v643.py`). As regras não entendem o pedido; quem escreve o código continua sendo você ou uma equipe |
 | 6.37 texto diz que compila | **Corrigido em 29/12/2026** | A trilha diz que é só a estrutura, e que a compilação não foi testada |
