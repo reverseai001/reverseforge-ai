@@ -6,6 +6,7 @@ public models proved; Fallout 4 (130 to 139) has the same parts with other width
 keeps each kind of number of its vertices in a list of its own; Old brings them into the same form. The layout follows the public description of the format; no code of others is here (Nifly and nif.xml are GPL-3.0)."""
 import math
 import struct
+from collections import Counter
 from . import gltf,nifmove
 
 OLD=("NiTriShape","BSLODTriShape");SHAPES=("BSTriShape","BSDynamicTriShape","BSSubIndexTriShape","BSMeshLODTriShape");NODES=("NiNode","BSFadeNode","BSLeafAnimNode","BSTreeNode","BSMultiBoundNode","NiSwitchNode","BSOrderedNode","BSValueNode","BSBlastNode","BSDamageStage","NiBillboardNode","NiLODNode")
@@ -235,19 +236,22 @@ def _clean(rows):
     """Numbers that are none (public models hold some) as 0, because an open form cannot carry them."""
     return [x if all(map(math.isfinite,x)) else tuple(v if math.isfinite(v) else 0.0 for v in x) for x in rows]
 def _key(s):return f"{s.name or s.part['kind']}#{s.i}"
+def called(n,good=None):
+    """{part: the name that it has in the .glb}. An editor finds things by their name, so one that comes twice gets the number of the part too, as every shape does."""
+    all_={i:p["name"] or p["kind"] for i in range(len(n.blocks)) if (p:=n.part(i)) and "turn" in p};often=Counter(all_.values());shape={s.i:_key(s) for s in (good if good is not None else shapes(n)[0])}
+    return {i:shape.get(i) or (x if often[x]==1 else f"{x}#{i}") for i,x in all_.items()}
 def to_glb(b,picture=lambda name:None):
     """(.glb, what is in it). picture: gives the PNG of a texture by its path in the game, or None. The nodes and the skin go along to look at; what comes back is the geometry."""
     n=Nif(b);good,no=shapes(n)
     if not good and (no or not any(k in NODES for k in n.kinds)) and not nifmove.any_(n):raise ValueError("This model holds no geometry that is read here"+(f" ({no[0][1]})" if no else ""))
-    g=gltf.Glb({"model":"nif","stream":n.stream});d=g.d;d["nodes"].append({"name":"Z up","rotation":[-math.sqrt(.5),0,0,math.sqrt(.5)],"children":[]});at={};by={s.i:s for s in good};shown={}
+    g=gltf.Glb({"model":"nif","stream":n.stream});d=g.d;d["nodes"].append({"name":"Z up","rotation":[-math.sqrt(.5),0,0,math.sqrt(.5)],"children":[]});at={};names=called(n,good);shown={}
     def put(i,seen):
         p=n.part(i)
         if p is None or i in at or len(seen)>200 or "turn" not in p:return None
-        k=at[i]=len(d["nodes"]);d["nodes"].append({"name":p["name"] or p["kind"]})
+        k=at[i]=len(d["nodes"]);d["nodes"].append({"name":names[i]})
         if any(p["at"]):d["nodes"][k]["translation"]=list(p["at"])
         if max(abs(a-b) for a,b in zip(p["turn"],(1,0,0,0,1,0,0,0,1)))>1e-6:d["nodes"][k]["rotation"]=gltf.turned(p["turn"])
         if p["scale"]!=1:d["nodes"][k]["scale"]=[p["scale"]]*3
-        if i in by:d["nodes"][k]["name"]=_key(by[i])
         if c:=[x for x in (put(c,seen|{i}) for c in p.get("children",())) if x is not None]:d["nodes"][k]["children"]=c
         return k
     top=[x for x in (put(r,frozenset()) for r in n.roots) if x is not None]
@@ -284,7 +288,8 @@ def _bound(d,good,at):
         over=gltf.back(world(up[i])) if i in up else gltf.SAME
         if over and max(abs(a-b) for a,b in zip(gltf.times(over,m),gltf._own(nodes[i])))>1e-5:
             for k in ("translation","rotation","scale"):nodes[i].pop(k,None)
-            nodes[i]["matrix"]=gltf.times(over,m)
+            m=gltf.times(over,m);t=gltf.placed({"matrix":m})  # what an animation moves may not stand by a matrix
+            nodes[i].update({"translation":t[0],"rotation":t[1],"scale":t[2]} if t and max(abs(a-b)/max(1,abs(b)) for a,b in zip(gltf._own({"translation":t[0],"rotation":t[1],"scale":t[2]}),m))<1e-5 else {"matrix":m})
 def _rest(q):t,z=q["turn"],q["scale"];return [t[0]*z,t[3]*z,t[6]*z,0,t[1]*z,t[4]*z,t[7]*z,0,t[2]*z,t[5]*z,t[8]*z,0,*q["at"],1]
 def tangents(at,uv,normals,faces):
     """(tangents, bitangents) as these games keep them: along V, and along U, both square to the normal."""
@@ -323,8 +328,8 @@ def from_glb(b,new):
         blocks=list(n.blocks);said=nifmove.back(n,blocks,new)
         if not said:raise ValueError("This model holds no geometry that is read here, only bones or other parts. They can be looked at in the .glb, and a change to them is not brought back")
         n.blocks=blocks;out=bytes(n);Nif(out);return out,said
-    by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);before={x["node"]:x["where"] for x in gltf.read(to_glb(b)[0])}
-    for m in gltf.read(new):
+    by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);first=to_glb(b)[0];before={x["node"]:x["where"] for x in gltf.read(first)}
+    for m in gltf.read(new,first):
         k=next((k for x in (m["node"],m["name"]) for k in by if x==k or x.rpartition(".")[0]==k and x.rpartition(".")[2].isdigit()),None)
         if k is None:said.append({"shape":m["node"] or m["name"],"state":"not in this model, left out"});continue
         if k in come:raise ValueError(f"The shape {k} comes twice. Join its copies, or remove one")
@@ -343,21 +348,31 @@ def _home(k,m,before):
     """Brings the points of m back into the space of the old shape, and says if they were in another one.
 
     An editor may write a mesh in the space of its bones, and a person may move the whole object and not its points. Both show in the matrices: a point that
-    nobody touched lands at the same place of the scene, by the old matrix and by the new one."""
+    nobody touched lands at the same place of the scene, by the old matrix and by the new one. A part that an animation moves is written in the pose of the picture that the
+    editor showed. That is no change of the model, so there the resting pose counts."""
+    if m.get("rest") not in (None,m["where"]):
+        try:
+            if not _way(k,m["where"],before):return False
+        except ValueError:pass
+        m["where"]=m["rest"]
+    way=_way(k,m["where"],before)
+    if not way:return False
+    i=gltf.back(way)
+    if i is None or gltf.dot3(way)<0:raise ValueError(f"The shape {k} was mirrored or made flat as an object. Apply its scale in the editor first")
+    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6+2e-4;return True
+def _way(k,where,before):
+    """The matrix from the new place of a shape to its old one, or None when it stands where it stood."""
     way=None
     for name,old in before.items():
-        new=m["where"].get(name)
+        new=where.get(name)
         if new is None or (i:=gltf.back(old)) is None:continue
         w=gltf.times(i,new)
         if way is None:way=w
         elif max(abs(a-b) for a,b in zip(way,w))>1e-3*max(1,*map(abs,w)):raise ValueError(f"The bones of {k} stand in another pose than before. Export the model in its rest pose")
     if way is None:
-        if m["where"].keys()=={""}:return False  # the skin was left out: the places are taken as they are
+        if where.keys()=={""}:return None  # the skin was left out: the places are taken as they are
         raise ValueError(f"The bones of {k} have other names than before")
-    if max(abs(a-b) for a,b in zip(way,gltf.SAME))<1e-5:return False
-    i=gltf.back(way)
-    if i is None or gltf.dot3(way)<0:raise ValueError(f"The shape {k} was mirrored or made flat as an object. Apply its scale in the editor first")
-    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6+2e-4;return True
+    return None if max(abs(a-b) for a,b in zip(way,gltf.SAME))<1e-5 else way
 def _all(new,old):
     """Whether these are the same faces. Of two faces with the same corners, one for each side, editors keep only one: that is no change."""
     return new<=old and {tuple(sorted(f)) for f in new}=={tuple(sorted(f)) for f in old}

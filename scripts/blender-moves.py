@@ -1,5 +1,5 @@
 """Runs inside Blender (blender -b --factory-startup -P this -- JOB.json): opens each .glb with movements, changes them as asked, and writes it again.
-Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|shift|slow"}]. The answers go beside the job as .out.json."""
+Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|shift|slow","rate":pictures a second}]. The answers go beside the job as .out.json."""
 import json,sys
 import bpy
 job=sys.argv[sys.argv.index("--")+1];said=[]
@@ -10,11 +10,12 @@ def curves(a):
 for j in json.load(open(job)):
     r={"in":j["in"],"do":j["do"]};said.append(r)
     try:
-        bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=j["in"]);r["actions"]=[[a.name,len(curves(a)),[round(x,3) for x in a.frame_range]] for a in bpy.data.actions][:60];r["rate"]=bpy.context.scene.render.fps
+        bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.scene.render.fps=j.get("rate") or 24;r["shifted"]=[];bpy.ops.import_scene.gltf(filepath=j["in"]);r["actions"]=[[a.name,len(curves(a)),[round(x,3) for x in a.frame_range]] for a in bpy.data.actions][:60];r["rate"]=bpy.context.scene.render.fps
         for a in bpy.data.actions:
             for c in curves(a):
                 # Of a bone the places count from its rest, and a turned rest would turn the step to the side too. Only whole objects are moved.
                 if j["do"]=="shift" and c.data_path=="location" and c.array_index==0:
+                    r["shifted"].append(a.name)
                     for k in c.keyframe_points:k.co.y+=10;k.handle_left.y+=10;k.handle_right.y+=10
                 if j["do"]=="slow":
                     for k in reversed(c.keyframe_points):k.co.x*=2;k.handle_left.x*=2;k.handle_right.x*=2

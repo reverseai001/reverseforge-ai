@@ -157,6 +157,22 @@ class _File:
         if not 0<=i<len(n.blocks) or n.kinds[i]!="NiTextKeyExtraData":return []
         try:r=nif.R(n.blocks[i],4);return [(round(t,4),n.name(k)) for t,k in (r("fi") for _ in range(min(r.one("I"),1000)))]
         except struct.error:return []
+RATES=(24,30,60,120,240)
+def _rate(lines):
+    """The fewest pictures in a second with which an editor keeps the bends of these curves, or None when even the most are too few."""
+    for rate in RATES:
+        if all(_kept(line,rate,turn) for turn,line in lines):return rate
+def _kept(line,rate,turn):
+    step,keys=line
+    if step or len(keys)<3:return True
+    size=max(max(v)-min(v) for v in zip(*(v for _,v in keys)));memo={}
+    def shown(k):
+        if k not in memo:memo[k]=value(line,k/rate,turn)
+        return memo[k]
+    for t,v in keys:
+        k=math.floor(t*rate+1e-6);w=_between(shown(k),shown(k+1),min(1,max(0,t*rate-k)),turn)
+        if (_angle(v,w)>.5 if turn else max(abs(a-b) for a,b in zip(v,w))>.005*size+1e-4):return False
+    return True
 def any_(n):return any(t["lines"] for m in _File(n).moves for t in m["tracks"].values())
 def add(n,g,at):
     """Puts what moves into the .glb, where at says which node each part became, and says what there is."""
@@ -166,7 +182,7 @@ def add(n,g,at):
         if taken[m["name"]]>1:m["name"]+=f" {taken[m['name']]}"
         rows=[(at[i],k,line) for i,t in m["tracks"].items() if i in at for k,line in t["lines"].items()]
         if rows:g.motion(m["name"],[(node,{"at":"translation","turn":"rotation","scale":"scale"}[k],step,[t for t,_ in keys],[v*3 if k=="scale" else v for _,v in keys]) for node,k,(step,keys) in rows])
-        out.append({"name":m["name"],"nodes":len(m["tracks"]),**({k:round(m[k],4) if isinstance(m[k],float) else m[k] for k in ("start","stop","cycle","events") if m.get(k) not in (None,[])} if m["sequence"] is not None else {"stop":round(max((k[-1][0] for t in m["tracks"].values() for _,k in t["lines"].values()),default=0),4)})})
+        out.append({"name":m["name"],"nodes":len(m["tracks"]),"pictures_a_second":(rate:=_rate([(k=="turn",line) for _,k,line in rows])) or RATES[-1],**({} if rate else {"faster_than_any_editor_shows":True}),**({k:round(m[k],4) if isinstance(m[k],float) else m[k] for k in ("start","stop","cycle","events") if m.get(k) not in (None,[])} if m["sequence"] is not None else {"stop":round(max((k[-1][0] for t in m["tracks"].values() for _,k in t["lines"].values()),default=0),4)})})
     return {**({"movements":out} if out else {}),**({"moves_but_not_read":dict(f.other)} if f.other else {})}
 def _same(old,new,turn):
     """Whether the new curve goes the way of the old one at every moment that it names. An editor writes one value for each of its pictures, so between them it says nothing."""
@@ -188,20 +204,31 @@ def _thin(keys,turn):
         out.append(keys[j]);i=j
     if len(out)==2 and near(out[0][1],out[1][1]):out=out[:1]
     return out
+def _up(n):
+    """{part: the node that it hangs on}, for what the root of the model reaches. A template that only particles use hangs on nothing."""
+    up={};todo=list(n.roots)
+    while todo:
+        i=todo.pop()
+        for c in (n.part(i) or {}).get("children",()) if 0<=i<len(n.blocks) else ():
+            if c not in up and c not in n.roots:up[c]=i;todo.append(c)
+    return up
 def back(n,blocks,new):
     """[what changed] of the movements of a .glb; blocks gets the new parts. A movement that the .glb does not have stays as it was."""
     f=_File(n)
     if not f.moves:return []
     come=gltf.motions(new);said=[];todo={};stops={}
     if not come:return [{"movement":m["name"],"state":"not in the .glb, kept as it was"} for m in f.moves]
-    add_names=Counter();parts={i:n.part(i) for m in f.moves for i in m["tracks"]};up={c:i for i in range(len(n.blocks)) for c in (n.part(i) or {}).get("children",())};shapes={s.i:nif._key(s) for s in nif.shapes(n)[0]};called=lambda i:shapes.get(i) or (n.part(i) or {}).get("name") or n.kinds[i]
-    plain=lambda x:x.rpartition(".")[0] if x.rpartition(".")[2].isdigit() and x.rpartition(".")[0] else x
+    add_names=Counter();parts={i:n.part(i) for m in f.moves for i in m["tracks"]};up=_up(n);names=nif.called(n);called=lambda i:names.get(i) or n.kinds[i]
+    plain=gltf.plain;met=set()
     for m in f.moves:
         add_names[m["name"]]+=1
         if add_names[m["name"]]>1:m["name"]+=f" {add_names[m['name']]}"
-        theirs=come.get(m["name"]) or next((v for k,v in come.items() if plain(k)==m["name"]),None)
+        key=m["name"] if m["name"] in come else next((k for k in come if plain(k)==m["name"]),None);theirs=come.get(key);met.add(key)
         if theirs is None:said.append({"movement":m["name"],"state":"not in the .glb, kept as it was"});continue
-        changed=[];no=[];stop=0
+        changed=[];no=[];stop=0;mine={called(i):t for i,t in m["tracks"].items()}
+        for who,x in theirs.items():
+            t=mine.get(who) or mine.get(plain(who));new_=[k for k,(_,keys) in x["lines"].items() if (t is None or k not in t["lines"]) and any((_angle(v,keys[0][1])>.1 if k=="turn" else max(abs(a-b) for a,b in zip(v,keys[0][1]))>1e-3*max(1,*map(abs,v))) for _,v in keys)]
+            if new_:no.append({"node":who,"why":"It has no list of keys for its "+" and ".join({"at":"place","turn":"turning","scale":"scale"}[k] for k in new_)+" in this movement, and none is added"})
         for i,t in m["tracks"].items():
             name=called(i);x=theirs.get(name) or next((v for k,v in theirs.items() if plain(k)==name),None)
             if x is None:continue
@@ -231,6 +258,7 @@ def back(n,blocks,new):
                         if end>struct.unpack_from("<f",blocks[c],18)[0]+1e-3:blocks[c]=blocks[c][:18]+struct.pack("<f",end)+blocks[c][22:];r["stop"]=[round(last,4),round(end,4)]
         if no:r["not_possible"]=no
         said.append(r)
+    said+=[{"movement":k,"state":"new, left out: only the movements that the model has are written"} for k in come if k not in met]
     for (what,i),x in todo.items():
         b=blocks[i]
         if what=="pose":

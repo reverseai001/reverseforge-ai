@@ -24,6 +24,17 @@ def back(m):
     return [n[0][0],n[1][0],n[2][0],0,n[0][1],n[1][1],n[2][1],0,n[0][2],n[1][2],n[2][2],0,*(-sum(n[r][k]*t[k] for k in range(3)) for r in range(3)),1]
 def dot3(m):return m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2])
 def at(m,p):return tuple(m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r] for r in range(3))
+def _worlds(nodes,up):
+    done={}
+    def world(i):
+        way=[]
+        while i is not None and i not in done:
+            if len(way)>len(nodes):raise ValueError("This .glb is damaged")
+            way.append(i);i=up.get(i)
+        m=done[i] if i is not None else SAME
+        for i in reversed(way):m=done[i]=times(m,_own(nodes[i]))
+        return m
+    return world
 def _own(node):
     if "matrix" in node:return [float(x) for x in node["matrix"]]
     x,y,z,w=node.get("rotation",(0,0,0,1));s=node.get("scale",(1,1,1));t=node.get("translation",(0,0,0))
@@ -64,10 +75,11 @@ class Glb:
         d={k:v for k,v in self.d.items() if v!=[]};d["buffers"]=[{"byteLength":len(self.b)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)
         return struct.pack("<4sII",b"glTF",2,28+len(j)+len(self.b))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(self.b),b"BIN\0")+bytes(self.b)
 def _unit(v):n=math.sqrt(sum(x*x for x in v));return [x/n for x in v] if n>1e-6 else [0.0,0.0,1.0]
-def read(b):
+def read(b,still=None):
     """[{name, node, at, faces, uv, normals, colors, numbers, where}] of the meshes in a .glb. numbers: which vertex each one was before an editor had it, when the editor kept that. where: {name of a bone, or "" for a mesh without a skin: the
-    matrix that brings its points into the scene}."""
-    try:return _read(b)
+    matrix that brings its points into the scene}. still: the .glb that the editor got. With it each mesh has rest too: the same as where, but with every node that an animation
+    moves standing as it stood there, because an editor writes such a node in the pose of the picture that it showed."""
+    try:return _read(b,still)
     except (struct.error,KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
 def motions(b):
     """{name of the animation: {name of the node: {parent: its name or None, lines: {at, turn, scale: (whether it jumps, [(time, value)])}}}} of a .glb."""
@@ -112,16 +124,30 @@ def _open(b):
         rows=[struct.unpack_from(f"<{w}{c}",data,off+step*i) for i in range(count)]
         return [tuple(x/top for x in r) for r in rows] if a.get("normalized") and top else rows
     return d,column
-def _read(b):
-    d,column=_open(b);nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};placed={}
-    def world(i):
-        way=[]
-        while i is not None and i not in placed:
-            if len(way)>len(nodes):raise ValueError("This .glb is damaged")
-            way.append(i);i=up.get(i)
-        m=placed[i] if i is not None else SAME
-        for i in reversed(way):m=placed[i]=times(m,_own(nodes[i]))
-        return m
+def plain(x):
+    """A name without the number that an editor puts behind the ones that it has twice (.001)."""
+    a,_,b=x.rpartition(".");return a if a and b.isdigit() else x
+def placed(node):
+    """(place, turning, scale) of a node, or None when its matrix leans or mirrors."""
+    if "matrix" not in node:return list(node.get("translation",(0,0,0))),list(node.get("rotation",(0,0,0,1))),list(node.get("scale",(1,1,1)))
+    m=[float(x) for x in node["matrix"]];s=[math.hypot(*m[4*c:4*c+3]) for c in range(3)]
+    if min(s)<1e-9 or dot3(m)<0:return None
+    r=[[m[4*c+k]/s[c] for c in range(3)] for k in range(3)]
+    if any(abs(sum(r[k][a]*r[k][b] for k in range(3)))>1e-4 for a,b in ((0,1),(0,2),(1,2))):return None
+    return m[12:15],turned([x for y in r for x in y]),s
+def _resting(d,still):
+    """The nodes of d with what an animation moves put back to how it was in still."""
+    old=_open(still)[0];names={};paths={}
+    for i,x in enumerate(old.get("nodes",[])):names.setdefault(str(x.get("name","")),i)
+    for a in old.get("animations",[]):
+        for c in a["channels"]:paths.setdefault(c["target"].get("node"),set()).add(c["target"]["path"])
+    out=[]
+    for x in d.get("nodes",[]):
+        name=str(x.get("name",""));i=names.get(name,names.get(plain(name)));move=paths.get(i);mine=placed(x) if move else None;was=placed(old["nodes"][i]) if move else None
+        out.append({k:b if k in move else a for k,a,b in zip(("translation","rotation","scale"),mine,was)} if mine and was else x)
+    return out
+def _read(b,still=None):
+    d,column=_open(b);nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};world=_worlds(nodes,up);rest_=_worlds(_resting(d,still),up) if still is not None else None
     out=[]
     for number,node in enumerate(nodes):
         if "mesh" not in node:continue
@@ -140,8 +166,10 @@ def _read(b):
         for key in ("normals","uv","colors","numbers"):
             if r[key] and len(r[key])!=len(r["at"]):r[key]=[]
         if "skin" in node:
-            k=d["skins"][node["skin"]];rest=column(k["inverseBindMatrices"]) if "inverseBindMatrices" in k else [SAME]*len(k["joints"]);r["where"]={str(nodes[j].get("name","")):times(world(j),m) for j,m in zip(k["joints"],rest)}
-        else:r["where"]={"":world(number)}
+            k=d["skins"][node["skin"]];rest=column(k["inverseBindMatrices"]) if "inverseBindMatrices" in k else [SAME]*len(k["joints"]);put=lambda world:{str(nodes[j].get("name","")):times(world(j),m) for j,m in zip(k["joints"],rest)}
+        else:put=lambda world:{"":world(number)}
+        r["where"]=put(world)
+        if rest_:r["rest"]=put(rest_)
         if any(not math.isfinite(v) for k in ("at","uv","normals","colors","numbers") for x in r[k] for v in x):raise ValueError("This .glb holds numbers that are none")
         out.append(r)
     return out

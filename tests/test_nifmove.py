@@ -22,8 +22,8 @@ def door(open=OPEN,close=CLOSE,own=None):
         ("NiControllerSequence",sequence(3,kind,3,keys=10)),("NiControllerSequence",sequence(4,[(1,7,-1,5)],3)),("NiTransformInterpolator",interpolator(8)),("NiTransformInterpolator",interpolator(9)),("NiTransformData",open),("NiTransformData",close),
         ("NiTextKeyExtraData",struct.pack("<iIfifi",-1,2,0,7,1,8)),("NiTransformInterpolator",interpolator(at=(1,2,3))),("NiFloatInterpolator",struct.pack("<fi",0,-1))]
     return model(b,[b"Frame",b"Door",b"Sheet",b"Open",b"Close",b"NiTransformController",b"NiFloatController",b"start",b"end"])
-def editor(b,change=lambda name,node,path,t,v:v,rate=24,names=lambda x:x,longer=1):
-    """What an editor does: it writes one value for each of its pictures, and numbers the names that it has twice."""
+def editor(b,change=lambda name,node,path,t,v:v,rate=24,names=lambda x:x,longer=1,pose=None):
+    """What an editor does: it writes one value for each of its pictures, and numbers the names that it has twice. With pose, what moves stands in the .glb as it does at that moment, as Blender writes it."""
     n,=struct.unpack_from("<I",b,12);d=json.loads(b[20:20+n]);old=gltf.motions(b);g=gltf.Glb({});g.d.update({k:v for k,v in d.items() if k not in ("animations","asset")});g.b=bytearray(b[28+n:]);at={x["name"]:i for i,x in enumerate(d["nodes"])}
     for name,nodes in old.items():
         rows=[]
@@ -31,6 +31,10 @@ def editor(b,change=lambda name,node,path,t,v:v,rate=24,names=lambda x:x,longer=
             for k,line in x["lines"].items():
                 end=line[1][-1][0]*longer;times=[i/rate for i in range(math.ceil(end*rate-1e-6)+1)];path={"at":"translation","turn":"rotation","scale":"scale"}[k];rows.append((at[who],path,False,times,[change(name,who,path,t,nifmove.value(line,t/longer,k=="turn")) for t in times]))
         g.motion(names(name),rows)
+    for name,nodes in old.items() if pose is not None else ():
+        for who,x in nodes.items():
+            i=g.d["nodes"][at[who]];t,q,z=gltf.placed(i);i.pop("matrix",None);i.update({"translation":t,"rotation":q,"scale":z})
+            for k,line in x["lines"].items():i[{"at":"translation","turn":"rotation","scale":"scale"}[k]]=list(nifmove.value(line,pose,k=="turn"))
     for i in g.d["nodes"]:i["name"]=names(i["name"]) if i["name"]!="Z up" else i["name"]
     return bytes(g)
 class Moves(unittest.TestCase):
@@ -44,6 +48,29 @@ class Moves(unittest.TestCase):
         b=door();g=nif.to_glb(b)[0]
         for new in (g,editor(g),editor(g,rate=30),editor(g,names=lambda x:x+".001")):r,said=nif.from_glb(b,new);self.assertEqual([x["state"] for x in said if "movement" in x],["the same"]*2);self.assertEqual(r,b)
         r,said=nif.from_glb(plain(),nif.to_glb(plain())[0]);self.assertFalse(any("movement" in x for x in said))
+    def test_the_picture_that_the_editor_showed_is_no_change(self):
+        # Blender writes a node that moves as it stands in the shown picture: turned, elsewhere, or as small as nothing.
+        gone=data(at=[(0,(5,0,0)),(1,(0,0,8))],scale=[(0,(0,)),(1,(1,))])
+        for b in (door(),door(open=gone,close=gone)):
+            g=nif.to_glb(b)[0]
+            for t in (0,.4,1):r,said=nif.from_glb(b,editor(g,pose=t));self.assertEqual([x["state"] for x in said],["the same"]*3);self.assertEqual(r,b)
+        # What stands still by the animation and was moved by the person is a change.
+        n,=struct.unpack_from("<I",g,12);d=json.loads(g[20:20+n]);new=gltf.Glb({});new.d.update({k:v for k,v in d.items() if k!="asset"});new.b=bytearray(g[28+n:]);next(x for x in new.d["nodes"] if x["name"]=="Door")["rotation"]=[0,0,half,half]
+        r,said=nif.from_glb(b,bytes(new));self.assertTrue(next(x for x in said if x.get("shape"))["moved_as_a_whole"])
+    def test_two_nodes_of_one_name_do_not_mix(self):
+        b=model([("NiNode",node(0,(1,2))),("NiNode",self._own(1,(),3)),("NiNode",self._own(1,(),4)),("NiTransformController",controller(1,5)),("NiTransformController",controller(2,6)),("NiTransformInterpolator",interpolator(7)),("NiTransformInterpolator",interpolator(8)),*[("NiTransformData",data(at=[(0,(0,0,0)),(1,(0,0,z))])) for z in (1,2)]],[b"Frame",b"Door"])
+        g,_=nif.to_glb(b);self.assertEqual(set(gltf.motions(g)[nifmove.ITSELF]),{"Door#1","Door#2"});r,_=nif.from_glb(b,editor(g,lambda name,who,path,t,v:(v[0]+3,*v[1:]) if who=="Door#2" else v));self.assertEqual([i for i,(p,q) in enumerate(zip(nif.Nif(b).blocks,nif.Nif(r).blocks)) if p!=q],[8])
+    def test_a_template_that_hangs_on_no_root_can_be_changed(self):
+        b=model([("NiNode",node(0)),("NiNode",node(1,(2,))),("BSTriShape",self._own_shape(3)),("NiTransformController",controller(2,4)),("NiTransformInterpolator",interpolator(5)),("NiTransformData",data(at=[(0,(0,0,0)),(1,(0,0,1))]))],[b"Frame",b"Holder",b"Sheet"])
+        g,_=nif.to_glb(b);self.assertEqual(nif.from_glb(b,editor(g))[0],b);r,said=nif.from_glb(b,editor(g,lambda name,who,path,t,v:(v[0]+3,*v[1:])));self.assertEqual(next(x for x in said if "movement" in x)["state"],"changed")
+    def _own_shape(self,at):b=bytearray(shape(2));struct.pack_into("<i",b,8,at);return bytes(b)
+    def test_how_many_pictures_a_second_a_movement_needs(self):
+        rate=lambda *times:nif.to_glb(door(open=data(at=[(t,(i%2*9,0,0)) for i,t in enumerate(times)])))[1]["movements"][0]
+        self.assertEqual([rate(*t)["pictures_a_second"] for t in ((0,1),(0,.5,1),(0,1/30,1),(0,1/60,1),(0,1/120,1))],[24,24,30,60,120]);self.assertNotIn("faster_than_any_editor_shows",rate(0,1));self.assertTrue(rate(0,.001,.002)["faster_than_any_editor_shows"])
+    def test_a_track_or_a_movement_that_the_model_has_not_is_said(self):
+        b=door();g=nif.to_glb(b)[0];n,=struct.unpack_from("<I",g,12);d=json.loads(g[20:20+n]);new=gltf.Glb({});new.d.update({k:v for k,v in d.items() if k!="asset"});new.b=bytearray(g[28+n:]);at=next(i for i,x in enumerate(d["nodes"]) if x["name"]=="Frame")
+        i=len(new.d["animations"]);new.motion("x",[(at,"translation",False,[0,1],[(0,0,0),(5,0,0)])]);x=new.d["animations"].pop(i);a=next(a for a in new.d["animations"] if a["name"]=="Open");a["samplers"].append(x["samplers"][0]);a["channels"].append({"sampler":len(a["samplers"])-1,"target":{"node":at,"path":"translation"}});new.motion("Jump",[(at,"translation",False,[0,1],[(0,0,0),(5,0,0)])])
+        r,said=nif.from_glb(b,bytes(new));self.assertEqual(r,b);x=next(x for x in said if x.get("movement")=="Open");self.assertEqual((x["state"],x["not_possible"][0]["node"]),("not possible","Frame"));self.assertIn("left out",next(x for x in said if x.get("movement")=="Jump")["state"])
     def test_a_change_touches_only_its_own_list(self):
         b=door();g=nif.to_glb(b)[0];new=editor(g,lambda name,who,path,t,v:(v[0]+5*t,*v[1:]) if (name,who,path)==("Open","Door","translation") else v)
         r,said=nif.from_glb(b,new);x=next(x for x in said if x.get("movement")=="Open");self.assertEqual((x["state"],[(c["node"],c["what"]) for c in x["changed"]]),("changed",[("Door","place")]));old,now=nif.Nif(b),nif.Nif(r);self.assertEqual([i for i,(p,q) in enumerate(zip(old.blocks,now.blocks)) if p!=q],[8])

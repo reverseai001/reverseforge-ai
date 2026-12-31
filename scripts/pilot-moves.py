@@ -33,8 +33,8 @@ def main():
             g,d=nif.to_glb(b)
         except ValueError as e:no[str(e)[:100]]+=1;continue
         if len(rows)>=a.most:continue
-        i=len(rows);row={"model":str(p.relative_to(a.folder)).replace("\\","/"),"sha256":h,"stream":n.stream,"movements":[[m["name"],m["nodes"]] for m in d["movements"]],"same_bytes_at_once":nif.from_glb(b,g)[0]==b};rows.append(row);f=a.work/f"{i}.glb";f.write_bytes(g)
-        for do in ("nothing","shift","slow"):jobs.append({"in":str(f),"out":str(a.work/f"{i}-{do}.glb"),"do":do});kept[jobs[-1]["out"]]=(row,b,do)
+        i=len(rows);row={"model":str(p.relative_to(a.folder)).replace("\\","/"),"sha256":h,"stream":n.stream,"movements":[[m["name"],m["nodes"]] for m in d["movements"]],"rate":max((m["pictures_a_second"] for m in d["movements"]),default=24),"too_fast":[m["name"] for m in d["movements"] if m.get("faster_than_any_editor_shows")],"same_bytes_at_once":nif.from_glb(b,g)[0]==b};rows.append(row);f=a.work/f"{i}.glb";f.write_bytes(g)
+        for do in ("nothing","shift","slow"):jobs.append({"in":str(f),"out":str(a.work/f"{i}-{do}.glb"),"do":do,"rate":row["rate"]});kept[jobs[-1]["out"]]=(row,b,do)
     job=a.work/"job.json";job.write_text(json.dumps(jobs));t=time.monotonic();p=subprocess.run([a.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(job)],capture_output=True,text=True,timeout=1500);(a.work/"blender.log").write_text(p.stdout[-200000:]+p.stderr[-200000:])
     r=json.loads(Path(str(job)+".out.json").read_text());total={k:Counter() for k in ("nothing","shift","slow")};far={"at":0,"scale":0,"turn":0};bad=[]
     for x,j in zip(r["rows"],jobs):
@@ -45,11 +45,15 @@ def main():
         except ValueError as err:e["refused"]=str(err);c["refused: "+str(err)[:70]]+=1;continue
         moves=[s for s in said if "movement" in s];e["states"]=dict(Counter(s["state"] for s in moves));c.update("movement "+s["state"] for s in moves);c["models"]+=1;c["same bytes"]+=new==b;e["not_possible"]=[y["why"][:60] for s in moves for y in s.get("not_possible",[])][:3]
         if do=="nothing":e["changed"]=[z for s in moves for z in s.get("changed",[])][:4]
-        old=lines(b);now=lines(new);touched={s["movement"] for s in moves if s["state"]!="not in the .glb, kept as it was"};q=a.work/(Path(j["out"]).stem+".nif");q.write_bytes(new)
+        old=lines(b);now=lines(new);names=nif.called(nif.Nif(b));touched={s["movement"] for s in moves if s["state"]!="not in the .glb, kept as it was"};q=a.work/(Path(j["out"]).stem+".nif");q.write_bytes(new)
         for key,line in old.items():
-            name,i,k=key;turn=k=="turn"
+            name,i,k=key;turn=k=="turn";who=names.get(i)
             if name not in touched or len(line[1])<2 or do=="shift" and k!="at":continue
-            add=10 if do=="shift" else 0;want=lambda t:((lambda v:v if turn or not add else (v[0]+add,*v[1:]))(nifmove.value(line,t,turn)),2*t if do=="slow" else t);d=apart(line,now[key],want,turn);good=d<(1 if turn else .02*max(1,*(abs(x) for _,v in line[1] for x in v)));c["curves as wanted" if good else "curves not as wanted"]+=1
+            # Blender names an action after the movement and the object, and cuts long names. Bones are not shifted, so they must have stayed.
+            moved=do=="shift" and any(len(y)>len(name)+1 and f"{name}_{who}".startswith(y.rpartition(".")[0] if y.rpartition(".")[2].isdigit() else y) for y in x.get("shifted",[]))
+            add=10 if moved else 0;want=lambda t:((lambda v:v if turn or not add else (v[0]+add,*v[1:]))(nifmove.value(line,t,turn)),2*t if do=="slow" else t);d=apart(line,now[key],want,turn)
+            if name in row["too_fast"] and d>=(1 if turn else .02):c["curves of a movement that is too fast for any editor"]+=1;continue
+            good=d<(1 if turn else .02*max(1,*(abs(x) for _,v in line[1] for x in v)));c["curves as wanted" if good else "curves not as wanted"]+=1
             if good:far[k]=max(far[k],d)
             elif len(bad)<40:bad.append({"model":row["model"],"do":do,"movement":name,"node":nif.Nif(b).part(i)["name"],"what":k,"apart":round(d,4),"keys":len(line[1])})
         if a.witness:
