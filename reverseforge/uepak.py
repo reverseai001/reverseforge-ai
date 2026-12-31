@@ -1,29 +1,38 @@
-"""Packages of Unreal Engine 4 and 5 (.pak, versions 1 to 11), only read. Written from the layout that repak (Apache-2.0 or MIT, trumank) documents; no code of it is here.
+"""Packages of Unreal Engine 4 to 6 (.pak, versions 1 to 15), only read. Written from the layout that repak (Apache-2.0 or MIT, trumank) and, for 12 to 15, CUE4Parse (Apache-2.0) document; no code of them is here.
 
-The end of the file says where the index is. Until version 9 the index is a list of paths, each with its entry. From 10 on it is a table of folders whose files point into packed entries.
+The end of the file says where the index is. Until version 9 the index is a list of paths, each with its entry. From 10 on it is a table of folders whose files point into packed entries. From 13 on that table may be one sorted list, where a folder tells only how it differs from the one before.
 An encrypted index or file is only named as such: this reader takes no key and looks for none."""
 import hashlib
 import struct
 import zlib
 from pathlib import Path
+from . import lz4
 
 MAGIC=0x5A6F12E1;MIB=1024*1024
-MOST_INDEX=256*MIB;MOST_FILES=2_000_000;MOST_BLOCK=64*MIB
+FLAT=b"QDFP";MOST_INDEX=256*MIB;MOST_FILES=2_000_000;MOST_BLOCK=64*MIB
 # (bytes behind the magic, versions, names of compressions, size of the field that picks one)
-_ENDS=((44,(1,2,3,4,5,6,7),0,4),(172,(8,),4,1),(204,(8,10,11),5,4),(205,(9,),5,4))
+_ENDS=((44,(1,2,3,4,5,6,7),0,4),(172,(8,),4,1),(204,(8,10,11,12,13),5,4),(205,(9,),5,4),(208,(14,),5,4),(245,(15,),5,4))
 _OLD=("Zlib","Gzip","Oodle")
 def footer(path):
     """What the end of the file says, or None when it is no such package."""
     with Path(path).open("rb") as f:
-        size=f.seek(0,2);n=min(size,205+17);f.seek(size-n);b=f.read(n)
+        size=f.seek(0,2);n=min(size,245+17);f.seek(size-n);b=f.read(n)
     for back,versions,names,slot in _ENDS:
         if n<back or struct.unpack_from("<I",b,n-back)[0]!=MAGIC:continue
         version,offset,length=struct.unpack_from("<IQQ",b,n-back+4)
         if version not in versions or n<back+(17 if version>=7 else 1 if version>=4 else 0):continue
         if offset+length>size-back:continue
         at=n-back+44+(version==9);have=[b[at+i*32:at+i*32+32].split(b"\0")[0].decode("ascii","replace") for i in range(names)] or list(_OLD)
-        return {"version":version,"offset":offset,"length":length,"sha1":b[n-back+24:n-back+44],"encrypted":version>=4 and b[n-back-1]!=0,"frozen":version==9 and b[n-back+44]!=0,"compressions":have,"slot":slot,"size":size}
+        return {"version":version,"offset":offset,"length":length,"sha1":b[n-back+24:n-back+44],"encrypted":version>=4 and b[n-back-1]!=0,"frozen":version==9 and b[n-back+44]!=0,"compressions":have,"slot":slot,"size":size,"counter":version>=15 and b[n-back+208]==2}
     return None
+def unpack(b,most,how):
+    """One block, as Zlib, Gzip or LZ4 left it. A block that would grow beyond its size, or that does not end, is damaged."""
+    if how=="LZ4":return bytes(lz4.block(b,most))
+    z=zlib.decompressobj(47 if how=="Gzip" else 15)
+    try:out=z.decompress(b,most+1)
+    except zlib.error as e:raise ValueError(lz4.BAD) from e
+    if not z.eof:raise ValueError(lz4.BAD)
+    return out
 class _Bytes:
     """A place in some bytes. Whatever leaves them ends in ValueError."""
     def __init__(self,b,at=0):self.b=b;self.at=at
@@ -40,7 +49,7 @@ class _Bytes:
 class Pack:
     def __init__(self,path):
         self.path=Path(path);f=footer(path)
-        if f is None:raise ValueError("This is no package of Unreal Engine 4 or 5 that can be read here (versions 1 to 11)")
+        if f is None:raise ValueError("This is no package of Unreal Engine 4 or 5 that can be read here (versions 1 to 15)")
         self.f=f;self.version=f["version"];self.size=f["size"]
         if f["encrypted"]:raise ValueError("The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key")
         if f["frozen"]:raise ValueError("This package has a frozen index (version 9), which is not read here")
@@ -71,7 +80,10 @@ class Pack:
         """An entry in the packed form of version 10 and later."""
         bits=r.take("<I");slot=bits>>23&63;locked=bits>>22&1;n=bits>>6&0xffff;each=bits&63;each=r.take("<I") if each==63 else each<<11
         far=lambda bit:r.take("<I" if bits>>bit&1 else "<Q")
-        offset=far(31);size=far(30);packed=far(29) if slot else size;at=self._head(slot,n);blocks=None
+        offset=far(31);size=far(30)
+        # Encryption with a counter keeps its start here.
+        if locked and self.f["counter"]:r.raw(12)
+        packed=far(29) if slot else size;at=self._head(slot,n);blocks=None
         if n==1 and not locked:blocks=[(at,at+packed)]
         elif n:
             blocks=[]
@@ -86,20 +98,35 @@ class Pack:
         short=r.raw(r.take("<I"));n=r.take("<I")
         if n>MOST_FILES:raise ValueError("The index of this package is damaged")
         full=[self._entry(r) for _ in range(n)];d=_Bytes(b);seen=0
+        if self.version>=13 and b[:4]==FLAT:return self._flat(d,short,full)
         for _ in range(d.take("<I")):
             folder=d.text();folder=folder[1:] if folder.startswith("/") else folder
             for _ in range(d.take("<I")):
                 name=d.text();k=d.take("<i");seen+=1
                 if seen>MOST_FILES:raise ValueError("The index of this package is damaged")
-                if k<0 and -k-1>=len(full):raise ValueError("The index of this package is damaged")
-                # The smallest number means that the file was taken away.
-                self._row(folder+name,self._short(_Bytes(short,k)) if k>=0 else dict(full[-k-1]))
+                self._found(folder+name,k,short,full)
+    def _found(self,name,k,short,full):
+        # The smallest number means that the file was taken away.
+        if k==-2**31:return
+        if k<0 and -k-1>=len(full):raise ValueError("The index of this package is damaged")
+        self._row(name,self._short(_Bytes(short,k)) if k>=0 else dict(full[-k-1]))
+    def _flat(self,d,short,full):
+        bad=ValueError("The index of this package is damaged");d.at=4;dirs,files,step,dirbytes,filebytes,hashes,_=d.take("<7I")
+        if max(dirs,files,hashes)>MOST_FILES or not step:raise bad
+        d.raw(hashes*12+((dirs+step-1)//step+1)*4);many=lambda n:struct.unpack(f"<{n}I",d.raw(4*n))
+        starts=many(dirs+1);ends=many(files+1);places=struct.unpack(f"<{files}i",d.raw(4*files));names=_Bytes(d.raw(dirbytes));words=d.raw(filebytes);folder=b""
+        if starts[0] or starts[-1]!=files or any(a>b for a,b in zip(starts,starts[1:])) or any(a>b for a,b in zip(ends,ends[1:])) or ends[-1]>filebytes:raise bad
+        for i in range(dirs):
+            same,more=names.take("<II")
+            if same>len(folder) or same+more>4096:raise bad
+            folder=folder[:same]+names.raw(more);shown=folder.decode("utf-8","replace").removeprefix("/")
+            for k in range(starts[i],starts[i+1]):self._found(shown+words[ends[k]:ends[k+1]].decode("utf-8","replace"),places[k],short,full)
     def _row(self,name,e):
         kinds=self.f["compressions"];how=None if not e["slot"] else kinds[e["slot"]-1] if e["slot"]<=len(kinds) else "";head=self._head(e["slot"],len(e["blocks"] or ()));why=None
         if e["flags"]&2:why="deleted"
         elif not name or e["offset"]+head+e["packed"]>self.f["offset"] or how=="" or not how and e["packed"]!=e["size"]:why="damaged"
         elif e["flags"]&1:why="password"
-        elif how not in (None,"Zlib","Gzip") or how and self.version<3:why="unsupported"
+        elif how not in (None,"Zlib","Gzip","LZ4") or how and self.version<3:why="unsupported"
         elif how and (not e["blocks"] or len(e["blocks"])>1 and not 0<e["each"]<=MOST_BLOCK or len(e["blocks"])==1 and e["size"]>MOST_BLOCK or (len(e["blocks"])-1)*e["each"]>=max(e["size"],1)):why="damaged"
         self.rows.append({**e,"path":name,"how":how,"head":head,"problem":why,"named":True})
     def pieces(self,row):
@@ -121,10 +148,8 @@ class Pack:
                     # Until version 4 the places count from the start of the package, later from the entry.
                     if self.version>=5:a+=row["offset"];b+=row["offset"]
                     if a!=at or b<a or b>start+row["packed"]:raise ValueError("A block of this file is damaged")
-                    want=left if len(row["blocks"])==1 else min(row["each"],left);z=zlib.decompressobj(47 if row["how"]=="Gzip" else 15);raw=f.read(b-a);h.update(raw)
-                    try:out=z.decompress(raw,want+1)
-                    except zlib.error as x:raise ValueError("A block of this file is damaged") from x
-                    if len(out)!=want or not z.eof:raise ValueError("A block of this file is damaged")
+                    want=left if len(row["blocks"])==1 else min(row["each"],left);raw=f.read(b-a);h.update(raw);out=unpack(raw,want,row["how"])
+                    if len(out)!=want:raise ValueError("A block of this file is damaged")
                     left-=want;at=b;yield out
                 if left or at!=start+row["packed"]:raise ValueError("A block of this file is damaged")
             if any(e["sha1"]) and h.digest()!=e["sha1"]:raise ValueError("The content does not agree with its SHA-1")

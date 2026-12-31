@@ -1,0 +1,2527 @@
+{
+ "schema_version": 1,
+ "kind": "samples",
+ "measured": "2026-12-31",
+ "samples": [
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",
+   "bytes": 38197,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 20,
+   "with_content": 20,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "bytes": 12013,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 112,
+     "of": 112
+    }
+   ],
+   "seconds": 0.004,
+   "retoc_lines": 112
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "bytes": 12020,
+   "status": "refused",
+   "why": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "bytes": 12013,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "bytes": 11981,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 112,
+     "of": 112
+    }
+   ],
+   "seconds": 0.015,
+   "retoc_lines": 112
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "bytes": 12013,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 112,
+     "of": 112
+    }
+   ],
+   "seconds": 0.026,
+   "retoc_lines": 112
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/global.utoc",
+   "bytes": 638,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.009,
+   "retoc_lines": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "bytes": 11989,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 112,
+     "of": 112
+    }
+   ],
+   "seconds": 0.003,
+   "retoc_lines": 112
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "bytes": 11996,
+   "status": "refused",
+   "why": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "bytes": 11989,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "bytes": 11957,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 112,
+     "of": 112
+    }
+   ],
+   "seconds": 0.014,
+   "retoc_lines": 112
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "bytes": 11989,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 112,
+     "of": 112
+    }
+   ],
+   "seconds": 0.024,
+   "retoc_lines": 112
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/global.utoc",
+   "bytes": 638,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.009,
+   "retoc_lines": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",
+   "bytes": 18887,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",
+   "bytes": 19036,
+   "status": "refused",
+   "why": "The index of this package is encrypted. Only who holds its key by right can read it, and R",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",
+   "bytes": 202193,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",
+   "bytes": 20893,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",
+   "bytes": 15991,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 4,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",
+   "bytes": 16144,
+   "status": "refused",
+   "why": "The index of this package is encrypted. Only who holds its key by right can read it, and R",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",
+   "bytes": 191572,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",
+   "bytes": 17211,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",
+   "bytes": 58466,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 4,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 4,
+     "of": 4
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Pak/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed.pak",
+   "bytes": 241116,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 4,
+   "with_content": 4,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Patch/IoStore/CUE4ParseFixtures-PatchBase.utoc",
+   "bytes": 488,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 3,
+   "with_content": 3,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 3,
+     "of": 3
+    }
+   ],
+   "seconds": 0.001,
+   "retoc_lines": 3
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Patch/IoStore/CUE4ParseFixtures-PatchBase_0_P.utoc",
+   "bytes": 384,
+   "status": "read",
+   "format": "utoc",
+   "version": 8,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.001,
+   "retoc_lines": 2
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Patch/Pak/CUE4ParseFixtures-PatchBase.pak",
+   "bytes": 3492,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 4,
+   "with_content": 4,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Patch/Pak/CUE4ParseFixtures-PatchBase_0_P.pak",
+   "bytes": 1738,
+   "status": "read",
+   "format": "pak",
+   "version": 12,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",
+   "bytes": 38525,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 20,
+   "with_content": 20,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "bytes": 11989,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "bytes": 13604,
+   "status": "refused",
+   "why": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "bytes": 11989,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "bytes": 11957,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.014
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "bytes": 12005,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.025
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/global.utoc",
+   "bytes": 650,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.009
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "bytes": 11977,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "bytes": 13580,
+   "status": "refused",
+   "why": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "bytes": 11977,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "bytes": 11945,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.014
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "bytes": 11993,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    },
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.024
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/global.utoc",
+   "bytes": 650,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.009
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",
+   "bytes": 19069,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",
+   "bytes": 19349,
+   "status": "refused",
+   "why": "The index of this package is encrypted. Only who holds its key by right can read it, and R",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",
+   "bytes": 202425,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",
+   "bytes": 21120,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",
+   "bytes": 16221,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 4,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",
+   "bytes": 16505,
+   "status": "refused",
+   "why": "The index of this package is encrypted. Only who holds its key by right can read it, and R",
+   "seconds": 0.0
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",
+   "bytes": 191804,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",
+   "bytes": 17442,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 11,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",
+   "bytes": 60501,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 4,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 4,
+     "of": 4
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Pak/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed.pak",
+   "bytes": 250996,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 4,
+   "with_content": 4,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.002
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Patch/IoStore/CUE4ParseFixtures-PatchBase.utoc",
+   "bytes": 488,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 3,
+   "with_content": 3,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Patch/IoStore/CUE4ParseFixtures-PatchBase_0_P.utoc",
+   "bytes": 384,
+   "status": "read",
+   "format": "utoc",
+   "version": 10,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc cannot read it",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Patch/Pak/CUE4ParseFixtures-PatchBase.pak",
+   "bytes": 3628,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 4,
+   "with_content": 4,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Patch/Pak/CUE4ParseFixtures-PatchBase_0_P.pak",
+   "bytes": 1850,
+   "status": "read",
+   "format": "pak",
+   "version": 15,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "LittleDodjo__cp2077-mod-settings-2.5-glamdoc-fix/red4ext/plugins/mod_settings/ModSettings.archive",
+   "bytes": 126976,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 4,
+   "with_content": 0,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 4,
+     "of": 4
+    }
+   ],
+   "seconds": 0.0,
+   "wolvenkit": null
+  },
+  {
+   "file": "Marco4413__CP77-BetterSleeves/archive/pc/mod/BetterSleeves - Archive Fixes.archive",
+   "bytes": 16384,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 8,
+   "with_content": 0,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 8,
+     "of": 8
+    }
+   ],
+   "seconds": 0.0,
+   "wolvenkit": null
+  },
+  {
+   "file": "Mutagen-Modding__Mutagen/Mutagen.Bethesda.Core.UnitTests/Archives/test.bsa",
+   "bytes": 187,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "Nats-ji__CP77-Skip-Main-Menu/archive/patch.archive",
+   "bytes": 32768,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 6,
+   "with_content": 4,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 6,
+     "of": 6
+    }
+   ],
+   "seconds": 0.001,
+   "wolvenkit": null
+  },
+  {
+   "file": "Perchik71__Creation-Kit-Platform-Extended/Stuffs/FO4/Data/CreationKit - Textures.ba2",
+   "bytes": 3948654,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 18,
+   "with_content": 18,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.098
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/common_guess_test/fo4.ba2",
+   "bytes": 92,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/common_guess_test/tes3.bsa",
+   "bytes": 63,
+   "status": "read",
+   "format": "bsa",
+   "version": "Morrowind",
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/common_guess_test/tes4.bsa",
+   "bytes": 100,
+   "status": "read",
+   "format": "bsa",
+   "version": 103,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_chunk_test/in.ba2",
+   "bytes": 1228,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.003
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_compression_test/normal.ba2",
+   "bytes": 5500,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 19,
+   "with_content": 19,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 19,
+     "of": 19
+    }
+   ],
+   "seconds": 0.002
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_compression_test/xbox.ba2",
+   "bytes": 5500,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 19,
+   "with_content": 19,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 19,
+     "of": 19
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_cubemap_test/in.ba2",
+   "bytes": 484019,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.019
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_dds_test/in.ba2",
+   "bytes": 1398275,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.006
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_exhausted.ba2",
+   "bytes": 92,
+   "status": "refused",
+   "why": "The index of this archive is damaged, or newer than this reader",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_format.ba2",
+   "bytes": 92,
+   "status": "refused",
+   "why": "This kind of .ba2 archive is not read here",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_magic.ba2",
+   "bytes": 91,
+   "status": "refused",
+   "why": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine ",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_sentinel.ba2",
+   "bytes": 92,
+   "status": "refused",
+   "why": "The index of this archive is damaged, or newer than this reader",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_size.ba2",
+   "bytes": 92,
+   "status": "refused",
+   "why": "The index of this archive is damaged, or newer than this reader",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_version.ba2",
+   "bytes": 92,
+   "status": "refused",
+   "why": "The index of this archive is damaged, or newer than this reader",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_missing_string_table_test/in.ba2",
+   "bytes": 74,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_next_gen_test/dx10_v7.ba2",
+   "bytes": 1088591,
+   "status": "read",
+   "format": "ba2",
+   "version": 7,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.015
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_next_gen_test/dx10_v8.ba2",
+   "bytes": 1088591,
+   "status": "read",
+   "format": "ba2",
+   "version": 8,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.014
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_next_gen_test/gnrl_v7.ba2",
+   "bytes": 19296,
+   "status": "read",
+   "format": "ba2",
+   "version": 7,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_next_gen_test/gnrl_v8.ba2",
+   "bytes": 19296,
+   "status": "read",
+   "format": "ba2",
+   "version": 8,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes3_invalid_test/invalid_exhausted.bsa",
+   "bytes": 61,
+   "status": "refused",
+   "why": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine ",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes3_invalid_test/invalid_magic.bsa",
+   "bytes": 61,
+   "status": "refused",
+   "why": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine ",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes3_read_test/test.bsa",
+   "bytes": 928,
+   "status": "read",
+   "format": "bsa",
+   "version": "Morrowind",
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_compression_mismatch_test/test.bsa",
+   "bytes": 20238,
+   "status": "read",
+   "format": "bsa",
+   "version": 103,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_compression_test/test_104.bsa",
+   "bytes": 50866,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_compression_test/test_105.bsa",
+   "bytes": 51200,
+   "status": "read",
+   "format": "bsa",
+   "version": 105,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [
+    "LZ4"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_data_sharing_name_test/share.bsa",
+   "bytes": 171,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "content published by the maker",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_exhausted.bsa",
+   "bytes": 82,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 1,
+   "with_content": 0,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 1,
+   "evidence": [],
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_magic.bsa",
+   "bytes": 82,
+   "status": "refused",
+   "why": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine ",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_size.bsa",
+   "bytes": 82,
+   "status": "refused",
+   "why": "The index of this archive is damaged, or newer than this reader",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_version.bsa",
+   "bytes": 82,
+   "status": "refused",
+   "why": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine ",
+   "seconds": 0.0
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xbox_read_test/normal.bsa",
+   "bytes": 7751,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 6,
+   "with_content": 6,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xbox_read_test/xbox.bsa",
+   "bytes": 7751,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 6,
+   "with_content": 6,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xbox_write_test/in.bsa",
+   "bytes": 56076,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 207,
+   "with_content": 207,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.011
+  },
+  {
+   "file": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xmem_test/xmem.bsa",
+   "bytes": 75986,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 6,
+   "with_content": 0,
+   "compressions": [
+    "XMem"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.001
+  },
+  {
+   "file": "WillyJL__BetterMinimap-Installer/VortexInstaller/Files/Compass Only/archive/pc/mod/WillyJL_BetterMinimap_CompassOnly.archive",
+   "bytes": 16384,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 1,
+   "with_content": 0,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.0,
+   "wolvenkit": null
+  },
+  {
+   "file": "WillyJL__BetterMinimap-Installer/VortexInstaller/Files/Custom/Big/archive/pc/mod/WillyJL_BetterMinimap_Custom_Big.archive",
+   "bytes": 16384,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 1,
+   "with_content": 0,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.0,
+   "wolvenkit": null
+  },
+  {
+   "file": "adiakella07-web__Cyberpunk-2077-radiomod/NeonDial-v1.6.5/NeonDial.archive",
+   "bytes": 20480,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 2,
+   "with_content": 0,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 2,
+     "of": 2
+    }
+   ],
+   "seconds": 0.0,
+   "wolvenkit": null
+  },
+  {
+   "file": "cfa911__Oblivion-Remastered---Mod---Menus-Revamped/assets/DarkPack/MRDark_P.pak",
+   "bytes": 347,
+   "status": "read",
+   "format": "pak",
+   "version": 11,
+   "files": 0,
+   "with_content": 0,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "repak lists the same paths",
+     "agree": 0,
+     "of": 0
+    },
+    {
+     "kind": "repak gives the same content",
+     "agree": 0,
+     "of": 0
+    }
+   ],
+   "seconds": 0.0
+  },
+  {
+   "file": "cfa911__Oblivion-Remastered---Mod---Menus-Revamped/assets/DarkPack/MRDark_P.utoc",
+   "bytes": 55173,
+   "status": "read",
+   "format": "utoc",
+   "version": 5,
+   "files": 378,
+   "with_content": 378,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 378,
+     "of": 378
+    }
+   ],
+   "seconds": 0.195,
+   "retoc_lines": 378
+  },
+  {
+   "file": "jackhumbert__in_world_navigation/resources/packed/archive/pc/mod/in_world_navigation.archive",
+   "bytes": 315392,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 87,
+   "with_content": 0,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 87,
+     "of": 87
+    }
+   ],
+   "seconds": 0.001,
+   "wolvenkit": null
+  },
+  {
+   "file": "markekraus__ChairHorseSkyrimSEMod/MarkekrausChairHorse.bsa",
+   "bytes": 3159487,
+   "status": "read",
+   "format": "bsa",
+   "version": 105,
+   "files": 76,
+   "with_content": 76,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 9,
+     "of": 9,
+     "in_the_package": 76
+    }
+   ],
+   "seconds": 0.016
+  },
+  {
+   "file": "markekraus__CorpseCannonSkyrimSEMod/MarkekrausCorpseCannon.bsa",
+   "bytes": 3358044,
+   "status": "read",
+   "format": "bsa",
+   "version": 105,
+   "files": 8,
+   "with_content": 8,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 5,
+     "of": 8,
+     "in_the_package": 8
+    }
+   ],
+   "seconds": 0.013
+  },
+  {
+   "file": "markekraus__GreatchairsSkyrimSEMod/MarkekrausGreatchairs.bsa",
+   "bytes": 2874681,
+   "status": "read",
+   "format": "bsa",
+   "version": 105,
+   "files": 10,
+   "with_content": 10,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 10,
+     "of": 10,
+     "in_the_package": 10
+    }
+   ],
+   "seconds": 0.011
+  },
+  {
+   "file": "mathworks-robotics__autonomous-excavator/Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.pak",
+   "bytes": 9734885,
+   "status": "read",
+   "format": "pak",
+   "version": 11,
+   "files": 1475,
+   "with_content": 1174,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "repak lists the same paths",
+     "agree": 1475,
+     "of": 1475
+    },
+    {
+     "kind": "repak gives the same content",
+     "agree": 40,
+     "of": 40
+    }
+   ],
+   "seconds": 0.1
+  },
+  {
+   "file": "mathworks-robotics__autonomous-excavator/Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",
+   "bytes": 453267,
+   "status": "read",
+   "format": "utoc",
+   "version": 5,
+   "files": 2377,
+   "with_content": 1427,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 2377,
+     "of": 2377
+    }
+   ],
+   "seconds": 0.27,
+   "retoc_lines": 2377
+  },
+  {
+   "file": "mathworks-robotics__autonomous-excavator/Unreal/Build/Windows/AutonomousExcavator/Content/Paks/global.utoc",
+   "bytes": 563,
+   "status": "read",
+   "format": "utoc",
+   "version": 5,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "retoc lists the same paths and sizes",
+     "agree": 1,
+     "of": 1
+    }
+   ],
+   "seconds": 0.007,
+   "retoc_lines": 1
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-CreationsSite-3.0.3/Venworks-EncountersOverhaul_-_Main.ba2",
+   "bytes": 37435,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 34,
+   "with_content": 34,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 34,
+     "in_the_package": 34
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-CreationsSite-3.0.3/Venworks-EncountersOverhaul_-_Main_xbox.ba2",
+   "bytes": 37435,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 34,
+   "with_content": 34,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 34,
+     "in_the_package": 34
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-CreationsSite-3.0.3/Venworks-EncountersOverhaul_Main_PS.ba2",
+   "bytes": 37435,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 34,
+   "with_content": 34,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 34,
+     "in_the_package": 34
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-PC-3.0.3/Venworks-EncountersOverhaul_-_Main.ba2",
+   "bytes": 37435,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 34,
+   "with_content": 34,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 34,
+     "in_the_package": 34
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-PS5-3.0.3/Venworks-EncountersOverhaul_Main_PS.ba2",
+   "bytes": 37435,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 34,
+   "with_content": 34,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 34,
+     "in_the_package": 34
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-XBox-3.0.3/Venworks-EncountersOverhaul_-_Main_xbox.ba2",
+   "bytes": 37435,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 34,
+   "with_content": 34,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 34,
+     "in_the_package": 34
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-encounters-overhaul/Venworks.-.Encounters.Overhaul/Venworks-EncountersOverhaul_-_Main.ba2",
+   "bytes": 628248,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 38,
+   "with_content": 38,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 34,
+     "of": 36,
+     "in_the_package": 38
+    }
+   ],
+   "seconds": 0.009
+  },
+  {
+   "file": "monster-cookie__starfield-venworks-core/Venworks-Core-CreationsSite-2.1.8/Venworks-Core_-_Main.ba2",
+   "bytes": 30977,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 48,
+   "with_content": 48,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 48,
+     "of": 48,
+     "in_the_package": 48
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-venworks-core/Venworks-Core-CreationsSite-2.1.8/Venworks-Core_-_Main_XBox.ba2",
+   "bytes": 30977,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 48,
+   "with_content": 48,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 48,
+     "of": 48,
+     "in_the_package": 48
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-venworks-core/Venworks-Core-CreationsSite-2.1.8/Venworks-Core_Main_PS.ba2",
+   "bytes": 30977,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 48,
+   "with_content": 48,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 48,
+     "of": 48,
+     "in_the_package": 48
+    }
+   ],
+   "seconds": 0.005
+  },
+  {
+   "file": "monster-cookie__starfield-venworks-core/Venworks-Core-PC-2.1.8/Venworks-Core_-_Main.ba2",
+   "bytes": 30977,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 48,
+   "with_content": 48,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 48,
+     "of": 48,
+     "in_the_package": 48
+    }
+   ],
+   "seconds": 0.005
+  },
+  {
+   "file": "monster-cookie__starfield-venworks-core/Venworks-Core-PS5-2.1.8/Venworks-Core_Main_PS.ba2",
+   "bytes": 30977,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 48,
+   "with_content": 48,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 48,
+     "of": 48,
+     "in_the_package": 48
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "monster-cookie__starfield-venworks-core/Venworks-Core-XBox-2.1.8/Venworks-Core_-_Main_XBox.ba2",
+   "bytes": 30977,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 48,
+   "with_content": 48,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 48,
+     "of": 48,
+     "in_the_package": 48
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "mort65__autorun-console-commands/Source/mrt_ARCC.bsa",
+   "bytes": 471000,
+   "status": "read",
+   "format": "bsa",
+   "version": 104,
+   "files": 27,
+   "with_content": 27,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 18,
+     "of": 18,
+     "in_the_package": 27
+    }
+   ],
+   "seconds": 0.004
+  },
+  {
+   "file": "osvein__FO4_PlantRandomizer/PlantRandomizer.-.Main.ba2",
+   "bytes": 1418,
+   "status": "read",
+   "format": "ba2",
+   "version": 1,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 1,
+     "of": 1,
+     "in_the_package": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "psiberx__cp2077-archive-xl/ArchiveXL-1.29.6/ArchiveXL.archive",
+   "bytes": 389120,
+   "status": "read",
+   "format": "rdar",
+   "version": 12,
+   "files": 352,
+   "with_content": 1,
+   "compressions": [
+    "Oodle"
+   ],
+   "index_agrees": null,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "WolvenKit lists the same files",
+     "agree": 352,
+     "of": 352
+    }
+   ],
+   "seconds": 0.005,
+   "wolvenkit": null
+  },
+  {
+   "file": "ramisotti13-eng__pulsar-tool/data/PULSAR - Main.ba2",
+   "bytes": 3511,
+   "status": "read",
+   "format": "ba2",
+   "version": 2,
+   "files": 2,
+   "with_content": 2,
+   "compressions": [
+    "Zlib"
+   ],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [
+    {
+     "kind": "loose files in the repository of the maker, by the hash of Git",
+     "agree": 1,
+     "of": 2,
+     "in_the_package": 2
+    }
+   ],
+   "seconds": 0.001
+  },
+  {
+   "file": "wrye-bash__wrye-bash/Mopy/templates/Oblivion/ArchiveInvalidationInvalidated!.bsa",
+   "bytes": 2274,
+   "status": "read",
+   "format": "bsa",
+   "version": 103,
+   "files": 1,
+   "with_content": 1,
+   "compressions": [],
+   "index_agrees": true,
+   "damaged": 0,
+   "evidence": [],
+   "seconds": 0.0
+  }
+ ],
+ "damaged_copies": {
+  "tried": 1980,
+  "refused": 582,
+  "listed_with_other_content": 153,
+  "slowest_seconds": 0.094,
+  "other_errors": []
+ }
+}

@@ -98,5 +98,8 @@ def identify(path: Path) -> dict:
     else:
         # A package of Unreal Engine has its signature at the end.
         from .uepak import footer
-        if footer(path):out.update(format="PAK")
+        from .creation import kind
+        k=kind(head,out["size"])
+        if k:out.update(format=k)
+        elif footer(path):out.update(format="PAK")
     return out

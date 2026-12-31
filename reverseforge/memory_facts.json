@@ -299,6 +299,117 @@
      "ref": "https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "BSA",
+   "text": "A .bsa of Oblivion (103), Skyrim (104) or Skyrim Special Edition (105) keeps a hash of each folder and file; pack-list says whether every name agrees with its hash. 105 packs with LZ4 frames, older ones with Zlib. A bit in the size of a file turns the packing of the archive around for that file. Morrowind has a layout of its own. XMem of the Xbox 360 is only named.",
+   "applies": {
+    "format": "BSA",
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "bsa-rs tests"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "BA2",
+   "text": "A .ba2 holds files (GNRL) or textures (DX10). Versions 1, 7 and 8 are Fallout 4, 2 and 3 Starfield. Textures lie without the header of their .dds; the index has format, size and levels, and pack-take makes the header again. Version 3 may use LZ4: that was only tried with a file of our own. GNMF (PlayStation textures) is not read.",
+   "applies": {
+    "format": "BA2",
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "bsa-rs tests"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "PAK of Unreal 5.8 and 6",
+   "text": "Unreal Engine 5.8 writes PAK version 12 and 6.0 writes 15. From 13 on the folders may be one sorted list that begins with QDFP, and the end of the file grew to 245 bytes in 15. repak 0.2.3 stops at version 11.",
+   "applies": {
+    "format": "PAK",
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "CUE4Parse fixtures"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "UTOC of Unreal 6",
+   "text": "Unreal Engine 6.0 writes UTOC version 10, which retoc 0.1.5 does not read. An unencrypted one has the layout of version 8. Versions 9, 11 and 12 are read from their description alone, no sample was found.",
+   "applies": {
+    "format": "UTOC",
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "CUE4Parse fixtures"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "classes of Unreal assets",
+   "text": "In an unpacked UTOC the header of an asset gives its class by a number that comes from the path of the class. The numbers were the same in 5.1, 5.8 and 6.0. pack-assets knows 50 of them; for others give the global.utoc of the game with --global. From 5.3 on the header also names the packages it needs, so a material leads to its textures.",
+   "applies": {
+    "format": "UTOC",
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "CUE4Parse fixtures and mods"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "shaders of Unreal in a UTOC",
+   "text": "Shader code in a UTOC is often packed with Oodle inside a piece that itself is not packed: it begins with 8C, and a DXBC a few bytes later is not a whole shader. The API then only shows in the names of the shader libraries, such as PCD3D_SM5 and PCD3D_SM6.",
+   "applies": {
+    "format": "UTOC",
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "autonomous-excavator (UE 5.1)"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "NIF",
+   "text": "A model of Bethesda (.nif) tells its game by a number in its header: 83 Skyrim 2011, 100 Skyrim Special Edition, 130 Fallout 4. BSLightingShaderProperty is its material and BSShaderTextureSet names the textures. A .nif made for one of them may need a conversion for another.",
+   "applies": {
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 19, benchmarks/samples.json",
+     "tool": "mods for Skyrim SE"
+    }
+   ]
   }
  ]
 }

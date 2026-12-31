@@ -71,7 +71,7 @@ def origin(text):
     for a,b in _ORIGIN:
         if re.search(a,text):return re.sub(a,b,text)
     return text
-_TYPE={"MSI":"instalador do Windows (MSI)","CFB":"arquivo composto do Windows (CFB/OLE)","ZIP":"pacote ZIP","VBF":"pacote de jogo VBF (FFX/X-2 HD, FFXII)","PAK":"pacote da Unreal Engine (PAK)","UTOC":"pacote da Unreal Engine (UTOC)","RDAR":"pacote da REDengine (.archive)"}
+_TYPE={"MSI":"instalador do Windows (MSI)","CFB":"arquivo composto do Windows (CFB/OLE)","ZIP":"pacote ZIP","VBF":"pacote de jogo VBF (FFX/X-2 HD, FFXII)","PAK":"pacote da Unreal Engine (PAK)","UTOC":"pacote da Unreal Engine (UTOC)","RDAR":"pacote da REDengine (.archive)","BSA":"pacote da Bethesda (BSA)","BA2":"pacote da Bethesda (BA2)"}
 def _android(a):
     m=a.get("manifest") or {};yield "Pacote",m.get("package");yield "Versão",m.get("version_name");yield "Android mínimo e alvo (API)",f"{m.get('min_sdk') or '?'} e {m.get('target_sdk') or '?'}"
     yield "Bibliotecas nativas para",", ".join(a.get("native_libraries") or {}) or "nenhuma";yield "Permissões pedidas",", ".join(x if isinstance(x,str) else str(x.get("name")) for x in (m.get("permissions") or [])[:80]) or "nenhuma"

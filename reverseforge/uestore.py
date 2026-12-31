@@ -1,11 +1,10 @@
-"""Containers of Unreal Engine 4.25 and later (.utoc with its .ucas), only read. Written from the layout that retoc (MIT, trumank) documents; no code of it is here.
+"""Containers of Unreal Engine 4.25 and later (.utoc with its .ucas), only read. Written from the layout that retoc (MIT, trumank) and, from version 9 on, CUE4Parse (Apache-2.0) document; no code of them is here.
 
 The .utoc lists numbered pieces, the blocks that hold them and a tree of folders that gives names to most of them. The content is in the .ucas beside it (and _s1, _s2 ... when it is split).
 What is inside is in the form that the engine loads, and not the .uasset of the editor. An encrypted container is only named as such: this reader takes no key and looks for none."""
 import struct
-import zlib
 from pathlib import Path
-from .uepak import _Bytes
+from .uepak import _Bytes,unpack
 
 MAGIC=b"-==--==--==--==-";MIB=1024*1024
 MOST_TOC=512*MIB;MOST_FILES=4_000_000;NONE=0xffffffff
@@ -16,11 +15,14 @@ class Pack:
         if b[:16]!=MAGIC or len(b)<144:raise ValueError("This is no container of Unreal Engine")
         if size>MOST_TOC:raise ValueError("The list of this container is too large to be read here")
         r=_Bytes(b,16);version=r.take("<B");r.take("<BH");head,count,blocks,each,methods,length,self.block,names,parts=r.take("<9I");r.at=80;flags=r.take("<BBH")[0];seeds,self.part,loose=r.take("<IQI")
-        if not 1<=version<=8 or head!=144 or each!=12 or count>MOST_FILES or not 0<self.block<=64*MIB or length>256 or methods>64:raise ValueError("The list of this container is damaged, or newer than this reader")
+        if not 1<=version<=12 or head!=144 or each!=12 or count>MOST_FILES or not 0<self.block<=64*MIB or length>256 or methods>64:raise ValueError("The list of this container is damaged, or newer than this reader")
         if flags&2:raise ValueError("This container is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key")
         r.at=head;ids=r.raw(count*12);places=r.raw(count*10);r.raw(4*((seeds if version>=4 else 0)+(loose if version>=5 else 0)));self.table=r.raw(blocks*12);self.blocks=blocks
+        # From 10 on, how it is encrypted has a place of its own. Only an encrypted container has anything there.
+        if version>=10:r.raw(12*struct.unpack_from("<I",b,104)[0])
         self.methods=[r.raw(length).split(b"\0")[0].decode("ascii","replace") for _ in range(methods)]
         if flags&4:n=r.take("<I");r.raw(2*n+20*blocks)
+        gone=r.raw(count) if version>=11 and flags&32 else b""
         tree=_Bytes(r.raw(names));self.agrees=None;self.data={};self.left=8*blocks+count
         if version<3 or self.part==0:self.part=2**64-1
         if version<3:parts=1
@@ -31,7 +33,7 @@ class Pack:
         named,mount=self._names(tree,count) if names else ({},"");self.rows=[];self.about={"version":version,"mount":mount[:300],"compressions":self.methods,"unnamed":count-len(named),"data":[p.name for p,_ in self.data.values()],"parts":max(parts,1),"form":"As the engine loads it, not the .uasset of the editor. No checksum of the content is read"}
         for i in range(count):
             a=int.from_bytes(places[i*10:i*10+5],"big");n=int.from_bytes(places[i*10+5:i*10+10],"big");k=ids[i*12:i*12+12].hex()
-            for name in named.get(i,("(no name)/"+k,)):self.rows.append(self._row(name,a,n))
+            for name in named.get(i,("(no name)/"+k,)):self.rows.append(self._row(name,a,n)|({"problem":"deleted"} if gone and gone[i]&1 else {}))
     def _names(self,t,count):
         """{number of the piece: its paths}. The tree comes from the file, so each folder and each file is visited once at most."""
         mount=t.text();bad=ValueError("The names of this container are damaged");n=t.take("<I");dirs=struct.unpack(f"<{n*4}I",t.raw(n*16));n=t.take("<I");files=struct.unpack(f"<{n*3}I",t.raw(n*12));words=[t.text() for _ in range(self._few(t.take("<I")))]
@@ -69,7 +71,7 @@ class Pack:
                 if how>len(self.methods) or not how and z<plain:why="damaged";break
                 if part not in self.data:why=why or "elsewhere"
                 elif inner+z>self.data[part][1]:why="damaged";break
-                if how and self.methods[how-1] not in ("Zlib","Gzip"):why=why or "unsupported"
+                if how and self.methods[how-1] not in ("Zlib","Gzip","LZ4"):why=why or "unsupported"
             if why!="damaged" and got<size:why="damaged"
         return {"path":name,"size":size,"packed":None if why=="damaged" else packed,"problem":why,"named":True,"first":first,"count":n}
     def pieces(self,row):
@@ -79,10 +81,7 @@ class Pack:
         for k in range(row["first"],row["first"]+row["count"]):
             place,z,plain,how=self._at(k);part,inner=divmod(place,self.part)
             with self.data[part][0].open("rb") as f:f.seek(inner);b=f.read(z if how else plain)
-            if how:
-                d=zlib.decompressobj(47 if self.methods[how-1]=="Gzip" else 15)
-                try:b=d.decompress(b,plain+1)
-                except zlib.error as e:raise ValueError("A block of this file is damaged") from e
-            if len(b)!=plain or how and not d.eof:raise ValueError("A block of this file is damaged")
+            if how:b=unpack(b,plain,self.methods[how-1])
+            if len(b)!=plain:raise ValueError("A block of this file is damaged")
             b=b[:left];left-=len(b);yield b
         if left:raise ValueError("A block of this file is damaged")

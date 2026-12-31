@@ -1,0 +1,371 @@
+{
+ "schema_version": 1,
+ "about": "Packages that others made and published with a licence. Only their addresses and hashes are here, never the files. python scripts/samples.py get FOLDER downloads them.",
+ "checked": "2026-12-31",
+ "sources": [
+  {
+   "repo": "adiakella07-web/Cyberpunk-2077-radiomod",
+   "license": "MIT",
+   "ref": "v1.6.5",
+   "files": [
+    ["release:v1.6.5/NeonDial-v1.6.5.zip",14279088,"9214414f1a7a04ad08caa9351551523e9d8fd30d6fab8f4f5b46ca018f134275"]
+   ]
+  },
+  {
+   "repo": "cfa911/Oblivion-Remastered---Mod---Menus-Revamped",
+   "license": "GPL-3.0",
+   "ref": "6f5d926d2a382e757166bc36a9a958411479dbe0",
+   "files": [
+    ["assets/DarkPack/MRDark_P.pak",347,"75e7144577253917f6da7312ef5e585b12fb728226a22b0938323751a6b555cd"],
+    ["assets/DarkPack/MRDark_P.ucas",48091522,"21ec5a3649ba278f8a54c92229b0cf735b0af20b05e56a8d9bd436c0894defce"],
+    ["assets/DarkPack/MRDark_P.utoc",55173,"7000f6cd07e28cb57fc24d273a316d1e446783028c186edab2eeeac23dfb1e4d"]
+   ]
+  },
+  {
+   "repo": "FabianFG/CUE4Parse",
+   "license": "Apache-2.0",
+   "ref": "2dcbe0b770e21ebce7d9c40a6763d894ad2aae9e",
+   "files": [
+    ["CUE4Parse.Tests/Fixtures/UE5_8/manifest.json",67309,"7e99c64be92c278775987d489bc74dcad8e473123cc48e7a317691ecaed1868e"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/manifest.json",67306,"99786d019910d8ff21fefcee6c3232ab48bebf7e4b002a20e2d4139041c8fb1c"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",38197,"f0c04637077cfa5f7c9e412ee29e1ce7d44724b03effda3386dcda32776497a3"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.ucas",1004336,"60cf4204faff166b5a899fd147dd3e3800297e4f67d43a27eef72a4d4b67db74"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",12013,"50e6189783a4f42be5f2cf113232c5cfdcc1ee2e5f5dfa8c905dd535cf7a170c"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.ucas",1004336,"9b84eda12c6a29cf47eb29407e6c47190178f45a137d8e232b69cb782215bff7"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",12020,"60bd88945c817ea37b09e7045f7058e4711fcf5c960da56bd3c052411839ea78"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.ucas",261984,"4bd503928fd852514fa1078dca6c6d9dae8cf6e121247de7424f73608b7c9e45"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",12013,"a93e6366a30310fa5274c7fcf0171950cf527819a4c4c81ddf7f1198ec0e0bd7"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s1.ucas",114496,"2938030aed9e78a1ff61cf3fb67b865df8b3cfc50ff24f22cfd540a13a18046a"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s2.ucas",258848,"0e450678b5628bf20176172b684a8eb159411612a8c0f54d80ee7d1116ba5342"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s3.ucas",184944,"1eca3c8c7ece1ff17e10708125bfbea76b4faa0896b41af295a21f474c739b92"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s4.ucas",181040,"60e002b1f328fb5a856f95cf0eaf2e23004ea5eb41efcbd734a85ec719b1409b"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.ucas",2542384,"924179cf893fb4b9b048d7f34762961485dbffb84caecab1d54fa42683faf46d"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",11981,"f23a37dbc2ac48f07e6a7b185e1a9f9daeb6b4daa6bbbe10cd881821faa2fdee"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.ucas",1145648,"d1950f20b7e594185b0a62847b381fca360b897142c683fc1965fd82665d6f78"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",12013,"7406951a9b493b306b8e593dc972f3b01fd073a08f9c2fc539ce1ace092e5aef"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/global.ucas",2405728,"f4468f9765a02a239de49511a952b0fb77baeed5ba47a7b9eff362c4093e407e"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/global.utoc",638,"83a4deccb11ed41e9d9edafa62acac8eac5f202b9aeebfc6c7b7b82962fbb09d"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.ucas",924464,"a7fd7664f3f43b3aac61e80cd2e02f888d90b750b328044325a54dec23807d39"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",11989,"b074b2be1847de88e7101249abda59b4687c2ca15f576b9eb339bbe8c1139dc1"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.ucas",924464,"f0a4ec03665bdc8bdd6cc7adae322121c2d303f99841c00aabf67b21519a368e"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",11996,"4642c346201e375eeb0528c5b359926ee9398ffffe09bc2e241f4c958e19065b"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.ucas",252560,"13d3112b955b21be60317ecae70ebf34f435960400b37266783b41077bf6c3b8"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",11989,"3d34c15073ae1e58f0410f8ef15ec470c5d327e83b3624dcbfea0ebea8e5ae45"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s1.ucas",254784,"fd7013d38e17c27c1fe72eeaecbc1f7c04b3b929b52299914f01e5807409d8de"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s2.ucas",232048,"a4a0a53329b0ae20ed61195c8e2ccfcdfe21dd0bf0fe5ec6b7e531d85060a608"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s3.ucas",181040,"60e002b1f328fb5a856f95cf0eaf2e23004ea5eb41efcbd734a85ec719b1409b"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.ucas",2259760,"598bb229a937c7163ed9fa2f6ee90e923e7342231da7ce50553017bfccb208b9"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",11957,"6cb83a343d37adb24758d442106518a3f441e39117fd537fbcb1e49141e00956"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.ucas",1059632,"7e86258919bf784117036621d814c4f44395f45c28a8b2c247cda014a0684d6f"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",11989,"ad4f06a103813f1f850a411a4a28fe349efa97e211bc0d393a0f6b7b7c03d0a2"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/global.ucas",2405728,"f4468f9765a02a239de49511a952b0fb77baeed5ba47a7b9eff362c4093e407e"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/global.utoc",638,"83a4deccb11ed41e9d9edafa62acac8eac5f202b9aeebfc6c7b7b82962fbb09d"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",18887,"e2acc8e881b4c155f5ce46a8926a6ae65b803d3292656db2907b7cf1432b26d2"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",19036,"10439cb02358429ac906ece08b96e45a6d5ebb234d581caa04016ce575a8d591"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",202193,"776873aa5ec0d26c5db6ba74aee7e1615b9b998ec71344f2fd987d9de3023b31"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",20893,"f939e2a85c63eee0e332758fb432c3252619da84bf9904a2e3c2dffdc9465a4c"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",15991,"1eb674c15734ab2f2f637424cf3721029a6a24841e8f9438300cdf372842eacf"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",16144,"b83f532e9457b24337a76c49e7370d17e883b79f22d991a3c8ede7bda15fb370"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",191572,"ad721f2e1c3d234cb09f44cac5a509a99ca9c36125ac029aefefbb00c8c319d8"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",17211,"be5367b93b0ce894f33bd548636b188739d2c815df18fea3428363851b955984"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",58466,"43d75014493f57e4c1a1969bcae52571af8fb977e17340137763d33df04816d5"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Pak/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed.pak",241116,"81ba09cbe63f59861ed7221079fe1861e4f1c886dfbec8f5caf4a5f0cbaf775d"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Patch/IoStore/CUE4ParseFixtures-PatchBase.ucas",1968,"235bd10aa31a60aa0986adf649019df65593c67a138157f26e95a0d9aa08bc80"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Patch/IoStore/CUE4ParseFixtures-PatchBase.utoc",488,"431032e96eb901fbf01898dc444e37bb56696e1b851caf2215363710d985e721"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Patch/IoStore/CUE4ParseFixtures-PatchBase_0_P.ucas",816,"6c99897a2ab3eaa4ff4636563bf7e6156f80fab5026ae6361ffc9471264f41de"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Patch/IoStore/CUE4ParseFixtures-PatchBase_0_P.utoc",384,"48c2bfa0e82ad321c11d4ea56228d684702314296d14097369e864aa50e2c330"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Patch/Pak/CUE4ParseFixtures-PatchBase.pak",3492,"2032f5888794f1e1a75c808921a17235800da1524b207bf96a96b45b0d2d6eae"],
+    ["CUE4Parse.Tests/Fixtures/UE5_8/Patch/Pak/CUE4ParseFixtures-PatchBase_0_P.pak",1738,"3a570865bb9cec12d48fa059be750c4d2d721fb5ef194dbfb77b43973744cbd0"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",38525,"c252582258d4eb21bbb3c30eeab4185ff610e8633db6df9d2340b1ac48333d2f"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.ucas",987968,"bf1aab6dc46a167b82ab41a899c35e4b92388b8dffcedb259b3b9d33335898a7"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",11989,"96c1d92e8bad5f7eb7f8dd70f65f39f27b25c1e08231f20a195bb28704bad02d"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.ucas",987968,"86e4cb793fa7e31432ad41eaa8fbed9828fc08263eef541434bddc19a596ea8a"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",13604,"2121915aa45019056b7f28fd621111810916e75bda34457213d5f39114e3faa1"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.ucas",261872,"f7b5d0cff658ef2bfa1290bfd4b002bb67c47f9d87827822bc41bbb1bb88fc62"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",11989,"4eed2303d18f65df8f04251899e714cd82ca3c84181771e3efbef2c4653923ce"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s1.ucas",98112,"7b813d4a0beb78fc5d8c9b90a55e7eb5b91553185635a0c8184f2da5cfb99666"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s2.ucas",258848,"0e450678b5628bf20176172b684a8eb159411612a8c0f54d80ee7d1116ba5342"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s3.ucas",184944,"1eca3c8c7ece1ff17e10708125bfbea76b4faa0896b41af295a21f474c739b92"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s4.ucas",181056,"e0c1314d6bd7a76974504f11b4d88d530cbc15f7a7abcf579474b8018f3d9953"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.ucas",2376512,"bad57db18b26bbcafec3f6cc37d7d25d441252acd2ef2935b376bff55d474207"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",11957,"9d63d9c54f89324bc0cea5bb4c0cf46e678b49616d41e021cbd5daf16d87e500"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.ucas",1123136,"daf58b409e294bfe6d663ca7bf08903569f6c0c05fd59347fbcd90f8861c3ad6"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",12005,"0664fe56e00689eb61f119dfda7e06497de3cb403e004e9229a6502d50272c1d"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/global.ucas",2466784,"97930da72de87a08a560b7965fe45a96764b09de3ad02ac049f06d3c1a70c01f"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/global.utoc",650,"ad36e6816b83ec33749d0164decb00c690be5e27d6e82a7c9b5aa7297af4f97c"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.ucas",906048,"543b008eb4a5e0ea1fbb18808d1f25097a968c26a40e3edcaebef9a76e72925a"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",11977,"01522af6b20614fd447e4b54af2e834fdcab8139e5d75a81829def16dd62598b"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.ucas",906048,"9237d97c00391d917dd27f98157d2a5e6ed594440392f9874e16854c749fb183"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",13580,"a3d83eb5f16d73d6a35c95184491d28487f083ed9b9749b083be68e68137c592"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.ucas",234128,"f27deebc0cf300ec174e3056a700c6d06299e84ce4b10787a2bcbf8d545e1e67"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",11977,"9bdbd29eebf22f86857ed49782e73e04d648e9a43651c0f1b2a2e86f8c44c783"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s1.ucas",254784,"fd7013d38e17c27c1fe72eeaecbc1f7c04b3b929b52299914f01e5807409d8de"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s2.ucas",232048,"a4a0a53329b0ae20ed61195c8e2ccfcdfe21dd0bf0fe5ec6b7e531d85060a608"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows_s3.ucas",181056,"e0c1314d6bd7a76974504f11b4d88d530cbc15f7a7abcf579474b8018f3d9953"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.ucas",2165568,"c4458ac110ee08ea2a7c8ee775960a26625d808f5051177f52d0438c35cd98a5"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",11945,"ce6fee4080ae1cda83140632d89b3ca23357a6e79b9e4d996a0bc45cd7d14edf"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.ucas",1039168,"cd6e9e52e45bff2b7fb0b641c101bf56c6107353d13c85cc8f3e1283c1e8a958"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",11993,"882c1c828ed6f0e85e86a0594a3ac35078dc2eeaa4ef726c6fb238308db8d03f"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/global.ucas",2466784,"97930da72de87a08a560b7965fe45a96764b09de3ad02ac049f06d3c1a70c01f"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/global.utoc",650,"ad36e6816b83ec33749d0164decb00c690be5e27d6e82a7c9b5aa7297af4f97c"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",19069,"e7ef5248aa4aea927788d5441fce3154c4c8e9ac97c8f5f0eb1b2dcc61a57a38"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",19349,"2000ed9a604fcd9e99e98441ec44bf8b2f24c16cc066ac4f89e20ba2f1bcfa63"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",202425,"4e871061efbfdd3b709eb062138d89e3b208519ddbf844670726601f4e4e5aaa"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",21120,"346a9e85bce620d26bda79f77fa98c4cea15a37d1225fe77d27972d3aaa8854c"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",16221,"7751196402a2a7cb6ec8755c4ea9e4d0849899c9f87d16312dc8e58688629e85"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",16505,"418ae46855a9075dfab2b3383924b263695e19bd85b4378aebb3dac83865c5d8"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",191804,"da6bcef1d929b42dc0950d333bd0b86412e1076551513e8c6ee2401008d84e14"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",17442,"ab6d517bf0edd143b4949b07a35446bc584ac286e1cc6e3ade0b91837a8ae42d"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",60501,"23c79eb8b25da7b4aa59a0c2d79fb84935af8f2fdc7f20249e127d6f613bed80"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Pak/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed.pak",250996,"5bcb3e5b2b2b5614335b6cc97f7f671c1bf86de997fbaf2907e2a9171922d10b"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Patch/IoStore/CUE4ParseFixtures-PatchBase.ucas",1968,"b50da5d879c246ce776d940568800c81f12c37abc8be50a09d16287497496913"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Patch/IoStore/CUE4ParseFixtures-PatchBase.utoc",488,"2255ce186190ef9393f41ba2c6722470681d956b301666dd3885c3b0a220d83c"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Patch/IoStore/CUE4ParseFixtures-PatchBase_0_P.ucas",816,"6c99897a2ab3eaa4ff4636563bf7e6156f80fab5026ae6361ffc9471264f41de"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Patch/IoStore/CUE4ParseFixtures-PatchBase_0_P.utoc",384,"6f084cd5925e15338d3791f028289bfc7cd42e691ef7d99ea7c0d3c45e586285"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Patch/Pak/CUE4ParseFixtures-PatchBase.pak",3628,"72859d87265360ae64e614305d57f98161906eba0ce9dc15cd18ce191487ea7c"],
+    ["CUE4Parse.Tests/Fixtures/UE6_0/Patch/Pak/CUE4ParseFixtures-PatchBase_0_P.pak",1850,"4978afa693d0f84bdb34e721b05a43dfeb1d9490acd834b7d6fe596bb0c2cd86"]
+   ]
+  },
+  {
+   "repo": "jackhumbert/in_world_navigation",
+   "license": "MIT",
+   "ref": "291b0e397a1a126b88e1d485a27560cebf6d9cc1",
+   "files": [
+    ["resources/packed/archive/pc/mod/in_world_navigation.archive",315392,"c6337d56c68779389800565d3f249989db622ca37f8cf53605f3ea7fc4c2fd65"]
+   ]
+  },
+  {
+   "repo": "LittleDodjo/cp2077-mod-settings-2.5-glamdoc-fix",
+   "license": "MIT",
+   "ref": "6304b3ce76250909e2950aa58b772b8e39063ae1",
+   "files": [
+    ["red4ext/plugins/mod_settings/ModSettings.archive",126976,"deeed626e73aeb911fdc9da1f4d39fcddef532ec6dd8d1f36d8eaf3a4b3c4c59"]
+   ]
+  },
+  {
+   "repo": "Marco4413/CP77-BetterSleeves",
+   "license": "MIT",
+   "ref": "4c6e5f3bf284c37caa698f423731eaed55f2dee4",
+   "files": [
+    ["archive/pc/mod/BetterSleeves - Archive Fixes.archive",16384,"c71d848d86010741a5379a4b1692560ba5b540eba8ee0eca2b6830641ace07b9"]
+   ]
+  },
+  {
+   "repo": "markekraus/ChairHorseSkyrimSEMod",
+   "license": "MIT",
+   "ref": "36309fba9369b4afd36540cb35abc2deab5e4a4b",
+   "files": [
+    ["MarkekrausChairHorse.bsa",3159487,"495c5ecc477ed843176f5620a6debb648ec0696bc8dc19d7777cd8852ed3d96d"]
+   ]
+  },
+  {
+   "repo": "markekraus/CorpseCannonSkyrimSEMod",
+   "license": "MIT",
+   "ref": "e7f8cc62e47784e1aaca7bd0023d74cc49340d52",
+   "files": [
+    ["MarkekrausCorpseCannon.bsa",3358044,"29918c00c5fe15ac679124a7ef48dc0e2cd93dc2f1facbaf5b0141d1b15f4d10"]
+   ]
+  },
+  {
+   "repo": "markekraus/GreatchairsSkyrimSEMod",
+   "license": "MIT",
+   "ref": "caf34b71afa94bd1861e89c92a27286c13ddc5ac",
+   "files": [
+    ["MarkekrausGreatchairs.bsa",2874681,"82d3211dce84f49f99d40069fb7d7ce1f4e76bd58af0e6f534ad3e07465484ed"]
+   ]
+  },
+  {
+   "repo": "mathworks-robotics/autonomous-excavator",
+   "license": "BSD-3-Clause",
+   "ref": "aa35f433319895b3dbea0352a5c9495a23ef4c8e",
+   "files": [
+    ["Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.pak",9734885,"1f52f82303dbd94dec32e642fc421f79085dbd71cf6e9a50ce897d9338b03bf8"],
+    ["Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",453267,"42c9bd36ee7394cf5a2b198d3aa3488fc473b0ac57168ade6c7dedf5bc4ba6db"],
+    ["Unreal/Build/Windows/AutonomousExcavator/Content/Paks/global.utoc",563,"60c62e9122012d8e991df03fdb0f9ebafff7780c0119962328861615afc5fb97"],
+    ["Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.ucas",589473776,"e26c23525cfe0bf22553d16e3eaf049f86a148ce35bfb228ab53955b7e952cdc","lfs"],
+    ["Unreal/Build/Windows/AutonomousExcavator/Content/Paks/global.ucas",1920816,"430425f020b04b6f15470346012a77f63afb501ed2c716acb8ff4074eca8d48a","lfs"]
+   ]
+  },
+  {
+   "repo": "monster-cookie/starfield-encounters-overhaul",
+   "license": "GPL-3.0",
+   "ref": "v3.0.3",
+   "files": [
+    ["release:v3.0.3/Venworks-EncountersOverhaul-CreationsSite-3.0.3.zip",628887,"8d8fe00b43525eba6b56841920a90f895541d8d81dbff150be2dccb15a097365"],
+    ["release:v3.0.3/Venworks-EncountersOverhaul-PC-3.0.3.zip",558295,"40ffcb647ddeba79712a36751f03a641a5b5157e64415e92086bde5f459ca8f6"],
+    ["release:v3.0.3/Venworks-EncountersOverhaul-PS5-3.0.3.zip",558297,"cb9f636ef3a27811bc9e008e7677913125740f5169379f058ccc7dbe38e38341"],
+    ["release:v3.0.3/Venworks-EncountersOverhaul-XBox-3.0.3.zip",558305,"7fd1557a8dfec32eaf31e139834255846239716a8e07d40a166933d6c91d5903"],
+    ["release:3.0.2/Venworks.-.Encounters.Overhaul.zip",1104137,"d7ac9f584c8da4ef4ee66318cfa6d3c37c2a359b7880520c68ae7f389dfbb2ff"]
+   ]
+  },
+  {
+   "repo": "monster-cookie/starfield-venworks-core",
+   "license": "GPL-3.0",
+   "ref": "v2.1.8",
+   "files": [
+    ["release:v2.1.8/Venworks-Core-CreationsSite-2.1.8.zip",86428,"e152a53cf48fcf3d4de9ae06dd0717cfade079db1ffa101c1af2750b98e7c774"],
+    ["release:v2.1.8/Venworks-Core-PC-2.1.8.zip",29586,"36e5b6183cbf17355d5ddb6804e45a62c588d77e11d9848e2f025b613dc26598"],
+    ["release:v2.1.8/Venworks-Core-PS5-2.1.8.zip",29588,"a2028b3129dc3837d3eb32a3159bd9ba308f76f8485b24ed23c1ae5f2c47e67e"],
+    ["release:v2.1.8/Venworks-Core-XBox-2.1.8.zip",29596,"82faf6abfb70f15301ba5a851c7ccbb3bb40cde150985204de204a8d2daa2de6"]
+   ]
+  },
+  {
+   "repo": "mort65/autorun-console-commands",
+   "license": "MIT",
+   "ref": "127e64dc3e93fa8107f4ae119c04d8d31458795b",
+   "files": [
+    ["Source/mrt_ARCC.bsa",471000,"7c75fa47294b2f7d49e500acba5b1020100a7cd8c50a439ca08483435b7b5f36"]
+   ]
+  },
+  {
+   "repo": "Mutagen-Modding/Mutagen",
+   "license": "GPL-3.0",
+   "ref": "a6402f6b8a2038a859efdfb84decc4e6094092fb",
+   "files": [
+    ["Mutagen.Bethesda.Core.UnitTests/Archives/test.bsa",187,"b3c773f13927c4062bf2c970c4afb1914e3c55943a7fdff3b4ba7ce680681d85"]
+   ]
+  },
+  {
+   "repo": "Nats-ji/CP77-Skip-Main-Menu",
+   "license": "MIT",
+   "ref": "769f5d8d2e55fb2d7459a8b58032dfd360e9709f",
+   "files": [
+    ["archive/patch.archive",32768,"f87c40f64be4ed2e7605c2ec21786062c1b28c37e01792d0d4101629bf4a9de3"]
+   ]
+  },
+  {
+   "repo": "osvein/FO4_PlantRandomizer",
+   "license": "MIT",
+   "ref": "v1",
+   "files": [
+    ["release:v1/PlantRandomizer.-.Main.ba2",1418,"1ba869214bd3ac851e1f628453f5b750e2ccf8bd3242b55c463ccb896de956dc"]
+   ]
+  },
+  {
+   "repo": "Perchik71/Creation-Kit-Platform-Extended",
+   "license": "LGPL-3.0",
+   "ref": "eca274d4185f082a3e872ebfe9064c4824c5a852",
+   "files": [
+    ["Stuffs/FO4/Data/CreationKit - Textures.ba2",3948654,"eff37d7630ae85bedd3a99737c1bd8819e644ae0b826a77c75ed0845b9586965"]
+   ]
+  },
+  {
+   "repo": "psiberx/cp2077-archive-xl",
+   "license": "MIT",
+   "ref": "v1.29.6",
+   "files": [
+    ["release:v1.29.6/ArchiveXL-1.29.6.zip",991213,"46bace11f6d6401c7c1885a9f2863e8fda827fda511b6ffca5195e038adeca48"]
+   ]
+  },
+  {
+   "repo": "ramisotti13-eng/pulsar-tool",
+   "license": "GPL-3.0",
+   "ref": "48f58d35b43b3e191b30dd4d141583844b2b4b3a",
+   "files": [
+    ["data/PULSAR - Main.ba2",3511,"cce8299e521cc8d1ae16d035644862c2b84ab2fbab174811feaa60e356fa1617"]
+   ]
+  },
+  {
+   "repo": "Ryan-rsm-McKenzie/bsa-rs",
+   "license": "0BSD",
+   "ref": "7b90ce145d5de8e1dda280f10b2b0e0b5aa067f9",
+   "files": [
+    ["data/fo4_chunk_test/in.ba2",1228,"637a2b89a0c3fbdf3bdd8d3ef04c76a256c257f588dc651c6ecaf55d96c6d30b"],
+    ["data/fo4_compression_test/normal.ba2",5500,"eb1b8e8b4c8a371966bb529d388bc09d448065ae36d409dc67ac1390417a2870"],
+    ["data/fo4_compression_test/xbox.ba2",5500,"a03cdd4599f75c88e1ad8ad708d2649abadc6c86a9b096ff11ef3934af0e5581"],
+    ["data/fo4_cubemap_test/in.ba2",484019,"42f676e783ffe41ae4472d460fb1867ae459dff4802110ea052e54c1b6ca9af5"],
+    ["data/fo4_dds_test/in.ba2",1398275,"dcf2a7c394a267bd3ff4f8f4e31067597b5b7037227e6f950cc8ccd2540beaff"],
+    ["data/fo4_next_gen_test/dx10_v7.ba2",1088591,"5e75023def718270f46825e2d06f057f0f76eb3c82cf1ad1c75359b6ea7d6aa6"],
+    ["data/fo4_next_gen_test/dx10_v8.ba2",1088591,"4221901108f312789ebf39d6eb1294ce54aae0933c8692771b5823418351ac9a"],
+    ["data/fo4_next_gen_test/gnrl_v7.ba2",19296,"8b51544d4d7e968467122fbb6738bcd2cc6f4e8328ce4b9c70f7e0c4c15b8bcd"],
+    ["data/fo4_next_gen_test/gnrl_v8.ba2",19296,"e37b6b7dd676b454de487ce1df074f44739581124101cac1d39a4ebc033099ef"],
+    ["data/tes3_read_test/test.bsa",928,"64a6c6d8b78bde938164e5fd03463d2c9ee2ea6d82bca4d14a4883780fe608bd"],
+    ["data/tes4_compression_mismatch_test/test.bsa",20238,"a8e64480828e219786fff223964311120a292820e6fc292fa72aee78bc431bc4"],
+    ["data/tes4_compression_test/test_104.bsa",50866,"1488dec7a3c11d641a2685bc2ef786455f5f8b2d7aed24d1360ba6e64b3e4d7d"],
+    ["data/tes4_compression_test/test_105.bsa",51200,"47d605e583405f857f0d56fc81251ccfdced6eb4233e4ce2cdca1850652d79cc"],
+    ["data/tes4_data_sharing_name_test/share.bsa",171,"01f0af7af9c8ef3cd9c6f04e4da78252a585200838d87ef6c74bba697bec3e78"],
+    ["data/tes4_xbox_read_test/normal.bsa",7751,"5520ebf339c7184ecb30b70f51ab21d0a5673658f90c0d908c4495a6e296a23f"],
+    ["data/tes4_xbox_read_test/xbox.bsa",7751,"8378ce3dbd9884b3307d2d1e4e664f357891dc1af89c7dc6e2d0b06ae3a18cbb"],
+    ["data/tes4_xbox_write_test/in.bsa",56076,"2fd1acf39b42090c4f98cf2eb5bd3621ada3af8132ccec7ce845f6cd16a2e77a"],
+    ["data/tes4_xmem_test/xmem.bsa",75986,"c0d0c0a9abf23a2f5830b7aee259279866800ba9e676f3a7109d780717561ecf"],
+    ["data/common_guess_test/data/misc/example.txt",13,"ecf701f727d9e2d77c4aa49ac6fbbcc997278aca010bddeeb961c10cf54d435a"],
+    ["data/common_guess_test/fo4.ba2",92,"d87a55c5c9490b3dd86edcde7d6f7d7d0f60dc40ef6a54b5a087166799ec7956"],
+    ["data/common_guess_test/tes3.bsa",63,"a62602783b71bd46803776c2817427d4ff942f581dbd5c7cdd3e1d6d43fe0f47"],
+    ["data/common_guess_test/tes4.bsa",100,"02bf12db6db0731d43b4261b7e2bed1e70b7ef9f23805e97bda4ad50a8fa91cf"],
+    ["data/fo4_chunk_test/test.dds",699192,"ecf7b97d413a1c7e678b1b0a3621b14aa63f0fe464170cf5ee095056748843ee"],
+    ["data/fo4_compression_test/data/characters/character_0000.png",254,"b572819421627ac8c45f8f0521f42cb3b35f95a5474e13157b4d1e3e75adb886"],
+    ["data/fo4_compression_test/data/characters/character_0001.png",249,"18b3f5ae3f5c821bb85dbf9d6c32a872423b51d87cbd7cbcb697d81d6cb6028c"],
+    ["data/fo4_compression_test/data/characters/character_0002.png",195,"45e019cb33152d6e1a976de6633bd4379bb967b14b49fc3b9f144cbca8d46924"],
+    ["data/fo4_compression_test/data/characters/character_0003.png",194,"3dcebe131f50327e2af45477664e8d5b38ca9033a716a9436a7cc90d002a3d7e"],
+    ["data/fo4_compression_test/data/characters/character_0004.png",184,"52243ffad9006f59e331a47ede6c062ffa1aacfe939367edb35819dbfdaf8884"],
+    ["data/fo4_compression_test/data/characters/character_0005.png",199,"3dcac8f180f4a7aaf0ce9d9999252ecd9f4988481e2b3b8a973f6b2abf9a398d"],
+    ["data/fo4_compression_test/data/characters/character_0006.png",199,"7ced282426af0aac7e334f526d0e1d44a453141d75b023183daff9e82b994ea3"],
+    ["data/fo4_compression_test/data/characters/character_0007.png",197,"5254a2d002aee27c62039a50e3eaf89006f0de2e4d760655162c538c0a51dc49"],
+    ["data/fo4_compression_test/data/characters/character_0008.png",182,"adfb0828d9b89662ecf91e245ba429097e5b67ebe2d204f4cd1de6ee05585539"],
+    ["data/fo4_compression_test/data/characters/character_0009.png",242,"e5469e5997e5b94ae19c243a87decb91b23ecb427d3158888536354543ab38f5"],
+    ["data/fo4_compression_test/data/characters/character_0010.png",218,"fa3a21cde64453fa850f232e41f359c90b3efa851f874d25fd2c1abbe0cdd057"],
+    ["data/fo4_compression_test/data/characters/character_0011.png",234,"67f2e3766ec26147a338531dee320e8a2fe26cd2d9eb90c7019b139212f18bd7"],
+    ["data/fo4_compression_test/data/characters/character_0012.png",219,"7dc74acc3263f5060e3a04cfc077c30b7c9472da9eddfcebd5568f5cb26ac460"],
+    ["data/fo4_compression_test/data/characters/character_0013.png",221,"56dc8829ed665215ca87ab0e7366ad1edb3f99248c250db8a22029f28923ac9a"],
+    ["data/fo4_compression_test/data/characters/character_0014.png",205,"84099750950375cba3ddf4c6052026af020f85fd625159b28f2461cfacc2518e"],
+    ["data/fo4_compression_test/data/characters/character_0015.png",231,"70b674ae599193a38dd4c6ee1c3994fa9e9090b9a52a2549685e16018734afd1"],
+    ["data/fo4_compression_test/data/characters/character_0016.png",228,"e215b5f72dbaeec900f20017bf0b2ded1a32c809970f4771df9ab8e6620d7ece"],
+    ["data/fo4_compression_test/data/characters/character_0017.png",217,"3e701b98ac29bdcb38c17c6ea1cb78e4ce6db8aca34a3e4c2e5148d2ad09fb51"],
+    ["data/fo4_compression_test/data/share/license.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
+    ["data/fo4_cubemap_test/blacksky_e.dds",2097440,"b7755aef28d5ca8c1d210c804081715553d9fb4280943c72aa76f6e55f5bc795"],
+    ["data/fo4_cubemap_test/license.txt",44,"2aa01790ecd6de81d41198060168db2dcee4e614fe333a166354c8df2cbd73c5"],
+    ["data/fo4_dds_test/Fence006_1K_Roughness.dds",1398276,"676ccef4687d6e6351ef47aa9429639982dbb30bf57dd9334fcf61b3b1f3c5c7"],
+    ["data/fo4_dds_test/source.txt",45,"5c3a4046133616236861187b538dd203fe9bd53e716c782699f0b245b5fe8042"],
+    ["data/fo4_invalid_test/invalid_exhausted.ba2",92,"a139bc6d4d67cc5ed5575f76a026fcd3de14e39db42acc766dc5d1fdb4de00b9"],
+    ["data/fo4_invalid_test/invalid_format.ba2",92,"9521bffb5830d18526e54c7c7ca5d2f1769691df98e245fc896de7680d28ac5a"],
+    ["data/fo4_invalid_test/invalid_magic.ba2",91,"d0b4e73e70caa2e9ff6c46fe4080b612f4dcf99d75a8a9e09f0993dc39a034f2"],
+    ["data/fo4_invalid_test/invalid_sentinel.ba2",92,"278223c1c6ed2ddec87f2103b901101016decf373c679d4db6e7efca39b53621"],
+    ["data/fo4_invalid_test/invalid_size.ba2",92,"7c980ff3079560348f0eb089187c20c3e5851e4cd5f49aad8651d79b227072e2"],
+    ["data/fo4_invalid_test/invalid_version.ba2",92,"86095371dfe78448483aab4fe361eafbbc4863b6ce9d8c9447ebedd8a3265470"],
+    ["data/fo4_missing_string_table_test/data/misc/example.txt",13,"ecf701f727d9e2d77c4aa49ac6fbbcc997278aca010bddeeb961c10cf54d435a"],
+    ["data/fo4_missing_string_table_test/in.ba2",74,"46b61af3e01515afe811ba9fd9b20ba52309c9c48a27fc83f1710caaad0aa500"],
+    ["data/fo4_next_gen_test/dx10/Fence006_1K_Roughness.dds",1398276,"676ccef4687d6e6351ef47aa9429639982dbb30bf57dd9334fcf61b3b1f3c5c7"],
+    ["data/fo4_next_gen_test/dx10/source.txt",45,"5c3a4046133616236861187b538dd203fe9bd53e716c782699f0b245b5fe8042"],
+    ["data/fo4_next_gen_test/gnrl/License.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
+    ["data/fo4_next_gen_test/gnrl/SampleA.png",19553,"6e940551b87264328356785e204809abdbbd92188e0751fdc3f5ab400a9f890e"],
+    ["data/tes3_invalid_test/invalid_exhausted.bsa",61,"f75dd246f1233cdd11a033c4ede10db94c9d374b1baad56b85509f2a65fd7506"],
+    ["data/tes3_invalid_test/invalid_magic.bsa",61,"07e28ef522c4d9cf3062e9bafaa15bb252fcb23b4dbe233f0a7509c5ae71fa8e"],
+    ["data/tes3_read_test/characters/character_0000.png",254,"b572819421627ac8c45f8f0521f42cb3b35f95a5474e13157b4d1e3e75adb886"],
+    ["data/tes3_read_test/share/License.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
+    ["data/tes4_compression_mismatch_test/License.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
+    ["data/tes4_compression_mismatch_test/SampleA.png",19553,"6e940551b87264328356785e204809abdbbd92188e0751fdc3f5ab400a9f890e"],
+    ["data/tes4_compression_test/License.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
+    ["data/tes4_compression_test/Preview.png",50918,"e2d8603b412455592bb622bdfc8bd0054f4973d775a8378d2b262e2e91e08514"],
+    ["data/tes4_data_sharing_name_test/data/misc1/example1.txt",12,"7509e5bda0c762d2bac7f90d758b5b2263fa01ccbc542ab5e3df163be08e6ca9"],
+    ["data/tes4_data_sharing_name_test/data/misc2/example2.txt",12,"7509e5bda0c762d2bac7f90d758b5b2263fa01ccbc542ab5e3df163be08e6ca9"],
+    ["data/tes4_invalid_test/invalid_exhausted.bsa",82,"7d4947ed10dfa2f2978aa660a2cb0a47f9ea70dc52343c236e04a082ed763b1a"],
+    ["data/tes4_invalid_test/invalid_magic.bsa",82,"927224aea1797d59209a981447878618b42b4a7b8b7626ad568e2bd7e8854495"],
+    ["data/tes4_invalid_test/invalid_size.bsa",82,"b5b383430dae72918cb657050da78cd6c381022041b986a26aa028ab9b44e92a"],
+    ["data/tes4_invalid_test/invalid_version.bsa",82,"e735f7cd229eeb5666daf147fea3880985e02eca6819843f5816d208b5905621"],
+    ["data/tes4_xmem_test/data/Background/background_middle.png",126,"577a6802be8598379f8fb7829b0178f748f3a90af43e680c5dad1485ce362f5e"],
+    ["data/tes4_xmem_test/data/Characters/character_0012.png",219,"7dc74acc3263f5060e3a04cfc077c30b7c9472da9eddfcebd5568f5cb26ac460"],
+    ["data/tes4_xmem_test/data/Construct 3/Pixel Platformer.c3p",76624,"dc41652bd2218ac268968c5d5d8d9c3e9f669f5a7a9c2e840389b01109caf811"],
+    ["data/tes4_xmem_test/data/Share/License.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
+    ["data/tes4_xmem_test/data/Tilemap/tiles.png",6185,"b2860c7ee9d046abcc00c2e6c8c98099a54bca2bb44c5299ee41e8fa0a0e9347"],
+    ["data/tes4_xmem_test/data/Tiles/tile_0013.png",180,"b451412192587f33693ce939dbd587cfb330cf4d8ecf1cecacd20f67750a91a2"]
+   ]
+  },
+  {
+   "repo": "WillyJL/BetterMinimap-Installer",
+   "license": "GPL-3.0",
+   "ref": "de3f92f460a237c99cff49ef8d4edf55f5283551",
+   "files": [
+    ["VortexInstaller/Files/Compass Only/archive/pc/mod/WillyJL_BetterMinimap_CompassOnly.archive",16384,"35671cd4e34483c62c00701e13e4c9c1d74f4b2005d930e9c000565166a96987"],
+    ["VortexInstaller/Files/Custom/Big/archive/pc/mod/WillyJL_BetterMinimap_Custom_Big.archive",16384,"1b794094592dd4fd489b58a4b527a6cfcf675ac689ac58d09fc9edf981e18d22"]
+   ]
+  },
+  {
+   "repo": "wrye-bash/wrye-bash",
+   "license": "GPL-3.0",
+   "ref": "fc35532522774dae6d2f0fc90900600b8163004f",
+   "files": [
+    ["Mopy/templates/Oblivion/ArchiveInvalidationInvalidated!.bsa",2274,"7661a4ecb32f5c2020ed2c20794794f3422b5691f721ea0c8177d598a256f537"]
+   ]
+  }
+ ]
+}
