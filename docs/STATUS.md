@@ -1005,3 +1005,6 @@ Pedido do dono, complementar ao piloto: o Ghidra continua sendo a análise profu
 - **Na VM:** 1.791 testes do motor em 123 módulos, 50 ignorados, nenhuma falha; 113 testes da janela em três partes; visual aprovado, sem referência nova. Depois disso só mudou a mensagem acima, e o seu módulo de testes passou.
 - **Não mudou:** nenhuma ferramenta nova no MCP, nenhuma dependência nova, nenhuma integração retirada.
 - **Não testado:** programas do Visual C++, um programa ou jogo do dono, um agente real usando estas opções, e as opções novas pela janela, que ainda não as oferece por um botão.
+
+## Issue #78: motor otimizado, multiprovedor e com memória (desde 31/12/2026)
+Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/78). O estado de cada parte fica no [roadmap](ROADMAP.md), o ponto de retomada em [HANDOFF.md](HANDOFF.md), e o que falhou em [EXPERIMENTOS.md](EXPERIMENTOS.md). As entregas entram abaixo, cada uma com commit e prova.

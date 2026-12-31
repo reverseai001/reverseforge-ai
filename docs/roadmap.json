@@ -3285,27 +3285,33 @@
       "area": "mods",
       "priority": 2,
       "depends": [
-        "engine-audit"
+        "engine-audit",
+        "ghidra-selective",
+        "provider-research",
+        "engine-memory"
       ],
-      "status": "blocked",
+      "status": "todo",
       "owner": null,
       "target": "engine",
-      "note": "Waits for the approval of the owner before stage C starts.",
-      "proof": "blocked"
+      "note": "Approved by the owner on 2026-12-31, after this round. FFXII uses the same family of container and comes later. No DRM or encryption is worked around.",
+      "proof": "pending"
     },
     {
       "id": "pilot-unreal",
-      "title": "Stage C: list and read Unreal packages through an adapter",
+      "title": "Stage C: list and read packages of Unreal Engine 4 and 5 through an adapter",
       "area": "mods",
       "priority": 2,
       "depends": [
-        "engine-audit"
+        "engine-audit",
+        "ghidra-selective",
+        "provider-research",
+        "engine-memory"
       ],
-      "status": "blocked",
+      "status": "todo",
       "owner": null,
       "target": "engine",
-      "note": "Waits for the approval of the owner before stage C starts.",
-      "proof": "blocked"
+      "note": "Approved by the owner on 2026-12-31, after this round. Only Unreal Engine 4 and 5; older ones wait for a real need. No DRM or encryption is worked around.",
+      "proof": "pending"
     },
     {
       "id": "pilot-redengine",
@@ -3313,13 +3319,16 @@
       "area": "mods",
       "priority": 3,
       "depends": [
-        "engine-audit"
+        "engine-audit",
+        "ghidra-selective",
+        "provider-research",
+        "engine-memory"
       ],
-      "status": "blocked",
+      "status": "todo",
       "owner": null,
       "target": "engine",
-      "note": "Waits for the approval of the owner before stage C starts.",
-      "proof": "blocked"
+      "note": "Approved by the owner on 2026-12-31, after this round. No DRM or encryption is worked around.",
+      "proof": "pending"
     },
     {
       "id": "engine-expansion",
@@ -3364,6 +3373,216 @@
       "owner": null,
       "target": "engine",
       "note": "Vision, item 16. Techniques only: no code, shader or asset goes from one game to another.",
+      "proof": "pending"
+    },
+    {
+      "id": "continuity-78",
+      "title": "Issue #78 as the reference of this phase: tasks, checkpoints and rules for every agent",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [],
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #78, section 6.",
+      "accept": "Any agent can go on from AGENTS.md, HANDOFF and the issue without a private conversation.",
+      "proof": "partial"
+    },
+    {
+      "id": "ghidra-profile",
+      "title": "Where the time of a Ghidra analysis goes: import, each analyzer, decompiling, export, index",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "multi-reader"
+      ],
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #78, section 1. Python 3.12 of 8 MB did not finish in 30 minutes.",
+      "accept": "Seconds and memory of each phase for a small and a large program, and the cause of the timeout, in BENCHMARK.",
+      "proof": "pending"
+    },
+    {
+      "id": "ghidra-selective",
+      "title": "Settings of the Ghidra analyzers for each purpose, with the loss of quality measured",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "ghidra-profile"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 1. No analyzer is turned off without a measurement.",
+      "accept": "The large program ends inside a normal job, and starts, calls, parameters and behaviour of the benchmark programs are not worse, or the loss is told.",
+      "proof": "pending"
+    },
+    {
+      "id": "ghidra-recovery",
+      "title": "A Ghidra analysis that ends early keeps what it has and can go on",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "ghidra-profile"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 1.",
+      "accept": "A stopped analysis leaves a result marked as partial, and the next job goes on from its project.",
+      "proof": "pending"
+    },
+    {
+      "id": "analysis-profiles",
+      "title": "Four depths of analysis: quick, targeted, deep, complete, with what is known and what is open",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "ghidra-selective"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 1. Built on map, deepen, functions and the steps of decompile, not beside them.",
+      "accept": "Each depth is one parameter, says why it was chosen, and a partial result never looks complete.",
+      "proof": "pending"
+    },
+    {
+      "id": "provider-research",
+      "title": "Research on free engines and decompilers with license, care, speed and limits",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "multi-reader"
+      ],
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Issue #78, section 2.",
+      "accept": "One page with sources, versions and a decision for each tool named in the issue.",
+      "proof": "researched"
+    },
+    {
+      "id": "provider-pilots",
+      "title": "Controlled pilots of the most promising free engines",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "provider-research"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 2.",
+      "accept": "The same input and the same task for each tool, and a tool enters only with a measured gain.",
+      "proof": "pending"
+    },
+    {
+      "id": "engine-memory",
+      "title": "Permanent memory of the engine outside projects: technologies, libraries, tools and what worked",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "multi-reader"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 3, levels 2 and 3. Level 1 is the index and the notes of a project. No private code or path leaves a project.",
+      "accept": "Facts have origin, evidence, validity and history, survive an update, and a later analysis uses them.",
+      "proof": "pending"
+    },
+    {
+      "id": "provider-routing",
+      "title": "Readers with limits, fallback after a failure, and a choice that uses past results",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "provider-pilots",
+        "engine-memory"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, sections 2 and 3. Extends readers.py and worker.py.",
+      "accept": "A failing reader leads to the next one with the reason kept, and the choice names the evidence it used.",
+      "proof": "pending"
+    },
+    {
+      "id": "memory-first",
+      "title": "Every analysis asks the index and the memory first",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "engine-memory"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 3. Same hash and settings: no second analysis. Known library: its names are proposed.",
+      "accept": "A second request for the same program takes no analysis, and the saved time is measured cold and warm.",
+      "proof": "pending"
+    },
+    {
+      "id": "version-reuse",
+      "title": "A new version of a program: keep what is proven the same, look only at the rest",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "memory-first"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 3. Built on match.py, changes.py and notes.carry.",
+      "accept": "Two versions of an open-source program: kept, changed and new functions are right against the source, and only the rest is read again.",
+      "proof": "pending"
+    },
+    {
+      "id": "memory-share",
+      "title": "Memory and handoff between computers: export, check, bring back",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "engine-memory",
+        "hybrid-handoff"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, sections 3 and 6. Private facts stay out unless the owner says otherwise.",
+      "accept": "An export of one computer is read on another one, and a conflict is shown and never overwritten.",
+      "proof": "pending"
+    },
+    {
+      "id": "msvc-benchmark",
+      "title": "Programs of Visual C++ with known source as benchmark, made in GitHub Actions",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "quick-map"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 4. C++ classes, virtual functions and indirect calls, x64 and x86.",
+      "accept": "Starts, calls and classes against the PDB for map and Ghidra, with one program that never guides the tuning.",
+      "proof": "pending"
+    },
+    {
+      "id": "memory-economy",
+      "title": "What a question costs an agent with the memory of the engine, and without",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "memory-first"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Issue #78, section 3. Rules first, no model takes part in the measurement. The work before it: context-economy.",
+      "accept": "Bytes and calls for the same questions, cold and warm, in TOKENS.",
       "proof": "pending"
     }
   ]
