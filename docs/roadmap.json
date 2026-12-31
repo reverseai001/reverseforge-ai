@@ -3774,12 +3774,27 @@
       "depends": [
         "model-nif"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, sections 1 and 8. One reader for each format, all giving the lists that gltf.py takes. Fallout 4 is written in nif.py and has no public proof yet; Skyrim of 2011 is missing.",
+      "note": "Skyrim of 2011 is done: read, Blender and back, Nifly agrees in 14 of 14, and the same model in both editions gives the same geometry (BENCHMARK 21). Fallout 4 has 6 public models. Unity goes through UnityPy (unity-provider), Unreal through a tool that exists, such as CUE4Parse. Missing: Unreal, Unity in the open form, REDengine.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
-      "proof": "pending"
+      "proof": "partial"
+    },
+    {
+      "area": "mods",
+      "priority": 3,
+      "target": "engine",
+      "id": "unity-provider",
+      "title": "Bundles of Unity: list, take out and change textures, take out meshes",
+      "depends": [
+        "package-rework"
+      ],
+      "status": "in_progress",
+      "owner": "claude",
+      "note": "UnityPy (MIT) as an optional part, not built anew. Pilot on ten public bundles: all read and written again, one texture changed and nothing else (BENCHMARK 27). Missing: all mipmaps in a changed texture, the connection to inside.PACKS and rework.edit with a receipt, a second reader, Unity 6.",
+      "accept": "pack-list, pack-take and pack-edit work on a public bundle, only the asked object changes, and every mipmap is there.",
+      "proof": "partial"
     },
     {
       "id": "model-animation",

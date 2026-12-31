@@ -1159,6 +1159,31 @@
    "stage": "D"
   },
   {
+   "id": "unitypy",
+   "name": "UnityPy",
+   "technology": "unity",
+   "does": "Abre pacotes da Unity, tira texturas e malhas e troca texturas",
+   "mode": "library",
+   "plan": "pilot",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/K0lb3/UnityPy",
+   "version": "1.25.0",
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "writes": [
+    "PNG",
+    "OBJ"
+   ],
+   "evidence": "benchmarks/results/unity-1.json: 10 pacotes públicos",
+   "limits": "Só no GitHub Actions; ainda não ligado ao motor; Unity 6 não testada",
+   "risk": "A textura trocada perde os dois menores mipmaps",
+   "criterion": "Trocar uma textura sem mudar mais nada, com todos os mipmaps",
+   "stage": "E"
+  },
+  {
    "id": "assetstools",
    "name": "AssetsTools.NET e UABEA",
    "technology": "unity",

@@ -818,3 +818,17 @@ Os dois alarmes falsos são de texturas com recorte. Nenhum número diz se o res
 - **O que o número não vê:** um modelo inventa detalhe que pode parecer melhor. Isso só se decide olhando, e o motor não diz que ficou melhor.
 - **Decisão:** as regras continuam o padrão; o Real-ESRGAN continua opcional, só para cores; o SwinIR **não** entra. A memória do motor guarda isso, e o plano de `graphics-plan` mostra.
 - **Falta:** a RTX 5070 (o comando está em [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md)) e texturas de um jogo de verdade.
+
+## 27. Pacotes da Unity pelo UnityPy
+`scripts/pilot-unity.py`, em uma máquina do GitHub, resultado em `benchmarks/results/unity-1.json`. São dez pacotes de mods publicados com licença aberta (`benchmarks/unity.json`), de 9 autores, feitos na Unity 2019 e 2022. O [UnityPy](https://github.com/K0lb3/UnityPy) 1.25.0 (MIT) é um programa de outros, **ainda não ligado ao motor**.
+
+| Medida | Resultado |
+| --- | --- |
+| Pacotes abertos e gravados de novo sem mudança | 10 de 10, com todos os 4164 objetos iguais |
+| Texturas tiradas como imagem | 101 de 114. As outras 13 não abriram; a causa não foi confirmada |
+| Malhas tiradas como `.obj` | 168 de 168 |
+| Uma textura trocada e o pacote aberto de novo | 8 pacotes, no mesmo formato e tamanho. Nenhum outro objeto mudou |
+| A marca colocada aparece | 7 de 8. A outra textura só guarda transparência, e a marca é de cor |
+
+- **Falha achada:** quando há mipmaps, a textura nova sai sem os dois menores níveis.
+- **Limites:** quem confere a troca é o próprio UnityPy, e não uma segunda ferramenta. Nenhum jogo nem a Unity abriu o resultado. Unity 6 não foi testada. A versão 1.26.2 não foi usada porque pede uma dependência sem instalação pronta.
