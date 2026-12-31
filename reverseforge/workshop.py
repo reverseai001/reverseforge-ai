@@ -173,7 +173,7 @@ class Workshop:
             except (OSError,ValueError,KeyError,TypeError):bad+=1
         out.sort(key=lambda d:(-d["updated"],d["id"]));return out,bad
     def list(self,root):
-        rows,bad=self._all(root);return {"works":[{**{k:d[k] for k in ("id","name","kind","game","version","state","areas","created","updated")},"files":len(d["files"]),"archived":bool(d.get("archived")),"choice":(d["plan"] or d["advice"] or {}).get("choice"),"found":len(d["research"]["found"]) if d["research"] else None} for d in rows],"damaged":bad}
+        rows,bad=self._all(root);return {"works":[{**{k:d[k] for k in ("id","name","kind","game","version","state","areas","created","updated")},"bare":workroad.bare_plan(d),"files":len(d["files"]),"archived":bool(d.get("archived")),"choice":(d["plan"] or d["advice"] or {}).get("choice"),"found":len(d["research"]["found"]) if d["research"] else None} for d in rows],"damaged":bad}
     def show(self,root,ident):
         d=self._now(root,self._load(root,ident));d["here"]=(str(root),ident) in self.active;d.setdefault("way","delegated");d.setdefault("web","ask");d["carry"]=self._carry_now(root,d);d["area_words"]=tools.areas(d["goal"]) if d.get("areas_from")=="goal" else {}
         d["runs"]=[self._result(root,r) for r in d["runs"]]
@@ -188,7 +188,7 @@ class Workshop:
             p=f"runs/jobs/{r['job']}/job.json"
             with contextlib.suppress(OSError):
                 if p not in kept and time.time()-_inside(root,p)[1].stat().st_mtime<SETTLES:r["settling"]=True
-        d["road"]=workroad.road(root,d)
+        d["road"]=workroad.road(root,d);d["bare"]=workroad.bare_plan(d)
         for r in d["runs"]:r.pop("_sha",None)
         return d
     def _result(self,root,r):

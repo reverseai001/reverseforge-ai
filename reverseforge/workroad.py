@@ -38,7 +38,7 @@ def candidate(root,d,items):
     return None
 def _make(d):
     """How the approved steps stand, as one state."""
-    if not d["approved"]:return ("skipped",None) if _bare(d) else ("todo",None)
+    if not d["approved"]:return ("skipped",None) if bare_plan(d) else ("todo",None)
     mine=[r for r in d["runs"] if r["plan"]==d["plan"]["plan_id"]];c=d.get("carry") or {};last={}
     for r in mine:last[r["step"] or r["job"]]=r  # a build of the person has no step
     states=[(r["kind"],r["state"]) for r in last.values() if r["step"]]
@@ -47,7 +47,7 @@ def _make(d):
     if any(s in ("failed","cancelled","removed","deleted") for _,s in states) or c.get("state") in ("failed","stopped","interrupted"):return "failed",None
     if set(d["approved"]["steps"])-set(last):return "yours","carry"
     return "done",None
-def _bare(d):
+def bare_plan(d):
     """A mod or a structure that exists is used, and no tool of the Studio has a part in it. There is nothing to approve."""
     return bool(d["plan"]) and (d["plan"]["choice"]=="use" or bool(d["plan"].get("base"))) and not d["plan"]["steps"]
 
@@ -60,7 +60,7 @@ def road(root,d):
     add("research","skipped" if d["way"]=="direct" else "done" if research.get("at") or research.get("found") else "running" if working else "skipped" if d["state"] not in ("draft","working") else "todo",found=len(research.get("found",[])),why="not_searched" if not (research.get("at") or research.get("found")) and not working and (d["way"]=="direct" or d["state"]!="draft") else None)
     if only:
         add("advice","done" if d["advice"] else "running" if working else "todo");return _end(out,None)
-    ok=bool(d["approved"]) or _bare(d);add("plan","done" if ok else "yours" if d["state"] in ("advised","planned") else "todo",why=None if ok else "approve" if plan else "decide")
+    ok=bool(d["approved"]) or bare_plan(d);add("plan","done" if ok else "yours" if d["state"] in ("advised","planned") else "todo",why=None if ok else "approve" if plan else "decide")
     state,why=_make(d);use=plan and plan["choice"]=="use"
     items=_items(root);file=candidate(root,d,items) if ok else None;made={file["sha256"]} if file else set()
     add("make",state,why=why)
