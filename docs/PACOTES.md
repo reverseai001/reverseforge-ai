@@ -1,6 +1,6 @@
 # Pacotes de jogos
 
-Listar o que há em um pacote, sem extrair nem executar, e copiar **um** arquivo de cada vez para uma pasta sua. O pacote só é lido.
+Listar o que há em um pacote, sem extrair nem executar, e copiar **um** arquivo de cada vez para uma pasta sua. O pacote só é lido. Para trocar um arquivo e receber um pacote novo (BSA, BA2 e VBF): [MODIFICACAO.md](MODIFICACAO.md).
 
 ```bash
 reverseforge pack-list JOGO.pak --find Textures --limit 20   # resposta curta; --hash lê o conteúdo e dá o SHA-256

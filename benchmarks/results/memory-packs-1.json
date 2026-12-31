@@ -8,11 +8,11 @@
   "first": {
    "files": 7661,
    "opened": 4562,
-   "seconds": 23.03
+   "seconds": 8.71
   },
   "again": {
    "opened": 0,
-   "seconds": 2.38
+   "seconds": 2.36
   }
  },
  "one after the other": {
@@ -20,19 +20,19 @@
   "opened": 3522,
   "from_memory": 1054,
   "whole_from_memory": 12,
-  "seconds": 20.03
+  "seconds": 6.03
  },
  "new version, one file changed": {
   "packages": 33,
   "with_memory": {
    "files": 946,
    "opened": 20,
-   "seconds": 1.02
+   "seconds": 1.03
   },
   "without": {
    "files": 946,
    "opened": 935,
-   "seconds": 1.48
+   "seconds": 1.5
   }
  },
  "answers_that_differ": []

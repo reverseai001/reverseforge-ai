@@ -160,4 +160,16 @@ class Rework(Base):
         p=self.put(bsa(MOD,105),"one.bsa");new=self.put(texture(64,64,7,b"\x55"),"b.dds");c,d=self.run_cli("pack-study",p,"--limit","2");self.assertEqual((c,d["counts"]["texture"],len(d["rows"])),(0,2,2))
         c,d=self.run_cli("pack-plan",p,"textures/own/b.dds");self.assertEqual((c,d["written"]),(0,True));c,d=self.run_cli("pack-edit",p,self.dir/"two.bsa","--put","textures/own/b.dds",new,"--authorized");self.assertEqual((c,d["checks"]["original_unchanged"]),(0,True))
         c,d=self.run_cli("pack-check",self.dir/"two.bsa.receipt.json","--original",p);self.assertEqual((c,d["result"],d["original"]),(0,True,True))
+class InTheGame(unittest.TestCase):
+    """The changed archive goes into a linked game on the way of every mod, with a copy of what it replaces, and comes out again."""
+    def test_in_and_out_again(self):
+        from tests.test_v461 import Base as Games
+        class Case(Games):
+            def runTest(self):pass
+        c=Case();c.setUp();self.addCleanup(c.doCleanups);data=c.folder/"Data";data.mkdir();old=bsa(MOD,105);(data/"own.bsa").write_bytes(old);made=c.dir/"made";made.mkdir();(c.dir/"b.dds").write_bytes(texture(64,64,7,b"\x55"))
+        with mock.patch.dict(os.environ,{"REVERSEFORGE_HOME":str(c.dir/"home")}):r=rework.edit(data/"own.bsa",made/"own.bsa",{"textures/own/b.dds":c.dir/"b.dds"},authorized=True)
+        before=c.tree()
+        from reverseforge import artifacts
+        file=artifacts.bring(c.root,made/"own.bsa",authorized=True,origin="test")["id"];p,done=c.put(file,into="Data");self.assertEqual([(x["path"],x["action"]) for x in p["rows"]],[("Data/own.bsa","replace")])
+        self.assertEqual(hashlib.sha256((data/"own.bsa").read_bytes()).hexdigest(),r["to"]["sha256"]);c.out(done["install"]);self.assertEqual(c.tree(),before);self.assertEqual((data/"own.bsa").read_bytes(),old)
 if __name__=="__main__":unittest.main()

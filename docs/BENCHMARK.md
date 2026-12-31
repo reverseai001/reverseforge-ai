@@ -675,3 +675,33 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 - **Tempo:** o UTOC de 589 MB lista 2.377 itens em 0,3 s; o conteúdo do BA2 com Zlib sai a 210 MB/s.
 - **Sem outra testemunha:** o retoc não abre a versão 10 nem os dois UTOC da 5.8 divididos em partes; o repak para na versão 11. Nesses valem a lista do autor e o pacote sem compressão.
 - **Limites:** o conteúdo em Oodle não foi lido por nós; UTOC 9, 11 e 12, PAK 13 e 14, e BA2 3 (Starfield com LZ4) só têm arquivos nossos ou a descrição do formato. O maior BSA tem 3 MB, e LZ4 em BSA só apareceu nos arquivos de teste do bsa-rs. **VBF:** nenhum feito por outros foi achado.
+
+## 20. Gravar um pacote e lembrar do que já foi lido
+**Refazer o pacote de outros** só com o conteúdo e os nomes (`repack.make`), sem copiar nada do índice deles:
+
+| Pacote público | Arquivos | Resultado |
+| --- | --- | --- |
+| ChairHorse, CorpseCannon e Greatchairs (Skyrim SE, MIT) | 76, 8 e 10 | **Idênticos, byte a byte** |
+| Um BSA 104 e um do Morrowind, do bsa-rs | 6 e 1 | Idênticos |
+| autorun-console-commands (Skyrim de 2011) | 27 | Iguais, menos 2 bytes de marcas do cabeçalho, que o autor escolhe |
+
+- **Trocar um arquivo e voltar:** em todos os pacotes sem compressão no arquivo trocado, a volta dá o mesmo pacote, byte a byte, menos em um, feito de propósito com dois arquivos no mesmo lugar: ali o conteúdo novo vai para o fim. Onde há compressão o conteúdo é igual, mas os bytes não: cada programa comprime do seu jeito.
+- **Texturas em BA2:** a divisão em partes é a mesma em todas as texturas dos pacotes públicos (BC1, BC2, BC3, BC4, BC7 e um cubo).
+- **VBF:** só arquivos nossos. Sem testemunha de fora.
+
+**A memória** (`scripts/bench-memory.py`, `memory-packs-1.json`), nos 104 pacotes públicos que o motor abre, 32 MB, mediana de três:
+
+| Situação | Arquivos abertos | Tempo |
+| --- | --- | --- |
+| Primeira vez, memória vazia | 4.562 de 7.661 (os outros se repetem no mesmo pacote ou não podem ser lidos) | 8,7 s |
+| Outra vez | 0 | 2,4 s |
+| Um pacote depois do outro, com uma memória só | 3.522 | 6,0 s |
+| Versão nova, um arquivo trocado (33 pacotes, 946 arquivos), com memória | 20 | 1,0 s |
+| A mesma versão nova, sem memória | 935 | 1,5 s |
+
+- **Nenhuma resposta diferente:** cada estudo vindo da memória foi comparado com uma leitura que não a consulta.
+- **O ganho em tempo é modesto aqui**, porque quase todos os pacotes são pequenos e sem compressão, e ler o arquivo para saber que é o mesmo já custa. No pacote de 83 MB do piloto, a repetição levou 0,05 s contra 0,16 s. Onde há LZ4 o ganho deve ser maior, mas nenhum pacote grande com LZ4 foi medido.
+- **Dois defeitos nossos apareceram na medida:** a procura de nomes em modelos COLLADA levava 7,7 s em 52 arquivos (agora 0,02 s), e uma chave era recalculada a cada arquivo (o primeiro estudo de todos caiu de 23,0 s para 8,7 s). A tabela já é de depois.
+- **Um erro de leitura corrigido:** em um `.nif`, um nome de textura se perdia quando o byte seguinte, o tamanho do próximo nome, parecia uma letra.
+
+**Em execução:** o piloto com o OpenMW está em [MODIFICACAO.md](MODIFICACAO.md).

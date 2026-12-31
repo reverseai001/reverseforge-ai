@@ -410,6 +410,54 @@
      "tool": "mods for Skyrim SE"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "BSA writing",
+   "text": "A .bsa has its folders, and the files in each, in the order of their hash, with the second number of the hash as the high half. The content follows without gaps. Written like that, three public mods for Skyrim SE came out byte for byte. Archives with meshes carry the flag 0x80, with sounds 0x10.",
+   "applies": {
+    "format": "BSA",
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 20, benchmarks/samples.json",
+     "tool": "mods for Skyrim SE"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "BA2 textures",
+   "text": "A .ba2 of textures gives each level of a texture its own part while both sides are 512 or more, at most three such parts, and one part for the rest. A cube map is one part. All textures of the public samples agree.",
+   "applies": {
+    "format": "BA2",
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 20, benchmarks/samples.json",
+     "tool": "Creation Kit and bsa-rs samples"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "OpenMW",
+   "text": "OpenMW 0.48 loads a .bsa of version 105, the one of Skyrim Special Edition, as fallback-archive, and draws textures from it. A loose file with the same path wins over the archive. So a rewritten archive can be seen in a running engine without a commercial game.",
+   "applies": {
+    "format": "BSA",
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/MODIFICACAO.md and benchmarks/results/pilot-openmw-1.json",
+     "tool": "OpenMW 0.48"
+    }
+   ]
   }
  ]
 }

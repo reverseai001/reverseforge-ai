@@ -32,6 +32,7 @@ A memória é de todos os projetos. Por isso ela recusa caminhos do computador e
 2. **Ao escolher ferramentas** (`state` com um desejo): até três fatos sobre as tecnologias citadas.
 3. **Ao abrir uma função** (`show`): se ela é a mesma de uma versão anterior, a resposta aponta para lá.
 4. **Depois de cada leitura**: tempo, memória, resultado e motivo da falha entram sozinhos.
+5. **Antes de ler um pacote de jogo** (`pack-study`, `pack-plan`, `pack-edit`): o que já se sabe de cada arquivo, pelo hash do que está guardado, vem de `memory/studies.db`. Só o resto é aberto. Esse arquivo é privado: tem nomes de dentro dos pacotes e não entra em exportação. Detalhes em [MODIFICACAO.md](MODIFICACAO.md).
 
 Se a memória não puder ser lida, tudo funciona como antes, sem ela.
 

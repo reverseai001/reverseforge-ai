@@ -1443,6 +1443,31 @@
    "stage": "E"
   },
   {
+   "id": "openmw",
+   "name": "OpenMW e bsatool",
+   "technology": "creation",
+   "does": "Motor aberto que carrega BSA e desenha o jogo; o bsatool lista e extrai",
+   "mode": "cli",
+   "plan": "pilot",
+   "level": "installed",
+   "license": "GPL-3.0",
+   "source": "https://gitlab.com/OpenMW/openmw",
+   "version": "openmw-0.52.0",
+   "released": "2026-12-22",
+   "commit": "6624b6b9355a58d3f6f79a629c9694d904dc1b3c",
+   "reads": [
+    "BSA"
+   ],
+   "systems": [
+    "Linux"
+   ],
+   "risk": "Lê o formato do Skyrim SE com código próprio: não prova o que o Skyrim aceita",
+   "criterion": "Mostrar a textura trocada, e a antiga depois de voltar ao original",
+   "evidence": "benchmarks/results/pilot-openmw-1.json: 422 arquivos iguais no bsatool; 92,7% da imagem com a cor nova e 0% depois de voltar",
+   "limits": "Testada a versão 0.48 do Ubuntu 24.04, só no GitHub Actions",
+   "stage": "C"
+  },
+  {
    "id": "renderdoc",
    "name": "RenderDoc",
    "technology": "graphics",

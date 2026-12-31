@@ -3361,6 +3361,111 @@
       "proof": "partial"
     },
     {
+      "id": "package-rework",
+      "title": "A file inside a game package changed, from the question to the checked archive",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "package-assets"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "repack.py, rework.py, commands pack-plan, pack-edit and pack-check. BSA, BA2 and VBF. Three public mods made again byte for byte; OpenMW drew the changed texture and bsatool agrees on 422 files (pilot-openmw.py). docs/MODIFICACAO.md. Open: a commercial game, a screen, a VBF of others.",
+      "proof": "partial",
+      "accept": "A file changed in an archive of a commercial game of the owner is shown by that game, and the original is back afterwards"
+    },
+    {
+      "id": "package-memory",
+      "title": "What is known about a package is asked before it is read",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "package-assets",
+        "tech-knowledge"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "studies.py, command pack-study, private memory/studies.db. 104 public packages: 8.7 s the first time, 2.4 s again, no answer that differs (BENCHMARK 20). Open: files that are only similar, large packages with LZ4, a screen.",
+      "proof": "partial",
+      "accept": "On an archive of a commercial game the second study opens no file and gives the same answer"
+    },
+    {
+      "id": "local-games",
+      "title": "One command that checks the packages of the owner's games",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "package-rework"
+      ],
+      "status": "blocked",
+      "owner": "claude",
+      "target": "engine",
+      "note": "scripts/local-games.py, step 6n of docs/TESTES_REAIS.md. Tried on public mods. Waits for the owner's computer with Skyrim and FINAL FANTASY XII. Only counts and times are in its report.",
+      "proof": "blocked",
+      "accept": "The report of a real Skyrim and a real FINAL FANTASY XII has no damaged file, and the owner saw the red texture in Skyrim and took it out again"
+    },
+    {
+      "id": "package-writer-unreal",
+      "title": "A small PAK with only the changed files for Unreal Engine 4 and 5",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "package-rework"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "repack.py has no writer for PAK yet. A cooked texture inside .uasset and .ubulk is the step after it.",
+      "proof": "pending",
+      "accept": "repak lists and opens the new PAK for each version written, and the original is untouched"
+    },
+    {
+      "id": "package-witness",
+      "title": "A second reader for packages when the person has one",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "package-rework"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "repak for PAK, retoc for UTOC, bsatool for BSA, asked for a list and told apart from our own word.",
+      "proof": "pending",
+      "accept": "A planted difference is named, and an absent tool changes nothing"
+    },
+    {
+      "id": "shader-provider",
+      "title": "Shaders taken apart by SPIRV-Cross, SPIRV-Tools and DXC",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "package-assets"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "As separate programs with a fixed version. First measure how many shaders of the public samples can be opened at all: most of Unreal's are packed with Oodle. Not integrated without a gain.",
+      "proof": "pending"
+    },
+    {
+      "id": "package-jobs",
+      "title": "Study and change of a package as typed jobs for agents",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "package-rework",
+        "package-memory"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Closed parameters, approval before a change, results by reference. A new MCP tool needs its reason in docs/TOKENS.md.",
+      "proof": "pending"
+    },
+    {
       "id": "engine-expansion",
       "title": "Stage D: more JRPGs, Unity IL2CPP, Godot and RAGE, one adapter at a time",
       "area": "mods",

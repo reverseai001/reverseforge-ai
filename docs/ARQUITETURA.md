@@ -140,6 +140,22 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | Quadros e desempenho | Leitor do PresentMon | Captura real; leitura do RenderDoc | Teste do dono; depois RenderDoc |
 | Análise dinâmica | Comparação de comportamento em contêiner | Frida, GDB | Só na Etapa E, com aprovação a cada execução |
 
+### Auditoria de 31/12/2026: o que está ligado de verdade
+| Parte | Estado | Falta |
+| --- | --- | --- |
+| Programas: mapa, Ghidra, versões, memória, escolha do leitor | **Integrado**: tarefas, MCP e memória | Conferência do dono; tela da memória |
+| Pacotes: listar, tirar, dizer o que é cada arquivo | **Integrado** em comandos; a lista também no Studio | Oodle; `.uasset`; CR2W |
+| Pacotes: trocar e regravar (`repack.py`, `rework.py`) | **Integrado** em comandos, com recibo; BSA, BA2 e VBF | PAK e UTOC; tela; tarefa para agentes |
+| Memória de pacotes (`studies.py`) | **Integrado**: consultada antes de estudar, planejar e trocar. Antes desta data a memória só servia a programas | Semelhança entre arquivos quase iguais; por enquanto só iguais |
+| Escolha entre provedores | Programas: `readers.py`. Pacotes: um leitor por formato, nosso | Segunda testemunha automática (repak, retoc, bsatool) quando a pessoa a tiver |
+| Texturas | **Integrado**: DDS, níveis, ampliação, conjuntos | KTX; cubos |
+| Modelos, materiais, shaders | Só reconhecidos, com o que citam | Converter e editar; desmontar shaders |
+| Esqueletos e animações | Nada | Piloto da Etapa E |
+| angr, Rizin | **Experimental**: medidos e não integrados, cada um com o critério que o traria | Mais programas em que ganhem |
+| RenderDoc, DXC, SPIRV-Cross, Blender, AssetRipper | **Só documentados** em INTEGRACOES.md | Piloto com ganho medido |
+
+Nada foi achado em duplicidade: `studies.db` guarda o que é privado de pacotes, `engine.db` o que vale para todos e o índice do projeto o que é de um programa.
+
 ### Riscos, custos e dependências
 | Risco | O que se faz |
 | --- | --- |

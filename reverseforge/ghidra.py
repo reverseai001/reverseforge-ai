@@ -6,6 +6,7 @@ import re
 import shutil
 import tempfile
 import time
+from . import scratch
 from .analysis import run_tool
 from .identify import identify
 from .evidence import digest_bytes, is_link, load_object, read_bounded, MAX_FUNCTIONS, MAX_RUN, MOST_SPOTS
@@ -101,7 +102,7 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
     dest=output/"functions.jsonl"
     if dest.exists():
         raise ValueError("Choose a fresh output directory (functions.jsonl exists)")
-    with tempfile.TemporaryDirectory(prefix="reverseforge-ghidra-") as td:
+    with scratch.folder("reverseforge-ghidra-") as td:
         tmp=Path(td);kept=_kept(project,identity,ghidra_version(home),before is not None) if project is not None else None
         export=tmp/"functions.jsonl"
         types=tmp/"types.jsonl";signed=tmp/"signatures.jsonl";more=tmp/"detail.jsonl"

@@ -445,21 +445,35 @@ Estes dois jogos respondem o que nenhuma amostra pública respondeu. **Antes:** 
 
 Se o nome for um pouco diferente, use o maior arquivo `.vbf` ou `.bsa` da pasta.
 
-1. No PowerShell, na pasta do ReverseForge, troque os caminhos pelos seus:
+**Um comando só.** Ele acha os dois jogos pela Steam, só lê as pastas deles e escreve tudo em uma pasta sua.
+1. No PowerShell, na pasta do ReverseForge:
 ```powershell
-$ff = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf"
-$sk = "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition\Data"
-Measure-Command { python -m reverseforge.cli pack-list $ff --limit 3 > ff12.txt }
-Measure-Command { python -m reverseforge.cli pack-list "$sk\Skyrim - Textures0.bsa" --limit 3 > skyrim-t.txt }
-Measure-Command { python -m reverseforge.cli pack-assets "$sk\Skyrim - Textures0.bsa" --limit 3 > skyrim-ta.txt }
-Measure-Command { python -m reverseforge.cli pack-assets "$sk\Skyrim - Meshes0.bsa" --limit 3 > skyrim-ma.txt }
+python -m pip install -e ".[textures,bc7,map]"
+python scripts/local-games.py C:\teste-rf --authorized
 ```
-2. Copie um arquivo pequeno do VBF para uma pasta vazia: `python -m reverseforge.cli pack-take $ff "caminho/da/lista" C:\teste --authorized`.
+Precisa de 5 GB livres. Se um jogo não for achado, acrescente `--folder "CAMINHO DO JOGO"`. O tempo não foi medido com um jogo deste tamanho; cada leitura longa para sozinha em 10 minutos, e o relatório diz quando parou.
 
-**Passa se:** `header_agrees` é `true` e `damaged` é `0` nos três arquivos; a lista sai em menos de um minuto; `skyrim-ta.txt` conta quase só `texture`, e `skyrim-ma.txt` diz `"game":"Skyrim Special Edition"` (ou `Skyrim (2011)`). `partial: true` é esperado: a leitura para em 512 MB.
-**Não passa se:** aparecer um erro sem explicação, `damaged` maior que 0 em um jogo que funciona, ou `not recognised` maior que o resto.
-**O que mandar:** o tempo de cada comando e, das listas, só `count`, `damaged`, `header_agrees`, `about`, `counts` e `textures`. Não mande arquivos do jogo.
-**Para desfazer:** apague `C:\teste` e os quatro `.txt`.
+2. Mande só `C:\teste-rf\report.json`. Ele tem contagens, tempos e sim ou não; nenhum arquivo nem nome de arquivo do jogo.
+
+**Passa se**, em cada jogo: `damaged` e `names_disagree` são 0, `refused` está vazio e `from_memory_again` é `true`. No Skyrim, `change.right` também é `true`.
+**Não passa se:** aparecer um erro sem explicação ou `damaged` maior que 0 em um jogo que funciona. No FFXII `change` pode vir vazio: o VBF tem dezenas de GB e não é copiado.
+
+3. **Ver no Skyrim (opcional, é a prova que falta).** O comando deixou em `C:\teste-rf\mod` uma textura do chão tingida de vermelho.
+   1. Copie a pasta `Data` de lá para dentro da pasta do Skyrim. Ela só **acrescenta** um arquivo solto em `Data\textures\...`; anote o caminho. Se o Windows perguntar se quer substituir, **cancele**: já existe um mod nesse lugar.
+   2. Abra o jogo em um save qualquer, sem salvar por cima, e procure o chão ou objeto vermelho. Tire uma foto.
+   3. **Para desfazer:** apague só esse arquivo. O jogo volta à textura do BSA.
+
+**Para desfazer tudo:** apague `C:\teste-rf`. O jogo não foi alterado pelo comando.
+
+**O que ainda precisa de um jogo comercial:**
+
+| Pergunta | Quem responde |
+| --- | --- |
+| O leitor de VBF lê um VBF verdadeiro? | Passo 1, FFXII |
+| Um BSA grande com LZ4 é lido inteiro, e em quanto tempo? | Passo 1, Skyrim |
+| O Skyrim mostra uma textura que o motor gravou? | Passo 3 |
+| O Skyrim carrega um **BSA** gravado por nós? | Depois do passo 3, com um plugin de teste |
+| O FFXII aceita um VBF regravado? | Depois do passo 1, e só com uma cópia do jogo |
 
 ## 6m. Pacotes de um jogo seu (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** o código da branch (`git fetch`, depois `git switch claude/advanced-engine-a`) e um jogo seu já instalado. Nada é escrito na pasta do jogo.

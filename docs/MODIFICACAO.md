@@ -1,0 +1,95 @@
+# Da leitura à modificação
+
+Um fluxo completo, e não dezenas pela metade: descobrir o que é um arquivo dentro do pacote de um jogo, ver quem o usa, trocá-lo e receber um pacote novo já conferido. Atende ao pedido do dono de 31/12/2026, registrado na [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/78).
+
+## O fluxo
+```bash
+reverseforge pack-study JOGO.bsa                                  # o que há no pacote, e quem usa o quê. A segunda vez vem da memória
+reverseforge pack-plan JOGO.bsa textures/a.dds --beside MOD.esp   # o que é este arquivo, quem o cita e como ele seria gravado
+reverseforge pack-take JOGO.bsa "textures\a.dds" PASTA --authorized
+reverseforge pack-edit JOGO.bsa NOVO.bsa --put textures/a.dds minha.png --mipmaps all --authorized
+reverseforge pack-check NOVO.bsa.receipt.json --original JOGO.bsa # o resultado e o original ainda são os do recibo
+```
+- Uma PNG vira textura **no formato da antiga**, com o mesmo cabeçalho e o mesmo número de sRGB. Um arquivo pronto entra como está, desde que seja do mesmo tipo.
+- `--only-changed` cria um pacote pequeno, só com o que mudou, para jogos que carregam vários.
+- **O original nunca é alterado.** O resultado é sempre um arquivo novo, então voltar atrás é usar o antigo. Para pôr o resultado em um jogo vinculado, com backup e volta, o caminho é o mesmo dos outros mods (`modinstall.py`).
+
+## O que é conferido antes de dizer que deu certo
+1. O pacote novo é aberto de novo, como se viesse de outra pessoa, e o hash de cada nome é refeito.
+2. O arquivo trocado tem o conteúdo pedido; **todos os outros** têm os mesmos bytes guardados que tinham.
+3. O original continua com o mesmo SHA-256.
+4. Se algo não bate, o resultado é apagado e o motivo aparece.
+
+O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o resultado, só o jogo aberto responde.
+
+## O que cada formato suporta hoje
+| Pacote | Lista | Extrai | Troca e regrava | Cria do zero | Testemunha de fora para a gravação | Em um motor aberto | Em jogo comercial |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| BSA 105 (Skyrim SE) | Sim | Sim | Sim | Sim | Três mods públicos refeitos **byte a byte**; o bsatool lê os 422 arquivos de um pacote nosso e só vê a troca | **OpenMW 0.48**: carregou o pacote e mostrou a troca | Não |
+| BSA 103 e 104 | Sim | Sim (menos XMem) | Sim | Sim | Mods e testes públicos: igual, menos marcas do cabeçalho | Não | Não |
+| BSA do Morrowind | Sim | Sim | Sim | Sim | Um arquivo do bsa-rs refeito byte a byte | Não | Não |
+| BA2 1, 7, 8, 2 e 3 | Sim | Sim (menos PlayStation) | Sim | Só a versão 1 | Volta aos mesmos bytes quando não há compressão; divisão das texturas igual à dos pacotes públicos | Não | Não |
+| VBF (FFX/X-2 e FFXII) | Sim | Sim | Sim | Não | **Nenhuma:** só arquivos nossos | Não | Não |
+| PAK e UTOC (Unreal) | Sim | Sim, sem Oodle | **Não** | Não | — | Não | Não |
+| ARCHIVE (REDengine 4) | Sim | Só o que não está em Oodle | **Não** (o WolvenKit faz) | Não | — | Não | Não |
+
+| Recurso | Reconhece | Interpreta | Converte para editar | Volta ao formato |
+| --- | --- | --- | --- | --- |
+| Textura DDS: BC1, BC3, BC4, BC5, BC7, RGBA8 | Sim | Formato, tamanho, níveis | PNG | Sim |
+| Textura DDS: outros formatos, cubo | Sim | Formato, tamanho, níveis | Não | Só um `.dds` pronto |
+| Modelo NIF | Sim | Jogo, partes, texturas e materiais citados | **Não** | Só um arquivo pronto |
+| Modelo COLLADA e OpenSceneGraph | Sim | Texturas citadas | Já é texto | Entra como está |
+| Plugin (`.esm`, `.esp`, `.omwaddon`) | Sim | Nomes de texturas e modelos nos registros sem compressão | Não | Não |
+| Shader DXBC, DXIL e SPIR-V | Sim | Etapa e modelo | Não | Não |
+| Textura, material e modelo da Unreal 5 | Sim | Classe, formato, tamanho, dependências (5.3 ou mais nova) | **Não** | Não |
+| Esqueleto e animação | Não | Não | Não | Não |
+
+“Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**
+
+## O primeiro marco: de ponta a ponta, mostrado por um motor
+![A grama do jogo aberto: sem pacote, com o pacote original, com a textura trocada e com o original de volta](images/pilot-openmw.webp)
+
+*Em cima: sem nenhum pacote nosso, e com o pacote original. Embaixo: com a textura trocada, e com o original de volta.*
+
+O jogo é o [Example Suite](https://gitlab.com/OpenMW/example-suite) do OpenMW, aberto e com recursos em CC0. O motor é o OpenMW 0.48 do Ubuntu, em uma máquina isolada do GitHub, sem placa de vídeo. `scripts/pilot-openmw.py`; resultado em `benchmarks/results/pilot-openmw-1.json`.
+
+| Passo pedido | O que aconteceu |
+| --- | --- |
+| Identificar e consultar a memória | BSA 105, 422 arquivos; nada conhecido na primeira vez |
+| Escolher como ler, analisar e achar dependências | O plugin `the_hub.omwaddon` cita a textura da grama |
+| Extrair | O mesmo SHA-256 do arquivo de origem |
+| Modificar | Cores de outono e os 11 níveis (mipmaps); o original só tinha 1 |
+| Reconstruir e reempacotar | 1 de 422 arquivos mudou; nomes conferidos |
+| Validar por fora | O `bsatool` lê os 422 e só acha diferença na textura trocada, com o conteúdo pedido |
+| Validar em execução | 92,7% da imagem com a cor nova; 0% antes e 0% depois de voltar ao original |
+| Repetir | Mesmo pacote: 0 arquivos abertos. Pacote trocado: 1 de 422 |
+| Instalar e desfazer | `tests/test_repack.py` põe o pacote em um jogo de teste vinculado, com backup, e devolve o jogo igual |
+
+- **Controle:** sem nenhum pacote nosso, 5,8% dos pontos já diferem do pacote original (a água se move). Com a troca, 91,8%.
+- O motor não abriu parte dos modelos COLLADA **nem sem o nosso pacote**: é o leitor COLLADA dessa versão, e não a gravação.
+- **O que isso não prova:** que o Skyrim aceita o pacote. O OpenMW lê o formato do Skyrim SE com código próprio.
+
+## A memória dos pacotes
+Antes de ler, `studies.py` pergunta o que já se sabe. Cada arquivo é reconhecido pelo SHA-256 do que está **guardado** no pacote; nada é descompactado só para descobrir que é igual.
+
+- O mesmo pacote: nada é aberto. Uma versão nova: só o que mudou. Outro mod com arquivos em comum: só os dele.
+- A resposta diz de onde veio (`from_memory`) e com qual pacote anterior este se parece (`near`).
+- Se o motor passa a dizer algo diferente sobre os mesmos bytes, o número `assets.ANALYSIS` sobe e as respostas antigas deixam de valer. Uma leitura que parou no limite nunca é guardada como inteira.
+- **Privado:** `memory/studies.db` guarda nomes de dentro dos pacotes, fica neste computador e não entra em exportação. Para a memória geral vai só o que vale para o tipo de pacote (“pacotes BSA 105 trazem texturas BC7”), como inferência, sem nome nem hash.
+- Cada troca, certa ou recusada, fica registrada com o motivo, e `pack-plan` mostra isso antes da próxima.
+
+Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
+
+## Ferramentas gráficas: o que fazer com cada uma
+| Ferramenta | Licença | Decisão | Por quê |
+| --- | --- | --- | --- |
+| OpenMW e bsatool | GPL-3.0 | **Usadas agora**, como processo separado, só no teste do GitHub | Motor aberto que carrega BSA: é a única prova em execução que não depende do dono |
+| repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Já usadas na leitura; seriam as da gravação |
+| WolvenKit | GPL-3.0 | Provedor externo para REDengine | Já extrai e empacota; refazer não traz ganho |
+| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | Próximo provedor: desmontar e traduzir shaders | O motor só reconhece shaders, e o que está nos jogos da Unreal costuma vir em Oodle: o ganho precisa ser medido primeiro |
+| RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |
+| AssetRipper e UABEA | GPL-3.0 e MIT | Referência para a Unity | Entram com o piloto da Unity |
+| FModel e CUE4Parse | GPL-3.0 e Apache-2.0 | Referência | A lista já foi conferida com os testes do CUE4Parse |
+| Noesis | Fechada | Só referência manual | Sem licença que permita integrar |
+
+Versões, endereços e critérios: [INTEGRACOES.md](INTEGRACOES.md).

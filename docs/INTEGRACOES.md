@@ -2,7 +2,7 @@
 
 Gerada de `docs/integrations.json` com `reverseforge integrations --markdown`. Edite o JSON, não esta página.
 
-Versões, licenças e datas foram lidas nas páginas oficiais em 2026-12-31; onde algo não foi conferido, a linha diz. São 81 ferramentas: 8 em uso, 19 opcional, externa, 19 candidata a piloto, 28 guiar o uso manual, 5 só referência, 2 não usar. Por estado: 60 só pesquisada, 13 instalada em piloto, 1 integrada, 6 testada, 1 validada em uso real.
+Versões, licenças e datas foram lidas nas páginas oficiais em 2026-12-31; onde algo não foi conferido, a linha diz. São 82 ferramentas: 8 em uso, 19 opcional, externa, 20 candidata a piloto, 28 guiar o uso manual, 5 só referência, 2 não usar. Por estado: 60 só pesquisada, 14 instalada em piloto, 1 integrada, 6 testada, 1 validada em uso real.
 
 **Pesquisada não é integrada.** Só tem estado acima de “só pesquisada” o que tem prova escrita na linha. “Validada em uso real” fica para um teste no computador do dono. O estado de cada ferramenta neste computador vem do registro do motor (`registry.py`), não daqui.
 
@@ -71,6 +71,12 @@ Versões, licenças e datas foram lidas nas páginas oficiais em 2026-12-31; ond
 | [redscript](https://github.com/jac3km4/redscript) v1.0.6 | Compilador da linguagem de scripts do jogo. Formatos: lê .reds | Programa de linha de comando. **Candidata a piloto** | Só pesquisada | MIT | Para compilar é preciso o pacote de scripts da cópia do dono | Um script próprio compila, e um erro é mostrado com a linha | C |
 | [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks) v1.40.0 | Mods em Lua e console do Cyberpunk 2077 | Usada pela pessoa. **Guiar o uso manual** | Só pesquisada | GPL-3.0 | Só como processo separado, sem copiar código nem distribuir junto | Um mod Lua próprio escreve no log | C |
 | [ArchiveXL, TweakXL e Codeware](https://github.com/psiberx/cp2077-archive-xl) v1.29.6 | Acrescentam itens, dados e funções sem trocar arquivos do jogo | Usada pela pessoa. **Guiar o uso manual**. Precisa de RED4ext, redscript | Só pesquisada | MIT | Três projetos com versões próprias, presos à versão do jogo e do RED4ext | As dependências de um mod são reconhecidas com a versão certa | C |
+
+## Creation Engine e motores que abrem os pacotes dela
+
+| Ferramenta | O que faria aqui | Ligação e decisão | Estado e prova | Licença | Risco ou limite | Critério para aceitar | Etapa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [OpenMW e bsatool](https://gitlab.com/OpenMW/openmw) openmw-0.52.0 | Motor aberto que carrega BSA e desenha o jogo; o bsatool lista e extrai. Formatos: lê BSA | Programa de linha de comando. **Candidata a piloto** | Instalada em piloto. benchmarks/results/pilot-openmw-1.json: 422 arquivos iguais no bsatool; 92,7% da imagem com a cor nova e 0% depois de voltar | GPL-3.0 | Lê o formato do Skyrim SE com código próprio: não prova o que o Skyrim aceita | Mostrar a textura trocada, e a antiga depois de voltar ao original | C |
 
 ## Godot
 
