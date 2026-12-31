@@ -1,0 +1,142 @@
+{
+ "cpython": {
+  "cpython-True": {
+   "calls": {
+    "found": 19809,
+    "hit": 19808,
+    "precision": 0.9999,
+    "recall": 0.76,
+    "true": 26063
+   },
+   "calls_through_pointers_with_a_target": 295,
+   "cut_reference_lists": 3,
+   "export_bytes": 20058914,
+   "exported": 5000,
+   "failed": 0,
+   "function_pointers": {
+    "found": 382,
+    "hit": 375,
+    "precision": 0.9817,
+    "recall": 0.8907,
+    "true": 421
+   },
+   "functions": {
+    "found": 4605,
+    "hit": 4605,
+    "precision": 1.0,
+    "recall": 0.7986,
+    "true": 5766
+   },
+   "functions_in_tables": {
+    "found": 308,
+    "hit": 211,
+    "precision": 0.6851,
+    "recall": 0.0104,
+    "true": 20222
+   },
+   "parameter_count": {
+    "checked": 4382,
+    "right": 3771,
+    "share": 0.8606
+   },
+   "structures": {
+    "named": 20,
+    "same_layout": 18,
+    "true": 509
+   },
+   "variables": {
+    "found": 8162,
+    "hit": 6061,
+    "precision": 0.7426,
+    "recall": 0.65,
+    "true": 9324
+   }
+  }
+ },
+ "note": "One at a time on a free computer (4 processors, 15 GB). seconds: the whole request; analysis: the part before the code is written.",
+ "schema_version": 1,
+ "seconds": {
+  "cjson O2-stripped": {
+   "alone": 23,
+   "map": 22
+  },
+  "cpython, first 5000 functions": {
+   "analysis": 102,
+   "whole": 624
+  },
+  "lua O2-stripped": {
+   "alone": 79,
+   "map": 68
+  },
+  "pugixml Microsoft x64": {
+   "alone": 80,
+   "map": 74
+  },
+  "pugixml O2-stripped": {
+   "alone": 51,
+   "map": 50
+  },
+  "sqlite": {
+   "analysis": 56,
+   "whole": 336
+  },
+  "zlib O2-stripped": {
+   "alone": 30,
+   "map": 29
+  }
+ },
+ "sqlite": {
+  "sqlite-True": {
+   "calls": {
+    "found": 7785,
+    "hit": 2466,
+    "precision": 0.3168,
+    "recall": 0.9924,
+    "true": 2485
+   },
+   "calls_through_pointers_with_a_target": 79,
+   "cut_reference_lists": 1,
+   "export_bytes": 7768860,
+   "exported": 2171,
+   "failed": 0,
+   "function_pointers": {
+    "found": 362,
+    "hit": 30,
+    "precision": 0.0829,
+    "recall": 1.0,
+    "true": 30
+   },
+   "functions": {
+    "found": 1929,
+    "hit": 1926,
+    "precision": 0.9984,
+    "recall": 1.0,
+    "true": 1926
+   },
+   "functions_in_tables": {
+    "found": 278,
+    "hit": 271,
+    "precision": 0.9748,
+    "recall": 0.2357,
+    "true": 1150
+   },
+   "parameter_count": {
+    "checked": 1680,
+    "right": 1508,
+    "share": 0.8976
+   },
+   "structures": {
+    "named": 8,
+    "same_layout": 7,
+    "true": 278
+   },
+   "variables": {
+    "found": 1035,
+    "hit": 1020,
+    "precision": 0.9855,
+    "recall": 0.9614,
+    "true": 1061
+   }
+  }
+ }
+}

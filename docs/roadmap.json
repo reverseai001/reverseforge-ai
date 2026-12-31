@@ -3411,10 +3411,10 @@
       "depends": [
         "ghidra-profile"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 1. No analyzer was turned off: the map gives Ghidra starts and jump tables first (BENCHMARK 16).",
+      "note": "Issue #78, section 1. No analyzer was turned off: the map gives Ghidra starts, stubs and jump tables first (BENCHMARK 16 and 18). Python 3.12: 5,000 functions in 10 min 24 s, where 30 minutes were not enough. 14 small programs and 14 of Visual C++ are not worse. Open: a real game of the owner.",
       "accept": "The large program ends inside a normal job, and starts, calls, parameters and behaviour of the benchmark programs are not worse, or the loss is told.",
       "proof": "partial"
     },
@@ -3563,10 +3563,10 @@
       "depends": [
         "quick-map"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 4. scripts/build-msvc.py in GitHub Actions and scripts/bench-msvc.py; the map is measured on seven programs, two of them unseen (BENCHMARK 18). Open: Ghidra and classes.",
+      "note": "Issue #78, section 4. scripts/build-msvc.py in GitHub Actions and scripts/bench-msvc.py; map, Ghidra and classes are measured on seven programs in x64 and x86 (BENCHMARK 18). zlib never guided the tuning. Open: /GL, larger programs, a real game.",
       "accept": "Starts, calls and classes against the PDB for map and Ghidra, with one program that never guides the tuning.",
       "proof": "partial"
     },

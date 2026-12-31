@@ -1,0 +1,88 @@
+{
+ "pairs": {
+  "cjson O2 > cjson O3-stripped": {
+   "found_share": 1.0,
+   "functions": 110,
+   "paired": 64,
+   "paired with another name": 0,
+   "read again, needed": 59,
+   "really_same": 51,
+   "same, right": 51,
+   "seconds": 0.3,
+   "wrong": []
+  },
+  "lua O2 > lua O2-bare": {
+   "found_share": 0.9665,
+   "functions": 696,
+   "paired": 675,
+   "paired with another name": 0,
+   "read again, not needed": 23,
+   "really_same": 687,
+   "same, right": 664,
+   "seconds": 2.0,
+   "start not found": 9,
+   "wrong": []
+  },
+  "lua O2 > lua O2-stripped": {
+   "found_share": 1.0,
+   "functions": 696,
+   "paired": 696,
+   "paired with another name": 0,
+   "really_same": 696,
+   "same, right": 696,
+   "seconds": 1.9,
+   "wrong": []
+  },
+  "lz4 old O2 > lz4 O2-stripped": {
+   "found_share": 0.9118,
+   "functions": 157,
+   "paired": 90,
+   "paired with another name": 0,
+   "read again, needed": 89,
+   "read again, not needed": 6,
+   "really_same": 68,
+   "same, right": 62,
+   "seconds": 0.7,
+   "wrong": []
+  },
+  "pugixml old O2 > pugixml O2-stripped": {
+   "found_share": 0.8729,
+   "functions": 508,
+   "paired": 450,
+   "paired with another name": 1,
+   "read again, needed": 135,
+   "read again, not needed": 46,
+   "really_same": 362,
+   "same, open": 11,
+   "same, right": 316,
+   "seconds": 1.4,
+   "wrong": []
+  },
+  "zlib O2 > zlib O3-stripped": {
+   "found_share": 0.9863,
+   "functions": 127,
+   "paired": 103,
+   "paired with another name": 0,
+   "read again, needed": 53,
+   "read again, not needed": 1,
+   "really_same": 73,
+   "same, open": 1,
+   "same, right": 72,
+   "seconds": 0.5,
+   "wrong": []
+  },
+  "zlib old O2 > zlib O2-stripped": {
+   "found_share": 0.9649,
+   "functions": 133,
+   "paired": 104,
+   "paired with another name": 0,
+   "read again, needed": 76,
+   "read again, not needed": 2,
+   "really_same": 57,
+   "same, right": 55,
+   "seconds": 0.5,
+   "wrong": []
+  }
+ },
+ "schema_version": 1
+}

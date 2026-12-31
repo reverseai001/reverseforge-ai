@@ -1,0 +1,1493 @@
+{
+ "after": {
+  "cjson O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 268,
+     "hit": 268,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 268
+    },
+    "calls_through_pointers_with_a_target": 53,
+    "cut_reference_lists": 0,
+    "export_bytes": 257623,
+    "exported": 162,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 119,
+     "hit": 119,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 119
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 112,
+     "right": 111,
+     "share": 0.9911
+    },
+    "structures": {
+     "true": 6
+    },
+    "variables": {
+     "found": 43,
+     "hit": 43,
+     "precision": 1.0,
+     "recall": 0.9348,
+     "true": 46
+    }
+   },
+   "swap": {
+    "compiled": 120,
+    "functions": 121,
+    "reached_by_cases": 80,
+    "same_behavior": 76
+   }
+  },
+  "cjson O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 303,
+     "hit": 303,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 303
+    },
+    "calls_through_pointers_with_a_target": 93,
+    "cut_reference_lists": 0,
+    "export_bytes": 345673,
+    "exported": 153,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 110,
+     "hit": 110,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 110
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 104,
+     "right": 104,
+     "share": 1.0
+    },
+    "structures": {
+     "true": 6
+    },
+    "variables": {
+     "found": 52,
+     "hit": 52,
+     "precision": 1.0,
+     "recall": 0.8966,
+     "true": 58
+    }
+   },
+   "swap": {
+    "compiled": 112,
+    "functions": 112,
+    "reached_by_cases": 70,
+    "same_behavior": 66
+   }
+  },
+  "cjson windows-O2-stripped": {
+   "find": {
+    "cut_reference_lists": 0,
+    "export_bytes": 708787,
+    "exported": 280,
+    "failed": 0,
+    "functions": {
+     "found": 280,
+     "hit": 279,
+     "precision": 0.9964,
+     "recall": 0.9929,
+     "true": 281
+    }
+   },
+   "swap": {
+    "compiled": 231,
+    "functions": 234,
+    "reached_by_cases": 0,
+    "same_behavior": 0
+   }
+  },
+  "lua O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 2711,
+     "hit": 2711,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 2711
+    },
+    "calls_through_pointers_with_a_target": 8,
+    "cut_reference_lists": 0,
+    "export_bytes": 1660271,
+    "exported": 861,
+    "failed": 0,
+    "function_pointers": {
+     "found": 45,
+     "hit": 44,
+     "precision": 0.9778,
+     "recall": 1.0,
+     "true": 44
+    },
+    "functions": {
+     "found": 690,
+     "hit": 690,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 690
+    },
+    "functions_in_tables": {
+     "found": 158,
+     "hit": 153,
+     "precision": 0.9684,
+     "recall": 1.0,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 664,
+     "right": 644,
+     "share": 0.9699
+    },
+    "structures": {
+     "true": 57
+    },
+    "variables": {
+     "found": 86,
+     "hit": 84,
+     "precision": 0.9767,
+     "recall": 1.0,
+     "true": 84
+    }
+   },
+   "swap": {
+    "compiled": 698,
+    "functions": 700,
+    "reached_by_cases": 453,
+    "same_behavior": 437
+   }
+  },
+  "lua O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 2733,
+     "hit": 2733,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 2733
+    },
+    "calls_through_pointers_with_a_target": 9,
+    "cut_reference_lists": 0,
+    "export_bytes": 2155843,
+    "exported": 799,
+    "failed": 0,
+    "function_pointers": {
+     "found": 50,
+     "hit": 48,
+     "precision": 0.96,
+     "recall": 1.0,
+     "true": 48
+    },
+    "functions": {
+     "found": 627,
+     "hit": 627,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 627
+    },
+    "functions_in_tables": {
+     "found": 157,
+     "hit": 153,
+     "precision": 0.9745,
+     "recall": 1.0,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 603,
+     "right": 587,
+     "share": 0.9735
+    },
+    "structures": {
+     "true": 57
+    },
+    "variables": {
+     "found": 83,
+     "hit": 81,
+     "precision": 0.9759,
+     "recall": 1.0,
+     "true": 81
+    }
+   },
+   "swap": {
+    "compiled": 636,
+    "functions": 638,
+    "reached_by_cases": 398,
+    "same_behavior": 385
+   }
+  },
+  "lua windows-O2-stripped": {
+   "find": {
+    "cut_reference_lists": 0,
+    "export_bytes": 2025547,
+    "exported": 898,
+    "failed": 0,
+    "functions": {
+     "found": 892,
+     "hit": 891,
+     "precision": 0.9989,
+     "recall": 0.9978,
+     "true": 893
+    }
+   },
+   "swap": {
+    "compiled": 821,
+    "functions": 827,
+    "reached_by_cases": 0,
+    "same_behavior": 0
+   }
+  },
+  "lz4 O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 263,
+     "hit": 263,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 263
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 0,
+    "export_bytes": 766413,
+    "exported": 188,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 157,
+     "hit": 157,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 157
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 148,
+     "right": 133,
+     "share": 0.8986
+    },
+    "structures": {
+     "true": 18
+    },
+    "variables": {
+     "found": 29,
+     "hit": 29,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 29
+    }
+   },
+   "swap": {
+    "compiled": 157,
+    "functions": 161,
+    "reached_by_cases": 39,
+    "same_behavior": 34
+   }
+  },
+  "lz4 O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 298,
+     "hit": 298,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 298
+    },
+    "calls_through_pointers_with_a_target": 9,
+    "cut_reference_lists": 0,
+    "export_bytes": 1032152,
+    "exported": 180,
+    "failed": 0,
+    "function_pointers": {
+     "found": 15,
+     "hit": 15,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 15
+    },
+    "functions": {
+     "found": 149,
+     "hit": 149,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 149
+    },
+    "functions_in_tables": {
+     "found": 5,
+     "hit": 0,
+     "precision": 0.0,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 142,
+     "right": 124,
+     "share": 0.8732
+    },
+    "structures": {
+     "true": 18
+    },
+    "variables": {
+     "found": 30,
+     "hit": 30,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 30
+    }
+   },
+   "swap": {
+    "compiled": 147,
+    "functions": 153,
+    "reached_by_cases": 31,
+    "same_behavior": 25
+   }
+  },
+  "pugixml O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 997,
+     "hit": 992,
+     "precision": 0.995,
+     "recall": 0.993,
+     "true": 999
+    },
+    "calls_through_pointers_with_a_target": 128,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 1417190,
+    "exported": 662,
+    "failed": 1,
+    "function_pointers": {
+     "found": 28,
+     "hit": 25,
+     "precision": 0.8929,
+     "recall": 1.0,
+     "true": 25
+    },
+    "functions": {
+     "found": 472,
+     "hit": 472,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 472
+    },
+    "functions_in_tables": {
+     "found": 105,
+     "hit": 105,
+     "precision": 1.0,
+     "recall": 0.9906,
+     "true": 106
+    },
+    "parameter_count": {
+     "checked": 385,
+     "right": 355,
+     "share": 0.9221
+    },
+    "structures": {
+     "true": 89
+    },
+    "variables": {
+     "found": 128,
+     "hit": 126,
+     "precision": 0.9844,
+     "recall": 1.0,
+     "true": 126
+    }
+   },
+   "swap": {
+    "compiled": 545,
+    "functions": 547,
+    "reached_by_cases": 71,
+    "same_behavior": 67
+   }
+  },
+  "pugixml O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 940,
+     "hit": 935,
+     "precision": 0.9947,
+     "recall": 0.9905,
+     "true": 944
+    },
+    "calls_through_pointers_with_a_target": 249,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 1587760,
+    "exported": 645,
+    "failed": 1,
+    "function_pointers": {
+     "found": 29,
+     "hit": 25,
+     "precision": 0.8621,
+     "recall": 1.0,
+     "true": 25
+    },
+    "functions": {
+     "found": 452,
+     "hit": 452,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 452
+    },
+    "functions_in_tables": {
+     "found": 120,
+     "hit": 120,
+     "precision": 1.0,
+     "recall": 0.9836,
+     "true": 122
+    },
+    "parameter_count": {
+     "checked": 373,
+     "right": 340,
+     "share": 0.9115
+    },
+    "structures": {
+     "true": 89
+    },
+    "variables": {
+     "found": 149,
+     "hit": 147,
+     "precision": 0.9866,
+     "recall": 0.9932,
+     "true": 148
+    }
+   },
+   "swap": {
+    "compiled": 527,
+    "functions": 530,
+    "reached_by_cases": 66,
+    "same_behavior": 63
+   }
+  },
+  "tinyxml2 O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 609,
+     "hit": 609,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 609
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 528745,
+    "exported": 356,
+    "failed": 0,
+    "function_pointers": {
+     "found": 16,
+     "hit": 16,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 16
+    },
+    "functions": {
+     "found": 279,
+     "hit": 279,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 279
+    },
+    "functions_in_tables": {
+     "found": 825,
+     "hit": 825,
+     "precision": 1.0,
+     "recall": 0.9964,
+     "true": 828
+    },
+    "parameter_count": {
+     "checked": 270,
+     "right": 238,
+     "share": 0.8815
+    },
+    "structures": {
+     "true": 33
+    },
+    "variables": {
+     "found": 88,
+     "hit": 88,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 88
+    }
+   },
+   "swap": {
+    "compiled": 287,
+    "functions": 287,
+    "reached_by_cases": 136,
+    "same_behavior": 132
+   }
+  },
+  "tinyxml2 O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 809,
+     "hit": 809,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 809
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 709108,
+    "exported": 368,
+    "failed": 0,
+    "function_pointers": {
+     "found": 57,
+     "hit": 57,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 57
+    },
+    "functions": {
+     "found": 283,
+     "hit": 283,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 283
+    },
+    "functions_in_tables": {
+     "found": 1003,
+     "hit": 1003,
+     "precision": 1.0,
+     "recall": 0.9931,
+     "true": 1010
+    },
+    "parameter_count": {
+     "checked": 267,
+     "right": 235,
+     "share": 0.8801
+    },
+    "structures": {
+     "true": 33
+    },
+    "variables": {
+     "found": 97,
+     "hit": 97,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 97
+    }
+   },
+   "swap": {
+    "compiled": 297,
+    "functions": 297,
+    "reached_by_cases": 131,
+    "same_behavior": 122
+   }
+  },
+  "zlib O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 276,
+     "hit": 276,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 276
+    },
+    "calls_through_pointers_with_a_target": 6,
+    "cut_reference_lists": 0,
+    "export_bytes": 441350,
+    "exported": 196,
+    "failed": 0,
+    "function_pointers": {
+     "found": 6,
+     "hit": 6,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 6
+    },
+    "functions": {
+     "found": 133,
+     "hit": 133,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 133
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 126,
+     "right": 123,
+     "share": 0.9762
+    },
+    "structures": {
+     "true": 13
+    },
+    "variables": {
+     "found": 48,
+     "hit": 48,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 48
+    }
+   },
+   "swap": {
+    "compiled": 137,
+    "functions": 137,
+    "reached_by_cases": 88,
+    "same_behavior": 85
+   }
+  },
+  "zlib O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 264,
+     "hit": 264,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 264
+    },
+    "calls_through_pointers_with_a_target": 8,
+    "cut_reference_lists": 0,
+    "export_bytes": 577551,
+    "exported": 190,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 127,
+     "hit": 127,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 127
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 120,
+     "right": 117,
+     "share": 0.975
+    },
+    "structures": {
+     "true": 13
+    },
+    "variables": {
+     "found": 48,
+     "hit": 48,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 48
+    }
+   },
+   "swap": {
+    "compiled": 131,
+    "functions": 131,
+    "reached_by_cases": 78,
+    "same_behavior": 75
+   }
+  }
+ },
+ "before": {
+  "cjson O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 268,
+     "hit": 268,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 268
+    },
+    "calls_through_pointers_with_a_target": 53,
+    "cut_reference_lists": 0,
+    "export_bytes": 258012,
+    "exported": 162,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 119,
+     "hit": 119,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 119
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 112,
+     "right": 111,
+     "share": 0.9911
+    },
+    "structures": {
+     "true": 6
+    },
+    "variables": {
+     "found": 43,
+     "hit": 43,
+     "precision": 1.0,
+     "recall": 0.9348,
+     "true": 46
+    }
+   },
+   "swap": {
+    "compiled": 121,
+    "functions": 121,
+    "reached_by_cases": 81,
+    "same_behavior": 77
+   }
+  },
+  "cjson O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 303,
+     "hit": 303,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 303
+    },
+    "calls_through_pointers_with_a_target": 93,
+    "cut_reference_lists": 0,
+    "export_bytes": 346155,
+    "exported": 153,
+    "failed": 0,
+    "function_pointers": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "functions": {
+     "found": 110,
+     "hit": 110,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 110
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 104,
+     "right": 104,
+     "share": 1.0
+    },
+    "structures": {
+     "true": 6
+    },
+    "variables": {
+     "found": 52,
+     "hit": 52,
+     "precision": 1.0,
+     "recall": 0.8966,
+     "true": 58
+    }
+   },
+   "swap": {
+    "compiled": 112,
+    "functions": 112,
+    "reached_by_cases": 70,
+    "same_behavior": 66
+   }
+  },
+  "cjson windows-O2-stripped": {
+   "find": {
+    "cut_reference_lists": 0,
+    "export_bytes": 709107,
+    "exported": 280,
+    "failed": 0,
+    "functions": {
+     "found": 280,
+     "hit": 279,
+     "precision": 0.9964,
+     "recall": 0.9929,
+     "true": 281
+    }
+   },
+   "swap": {
+    "compiled": 231,
+    "functions": 234,
+    "reached_by_cases": 0,
+    "same_behavior": 0
+   }
+  },
+  "lua O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 2676,
+     "hit": 2676,
+     "precision": 1.0,
+     "recall": 0.9871,
+     "true": 2711
+    },
+    "calls_through_pointers_with_a_target": 6,
+    "cut_reference_lists": 0,
+    "export_bytes": 1649042,
+    "exported": 856,
+    "failed": 0,
+    "function_pointers": {
+     "found": 45,
+     "hit": 44,
+     "precision": 0.9778,
+     "recall": 1.0,
+     "true": 44
+    },
+    "functions": {
+     "found": 690,
+     "hit": 690,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 690
+    },
+    "functions_in_tables": {
+     "found": 158,
+     "hit": 153,
+     "precision": 0.9684,
+     "recall": 1.0,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 664,
+     "right": 634,
+     "share": 0.9548
+    },
+    "structures": {
+     "true": 57
+    },
+    "variables": {
+     "found": 86,
+     "hit": 84,
+     "precision": 0.9767,
+     "recall": 1.0,
+     "true": 84
+    }
+   },
+   "swap": {
+    "compiled": 694,
+    "functions": 696,
+    "reached_by_cases": 453,
+    "same_behavior": 436
+   }
+  },
+  "lua O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 2698,
+     "hit": 2698,
+     "precision": 1.0,
+     "recall": 0.9872,
+     "true": 2733
+    },
+    "calls_through_pointers_with_a_target": 6,
+    "cut_reference_lists": 0,
+    "export_bytes": 2143850,
+    "exported": 793,
+    "failed": 0,
+    "function_pointers": {
+     "found": 50,
+     "hit": 48,
+     "precision": 0.96,
+     "recall": 1.0,
+     "true": 48
+    },
+    "functions": {
+     "found": 627,
+     "hit": 627,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 627
+    },
+    "functions_in_tables": {
+     "found": 157,
+     "hit": 153,
+     "precision": 0.9745,
+     "recall": 1.0,
+     "true": 153
+    },
+    "parameter_count": {
+     "checked": 603,
+     "right": 585,
+     "share": 0.9701
+    },
+    "structures": {
+     "true": 57
+    },
+    "variables": {
+     "found": 83,
+     "hit": 81,
+     "precision": 0.9759,
+     "recall": 1.0,
+     "true": 81
+    }
+   },
+   "swap": {
+    "compiled": 631,
+    "functions": 633,
+    "reached_by_cases": 398,
+    "same_behavior": 384
+   }
+  },
+  "lua windows-O2-stripped": {
+   "find": {
+    "cut_reference_lists": 0,
+    "export_bytes": 2026404,
+    "exported": 898,
+    "failed": 0,
+    "functions": {
+     "found": 892,
+     "hit": 891,
+     "precision": 0.9989,
+     "recall": 0.9978,
+     "true": 893
+    }
+   },
+   "swap": {
+    "compiled": 821,
+    "functions": 827,
+    "reached_by_cases": 0,
+    "same_behavior": 0
+   }
+  },
+  "lz4 O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 263,
+     "hit": 263,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 263
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "cut_reference_lists": 0,
+    "export_bytes": 767017,
+    "exported": 188,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 157,
+     "hit": 157,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 157
+    },
+    "functions_in_tables": {
+     "found": 0,
+     "hit": 0,
+     "precision": null,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 148,
+     "right": 133,
+     "share": 0.8986
+    },
+    "structures": {
+     "true": 18
+    },
+    "variables": {
+     "found": 29,
+     "hit": 29,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 29
+    }
+   },
+   "swap": {
+    "compiled": 157,
+    "functions": 161,
+    "reached_by_cases": 39,
+    "same_behavior": 34
+   }
+  },
+  "lz4 O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 298,
+     "hit": 298,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 298
+    },
+    "calls_through_pointers_with_a_target": 9,
+    "cut_reference_lists": 0,
+    "export_bytes": 832693,
+    "exported": 180,
+    "failed": 3,
+    "function_pointers": {
+     "found": 15,
+     "hit": 15,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 15
+    },
+    "functions": {
+     "found": 149,
+     "hit": 149,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 149
+    },
+    "functions_in_tables": {
+     "found": 5,
+     "hit": 0,
+     "precision": 0.0,
+     "recall": null,
+     "true": 0
+    },
+    "parameter_count": {
+     "checked": 139,
+     "right": 123,
+     "share": 0.8849
+    },
+    "structures": {
+     "true": 18
+    },
+    "variables": {
+     "found": 30,
+     "hit": 30,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 30
+    }
+   },
+   "swap": {
+    "compiled": 147,
+    "functions": 150,
+    "reached_by_cases": 31,
+    "same_behavior": 24
+   }
+  },
+  "pugixml O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 990,
+     "hit": 985,
+     "precision": 0.9949,
+     "recall": 0.986,
+     "true": 999
+    },
+    "calls_through_pointers_with_a_target": 127,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 1414074,
+    "exported": 649,
+    "failed": 1,
+    "function_pointers": {
+     "found": 28,
+     "hit": 25,
+     "precision": 0.8929,
+     "recall": 1.0,
+     "true": 25
+    },
+    "functions": {
+     "found": 472,
+     "hit": 472,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 472
+    },
+    "functions_in_tables": {
+     "found": 105,
+     "hit": 105,
+     "precision": 1.0,
+     "recall": 0.9906,
+     "true": 106
+    },
+    "parameter_count": {
+     "checked": 385,
+     "right": 354,
+     "share": 0.9195
+    },
+    "structures": {
+     "true": 89
+    },
+    "variables": {
+     "found": 126,
+     "hit": 124,
+     "precision": 0.9841,
+     "recall": 0.9841,
+     "true": 126
+    }
+   },
+   "swap": {
+    "compiled": 532,
+    "functions": 534,
+    "reached_by_cases": 71,
+    "same_behavior": 67
+   }
+  },
+  "pugixml O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 940,
+     "hit": 933,
+     "precision": 0.9926,
+     "recall": 0.9883,
+     "true": 944
+    },
+    "calls_through_pointers_with_a_target": 253,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 1643916,
+    "exported": 634,
+    "failed": 1,
+    "function_pointers": {
+     "found": 29,
+     "hit": 25,
+     "precision": 0.8621,
+     "recall": 1.0,
+     "true": 25
+    },
+    "functions": {
+     "found": 452,
+     "hit": 452,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 452
+    },
+    "functions_in_tables": {
+     "found": 120,
+     "hit": 120,
+     "precision": 1.0,
+     "recall": 0.9836,
+     "true": 122
+    },
+    "parameter_count": {
+     "checked": 373,
+     "right": 336,
+     "share": 0.9008
+    },
+    "structures": {
+     "true": 89
+    },
+    "variables": {
+     "found": 147,
+     "hit": 143,
+     "precision": 0.9728,
+     "recall": 0.9662,
+     "true": 148
+    }
+   },
+   "swap": {
+    "compiled": 516,
+    "functions": 519,
+    "reached_by_cases": 66,
+    "same_behavior": 63
+   }
+  },
+  "tinyxml2 O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 609,
+     "hit": 609,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 609
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 530567,
+    "exported": 357,
+    "failed": 0,
+    "function_pointers": {
+     "found": 16,
+     "hit": 16,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 16
+    },
+    "functions": {
+     "found": 279,
+     "hit": 279,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 279
+    },
+    "functions_in_tables": {
+     "found": 825,
+     "hit": 825,
+     "precision": 1.0,
+     "recall": 0.9964,
+     "true": 828
+    },
+    "parameter_count": {
+     "checked": 270,
+     "right": 238,
+     "share": 0.8815
+    },
+    "structures": {
+     "true": 33
+    },
+    "variables": {
+     "found": 88,
+     "hit": 88,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 88
+    }
+   },
+   "swap": {
+    "compiled": 288,
+    "functions": 288,
+    "reached_by_cases": 136,
+    "same_behavior": 132
+   }
+  },
+  "tinyxml2 O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 809,
+     "hit": 809,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 809
+    },
+    "calls_through_pointers_with_a_target": 4,
+    "classes": {},
+    "cut_reference_lists": 0,
+    "export_bytes": 707922,
+    "exported": 363,
+    "failed": 0,
+    "function_pointers": {
+     "found": 57,
+     "hit": 57,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 57
+    },
+    "functions": {
+     "found": 283,
+     "hit": 283,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 283
+    },
+    "functions_in_tables": {
+     "found": 1003,
+     "hit": 1003,
+     "precision": 1.0,
+     "recall": 0.9931,
+     "true": 1010
+    },
+    "parameter_count": {
+     "checked": 267,
+     "right": 235,
+     "share": 0.8801
+    },
+    "structures": {
+     "true": 33
+    },
+    "variables": {
+     "found": 97,
+     "hit": 97,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 97
+    }
+   },
+   "swap": {
+    "compiled": 292,
+    "functions": 292,
+    "reached_by_cases": 131,
+    "same_behavior": 122
+   }
+  },
+  "zlib O2-stripped": {
+   "find": {
+    "calls": {
+     "found": 276,
+     "hit": 276,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 276
+    },
+    "calls_through_pointers_with_a_target": 6,
+    "cut_reference_lists": 0,
+    "export_bytes": 442088,
+    "exported": 196,
+    "failed": 0,
+    "function_pointers": {
+     "found": 6,
+     "hit": 6,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 6
+    },
+    "functions": {
+     "found": 133,
+     "hit": 133,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 133
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 126,
+     "right": 123,
+     "share": 0.9762
+    },
+    "structures": {
+     "true": 13
+    },
+    "variables": {
+     "found": 48,
+     "hit": 48,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 48
+    }
+   },
+   "swap": {
+    "compiled": 137,
+    "functions": 137,
+    "reached_by_cases": 88,
+    "same_behavior": 85
+   }
+  },
+  "zlib O3-stripped": {
+   "find": {
+    "calls": {
+     "found": 264,
+     "hit": 264,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 264
+    },
+    "calls_through_pointers_with_a_target": 8,
+    "cut_reference_lists": 0,
+    "export_bytes": 576557,
+    "exported": 190,
+    "failed": 0,
+    "function_pointers": {
+     "found": 10,
+     "hit": 10,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 10
+    },
+    "functions": {
+     "found": 127,
+     "hit": 127,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 127
+    },
+    "functions_in_tables": {
+     "found": 3,
+     "hit": 3,
+     "precision": 1.0,
+     "recall": 0.3333,
+     "true": 9
+    },
+    "parameter_count": {
+     "checked": 120,
+     "right": 117,
+     "share": 0.975
+    },
+    "structures": {
+     "true": 13
+    },
+    "variables": {
+     "found": 48,
+     "hit": 48,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 48
+    }
+   },
+   "swap": {
+    "compiled": 131,
+    "functions": 131,
+    "reached_by_cases": 78,
+    "same_behavior": 75
+   }
+  }
+ },
+ "ghidra": "12.2",
+ "note": "The same 14 programs with the engine of 8d73220 and with the one that gives Ghidra what the map knows. The table marks of the Microsoft compiler came after this measurement and concern only x64 programs with tables in their code.",
+ "schema_version": 1
+}

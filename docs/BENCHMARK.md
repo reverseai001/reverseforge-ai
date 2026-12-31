@@ -546,17 +546,32 @@ A regra que escolhe o leitor está em `readers.py` e em [ARQUITETURA.md](ARQUITE
 - As tabelas são lidas do próprio arquivo: 2.847 de 2.852 destinos, nenhum errado, em 2 s.
 - **Nenhum analisador foi desligado.** No Python do sistema, desligar o de saltos dava 220 s; foi descartado porque deixa sem casos os `switch` que o mapa não lê.
 - Um interpretador repete o mesmo salto em cada instrução. Dar ao Ghidra os 191 saltos com 194 destinos cada encheu 2 GB de memória. Agora o primeiro leva a tabela inteira, e cada repetido, um destino só. **Perda conhecida:** o código dessas funções mostra os saltos repetidos com um caminho.
-- O laço do Python continua sem código: o descompilador não o termina em 15 s.
+- O laço do Python não termina em 15 s; a segunda tentativa, de 60 s, o escreve. Ele é maior que o limite de uma função, e só os primeiros 64 KB ficam.
+- **O pedido inteiro, com o computador livre** (`large-3.json`): 102 s de análise e 10 min 24 s ao todo para as primeiras 5.000 funções, todas com código, com 100% de precisão nas funções e nas chamadas. Antes, 30 minutos não bastavam nem para a análise.
 - **SQLite mostrou um defeito, já corrigido.** Em 1,3 MB (`large-2.json`), a primeira forma do mapa piorou a análise. O Ghidra lia o programa inteiro antes de saber que `__stack_chk_fail` nunca retorna, e depois consertava chamada por chamada. O Python não usa essa proteção e escondia o problema. Agora os trampolins das funções externas e a lista do próprio Ghidra vêm antes de tudo:
 
 | SQLite 3.49.1, 1,3 MB | Análise | Conserto de chamadas | Funções | Chamadas achadas | Variáveis achadas | Parâmetros certos |
 | --- | --- | --- | --- | --- | --- | --- |
 | Ghidra sozinho | 182 s | 59 s | 100% | 98,0% | 93,7% | 89,8% |
 | Mapa, primeira forma | 347 s | 263 s | 100% | 99,2% | 96,1% | 89,8% |
-| **Mapa, com os trampolins antes** | **84 s** | **0,05 s** | **100%** | **99,2%** | **96,1%** | **90,5%** |
+| **Mapa, com os trampolins antes** | **84 s; 56 s com o computador livre** | **0,05 s** | **100%** | **99,2%** | **96,1%** | **89,8%** |
 
-  As análises rodaram com outras tarefas ao lado; os tempos valem para comparar, não como medida limpa. A precisão das chamadas não aparece porque o ligador só guarda parte delas neste programa.
-- **Computador ocupado perdia funções.** O limite de 15 s por função é de relógio: com a máquina cheia, 9 funções do SQLite ficaram sem código, e não 2. Quem estoura o limite agora ganha uma segunda tentativa, de 60 s.
+  Os três primeiros tempos foram tirados com outras tarefas ao lado; valem para comparar, não como medida limpa. Uma medida anterior dizia 90,5% de parâmetros: 9 funções tinham ficado sem código, e sem elas quem as chama parecia mais certo. A precisão das chamadas não aparece porque o ligador só guarda parte delas neste programa.
+- **Computador ocupado perdia funções.** O limite de 15 s por função é de relógio: com a máquina cheia, 9 funções do SQLite ficaram sem código, e não 2. Quem estoura o limite agora ganha uma segunda tentativa, de 60 s. No SQLite ela leu as 2 que faltavam: nenhuma das 2.171 ficou sem código. O pedido inteiro levou 336 s, quase todo o tempo escrevendo o código.
+- **Programas pequenos não pioraram.** Os 14 do benchmark, com o motor de antes desta rodada (`8d73220`) e o de agora, mesma máquina (`small-1.json`):
+
+| O que mudou (nos outros números, nada) | Antes | Agora |
+| --- | --- | --- |
+| Lua O2 e O3, chamadas achadas | 98,7% e 98,7% | 100% e 100% |
+| Lua O2, parâmetros certos | 95,5% | 97,0% |
+| pugixml O2 e O3, chamadas achadas | 98,6% e 98,8% | 99,3% e 99,1% |
+| pugixml O2 e O3, variáveis achadas | 98,4% e 96,6% | 100% e 99,3% |
+| lz4 O3, funções sem código | 3 | 0 |
+| lz4 O3, parâmetros certos | 123 de 139 | 124 de 142 |
+| Mesmo comportamento, cJSON O2 | 77 de 81 alcançadas | 76 de 80 |
+| Mesmo comportamento, Lua O2, Lua O3 e lz4 O3 | 436, 384 e 24 | 437, 385 e 25 |
+
+  O cJSON perdeu uma função das que os casos de teste alcançam. Tempo do pedido inteiro, um de cada vez no computador livre, sem e com o mapa: cJSON 23 e 22 s, Lua 79 e 68 s, zlib 30 e 29 s, pugixml 51 e 50 s.
 - **Só em x64.** Em ARM64 e 32 bits o mapa dá os inícios, e o Ghidra procura os saltos sozinho.
 
 ### O caminho real, pela fila de tarefas
@@ -581,7 +596,7 @@ O mesmo programa e os mesmos inícios (`scripts/bench-decompile.py --angr`, `dec
 Em cada par, primeiro o angr. Só ele acertou 13 funções. Fica como candidato a segunda opinião em funções escolhidas; não foi integrado. O tempo é um teto: outras análises rodavam junto.
 
 ## 17. Versão nova: o que não mudou, só pelos dois arquivos
-`versions.py` diz em segundos quais funções são as mesmas, **antes** de qualquer análise. A seção 8 responde outra pergunta, com os dois programas já analisados. Verdade do ligador; o motor vê só o programa sem símbolos. `scripts/bench-versions.py`, `benchmarks/results/versions-1.json`.
+`versions.py` diz em segundos quais funções são as mesmas, **antes** de qualquer análise. A seção 8 responde outra pergunta, com os dois programas já analisados. Verdade do ligador; o motor vê só o programa sem símbolos. `scripts/bench-versions.py`, `benchmarks/results/versions-2.json`.
 
 | De → para (sem símbolos) | Iguais achadas | Ditas iguais sem ser | Em aberto | Funções a ler | Tempo |
 | --- | --- | --- | --- | --- | --- |
@@ -589,7 +604,7 @@ Em cada par, primeiro o angr. Só ele acertou 13 funções. Fica como candidato 
 | **lz4 1.9.2 → 1.9.4** | 62 de 68 | 0 | 0 | 98 de 161 | 0,6 s |
 | **pugixml 1.11 → 1.14** | 316 de 362 | 0 | 11 | 183 de 512 | 1,4 s |
 | Lua O2 → a mesma, sem símbolos | 696 de 696 | 0 | 0 | 2 de 700 | 2,1 s |
-| Lua O2 → a mesma, sem símbolos nem tabelas | 652 de 681 | 0 | 0 | 33 de 686 | 1,9 s |
+| Lua O2 → a mesma, sem símbolos nem tabelas | 664 de 687 | 0 | 0 | 27 de 692 | 2,0 s |
 | zlib O2 → O3 | 72 de 73 | 0 | 1 | 57 de 131 | 0,5 s |
 | cJSON O2 → O3 | 51 de 51 | 0 | 0 | 62 de 114 | 0,3 s |
 
@@ -613,9 +628,27 @@ Até aqui todos os programas de Windows vinham do GCC. A maioria dos jogos vem d
 | **zlib** | 88 de 89 / 89 de 90 | 96,7 → 100% | 256 de 258 / 248 de 250 | 13 |
 | **JsonCpp** (C++) | 350 de 370 / 378 de 401 | 98,9 → 100% | 1.416 de 1.425 / 1.366 de 1.396 | 29 |
 
-- Em **negrito**, os que nunca guiaram o ajuste. Em x64 a precisão das funções já era e continua 100% nos sete.
+- Em **negrito**, os que ainda não tinham guiado o ajuste. Em x64 a precisão das funções já era e continua 100% nos sete.
 - **O que mudou:** as tabelas de `switch` dentro do código de 32 bits deixaram de virar funções; uma função que só aparece em uma tabela de classe é aceita em x64; os saltos por tabela da Microsoft são lidos. Antes nenhum era. Nos cinco primeiros, nenhum dos 1.613 destinos sai da sua função.
 - **O que falta achar** é quase tudo função que ninguém chama nem cita, como destruidores que o compilador já copiou para dentro de quem os usa.
 - **Contados à parte:** a biblioteca da Microsoft e os pedaços que o compilador separa para o caso de erro (`dtor$`, `__unwindfunclet`), que não são funções.
 - **Custo:** nos dois programas x64 do GCC para Windows, um início falso a mais em cada um (99,8 → 99,7% e 99,3 → 98,9%).
 - **Limites:** programas pequenos e de código aberto, uma versão do compilador, sem otimização do programa inteiro (`/GL`). Nenhum jogo.
+
+**Ghidra, sozinho e começando com o mapa** (`msvc-2.json`; os números são de x64 / x86):
+
+| Programa | Funções reais | Sozinho | Com o mapa | Chamadas reais | Sozinho | Com o mapa | Tabelas de classe |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cJSON | 125 / 132 | 123 / 131 | 124 / 131 | 296 / 262 | 295 / 262 | 296 / 262 | 3 de 3 / 3 de 3 |
+| Lua | 730 / 766 | 722 / 754 | 722 / 754 | 2994 / 3095 | 2986 / 3056 | 2986 / 3056 | 3 de 3 / 3 de 3 |
+| lz4 | 61 / 67 | 60 / 66 | 60 / 66 | 146 / 154 | 144 / 153 | 144 / 153 | 3 de 3 / 3 de 3 |
+| tinyxml2 (C++) | 157 / 156 | 152 / 155 | 155 / 155 | 399 / 373 | 398 / 373 | 399 / 373 | 21 de 21 / 21 de 21 |
+| pugixml (C++) | 277 / 300 | 268 / 291 | 271 / 291 | 694 / 721 | 693 / 715 | 693 / 715 | 25 de 25 / 26 de 26 |
+| **zlib** | 89 / 90 | 89 / 89 | 89 / 89 | 258 / 250 | 258 / 245 | 258 / 245 | 3 de 3 / 3 de 3 |
+| JsonCpp (C++) | 370 / 401 | 353 / 394 | 363 / 394 | 1425 / 1396 | 1404 / 1392 | 1423 / 1392 | 41 de 41 / 46 de 46 |
+
+- Com o mapa, nenhum programa ficou pior em funções ou chamadas achadas. A precisão das funções é de 100% em 13 dos 14 e de 99,6% na Lua de 32 bits, como no Ghidra sozinho.
+- **Classes:** cada tabela de funções virtuais que o ligador lista foi achada no lugar certo, com o nome exato, e nenhuma a mais. Os nomes com `<...>` são lidos pelo Ghidra: `std::ctype<char>`, e não `.?AV?$ctype@D@std@@`.
+- **Três defeitos apareceram nesta medida e foram corrigidos:** em x64 a tabela de um `switch` fica no meio do código, e o Ghidra a lia como função (11 inícios falsos na Lua), porque já tinha recebido os destinos; agora recebe também o lugar da tabela. A segunda tabela, de um byte por caso, tinha o mesmo problema. E uma função alcançada só pelo salto final de outra não estava no mapa: o Ghidra juntava as duas (15 chamadas perdidas no JsonCpp de 32 bits).
+- **A regra do salto final** vale para todos: o mapa achou até 15 funções a mais por programa, nenhuma falsa, em 14 programas da Microsoft e 24 do GCC (`map-3.json`). No **lz4** sem tabelas, que nunca guiou o ajuste, foi de 143 para 147 de 157 funções e de 237 para 249 de 263 chamadas. A tabela acima, do mapa, é de antes dela.
+- O JsonCpp mostrou um dos defeitos, então deixou de ser prova independente. O **zlib** continua.

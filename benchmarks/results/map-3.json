@@ -1,0 +1,706 @@
+{
+ "after": {
+  "cjson O2-bare": {
+   "calls": {
+    "found": 268,
+    "hit": 268,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 268
+   },
+   "functions": {
+    "found": 119,
+    "hit": 119,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 119
+   }
+  },
+  "cjson O2-stripped": {
+   "calls": {
+    "found": 268,
+    "hit": 268,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 268
+   },
+   "functions": {
+    "found": 119,
+    "hit": 119,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 119
+   }
+  },
+  "cjson O3-stripped": {
+   "calls": {
+    "found": 303,
+    "hit": 303,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 303
+   },
+   "functions": {
+    "found": 110,
+    "hit": 110,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 110
+   }
+  },
+  "cjson arm64-O2-stripped": {
+   "calls": {
+    "found": 270,
+    "hit": 270,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 270
+   },
+   "functions": {
+    "found": 120,
+    "hit": 120,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 120
+   }
+  },
+  "cjson windows-O2-stripped": {
+   "functions": {
+    "found": 283,
+    "hit": 280,
+    "precision": 0.9894,
+    "recall": 0.9964,
+    "true": 281
+   }
+  },
+  "cjson windows32-O2-stripped": {
+   "functions": {
+    "found": 276,
+    "hit": 274,
+    "precision": 0.9928,
+    "recall": 0.958,
+    "true": 286
+   }
+  },
+  "lua O2-bare": {
+   "calls": {
+    "found": 2693,
+    "hit": 2675,
+    "precision": 0.9933,
+    "recall": 0.9867,
+    "true": 2711
+   },
+   "functions": {
+    "found": 687,
+    "hit": 686,
+    "precision": 0.9985,
+    "recall": 0.9942,
+    "true": 690
+   }
+  },
+  "lua O2-stripped": {
+   "calls": {
+    "found": 2711,
+    "hit": 2711,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 2711
+   },
+   "functions": {
+    "found": 690,
+    "hit": 690,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 690
+   }
+  },
+  "lua O3-stripped": {
+   "calls": {
+    "found": 2733,
+    "hit": 2733,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 2733
+   },
+   "functions": {
+    "found": 627,
+    "hit": 627,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 627
+   }
+  },
+  "lua windows-O2-stripped": {
+   "functions": {
+    "found": 895,
+    "hit": 892,
+    "precision": 0.9966,
+    "recall": 0.9989,
+    "true": 893
+   }
+  },
+  "lua windows32-O2-stripped": {
+   "functions": {
+    "found": 928,
+    "hit": 885,
+    "precision": 0.9537,
+    "recall": 0.9822,
+    "true": 901
+   }
+  },
+  "lz4 O2-bare": {
+   "calls": {
+    "found": 254,
+    "hit": 249,
+    "precision": 0.9803,
+    "recall": 0.9468,
+    "true": 263
+   },
+   "functions": {
+    "found": 147,
+    "hit": 147,
+    "precision": 1.0,
+    "recall": 0.9363,
+    "true": 157
+   }
+  },
+  "lz4 O2-stripped": {
+   "calls": {
+    "found": 263,
+    "hit": 263,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 263
+   },
+   "functions": {
+    "found": 157,
+    "hit": 157,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 157
+   }
+  },
+  "lz4 O3-stripped": {
+   "calls": {
+    "found": 298,
+    "hit": 298,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 298
+   },
+   "functions": {
+    "found": 149,
+    "hit": 149,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 149
+   }
+  },
+  "lz4 arm64-O2-stripped": {
+   "calls": {
+    "found": 265,
+    "hit": 265,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 265
+   },
+   "functions": {
+    "found": 158,
+    "hit": 158,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 158
+   }
+  },
+  "lz4 windows32-O2-stripped": {
+   "functions": {
+    "found": 260,
+    "hit": 251,
+    "precision": 0.9654,
+    "recall": 0.8776,
+    "true": 286
+   }
+  },
+  "pugixml O2-stripped": {
+   "calls": {
+    "found": 999,
+    "hit": 999,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 999
+   },
+   "functions": {
+    "found": 472,
+    "hit": 472,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 472
+   }
+  },
+  "pugixml O3-stripped": {
+   "calls": {
+    "found": 944,
+    "hit": 944,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 944
+   },
+   "functions": {
+    "found": 452,
+    "hit": 452,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 452
+   }
+  },
+  "tinyxml2 O2-stripped": {
+   "calls": {
+    "found": 609,
+    "hit": 609,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 609
+   },
+   "functions": {
+    "found": 279,
+    "hit": 279,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 279
+   }
+  },
+  "tinyxml2 O3-stripped": {
+   "calls": {
+    "found": 809,
+    "hit": 809,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 809
+   },
+   "functions": {
+    "found": 283,
+    "hit": 283,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 283
+   }
+  },
+  "zlib O2-bare": {
+   "calls": {
+    "found": 273,
+    "hit": 271,
+    "precision": 0.9927,
+    "recall": 0.9819,
+    "true": 276
+   },
+   "functions": {
+    "found": 129,
+    "hit": 129,
+    "precision": 1.0,
+    "recall": 0.9699,
+    "true": 133
+   }
+  },
+  "zlib O2-stripped": {
+   "calls": {
+    "found": 276,
+    "hit": 276,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 276
+   },
+   "functions": {
+    "found": 133,
+    "hit": 133,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 133
+   }
+  },
+  "zlib O3-stripped": {
+   "calls": {
+    "found": 264,
+    "hit": 264,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 264
+   },
+   "functions": {
+    "found": 127,
+    "hit": 127,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 127
+   }
+  },
+  "zlib arm64-O2-stripped": {
+   "calls": {
+    "found": 277,
+    "hit": 277,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 277
+   },
+   "functions": {
+    "found": 134,
+    "hit": 134,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 134
+   }
+  }
+ },
+ "before": {
+  "cjson O2-bare": {
+   "calls": {
+    "found": 262,
+    "hit": 262,
+    "precision": 1.0,
+    "recall": 0.9776,
+    "true": 268
+   },
+   "functions": {
+    "found": 118,
+    "hit": 118,
+    "precision": 1.0,
+    "recall": 0.9916,
+    "true": 119
+   }
+  },
+  "cjson O2-stripped": {
+   "calls": {
+    "found": 268,
+    "hit": 268,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 268
+   },
+   "functions": {
+    "found": 119,
+    "hit": 119,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 119
+   }
+  },
+  "cjson O3-stripped": {
+   "calls": {
+    "found": 303,
+    "hit": 303,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 303
+   },
+   "functions": {
+    "found": 110,
+    "hit": 110,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 110
+   }
+  },
+  "cjson arm64-O2-stripped": {
+   "calls": {
+    "found": 270,
+    "hit": 270,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 270
+   },
+   "functions": {
+    "found": 120,
+    "hit": 120,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 120
+   }
+  },
+  "cjson windows-O2-stripped": {
+   "functions": {
+    "found": 282,
+    "hit": 279,
+    "precision": 0.9894,
+    "recall": 0.9929,
+    "true": 281
+   }
+  },
+  "cjson windows32-O2-stripped": {
+   "functions": {
+    "found": 274,
+    "hit": 272,
+    "precision": 0.9927,
+    "recall": 0.951,
+    "true": 286
+   }
+  },
+  "lua O2-bare": {
+   "calls": {
+    "found": 2682,
+    "hit": 2658,
+    "precision": 0.9911,
+    "recall": 0.9805,
+    "true": 2711
+   },
+   "functions": {
+    "found": 682,
+    "hit": 681,
+    "precision": 0.9985,
+    "recall": 0.987,
+    "true": 690
+   }
+  },
+  "lua O2-stripped": {
+   "calls": {
+    "found": 2711,
+    "hit": 2711,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 2711
+   },
+   "functions": {
+    "found": 690,
+    "hit": 690,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 690
+   }
+  },
+  "lua O3-stripped": {
+   "calls": {
+    "found": 2733,
+    "hit": 2733,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 2733
+   },
+   "functions": {
+    "found": 627,
+    "hit": 627,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 627
+   }
+  },
+  "lua windows-O2-stripped": {
+   "functions": {
+    "found": 893,
+    "hit": 890,
+    "precision": 0.9966,
+    "recall": 0.9966,
+    "true": 893
+   }
+  },
+  "lua windows32-O2-stripped": {
+   "functions": {
+    "found": 922,
+    "hit": 879,
+    "precision": 0.9534,
+    "recall": 0.9756,
+    "true": 901
+   }
+  },
+  "lz4 O2-bare": {
+   "calls": {
+    "found": 243,
+    "hit": 237,
+    "precision": 0.9753,
+    "recall": 0.9011,
+    "true": 263
+   },
+   "functions": {
+    "found": 143,
+    "hit": 143,
+    "precision": 1.0,
+    "recall": 0.9108,
+    "true": 157
+   }
+  },
+  "lz4 O2-stripped": {
+   "calls": {
+    "found": 263,
+    "hit": 263,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 263
+   },
+   "functions": {
+    "found": 157,
+    "hit": 157,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 157
+   }
+  },
+  "lz4 O3-stripped": {
+   "calls": {
+    "found": 298,
+    "hit": 298,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 298
+   },
+   "functions": {
+    "found": 149,
+    "hit": 149,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 149
+   }
+  },
+  "lz4 arm64-O2-stripped": {
+   "calls": {
+    "found": 265,
+    "hit": 265,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 265
+   },
+   "functions": {
+    "found": 158,
+    "hit": 158,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 158
+   }
+  },
+  "lz4 windows32-O2-stripped": {
+   "functions": {
+    "found": 258,
+    "hit": 249,
+    "precision": 0.9651,
+    "recall": 0.8706,
+    "true": 286
+   }
+  },
+  "pugixml O2-stripped": {
+   "calls": {
+    "found": 999,
+    "hit": 999,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 999
+   },
+   "functions": {
+    "found": 472,
+    "hit": 472,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 472
+   }
+  },
+  "pugixml O3-stripped": {
+   "calls": {
+    "found": 944,
+    "hit": 944,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 944
+   },
+   "functions": {
+    "found": 452,
+    "hit": 452,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 452
+   }
+  },
+  "tinyxml2 O2-stripped": {
+   "calls": {
+    "found": 609,
+    "hit": 609,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 609
+   },
+   "functions": {
+    "found": 279,
+    "hit": 279,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 279
+   }
+  },
+  "tinyxml2 O3-stripped": {
+   "calls": {
+    "found": 809,
+    "hit": 809,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 809
+   },
+   "functions": {
+    "found": 283,
+    "hit": 283,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 283
+   }
+  },
+  "zlib O2-bare": {
+   "calls": {
+    "found": 273,
+    "hit": 271,
+    "precision": 0.9927,
+    "recall": 0.9819,
+    "true": 276
+   },
+   "functions": {
+    "found": 129,
+    "hit": 129,
+    "precision": 1.0,
+    "recall": 0.9699,
+    "true": 133
+   }
+  },
+  "zlib O2-stripped": {
+   "calls": {
+    "found": 276,
+    "hit": 276,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 276
+   },
+   "functions": {
+    "found": 133,
+    "hit": 133,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 133
+   }
+  },
+  "zlib O3-stripped": {
+   "calls": {
+    "found": 264,
+    "hit": 264,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 264
+   },
+   "functions": {
+    "found": 127,
+    "hit": 127,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 127
+   }
+  },
+  "zlib arm64-O2-stripped": {
+   "calls": {
+    "found": 277,
+    "hit": 277,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 277
+   },
+   "functions": {
+    "found": 134,
+    "hit": 134,
+    "precision": 1.0,
+    "recall": 1.0,
+    "true": 134
+   }
+  }
+ },
+ "note": "The quick map on the programs of GCC before and after it reads a jump over another function as a last call.",
+ "schema_version": 1
+}
