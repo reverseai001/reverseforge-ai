@@ -97,6 +97,25 @@ jobs:
         env:
           REVERSEFORGE_TEST_PYTHON: ${{ steps.other.outputs.python-path }}
 
+  # Open-source programs from the compiler of Microsoft, with the map of its linker. Only when asked for: scripts/bench-msvc.py measures them elsewhere.
+  msvc:
+    if: inputs.only == 'msvc'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/build-msvc.py msvc/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msvc
+          path: msvc/out
+          retention-days: 7
+
   # The official installers of Claude Code and Codex, as the button in Contas de IA runs them. Nothing signs in.
   agent-setup:
     if: inputs.only == '' || inputs.only == 'agent-setup'
