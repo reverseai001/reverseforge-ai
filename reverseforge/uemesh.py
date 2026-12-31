@@ -165,6 +165,16 @@ def _boxes(b,old,new,lists=()):
                     if new:struct.pack_into("<7"+kind,b,at-3*w,*new,max(radius,math.hypot(*new[3:])))
                 else:continue
                 n+=1
+    # Values that carry their names stand apart, each behind its own size: 24 bytes for the middle and the sides, 8 for the radius.
+    tag=b"\x18\0\0\0\x08";at=-1
+    while (at:=b.find(tag,at+1))>=0:
+        if at+29>len(b) or any(abs(x-v)>1e-4*size for x,v in zip(struct.unpack_from("<3d",b,at+5),old[3:])):continue
+        o=b.rfind(tag,max(0,at-90),at-23);mid=o>=0 and all(abs(x-v)<=1e-4*size for x,v in zip(struct.unpack_from("<3d",b,o+5),old));r=next((k for k in range(at+34,min(at+90,len(b)-8)) if b[k-5:k-1]==b"\x08\0\0\0" and size*.999<=struct.unpack_from("<d",b,k)[0]<=math.hypot(*old[3:])*1.001),None)
+        if r is None or not mid and any(abs(v)>1e-4*size for v in old[:3]):continue
+        if new:
+            half=list(new[3:]) if mid else [abs(m)+h for m,h in zip(new[:3],new[3:])];struct.pack_into("<3d",b,at+5,*half);struct.pack_into("<d",b,r,max(struct.unpack_from("<d",b,r)[0],math.hypot(*half)))
+            if mid:struct.pack_into("<3d",b,o+5,*new[:3])
+        n+=1
     return n
 def _follow(far,old,new,moved):
     """The new places of another level: each vertex goes the way of the nearest one of the first level."""

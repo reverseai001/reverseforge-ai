@@ -8,7 +8,7 @@
     again(receipt)                  the archives and the changed files held against the receipt that edit and patch leave beside the result
 
 A picture (PNG, TIFF, TGA, BMP) becomes a texture in the format of the one that it replaces. A model (.glb) that picture() made and an editor changed
-goes back into the .nif, the mesh of Unity or the asset of Unreal that it came from, whose other parts stay as they were. Any other file goes in as it is, after its kind was compared.
+goes back into the .nif, the animation (.hkx), the mesh of Unity or the asset of Unreal that it came from, whose other parts stay as they were. Any other file goes in as it is, after its kind was compared.
 A finished archive is right as an archive. That the game shows it is another question, and only the running game answers it."""
 import hashlib
 import io
@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,nif,purpose,repack,studies,uemesh,uesmall,uetex,unity_mesh,unreal_models
+from . import assets,dds,hkx,inside,memory,nif,purpose,repack,studies,uemesh,uesmall,uetex,unity_mesh,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -71,6 +71,7 @@ def _model(path,name,folder,beside,**unreal):
     if kind in ("UTOC","PAK") and row["path"].lower().endswith(".uasset"):
         shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
+    if b[:8]==hkx.MARK:return row,*hkx.to_glb(b,_skeleton(path,row["path"],beside))
     if not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
     missing=[]
@@ -82,6 +83,19 @@ def _model(path,name,folder,beside,**unreal):
                 except ValueError:break
         missing.append(texture);return None
     out,facts=nif.to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
+def _skeleton(path,name,beside):
+    """The skeleton of the character whose folder an animation lies in, out of this package or one beside it, or None."""
+    plain=lambda p:p.replace("\\","/").lower();m=re.search(r"(?:^|/)(actors/[^/]+/)",plain(name))
+    if m is None:return None
+    last=None
+    for p in (path,*beside):
+        pack=inside.PACKS[inside.pack_kind(p)](Path(p));female="/female/" in plain(name)
+        for r in sorted((r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB and m[1] in plain(r["path"]) and re.search(r"/skeleton[^/]*\.hkx$",plain(r["path"]))),key=lambda r:("female" in plain(r["path"]))!=female):
+            b=b"".join(pack.pieces(r))
+            try:
+                if hkx.skeletons(b):return b
+            except ValueError as e:last=e
+    return None
 def _numbered(path,name,glb,facts):
     """The .glb of a model of Unreal with the numbers of its vertices, by which it finds its way back, or why it cannot go back."""
     try:
@@ -194,6 +208,7 @@ def _new(path,files,use,mips):
         was=assets.one(old,{}) or {};shaped={}
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use or _swapped(row),mips=mips,flip=bool(row.get("flip")))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
+        elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=unity_mesh.from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
         else:b=source.read_bytes()
         now=assets.one(b,{}) or {}

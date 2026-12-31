@@ -523,6 +523,19 @@ jobs:
           get DCCStudios/F4Previewer 99b20084766a3189c23f87e14c6826fb5eba2f06
           get MintyMods/MintyLightningMod 8df842a063bc04b9b0e2194ac62658a8a47c4c48
           python3 scripts/pilot-moves.py "$RUNNER_TEMP/moving" --work "$RUNNER_TEMP/moves" --witness "$RUNNER_TEMP/witness" --out moves.json
+      - run: |
+          # Animations of Havok by authors who gave them a licence: GPL-3.0, Apache-2.0. The readers of others only judge.
+          get() { git clone -q --filter=blob:none --no-checkout "https://github.com/$1" "$RUNNER_TEMP/$3/${1##*/}"; git -C "$RUNNER_TEMP/$3/${1##*/}" sparse-checkout set --no-cone "$4"; git -C "$RUNNER_TEMP/$3/${1##*/}" checkout -q "$2"; }
+          mkdir "$RUNNER_TEMP/havok" "$RUNNER_TEMP/hkxc"
+          get Eelta/FreeClimb 8a48ffeb871ec22b49c501e432eefbd0ae2dd72e havok '*.hkx'
+          get KrisV-777/QuickTimerRessource-Papyrus be2a095cbcfa535c5ad9b05aa8b6124aab0e7223 havok '*.hkx'
+          get zazjun/ScalerPhone 1d01a34d0a8907721a4f3d8242103812a5a39a55 havok '*.hkx'
+          get BadDogSkyrim/PyNifly dc801f0bd69475e232166b29a2caefd50879f226 other '/io_scene_nifly/hkx/*.py'
+          curl -sSfL -o "$RUNNER_TEMP/hkxc.tar.gz" https://github.com/SARDONYX-sard/serde-hkx/releases/download/3.0.0/serde-hkx-cli-x86_64-unknown-linux-gnu.tar.gz
+          echo "1827ee16e04e81853a85f305f372de5a4e7c5f84b21c18b415ca1ba6a86a1abb  $RUNNER_TEMP/hkxc.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/hkxc.tar.gz" -C "$RUNNER_TEMP/hkxc"
+          HKXC="$(find "$RUNNER_TEMP/hkxc" -type f -name 'hkxc*' | head -1)"; chmod +x "$HKXC"; "$HKXC" convert --help
+          python3 scripts/pilot-hkx.py "$RUNNER_TEMP/havok" --work "$RUNNER_TEMP/hkx" --pynifly "$RUNNER_TEMP/other/PyNifly/io_scene_nifly/hkx" --hkxc "$HKXC" --blender blender --out hkx.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -531,7 +544,9 @@ jobs:
           path: |
             models.json
             moves.json
+            hkx.json
             ${{ runner.temp }}/moves/*.log
+            ${{ runner.temp }}/hkx/*.log
             ${{ runner.temp }}/models/*.png
             ${{ runner.temp }}/models/*.log
 

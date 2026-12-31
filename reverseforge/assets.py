@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
-ANALYSIS=5  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
+ANALYSIS=6  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.
@@ -164,6 +164,9 @@ def one(b,known,name=""):
     r=dds(b) or nif(b) or shader(b) or zen(b,known) or open_model(b) or plugin(b)
     if r:return r
     if b[:4]==b"\xc1\x83\x2a\x9e":return {"what":"asset","by":"the signature of a .uasset","note":"in the form of the editor or of an older engine. Its class is not read here"}
+    if b[:8]==b"\x57\xe0\xe0\x57\x10\xc0\xc0\x10":
+        from . import hkx
+        return hkx.what(b)
     if b[:4]==b"CR2W":return {"what":"asset","by":"the signature of REDengine 4"}
     p=pixels(b)
     return {"what":"texture","by":"the name of a format of Unreal Engine with its numbers",**p} if p else None
