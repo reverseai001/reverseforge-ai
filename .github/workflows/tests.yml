@@ -454,6 +454,36 @@ jobs:
           name: unreal
           path: pilot-unreal-models.json
 
+  # The same on Windows, where most of these games are: the program built there, ooz built there, and the engine around both.
+  unreal-windows:
+    if: inputs.only == 'unreal' || inputs.only == 'unreal-windows'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          python -m pip install -q --only-binary=':all:' numpy==2.3.5 marauder==1.0.0
+          dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly
+          git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
+          cmake -S . -B build -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build --config Release 2>&1 | tail -3; find build -name "*.dll"
+      - run: python scripts/pilot-unreal-models.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "*ooz.dll" | head -1)" --marauder marauder --out pilot-unreal-windows.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unreal-windows
+          path: pilot-unreal-windows.json
+
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:
     if: inputs.only == 'models'
