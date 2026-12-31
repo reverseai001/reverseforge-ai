@@ -45,14 +45,14 @@ object? About(UObject x) => x switch
     UStaticMesh m => new
     {
         bounds = Box(m.RenderData?.Bounds),
-        materials = m.StaticMaterials.Select(s => s.MaterialSlotName.Text).ToArray(),
+        materials = m.StaticMaterials.Select(s => s.MaterialSlotName?.Text).ToArray(),
         sockets = m.Sockets.Length,
         levels = m.RenderData?.LODs?.Select(l => new { vertices = l.PositionVertexBuffer?.Verts?.Length ?? 0, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray()
     },
     USkeletalMesh m => new
     {
         bounds = Box(m.ImportedBounds),
-        materials = m.SkeletalMaterials.Select(s => s.MaterialSlotName.Text).ToArray(),
+        materials = m.SkeletalMaterials.Select(s => s.MaterialSlotName?.Text).ToArray(),
         bones = m.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray(),
         levels = m.LODModels?.Select(l => new { vertices = l.NumVertices, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray()
     },
