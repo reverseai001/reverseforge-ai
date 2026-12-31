@@ -393,6 +393,26 @@ jobs:
           name: stored-${{ matrix.maker }}${{ matrix.how }}
           path: methods.json
 
+  # Public bundles of Unity through UnityPy, which is not part of the engine. Only when asked for.
+  unity:
+    if: inputs.only == 'unity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q --only-binary=:all: UnityPy==1.26.2
+      - env:
+          GITHUB_TOKEN: ${{ github.token }} # only to read public files without the limit for strangers
+        run: python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity
+          path: pilot-unity.json
+
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:
     if: inputs.only == 'models'

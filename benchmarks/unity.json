@@ -1,0 +1,77 @@
+{
+ "schema_version": 1,
+ "kind": "unity-samples",
+ "about": "Bundles of Unity that authors of mods published under an open licence. Named by the hash that Git gives their bytes. They are fetched for a test and never kept here.",
+ "samples": [
+  {
+   "repo": "Alec1017/Alecs-Cool-Mod",
+   "license": "CC0-1.0",
+   "path": "AlecsCoolMod/Assets/assetbundle",
+   "size": 28661,
+   "git_blob": "c5a9eab275334ed4ef660ad706b6c42853ef1903"
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "license": "MIT",
+   "path": "SampleAssets/bundle/bundle_windows2019_853015874",
+   "size": 15702625,
+   "git_blob": "8d5b8f0871674844e17bb58517bf7054f7567d33"
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "license": "MIT",
+   "path": "SampleAssets/bundle/takeover_windows2021_2910218729",
+   "size": 5224636,
+   "git_blob": "f6425113750a047b6c5dfa593d6c4ea2e5fe0604"
+  },
+  {
+   "repo": "MLIMG/valheim_diving_mod_src_code",
+   "license": "Apache-2.0",
+   "path": "Valheim Diving Mod/vhdv.assets",
+   "size": 455684,
+   "git_blob": "a411f9b0457febd8dc9d94e9bc453b957e9f98f8"
+  },
+  {
+   "repo": "Taffeeko/Nya",
+   "license": "MIT",
+   "path": "Nya/Resources/nya.bundle",
+   "size": 54311,
+   "git_blob": "1944e1a4e14ff24e1457e96ae8252a4e932a1e48"
+  },
+  {
+   "repo": "Zaggy1024/LC_OpenBodyCams",
+   "license": "MIT",
+   "path": "Assets/Bundles/openbodycams",
+   "size": 650958,
+   "git_blob": "73e9ffa60f84372324ccd314290bb4a6d4b4eda9"
+  },
+  {
+   "repo": "brett-taylor/SubnauticaResourceMonitorMod",
+   "license": "MIT",
+   "path": "ResourceMonitor Unity Project/Built Asset Bundles/resources",
+   "size": 128622,
+   "git_blob": "b83bbb8caa6eb4dea3af2a87fbcfb96395f24b30"
+  },
+  {
+   "repo": "skarab42/ValheimTwitch",
+   "license": "MIT",
+   "path": "ValheimTwitch/Assets/valheimtwitchgui",
+   "size": 379295,
+   "git_blob": "77cb59892d82af3104ab8283371dfaa5151c0903"
+  },
+  {
+   "repo": "tinyhoot/Deathrun-Remade",
+   "license": "MIT",
+   "path": "DeathrunRemade/Assets/highscoreswindow",
+   "size": 375327,
+   "git_blob": "706ef32fd700b849b9470fcf7ee66323852c1cd7"
+  },
+  {
+   "repo": "zorgesho/SubnauticaMods",
+   "license": "MIT",
+   "path": "HabitatPlatform/assets/habitatplatform.assets",
+   "size": 774158,
+   "git_blob": "7735d36552ec0e22af60afeb290ee8b8227f3274"
+  }
+ ]
+}

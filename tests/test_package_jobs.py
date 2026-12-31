@@ -30,6 +30,13 @@ class Packages(unittest.TestCase):
         pak,i=self.made("Game.pak","pak-11"),self.put("new.txt",b"second");row,out,_=self.run_("package-change",[pak,i],put={"scripts/one.txt":i},only_changed=True);self.assertEqual(row["state"],"done",row);self.assertEqual(seen(inside.look(out/"Game_mod_P.pak")),{"scripts/one.txt":hashlib.sha256(b"second").hexdigest()})
     def test_a_refused_change_leaves_no_result(self):
         i=self.put("new.txt",b"no picture");row,out,_=self.run_("package-change",[self.pack,i],put={"textures/a.dds":i});self.assertEqual(row["state"],"failed");self.assertIn("Nothing was written",json.dumps(row));self.assertFalse(out.exists())
+    def test_a_model_goes_to_the_editor_and_back(self):
+        """An agent takes a model out as .glb with one job, the editor moves it, and another job puts it back."""
+        from reverseforge import nif
+        from tests.test_nif import AT,FACES,glb,plain
+        self.files["meshes/own/sheet.nif"]=plain();pack=self.made("Models.bsa","bsa-105");row,out,_=self.run_("package-study",[pack],find="meshes",take=["meshes/own/sheet.nif"],**{"as":"glb"});self.assertEqual(row["state"],"done",row);d=json.loads((out/"study.json").read_text(encoding="utf-8"));f=out/d["taken"][0]["file"];self.assertEqual(f.suffix,".glb");self.assertEqual(nif.from_glb(plain(),f.read_bytes())[0],plain())
+        i=self.put("moved.glb",glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})],plain()));row,out,_=self.run_("package-change",[pack,i],put={"meshes/own/sheet.nif":i});self.assertEqual(row["state"],"done",row)
+        p=inside.PACKS["BSA"](out/"Models.bsa");b=b"".join(p.pieces(next(x for x in p.rows if x["path"].endswith(".nif"))));self.assertEqual(nif.shapes(nif.Nif(b))[0][0].at[0],(0,0,1))
     def test_a_wish_is_planned_and_then_carried_out(self):
         i=[self.pack];row,out,_=self.run_("package-graphics",i,wish="texturas 2x");self.assertEqual(row["state"],"done",row);self.assertEqual([p.name for p in out.iterdir()],["graphics.json"]);d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["textures"],d["ready"],len(d["steps"])),(2,0,13));self.assertNotIn(str(self.root),json.dumps(d))
         before=hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest();row,out,_=self.run_("package-graphics",i,wish="texturas 2x",change=True);self.assertEqual(row["state"],"done",row);d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["ready"],d["result"]["package"],d["result"]["done_in_the_game"]),(2,"Own.bsa",False));self.assertNotIn(str(self.root),json.dumps(d))

@@ -392,7 +392,7 @@ class PackageStudy:
         _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v))),"as":("",lambda v:v in ("","png","dds","glb"))})
         return {**p,"take":sorted(set(p["take"]))}
     @staticmethod
-    def needs(params,inputs):return _needs(packages=("pillow",) if params.get("as")=="png" else (),ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
+    def needs(params,inputs):return _needs(packages=("pillow",) if params.get("as") in ("png","glb") else (),ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
     @staticmethod
     def run(ctx):
         from . import inside,rework,studies
