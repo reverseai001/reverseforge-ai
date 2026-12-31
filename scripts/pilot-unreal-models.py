@@ -1,9 +1,10 @@
 """Pilot: models, skeletons and animations of Unreal through CUE4Parse (Apache-2.0), a program of others (tools/unreal-models). What does it read, and is that right?
 
-    python scripts/pilot-unreal-models.py UNREAL_MODELS.dll FOLDER [--oodle LIBRARY] [--blender blender] [--out RESULT.json]     needs: numpy; for animations usd-core
+    python scripts/pilot-unreal-models.py UNREAL_MODELS.dll FOLDER [--oodle LIBRARY] [--marauder marauder] [--blender blender] [--out RESULT.json]     needs: numpy; for animations usd-core
 
 Two public projects: the test project of CUE4Parse (Unreal 5.8 and 6.0, a few triangles, one skeleton, stored in several ways) and a simulator of an excavator (Unreal 5.1,
-packed with Oodle; opened by ooz when --oodle names it). What does not come from the program under test: the box around every model, which Unreal itself wrote into the asset; the
+packed with Oodle; opened by ooz when --oodle names it). That one
+is stored as most published games are, without the names of its properties. --marauder (MIT) reads them out of the program file of the game, which is never started. What does not come from the program under test: the box around every model, which Unreal itself wrote into the asset; the
 excavator as its makers published it for another program (STL); the test project stored plain, zipped and packed, which has to give the same models; Blender and the USD library
 of Pixar, which open what was written. Nobody has Unreal here: that a changed model runs in a game is no part of this."""
 import argparse,hashlib,json,os,re,subprocess,sys,time,urllib.request
@@ -12,6 +13,7 @@ from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from reverseforge import gltf
+EXE=("https://media.githubusercontent.com/media/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/Unreal/Build/Windows/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe","b08a5292f49dcf35d2d1a1c4e42afa8201d0ee1d780d92b43fb030d03bef8acf")
 CUE="https://raw.githubusercontent.com/FabianFG/CUE4Parse/ac8482f23c91523823581990b7c150f9830c8301/CUE4Parse.Tests/Fixtures/";CAD="https://raw.githubusercontent.com/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/ExcavatorCADFiles/URDF_MathScavator9000_flat/MathScavator9000_flat/meshes/"
 MORE={"UE5_8.usmap":(CUE+"UE5_8/Mappings/CUE4ParseFixtures-Uncompressed.usmap","c021cbf3fb5539453deaea795ad9fa1ca15e84e21302cee46424add4792ddf0d"),"UE6_0.usmap":(CUE+"UE6_0/Mappings/CUE4ParseFixtures-Uncompressed.usmap","70323515a6289faa063493ddd6d4f538c6bea4b8dce3b548b7abe73166aa9ebd"),
     "base_link.STL":(CAD+"base_link.STL","3169e53d621bb63bb081ec3cdbbb434397ff40b18b1c49120034b207dbded172"),"boom_stick_link.STL":(CAD+"boom_stick_link.STL","d752b11c4253b1fb4d9822a921aad28e4cbce95bb5a174e59096aba59aa8431e"),"chassis_boom_link.STL":(CAD+"chassis_boom_link.STL","8ecff2e20cef86be9dd0158a25fd9d12dd84bb11e80514ca6edc10b0ae67b73c"),
@@ -40,9 +42,9 @@ def usd(p):
     from pxr import Usd,UsdSkel
     s=Usd.Stage.Open(str(p));a=[UsdSkel.Animation(x) for x in s.Traverse() if x.IsA(UsdSkel.Animation)];return {"animations":len(a),"joints":[len(x.GetJointsAttr().Get() or ()) for x in a],"times":[len(x.GetRotationsAttr().GetTimeSamples()) for x in a]}
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--blender");a.add_argument("--out",type=Path,default=Path("pilot-unreal-models.json"));o=a.parse_args();o.folder.mkdir(parents=True,exist_ok=True)
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--marauder");a.add_argument("--blender");a.add_argument("--out",type=Path,default=Path("pilot-unreal-models.json"));o=a.parse_args();o.folder.mkdir(parents=True,exist_ok=True)
     jobs=[subprocess.Popen([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only",x]) for x in ("CUE4Parse","excavator")]
-    for n,(url,want) in MORE.items():
+    for n,(url,want) in {**MORE,**({EXE[0].rsplit("/",1)[-1]:EXE} if o.marauder else {})}.items():
         with urllib.request.urlopen(url,timeout=90) as r:b=r.read()
         if hashlib.sha256(b).hexdigest()!=want:raise SystemExit(n+": not the bytes that the list names")
         (o.folder/n).write_bytes(b)
@@ -53,6 +55,10 @@ def main():
             for pack in ("Uncompressed","Zlib","Oodle"):runs.append((f"{e} {form} {pack}",[fix/e/"IoStore"/form/pack,"--game","GAME_"+e,"--global",fix/e/"IoStore"/form/"global.utoc",*(["--mappings",o.folder/(e+".usmap")] if form=="Unversioned" else [])]))
     runs+=[("UE5_8 Unversioned without the list of properties",[fix/"UE5_8/IoStore/Unversioned/Uncompressed","--game","GAME_UE5_8","--global",fix/"UE5_8/IoStore/Unversioned/global.utoc"]),("UE5_8 encrypted, no key",[fix/"UE5_8/IoStore/Tagged/OodleEncrypted","--game","GAME_UE5_8","--global",fix/"UE5_8/IoStore/Tagged/global.utoc"]),
         ("excavator without ooz",[dig,"--game","GAME_UE5_1","--only","ExcavatorDatasmithImport"]),("excavator",[dig,"--game","GAME_UE5_1"])]
+    found=None
+    if o.marauder:
+        t=time.monotonic();r=subprocess.run([o.marauder,"generate",str(o.folder/EXE[0].rsplit("/",1)[-1]),"--paks",str(dig),"-o",str(o.folder/"found.usmap"),"--report",str(o.folder/"found.json")],capture_output=True,text=True,timeout=900);found={"ended":r.returncode,"seconds":round(time.monotonic()-t,1),"said":(r.stdout+r.stderr)[-2500:]};print(found["said"],flush=True)
+        if (o.folder/"found.usmap").is_file():runs.append(("excavator with the list out of its program",[dig,"--game","GAME_UE5_1","--mappings",o.folder/"found.usmap"]))
     result=[];seen={};shapes={}
     for name,args in runs:
         t=time.monotonic();to=o.folder/"out"/name.replace(" ","_");env={**os.environ};env.pop("REVERSEFORGE_OODLE",None)
@@ -69,7 +75,7 @@ def main():
                     try:
                         c,t3=look(to/f,x["about"],level);checks.append((f,n,c))
                         if x["about"].get("bones") and n==0:c["bones_of_unreal"]=len(x["about"]["bones"])
-                        if name=="excavator" and n==0 and x["name"] in PARTS and t3 is not None:shapes[x["name"]]=t3
+                        if name.startswith("excavator") and n==0 and x["name"] in PARTS and t3 is not None:shapes[x["name"]]=t3
                     except ValueError as e:checks.append((f,n,{"error":str(e)}))
                 elif f.endswith(".usda"):
                     try:moves.append({"name":x["name"],**x["about"],**usd(to/f)})
@@ -86,9 +92,9 @@ def main():
     parts=[]
     for n,t in shapes.items():
         s=solid(t);q=solid(stl(o.folder/(PARTS[n]+".STL")));parts.append({"part":n,"size":s[0],"size_stl":q[0],"area":round(s[1],4),"area_stl":round(q[1],4),"volume":round(s[2],5),"volume_stl":round(q[2],5)})
-    end={"runs":result,"stored_in_other_ways":same,"parts_against_stl":parts}
+    end={"list_of_properties":found,"runs":result,"stored_in_other_ways":same,"parts_against_stl":parts}
     if o.blender:
-        files=[p for n in ("UE5_8 Tagged Uncompressed","excavator") for p in sorted((o.folder/"out"/n.replace(" ","_")).rglob("*.glb"))][:60];job=o.folder/"blender.json";job.write_text(json.dumps([{"in":str(p),"do":"nothing"} for p in files]));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=600);said=Path(str(job)+".out.json")
+        files=[p for n in ("UE5_8 Tagged Uncompressed","excavator with the list out of its program") for p in sorted((o.folder/"out"/n.replace(" ","_")).rglob("*.glb"))][:60];job=o.folder/"blender.json";job.write_text(json.dumps([{"in":str(p),"do":"nothing"} for p in files]));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=600);said=Path(str(job)+".out.json")
         if said.is_file():
             d=json.loads(said.read_text());s=d["rows"];ok=0
             for r in s:
