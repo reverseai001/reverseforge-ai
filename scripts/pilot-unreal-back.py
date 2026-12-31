@@ -46,7 +46,7 @@ def tangents(parts):
     return out
 def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     """All models of one container there and back."""
-    work.mkdir(parents=True,exist_ok=True);t=time.monotonic();row={"models":len(glbs)};no=Counter();files={};want={};old={};said={};side=[0,0,0];pack=inside.PACKS["UTOC"](box);rows={r["path"]:r for r in pack.rows};stay=0;odd=[];flags=[0,0]
+    work.mkdir(parents=True,exist_ok=True);t=time.monotonic();row={"models":len(glbs)};no=Counter();files={};want={};old={};said={};side=[0,0,0];pack=inside.PACKS["UTOC"](box);root=pack.about["mount"].removeprefix("../../../");rows={root+r["path"]:r for r in pack.rows};stay=0;odd=[];flags=[0,0]
     for name,(x,glb) in list(glbs.items())[:most]:
         parts={"."+e:b"".join(pack.pieces(rows[name[:-6]+e])) for e in ("uasset","ubulk") if name[:-6]+e in rows};b=glb.read_bytes();mine=any(map(uemesh.nanite,parts.values()));flags[0]+=mine;flags[1]+=mine==bool(x["about"].get("nanite"))
         if mine:no["Nanite"]+=1;continue
@@ -55,7 +55,12 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
             no["not every vertex was found"]+=1
             if len(odd)<12:odd.append({"path":name,"vertices":len(places(b)[0]),"unreal":x["about"]["levels"][:3],"levels_here":[(s.count,len(s.faces)) for _,s in uemesh.levels(parts)],"lists":sum(len(uemesh._LIST.findall(q)) for q in parts.values())})
             continue
-        now,r=uemesh.put(parts,n);stay+=now==parts and r["state"]=="the same";q=places(b)[0];mid=(q.max(0)+q.min(0))/2;size=np.ptp(q,axis=0);k=tangents(parts)
+        try:now,r=uemesh.put(parts,n)
+        except ValueError as e:
+            no["unchanged: "+str(e)[:90]]+=1
+            if len(odd)<12:odd.append({"path":name,"unreal":x["about"]["levels"][:3],"levels_here":[(s.count,len(s.twins),len(s.faces)) for _,s in uemesh.levels(parts)],"glb":[len(o["faces"]) for o in gltf.read(n)]})
+            continue
+        stay+=now==parts and r["state"]=="the same";q=places(b)[0];mid=(q.max(0)+q.min(0))/2;size=np.ptp(q,axis=0);k=tangents(parts)
         if k:side=[a+c for a,c in zip(side,k)]
         # wider to the side, and bent upwards the farther out a point is
         rule=lambda p,mid=mid,size=size:(p[0]+(p[0]-mid[0])*.1,p[1]+.2*max(size)*((p[0]-mid[0])/max(size[0],1e-6))**2,p[2])
@@ -67,7 +72,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     if not files:return row
     t=time.monotonic();paks=box.parent;out=paks/"own_change_P.utoc"
     for p in uesmall.beside(out):p.unlink(missing_ok=True)
-    row["written"]=uesmall.make(box,out,files);row["seconds_write"]=round(time.monotonic()-t,1);more=[*(["--mappings",names] if names else []),*(["--global",shared] if shared else [])]
+    row["written"]=uesmall.make(box,out,{n.removeprefix(root):b for n,b in files.items()});row["seconds_write"]=round(time.monotonic()-t,1);more=[*(["--mappings",names] if names else []),*(["--global",shared] if shared else [])]
     for how,extra in (("the_container_alone",["--container",out]),("as_the_game_would_pick",[])):
         got=read(tool,paks,work/how,game,*more,*extra,oodle=oodle);far=[];bad=[];boxes=0
         for name,b in want.items():
@@ -80,6 +85,8 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
         row[how]={"read":len(got),"as_asked":len(far),"inside_the_new_size":boxes,"not_as_asked":bad[:10],"largest_difference":{k:max((d[k] for d in far),default=None) for k in ("places","uv","normals")}}
     if retoc:
         a=subprocess.run([retoc,"verify",str(out)],capture_output=True,text=True);c=subprocess.run([retoc,"list",str(out),"--path"],capture_output=True,text=True,encoding="utf-8");row["retoc"]={"verify":(a.stdout+a.stderr).strip()[-200:],"ended":a.returncode,"lists":sum(n in c.stdout for n in files),"of":len(files),"said":c.stderr[-300:]}
+        # what the engine has to know before it opens a package, as retoc reads it out of both containers
+        known=[{x.split()[1]:x.split(" ",2)[2].strip() for x in subprocess.run([retoc,"list",str(q),"--store"],capture_output=True,text=True,encoding="utf-8").stdout.splitlines() if "ExportBundleData" in x} for q in (out,box)];row["retoc"]["packages"]=len(known[0]);row["retoc"]["same_needs_as_in_the_game"]=sum(known[1].get(k)==v for k,v in known[0].items())
     if blender:
         pick=[n for n in want if len(want[n])<4_000_000][:40];(work/"b").mkdir(exist_ok=True);jobs=[];src=[]
         for i,n in enumerate(pick):a=work/f"b/{i}.glb";a.write_bytes(uemesh.number(glbs[n][1].read_bytes(),old[n]));jobs+=[{"in":str(a),"out":str(work/f"b/{i}-{do}.glb"),"do":do} for do in ("nothing","move")]

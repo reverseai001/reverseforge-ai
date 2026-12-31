@@ -69,7 +69,7 @@ def _model(path,name,folder,beside,**unreal):
             except ValueError:missing.append(texture);return None
         out,facts=unity_mesh.to_glb(pack,row,own);return row,out,{**facts,"textures_missing":missing}
     if kind in ("UTOC","PAK") and row["path"].lower().endswith(".uasset"):
-        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);out,facts=unreal_models.to_glb(path,row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
+        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
     if not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
@@ -88,7 +88,7 @@ def _numbered(path,name,glb,facts):
         parts={k:b for k,(_,b) in _unreal(path,name).items()}
         if any(uemesh.nanite(b) for b in parts.values()):raise ValueError(uemesh.NANITE)
         b=uemesh.number(glb,parts)
-        if b is None:raise ValueError("The vertices of this model do not lie in a way that is known here")
+        if b is None or uemesh.put(parts,b)[0]!=parts:raise ValueError("The vertices of this model do not lie in a way that is known here")
         return b,{**facts,"goes_back":True}
     except ValueError as e:return glb,{**facts,"goes_back":False,"why_not":str(e)}
 def _place(folder,row,form,b):
@@ -307,4 +307,4 @@ def check(what,original=None,program=None):
     from . import witness
     d=load_object(what,16*MIB) if receipt else {"changed":[]};path=what.with_name(d["to"]["name"]) if receipt else what
     if receipt and not r["result"]:return {**r,"witness":None,"why_no_witness":"The package is not the one of the receipt"}
-    w=witness.ask(path,program=program or None,names=[x["path"] for x in d["changed"]]);return {**r,"witness":w,**({} if w else {"why_no_witness":"No program for this kind of package was found (repak for PAK, bsatool for BSA)"})}
+    w=witness.ask(path,program=program or None,names=[x["path"] for x in d["changed"]]);return {**r,"witness":w,**({} if w else {"why_no_witness":"No program for this kind of package was found (repak for PAK, retoc for UTOC, bsatool for BSA)"})}

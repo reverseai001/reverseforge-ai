@@ -57,10 +57,10 @@ class Level:
             both=[tuple(x-128 for x in p) for p in struct.iter_unpack("<4B",t)];self.old=True
             if far(both[1::2])>n//50:raise ValueError("no normals")
         self.normals=[gltf._unit((x[0],x[2],x[1])) for x in both[1::2]];self.tangents=both[0::2];self.sign=[x[3] for x in both[1::2]];self.uv=[struct.unpack_from("<2f" if full else "<2e",b,self.map+i*self.step) for i in range(n)]
-        # An editor sees equal vertices as one: the first of them stands for all.
+        # An editor sees vertices with the same place, normal and uv as one: the first of them stands for all. What else they differ in, such as a second uv, stays with each.
         first={};self.twins={};keep=[]
         for i in range(n):
-            j=first.setdefault((b[self.place+12*i:self.place+12*i+12],b[self.turn+self.wide*i:self.turn+self.wide*(i+1)],b[self.map+self.step*i:self.map+self.step*(i+1)]),i);keep.append(j);self.twins.setdefault(j,[]).append(i)
+            j=first.setdefault((b[self.place+12*i:self.place+12*i+12],b[self.turn+self.wide*i+half:self.turn+self.wide*(i+1)-half//4],b[self.map+self.step*i:self.map+self.step*i+size]),i);keep.append(j);self.twins.setdefault(j,[]).append(i)
         self.faces=[tuple(keep[i] for i in numbers[k:k+3]) for k in range(0,len(numbers),3)];self.first=keep;self.half=half
     def as_uv(self,v):f="<2f" if self.whole else "<2e";return struct.unpack(f,struct.pack(f,*v))
     def put(self,todo,b,at=None):

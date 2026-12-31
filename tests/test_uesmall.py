@@ -2,7 +2,7 @@
 import json,struct,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import blake3,gltf,repack,rework,uemesh,uesmall,uestore,unreal_models as um
+from reverseforge import blake3,gltf,repack,rework,uemesh,uesmall,uestore,unreal_models as um,witness
 from tests import test_packs as P
 from tests.test_repack import Base
 
@@ -87,6 +87,18 @@ def editor(parts,change=lambda i,p:p,level=0,keep=True,**more):
         page=self.container([(NAME,7,1,asset(level(),more=u(300)+b"NF"+bytes(300)))],name="page")
         with mock.patch.object(um,"to_glb",lambda *a,**k:(bytes(clean),{"model":"SM_Own"})):
             self.out=self.dir/"two";self.out.mkdir();r=rework.picture(page,NAME,self.out,"glb",authorized=True);self.assertFalse(r["goes_back"]);self.assertIn("Nanite",r["why_not"])
+    def test_retoc_beside_ours(self):
+        a=asset(level());p=self.container([(NAME,7,1,a)]);out=self.dir/"w_P.utoc";uesmall.make(p,out,{NAME:a});asked=[]
+        def run(lines,code=0,said=""):
+            def go(argv,to,seconds):asked.append([str(x) for x in argv][1:]);to.write_text("\n".join(lines) if argv[1]=="list" else "verified");return code,said
+            return mock.patch.object(witness,"_run",go)
+        exe=self.put(b"","retoc");line="w_P   07000000 ExportBundleData     ../../../"+NAME
+        with run([line,"w_P 05 ContainerHeader      -"]):r=witness.ask(out,program=exe);self.assertEqual((r["status"],r["files"],r["listed_by_both"],r["pieces_with_the_right_hash"]),("agrees",1,1,2));self.assertEqual([x[0] for x in asked],["verify","list"])
+        with run([line+"x"]):r=witness.ask(out,program=exe);self.assertEqual((r["status"],len(r["only_we_list"]),len(r["only_the_other_lists"])),("differs",1,1))
+        with run([],1,"Error: hash mismatch for chunk #0"):self.assertEqual(witness.ask(out,program=exe)["status"],"differs")
+        asked.clear();toc,cas=P.store(P.FILES,how="Oodle");(self.dir/"o.ucas").write_bytes(cas[0])
+        with run([]):self.assertEqual(witness.ask(self.put(toc,"o.utoc"),program=exe)["status"],"not asked")
+        self.assertEqual(asked,[])
 class Mesh(Base):
     def test_every_form_of_the_lists(self):
         for k in ({},{"high":True},{"full":True},{"sets":3},{"old":True},{"bones":True},{"colors":True}):

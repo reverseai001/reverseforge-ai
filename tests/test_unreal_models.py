@@ -30,6 +30,8 @@ class Models(Base):
     def test_a_model_comes_out(self):
         r=rework.picture(self.pak,NAME,self.out,"glb",authorized=True);a=self.asked();self.assertEqual((r["triangles"],r["engine"],r["levels"],r["materials"]),(2,"5.1",1,["Paint"]));self.assertEqual(Path(r["path"]).read_bytes(),glb())
         self.assertEqual((a[0],a[a.index("--game")+1],a[a.index("--exact")+1],a[a.index("--container")+1]),(str(self.paks),"GAME_UE5_1",NAME,str(self.pak)));self.assertIn("marauder",r["names_of_properties"])
+    def test_the_place_that_the_paths_start_from_is_told(self):
+        deep=self.paks/"deep.pak";repack.make(deep,{"Meshes/SM_Box.uasset":b"asset"},"pak-11",mount="../../../Game/Content/");rework.picture(deep,"Meshes/SM_Box.uasset",self.out,"glb",authorized=True);a=self.asked();self.assertEqual(a[a.index("--exact")+1],NAME)
     def test_the_names_are_read_once_for_a_version_of_the_game(self):
         for _ in range(3):um.to_glb(self.pak,NAME)
         self.assertEqual((self.at/"count").read_text(),"1");self.exe.write_bytes(self.exe.read_bytes()+b"update");um.to_glb(self.pak,NAME);self.assertEqual((self.at/"count").read_text(),"2")
