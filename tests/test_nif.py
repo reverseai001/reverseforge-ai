@@ -36,6 +36,13 @@ def skinned(moving=False):
     bind=IDLE+struct.pack("<4f",0,0,0,1)+struct.pack("<IB",2,0)+b"".join(IDLE+struct.pack("<4f4fH",0,0,-z,1,0,0,0,1,0) for z in (0.0,2.0))
     tail=struct.pack("<I",0)+(struct.pack("<I",9*16)+b"".join(struct.pack("<4f",*a,7.0) for a in AT) if moving else b"")
     return model([("NiNode",node(0,(1,2,3))),("NiNode",node(1)),("NiNode",node(2,at=(0,0,2))),(kind,shape(3,b"",b"",skin=4,desc=d,tail=tail)),("NiSkinInstance",struct.pack("<3iI2i",5,6,0,2,1,2)),("NiSkinData",bind),("NiSkinPartition",part)],[b"Root",b"Hip",b"Head",b"Body"])
+def older(skin=False,colors=True,faces=FACES,groups=b"\0\0",stream=83,kind="NiTriShape"):
+    """The same sheet as Skyrim of 2011 keeps it: a list for each kind of number, and the weights with the bones."""
+    v=lambda rows:b"".join(struct.pack(f"<{len(x)}f",*x) for x in rows);data=struct.pack("<iHBBB",0,9,3,5,1)+v(AT)+struct.pack("<HIB",1|0x1000,77,1)+v([(0,0,1)]*9)+v([(0,1,0)]*9)+v([(1,0,0)]*9)+struct.pack("<4fB",1,1,0,2,colors)+(v([(i/255,)*3+(1,) for i in range(9)]) if colors else b"")+v(UV)+struct.pack("<HiHIB",0x4000,-1,len(faces),3*len(faces),1)+b"".join(struct.pack("<3H",*f) for f in faces)+groups
+    body=lambda name,skin,shader:placed(name)+struct.pack("<2iIiB2i",2 if not skin else 4,skin or -1,0,-1,0,shader,-1)+(struct.pack("<3I",8,0,0) if kind=="BSLODTriShape" else b"")
+    if not skin:return model([("BSFadeNode",node(0,(1,),at=(0,0,5))),(kind,body(1,0,3)),("NiTriShapeData",data),("BSLightingShaderProperty",lighting(4)),("BSShaderTextureSet",SET),("ownSecretBlock",bytes(range(200)))],[b"Scene",b"Sheet"],stream=stream)
+    bind=IDLE+struct.pack("<4f",0,0,0,1)+struct.pack("<IB",2,1)+b"".join(IDLE+struct.pack("<4f4fH",0,0,-z,1,0,0,0,1,len(w))+b"".join(struct.pack("<Hf",*x) for x in w) for z,w in ((0.0,[(i,1 if i<4 else .5) for i in range(9)]),(2.0,[(i,.5) for i in range(4,9)])))
+    return model([("NiNode",node(0,(1,2,3))),("NiNode",node(1)),("NiNode",node(2,at=(0,0,2))),(kind,body(3,5,-1)),("NiTriShapeData",data),("NiSkinInstance",struct.pack("<3iI2i",6,-1,0,2,1,2)),("NiSkinData",bind)],[b"Root",b"Hip",b"Head",b"Body"],stream=stream)
 def glb(shapes,base=None,by=None):
     """A .glb as an editor would write it. The meshes stand where to_glb puts them, unless by (a matrix) moves them in space."""
     where={x["node"]:x["where"] for x in gltf.read(nif.to_glb(base)[0])} if base else {};g=gltf.Glb({});g.d["nodes"].append({"children":list(range(1,len(shapes)+1))})
@@ -55,6 +62,16 @@ class Read(unittest.TestCase):
         self.assertEqual(s.material(),{"shader":"BSLightingShaderProperty","type":0,"textures":{"color":COLOR.decode(),"normal":BUMP.decode()},"alpha":{"blend":False,"test":True,"threshold":128}})
         for x in (skinned(),skinned(True)):
             n=nif.Nif(x);self.assertEqual(bytes(n),x);(s,),no=nif.shapes(n);self.assertEqual((s.at,s.faces,s.bones,no),(AT,FACES,["Hip","Head"],[]));self.assertEqual(s.weights[8],(.5,.5,0,0))
+    def test_skyrim_of_2011_gives_the_same_shape(self):
+        new=nif.shapes(nif.Nif(plain()))[0][0]
+        for b in (older(),older(stream=100),older(kind="BSLODTriShape"),older(groups=struct.pack("<HH2H",1,2,0,1))):
+            n=nif.Nif(b);self.assertEqual(bytes(n),b);(s,),no=nif.shapes(n);self.assertEqual(([],"Sheet"),(no,s.name));self.assertEqual((s.at,s.uv,s.faces,s.colors),(new.at,new.uv,new.faces,new.colors));self.assertEqual(s.material()["textures"],new.material()["textures"]);self.assertEqual(nif.from_glb(b,nif.to_glb(b)[0]),(b,[{"shape":"Sheet#1","state":"the same","vertices":9}]))
+        b=older(True);(s,),_=nif.shapes(nif.Nif(b));old=nif.shapes(nif.Nif(skinned()))[0][0];self.assertEqual((s.bones,s.weights[8],{s.bones[j] for j in s.joints[8][:2]},s.weights[0]),(old.bones,(.5,.5,0,0),{"Hip","Head"},(1,0,0,0)));self.assertEqual(nif.from_glb(b,nif.to_glb(b)[0])[0],b)
+        self.assertEqual([x[1] for x in nif.shapes(nif.Nif(older(faces=[(0,1,99)])))[1]],["NiTriShape"]);self.assertEqual([x[1] for x in nif.shapes(nif.Nif(older(groups=b"")))[1]],["NiTriShape"])
+        for i in range(0,len(b),7):
+            c=bytearray(b);c[i]^=255
+            try:nif.from_glb(bytes(c),nif.to_glb(bytes(c))[0])
+            except ValueError:pass
     def test_fallout_4_has_half_places(self):
         d=6|2<<8|3<<16|4<<20|5<<24|(1|2|8|16|32)<<44;h=b"".join(struct.pack("<4e2e",*a,1,*u)+bytes(8)+bytes((9,9,9,9)) for a,u in zip(AT,UV));b=model([("NiNode",node(0,(1,),stream=130)),("BSTriShape",shape(1,h,desc=d,stream=130))],[b"R",b"S"],stream=130);(s,),_=nif.shapes(nif.Nif(b));self.assertEqual((s.at,s.uv,s.faces),(AT,UV,FACES))
         r,said=nif.from_glb(b,glb([("S#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES,"normals":[(-1,-1,-1)]*9})],b));self.assertEqual(said[0]["moved"],9);self.assertEqual(nif.shapes(nif.Nif(r))[0][0].at[0],(0,0,1))
@@ -85,6 +102,16 @@ class Exchange(unittest.TestCase):
         for b,name,touched in ((plain(),"Sheet#1",{1}),(skinned(),"Body#3",{3,6}),(skinned(True),"Body#3",{3,6})):
             r,said=nif.from_glb(b,glb([(name,{"at":up,"faces":FACES})],b));old,new=nif.Nif(b),nif.Nif(r);self.assertEqual(said[0]["moved"],1);self.assertEqual({i for i,(x,y) in enumerate(zip(old.blocks,new.blocks)) if x!=y},touched);s=nif.shapes(new)[0][0];o=nif.shapes(old)[0][0];self.assertEqual(s.at,up);self.assertEqual((s.colors,s.weights,s.joints,s.uv,s.faces),(o.colors,o.weights,o.joints,o.uv,o.faces));self.assertEqual(s.tangents[8],o.tangents[8]);self.assertAlmostEqual(s.part["ball"][3],max(math.dist(p,s.part["ball"][:3]) for p in up),5)
         self.assertEqual(struct.unpack_from("<f",new.blocks[3],new.part(3)["moving_at"]+12)[0],7.0)
+    def test_skyrim_of_2011_moved_and_built_anew(self):
+        up=[(x,y,z+(3 if i==0 else 0)) for i,(x,y,z) in enumerate(AT)]
+        for b,name,part in ((older(),"Sheet#1",2),(older(True),"Body#3",4)):
+            r,said=nif.from_glb(b,glb([(name,{"at":up,"faces":FACES,"colors":[(255,0,0,255) if i==5 else (i,i,i,255) for i in range(9)]})],b));self.assertEqual((said[0]["state"],said[0]["moved"],said[0]["colors"]),("changed in place",1,1));old,new=nif.Nif(b),nif.Nif(r);self.assertEqual([i for i,(x,y) in enumerate(zip(old.blocks,new.blocks)) if x!=y],[part])
+            s=nif.shapes(new)[0][0];o=nif.shapes(old)[0][0];self.assertEqual((s.at,s.uv,s.faces,s.weights,s.colors[5],s.colors[4]),(up,o.uv,o.faces,o.weights,(255,0,0,255),o.colors[4]));self.assertAlmostEqual(s.lists["ball"][3],max(math.dist(p,s.lists["ball"][:3]) for p in up),5);self.assertEqual((s.tangents[8],math.hypot(*s.tangents[0])>.99),(o.tangents[8],True))
+        at=AT+[(1.0,1.0,4.0)];uv=UV+[(.5,.5)];faces=FACES+[(0,1,9)]
+        for colors in (True,False):
+            b=older(colors=colors,groups=struct.pack("<HH2H",1,2,0,1));r,said=nif.from_glb(b,glb([("Sheet#1",{"at":at,"uv":uv,"faces":faces})],b));self.assertEqual((said[0]["state"],said[0]["vertices"],said[0].get("white")),("built anew",10,1 if colors else None));s=nif.shapes(nif.Nif(r))[0][0];self.assertEqual((s.at,s.uv,s.faces,s.colors),(at,uv,faces,[(i,i,i,255) for i in range(9)]+[(255,)*4] if colors else []));self.assertEqual([x for i,x in enumerate(nif.Nif(r).blocks) if i!=2],[x for i,x in enumerate(nif.Nif(b).blocks) if i!=2])
+            again,said=nif.from_glb(r,nif.to_glb(r)[0]);self.assertEqual((again,said[0]["state"]),(r,"the same"))
+        with self.assertRaisesRegex(ValueError,"has a skin"):nif.from_glb(older(True),glb([("Body#3",{"at":at,"uv":uv,"faces":faces})],older(True)))
     def test_an_editor_that_numbers_anew(self):
         # Order turned around, and vertex 4 parted into two with other normals.
         order=[8,7,6,5,4,3,2,1,0,4];of={k:i for i,k in reversed(list(enumerate(order)))};faces=[tuple(of[i] for i in f) for f in FACES];faces[0],faces[5]=faces[5],faces[0];faces=[tuple(9 if i==4 else i for i in f) if n==1 else f for n,f in enumerate(faces)]

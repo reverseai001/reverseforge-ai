@@ -1,14 +1,14 @@
 """Models of the Creation Engine (.nif 20.2.0.7): the table of parts, geometry, materials, nodes and skins, and geometry put back.
 
 The file says the size of every part. A part that is not read here, or that does not end exactly where its reader ends, stays an unknown one:
-it is named, and written back byte by byte. Only the parts that a change touches are new. Skyrim Special Edition (stream 100) is what public models
-proved; Fallout 4 (130) has the same parts with other widths, and only files of our own were read. Skyrim of 2011 (83) is opened, but its geometry
-is not read yet. The layout follows the public description of the format; no code of others is here (Nifly and nif.xml are GPL-3.0)."""
+it is named, and written back byte by byte. Only the parts that a change touches are new. Skyrim Special Edition (stream 100) is what most
+public models proved; Fallout 4 (130 to 139) has the same parts with other widths. Skyrim of 2011 (83)
+keeps each kind of number of its vertices in a list of its own; Old brings them into the same form. The layout follows the public description of the format; no code of others is here (Nifly and nif.xml are GPL-3.0)."""
 import math
 import struct
 from . import gltf
 
-SHAPES=("BSTriShape","BSDynamicTriShape","BSSubIndexTriShape","BSMeshLODTriShape");NODES=("NiNode","BSFadeNode","BSLeafAnimNode","BSTreeNode","BSMultiBoundNode","NiSwitchNode","BSOrderedNode","BSValueNode","BSBlastNode","BSDamageStage","NiBillboardNode","NiLODNode")
+OLD=("NiTriShape","BSLODTriShape");SHAPES=("BSTriShape","BSDynamicTriShape","BSSubIndexTriShape","BSMeshLODTriShape");NODES=("NiNode","BSFadeNode","BSLeafAnimNode","BSTreeNode","BSMultiBoundNode","NiSwitchNode","BSOrderedNode","BSValueNode","BSBlastNode","BSDamageStage","NiBillboardNode","NiLODNode")
 STREAMS={83:"Skyrim of 2011",100:"Skyrim Special Edition",130:"Fallout 4",132:"Fallout 4",139:"Fallout 4"}
 # What each place in a set of textures is for, by the kind of the material. The place says it, not the name of the file.
 SLOTS=("color","normal","glow","height","environment","environment mask","tint or subsurface","backlight or specular")
@@ -73,6 +73,28 @@ def _shape(n,r,k):
         x=r.one("I");d["moving_at"]=r.at;d["moving"]=r.raw(x)
         if x!=nv*16:raise ValueError("The sizes do not agree")
     d["open"]=k in ("BSSubIndexTriShape","BSMeshLODTriShape");return d
+def _oldshape(n,r,k):
+    if n.stream>100:return None
+    d=n._placed(r);d["data"],d["skin"]=r("2i");m=r.one("I");r.raw(8*m);r("iB");d["shader"],d["alpha"]=r("2i")
+    if k=="BSLODTriShape":r("3I")
+    return d
+def _olddata(n,r,k):
+    """Where each list starts, and how many there are. Every vertex has three numbers for its place, normal, tangent and bitangent, four for its color and two for its uv."""
+    if n.stream>100:return None
+    r.one("i");nv=r.one("H");r("BB");d={"vertices":nv};take=lambda name,size:d.__setitem__(name,r.at) or r.raw(nv*size)
+    if r.one("B"):take("place",12)
+    d["flags_at"]=r.at;flags=r.one("H");r.one("I")
+    if r.one("B"):
+        take("normal",12)
+        if flags&0xF000:take("tangent",12);take("bi",12)
+    d["ball_at"]=r.at;d["ball"]=r("4f")
+    if r.one("B"):take("color",16)
+    if flags&1:take("uv",8)
+    d["more_at"]=r.at;r("Hi");d["count_at"]=r.at;nt,three=r("HI");d["triangles"]=nt
+    if three!=nt*3:raise ValueError("The sizes do not agree")
+    if r.one("B"):d["faces"]=r.at;r.raw(nt*6)
+    for _ in range(r.one("H")):r.raw(2*r.one("H"))
+    return d
 def _skin(n,r,k):
     d=dict(zip(("bind","partition","root"),r("3i")));d["bones"]=r.many("i",r.one("I"))
     if k=="BSDismemberSkinInstance":d["body"]=[r("HH") for _ in range(r.one("I"))]
@@ -103,7 +125,7 @@ def _lighting(n,r,k):
 def _effect(n,r,k):
     d=n._object(r);d["flags1"],d["flags2"]=r("II");r("4f");d["source"]=r.raw(r.one("I")).decode("latin-1");d["open"]=True;return d
 def _alpha(n,r,k):d=n._object(r);d["mode"],d["threshold"]=r("HB");return d
-_READ={"NiSkinInstance":_skin,"BSDismemberSkinInstance":_skin,"NiSkinData":_bind,"NiSkinPartition":_split,"BSShaderTextureSet":_textures,"BSLightingShaderProperty":_lighting,"BSEffectShaderProperty":_effect,"NiAlphaProperty":_alpha}
+_READ={"NiTriShape":_oldshape,"BSLODTriShape":_oldshape,"NiTriShapeData":_olddata,"NiSkinInstance":_skin,"BSDismemberSkinInstance":_skin,"NiSkinData":_bind,"NiSkinPartition":_split,"BSShaderTextureSet":_textures,"BSLightingShaderProperty":_lighting,"BSEffectShaderProperty":_effect,"NiAlphaProperty":_alpha}
 
 # ---- vertices
 
@@ -141,6 +163,21 @@ class Shape:
         self.at=c("place") or ([x[:3] for x in struct.iter_unpack("<4f",d["moving"])] if d["kind"]=="BSDynamicTriShape" else []);self.uv=c("uv");self.normals=[_signed(x) for x in c("normal")];self.tangents=[_signed(x) for x in c("tangent")];self.colors=c("color");self.weights=c("weights");self.joints=c("joints")
         if d["kind"]=="BSDynamicTriShape":self.at=[x[:3] for x in struct.iter_unpack("<4f",d["moving"])]
         if self.skin:self.bones=[(n.part(b) or {}).get("name","") for b in self.skin["bones"]]
+    def as_uv(self,v):return struct.unpack("<2e",struct.pack("<2e",*v))
+    def put(self,todo,blocks,at):
+        """Writes todo, {vertex: what changes}, into the blocks. at: all places, when one of them moved."""
+        d=self.part;old=self.raw;raw=bytearray(old);w=self.step
+        for i,x in todo.items():r=bytearray(raw[i*w:i*w+w]);_row(r,self,**x);raw[i*w:i*w+w]=r
+        raw=bytes(raw)
+        if raw!=old:
+            for i,o in ([(self.skin["partition"],self.split["data_at"])] if self.split and self.split["data"]==old else [])+([(self.i,d["data_at"])] if d["data"]==old else []):blocks[i]=blocks[i][:o]+raw+blocks[i][o+len(raw):]
+        if at:
+            x=bytearray(blocks[self.i])
+            if d["kind"]=="BSDynamicTriShape":
+                for i,v in todo.items():
+                    if "at" in v:struct.pack_into("<3f",x,d["moving_at"]+16*i,*v["at"])
+            if d["ball"][3]>0:x[d["ball_at"]:d["ball_at"]+16]=_ball(at)
+            blocks[self.i]=bytes(x)
     def material(self):
         """{textures by their purpose, kind of shader, transparency} of this shape."""
         s=self.nif.part(self.part["shader"]) or {};a=self.nif.part(self.part["alpha"]);out={"shader":s.get("kind"),"type":s.get("type")};t=self.nif.part(s.get("set",-1))
@@ -149,14 +186,47 @@ class Shape:
         if s.get("name") and s["name"].lower().endswith((".bgsm",".bgem")):out["material file"]=s["name"]
         if a:out["alpha"]={"blend":bool(a["mode"]&1),"test":bool(a["mode"]&512),"threshold":a["threshold"]}
         return out
+class Old(Shape):
+    """The same for Skyrim of 2011. The geometry is a part of its own, and the weights stand with the bones."""
+    def __init__(self,n,i):
+        self.nif=n;self.i=i;d=self.part=n.part(i);g=self.lists=d and n.part(d["data"])
+        if not g or g["kind"]!="NiTriShapeData" or "place" not in g:raise ValueError("The geometry of this shape is not where it is expected")
+        self.name=d["name"];self.split=None;self.skin=n.part(d["skin"]);self.bind=self.skin and n.part(self.skin["bind"]);self.bones=[];self.raw=b=n.blocks[d["data"]];nv=d["vertices"]=g["vertices"];d["ball"]=g["ball"];self.step=0;self.places={k:(g[k],f) for k,f in (("place","3f"),("normal","3f"),("tangent","3f"),("bi","3f"),("color","4f"),("uv","2f")) if k in g}
+        if d["skin"]>=0 and not self.bind:raise ValueError("The skin of this shape is not read here")
+        c=lambda k:list(struct.iter_unpack("<"+self.places[k][1],b[g[k]:g[k]+nv*struct.calcsize(self.places[k][1])])) if k in self.places else []
+        self.at=c("place");self.uv=c("uv");self.normals=c("normal");self.tangents=c("tangent");self.colors=[tuple(max(0,min(255,round(v*255))) if math.isfinite(v) else 0 for v in x) for x in c("color")];self.faces=list(struct.iter_unpack("<3H",b[g["faces"]:g["faces"]+6*g["triangles"]])) if "faces" in g else [];self.weights=[];self.joints=[]
+        if self.faces and max(map(max,self.faces))>=nv:raise ValueError("A face names a vertex that is not there")
+        if self.skin:
+            self.bones=[(n.part(x) or {}).get("name","") for x in self.skin["bones"]];by=[[] for _ in range(nv)]
+            if len(self.bind["bones"])!=len(self.bones):raise ValueError("The skin of this shape is not read here")
+            for j,x in enumerate(self.bind["bones"]):
+                for v,w in x["weights"]:
+                    if v>=nv:raise ValueError("The skin names a vertex that is not there")
+                    if w>0:by[v].append((w,j))
+            if len(self.bones)<=256:
+                by=[(sorted(x,reverse=True)+[(0.0,0)]*4)[:4] for x in by];self.weights=[tuple(w for w,_ in x) for x in by];self.joints=[tuple(j for _,j in x) for x in by]
+    def as_uv(self,v):return struct.unpack("<2f",struct.pack("<2f",*v))
+    def put(self,todo,blocks,at):
+        x=bytearray(self.raw);where={"at":"place"}
+        for i,v in todo.items():
+            for k,q in v.items():
+                k=where.get(k,k)
+                if k in self.places:o,f=self.places[k];struct.pack_into("<"+f,x,o+i*struct.calcsize(f),*q)
+        if at and self.lists["ball"][3]>0:o=self.lists["ball_at"];x[o:o+16]=_ball(at)
+        blocks[self.part["data"]]=bytes(x)
+    def anew(self,blocks,rows,m):
+        """The lists for other vertices. What stands before them and between them stays; lists of vertices that share a place are left out, they are only a help."""
+        g=self.lists;b=self.raw;col=lambda k:b"".join(struct.pack("<"+self.places[k][1],*x[k]) for x in rows) if k in self.places else b"";end=lambda k,size:g[k]+g["vertices"]*size
+        out=b[:4]+struct.pack("<H",len(rows))+b[6:g["place"]]+col("place")+b[end("place",12):g["normal"] if "normal" in g else g["ball_at"]]+col("normal")+col("tangent")+col("bi")+_ball(m["at"])
+        out+=b[g["ball_at"]+16:g["ball_at"]+17]+col("color")+col("uv")+b[g["more_at"]:g["more_at"]+6]+struct.pack("<HIB",len(m["faces"]),3*len(m["faces"]),1)+b"".join(struct.pack("<3H",*f) for f in m["faces"])+struct.pack("<H",0);blocks[self.part["data"]]=out
 def shapes(n):
     """(shapes that are read, [(number, kind, why)] of geometry that is not)"""
     out=[];no=[]
     for i,k in enumerate(n.kinds):
-        if k in SHAPES:
-            try:out.append(Shape(n,i))
+        if k in SHAPES or k in OLD and n.stream<=100:
+            try:out.append((Old if k in OLD else Shape)(n,i))
             except (ValueError,struct.error) as e:no.append((i,k,str(e)))
-        elif k in ("NiTriShape","NiTriStrips","BSLODTriShape","BSSegmentedTriShape","NiParticleSystem","BSStripParticleSystem"):no.append((i,k,"This kind of geometry is not read here"))
+        elif k in (*OLD,"NiTriStrips","BSSegmentedTriShape","NiParticleSystem","BSStripParticleSystem"):no.append((i,k,"This kind of geometry is not read here"))
     return out,no
 
 # ---- to an editor and back
@@ -315,54 +385,46 @@ def _back(s,m):
         if math.hypot(*v)>1e-6:out["normals"][k]=_unit(v)
     return out
 def _same(n,s,m,blocks):
-    f32=lambda v:struct.unpack("<3f",struct.pack("<3f",*v));half=lambda v:struct.unpack("<2e",struct.pack("<2e",*v));d=s.part;count=len(s.at);old_at,old_uv=_clean(s.at),_clean(s.uv)
+    f32=lambda v:struct.unpack("<3f",struct.pack("<3f",*v));count=len(s.at);old_at,old_uv=_clean(s.at),_clean(s.uv)
     # Editors compute: what comes back differs in the last places. Blender also rounds places to four decimals. So little is no change.
     far=lambda a,b,by:any(abs(x-y)>by*max(1,abs(y)) for x,y in zip(a,b))
     small="place" in s.places and s.places["place"][1]=="3e";place=(lambda v:struct.unpack("<3e",struct.pack("<3e",*v))) if small else f32
-    try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and math.dist(m["at"][i],old_at[i])>m.get("loose",2e-4) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and half(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
+    try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and math.dist(m["at"][i],old_at[i])>m.get("loose",2e-4) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and s.as_uv(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
     except (OverflowError,struct.error) as e:raise ValueError("A number of the new geometry is too large for this format") from e
     bent=[i for i in range(count) if max(abs(a-b) for a,b in zip(gltf._unit(m["normals"][i]),gltf._unit(s.normals[i])))>4e-3] if s.normals and m["normals"] else [];paint=[i for i in range(count) if any(abs(a*255-b)>.6 for a,b in zip(m["colors"][i],s.colors[i]))] if s.colors and m["colors"] else []
     out={"vertices":count,"moved":len(moved),"uv":len(mapped),"normals":len(bent),"colors":len(paint)};out={k:v for k,v in out.items() if v}
     if not (moved or mapped or bent or paint):return {"state":"the same","vertices":count}
-    raw=bytearray(s.raw);w=s.step;rows={}
-    def row(i):
-        if i not in rows:rows[i]=bytearray(raw[i*w:i*w+w])
-        return rows[i]
-    for i in moved:_row(row(i),s,at=m["at"][i])
-    for i in mapped:_row(row(i),s,uv=m["uv"][i])
-    for i in bent:_row(row(i),s,normal=_unit(m["normals"][i]))
-    for i in paint:_row(row(i),s,color=m["colors"][i])
+    todo={}
+    def note(i,**k):todo.setdefault(i,{}).update(k)
+    for i in moved:note(i,at=m["at"][i])
+    for i in mapped:note(i,uv=m["uv"][i])
+    for i in bent:note(i,normal=_unit(m["normals"][i]))
+    for i in paint:note(i,color=m["colors"][i])
     if s.tangents and (moved or mapped or bent):
         # The directions of a vertex hang on the faces around it.
         hot=set(moved)|set(mapped);near=set(bent)|{i for f in s.faces if hot&set(f) for i in f};normals=[_unit(x) for x in s.normals]
         for i in bent:normals[i]=_unit(m["normals"][i])
         t,bi=tangents(m["at"],m["uv"] or old_uv,normals,s.faces)
-        for i in near:_row(row(i),s,tangent=t[i],bi=bi[i])
-    for i,r in rows.items():raw[i*w:i*w+w]=r
-    raw=bytes(raw);old=s.raw
-    if raw!=old:
-        for i,at in ([(s.skin["partition"],s.split["data_at"])] if s.split and s.split["data"]==old else [])+([(s.i,d["data_at"])] if d["data"]==old else []):blocks[i]=blocks[i][:at]+raw+blocks[i][at+len(raw):]
-    if moved:
-        x=bytearray(blocks[s.i])
-        if d["kind"]=="BSDynamicTriShape":
-            for i in moved:struct.pack_into("<3f",x,d["moving_at"]+16*i,*m["at"][i])
-        if d["ball"][3]>0:x[d["ball_at"]:d["ball_at"]+16]=_ball(m["at"])
-        blocks[s.i]=bytes(x)
+        for i in near:note(i,tangent=t[i],bi=bi[i])
+    s.put(todo,blocks,m["at"] if moved else None)
     return {"state":"changed in place",**out}
 def _anew(n,s,m,blocks):
     d=s.part;nv,nt=len(m["at"]),len(m["faces"]);most=65535
     if s.skin:raise ValueError(f"The shape {_key(s)} has a skin, and its vertices or faces are others now ({len(s.at)} to {nv}). With a skin only the places, uv, normals and colors of the same vertices can change")
-    if d["kind"]!="BSTriShape" or s.desc>>44&~(1|UV|NORMAL|TANGENT|COLOR|FULL) or n.stream==100 and struct.unpack_from("<I",blocks[s.i],d["tail_at"])[0]:raise ValueError(f"The shape {_key(s)} keeps more than its geometry, so its vertices cannot be exchanged here")
+    old=isinstance(s,Old)
+    if not old and (d["kind"]!="BSTriShape" or s.desc>>44&~(1|UV|NORMAL|TANGENT|COLOR|FULL) or n.stream==100 and struct.unpack_from("<I",blocks[s.i],d["tail_at"])[0]):raise ValueError(f"The shape {_key(s)} keeps more than its geometry, so its vertices cannot be exchanged here")
     if nv>most or nt>most:raise ValueError(f"The shape {_key(s)} has {nv} vertices and {nt} faces now. The format takes {most} of each")
     for what,key in (("uv","uv"),("normals","normal")):
         if key in s.places and not m[what]:raise ValueError(f"The new shape {_key(s)} has no {what}. Export them too")
     normals=[_unit(x) for x in m["normals"]] if m["normals"] else [];kept={tuple(round(v,3) for v in p):tuple(c/255 for c in q) for p,q in zip(_clean(s.at),s.colors)};white=0;paint=m["colors"]
     if "color" in s.places and not paint:paint=[kept.get(tuple(round(v,3) for v in p)) for p in m["at"]];white=paint.count(None);paint=[c or (1.0,1.0,1.0,1.0) for c in paint]
     t,bi=tangents(m["at"],m["uv"],normals,m["faces"]) if "tangent" in s.places and "normal" in s.places and "uv" in s.places else (None,None);rows=[]
+    built={"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {})}
     try:
+        if old:s.anew(blocks,[{"place":m["at"][i],"uv":m["uv"] and m["uv"][i],"normal":normals and normals[i],"tangent":t and t[i],"bi":bi and bi[i],"color":paint and paint[i]} for i in range(nv)],m);return built
         for i in range(nv):
             r=bytearray(s.step);_row(r,s,at=m["at"][i],uv=m["uv"][i] if "uv" in s.places else None,normal=normals[i] if "normal" in s.places else None,tangent=t and t[i],bi=bi and bi[i],color=paint[i] if "color" in s.places else None);rows.append(bytes(r))
     except (OverflowError,struct.error) as e:raise ValueError("A number of the new geometry is too large for this format") from e
     data=b"".join(rows)+b"".join(struct.pack("<3H",*f) for f in m["faces"]);x=blocks[s.i]
     blocks[s.i]=x[:d["ball_at"]]+_ball(m["at"])+x[d["ball_at"]+16:d["desc_at"]+8]+struct.pack("<H" if n.stream<130 else "<I",nt)+struct.pack("<HI",nv,len(data))+data+x[d["tail_at"]:]
-    return {"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {})}
+    return built
