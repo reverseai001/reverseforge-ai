@@ -214,6 +214,48 @@
      "ref": "docs/ENGINE_PROFILES.md and docs/INTEGRACOES.md"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "UE4SS",
+   "text": "UE4SS starts mods in the order of mods.txt, and after them the folders with enabled.txt, which also starts a mod that mods.txt turns off. A folder name with a dot or a space is not found by its name. Lua and C++ mods start in separate passes. ue4ss-review checks a folder of mods.",
+   "applies": {
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "https://github.com/UE4SS-RE/RE-UE4SS/blob/main/UE4SS/src/UE4SSProgram.cpp"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "SKSE64",
+   "text": "A plugin of SKSE64 for Skyrim 1.6.317 or newer says in its export SKSEPlugin_Version which versions of the game it fits. For older versions SKSE asks the plugin while the game runs, so the file alone does not tell. skse-inspect reads it.",
+   "applies": {
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "https://github.com/ianpatt/skse64/blob/master/skse64/PluginManager.cpp"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "BepInEx",
+   "text": "BepInEx 5 and 6 have different start rules, and plugins for Mono and for IL2CPP are of different kinds. bepinex-review tells which plugins of a folder would load and why others would not. Its rules for version 6 gave the same as the real chainloader 6.0.0-be.794 on 400 folders; those for version 5 were not compared with a running loader.",
+   "applies": {
+    "technology": "unity"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BEPINEX.md and scripts/verify-bepinex6.py"
+    }
+   ]
   }
  ]
 }

@@ -46,6 +46,12 @@ class Switches(unittest.TestCase):
             code=lea(0x140001000,base)+b"\x8b\x84\x81"+struct.pack("<I",0x1200)+ADD+JUMP;a=0x1000+len(code);code+=RET*3;raw=bytearray(0x400);raw[:len(code)]=code;b=struct.pack(f"<{len(row)}I",*(a+x for x in row));raw[0x200:0x200+len(b)]=b
             m=quickmap.Image(bytes(raw));m.base=0x140000000;m.parts=[(0x140001000,0x400,0)];m.code=[(0x140001000,0x140001100)];m.done();return a+0x140000000,quickmap.switches(m,[0x140001000],[len(code)],time.monotonic()+9)
         a,r=go(0x140000000,(0,3,6));self.assertEqual(r,[(a-2,[a,a+3,a+6])]);self.assertEqual(go(0x140000100,(0,3,6))[1],[]);self.assertEqual(go(0x140000000,(0,1,3))[1],[])
+    def test_tables_inside_the_code_are_told_with_their_size(self):
+        # Ghidra read them as functions when nothing marked them: 11 wrong starts in Lua. The second table has one byte for each case, here 0 1 2 2 0.
+        code=lea(0x140001000,0x140000000)+b"\x0f\xb6\x84\x01"+struct.pack("<I",0x120c)+b"\x8b\x84\x81"+struct.pack("<I",0x1200)+ADD+JUMP;a=0x1000+len(code);code+=RET*3
+        raw=bytearray(b"\xcc"*0x400);raw[:len(code)]=code;raw[0x200:0x20c]=struct.pack("<3I",a,a+3,a+6);raw[0x20c:0x211]=bytes((0,1,2,2,0))
+        m=quickmap.Image(bytes(raw));m.base=0x140000000;m.parts=[(0x140001000,0x400,0)];m.code=[(0x140001000,0x140001400)];m.done();self.assertEqual(len(quickmap.switches(m,[0x140001000],[len(code)],time.monotonic()+9)),1)
+        self.assertEqual(sorted(m.tables),[(0x140001200,12,4),(0x14000120c,5,1)])
     def test_the_tables_of_a_32_bit_program_are_no_functions(self):
         raw=bytearray(0x400);raw[:7]=b"\xff\x24\x85"+struct.pack("<I",0x401040);raw[0x10:0x17]=b"\x0f\xb6\x80"+struct.pack("<I",0x401060);m=quickmap.Image(bytes(raw));m.parts=[(0x401000,0x400,0)];m.code=[(0x401000,0x401100)];m.done();m.filled={0x401040:0x401020,0x401044:0x401030}
         self.assertEqual(quickmap._cases(m),{0x401020,0x401030,0x401040,0x401060})

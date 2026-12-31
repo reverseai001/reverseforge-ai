@@ -69,8 +69,8 @@ class Stubs(unittest.TestCase):
     def test_the_stubs_that_code_calls_go_first(self):
         # Told only later that __stack_chk_fail never returns, Ghidra repaired SQLite call by call: 263 seconds instead of 0.05.
         call=lambda t,kind="call":{"kind":kind,"site":"00101000","target":t,"target_name":"x"};rows=[{"address":"00101000","found_by":"unwind","xrefs":[call("00100020"),call("00100020"),call("00101000"),call("00100030","data")]},{"address":"00101100","found_by":"pointer","xrefs":[call("00100010")]}]
-        with patch.object(quickmap,"read",return_value={"full":True,"rows":rows,"shift":0x100000,"stubs":[(0x10,0x40)],"switches":[(0x1005,[0x1010,0x1020])]}):got=quickmap.known("x")
-        self.assertEqual(got[:2],["S 00100010","S 00100020"]);self.assertIn("F 00101000",got);self.assertEqual(got[-1],"J 00101005 00101010 00101020");self.assertEqual(sum(x[0]=="S" for x in got),2)
+        with patch.object(quickmap,"read",return_value={"full":True,"rows":rows,"shift":0x100000,"stubs":[(0x10,0x40)],"tables":[(0x1030,8,4)],"switches":[(0x1005,[0x1010,0x1020])]}):got=quickmap.known("x")
+        self.assertEqual(got[:2],["S 00100010","S 00100020"]);self.assertIn("F 00101000",got);self.assertEqual(got[-1],"J 00101005 00101010 00101020");self.assertEqual(sum(x[0]=="S" for x in got),2);self.assertIn("T 00101030 8 4",got)
         script=(Path(ghidra.__file__).parent/"ghidra_scripts/RFOptions.java").read_text(encoding="utf-8");at=[script.index(x) for x in ("endless(); read(stubs)","make(stubs);","read(starts);")];self.assertEqual(at,sorted(at))
 
 class Tree(unittest.TestCase):

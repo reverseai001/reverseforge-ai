@@ -52,6 +52,10 @@ class Reading(Case):
         r=quickmap.read(self.put(windows()));x={f["address"]:f for f in r["rows"]};self.assertEqual({a:f["found_by"] for a,f in x.items()},{"140001000":"entry","140001040":"call","140001060":"pointer","140001080":"unwind"})
         f=x["140001000"];self.assertEqual([(l["kind"],l["target"],l["target_name"]) for l in f["xrefs"]],[("call","140001040","sub_140001040"),("data","140001060","sub_140001060"),("computed_call","140002050","D3D11CreateDevice")]);self.assertEqual([s["text"] for s in f["strings"]],["Shadow quality is low"])
         self.assertEqual((f["size"],x["140001080"]["size"]),(0x22,14));self.assertIn("no code was written",f["pseudo_c"]);self.assertIn("// uses: D3D11CreateDevice",f["pseudo_c"]);self.assertEqual((r["full"],r["left_out"]),(True,0))
+    def test_a_jump_over_another_function_is_a_last_call(self):
+        # 1090 is known from a table and ends with a jump to 1030 or 1031, over 1040. Only a place that looks like a start counts.
+        def go(to):b=bytearray(windows());b[0x490:0x49e]=b"\x48\x83\xec\x28\x48\x83\xc4\x28\xe9"+struct.pack("<i",to-0x1098-5)+b"\xcc";b[0x430:0x433]=b"\x31\xc0\xc3";b[0x700+12:0x700+20]=struct.pack("<II",0x1090,0x109d);return {f["address"]:f["found_by"] for f in quickmap.read(self.put(bytes(b)))["rows"]}
+        r=go(0x1030);self.assertEqual((r["140001030"],r["140001090"]),("tail","unwind"));self.assertNotIn("140001031",go(0x1031));self.assertIn("tail",quickmap.SURE)
     def test_arm(self):
         r=quickmap.read(self.put(linux()));x={f["name"]:f for f in r["rows"]};self.assertEqual({n:(f["address"],f["found_by"]) for n,f in x.items()},{"main":("00100200","symbol"),"sub_00100220":("00100220","call"),"helper":("00100240","symbol")})  # as Ghidra places it
         self.assertEqual([l["target_name"] for l in x["main"]["xrefs"]],["helper","sub_00100220"])

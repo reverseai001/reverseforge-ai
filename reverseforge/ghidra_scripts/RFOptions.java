@@ -7,6 +7,8 @@ import ghidra.app.util.importer.MessageLog;
 import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressSet;
+import ghidra.program.model.data.ArrayDataType;
+import ghidra.program.model.data.Undefined;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.symbol.RefType;
 import ghidra.program.model.symbol.SourceType;
@@ -34,6 +36,7 @@ public class RFOptions extends GhidraScript {
         if (args.length == 3) known(Files.readAllLines(Path.of(args[2]), StandardCharsets.US_ASCII));
     }
     // F start: a function. S start: a stub that only leads to a function of another file. J place targets: a jump through a table, and every place that it leads to. The tables of the program itself say both.
+    // T start bytes width: a table inside the code, as the compiler of Microsoft writes it. The analyzer that would mark it has no work left, and a table that nothing marks is read as a function.
     // Ghidra would find them one by one and read whole functions again after each; what has references already is not searched for again.
     private void known(List<String> lines) throws Exception {
         long began = System.currentTimeMillis(); AddressSet starts = new AddressSet(), stubs = new AddressSet(); List<Address[]> jumps = new ArrayList<>();
@@ -42,6 +45,7 @@ public class RFOptions extends GhidraScript {
             if (at == null || !currentProgram.getMemory().contains(at)) continue;
             if (part[0].equals("F")) { starts.add(at); continue; }
             if (part[0].equals("S")) { stubs.add(at); continue; }
+            if (part[0].equals("T")) { table(at, Integer.parseInt(part[2]), Integer.parseInt(part[3])); continue; }
             Address[] row = new Address[part.length - 1]; for (int i = 0; i < row.length; i++) row[i] = toAddr(part[i + 1]);
             jumps.add(row);
         }
@@ -71,6 +75,10 @@ public class RFOptions extends GhidraScript {
         Analyzer names = AutoAnalysisManager.getAnalysisManager(currentProgram).getAnalyzer("Non-Returning Functions - Known");
         try { if (names != null && names.canAnalyze(currentProgram)) names.added(currentProgram, currentProgram.getMemory(), monitor, new MessageLog()); }
         catch (Exception e) { println("ReverseForge: functions that never return are only known later: " + e.getClass().getSimpleName()); }
+    }
+    private void table(Address at, int bytes, int width) {
+        try { createData(at, new ArrayDataType(Undefined.getUndefinedDataType(width), bytes / width, width)); }
+        catch (Exception e) { println("ReverseForge: the table at " + at + " stays without a mark: " + e.getClass().getSimpleName()); }
     }
     private void read(AddressSet at) {
         AddressSet open = new AddressSet(); for (Address a : at.getAddresses(true)) if (getInstructionAt(a) == null) open.add(a);

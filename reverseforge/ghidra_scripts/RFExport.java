@@ -531,8 +531,12 @@ public class RFExport extends GhidraScript {
         return true;
     }
     private String microsoftName(String text) {
-        // .?AVinner@outer@@ : simple names only. Templates stay as they are written.
-        String t = text.length() > 4 ? text.substring(4) : ""; if (!t.endsWith("@@") || t.contains("?") || t.contains("$")) return "";
+        // .?AVinner@outer@@ is read here. A name with a template goes to the demangler of Ghidra; what it cannot read stays as it is written.
+        String t = text.length() > 4 ? text.substring(4) : ""; if (!t.endsWith("@@")) return "";
+        if (t.contains("?") || t.contains("$")) {
+            try { mdemangler.MDMang m = new mdemangler.MDMang(); m.setMangledSymbol(text.substring(1)); return m.demangleType().toString().replaceAll("(?<![\\w:])(?:class|struct|union|enum) ", "").replace(" >", ">").trim(); }
+            catch (mdemangler.MDException | RuntimeException e) { return ""; }
+        }
         String[] parts = t.substring(0, t.length() - 2).split("@"); StringBuilder b = new StringBuilder(); for (int i = parts.length - 1; i >= 0; i--) b.append(b.length() > 0 ? "::" : "").append(parts[i]); return b.toString();
     }
     // The class of a table of virtual functions, from the word before it, or null.

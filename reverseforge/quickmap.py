@@ -24,11 +24,11 @@ MOST=20000          # functions of one map, the limit of the index
 BIGGEST=512*MIB
 KNOWN={("PE","x86"),("PE","x86_64"),("ELF","x86_64"),("ELF","AArch64")}
 TEXTS,TEXT=32,200   # of one function
-HOW={"symbol":"a symbol","unwind":"the unwind table","entry":"the start or an export of the program","call":"a call","pointer":"its address in the program","gap":"a guess from the code around it"}
+HOW={"symbol":"a symbol","unwind":"the unwind table","entry":"the start or an export of the program","call":"a call","tail":"a jump of another function that ends there","pointer":"its address in the program","gap":"a guess from the code around it"}
 
 class Image:
     """Sections, starts and names of one program. Addresses are those of the file; shift makes them the ones of Ghidra."""
-    def __init__(self,raw):self.raw=raw;self.parts=[];self.code=[];self.starts={};self.ends={};self.slots={};self.shift=0;self.stubs=[];self.low=0;self.base=0;self.more=[];self.filled={}  # filled: places that the system fills with an address of the program, and that address
+    def __init__(self,raw):self.raw=raw;self.parts=[];self.code=[];self.starts={};self.ends={};self.slots={};self.shift=0;self.stubs=[];self.low=0;self.base=0;self.more=[];self.filled={};self.tables=set()  # filled: places that the system fills with an address of the program, and that address
     def up(self,form,at):
         try:return struct.unpack_from("<"+form,self.raw,at)
         except struct.error:raise ValueError("The tables of this program are damaged or protected") from None
@@ -213,7 +213,7 @@ def switches(m,starts,sizes,until):
     addresses, whose place is not seen, counts when the function names exactly one table with addresses of its own code. The compiler of Microsoft writes
     distances from the start of the program (width -4 below). The rest is left to Ghidra."""
     import capstone as c
-    md=c.Cs(c.CS_ARCH_X86,c.CS_MODE_64);found=[];used=set();begins=set();spans=sorted([*zip(starts,sizes),*((a,z-a) for a,z in m.more if m.place(a))])
+    md=c.Cs(c.CS_ARCH_X86,c.CS_MODE_64);found=[];used=set();numbers=set();begins=set();spans=sorted([*zip(starts,sizes),*((a,z-a) for a,z in m.more if m.place(a))])
     for start,size in spans:
         if time.monotonic()>until:return []
         p=m.place(start);tables={};entry={};ever={};first=len(found)
@@ -231,7 +231,7 @@ def switches(m,starts,sizes,until):
             if m.base and op=="mov" and (x:=_BASED.fullmatch(arg)):
                 new=("load",(tables.get(x[2],x[2]),m.base+int(x[4],16)),x[2]);_forget(x[1],tables,entry);entry[_NARROW.get(x[1],x[1])]=new
                 continue
-            if m.base and op=="movzx" and (x:=_INDEX.fullmatch(arg)):used.add(m.base+int(x[3],16))
+            if m.base and op=="movzx" and (x:=_INDEX.fullmatch(arg)):t=m.base+int(x[3],16);used.add(t);numbers.add(t)
             if op=="add" and len(x:=arg.split(", "))==2 and x[0] in entry and entry[x[0]][0]=="load" and entry[x[0]][2]==x[1]:entry[x[0]]=(entry[x[0]][1],4);continue
             if op=="add" and len(x)==2 and x[1] in entry and entry[x[1]][0]=="load" and entry[x[1]][2]==x[0]:t=entry[x[1]][1];_forget(x[0],tables,entry);entry[x[0]]=(t,4);continue
             if op=="mov" and (x:=_TAKE.fullmatch(arg)) and x[1]:
@@ -259,7 +259,15 @@ def switches(m,starts,sizes,until):
             if wide==8 and v is None and a+8<=t+p[1]:v=int.from_bytes(m.raw[p[0]+a-t:p[0]+a-t+8],"little")
             if v not in begins:break
             to.append(v)
-        if len(to)>1:out.append((at,sorted(set(to))))
+        if len(to)>1:
+            out.append((at,sorted(set(to))))
+            if m.runs(t):m.tables.add((t,len(to)*abs(wide),abs(wide)))
+    # A switch with many equal ways has a second table behind the first: one byte for each case, which entry of the first it means.
+    first_ones=set(starts)
+    for t,n,w in list(m.tables):
+        if (a:=t+n) in numbers and w==4:
+            p,left=m.place(a);i=bisect.bisect_right(marks,a);most=min(left,1024,marks[i]-a if i<len(marks) else 1024);k=next((k for k in range(most) if m.raw[p+k]>=n//4 or a+k in first_ones),most)
+            if k:m.tables.add((a,k,1))
     return out
 def _address(m,a):
     """The address that stands at a place of the data, or None."""
@@ -334,6 +342,9 @@ def read(path,*,seconds=600,jumps_too=False):
         else:joined.append([a,z])
     firsts=[a for a,_ in joined]
     def passed(t):i=bisect.bisect_left(firsts,t)-1;return i>=0 and t<=joined[i][1]
+    # A plain jump over the start of another function leaves its own one: it is a last call, when the place also looks like a start.
+    for s,t,plain in jumps:
+        if plain and free(t) and looks(t) and bisect.bisect_right(firm,s)!=bisect.bisect_right(firm,t) and not passed(t):m.start(t,"tail")
     # The compiler of Microsoft for 32 bits writes the cases of a switch as addresses beside the code. In its 64-bit programs an address in the data, at a multiple of 16, is a function.
     cases=_cases(m) if e["format"]=="PE" and not wide else ();sure=set(pointers) if e["format"]=="PE" and wide else ()
     for t in sorted({*pointers,*(x[1] for x in uses if not x[2])}):
@@ -379,16 +390,16 @@ def read(path,*,seconds=600,jumps_too=False):
     if stream_hash(path)["sha256"]!=e["sha256"]:raise ValueError("The file changed while it was read")
     found={}
     for r in rows:found[r["found_by"]]=found.get(r["found_by"],0)+1
-    return {"input":{k:e[k] for k in ("size","sha256","format","architecture")},"rows":rows,"found":found,"left_out":left,"full":full,"switches":switches(m,order,[r["size"] for r in every],until) if jumps_too and not arm and wide else [],"shift":m.shift,"stubs":m.stubs,"decoder":"Capstone "+importlib.metadata.version("capstone")}
+    return {"input":{k:e[k] for k in ("size","sha256","format","architecture")},"rows":rows,"found":found,"left_out":left,"full":full,"switches":switches(m,order,[r["size"] for r in every],until) if jumps_too and not arm and wide else [],"shift":m.shift,"stubs":m.stubs,"tables":sorted(m.tables),"decoder":"Capstone "+importlib.metadata.version("capstone")}
 
-SURE=("symbol","unwind","entry","call")
+SURE=("symbol","unwind","entry","call","tail")
 def known(path,*,seconds=120):
-    """What Ghidra need not search for, as lines for RFOptions.java: starts that are no guess (F), the stubs through which code of other files is called (S)
-    and jumps through tables with every place they lead to (J)."""
+    """What Ghidra need not search for, as lines for RFOptions.java: starts that are no guess (F), the stubs through which code of other files is called (S),
+    jumps through tables with every place they lead to (J), and the tables that lie in the code itself, with their bytes and the bytes of one entry (T)."""
     r=read(path,seconds=seconds,jumps_too=True)
     if not r["full"]:raise ValueError("The quick map did not end in time")
     show=lambda a:f"{a+r['shift']:08x}";ways={x["target"] for q in r["rows"] for x in q["xrefs"] if x["kind"]=="call"};inside=lambda t:any(a<=t<z for a,z in r["stubs"])
-    return [*("S "+t for t in sorted(ways) if inside(int(t,16)-r["shift"])),*("F "+x["address"] for x in r["rows"] if x["found_by"] in SURE),*("J "+" ".join(map(show,(at,*to))) for at,to in _bounded(r["switches"]))]
+    return [*("S "+t for t in sorted(ways) if inside(int(t,16)-r["shift"])),*("F "+x["address"] for x in r["rows"] if x["found_by"] in SURE),*(f"T {show(t)} {n} {w}" for t,n,w in r["tables"]),*("J "+" ".join(map(show,(at,*to))) for at,to in _bounded(r["switches"]))]
 WAYS=2048
 def _bounded(jumps):
     """An interpreter has the same jump behind each of its instructions: 191 jumps with 194 ways each in Python. All of them together fill the memory of
