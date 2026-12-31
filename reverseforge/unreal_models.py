@@ -5,7 +5,7 @@ Most published games leave the names of the properties out of their files, so a 
 program file of the game, which is never started and into which nothing is injected. The list is of one version of one game: it stays on this computer, under the hash of that program.
 
 What comes back is held against what Unreal itself wrote into the asset: the number of triangles and the box around the model. If one does not agree, no file is given out.
-A model only comes out here. Nothing puts a changed one back into a package of Unreal yet. An encrypted package stays closed."""
+uemesh.py numbers its vertices and puts a changed one back. An encrypted package stays closed."""
 import hashlib
 import importlib.util
 import json
@@ -122,4 +122,4 @@ def to_glb(container,name,*,shared=None,engine=None,mappings=None):
     if bad:=_agrees(b,about):raise ValueError("What came out is not what Unreal wrote into this asset, so it is not given out: "+"; ".join(bad))
     first=about["levels"][0]
     return b,{"model":x["name"],"kind":x["kind"],"engine":engine,"triangles":first["triangles"],"vertices":first["vertices"],"levels":len(about["levels"]),"materials":about["materials"],**({"bones":len(about["bones"])} if about.get("bones") else {}),"names_of_properties":source,"read_by":"CUE4Parse",
-        "scope":"The first level of the model, without its pictures (pack-take --as png takes those). Its triangles and size agree with the numbers of Unreal. A changed one cannot be put back into the package yet"}
+        "scope":"The first level of the model, without its pictures (pack-take --as png takes those). Its triangles and size agree with the numbers of Unreal."}

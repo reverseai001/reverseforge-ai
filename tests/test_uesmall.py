@@ -1,0 +1,116 @@
+"""Changed models of Unreal, and the small container that carries them. Everything is written here byte for byte; what the tools of Epic wrote is compared by scripts/pilot-unreal-back.py."""
+import json,struct,unittest
+from pathlib import Path
+from unittest import mock
+from reverseforge import blake3,gltf,repack,rework,uemesh,uesmall,uestore,unreal_models as um
+from tests import test_packs as P
+from tests.test_repack import Base
+
+u=lambda *v:struct.pack(f"<{len(v)}I",*v);f3=lambda rows:b"".join(struct.pack("<3f",*r) for r in rows)
+AT=[(0,0,0),(100,0,0),(100,200,0),(0,200,50),(0,0,0)];UV=[(0,0),(1,0),(1,1),(0,1),(0,0)];FACES=[(0,1,2),(4,2,3)]
+def level(at=AT,uv=UV,faces=FACES,*,high=False,full=False,sets=1,old=False,bones=False,colors=False):
+    """The lists of one level as Unreal keeps them. The first and the last vertex are equal."""
+    n=len(at);form,top=("<4h",32767) if high else ("<4b",127);one=struct.pack(form,top,0,0,top)+struct.pack(form,0,0,top,top);one=bytes(x^128 for x in one) if old else one
+    numbers=b"".join(struct.pack("<3H",*f) for f in faces);front=bytes([2])+u(2,3*len(faces))+numbers if bones else b""
+    b=front+u(12,n,12,n)+f3(at)+b"\5\0"+u(sets,n,full,high)+u(len(one),n)+one*n+u(8 if full else 4,n*sets)+b"".join(struct.pack("<2f" if full else "<2e",*p)*sets for p in uv)
+    if bones:return b+b"\5\0"+u(9,9,9,9)
+    return b+b"\5\0"+(u(4,n,4,n)+b"\xff\0\0\xff"*n if colors else u(0,0))+u(0,1,len(numbers))+numbers+u(0)
+def box(at,form="<7d"):
+    lo=[min(p[i] for p in at) for i in range(3)];hi=[max(p[i] for p in at) for i in range(3)];e=[(b-a)/2 for a,b in zip(lo,hi)];return struct.pack(form,*((a+b)/2 for a,b in zip(lo,hi)),*e,sum(x*x for x in e)**.5)
+def asset(*levels,more=b""):
+    """An asset as the loader of Unreal 5 has it: how long the front is, the front, the content."""
+    front=b"names and imports".ljust(40,b".");return u(0,8+len(front))+front+box(AT)+b"".join(levels)+more+b"behind"
+NAME="Game/Content/Meshes/SM_Own.uasset"
+def header(form,rows):
+    """The list of packages, by hand. rows: {number: (imports, hashes)}"""
+    each={0:32,1:24,2:24}.get(form,16);first=each-(8 if form==0 else 16);body=b"";late=b"";ids=sorted(rows)
+    for i,k in enumerate(ids):
+        body+={0:struct.pack("<QiiII",77,3,1,1,0),1:u(3,1),2:u(3,1)}.get(form,b"")
+        for j,(x,size) in enumerate(zip(rows[k],(8,20))):
+            if form or not j:body+=u(len(x)//size,len(ids)*each+len(late)-(i*each+first+8*j) if x else 0);late+=x
+    out=(u(uesmall.HEAD,form) if form else b"")+struct.pack("<Q",5)+(u(len(ids)) if form<2 else b"")+(u(0,8)+b"A"*8 if form==0 else b"")+u(len(ids))+struct.pack(f"<{len(ids)}Q",*ids)+u(len(body+late))+body+late
+    return out+bytes({0:8,1:12}.get(form,20))+(bytes(4) if form==4 else struct.pack("<qqI",len(out)+36,4,0) if form==5 else b"")
+ROWS={7:(struct.pack("<2Q",70,71),b"h"*40),3:(b"",b""),9:(struct.pack("<Q",90),b"")}
+class Small(Base):
+    def container(self,files,*,version=5,form=2,rows=ROWS,name="game"):
+        """files: [(path, number of the package, kind, content)]"""
+        kinds=uesmall._kinds(version);all_=[(n,b) for n,*_,b in files]+[("(list)",header(form,rows))];toc,cas=P.store(all_,version=version);toc=bytearray(toc);n=len(all_)
+        struct.pack_into("<I",toc,84,0);struct.pack_into("<I",toc,96,0);del toc[144+22*n:156+22*n]  # no numbers for a quick search, which older versions do not have
+        for i,(_,k,kind,_) in enumerate(files):struct.pack_into("<QHBB",toc,144+12*i,k,0,0,kind)
+        struct.pack_into("<QHBB",toc,144+12*len(files),5,0,0,kinds["head"]);(self.dir/(name+".ucas")).write_bytes(cas[0]);return self.put(bytes(toc),name+".utoc")
+    def test_blake3(self):
+        # The numbers of its specification: bytes that count from 0 to 250 again and again.
+        for n,want in ((0,"af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9"),(1,"2d3adedff11b61f14c886e35afa036736dcd87a7"),(1024,"42214739f095a406f3fc83deb889744ac00df831"),(1025,"d00278ae47eb27b34faecf67b4fe263f82d54129"),(3072,"b98cb0ff3623be03326b373de6b9095218513e64"),(31744,"62b6960e1a44bcc1eb1a611a8d6235b6b4b78f32")):
+            b=bytes(i%251 for i in range(n));self.assertEqual(blake3.digest(b).hex()[:40],want,n)
+            with mock.patch.dict("sys.modules",numpy=None):self.assertEqual(blake3.digest(b).hex()[:40],want,n)
+    def test_the_list_of_packages(self):
+        for form in range(6):
+            b=header(form,ROWS);h=uesmall._Header(b);self.assertEqual(sorted(h.ids),[3,7,9]);want=header(form,{7:ROWS[7]});got=h.small(5,[7])
+            self.assertEqual(got[:len(want)],want,form);self.assertFalse(any(got[len(want):]));self.assertEqual(uesmall._Header(h.small(5,h.ids)).one(9),h.one(9))
+            for n in range(0,len(b)-{0:8,1:12,4:24,5:40}.get(form,20),7):
+                with self.assertRaises(ValueError):uesmall._Header(b[:n])
+        with self.assertRaisesRegex(ValueError,"does not say"):h.one(4)
+        with self.assertRaisesRegex(ValueError,"newer"):uesmall._Header(u(uesmall.HEAD,6)+bytes(99))
+    def test_a_small_container(self):
+        a=asset(level());new=a[:-6]+b"BEHIND";bulk=b"x"*70_000;old=bytes(52)+u(60,8,0)+bytes(8)
+        for version,form in ((3,0),(4,1),(5,2),(6,3),(8,5)):
+            k=uesmall._kinds(version);p=self.container([(NAME,7,k["asset"],a if version>4 else old+a),(NAME[:-6]+"ubulk",7,k["bulk"][0],bulk),("Game/Content/other.uasset",3,k["asset"],a)],version=version,form=form,name=f"v{version}");out=self.dir/f"v{version}_new_P.utoc"
+            mine={NAME:new if version>4 else old+new,NAME[:-6]+"ubulk":bulk[:-1]+b"y"};r=uesmall.make(p,out,mine);x=uestore.Pack(out);self.assertEqual((r["files"],x.about["version"],x.about["mount"]),(2,version,"../../../"))
+            got={r["path"]:b"".join(x.pieces(r)) for r in x.rows};lone=next(n for n in got if n.startswith("(no name)"));self.assertEqual({n:b for n,b in got.items() if n!=lone},mine);self.assertEqual(uesmall._Header(got[lone]).ids,(7,));self.assertEqual(uesmall._Header(got[lone]).one(7)[1][0][0],2)
+            self.assertEqual(rework.inside.PACKS["PAK"](out.with_suffix(".pak")).rows,[]);metas=out.read_bytes()[-3*(24 if version>=8 else 33):];self.assertEqual(metas[:20],blake3.digest(mine[NAME])[:20])
+    def test_what_is_refused_leaves_nothing(self):
+        a=asset(level());p=self.container([(NAME,7,1,a),("Game/code.ushaderbytecode",8,8,b"code")]);before=sorted(x.name for x in self.dir.iterdir())
+        for out,files,why in (("n.utoc",{NAME:a},"_P"),("n_P.utoc",{NAME:a+b"1"},"keeps its size"),("n_P.utoc",{NAME:a[:20]+b"!"+a[21:]},"in front"),("n_P.utoc",{"Game/code.ushaderbytecode":b"CODE"},"Only assets"),("n_P.utoc",{},"at least one"),("n_P.utoc",{"no":b""},"no file")):
+            with self.assertRaisesRegex(ValueError,why):uesmall.make(p,self.dir/out,files)
+        with mock.patch.object(uesmall,"agree",side_effect=ValueError("no")),self.assertRaises(ValueError):uesmall.make(p,self.dir/"n_P.utoc",{NAME:a})
+        self.assertEqual(sorted(x.name for x in self.dir.iterdir()),before)
+        q=self.container([(NAME,4,1,a)],name="strange")
+        with self.assertRaisesRegex(ValueError,"does not say"):uesmall.make(q,self.dir/"n_P.utoc",{NAME:a})
+def editor(parts,change=lambda i,p:p,level=0,keep=True,**more):
+    """The .glb that comes out, numbered, and after an editor had it."""
+    _,s=uemesh.levels(parts)[level];used=sorted({i for f in s.faces for i in f});to={i:k for k,i in enumerate(used)};g=gltf.Glb({})
+    g.d["nodes"].append({"name":"SM_Own","mesh":g.mesh("SM_Own",at=[s.at[i] for i in used],uv=[s.uv[i] for i in used],normals=[s.normals[i] for i in used],faces=[tuple(to[i] for i in f) for f in s.faces]),**more});b=uemesh.number(bytes(g),parts);m=gltf.read(b)[0];g=gltf.Glb({})
+    k=g.mesh("SM_Own",at=[change(round(n[0]),p) for n,p in zip(m["numbers"],m["at"])],uv=m["uv"],normals=m["normals"],faces=m["faces"][::-1])
+    if keep:g.d["meshes"][k]["primitives"][0]["attributes"]["_RF_VERTEX"]=g.column([n[0] for n in m["numbers"]],"SCALAR",5126)
+    g.d["nodes"].append({"name":"SM_Own","mesh":k,**more});return bytes(g)
+    def test_there_and_back(self):
+        """From the package to the package, with the reader of others replaced by a small one."""
+        self.out=self.dir/"one";self.out.mkdir();a=asset(level());p=self.container([(NAME,7,1,a)]);clean=gltf.Glb({});s=uemesh.levels({".uasset":a})[0][1];clean.d["nodes"].append({"name":"SM_Own","mesh":clean.mesh("SM_Own",at=s.at[:4],uv=s.uv[:4],normals=s.normals[:4],faces=s.faces)})
+        with mock.patch.object(um,"to_glb",lambda *a,**k:(bytes(clean),{"model":"SM_Own"})):r=rework.picture(p,NAME,self.out,"glb",authorized=True)
+        self.assertTrue(r["goes_back"]);out=self.dir/"mine_P.utoc";new=self.dir/"new.glb";new.write_bytes(editor({".uasset":a},lambda i,p:(p[0],p[1]+1,p[2]) if i==2 else p))
+        with self.assertRaisesRegex(ValueError,"small package"):rework.edit(p,self.dir/"whole.utoc",{NAME:new},authorized=True)
+        r=rework.patch(p,out,{NAME:new},authorized=True);x=r["changed"][0];self.assertEqual((x["what"],x["model"][0]["moved"],[w["name"] for w in r["to"]["with"]]),("model",1,["mine_P.ucas","mine_P.pak"]));got=rework._one(out,NAME)[2];self.assertEqual(round(uemesh.levels({".uasset":got})[0][1].at[2][1],4),1)
+        c=rework.again(r["receipt"],p);self.assertEqual((c["result"],c["original"],c["files"]),(True,True,{NAME:True}))
+        newer=self.container([(NAME,7,1,a),("Game/more.uasset",3,1,a)],name="newer");self.assertEqual(rework.carry(r["receipt"],newer,self.dir/"again_P.utoc",authorized=True)["fits"],1)
+        out.with_suffix(".ucas").write_bytes(b"other");self.assertFalse(rework.again(r["receipt"])["result"])
+        with self.assertRaisesRegex(ValueError,"_P"):rework.patch(p,self.dir/"mine.utoc",{NAME:new},authorized=True)
+        page=self.container([(NAME,7,1,asset(level(),more=u(300)+b"NF"+bytes(300)))],name="page")
+        with mock.patch.object(um,"to_glb",lambda *a,**k:(bytes(clean),{"model":"SM_Own"})):
+            self.out=self.dir/"two";self.out.mkdir();r=rework.picture(page,NAME,self.out,"glb",authorized=True);self.assertFalse(r["goes_back"]);self.assertIn("Nanite",r["why_not"])
+class Mesh(Base):
+    def test_every_form_of_the_lists(self):
+        for k in ({},{"high":True},{"full":True},{"sets":3},{"old":True},{"bones":True},{"colors":True}):
+            b=asset(level(**k));found=uemesh.levels({".uasset":b});self.assertEqual(len(found),1,k);s=found[0][1];self.assertEqual((s.count,s.faces,s.at[2],s.uv[2],s.old),(5,[(0,1,2),(0,2,3)],(1.0,0.0,2.0),(1.0,1.0),bool(k.get("old"))),k)
+            self.assertTrue(all(abs(x-y)<1e-6 for n in s.normals for x,y in zip(n,(0,1,0))))
+            now,r=uemesh.put({".uasset":b},editor({".uasset":b},lambda i,p:(p[0],p[1]+.5,p[2]) if i==0 else p));x=uemesh.levels(now)[0][1];self.assertEqual((r["state"],r["moved"]),("changed in place",1),k);self.assertEqual([round(p[1],4) for p in x.at],[.5,0,0,.5,.5],k);self.assertEqual(len(now[".uasset"]),len(b))
+    def test_nothing_changed_is_the_same_bytes(self):
+        parts={".uasset":asset(level(high=True))};now,r=uemesh.put(parts,editor(parts));self.assertEqual((now,r["state"]),(parts,"the same"))
+    def test_the_size_that_the_game_knows_grows(self):
+        parts={".uasset":asset(level(),more=box(AT,"<7f"))};now,r=uemesh.put(parts,editor(parts,lambda i,p:(9,0,0) if i==1 else p));self.assertEqual(r["size_written"],2);self.assertEqual(struct.unpack_from("<6d",now[".uasset"],48),(450,100,25,450,100,25));self.assertNotIn("note",r)
+        now,r=uemesh.put(parts,editor(parts,lambda i,p:(.5,0,0) if i==1 else p));self.assertNotIn("size_written",r)
+        parts={".uasset":parts[".uasset"][48+56:-34]};self.assertIn("vanish",uemesh.put(parts,editor(parts,lambda i,p:(9,0,0) if i==1 else p))[1]["note"])
+    def test_other_levels_follow(self):
+        far=[AT[0],AT[1],AT[2]];parts={".uasset":asset(level(far,UV[:3],[(0,1,2)])),".ubulk":level()};b=editor(parts,lambda i,p:(p[0]+1,p[1],p[2]) if i==1 else p,level=1);now,r=uemesh.put(parts,b);self.assertEqual(r["other_levels"],[{"vertices":3,"moved":1}]);self.assertEqual([p[0] for p in uemesh.levels(now)[0][1].at],[0,2,1])
+    def test_what_is_refused(self):
+        parts={".uasset":asset(level())}
+        for b,why in ((editor(parts,keep=False),"_RF_VERTEX"),(bytes(gltf.Glb({})),"no model")):
+            with self.assertRaisesRegex(ValueError,why):uemesh.put(parts,b)
+        two=[];s=uemesh.levels(parts)[0][1];g=gltf.Glb({});g.d["nodes"].append({"name":"x","mesh":g.mesh("x",at=s.at[:3],uv=s.uv[:3],normals=s.normals[:3],faces=[(0,1,2)],numbers=True)})
+        with self.assertRaisesRegex(ValueError,"other vertices"):uemesh.put(parts,bytes(g))
+        with self.assertRaisesRegex(ValueError,"known here"):uemesh.put({".uasset":b"nothing"*50},editor(parts))
+        page={".uasset":asset(level(),more=u(300)+b"NF"+bytes(300))}
+        with self.assertRaisesRegex(ValueError,"Nanite"):uemesh.put(page,editor(parts))
+        self.assertFalse(uemesh.nanite(parts[".uasset"]+b"UNFINISHED"));self.assertIsNone(uemesh.number(editor(parts),{".uasset":asset(level([(x+3,y,z) for x,y,z in AT]))}))
+    def test_an_object_moved_as_a_whole(self):
+        parts={".uasset":asset(level())};now,r=uemesh.put(parts,editor(parts,translation=[0,1,0]));self.assertEqual({round(p[1],3) for p in uemesh.levels(now)[0][1].at},{1.0,1.5});self.assertEqual(r["moved"],4)
+if __name__=="__main__":unittest.main()

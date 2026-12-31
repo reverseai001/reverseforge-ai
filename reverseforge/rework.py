@@ -8,7 +8,7 @@
     again(receipt)                  the archives and the changed files held against the receipt that edit and patch leave beside the result
 
 A picture (PNG, TIFF, TGA, BMP) becomes a texture in the format of the one that it replaces. A model (.glb) that picture() made and an editor changed
-goes back into the .nif, whose other parts stay as they were. Any other file goes in as it is, after its kind was compared.
+goes back into the .nif, the mesh of Unity or the asset of Unreal that it came from, whose other parts stay as they were. Any other file goes in as it is, after its kind was compared.
 A finished archive is right as an archive. That the game shows it is another question, and only the running game answers it."""
 import hashlib
 import io
@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,nif,purpose,repack,studies,uetex,unity_mesh,unreal_models
+from . import assets,dds,inside,memory,nif,purpose,repack,studies,uemesh,uesmall,uetex,unity_mesh,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -60,7 +60,7 @@ def _png(b,flip=False):
     except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
     return out.getvalue()
 def _model(path,name,folder,beside,**unreal):
-    """A model as a new .glb for an editor. pack-edit takes a changed .glb back into a .nif and a bundle of Unity; one of Unreal only comes out."""
+    """A model as a new .glb for an editor. pack-edit takes a changed .glb back."""
     kind,row,b=_one(path,name);packs=[]
     if kind=="UNITYFS" and row["path"].startswith(unity_mesh.NAME):
         pack=inside.PACKS[kind](Path(path));rows={r["path"]:r for r in pack.rows};missing=[]
@@ -69,7 +69,7 @@ def _model(path,name,folder,beside,**unreal):
             except ValueError:missing.append(texture);return None
         out,facts=unity_mesh.to_glb(pack,row,own);return row,out,{**facts,"textures_missing":missing}
     if kind in ("UTOC","PAK") and row["path"].lower().endswith(".uasset"):
-        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);out,facts=unreal_models.to_glb(path,row["path"],shared=shared,**unreal);return row,out,facts
+        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);out,facts=unreal_models.to_glb(path,row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
     if not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
@@ -82,6 +82,15 @@ def _model(path,name,folder,beside,**unreal):
                 except ValueError:break
         missing.append(texture);return None
     out,facts=nif.to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
+def _numbered(path,name,glb,facts):
+    """The .glb of a model of Unreal with the numbers of its vertices, by which it finds its way back, or why it cannot go back."""
+    try:
+        parts={k:b for k,(_,b) in _unreal(path,name).items()}
+        if any(uemesh.nanite(b) for b in parts.values()):raise ValueError(uemesh.NANITE)
+        b=uemesh.number(glb,parts)
+        if b is None:raise ValueError("The vertices of this model do not lie in a way that is known here")
+        return b,{**facts,"goes_back":True}
+    except ValueError as e:return glb,{**facts,"goes_back":False,"why_not":str(e)}
 def _place(folder,row,form,b):
     leaf=re.sub(r"[^\w-]+","_",Path(row["path"].replace("\\","/")).stem).strip("_")[:100] or "arquivo";to=folder/f"{leaf}.{form}"
     try:
@@ -173,12 +182,12 @@ def _new(path,files,use,mips):
     if not files:raise ValueError("Say which file of the package changes, and into what")
     new={};rows=[]
     for name,source in files.items():
-        source=Path(source);facts={};unreal=source.suffix.lower() in (*PICTURES,".dds") and _unreal(path,name)
+        source=Path(source);facts={};unreal=source.suffix.lower() in (*PICTURES,".dds",".glb") and _unreal(path,name)
         if unreal:
             if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
             for p,was,b,facts in _asset(unreal,source,name,use,mips):
                 if p in new:raise ValueError("The same file of the package is named twice")
-                new[p]=b;rows.append({"path":p,"what":"texture" if facts else "part of the asset","before":{"size":len(was),"sha256":hashlib.sha256(was).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{},**({"texture":facts} if facts else {"note":"changed with the texture" if was!=b else "unchanged, goes along so that the asset stays whole"})})
+                new[p]=b;rows.append({"path":p,"what":facts.get("what","texture") if facts else "part of the asset","before":{"size":len(was),"sha256":hashlib.sha256(was).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{},**({"model":[facts["model"]]} if facts and "model" in facts else {"texture":facts} if facts else {"note":"changed with the rest of it" if was!=b else "unchanged, goes along so that the asset stays whole"})})
             continue
         kind,row,old=_one(path,name)
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
@@ -195,7 +204,9 @@ def _new(path,files,use,mips):
         new[row["path"]]=b
     return new,rows
 def _asset(parts,source,name,use,mips):
-    """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its size, format and levels stay."""
+    """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its size, format and levels stay. A model keeps its vertices."""
+    if source.suffix.lower()==".glb":
+        now,said=uemesh.put({k:b for k,(_,b) in parts.items()},source.read_bytes());end=".uexp" if ".uexp" in parts else ".uasset";return [(p,was,now[e],{"what":"model","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
     end,b,bulk=_pixels(parts);old=uetex.dds(b,bulk);is_=assets.dds(old)
     if source.suffix.lower()==".dds":new=source.read_bytes();facts={}
     else:new,facts=texture(source,old,name,use=use,mips=True if is_["mips"]>1 else False)
@@ -206,18 +217,21 @@ def _run(job,path,out,files,use,mips,authorized,write,shared=None):
     path=Path(path);out=Path(out).absolute();note=out.with_name(out.name+".receipt.json")
     if out.exists() or note.exists():raise ValueError("The result needs a new name: a file with this name is already there")
     if not out.parent.is_dir():raise ValueError("Choose a folder that exists")
-    began=time.monotonic();kind=inside.pack_kind(path);before=studies.study(path,shared=shared);size=before["size"]
+    began=time.monotonic();made=False;kind=inside.pack_kind(path);before=studies.study(path,shared=shared);size=before["size"];mark=stream_hash(path)["sha256"] if kind=="UTOC" else before["sha256"]
     if kind not in (repack.WRITES if job=="edit" else repack.MAKES):raise ValueError(f"A package of this kind ({kind}) can be read, but not written here"+(". A new small package with only the changed files can be made" if kind in repack.MAKES else ""))
     try:
-        new,rows=_new(path,files,use,mips);proof=write(path,out,new,before)
+        new,rows=_new(path,files,use,mips);proof=write(path,out,new,before);made=True
         after=studies.study(out);l=studies.links(before)["used_by"]
         for r in rows:r["used_by"]=l.get(r["path"],[])[:50]
         want=len(before["rows"]) if job=="edit" else len(rows)
-        if after["files"]!=want or stream_hash(path)["sha256"]!=before["sha256"]:raise ValueError("The result is not what was asked for")
-        d={"schema_version":1,"kind":"rework","job":job,"from":{"name":path.name,"size":size,"sha256":before["sha256"],"package":kind,"version":before["version"]},"to":{"name":out.name,"size":out.stat().st_size,"sha256":after["sha256"]},"changed":rows,"checks":{**proof,"original_unchanged":True},"memory":{"before":before["from_memory"],"after":after["from_memory"]},"made":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"undo":"The old package was not changed. Put it back in the place of the new one" if job=="edit" else "Take the new archive out of the game","scope":SCOPE}
+        # The list of packages that a container of Unreal carries along has no name.
+        have=sum(not x["path"].startswith("(no name)/") for x in after["rows"]) if kind=="UTOC" else after["files"]
+        if have!=want or stream_hash(path)["sha256"]!=mark:raise ValueError("The result is not what was asked for")
+        d={"schema_version":1,"kind":"rework","job":job,"from":{"name":path.name,"size":size,"sha256":mark,"package":kind,"version":before["version"]},"to":{"name":out.name,"size":out.stat().st_size,"sha256":stream_hash(out)["sha256"],**({"with":[{"name":p.name,"size":p.stat().st_size,"sha256":stream_hash(p)["sha256"]} for p in uesmall.beside(out)[1:]]} if kind=="UTOC" else {})},"changed":rows,"checks":{**proof,"original_unchanged":True},"memory":{"before":before["from_memory"],"after":after["from_memory"]},"made":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),"undo":"The old package was not changed. Put it back in the place of the new one" if job=="edit" else "Take the new archive out of the game"+(", with the two files that belong to it" if kind=="UTOC" else ""),"scope":SCOPE}
         with note.open("x",encoding="utf-8",newline="\n") as f:json.dump({**d,"sha256":digest_object(d)},f,indent=1,ensure_ascii=False);f.write("\n")
     except (ValueError,OSError) as e:
-        out.unlink(missing_ok=True);_went(job,kind,size,files,began,"failed",str(e));raise
+        for p in uesmall.beside(out) if kind=="UTOC" and made else [out]:p.unlink(missing_ok=True)
+        _went(job,kind,size,files,began,"failed",str(e));raise
     _went(job,kind,size,files,began,"done");return {**d,"receipt":str(note),"path":str(out),"seconds":round(time.monotonic()-began,2)}
 def _went(job,kind,size,files,began,state,why=None):
     try:
@@ -229,6 +243,7 @@ def edit(path,out,files,*,use=None,mips=None,authorized=False,shared=None):
     return _run("edit",path,out,files,use,mips,authorized,lambda p,o,new,_:repack.change(p,o,new),shared)
 def _patch(path,out,new,s):
     v=s["version"]
+    if s["package"]=="UTOC":return uesmall.make(path,out,new)
     if s["package"]=="PAK":
         # Engines read the older versions too. Version 11 is the last one that repak writes, so the last one that could be held against it byte by byte.
         form="pak-"+("11" if v in ("11","12","13","14","15") else v)
@@ -246,7 +261,7 @@ def again(receipt,original=None):
     receipt=Path(receipt);d=load_object(receipt,16*MIB)
     if d.get("kind")!="rework" or d.get("sha256")!=digest_object({k:v for k,v in d.items() if k!="sha256"}):raise ValueError("This is no whole receipt of a changed package")
     out=receipt.with_name(d["to"]["name"]);same=lambda p,x:p.is_file() and not is_link(p) and stream_hash(p)["sha256"]==x["sha256"]
-    r={"result":same(out,d["to"]),"original":None if original is None else same(Path(original),d["from"])}
+    r={"result":same(out,d["to"]) and all(same(receipt.with_name(Path(x["name"]).name),x) for x in d["to"].get("with",())),"original":None if original is None else same(Path(original),d["from"])}
     if r["result"]:r["files"]={x["path"]:hashlib.sha256(_one(out,x["path"])[2]).hexdigest()==x["after"]["sha256"] for x in d["changed"]}
     return r
 def carry(receipt,path,out=None,*,leave=False,authorized=False):

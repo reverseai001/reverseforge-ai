@@ -428,7 +428,7 @@ jobs:
   unreal:
     if: inputs.only == 'unreal'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -448,11 +448,19 @@ jobs:
           dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly; built=$?
           wait $pip; wait $ooz; wait $acl; cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/"; wait $blender || echo "::warning::Blender could not be installed, the pilot goes on without it"; exit $built
       - run: python scripts/pilot-unreal-models.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --marauder marauder --blender "$(command -v blender)" --out pilot-unreal-models.json
+      # Every one of those models changed and put back, and read by CUE4Parse and retoc (MIT). retoc only gets containers of ours: they are not packed, so it fetches no library of Epic.
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/retoc.tar.xz" https://github.com/trumank/retoc/releases/download/v0.1.5/retoc_cli-x86_64-unknown-linux-gnu.tar.xz
+          echo "3c309a4aea0c6d0a5c6ee31b1d1b32768eb86ac67e3a1890d677eabe6ce26b36  $RUNNER_TEMP/retoc.tar.xz" | sha256sum -c && tar -xJf "$RUNNER_TEMP/retoc.tar.xz" -C "$RUNNER_TEMP"
+          python -m pip install -q --only-binary=':all:' pillow
+          python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --blender "$(command -v blender)" --out pilot-unreal-back.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unreal
-          path: pilot-unreal-models.json
+          path: |
+            pilot-unreal-models.json
+            pilot-unreal-back.json
 
   # The same on Windows, where most of these games are: the program built there, ooz built there, and the engine around both.
   unreal-windows:

@@ -53,6 +53,7 @@ object? About(UObject x) => x switch
         bounds = Box(m.RenderData?.Bounds),
         materials = m.StaticMaterials.Select(s => s.MaterialSlotName?.Text).ToArray(),
         sockets = m.Sockets.Length,
+        nanite = m.RenderData?.NaniteResources is { PageStreamingStates.Length: > 0 },
         levels = m.RenderData?.LODs?.Select(l => new { vertices = l.PositionVertexBuffer?.Verts?.Length ?? 0, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray()
     },
     USkeletalMesh m => new

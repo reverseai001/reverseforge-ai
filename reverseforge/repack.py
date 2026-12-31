@@ -20,7 +20,7 @@ from .evidence import is_link
 MIB=1024*1024;MOST_BSA=2**31-1
 FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),
        **{f"pak-{v}":(".pak","Unreal Engine "+n) for v,n in ((3,"4.3 to 4.15"),(4,"4.16 to 4.19"),(5,"4.20"),(7,"4.21"),(8,"4.23 to 4.24"),(11,"4.27 to 5.7"))}}
-WRITES=("BSA","BA2","VBF","UNITYFS");MAKES=("BSA","BA2","VBF","PAK")  # a file inside changed; and a new archive
+WRITES=("BSA","BA2","VBF","UNITYFS");MAKES=("BSA","BA2","VBF","PAK","UTOC")  # a file inside changed; and a new archive
 _fold=lambda s:s.replace("/","\\").casefold()
 
 # ---- one file as an archive keeps it
@@ -288,7 +288,7 @@ def _make_pak(out,files,version,packed,mount):
     more=b"";listed=sorted(zip(order,places))
     if version<10:index=text(mount)+struct.pack("<I",len(order))+b"".join(text(n)+e for n,(_,e) in listed)
     else:
-        short=b"";found=b"";folders={"/":{}}
+        short=b"";found=b"";folders={"/":{}} if order else {}
         for n,(o,_) in listed:
             k=len(short);size=len(clean[n]);short+=struct.pack("<I",(o<2**32)<<31|(size<2**32)<<30|1<<29)+struct.pack("<I" if o<2**32 else "<Q",o)+struct.pack("<I" if size<2**32 else "<Q",size);found+=struct.pack("<Qi",_fnv(n),k);d,_,leaf=n.rpartition("/")
             parts=d.split("/") if d else []

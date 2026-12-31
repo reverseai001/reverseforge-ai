@@ -418,7 +418,7 @@ class PackageChange:
         pack,rest=_package(inputs,None);p=_options(params,{"put":(None,lambda v:isinstance(v,dict) and 1<=len(v)<=200 and all(_inner(k) and isinstance(x,str) for k,x in v.items())),"only_changed":(False,lambda v:type(v) is bool),"mipmaps":("keep",lambda v:v in ("keep","all","none")),"use":("",lambda v:v in ("","color","cutout","normal","normal-xy","data")),"name":("",lambda v:v=="" or isinstance(v,str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}",v)))})
         if set(p["put"].values())!={r["id"] for r in rest}:raise ValueError("put says for each path in the package which of the other files goes there, by its id, and every file has a place")
         own=Path(next(r["path"] for r in inputs if r["id"]==pack)).name;end=Path(own).suffix
-        if not p["name"]:p["name"]=Path(own).stem[:60]+("_mod_P" if end.lower()==".pak" else "_mod")+end if p["only_changed"] else own
+        if not p["name"]:p["name"]=Path(own).stem[:60]+("_mod_P" if end.lower() in (".pak",".utoc") else "_mod")+end if p["only_changed"] else own
         if Path(p["name"]).suffix.lower()!=end.lower():raise ValueError(f"The name of the new package ends with {end}")
         return p
     @staticmethod
