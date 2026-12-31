@@ -1,6 +1,7 @@
 """The quick map: functions, calls and used texts of a native program from its own tables. The programs are made here, byte by byte."""
 import json
 import random
+import re
 import struct
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v450
-from reverseforge import evidence,jobs,knowledge,mcp_server,needs,quickmap,worker
+from reverseforge import evidence,integrations,jobs,knowledge,mcp_server,needs,quickmap,registry,toolbox,worker
 from reverseforge.quickmap import RUN
 try:import capstone
 except ImportError:capstone=None
@@ -106,9 +107,30 @@ class Index(test_v450.Index):
         g=mcp_server.Grants(self.root/"grants");g.allow(self.p,index=True,data=True,types=("map",),authorized=True);listed=mcp_server._listed(g);self.assertNotIn("map",[t["name"] for t in listed]);self.assertIn("job_submit",[t["name"] for t in listed])
         r=mcp_server._call(g,{"name":"job_submit","arguments":{"project":"demo","type":"map","files":[self.exe]}});self.assertFalse(r["isError"],r);self.assertEqual([j["type"] for j in jobs.Queue(self.p).list("queued")],["map"])
 
+class Integrations(Case):
+    """docs/integrations.json: a claim without its proof is refused, and the page is the one that the file gives."""
+    def setUp(self):super().setUp();self.d=json.loads(integrations.FILE.read_text(encoding="utf-8"))
+    def bad(self,why,**more):
+        row={**self.d["integrations"][0],**more};p=self.root/"i.json";p.write_text(json.dumps({**self.d,"integrations":[{k:v for k,v in row.items() if v is not None}]}),encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,why):integrations.load(p)
+    def test_the_page_comes_from_the_file(self):
+        self.assertEqual(integrations.FILE.with_name("INTEGRACOES.md").read_text(encoding="utf-8"),integrations.markdown())
+        for r in self.d["integrations"]:
+            for x in re.findall(r"(?:docs|scripts|tests|benchmarks)/[\w./-]*\w",r.get("evidence","")):self.assertTrue((HERE.parent/x).exists(),x)
+    def test_what_runs_here_agrees_with_the_registry(self):
+        for r in self.d["integrations"]:
+            if "tool" in r:
+                with self.subTest(r["id"]):self.assertNotEqual(registry.ROWS[r["tool"]]["use"],"none")
+            if r["id"] in toolbox.RECIPES and "sha256" in r:self.assertEqual(r["version"],toolbox.RECIPES[r["id"]]["version"])
+    def test_a_claim_needs_its_proof(self):
+        self.bad("needs evidence",evidence=None);self.bad("row of the registry",tool=None);self.bad("in use is integrated",level="researched");self.bad("without a license",license="Nenhuma licença");self.bad("unknown technology",mode="magic");self.bad("invalid commit",commit="abc");self.bad("Invalid or repeated",surprise=1)
+    def test_answers_are_short_pages(self):
+        a=integrations.look(limit=5);self.assertEqual((len(a["rows"]),a["next_offset"]),(5,5));self.assertNotIn("risk",a["rows"][0]);one=integrations.look(text="ff16tools");self.assertEqual(one["total"],1);self.assertIn("criterion",one["rows"][0])
+        with self.assertRaises(ValueError):integrations.look(technology="gta6")
+
 # Only what is new runs here; the tests of the bases run in their own files.
 def load_tests(loader,tests,pattern):
     out=unittest.TestSuite()
-    for c in (Reading,Without,Index):out.addTests(c(n) for n in loader.getTestCaseNames(c) if n in vars(c))
+    for c in (Reading,Without,Index,Integrations):out.addTests(c(n) for n in loader.getTestCaseNames(c) if n in vars(c))
     return out
 if __name__=="__main__":unittest.main()

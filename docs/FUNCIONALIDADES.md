@@ -170,7 +170,9 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Funções de bibliotecas conhecidas | Só por comando | Ciclo do motor. Precisa de uma referência feita com `library-make`; o produto não traz nenhuma |
 | Pseudo-C que compila sozinho | Só por comando | Ciclo do motor. Compilar não prova que faz o mesmo; as ressalvas de cada função dizem onde duvidar |
 | O que mudou entre duas versões de um programa, e as anotações que continuam valendo | Aguarda validação | Ciclo do motor. Na página Engenharia reversa, por comando e para os agentes. As duas versões precisam ter sido decompiladas |
-| Pacote de evidências para uma pergunta | Só por comando | Ciclo do motor, `knowledge-pack`; medido em [BENCHMARK.md](BENCHMARK.md), seção 9. Os agentes ainda não o recebem |
+| Pacote de evidências para uma pergunta | Só por comando | Ciclo do motor, `knowledge-pack`; medido em [BENCHMARK.md](BENCHMARK.md), seções 9 e 14. Não é oferecido aos agentes, porque não lhes traz mais evidência que `search` e `show` |
+| Mapa rápido de funções, chamadas e textos de um programa nativo | Aguarda validação | Branch `claude/advanced-engine-a`. Tarefa `map`, que os agentes pedem por `job_submit` e consultam no índice; a janela mostra a tarefa, mas ainda não a oferece. Windows x86 e x64, Linux x64 e ARM64; medido só com compiladores GNU ([BENCHMARK.md](BENCHMARK.md), seção 13) |
+| Lista de ferramentas de fora por tecnologia, com licença, estado e critério | Só por comando | Branch `claude/advanced-engine-a`. `integrations` e [INTEGRACOES.md](INTEGRACOES.md): 79 ferramentas, a maioria **só pesquisada** |
 | Tarefas, tamanhos e instalação só do que falta | Aguarda validação | 3.4.0 |
 | Registro com capacidade, licença, permissões e teste | Parcial | `tools-needs` e `capabilities` cobrem parte; `tool-registry` |
 | BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura por comando; os modelos estão na janela. Não rodam em um jogo |

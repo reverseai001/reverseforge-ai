@@ -1,0 +1,120 @@
+# Arquitetura do motor avançado e auditoria da Etapa A
+
+Situação em 31/12/2026, branch `claude/advanced-engine-a`. Responde ao pedido do dono "Advanced Engine, Universal Modding & Cloud Agents". A visão está em [VISION.md](VISION.md), as ferramentas uma a uma em [INTEGRACOES.md](INTEGRACOES.md) e as medidas em [BENCHMARK.md](BENCHMARK.md).
+
+## 1. O que muda, em uma frase
+O motor continua um só. O que cresce em volta dele são **adaptadores por tecnologia**, cada um registrado com licença, versão, limites e prova, e todos entregam resultados ao mesmo índice que os agentes já consultam.
+
+## 2. Camadas
+| Camada | Responsabilidade | Onde está | O que falta |
+| --- | --- | --- | --- |
+| Agentes | Claude Code, Codex e outros, na nuvem ou no computador | Eles falam com o motor pelo MCP | Nada novo: funcionam sem a janela do Studio |
+| MCP central | Poucas ferramentas, com permissão por projeto e respostas limitadas e em páginas | `mcp_server.py` | Regra: capacidade nova entra em uma ferramenta que já existe |
+| Conhecimento | Índice por programa, notas, pesquisa e evidências | `knowledge.py`, `notes.py`, `research.py` | Conhecimento por tecnologia (seção 4) |
+| Tarefas | Tipos conhecidos, fila, limites, checkpoints, retomada | `worker.py`, `jobs.py`, `shared.py` | Tipos novos, um por adaptador aprovado |
+| Adaptadores | Ligam uma ferramenta de fora ou um leitor nosso a um tipo de tarefa | `ghidra.py`, `outline.py`, `quickmap.py`, `dds.py`, `upscale.py` | Os da matriz, um por vez |
+| Registro | O que existe aqui e se funciona; o que se conhece e sob qual licença | `registry.py`, `toolbox.py`, `needs.py`; `integrations.py` | Crescer com cada piloto |
+| Armazenamento | Projeto, hashes, transferência conferida, Google Drive opcional | `projects.py`, `stores.py`, `drive.py` | Pacote de passagem entre ambientes (seção 5) |
+
+**Regra de um adaptador:** entra arquivo registrado, com hash; roda em uma pasta da tarefa, com limite de tempo, memória e espaço; sai um resultado com hash, ferramenta, versão e o que ficou de fora. Nenhum adaptador aceita comando livre. Falha termina com um motivo legível, e um arquivo ruim não derruba os outros.
+
+## 3. Registro de provedores
+Não há um segundo registro. São duas listas com funções diferentes, e uma aponta para a outra:
+
+- **`registry.py`**: o que o motor executa hoje, o que cada ferramenta pode tocar e a prova mais nova **neste computador**.
+- **`docs/integrations.json`**, lida por `integrations.py`: tudo o que foi pesquisado, por tecnologia. Guarda id, função, versão, commit, fonte, licença, hash, sistemas, forma de ligação, formatos, dependências, limites, isolamento, recuperação, prova, risco e critério de aceite.
+
+| Estado | O que exige |
+| --- | --- |
+| Só pesquisada | Página oficial e licença lidas, ou a falta delas dita |
+| Instalada em piloto | Rodou de verdade em um teste nosso, com a prova escrita |
+| Integrada | É uma linha do `registry.py`, usada por uma tarefa ou comando |
+| Testada | Há teste ou medição que se repete |
+| Validada em uso real | Rodou no computador do dono |
+
+O código recusa um estado sem prova, uma ferramenta "em uso" que não está no registro e um programa sem licença marcado para execução ou reuso.
+
+```
+reverseforge integrations --technology unreal      # uma página de linhas curtas
+reverseforge integrations --text ff16tools         # uma ferramenta, completa
+```
+
+**Forma de ligação, em ordem de preferência:** MCP externo, biblioteca, linha de comando, reaproveitar código com licença compatível, escrever o nosso. Programa GPL só roda como processo separado, sem código copiado e sem ir no nosso instalador. Isso é regra do projeto, não parecer jurídico.
+
+## 4. Conhecimento por tecnologia, não por jogo
+Os jogos citados pelo dono são exemplos. O que se aprende em um só ajuda outro se for guardado pela tecnologia:
+
+| Eixo | Exemplos | Já existe | Falta |
+| --- | --- | --- | --- |
+| Engine e versão | Unity Mono ou IL2CPP, Unreal 4 ou 5, REDengine, próprias | Detecção em `games.py`; Godot lido por dentro | Versão exata da Unreal; engines próprias |
+| Programa | PE, ELF, x86, x64, ARM64 | Ghidra e mapa rápido | Mach-O e PowerPC só com um caso real |
+| Pacotes e dados | PAK, UTOC, bundles, VBF, WHITE_IMG, PCK | ZIP, MSI, PCK, APK | Os demais, um adaptador por vez |
+| Texturas e materiais | DDS, KTX, PBR | DDS completo, ampliação, tipos de mapa | KTX, relação entre modelo, material e textura |
+| Modelos e animação | glTF, FBX, formatos próprios | Nada | Blender sem janela, como piloto |
+| Shaders e API gráfica | DXBC, DXIL, SPIR-V | Só a detecção da API | Compilar, desmontar e traduzir |
+| Carregadores e scripts | BepInEx, UE4SS, Reloaded-II, redscript | Modelos e revisão de alguns | Prova dentro de um jogo |
+
+**Ficha de tecnologia** (próximo passo, tarefa `tech-knowledge`): um arquivo por tecnologia, com o que se sabe, a fonte, a certeza (observado, inferido, declarado) e em quais projetos foi confirmado. Dados de um jogo do dono ficam no projeto privado; só o conhecimento geral, com fonte pública ou experiência própria, vai ao repositório.
+
+**Modernização comparada:** um jogo mais novo da mesma família pode servir de referência de técnica (por exemplo, Tales of Arise para Tales of Berseria Remastered). Compara-se o efeito e se escreve uma implementação nossa. Nenhum código, shader ou recurso passa de um jogo ao outro.
+
+## 5. Nuvem, GitHub Actions e o computador do dono
+| Ambiente | Faz | Não faz |
+| --- | --- | --- |
+| VM Ubuntu | Agentes, análise estática, Ghidra, testes, documentos | Placa de vídeo, Windows, jogo |
+| GitHub Actions | Testes no Windows e no Linux, instalador | Guardar arquivos do dono: o repositório é público, então só exemplos próprios |
+| Computador do dono, RTX 5070 | IA em texturas, jogo, carregadores, medição de FPS | Ficar ligado à espera |
+
+O que já serve para passar trabalho de um lado ao outro: tarefas com entradas identificadas por SHA-256, fila que pode ser compartilhada pelo Drive, transferência que confere cada parte, checkpoints e `flow` com os modos local, nuvem e híbrido.
+
+**Falta** (tarefa `hybrid-handoff`): um **pacote de passagem** para etapas que uma pessoa faz fora da fila. Conteúdo: lista de arquivos com hash, o próximo passo em uma frase, a ferramenta com versão e página oficial, a pasta de entrada e a de saída, como saber que deu certo e como desfazer. Na volta, o motor confere os hashes da entrada, lê a saída e só então libera o passo seguinte. Sem arquivo do jogo no pacote, só o nome e o hash.
+
+## 6. Modo especialista guiado
+Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próximo passo por vez. O plano de um jogo passa a responder, nesta ordem: qual jogo, edição e versão; quais arquivos e como achá-los; engine e formatos; ferramentas e onde obtê-las; o que roda na nuvem e o que roda no computador; pastas; critério de sucesso; volta ao jogo; teste e restauração. **Falta:** as fichas da seção 4 e o pacote da seção 5, que alimentam esse plano.
+
+## 7. Auditoria: existe, falta, integrar, reaproveitar, desenvolver
+| Área | Já existe e está medido ou testado | Falta | Decisão |
+| --- | --- | --- | --- |
+| Funções e chamadas | Ghidra com exportação própria; **mapa rápido, novo** | MSVC sem medida; 32 bits sem tabela é o ponto fraco | Desenvolver (feito), com Capstone para as instruções |
+| Pseudo-C, estruturas, classes C++ | `pseudo.py`, `structures.py`, `classes.py` | C++ com símbolos | Continuar o nosso |
+| Comparar versões | `changes.py`, `match.py`, com as assinaturas do BSim | — | Mantido; BinDiff só como comparação |
+| Outros analisadores para agentes | Pilotos de REA, GhidrAssistMCP e Rizin | Nenhum venceu o que há | Opcionais, fora do motor |
+| .NET, Java e Android | ILSpy, JADX, leitores próprios | Versões novas das duas ferramentas | Atualizar com o teste que já existe |
+| IL2CPP | Só a detecção | Nomes de métodos | Integrar o Cpp2IL por comando, ligado ao mapa rápido |
+| Pacotes Unreal | Só a detecção | Listar e ler | Integrar CUE4Parse ou repak por comando |
+| Pacotes REDengine | Nada | Listar, ler, criar | WolvenKit por comando, como processo separado |
+| FFX/X-2 e FFXII (VBF) | Nada | Listar e extrair | Desenvolver um leitor pequeno; vbf-fs (BSD-3) como referência |
+| Final Fantasy XVI | Nada | Pacotes e texturas | Integrar FF16Tools por comando |
+| Trilogia FFXIII | Nada | Pacotes | WhiteBinTools por comando, processo separado |
+| Texturas | DDS, BC1 a BC7, ampliação, conjuntos | KTX, material inteiro | KTX-Software e Blender, como pilotos |
+| Modelos 3D | Nada | Ler, converter, conferir | Blender sem janela |
+| Shaders | Nada | Compilar, desmontar, traduzir | DXC e SPIRV-Cross por comando |
+| Quadros e desempenho | Leitor do PresentMon | Captura real; leitura do RenderDoc | Teste do dono; depois RenderDoc |
+| Análise dinâmica | Comparação de comportamento em contêiner | Frida, GDB | Só na Etapa E, com aprovação a cada execução |
+
+### Riscos, custos e dependências
+| Risco | O que se faz |
+| --- | --- |
+| Arquivos comerciais em um repositório público | Testes públicos só com exemplos próprios; dados de jogos ficam no projeto privado do dono |
+| Licenças GPL e projetos sem licença | Processo separado, ou só referência; a lista recusa o resto |
+| Fahrenheit não aceita contribuições feitas com IA | Nada de issue ou PR nosso lá; mods em repositório próprio |
+| Muitas ferramentas em .NET | Um só .NET SDK, que o ReverseForge já instala (cerca de 0,8 GB) |
+| Versões novas quebram adaptadores | Versão e hash fixos; troca só depois do teste do adaptador |
+| Custo da VM | Nenhum recurso novo. O mapa rápido usa cerca de 100 MB de memória; o Ghidra, até 1,4 GB |
+| Unreal, REDengine e JRPGs só se provam no jogo | Etapa C depende do computador e das cópias do dono |
+
+## 8. Etapas
+| Etapa | Conteúdo | Situação |
+| --- | --- | --- |
+| A | Auditoria, matriz e arquitetura | Escrita neste documento |
+| B | Motor e MCP: mapa rápido, registro de integrações, medição do pacote de evidências | Primeiro piloto entregue |
+| C | Pilotos em FFX/X-2, Unreal e REDengine | **Espera a aprovação do dono** |
+| D | Expansão: outras JRPGs, Unity, Godot, RAGE | Depois da C |
+| E | Gráficos, modelos, shaders e análise em execução | Depois da C |
+
+### Etapa C proposta: três pilotos pequenos
+| Piloto | O que se faz | Na nuvem | No computador do dono | Aceito quando |
+| --- | --- | --- | --- | --- |
+| FFX/X-2 HD | Leitor de VBF nosso, só leitura | Formato e testes com um VBF escrito por nós | Rodar na cópia dele e devolver só a lista com hashes | A lista confere com o tamanho do arquivo, e três arquivos abrem |
+| Unreal | Listar e ler pacotes por um adaptador do CUE4Parse ou do repak | Adaptador e testes com pacotes próprios | Um jogo escolhido por ele, sem criptografia | A mesma lista em duas ferramentas independentes |
+| REDengine | Criar e reler um `archive` pelo WolvenKit | Teste no GitHub Actions com recurso próprio | Um mod mínimo no Cyberpunk 2077 dele | O mod aparece e é desfeito sem deixar nada |

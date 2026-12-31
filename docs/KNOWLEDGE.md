@@ -20,6 +20,7 @@ $rf knowledge-pack $P --search "event check" --max-bytes 32000 --authorized
 
 | Job | Reads | Needs |
 |---|---|---|
+| `map` | functions, who calls whom, and the texts and outside functions that each uses, of a PE (x86, x64) or ELF (x64, ARM64) program, in seconds and without code; see [BENCHMARK.md](BENCHMARK.md), section 13 | Capstone |
 | `outline` | classes with members, who uses whom, texts, dependencies of .NET, JAR, APK, DEX, PE and ELF, from the program's own tables. For native programs only imports, exports and texts | nothing |
 | `source` | the same with source code | ILSpy or JADX |
 | `decompile` | functions of native programs | Ghidra |

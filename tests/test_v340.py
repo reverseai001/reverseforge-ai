@@ -84,7 +84,7 @@ class EnvironmentTests(Case):
     def test_an_environment_that_would_lose_something_is_not_offered(self):
         self.env(**{k:v for k,v in self.OWN.items() if k!="pillow"});self.assertEqual(needs.plan("texture-ai",caps("pillow","numpy",gpu=True))["reuse"],[])
     def test_a_real_environment_that_inherits(self):
-        d=self.home/"small";venv.create(d,system_site_packages=True);want=json.loads(subprocess.run([str(needs._python(d)),"-c","import importlib.metadata as m,json\nr={}\nfor d in m.distributions():r.setdefault((d.metadata['Name'] or '').lower(),d.version)\nprint(json.dumps(r))"],capture_output=True,text=True,check=True).stdout);have=needs.versions(d);self.assertEqual(have,{k:want.get(k) for k in have});self.assertEqual(set(have),{k for k in want if k in {"torch","torchvision","spandrel","numpy","pillow","etcpak"}})
+        d=self.home/"small";venv.create(d,system_site_packages=True);want=json.loads(subprocess.run([str(needs._python(d)),"-c","import importlib.metadata as m,json\nr={}\nfor d in m.distributions():r.setdefault((d.metadata['Name'] or '').lower(),d.version)\nprint(json.dumps(r))"],capture_output=True,text=True,check=True).stdout);have=needs.versions(d);self.assertEqual(have,{k:want.get(k) for k in have});self.assertEqual(set(have),{k for k in want if k in {"torch","torchvision","spandrel","numpy","capstone","pillow","etcpak"}})
     def test_a_folder_inside_and_a_folder_without_python(self):
         d=self.home/"small";venv.create(d);self.assertEqual(needs.use(needs._python(d).parent,authorized=True)["environment"],str(d));self.assertRaisesRegex(ValueError,"no Python environment",needs.use,self.home.parent,authorized=True)
     def test_a_chosen_environment_is_not_changed(self):

@@ -159,6 +159,10 @@ def main(argv=None):
     la.add_argument("packet",type=Path);la.add_argument("--header",required=True);la.add_argument("--language",choices=("c","cpp"),default="c");la.add_argument("--include-inferred",action="store_true",help="Also check Ghidra's inferred layouts");la.add_argument("--out",type=Path,required=True)
     rm=sub.add_parser("roadmap",help="Show the shared engine roadmap")
     rm.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));rm.add_argument("--agent");rm.add_argument("--markdown",action="store_true")
+    ig=sub.add_parser("integrations",help="Outside tools by technology: how each could be connected, its license and how far that is")
+    ig.add_argument("--file",type=Path,default=Path("docs/integrations.json"));ig.add_argument("--markdown",action="store_true")
+    for k in ("technology","level","plan","text"):ig.add_argument("--"+k)
+    ig.add_argument("--limit",type=int,default=20);ig.add_argument("--offset",type=int,default=0)
     ap=sub.add_parser("agent-prompt",help="Print a short start prompt for one agent")
     ap.add_argument("agent");ap.add_argument("--file",type=Path,default=Path("docs/roadmap.json"));ap.add_argument("--project",type=Path,help="Private project ledger instead of the engine")
     cli_types.register(sub);cli_android.register(sub);cli_knowledge.register(sub);cli_desktop.register(sub);cli_jobs.register(sub);cli_storage.register(sub);cli_textures.register(sub);cli_studio.register(sub);cli_mcp.register(sub);cli_cloud.register(sub);cli_tools.register(sub);cli_mods.register(sub)
@@ -191,6 +195,10 @@ def main(argv=None):
             elif args.markdown:print(markdown(args.file),end="")
             else:print(json.dumps(status(args.file,args.agent),indent=2,ensure_ascii=False))
             return 0
+        except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
+    if args.command=="integrations":
+        from .integrations import look,markdown
+        try:print(markdown(args.file),end="") if args.markdown else print(json.dumps(look(args.file,**{k:getattr(args,k) for k in ("technology","level","plan","text","limit","offset")}),indent=2,ensure_ascii=False));return 0
         except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")
     if args.command in ("skse-inspect","ue4ss-review"):
         try:

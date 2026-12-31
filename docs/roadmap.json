@@ -3153,6 +3153,190 @@
       "target": "engine",
       "note": "RF-34. Plan, result, conversations, logs and open points in the panel; files that were reviewed can be taken when the rounds are over, without another round. Tests v708 and the window, with stand-in agents. Waits for a check by the owner with a real subscription.",
       "proof": "partial"
+    },
+    {
+      "id": "engine-audit",
+      "title": "Stage A: audit of the engine, integration matrix and architecture by technology",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "docs/ARQUITETURA.md and docs/INTEGRACOES.md, made from docs/integrations.json. Waits for the owner.",
+      "proof": "partial"
+    },
+    {
+      "id": "quick-map",
+      "title": "Stage B: functions, calls and texts of a native program in seconds, in the index of the agents",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "quickmap.py, job type map, tests v713, docs/BENCHMARK.md section 13. Open: programs of Visual C++, calls on Windows, functions of 32-bit programs, a check by the owner.",
+      "proof": "partial"
+    },
+    {
+      "id": "integration-registry",
+      "title": "Stage B: outside tools with license, version, limits, proof and criterion in one checked list",
+      "area": "reverse",
+      "priority": 2,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "integrations.py and the command integrations. It points to registry.py and refuses a claim without proof.",
+      "proof": "partial"
+    },
+    {
+      "id": "pack-for-agents",
+      "title": "Stage B: decide whether agents get evidence packets through MCP",
+      "area": "reverse",
+      "priority": 3,
+      "depends": [
+        "quick-map"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Measured with scripts/bench-pack.py: no more evidence than search and show for the same bytes, only fewer calls. Not exposed. Open: a measurement with a real agent, which uses the account of the owner.",
+      "proof": "partial"
+    },
+    {
+      "id": "tech-knowledge",
+      "title": "Knowledge by technology: one sheet for each engine, format, loader and graphics interface",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Section 4 of docs/ARQUITETURA.md. Named games are examples, never the limit.",
+      "proof": "pending"
+    },
+    {
+      "id": "hybrid-handoff",
+      "title": "Packet to hand a step over between the cloud, hosted tests and the computer of the owner",
+      "area": "cloud",
+      "priority": 2,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Section 5 of docs/ARQUITETURA.md: hashes, next step, tool, folders, how to check and how to undo. No file of a game in it.",
+      "proof": "pending"
+    },
+    {
+      "id": "guided-specialist",
+      "title": "Guided plan for a game and version, one simple step at a time, with a texture path",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "tech-knowledge",
+        "hybrid-handoff"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Vision, item 13. Builds on guide.py, explore.py, needs.py and modplan.py.",
+      "proof": "pending"
+    },
+    {
+      "id": "pilot-ffx",
+      "title": "Stage C: read-only VBF reader for FFX/X-2 HD",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "engine",
+      "note": "Waits for the approval of the owner before stage C starts.",
+      "proof": "blocked"
+    },
+    {
+      "id": "pilot-unreal",
+      "title": "Stage C: list and read Unreal packages through an adapter",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "engine",
+      "note": "Waits for the approval of the owner before stage C starts.",
+      "proof": "blocked"
+    },
+    {
+      "id": "pilot-redengine",
+      "title": "Stage C: make and read an archive of REDengine through WolvenKit",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "engine-audit"
+      ],
+      "status": "blocked",
+      "owner": null,
+      "target": "engine",
+      "note": "Waits for the approval of the owner before stage C starts.",
+      "proof": "blocked"
+    },
+    {
+      "id": "engine-expansion",
+      "title": "Stage D: more JRPGs, Unity IL2CPP, Godot and RAGE, one adapter at a time",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "pilot-ffx",
+        "pilot-unreal",
+        "pilot-redengine"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Each needs its own pilot and criterion, see docs/INTEGRACOES.md.",
+      "proof": "pending"
+    },
+    {
+      "id": "graphics-pilots",
+      "title": "Stage E: models, shaders, frame captures and dynamic analysis of own programs",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "engine-expansion"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Blender, DXC, SPIRV-Cross, RenderDoc. Running a program needs an approval each time.",
+      "proof": "pending"
+    },
+    {
+      "id": "comparative-modernization",
+      "title": "Compare a newer game of the same family to plan an original modernization",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "tech-knowledge",
+        "graphics-pilots"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Vision, item 16. Techniques only: no code, shader or asset goes from one game to another.",
+      "proof": "pending"
     }
   ]
 }

@@ -144,6 +144,54 @@ Avisos são configuráveis e preparam um checkpoint antes do limite. Atingido o 
 ### 12. Testes de recuperação obrigatórios
 Unitários, de integração, regressão e recuperação para: falha inesperada do Studio; motor indisponível; interrupção durante a escrita de arquivos; encerramento de um agente; limite de assinatura; pausa e retomada; transferência entre Claude Code e Codex e entre sessões autorizadas; reinício do computador; checkpoint corrompido ou ausente; concorrência entre agentes; exportação e ocultação em logs; e recuperação de projetos pela metade. A validação final é no Windows, com os programas reais: teste simulado não comprova o funcionamento completo.
 
+### 13. Especialista guiado, para quem não conhece as ferramentas
+Terceiro complemento do dono em 31/12/2026 (itens 13 a 17). O ReverseForge é também especialista, tutor e coordenador técnico. A pessoa diz o que quer criar e é conduzida do início ao fim. Ela não precisa saber engenharia reversa, programação, Linux, formatos de jogos, texturas, shaders nem ferramentas de modding.
+
+Para aquele jogo e aquela versão, o plano diz: arquivos necessários, para que servem e como achá-los; engine e versão instalada; formatos; ferramentas, onde obtê-las e como configurá-las; dependências e compatibilidade; o que roda na nuvem e o que pede o computador; ordem, pastas, prioridades e dependências entre tarefas; como saber que cada etapa deu certo; como devolver o resultado ao jogo; como testar, corrigir, empacotar e restaurar.
+
+**Um passo simples por vez.** O que puder ser automatizado vem como script ou configuração pronta. Nada destrutivo e nenhuma operação no jogo sem autorização.
+
+**Texturas têm um roteiro próprio:**
+1. identificar a versão exata do jogo;
+2. pesquisar ferramentas de extração, conversão e reintegração;
+3. inventariar e classificar os recursos autorizados;
+4. organizar por ambiente, piso, parede, personagem, objeto, vegetação, interface e outras categorias;
+5. reconhecer albedo, normal, roughness, metallic, oclusão, emissive, máscaras e canais alfa;
+6. propor a ordem por impacto visual, complexidade, dependências e custo;
+7. recomendar um modelo de IA para cada categoria, sem um só para tudo;
+8. comparar amostras pequenas com modelos e ajustes diferentes;
+9. recomendar escala, formato, compressão, mipmaps, blocos e uso da placa do dono;
+10. preservar o significado técnico de cada mapa;
+11. processar em lotes, com pausa, retomada e revisão;
+12. achar e corrigir defeitos;
+13. manter a ligação entre original e resultado, com os nomes e identificadores necessários;
+14. converter para o formato que o jogo pede;
+15. montar um pacote de mod original, compatível e reversível;
+16. orientar a instalação e o teste real;
+17. comparar qualidade, estabilidade, desempenho e memória da placa, antes e depois.
+
+O mesmo princípio vale para modelos 3D, animações, materiais, shaders, iluminação, interface, gameplay, correções, localização e desempenho.
+
+### 14. Processamento híbrido
+O agente escolhe onde cada etapa roda: nuvem, GitHub Actions ou o computador do dono, que tem Windows e uma RTX 5070 para IA em texturas, jogos e medição. Tarefas e resultados passam de um ambiente ao outro com manifestos, hashes, estado persistente, checkpoints e instruções que se repetem. O trabalho continua mesmo que a máquina da nuvem seja desligada, e os agentes não dependem da janela do Studio.
+
+### 15. Compatibilidade universal
+**Os jogos e franquias citados em pedidos, planos e documentos são exemplos, nunca o limite do escopo.** Interessam JRPGs, RPGs, clássicos, remasters, remakes, independentes e AAA. Não se faz um motor novo para cada jogo.
+
+O conhecimento e as integrações são organizados por tecnologia: família e versão da engine, arquitetura do executável, API gráfica, formatos, materiais e shaders, scripts, animação, compressão, carregadores de mods, estruturas de dados, plataformas e versões. Adaptadores são reutilizáveis; um perfil de um só jogo existe apenas quando é preciso. Diante de um jogo desconhecido, o ReverseForge investiga as tecnologias dele, usa o que já tem e diz com precisão o que falta desenvolver.
+
+**A base de conhecimento cresce para sempre:** analisadores, adaptadores, formatos, ferramentas compatíveis, estratégias, soluções, métodos de validação e limites já achados servem ao próximo jogo com tecnologia parecida, com a fonte e a certeza de cada afirmação.
+
+Universal é a direção, não uma promessa: um jogo, edição ou versão só é dito compatível com prova. Uma ferramenta de um jogo não é presumida compatível com o seguinte da mesma série.
+
+### 16. Modernização tecnológica comparada
+A pessoa pode indicar um jogo antigo e um moderno como referência técnica ou visual, por exemplo Tales of Arise para Tales of Berseria Remastered. O ReverseForge: analisa as tecnologias dos dois em ambientes autorizados; mostra as diferenças de engine, renderizador e pipeline; investiga como um efeito é obtido; avalia o que pode ser implementado de forma original no jogo antigo; procura ferramentas e técnicas que ajudem; propõe alternativas quando algo não se aplica; desenvolve shaders, configurações, materiais, recursos originais ou plugins; testa aos poucos; compara qualidade e desempenho; e documenta limites e resultados comprovados.
+
+Vale para iluminação, sombras, reflexos, PBR, texturas, vegetação, partículas, pós-processamento, anti-aliasing, HDR, resolução, animações, interface e otimização. Não se presume que a tecnologia de uma engine passe direto para outra. Código, personagens, texturas, músicas, modelos e outros recursos proprietários não são copiados nem redistribuídos sem autorização.
+
+### 17. Reaproveitar antes de desenvolver
+Pesquisar, avaliar, comparar com o que o ReverseForge já faz, testar em um piloto real com exemplos próprios e só então decidir. A preferência é: MCP existente, biblioteca, programa de linha de comando, código com licença comprovadamente compatível e, por fim, implementação própria. Cada ferramenta tem uma linha em [INTEGRACOES.md](INTEGRACOES.md), com o estado real. A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md).
+
 ## Regras que não mudam
 - Só materiais autorizados. Conteúdo proprietário de jogos não é reconstruído sem autorização.
 - Originais preservados, backup, e testes em áreas isoladas.

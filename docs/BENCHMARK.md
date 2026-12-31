@@ -412,3 +412,46 @@ O Studio anunciava sempre 4 GB de RAM e 3 GB de placa. No teste do dono, uma ima
 - **O tamanho do resultado decide.** O pico cresce com os pixels da maior imagem de saída: 50 bytes por pixel com Lanczos em PNG, 72 em DDS, 62 com o modelo em PNG e 100 em DDS. Um resultado de 8192 × 8192 em BC7 passa dos 4 GB que eram anunciados.
 - **O que mudou** (`forecast.py`): a página Texturas mostra a previsão da maior imagem escolhida. Se este computador já terminou uma tarefa com o mesmo modelo e o mesmo aparelho, vale o que ela usou; se não, vale a conta acima, e a janela diz que é estimativa. Falta de memória livre é avisada antes.
 - **Limite:** o número da placa vem de **uma** tarefa do dono. Nenhuma placa foi usada aqui. Um recorte 2048 ×4 em BC7 pelo caminho do modelo não terminou em 90 s.
+
+## 13. Mapa rápido de um programa nativo
+`quickmap.py` acha onde as funções começam, quem chama quem e que textos cada uma usa, **sem escrever código**. Lê primeiro as tabelas do próprio programa (desenrolamento, símbolos, exportações, relocações) e depois as chamadas. O Capstone só traduz bytes em instruções. É a tarefa `map`, e o resultado entra no mesmo índice que os agentes já consultam. Feito por `scripts/bench-map.py`, com a verdade do ligador; primeira medição em `benchmarks/results/map-1.json`, código entregue em `map-2.json`.
+
+O algoritmo foi fixado no commit `781531e`, **antes** de medir os programas independentes, em negrito. Cada célula traz funções achadas / funções certas, em %.
+
+| Sem símbolos | Mapa rápido | Rizin 0.9.1 `aaa` | Ghidra, motor atual | Segundos: mapa, Rizin, Ghidra |
+| --- | --- | --- | --- | --- |
+| lua O2 | 100,0 / 100,0 | — | 100,0 / 100,0 | 1,6, —, 85,9 |
+| lua O3 | 100,0 / 100,0 | — | — | 1,6, —, — |
+| cjson O2 | 100,0 / 100,0 | — | 100,0 / 100,0 | 0,6, —, 36,1 |
+| cjson O3 | 100,0 / 100,0 | — | — | 0,5, —, — |
+| zlib O2 | 100,0 / 100,0 | — | 100,0 / 100,0 | 0,5, —, 31,0 |
+| zlib O3 | 100,0 / 100,0 | — | — | 0,4, —, — |
+| tinyxml2 O2 | 100,0 / 100,0 | — | 100,0 / 100,0 | 0,4, —, 27,2 |
+| tinyxml2 O3 | 100,0 / 100,0 | — | — | 0,5, —, — |
+| **lz4 O2** | 100,0 / 100,0 | 36,3 / 100,0 | 100,0 / 100,0 | 0,4, 3,8, 39,8 |
+| **lz4 O3** | 100,0 / 100,0 | 33,6 / 100,0 | — | 0,4, 4,5, — |
+| **pugixml O2** | 100,0 / 100,0 | 30,7 / 100,0 | 100,0 / 100,0 | 0,4, 4,8, 53,2 |
+| **pugixml O3** | 100,0 / 100,0 | 26,3 / 100,0 | — | 0,5, 6,1, — |
+
+- **Chamadas:** 100 / 100% nas compilações O2 e O3 comuns de todos os programas, no x64. Na compilação sem tabela de desenrolamento (O2-bare), de 97,8 a 98,2% nos programas que guiaram e **90,1 / 97,5%** no lz4, onde também só 91,1% das funções aparecem.
+- **ARM64 no Linux:** 100 / 100% em cJSON, zlib e **lz4**. A primeira leitura do lz4 terminou em erro, por uma forma de instrução que o código não conhecia. O erro foi corrigido e só então o lz4 foi medido; nenhuma regra mudou.
+- **Windows:** no x64, 99,7 / 99,8% na Lua e 99,3 / 99,3% no cJSON. Em 32 bits, sem tabela, 97,6 / 95,3%, 95,1 / 99,3% e **87,1 / 96,5%** no lz4: é o ponto fraco. As chamadas não foram conferidas no Windows.
+- **Programa grande:** `python3.12`, de 8 MB: 11.423 funções em 4,2 s e 111 MB de memória. O Rizin levou 88 s e deu 4.310 (medido à parte, sem arquivo de resultado); o Ghidra não tinha terminado em 30 minutos (seção 11). **Aqui não há verdade para conferir**, então o número de funções não é uma nota.
+- **Dados danificados:** 1.648 arquivos com bytes trocados ou cortados terminaram em leitura ou em recusa com motivo, sem nenhuma queda.
+- **O Rizin foi usado com as opções comuns**, sem receber os inícios de função de fora. Outra configuração pode ir melhor.
+- **Limites:** só compiladores GNU; o Visual C++ não foi medido. O mapa não segue chamadas por ponteiro e não substitui a decompilação. Os segundos são de uma rodada nesta VM; os da Lua, cJSON, zlib e tinyxml2 foram tomados com quatro medições ao mesmo tempo.
+- **Decisão:** usar o Capstone como biblioteca e manter o Rizin como opção de fora.
+
+## 14. Pacote de evidências para agentes: vale a pena?
+`scripts/bench-pack.py`, com as 37 perguntas fixas em seis programas O2 sem símbolos (`pack-1.json`). **Nenhum modelo participou:** cada caminho segue regras fixas, e os tamanhos são de JSON.
+
+| Caminho | Chamadas | Bytes lidos | Funções necessárias encontradas |
+| --- | --- | --- | --- |
+| Pacote inteiro (`knowledge-pack`) | 1 | 27.265 | 84% |
+| `search` e depois `show`, em ordem, até os mesmos bytes | 14,1 | 28.750 | 86% |
+| `search` e `show` só do que a pergunta precisa (o melhor caso possível) | 3,4 | 6.971 | 100% |
+
+- O pacote **não traz mais evidência** pelos mesmos bytes; só economiza chamadas. Um agente que escolhe bem lê até quatro vezes menos.
+- O perfil econômico corta cada resposta em 8 kB, e o equilibrado em 24 kB: o pacote médio não caberia.
+- **Decisão:** não oferecer o pacote pelo MCP agora. Só uma medição com um agente real mudaria isso, e ela gasta a cota do dono.
+- Uma primeira versão deste teste lia o campo errado e dava vantagem falsa ao pacote (56% contra 84%). Foi corrigida antes de qualquer decisão.
