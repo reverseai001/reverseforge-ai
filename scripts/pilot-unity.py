@@ -9,6 +9,7 @@ become .obj. Then one texture gets a known mark, the bundle is written again and
 No engine opens the result here: that needs Unity itself."""
 import argparse,hashlib,json,os,sys,time,urllib.request
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def get(folder):
@@ -75,11 +76,12 @@ def ours(s,p,work):
         except ValueError as e:c={"what":what,"refused":str(e)[:300]}
         row["changes"].append(c)
     row["seconds"]=round(time.monotonic()-t,2);return row
+def safely(s,p,tool,work):
+    try:return one(s,p) if tool else ours(s,p,Path(work))
+    except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
-    for s,p in get(a.folder):
-        try:rows.append(one(s,p) if a.tool else ours(s,p,Path(made.name)))
-        except Exception as e:rows.append({"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"})
-        print(json.dumps(rows[-1]),flush=True)
+    with ProcessPoolExecutor(os.cpu_count()) as pool:
+        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name) for s,p in get(a.folder)])):rows.append(r);print(json.dumps(r),flush=True)
     if a.out:a.out.write_text(json.dumps({"schema_version":1,"kind":"unity" if a.tool else "unity-engine","tool":"UnityPy "+UnityPy.__version__,"rows":rows},indent=1)+"\n",encoding="utf-8",newline="\n")
 if __name__=="__main__":sys.exit(main())

@@ -404,10 +404,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: 'python -m pip install -q --only-binary=:all: UnityPy==1.25.0 numpy==2.3.5 Pillow==13.0.0'
-      - run: python -m unittest tests.test_unity
       - env:
           GITHUB_TOKEN: ${{ github.token }} # only to read public files without the limit for strangers
-        run: python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json
+        run: |
+          python -m unittest tests.test_unity & tests=$!
+          python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json; wait $tests
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -45,6 +45,7 @@ def blank(n):
     if n.m_Type=="string":return ""
     if n.m_Type=="TypelessData":return b""
     if n.m_Children and n.m_Children[0].m_Type=="Array":return []
+    if n.m_Type=="pair":return tuple(map(blank,n.m_Children))
     return {c.m_Name:blank(c) for c in n.m_Children} if n.m_Children else 0
 def asset(objects,engine=ENGINE,platform=19):
     """A file of objects (serialized file 22) without type trees, as the builds of games have it. objects: [(id, number of the class, {field: value})]"""
