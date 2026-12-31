@@ -63,36 +63,37 @@ class Bsa:
         for d in dirs:
             folder=None
             if named:folder=r.raw(r.take("<B")).split(b"\0")[0];good&=key4(folder,True)==(d[0],turn(d[1]))
-            found+=[(folder,d,r.take("<IIII")) for _ in range(d[2])]
+            found+=[(folder,d,(*r.take("<IIII"),36+r.at-8)) for _ in range(d[2])]
         words=r.raw(names).split(b"\0") if flags&2 else [];self.packed=bool(flags&4);self.embed=version>103 and bool(flags&256);self.version=version;self.xmem=bool(flags&512)
         if flags&2 and len(words)<files:raise ValueError(DAMAGED)
-        for i,(folder,d,(a,c,size,at)) in enumerate(found):
+        self.end=36+r.at
+        for i,(folder,d,(a,c,size,at,rec)) in enumerate(found):
             name=words[i] if words else None
             if name is not None:good&=key4(name)==(a,turn(c))
             whole=folder is not None and name is not None;shown=(_text(folder)+"\\" if folder not in (None,b"",b".") else "")+_text(name) if whole else None
-            self._row(f,shown or f"(no name)/{d[0]:08x}{turn(d[1]):08x}/{a:08x}{turn(c):08x}",at,size&0x3fffffff,self.packed!=bool(size&0x40000000))
+            self._row(f,shown or f"(no name)/{d[0]:08x}{turn(d[1]):08x}/{a:08x}{turn(c):08x}",at,size&0x3fffffff,self.packed!=bool(size&0x40000000),rec)
         self.agrees=good if words or named else None;plain=not any(x["how"] for x in self.rows)
-        self.about={"version":version,"unnamed":0 if named and words else files,"compressions":[] if plain else ["XMem" if self.xmem else "LZ4" if version==105 else "Zlib"],"console":"Xbox 360" if flags&64 else None}
+        self.flags=flags;self.about={"version":version,"unnamed":0 if named and words else files,"compressions":[] if plain else ["XMem" if self.xmem else "LZ4" if version==105 else "Zlib"],"console":"Xbox 360" if flags&64 else None}
     def _morrowind(self,f,hashes,n):
         f.seek(12);b=f.read(min(hashes+8*n,MOST_INDEX))
         if len(b)!=hashes+8*n:raise ValueError(DAMAGED)
-        start=12+len(b);self.version=256;self.packed=self.embed=self.xmem=False;good=True;names=b[n*12:hashes]
+        start=self.end=12+len(b);self.version=256;self.packed=self.embed=self.xmem=False;good=True;names=b[n*12:hashes]
         for i in range(n):
             size,at=struct.unpack_from("<II",b,i*8);k=struct.unpack_from("<I",b,n*8+i*4)[0];end=names.find(b"\0",k)
             if k>=len(names) or end<0:raise ValueError(DAMAGED)
-            good&=key3(names[k:end])==b[hashes+i*8:hashes+i*8+8];self._row(f,_text(names[k:end]),start+at,size,False)
+            good&=key3(names[k:end])==b[hashes+i*8:hashes+i*8+8];self._row(f,_text(names[k:end]),start+at,size,False,12+i*8)
         self.agrees=good;self.about={"version":"Morrowind","unnamed":0,"compressions":[],"console":None}
-    def _row(self,f,name,at,size,how):
+    def _row(self,f,name,at,size,how,rec):
         """The size of a packed file, and a name in front of the content, are only told beside the content itself."""
-        why="damaged" if at+size>self.size else None;plain=size
+        why="damaged" if at+size>self.size else None;plain=size;store=[(at,size)];front=b""
         if why is None and (self.embed or how):
-            f.seek(at);b=f.read(min(size,260));skip=1+b[0] if self.embed and b else 0
+            f.seek(at);b=f.read(min(size,260));skip=1+b[0] if self.embed and b else 0;front=b[:skip]
             if skip>size or how and skip+4>size:why="damaged"
             else:
                 at+=skip;size-=skip;plain=size
                 if how:plain=struct.unpack_from("<I",b,skip)[0];at+=4;size-=4
         if why is None and how:why="unsupported" if self.xmem else "damaged" if plain>MOST_FILE else None
-        self.rows.append({"path":name,"size":plain if why!="damaged" else 0,"packed":None if why=="damaged" else size,"problem":why,"named":True,"at":at,"how":how})
+        self.rows.append({"path":name,"size":plain if why!="damaged" else 0,"packed":None if why=="damaged" else size,"problem":why,"named":True,"at":at,"how":how,"store":store,"rec":rec,"embed":front})
     def pieces(self,row):
         if row["problem"]:raise ValueError("This file of the archive cannot be read")
         yield from _content(self.path,row["at"],row["packed"],row["size"],row["how"] and ("frame" if self.version==105 else "zlib"))
@@ -130,7 +131,7 @@ class Ba2:
                 self.how={0:"zlib",3:"block"}.get(n)
             f.seek(start);end=names or self.size
             if not start<=end<=self.size or files*(36 if self.kind=="GNRL" else 24)>end-start:raise ValueError(DAMAGED)
-            records=self._records(f,files,min(end,start+MOST_INDEX));words=None
+            self.start=start;self.names=names;self.version=version;records=self._records(f,files,min(end,start+MOST_INDEX));self.end=f.tell();words=None
             if names:
                 f.seek(names);b=f.read(MOST_INDEX);r=_Bytes(b);words=[r.raw(r.take("<H")) for _ in range(files)]
         good=True;seen={}
@@ -143,7 +144,7 @@ class Ba2:
             front=b""
             if image:
                 label=FORMATS.get(image[3],str(image[3]));seen[label]=seen.get(label,0)+1;front=_dds(*image)
-            row={"path":shown,"size":len(front)+sum(n for _,_,n in parts) if why!="damaged" else 0,"packed":None if why=="damaged" else sum(z or n for _,z,n in parts),"problem":why,"named":True,"parts":parts,"front":front}
+            row={"path":shown,"size":len(front)+sum(n for _,_,n in parts) if why!="damaged" else 0,"packed":None if why=="damaged" else sum(z or n for _,z,n in parts),"problem":why,"named":True,"parts":parts,"front":front,"store":[(at,z or n) for at,z,n in parts],"rec":i}
             if image:row["image"]={"width":image[0],"height":image[1],"mips":image[2],"format":label,"cube":image[4]}
             self.rows.append(row)
         self.agrees=good if words else None;packed=any(z for _,_,p in records for _,z,_ in p)

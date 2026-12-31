@@ -274,6 +274,31 @@ jobs:
           python -m pip install -e ".[textures]"
           python scripts/verify-studio-worker.py --env "$RUNNER_TEMP/rf/venv" --backend realesrgan --device cpu --authorized
 
+  # One graphic change in an open game, from the archive to the picture that a real engine draws (scripts/pilot-openmw.py). Only by its name, never with all the others.
+  openmw:
+    if: inputs.only == 'openmw'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[textures]'
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends openmw xvfb ffmpeg libgl1-mesa-dri
+          bsatool --help || true
+      - run: python scripts/pilot-openmw.py "$RUNNER_TEMP/pilot" --out pilot-openmw.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openmw
+          path: |
+            pilot-openmw.json
+            ${{ runner.temp }}/pilot/*.png
+            ${{ runner.temp }}/pilot/*.log
+
   # The interface in a browser on both systems; on Windows also the installer and the installed window.
   studio:
     if: inputs.only == '' || inputs.only == 'studio'

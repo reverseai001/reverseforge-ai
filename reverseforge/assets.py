@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
+ANALYSIS=3  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.
@@ -46,14 +47,14 @@ def nif(b):
     except (struct.error,IndexError,ValueError):return out|{"names":_named(b),"note":"its table of parts cannot be read"}
     return out|{"stream":stream,"game":NIF_GAMES.get(stream),"parts":dict(parts.most_common(12)),"names":_named(b)}
 def _named(b):
-    """Paths of textures and materials that lie in the bytes with their length in front."""
-    out=[]
-    for m in re.finditer(rb"(?i)[\x20-\x7e]{3,250}?\.(?:dds|bgsm|bgem|mat)(?![\x20-\x7e])",b):
-        s=m[0]
-        for i in range(len(s)-4):
-            a=m.start()+i
-            if a>=4 and _u(b,a-4) in (len(s)-i,len(s)-i+1):out.append(s[i:].decode("ascii"));break
-    return sorted(set(out),key=str.lower)[:60]
+    """Paths of textures and materials that lie in the bytes with their length in front. What follows a name says nothing: it can be the length of the next one, and that can look like a letter."""
+    out=set()
+    for m in re.finditer(rb"(?i)\.(?:dds|bgsm|bgem|mat)",b):
+        e=m.end()
+        for n in range(5,min(261,e-3)):
+            if not 32<=b[e-n]<127:break
+            if _u(b,e-n-4) in (n,n+1):out.add(b[e-n:e].decode("ascii"));break
+    return sorted(out,key=str.lower)[:60]
 def shader(b):
     """A shader of DirectX, at the start or a little behind it, as Unreal Engine keeps them; or one of Vulkan."""
     if b[:4]==b"\x03\x02\x23\x07" and len(b)>=20:return {"what":"shader","by":"the header of SPIR-V","api":"Vulkan","version":f"SPIR-V {b[6]}.{b[5]}"}
@@ -132,12 +133,22 @@ def pixels(b,at=0):
         first,mips=struct.unpack_from("<ii",b,e)
         if 0<wide<=65536 and 0<high<=65536 and 0<=first<=20 and 0<=mips<=20:return {"format":m[0][3:-1].decode(),"width":wide,"height":high,"mips":mips,"slices":more&0x1fffffff,"cube":bool(more>>31)}
     return None
+_IMAGE=re.compile(rb"(?i)[^<>\"\x00-\x1f]{1,200}\.(?:dds|png|tga|jpe?g|bmp)(?![\w.])")
+def open_model(b):
+    """A model in one of the open text forms that OpenMW and others load: COLLADA, or the scene of OpenSceneGraph."""
+    form="COLLADA" if b"<COLLADA" in b[:2000] else "OpenSceneGraph" if b[:12] in (b"#Ascii Scene",) else None
+    return form and {"what":"model","by":"the first lines of "+form,"version":form,"names":sorted({m[0].strip().removeprefix(b"file://").decode("utf-8","replace") for m in _IMAGE.finditer(b)},key=str.lower)[:60]}
+def plugin(b):
+    """The data of a game of Bethesda or of OpenMW. Only names in records that are not packed are seen, so an absent name proves nothing."""
+    if b[:4] not in (b"TES3",b"TES4") or len(b)<24:return None
+    found={m[0].decode("cp1252") for m in re.finditer(rb"(?i)[\x20-\x7e]{3,250}\.(?:dds|tga|nif|dae|bgsm|bgem|mat)(?=\0)",b)}
+    return {"what":"game data","by":"the signature of the plugin","version":b[:4].decode(),"names":sorted(found,key=str.lower)[:2000]}
 def one(b,known,name=""):
     # The last byte of a piece without a name says what it is: 8 and 9 are shaders. Oodle at its start (8C) means that what follows cannot be read.
     if name.startswith("(no name)/") and name[-2:] in ("08","09") and len(b)>20:
         r=shader(b) if b[0]!=0x8c else None
         return r or {"what":"shader","by":"the kind of the piece in the container","note":"packed with Oodle" if b[0]==0x8c else "its form is not read here"}
-    r=dds(b) or nif(b) or shader(b) or zen(b,known)
+    r=dds(b) or nif(b) or shader(b) or zen(b,known) or open_model(b) or plugin(b)
     if r:return r
     if b[:4]==b"\xc1\x83\x2a\x9e":return {"what":"asset","by":"the signature of a .uasset","note":"in the form of the editor or of an older engine. Its class is not read here"}
     if b[:4]==b"CR2W":return {"what":"asset","by":"the signature of REDengine 4"}
