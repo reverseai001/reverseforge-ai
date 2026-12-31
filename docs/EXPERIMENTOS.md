@@ -13,6 +13,9 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | 31/12/2026 | SwinIR (Apache-2.0) no lugar do Real-ESRGAN | Melhor que ele, e perto das regras, em texturas sem compressão. Em texturas já em BC1, como nos jogos, pior que as regras nos dois conjuntos | Não integrado (seção 26). Repetir só com texturas reais de um jogo ou com a placa de vídeo |
 | 31/12/2026 | Gravar a textura pelo UnityPy (`set_image`) | Troca sem mudar mais nada, mas perde os dois menores mipmaps | O motor usa o UnityPy só para abrir e gravar o pacote; os blocos e níveis são dele (BENCHMARK 27 e 28) |
 | 31/12/2026 | Classificador leve (floresta pequena) para o uso de uma textura | 84% contra 86% das regras, em texturas reais | Não integrado |
+| 31/12/2026 | Movimentos pelo Blender a 24 quadros por segundo | Os picos de animações feitas a 30, 60 ou 120 se perdem | O motor diz quantos quadros cada movimento precisa (seção 31) |
+| 31/12/2026 | Giros das *splines* do `.hkx`: zero em 2047 ou em 2049 | O PyNifly usa 2049; nos arquivos, 2047 aparece dez vezes mais que os vizinhos | 2047 (seção 32) |
+| 31/12/2026 | Normais dos modelos da Unreal como o CUE4Parse as entrega | Arredondadas: só 54 de 182 modelos voltavam iguais | Vão as do próprio recurso: 190 de 190 (seção 30) |
 | 31/12/2026 | Modelo do Skyrim pelo Blender, só com números para conferir | Os números fechavam com malhas giradas; só as imagens mostraram | Todo piloto de modelo compara imagens também (seção 21) |
 | 31/12/2026 | Dar os inícios ao Ghidra sem antes dizer quais funções externas nunca retornam | No SQLite a análise foi de 182 para 347 s, com o conserto de cada chamada a `__stack_chk_fail` | Trampolins e lista de funções sem retorno vêm primeiro: 84 s (seção 16) |
 | 31/12/2026 | Só rodar antes o analisador de funções sem retorno do Ghidra | Não mudou nada (338 s): nessa hora os trampolins ainda não são funções | Os trampolins viram funções antes |

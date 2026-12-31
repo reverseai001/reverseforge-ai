@@ -906,3 +906,35 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 
 - **Dois defeitos que só este teste mostrou.** As normais iam arredondadas pelo leitor, e só 54 de 182 modelos voltavam iguais: agora vão as do próprio recurso. E, quando o centro da caixa é zero, a Unreal não o grava: o motor escrevia por cima do dado vizinho, e 21 modelos não abriam mais.
 - **Limites:** nenhum motor da Unreal abriu o contêiner. Falta um modelo real com ossos e um contêiner da Unreal 4 feito por ela. O retoc 0.1.5 não conhece a versão da 6.0.
+
+## 31. Movimentos dentro de modelos do Skyrim e do Fallout 4
+`scripts/pilot-moves.py`, `benchmarks/results/moves-1.json`, no GitHub (`-f only=models`). 395 modelos diferentes de seis mods públicos com licença; 85 têm movimentos. Cada um passa pelo Blender 4.0.2 de três jeitos, e o resultado é medido contra a curva antiga com a mudança calculada à parte. O Nifly, um leitor de outros, lê os 255 arquivos novos.
+
+| Medida | Resultado |
+| --- | --- |
+| Sem mexer | 422 de 422 curvas iguais; 77 de 85 arquivos com os mesmos bytes. Nos outros 8 mudam só normais de algumas pontas, que o Blender recalcula |
+| Todo objeto 10 para o lado | 81 de 81 curvas como pedido |
+| Duas vezes mais lento | 420 de 420 curvas como pedido |
+| Fora da medida | 2 curvas de movimentos com chaves a menos de 1/240 s: nenhum editor as mostra, e o motor avisa |
+| Nifly | Acha as mesmas chaves nos 255 |
+| Recusados | Nenhum. Em 6 movimentos, uma peça parada não tinha lista de chaves e não pode se mover; a resposta diz qual |
+
+- **O que o teste mostrou e foi corrigido:** o Blender grava uma peça animada na pose do quadro que está na tela, e o motor tomava isso por mudança na geometria (18 de 83 modelos voltavam diferentes, e dois eram recusados). Nomes repetidos se misturavam. Uma peça de tamanho zero perdia o giro. Longe do centro, o arredondamento parecia um deslocamento.
+- **Quadros por segundo:** com os 24 do Blender, 33 de 80 curvas perdiam picos ou eram cobradas errado pelo teste. Com o número que o motor passou a dizer (`frames_each_second`), nenhuma.
+- **Limites:** cores, luzes, visibilidade e partículas que mudam com o tempo são só citadas (mais de 2.500 nos 395 modelos). Nenhum jogo mostrou o resultado.
+
+## 32. Animações de personagem do Skyrim (`.hkx`)
+`scripts/pilot-hkx.py`, `benchmarks/results/hkx-1.json`, no mesmo trabalho do GitHub. 159 arquivos de três mods públicos com licença: 139 animações (65 simples, 74 em *splines*, 13.719 quadros) e 20 arquivos de comportamento, recusados com o motivo. O kit da Havok não é usado.
+
+| Medida | Resultado |
+| --- | --- |
+| Animações simples contra o PyNifly | 65 de 65: cada quadro de cada osso, os nomes e os avisos |
+| *Splines* contra o PyNifly | Lugar e tamanho iguais nas 74. O giro difere até 0,3°, pelo motivo abaixo |
+| Sem mudança | 139 de 139 com os mesmos bytes |
+| Com uma mudança conhecida | 139 de 139 como pedido, e o PyNifly lê o arquivo novo igual |
+| serde-hkx, que lê todas as classes do arquivo | Aceita 128. Os outros 11 ele também recusa no original |
+| Pelo Blender, sem mexer e com cada osso 10 para o lado | 24 de 24 e 24 de 24 |
+
+- **A diferença nos giros:** eles vêm em 12 bits, e o PyNifly toma 2049 por zero; o motor, 2047. Lidos com 2049, os 74 ficam iguais aos dele. Quem decide são os arquivos: 2047 aparece 40.623 vezes, 2046 e 2048 cerca de 3.600 cada, e 2049, 3.148.
+- **Volta em quadros simples,** a forma que um dos mods públicos usa. O arquivo fica maior.
+- **Limites:** só a versão do Skyrim (Havok 2010.2). O Fallout 4 usa outra. Nenhum jogo mostrou o resultado.
