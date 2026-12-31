@@ -2,7 +2,7 @@
 import contextlib,importlib.util,io,json,lzma,struct,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import cli,graphics,identify,inside,rework,studies,unity
+from reverseforge import cli,gltf,graphics,identify,inside,rework,studies,unity,unity_mesh
 from tests.test_purpose import paint,pillow
 from tests.test_repack import Base,texture
 
@@ -116,4 +116,47 @@ class Bundle(Base):
     def test_the_commands(self):
         with contextlib.redirect_stdout(io.StringIO()) as o:cli.main(["pack-list",str(self.p)])
         self.assertIn("wall_b",o.getvalue());s=studies.study(self.p);self.assertEqual((s["package"],s["version"],s["files"]),("UNITYFS",ENGINE,9));self.assertTrue(studies.study(self.p)["from_memory"]["whole"])
+AT=[(0,0,0),(2,0,0),(0,2,0),(2,2,0),(0,4,1),(2,4,1)];UV=[(x/2,y/4) for x,y,_ in AT];FACES=[(0,2,1),(1,2,3),(2,4,3),(3,4,5)]
+def mesh(name,parts,*,more=False,stream=None,bones=0,**fields):
+    """Six points in two streams: place, normal and tangent; then color, uv, and with more a second uv."""
+    one=b"".join(struct.pack("<3f3f4f",*p,0,0,-1,1,0,0,1) for p in AT);two=b"".join(struct.pack("<4B2f",i,i,i,255,*uv)+(struct.pack("<2e",*uv) if more else b"") for i,uv in enumerate(UV));body=one+bytes(-len(one)%16)+two;body+=bytes(-len(body)%16)
+    c=[{"stream":0,"offset":0,"format":0,"dimension":0} for _ in range(14)]
+    for i,s,o,f,d in ((0,0,0,0,3),(1,0,12,0,3),(2,0,24,0,4),(3,1,0,2,4),(4,1,4,0,2))+(((5,1,12,1,2),) if more else ()):c[i]={"stream":s,"offset":o,"format":f,"dimension":d}
+    box={"m_Center":{"x":1.,"y":2.,"z":.5},"m_Extent":{"x":1.,"y":2.,"z":.5}};subs=[];flat=[]
+    for p in parts:subs.append({"firstByte":2*len(flat),"indexCount":3*len(p),"topology":0,"baseVertex":0,"firstVertex":0,"vertexCount":6,"localAABB":box});flat+=[i for f in p for i in f]
+    return {"m_Name":name,"m_SubMeshes":subs,"m_IndexFormat":0,"m_IndexBuffer":list(struct.pack(f"<{len(flat)}H",*flat)),"m_LocalAABB":box,"m_VertexData":{"m_VertexCount":6,"m_Channels":c,"m_DataSize":b"" if stream is not None else body},**({"m_StreamData":{"path":"archive:/CAB-a/CAB-a.resS","offset":stream,"size":len(body)}} if stream is not None else {}),**fields},body
+@unittest.skipUnless(unity.here() and pillow(),"needs UnityPy, Pillow and NumPy")
+class Models(Base):
+    def setUp(self):
+        super().setUp();self.color,_=rework.texture(paint(self.dir/"c.png","color"),texture(64,64,7,code=b"DXT5"),"a",use="color");env={"m_Texture":ref(1),"m_Scale":{"x":1.,"y":1.},"m_Offset":{"x":0.,"y":0.}};flat,body=mesh("sheet",[FACES[:2],FACES[2:]],more=True,stream=16);plain,_=mesh("plain",[FACES])
+        self.objects=[(1,28,tex("wall",self.color,12,7)),(2,21,{"m_Name":"stone","m_SavedProperties":{"m_TexEnvs":[("_MainTex",env)]}}),(3,43,flat),(4,43,plain),(5,1,{"m_Name":"thing"}),(6,33,{"m_GameObject":ref(5),"m_Mesh":ref(3)}),(7,23,{"m_GameObject":ref(5),"m_Materials":[ref(2),ref(0)]})]
+        self.res=b"\7"*16+body;self.p=self.put(fs([("CAB-a",asset(self.objects)),("CAB-a.resS",self.res)]),"own.bundle")
+    def out(self,name):return Path(rework.picture(self.p,f"Mesh/{name}.object",self.dir,"glb",authorized=True)["path"])
+    def back(self,name,glb,p="out.bundle"):
+        f=self.put(glb,name+"-new.glb");o=self.dir/p;r=rework.edit(self.p,o,{f"Mesh/{name}.object":f},authorized=True);k=unity.Pack(o);return r,unity_mesh._open(k,next(x for x in k.rows if x["path"]==f"Mesh/{name}.object")),k
+    def test_the_open_form(self):
+        r=rework.picture(self.p,"Mesh/sheet.object",self.dir,"glb",authorized=True);self.assertEqual((r["pictures"],r["textures_missing"],r["shapes"][0]["parts"][0]),(1,[],{"material":"stone","textures":{"color":"Texture2D/wall.dds"}}))
+        (m,)=gltf.read(Path(r["path"]).read_bytes());self.assertEqual(m["at"][:6],[(-x,y,z) for x,y,z in AT]);self.assertEqual(m["uv"][:6],[(u,1-v) for u,v in UV]);self.assertEqual(set(m["normals"]),{(0,0,-1)});self.assertEqual(len(m["faces"]),4)
+        for a,b,c in m["faces"]:p,q,s=m["at"][a],m["at"][b],m["at"][c];self.assertLess((q[0]-p[0])*(s[1]-p[1])-(q[1]-p[1])*(s[0]-p[0]),0)  # the front looks where the normals look
+        s=studies.study(self.p);self.assertEqual({x["path"] for x in s["rows"] if x.get("is",{}).get("what")=="model"},{"Mesh/sheet.object","Mesh/plain.object"})
+    def test_untouched_is_the_same_bytes(self):
+        for name in ("sheet","plain"):
+            k=unity.Pack(self.p);row=next(r for r in k.rows if r["path"]==f"Mesh/{name}.object");b,said=unity_mesh.from_glb(k,row,self.out(name).read_bytes());self.assertEqual((b,said["state"]),(b"".join(k.pieces(row)),"the same"))
+    def test_a_moved_point(self):
+        k=unity.Pack(self.p);g=gltf.Glb({});s=unity_mesh._open(k,next(r for r in k.rows if r["path"]=="Mesh/sheet.object"));at=[(x,y+3,z) if i==5 else (x,y,z) for i,(x,y,z) in enumerate(s.at)];g.d["nodes"].append({"name":"sheet","mesh":g.mesh("sheet",at=at,faces=s.faces,uv=s.uv,normals=s.normals,colors=s.colors,numbers=True)})
+        r,new,k=self.back("sheet",bytes(g));self.assertEqual((r["changed"][0]["model"][0]["state"],r["changed"][0]["model"][0]["moved"]),("changed in place",1));self.assertEqual((new.at,new.uv,new.colors,new.faces,new.more),(at,s.uv,s.colors,s.faces,{5}));self.assertEqual((new.d.m_LocalAABB.m_Extent.y,new.d.m_SubMeshes[0].localAABB.m_Extent.y,new.d.m_StreamData.size),(3.5,1,0))
+        diff=[i for i,(a,b) in enumerate(zip(s.data,new.data)) if a!=b];self.assertTrue(all(i<240 for i in diff));self.assertEqual(new.data[240:],s.data[240:]);self.assertEqual(b"".join(k.pieces(next(x for x in k.rows if x["path"]=="Mesh/plain.object"))),b"".join(unity.Pack(self.p).pieces(next(x for x in unity.Pack(self.p).rows if x["path"]=="Mesh/plain.object"))))
+    def test_another_geometry(self):
+        k=unity.Pack(self.p);s=unity_mesh._open(k,next(r for r in k.rows if r["path"]=="Mesh/plain.object"))
+        def glb(name):g=gltf.Glb({});g.d["nodes"].append({"name":name,"mesh":g.mesh(name,at=[*s.at,(-1,6,1)],faces=[*s.faces,(4,5,6)],uv=[*s.uv,(.5,-.5)],normals=[*s.normals,(0,0,-1)],colors=[*s.colors,(9,9,9,255)])});return bytes(g)
+        r,new,_=self.back("plain",glb("plain"));self.assertEqual(r["changed"][0]["model"][0]["state"],"built anew");self.assertEqual((new.at,new.uv,new.colors,new.faces),([*s.at,(-1,6,1)],[*s.uv,(.5,-.5)],[*s.colors,(9,9,9,255)],[*s.faces,(4,5,6)]));self.assertEqual(new.d.m_LocalAABB.m_Extent.y,3)
+        self.assertEqual({new._column("tangent")[i] for i in range(7)},{(1,0,0,1)})  # as the old ones, which the test wrote by hand
+        with self.assertRaisesRegex(ValueError,"further channels"):self.back("sheet",glb("sheet"),"no.bundle")
+        with self.assertRaisesRegex(ValueError,"no mesh with the name"):self.back("plain",glb("other"),"no.bundle")
+    def test_what_is_not_read(self):
+        k=lambda **f:unity.Pack.of(fs([("CAB-a",asset([(3,43,mesh("m",[FACES],**f)[0])]))]));row={"path":"Mesh/m.object"}
+        with self.assertRaisesRegex(ValueError,"not in the bundle"):unity_mesh._open(k(stream=0),row)
+        for n in (1,2):
+            m,_=mesh("m",[FACES]);m["m_SubMeshes"][0].update({"indexCount":99} if n==1 else {"topology":3})
+            with self.assertRaisesRegex(ValueError,"damaged" if n==1 else "triangles"):unity_mesh._open(unity.Pack.of(fs([("CAB-a",asset([(3,43,m)]))])),row)
 if __name__=="__main__":unittest.main()

@@ -102,7 +102,7 @@ def study(path,*,shared=None,fresh=False,seconds=MOST_SECONDS):
                         elif r["size"]>assets.MOST_ONE:why="large"
                         else:
                             if b is None:b=b"".join(pack.pieces(r))
-                            try:is_=assets.one(b,known,r["path"] if kind=="UTOC" else "")
+                            try:is_=r.get("is") or assets.one(b,known,r["path"] if kind=="UTOC" else "")
                             except (struct_error,IndexError):is_=None
                             x["is"]={k:v for k,v in (is_ or {}).items() if v not in (None,[],{})};new[k]=(json.dumps(x["is"],ensure_ascii=False,separators=(",",":")),);unpacked+=1;total+=len(b)
                 except (ValueError,OSError):why="damaged"

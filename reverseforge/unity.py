@@ -181,24 +181,31 @@ class Pack:
             if not name or many[kind,name.casefold()]>1:name=f"{name} ({o.path_id})".strip()
             seen[kind,name.casefold()]+=1
             if (k:=seen[kind,name.casefold()])>1:name+=f" {k}"
-            row={"path":f"{kind}/{name}"+(".dds" if kind=="Texture2D" else ".object"),"named":True,**row};self.rows.append(row);self.objects[row["path"]]=o
+            row={"path":f"{kind}/{name}"+(".dds" if kind=="Texture2D" else ".object"),"named":True,**({"is":{"what":"model","by":"its kind in the bundle"}} if kind=="Mesh" else {}),**row};self.rows.append(row);self.objects[row["path"]]=o
         self.by_id={(o.assets_file.name,o.path_id):p for p,o in self.objects.items()};self.about={"version":self.version,"objects":dict(kinds.most_common(20)),"reader":"UnityPy"}
     def pieces(self,row):
         o=self.objects[row["path"]]
         if row["problem"]:raise ValueError("This texture cannot be read: "+row["problem"])
         yield _dds(o,self.env) if row["path"].endswith(".dds") else bytes(_safe(o.get_raw_data))
+    def _slots(self,o):
+        """([(purpose or None, path of the texture)], whether its alpha cuts holes) of a material"""
+        from .purpose import UNITY
+        try:d=o.read();slots=d.m_SavedProperties.m_TexEnvs;words=d.m_ShaderKeywords or d.m_ValidKeywords or "";cut="_ALPHATEST_ON" in words or 2450<=(d.m_CustomRenderQueue or 0)<2500
+        except Exception:return [],False
+        return [(UNITY.get(re.sub(r"\d$","",str(getattr(slot,"name",slot)).lstrip("_"))),path) for slot,t in slots if t.m_Texture.m_FileID==0 and (path:=self.by_id.get((o.assets_file.name,t.m_Texture.m_PathID)))],cut
+    def wears(self,material):
+        """{purpose: path of its texture} of one material"""
+        out={}
+        for k,path in self._slots(self.objects[material])[0]:
+            if k:out.setdefault(k,path)
+        return out
     def uses(self):
         """{path of a texture: (what the materials of this bundle use it for, whether its alpha cuts holes)}"""
-        from .purpose import UNITY
         out={}
         for o in self.objects.values():
             if o.type.name!="Material":continue
-            try:d=o.read();slots=d.m_SavedProperties.m_TexEnvs;words=d.m_ShaderKeywords or d.m_ValidKeywords or "";cut="_ALPHATEST_ON" in words or 2450<=(d.m_CustomRenderQueue or 0)<2500
-            except Exception:continue
-            for slot,t in slots:
-                p=t.m_Texture;path=self.by_id.get((o.assets_file.name,p.m_PathID)) if p.m_FileID==0 and p.m_PathID else None
-                if path is None:continue
-                k=UNITY.get(re.sub(r"\d$","",str(getattr(slot,"name",slot)).lstrip("_")));x=out.setdefault(path,(set(),[False]));x[0].add(k);x[1][0]|=cut and k=="color"
+            slots,cut=self._slots(o)
+            for k,path in slots:x=out.setdefault(path,(set(),[False]));x[0].add(k);x[1][0]|=cut and k=="color"
         return {p:(a,b[0]) for p,(a,b) in out.items()}
 
 # ---- a texture changed
@@ -217,7 +224,10 @@ def change(path,out,files):
     path,out=Path(path),Path(out);b=path.read_bytes();pack=Pack.of(b);left=0
     for name,new in files.items():
         o=pack.objects.get(name);row=next((r for r in pack.rows if r["path"]==name),None)
-        if o is None or o.type.name!="Texture2D":raise ValueError("Only textures of a bundle of Unity are written here")
+        if o is not None and o.type.name=="Mesh":
+            # The whole object, as unity_mesh.from_glb made it. agree() sees whether it reads back as a mesh.
+            o.set_raw_data(bytes(new));continue
+        if o is None or o.type.name!="Texture2D":raise ValueError("Only textures and meshes of a bundle of Unity are written here")
         if row["fixed"]:raise ValueError("This texture is not changed: "+row["fixed"])
         x=dds.parse(new);form=row["form"];want=BLOCKS[form][2] if form in BLOCKS else "rgba8";w,h=x["width"],x["height"];n=len(x["levels"])
         if x["format"]!=want:raise ValueError(f"The new texture has to be {want}, as the old one is")
@@ -248,7 +258,10 @@ def agree(before,after,files):
     if any(b[2][n][:len(x)]!=x for n,x in a[2].items()):raise ValueError("A file in the written bundle lost content. It was thrown away")
     for i,r in enumerate(new.rows):
         p=r["path"]
-        if p in files:
+        if p in files and p.startswith("Mesh/"):
+            from . import unity_mesh
+            ok=b"".join(new.pieces(r))==files[p] and unity_mesh._open(new,r).count>0
+        elif p in files:
             got=b"" if r["problem"] else b"".join(new.pieces(r));ok=_body(got)==_body(files[p])
         else:ok=a[0][i]==b[0][i]
         if not ok:bad.append(p)

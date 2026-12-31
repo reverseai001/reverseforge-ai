@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,nif,purpose,repack,studies,uetex
+from . import assets,dds,inside,memory,nif,purpose,repack,studies,uetex,unity_mesh
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -61,7 +61,13 @@ def _png(b,flip=False):
     return out.getvalue()
 def _model(path,name,folder,beside):
     """A model (.nif) as a new .glb with its textures, for an editor. pack-edit takes the changed .glb back."""
-    _,row,b=_one(path,name);packs=[]
+    kind,row,b=_one(path,name);packs=[]
+    if kind=="UNITYFS" and row["path"].startswith(unity_mesh.NAME):
+        pack=inside.PACKS[kind](Path(path));rows={r["path"]:r for r in pack.rows};missing=[]
+        def own(texture):
+            try:return _png(b"".join(pack.pieces(rows[texture])),True)
+            except ValueError:missing.append(texture);return None
+        out,facts=unity_mesh.to_glb(pack,row,own);return row,out,{**facts,"textures_missing":missing}
     if not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
     missing=[]
@@ -176,6 +182,7 @@ def _new(path,files,use,mips):
         was=assets.one(old,{}) or {};shaped={}
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use or _swapped(row),mips=mips,flip=bool(row.get("flip")))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
+        elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=unity_mesh.from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
         else:b=source.read_bytes()
         now=assets.one(b,{}) or {}
         if was.get("what")!=now.get("what"):raise ValueError(f"{name} is {was.get('what','a file of an unknown kind')}, and the new file is {now.get('what','of an unknown kind')}. Nothing was written"[:300])

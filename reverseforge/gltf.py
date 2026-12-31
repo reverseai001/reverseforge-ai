@@ -38,16 +38,20 @@ class Glb:
         if edge:a["min"]=[min(r[i] for r in rows) for i in range(n)];a["max"]=[max(r[i] for r in rows) for i in range(n)]
         self.d["accessors"].append(a);return len(self.d["accessors"])-1
     def picture(self,png,name):self.d["images"].append({"bufferView":self._view(png),"mimeType":"image/png","name":name});self.d["textures"].append({"source":len(self.d["images"])-1});return len(self.d["textures"])-1
-    def mesh(self,name,*,at,faces,uv=(),normals=(),colors=(),joints=(),weights=(),material=None,numbers=False):
+    def mesh(self,name,*,at,faces,uv=(),normals=(),colors=(),joints=(),weights=(),material=None,numbers=False,parts=()):
+        """parts: [(faces, material)] of a mesh with several materials. They share the vertices."""
         a={"POSITION":self.column([[struct.unpack("<f",struct.pack("<f",v))[0] for v in x] for x in at],"VEC3",5126,edge=True)}
         if normals:a["NORMAL"]=self.column([_unit(x) for x in normals],"VEC3",5126)
         if uv:a["TEXCOORD_0"]=self.column(uv,"VEC2",5126)
         if colors:a["COLOR_0"]=self.column(colors,"VEC4",5121,norm=True)
         if numbers:a["_RF_VERTEX"]=self.column(range(len(at)),"SCALAR",5126)
         if joints:a["JOINTS_0"]=self.column([[j if w else 0 for j,w in zip(x,y)] for x,y in zip(joints,weights)],"VEC4",5121);a["WEIGHTS_0"]=self.column(weights,"VEC4",5126)
-        p={"attributes":a,"indices":self.column([i for f in faces for i in f],"SCALAR",5123 if len(at)<65535 else 5125,target=34963)}
-        if material is not None:self.d["materials"].append(material);p["material"]=len(self.d["materials"])-1
-        self.d["meshes"].append({"name":name,"primitives":[p]});return len(self.d["meshes"])-1
+        some=[]
+        for faces,material in parts or ((faces,material),):
+            p={"attributes":a,"indices":self.column([i for f in faces for i in f],"SCALAR",5123 if len(at)<65535 else 5125,target=34963)}
+            if material is not None:self.d["materials"].append(material);p["material"]=len(self.d["materials"])-1
+            if faces or not parts:some.append(p)
+        self.d["meshes"].append({"name":name,"primitives":some});return len(self.d["meshes"])-1
     def __bytes__(self):
         while len(self.b)%4:self.b.append(0)
         d={k:v for k,v in self.d.items() if v!=[]};d["buffers"]=[{"byteLength":len(self.b)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)

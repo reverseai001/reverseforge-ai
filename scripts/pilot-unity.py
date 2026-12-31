@@ -90,12 +90,65 @@ def ours(s,p,work,program=None):
         except ValueError as e:c={"what":what,"refused":str(e)[:300]}
         row["changes"].append(c)
     row["seconds"]=round(time.monotonic()-t,2);return row
-def safely(s,p,tool,work,program):
-    try:return one(s,p) if tool else ours(s,p,Path(work),program)
+def meshes(s,p,work,program,blender):
+    """Every mesh to .glb and back untouched; what UnityPy reads of it against what the engine reads; and a few through Blender, put in by the engine and read by AssetStudio."""
+    import math,re,subprocess
+    from UnityPy.helpers.MeshHelper import MeshHandler
+    from reverseforge import gltf,nif,repack,unity,unity_mesh
+    k=unity.Pack(p);rows=[r for r in k.rows if r["path"].startswith("Mesh/")];out={"meshes":len(rows),"read":0,"untouched_same_bytes":0,"as_unitypy":0,"vertices":0,"streamed":0,"skins":0,"several_parts":0,"further_channels":0};no=Counter();good=[];front=sides=turned=0
+    for r in rows:
+        try:g,d=unity_mesh.to_glb(k,r);m=unity_mesh._open(k,r)
+        except ValueError as e:no[str(e)]+=1;continue
+        out["read"]+=1;out["vertices"]+=m.count;out["streamed"]+=bool(m.d.m_StreamData and m.d.m_StreamData.path);out["skins"]+=bool(m.d.m_BindPose);out["several_parts"]+=len(m.parts)>1;out["further_channels"]+=bool(m.more)
+        try:b,said=unity_mesh.from_glb(k,r,g);out["untouched_same_bytes"]+=said["state"]=="the same" and b==b"".join(k.pieces(r))
+        except ValueError as e:no["back: "+str(e)]+=1
+        h=MeshHandler(k.objects[r["path"]].read()) if not (m.d.m_StreamData and m.d.m_StreamData.path) else None
+        if h:h.process();same=[(-x,y,z) for x,y,z,*_ in h.m_Vertices]==m.at and [tuple(reversed(f)) for t in h.get_triangles() for f in t]==m.faces;out["as_unitypy"]+=same
+        for f in m.faces[:400]:
+            a,b,c=(m.at[i] for i in f);u=[b[i]-a[i] for i in range(3)];v=[c[i]-a[i] for i in range(3)];n=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
+            if m.normals and math.hypot(*n)>1e-9:front+=sum(x*y for x,y in zip(n,[sum(m.normals[i][j] for i in f) for j in range(3)]))>0;turned+=1
+        if m.tangents and m.uv and m.normals:
+            t=nif.tangents(m.at,m.uv,[gltf._unit(x) for x in m.normals],m.faces);old=m._column("tangent")
+            for i in range(0,m.count,7):
+                n=gltf._unit(m.normals[i]);a=t[1][i];c=(n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]);w=-1 if sum(x*y for x,y in zip(c,t[0][i]))<0 else 1;sides+=1;out["tangents_as_kept"]=out.get("tangents_as_kept",0)+(w==(1 if old[i][3]>0 else -1) and sum(x*y for x,y in zip((-old[i][0],old[i][1],old[i][2]),a))>.7)
+        if m.count<20000:good.append((m.count,r,g))
+    if turned:out["faces_that_look_where_their_normals_look"]=round(front/turned,4)
+    if sides:out["tangents_as_kept"]=round(out["tangents_as_kept"]/sides,4);out["tangents_looked_at"]=sides
+    out["not_read"]=dict(no);good.sort(key=lambda x:-x[0]);good=good[::max(1,len(good)//6)][:6]
+    if not good or not blender:return out
+    jobs=[];w=work/(s["git_blob"][:10]+"-m");w.mkdir()
+    for i,(_,r,g) in enumerate(good):
+        (w/f"{i}.glb").write_bytes(g);jobs+=[{"in":str(w/f"{i}.glb"),"out":str(w/f"{i}-{do}.glb"),"do":do} for do in ("nothing","move","more")]
+    (w/"job.json").write_text(json.dumps(jobs));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(w/"job.json")],capture_output=True,timeout=600);seen=json.loads((w/"job.json.out.json").read_text());out["blender"]=seen["blender"];out["through_blender"]=[];new={}
+    for j,x in zip(jobs,seen["rows"]):
+        i=int(Path(j["in"]).stem);r=good[i][1];e={"vertices":good[i][0],"do":j["do"]};out["through_blender"].append(e)
+        if x.get("error"):e["blender_error"]=x["error"];continue
+        try:b,said=unity_mesh.from_glb(k,r,Path(j["out"]).read_bytes())
+        except ValueError as err:e["refused"]=str(err)[:200];continue
+        e.update({q:said[q] for q in ("state","moved","normals","uv","colors") if q in said});m=unity_mesh._open(k,r)
+        if j["do"]=="move":
+            z=[q[1] for q in m.at];lo,hi=min(z),max(z);up=(hi-lo)/10 or 1;new[r["path"]]=b;q=unity.Pack.of(k_with(k,p,{r["path"]:b}));n=unity_mesh._open(q,next(x for x in q.rows if x["path"]==r["path"]));e["farthest_from_the_right_place"]=max(math.dist(a,(c[0],c[1]+(up if c[1]>(lo+hi)/2 else 0),c[2])) for a,c in zip(n.at,m.at));e["size"]=hi-lo
+    if new:
+        dest=w/"moved.bundle";out["put_in"]=repack.change(p,dest,new)["changed"]
+        if program:
+            to=w/"seen";subprocess.run([program,str(dest),"-t","mesh","-g","none","-f","assetName_pathID","-o",str(to),"--log-level","warning"],capture_output=True,timeout=300);q=unity.Pack(dest);ids={o.path_id:n for n,o in q.objects.items()};far=[]
+            for f in to.rglob("*.obj"):
+                n=ids[int(re.search(r"@(-?\d+)\.obj$",f.name)[1])]
+                if n not in new:continue
+                at=[tuple(map(float,l.split()[1:4])) for l in f.read_text().splitlines() if l.startswith("v ")];mine=unity_mesh._open(q,next(x for x in q.rows if x["path"]==n)).at;far.append(max(math.dist(a,b) for a,b in zip(at,mine)) if len(at)==len(mine) else 1e9)
+            out["assetstudio_saw"]=len(far);out["assetstudio_farthest"]=max(far,default=None)
+    return out
+def k_with(k,p,files):
+    """The bytes of the bundle with other objects, as repack.change writes them."""
+    import tempfile
+    from reverseforge import unity
+    with tempfile.TemporaryDirectory() as t:q=Path(t)/"x";unity.change(p,q,files);return q.read_bytes()
+def safely(s,p,tool,work,program,blender):
+    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender)}
     except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a.add_argument("--blender");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
     with ProcessPoolExecutor(os.cpu_count()) as pool:
-        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name,a.witness) for s,p in get(a.folder)])):rows.append(r);print(json.dumps(r),flush=True)
+        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name,a.witness,a.blender) for s,p in get(a.folder)])):rows.append(r);print(json.dumps(r),flush=True)
     if a.out:a.out.write_text(json.dumps({"schema_version":1,"kind":"unity" if a.tool else "unity-engine","tool":"UnityPy "+UnityPy.__version__,"rows":rows},indent=1)+"\n",encoding="utf-8",newline="\n")
 if __name__=="__main__":sys.exit(main())
