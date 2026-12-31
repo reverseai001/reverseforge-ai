@@ -389,7 +389,7 @@ class PackageStudy:
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
-        _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v))),"as":("",lambda v:v in ("","png","dds"))})
+        _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v))),"as":("",lambda v:v in ("","png","dds","glb"))})
         return {**p,"take":sorted(set(p["take"]))}
     @staticmethod
     def needs(params,inputs):return _needs(packages=("pillow",) if params.get("as")=="png" else (),ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
@@ -432,7 +432,38 @@ class PackageChange:
         for x in r["changed"][:100]:print(json.dumps({k:v for k,v in x.items() if k!="used_by" or v},ensure_ascii=False,separators=(",",":"))[:900])
         print(json.dumps({k:r[k] for k in ("job","from","to","checks","undo","scope","seconds")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({},1,1)
 
-TYPES={"package-study":PackageStudy,"package-change":PackageChange,"inspect":Inspect,"outline":Outline,"map":Map,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
+class PackageGraphics:
+    """From a wish to a changed package (graphics.py): the plan alone, or also the work. The wish is only compared with fixed words; it is never run and reaches no model. A stopped job goes on with the textures that are finished."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        if not 1<=len(inputs)<=8 or any(Path(r["path"]).suffix.lower() not in PACKAGES for r in inputs):raise ValueError("Use packages of a game ("+", ".join(PACKAGES)+")")
+        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192))})
+        if not p["package"] and len(inputs)==1:p["package"]=inputs[0]["id"]
+        if p["package"] not in {r["id"] for r in inputs}:raise ValueError("package says which of the files is changed, by its id. The models in the others only tell what a texture is for")
+        return p
+    @staticmethod
+    def needs(params,inputs):return _needs(packages=("pillow","numpy"),ram=4*GIB,vram=3*GIB if params["change"] and params["device"]=="gpu" else 0,disk=GIB+(4*GIB if params["change"] else 0)+sum(r["size"] for r in inputs))
+    @staticmethod
+    def run(ctx):
+        from . import graphics
+        p=ctx.params;plan=ctx.work/"graphics"
+        if ctx.checkpoint is None or not (plan/graphics.PLAN).is_file():
+            if plan.exists():shutil.rmtree(plan)
+            pack=next(q for q,r in ctx.inputs if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in ctx.inputs if r["id"]!=p["package"]],authorized=True,most=p["largest"]);ctx.save({"planned":True},0,max(1,d["textures"]))
+        else:d=graphics.show(plan)
+        if p["change"] and d["feasible"]!="no":d=graphics.run(plan,authorized=True,device=p["device"],say=lambda done,total:ctx.save({"planned":True},done,total))
+        if ctx.out.exists() and "result" not in d:shutil.rmtree(ctx.out)
+        ctx.out.mkdir(exist_ok=True)
+        if "result" in d:
+            for k in ("package","receipt"):
+                q=Path(d["result"][k]);d["result"][k]=q.name
+                if q.is_file():os.replace(q,ctx.out/q.name)  # an attempt that ended here has moved it already
+        (ctx.out/"graphics.json").write_text(json.dumps(d,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");shutil.rmtree(plan)
+        for x in d["steps"]:print(json.dumps(x,ensure_ascii=False,separators=(",",":"))[:900])
+        print(json.dumps({k:v for k,v in d.items() if k not in ("steps","wish")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({"planned":True},1,1)
+
+TYPES={"package-study":PackageStudy,"package-change":PackageChange,"package-graphics":PackageGraphics,"inspect":Inspect,"outline":Outline,"map":Map,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
 
 # ---- job process
 

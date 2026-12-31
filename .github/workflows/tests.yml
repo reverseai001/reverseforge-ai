@@ -367,6 +367,32 @@ jobs:
           name: methods-${{ matrix.maker }}
           path: methods-*.json
 
+  # Larger colors, also ones that were stored as BC1 before, as in games. Only when asked for.
+  stored:
+    if: inputs.only == 'stored'
+    strategy:
+      fail-fast: false
+      matrix:
+        maker: [ambientcg, polyhaven]
+        how: ['', '--stored']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
+          python -m pip install -q -e '.[textures]' spandrel==0.4.1
+          python scripts/textures.py get "$RUNNER_TEMP/tex"
+      - run: python scripts/bench-upscale.py methods "$RUNNER_TEMP/tex" --maker ${{ matrix.maker }} --many 8 --side 512 ${{ matrix.how }} --what color --nets x2plus x4plus general-x4v3 swinir-s-x2 swinir-s-x4 --out methods.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stored-${{ matrix.maker }}${{ matrix.how }}
+          path: methods.json
+
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:
     if: inputs.only == 'models'

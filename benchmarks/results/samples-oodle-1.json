@@ -1,0 +1,505 @@
+{
+ "schema_version": 1,
+ "kind": "samples-oodle",
+ "measured": "2026-12-31",
+ "reader": "https://github.com/zao/ooz ff5aeb9e45e362e8d6bb1199aa82406285dd2a18, a process of its own on a hosted Linux machine",
+ "samples": [
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "format": "utoc",
+   "version": 8,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 11,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",
+   "format": "pak",
+   "version": 12,
+   "files": 11,
+   "with_content": 11,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "with_content_without_ooz": 4
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",
+   "format": "pak",
+   "version": 12,
+   "files": 4,
+   "with_content": 4,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 4,
+     "of": 4
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 4,
+     "of": 4
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Oodle/CUE4ParseFixtures-Minimal-Oodle-Windows.utoc",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodlePartitioned/CUE4ParseFixtures-Minimal-OodlePartitioned-Windows.utoc",
+   "format": "utoc",
+   "version": 10,
+   "files": 112,
+   "with_content": 112,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "list published by the maker",
+     "agree": 111,
+     "of": 111
+    },
+    {
+     "kind": "class of each asset, as the maker lists it",
+     "agree": 73,
+     "of": 73
+    },
+    {
+     "kind": "format, size and levels of each texture, as the maker lists them",
+     "agree": 21,
+     "of": 21
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 11,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",
+   "format": "pak",
+   "version": 15,
+   "files": 11,
+   "with_content": 11,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 11,
+     "of": 11
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 11,
+     "of": 11
+    }
+   ],
+   "with_content_without_ooz": 4
+  },
+  {
+   "file": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",
+   "format": "pak",
+   "version": 15,
+   "files": 4,
+   "with_content": 4,
+   "evidence": [
+    {
+     "kind": "names and sizes of a package made another way",
+     "agree": 4,
+     "of": 4
+    },
+    {
+     "kind": "content of a package made another way",
+     "agree": 4,
+     "of": 4
+    }
+   ],
+   "with_content_without_ooz": 1
+  },
+  {
+   "file": "LittleDodjo__cp2077-mod-settings-2.5-glamdoc-fix/red4ext/plugins/mod_settings/ModSettings.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 4,
+   "with_content": 4,
+   "evidence": [],
+   "with_content_without_ooz": 0
+  },
+  {
+   "file": "Marco4413__CP77-BetterSleeves/archive/pc/mod/BetterSleeves - Archive Fixes.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 8,
+   "with_content": 8,
+   "evidence": [],
+   "with_content_without_ooz": 0
+  },
+  {
+   "file": "Nats-ji__CP77-Skip-Main-Menu/archive/patch.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 6,
+   "with_content": 6,
+   "evidence": [],
+   "with_content_without_ooz": 4
+  },
+  {
+   "file": "WillyJL__BetterMinimap-Installer/VortexInstaller/Files/Compass Only/archive/pc/mod/WillyJL_BetterMinimap_CompassOnly.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 1,
+   "with_content": 1,
+   "evidence": [],
+   "with_content_without_ooz": 0
+  },
+  {
+   "file": "WillyJL__BetterMinimap-Installer/VortexInstaller/Files/Custom/Big/archive/pc/mod/WillyJL_BetterMinimap_Custom_Big.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 1,
+   "with_content": 1,
+   "evidence": [],
+   "with_content_without_ooz": 0
+  },
+  {
+   "file": "adiakella07-web__Cyberpunk-2077-radiomod/NeonDial-v1.6.5/NeonDial.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 2,
+   "with_content": 2,
+   "evidence": [],
+   "with_content_without_ooz": 0
+  },
+  {
+   "file": "jackhumbert__in_world_navigation/resources/packed/archive/pc/mod/in_world_navigation.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 87,
+   "with_content": 87,
+   "evidence": [],
+   "with_content_without_ooz": 0
+  },
+  {
+   "file": "mathworks-robotics__autonomous-excavator/Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.pak",
+   "format": "pak",
+   "version": 11,
+   "files": 1475,
+   "with_content": 1475,
+   "evidence": [],
+   "with_content_without_ooz": 1174
+  },
+  {
+   "file": "mathworks-robotics__autonomous-excavator/Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",
+   "format": "utoc",
+   "version": 5,
+   "files": 2377,
+   "with_content": 2374,
+   "evidence": [],
+   "with_content_without_ooz": 1427
+  },
+  {
+   "file": "psiberx__cp2077-archive-xl/ArchiveXL-1.29.6/ArchiveXL.archive",
+   "format": "rdar",
+   "version": 12,
+   "files": 352,
+   "with_content": 352,
+   "evidence": [],
+   "with_content_without_ooz": 1
+  }
+ ],
+ "damaged_copies": {
+  "tried": 1980,
+  "refused": 582,
+  "listed_with_other_content": 198,
+  "slowest_seconds": 0.316,
+  "other_errors": []
+ }
+}

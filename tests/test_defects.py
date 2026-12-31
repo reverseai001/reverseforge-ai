@@ -35,6 +35,9 @@ class DefectTests(unittest.TestCase):
         s[...,3]=0;self.assertEqual(self.names(s,self.big(s,"cutout"),"cutout"),set())
     def test_a_large_one_is_looked_at_in_parts(self):
         s=np.tile(grain(128),(6,7,1));b=self.big(s);self.assertEqual(self.names(s,b),set());b[-90:-40,-90:-40]=0;self.assertIn("blank",self.names(s,b))
+    def test_what_the_format_loses_is_no_defect(self):
+        # A slope of 8 values inside of one block: BC1 may keep one color of it.
+        s=np.full((64,64,3),100,np.uint8);s[8:16,8:16]+=(np.arange(8)[:,None,None]).astype(np.uint8)*2;b=self.big(s);b[16:32,16:32]=106;look=lambda **k:{d["defect"] for d in defects.look(s,b,"color",**k)};self.assertIn("blank",look());self.assertNotIn("blank",look(packed=True));s=grain();b=np.full((s.shape[0]*2,s.shape[1]*2,3),106,np.uint8);self.assertIn("blank",look(packed=True))
     def test_what_is_no_enlargement(self):
         s=grain()
         for b in (s,self.big(s)[:-1],self.big(s)[...,:2],self.big(s).astype(float)):

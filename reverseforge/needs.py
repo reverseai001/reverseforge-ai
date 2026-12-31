@@ -273,7 +273,7 @@ def for_job(type,params=None,tools=()):
     p=params or {}
     if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
     if type=="texture-set":return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("bc7") else "texture"
-    if type!="texture-upscale":return {"decompile":"decompile","map":"map","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build","package-change":"texture","package-study":"texture"}.get(type,"inspect")
+    if type!="texture-upscale":return {"decompile":"decompile","map":"map","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build","package-change":"texture","package-study":"texture","package-graphics":"texture"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 
 def plan(task,caps,*,device=None,found=None,environments_here=None,parts=None,again=False):

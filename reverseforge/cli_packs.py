@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-COMMANDS=("pack-list","pack-take","pack-assets","pack-study","pack-shaders","pack-plan","pack-edit","pack-carry","pack-check")
+COMMANDS=("pack-list","pack-take","pack-assets","pack-study","pack-shaders","pack-plan","pack-edit","pack-carry","pack-check","graphics-plan","graphics-run","graphics-show")
 def register(sub):
     p=sub.add_parser("pack-list",help="What lies in a package of a game (VBF, PAK and UTOC of Unreal Engine, .archive of REDengine 4, BSA and BA2 of Bethesda), from its index. Nothing is unpacked");p.add_argument("file",type=Path);p.add_argument("--find",help="Only paths with this text. In an archive without names, a whole path finds its file");p.add_argument("--limit",type=int,default=50);p.add_argument("--hash",action="store_true",help="Also read the files shown to their end and give their SHA-256")
     p=sub.add_parser("pack-take",help="Copy one file out of a package of a game to a folder, as a new file");p.add_argument("file",type=Path);p.add_argument("path",help="As pack-list shows it");p.add_argument("folder",type=Path);p.add_argument("--as",dest="form",choices=("png","dds","glb"),help="A texture as a picture (.dds, and textures of Unreal Engine 4 and 5), or a model of the Creation Engine (.nif) as .glb for Blender");p.add_argument("--textures",type=Path,action="append",default=[],help="With glb: another package that holds its textures");p.add_argument("--authorized",action="store_true",help="You may read this package")
@@ -13,10 +13,16 @@ def register(sub):
     p=sub.add_parser("pack-edit",help="A new package with changed files (BSA, BA2, VBF). The old one is only read. A PNG becomes a texture in the format of the old one, a .glb goes back into its .nif");p.add_argument("file",type=Path);p.add_argument("out",type=Path);p.add_argument("--put",nargs=2,metavar=("PATH","FILE"),action="append",required=True);p.add_argument("--use",choices=("color","cutout","ui","normal","normal-xy","data"),help="What the textures are for. Without it, a guess from the name and the format");p.add_argument("--mipmaps",choices=("keep","all","none"),default="keep");p.add_argument("--only-changed",action="store_true",help="A small archive with only these files, for games that load several");p.add_argument("--authorized",action="store_true",help="You may change this package")
     p=sub.add_parser("pack-carry",help="After an update of the game: put a change that was made before into the new version of the package, where the files under it are still the same. Without --out it only says what fits");p.add_argument("receipt",type=Path);p.add_argument("file",type=Path,help="The new version of the package");p.add_argument("--out",type=Path);p.add_argument("--leave-changed",action="store_true",help="Go on without the files that the update changed too");p.add_argument("--authorized",action="store_true",help="You may read and change this package")
     p=sub.add_parser("pack-check",help="Whether a changed package, and the original, are still the ones of the receipt");p.add_argument("receipt",type=Path,help="The receipt; or, with --witness, a package");p.add_argument("--original",type=Path);p.add_argument("--witness",nargs="?",const="",metavar="PROGRAM",help="Let a program that you have open the package too: repak for PAK, bsatool of OpenMW for BSA. Without PROGRAM it is looked for on the PATH")
+    p=sub.add_parser("graphics-plan",help="From a wish in plain words, such as 'ground textures 2x with ai', to a plan for one package: what is possible, why not, and what else. Nothing changes");p.add_argument("file",type=Path);p.add_argument("wish");p.add_argument("folder",type=Path,help="A new folder for the plan and what it makes");p.add_argument("--beside",type=Path,action="append",default=[],help="Another package whose models use these textures");p.add_argument("--largest",type=int,default=4096,help="No texture gets larger than this");p.add_argument("--authorized",action="store_true",help="You may read this package")
+    p=sub.add_parser("graphics-run",help="Carry out the plan of a folder: a new package, checked, with the steps to install and to go back. Goes on where it stopped");p.add_argument("folder",type=Path);p.add_argument("--device",choices=("auto","gpu","cpu"),default="auto");p.add_argument("--authorized",action="store_true",help="You may change this package")
+    p=sub.add_parser("graphics-show",help="Where a graphics plan is, step by step");p.add_argument("folder",type=Path)
 def run(args,parser):
     from . import inside
     try:
-        if args.command=="pack-take" and args.form:
+        if args.command.startswith("graphics-"):
+            from . import graphics
+            r=graphics.plan(args.file,args.wish,args.folder,beside=args.beside,authorized=args.authorized,most=args.largest) if args.command=="graphics-plan" else graphics.run(args.folder,authorized=args.authorized,device=args.device) if args.command=="graphics-run" else graphics.show(args.folder)
+        elif args.command=="pack-take" and args.form:
             from . import rework
             r=rework.picture(args.file,args.path,args.folder.absolute(),args.form,authorized=args.authorized,beside=args.textures)
         elif args.command=="pack-take":r=inside.take(args.file,args.path,args.folder.absolute(),authorized=args.authorized)

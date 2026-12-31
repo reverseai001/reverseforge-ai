@@ -54,24 +54,25 @@ def _edge(s,b,k,kind):
         if v>2 and (v:=v/(step(plain,n*k)+.5))>(worst or 0):worst=v
     return worst
 MOST=640
-def look(source,result,kind="color"):
+def look(source,result,kind="color",*,packed=False):
     """source and result are Pillow images or arrays of bytes with the same channels; result is 2 or 4 times as large.
 
+    packed: the result was already stored in a format of blocks.
     Of a large texture four parts are looked at, because the whole one would need gigabytes. The border is always looked at."""
     import numpy as np
     s,b=(np.asarray(x) for x in (source,result));s,b=(x[...,None] if x.ndim==2 else x for x in (s,b));h,w=s.shape[:2];k=b.shape[0]//h
     if k not in (2,4) or b.shape!=(h*k,w*k,s.shape[2]) or s.dtype!=np.uint8 or b.dtype!=np.uint8:raise ValueError("The result is no enlargement of this texture")
-    if h*w<=MOST*MOST:found=_part(s,b,kind,k)
+    if h*w<=MOST*MOST:found=_part(s,b,kind,k,packed)
     else:
         n=min(h,512);m=min(w,512);best={}
         for y,x in dict.fromkeys(((0,0),(0,w-m),((h-n)//2//8*8,(w-m)//2//8*8),(h-n,w-m))):
-            for d in _part(s[y:y+n,x:x+m],b[y*k:(y+n)*k,x*k:(x+m)*k],kind,k):
+            for d in _part(s[y:y+n,x:x+m],b[y*k:(y+n)*k,x*k:(x+m)*k],kind,k,packed):
                 old=best.get(d["defect"])
                 if old is None or abs(d["measured"]-d["limit"])>abs(old["measured"]-d["limit"]):best[d["defect"]]=d
         found=list(best.values())
     if kind!="cutout" and min(h,w)>=16 and (v:=_edge(s[...,:3],b[...,:3],k,kind)) and v>LIMIT["edge"]:found.append({"defect":"edge","measured":round(v,3),"limit":LIMIT["edge"],"why":WHY["edge"]})
     return found
-def _part(s,b,kind,k):
+def _part(s,b,kind,k,packed=False):
     import numpy as np
     from PIL import Image
     found=[];add=lambda name,value:found.append({"defect":name,"measured":round(float(value),3),"limit":LIMIT[name],"why":WHY[name]});seen=None
@@ -109,8 +110,9 @@ def _part(s,b,kind,k):
     if (v:=float(out(b)[where].mean())-float(out(plain)[where].mean()))>LIMIT["halo"]:add("halo",v)
     n=8*k  # near the border the plain enlargement does not know what follows
     if seen is None and min(b.shape[:2])>=64+2*n and (v:=_line((b-plain)[n:-n,n:-n],plain[n:-n,n:-n],k))>LIMIT["seam"]:add("seam",v)
+    # A block of BC1 or BC3 keeps 5 bits of a color: what is smaller than two of its steps goes with the format, and is no defect of the enlargement.
     n=8*k;H,W=b.shape[0]//n,b.shape[1]//n
     if H and W:
         cut=lambda a:a[:H*n,:W*n].reshape(H,n,W,n,-1)
-        if v:=float(((np.ptp(cut(b),axis=(1,3)).max(-1)<.01)&(np.ptp(cut(plain),axis=(1,3)).max(-1)>6)&(True if seen is None else seen[:H*8,:W*8].reshape(H,8,W,8).all((1,3)))).mean()):add("blank",v)
+        if v:=float(((np.ptp(cut(b),axis=(1,3)).max(-1)<.01)&(np.ptp(cut(plain),axis=(1,3)).max(-1)>(17 if packed else 6))&(True if seen is None else seen[:H*8,:W*8].reshape(H,8,W,8).all((1,3)))).mean()):add("blank",v)
     return found

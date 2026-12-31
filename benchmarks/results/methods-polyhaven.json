@@ -1,0 +1,4561 @@
+{
+ "schema_version": 1,
+ "kind": "upscale-methods",
+ "device": "cpu",
+ "torch": "2.8.0+cpu",
+ "side": 256,
+ "seconds": 914.9,
+ "seconds_for_a_megapixel": {
+  "rules x2": 0.1,
+  "rules x4": 0.08,
+  "x2plus x2": 22.06,
+  "x4plus x2": 95.67,
+  "x4plus x4": 31.71,
+  "realesrnet-x4plus x4": 31.65,
+  "general-x4v3 x4": 2.12,
+  "swinir-s-x2 x2": 40.49,
+  "swinir-s-x4 x4": 7.66,
+  "swinir-m-x2 x2": 148.62,
+  "swinir-m-x4 x4": 45.87
+ },
+ "table": [
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "textures": 8,
+   "error": 5.226,
+   "closer_than_rules": 0.0,
+   "detail": 0.49,
+   "defects": {}
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "textures": 8,
+   "error": 7.201,
+   "closer_than_rules": 0.0,
+   "detail": 0.47,
+   "defects": {
+    "blur": 5,
+    "colors": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 6.871,
+   "closer_than_rules": 0.0,
+   "detail": 0.55,
+   "defects": {
+    "seam": 1,
+    "blur": 4
+   }
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "textures": 8,
+   "error": 5.262,
+   "closer_than_rules": 0.38,
+   "detail": 0.7,
+   "defects": {
+    "edge": 2,
+    "halo": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "textures": 8,
+   "error": 5.301,
+   "closer_than_rules": 0.25,
+   "detail": 0.71,
+   "defects": {
+    "edge": 2,
+    "halo": 1,
+    "seam": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "textures": 8,
+   "error": 7.202,
+   "closer_than_rules": 0.0,
+   "detail": 0.25,
+   "defects": {}
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 8.857,
+   "closer_than_rules": 0.0,
+   "detail": 0.38,
+   "defects": {
+    "halo": 3,
+    "edge": 3,
+    "blur": 4
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "textures": 8,
+   "error": 7.874,
+   "closer_than_rules": 0.12,
+   "detail": 0.23,
+   "defects": {
+    "blur": 4
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "textures": 8,
+   "error": 8.272,
+   "closer_than_rules": 0.0,
+   "detail": 0.22,
+   "defects": {
+    "blur": 7
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "textures": 8,
+   "error": 7.176,
+   "closer_than_rules": 0.62,
+   "detail": 0.35,
+   "defects": {
+    "halo": 2
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "textures": 8,
+   "error": 7.321,
+   "closer_than_rules": 0.38,
+   "detail": 0.36,
+   "defects": {
+    "seam": 2,
+    "halo": 3,
+    "edge": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "textures": 8,
+   "error": 4.797,
+   "closer_than_rules": 0.0,
+   "detail": 0.32,
+   "defects": {}
+  },
+  {
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "textures": 8,
+   "error": 6.807,
+   "closer_than_rules": 0.0,
+   "detail": 0.23,
+   "defects": {
+    "turned": 3,
+    "blur": 7,
+    "normals": 6,
+    "seam": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 6.698,
+   "closer_than_rules": 0.0,
+   "detail": 0.21,
+   "defects": {
+    "turned": 4,
+    "blur": 6,
+    "normals": 6,
+    "halo": 1,
+    "seam": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "textures": 8,
+   "error": 4.766,
+   "closer_than_rules": 0.62,
+   "detail": 0.6,
+   "defects": {
+    "edge": 1,
+    "seam": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "textures": 8,
+   "error": 4.764,
+   "closer_than_rules": 0.62,
+   "detail": 0.62,
+   "defects": {
+    "edge": 3,
+    "halo": 2,
+    "seam": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "textures": 8,
+   "error": 6.045,
+   "closer_than_rules": 0.0,
+   "detail": 0.12,
+   "defects": {}
+  },
+  {
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 7.229,
+   "closer_than_rules": 0.0,
+   "detail": 0.17,
+   "defects": {
+    "turned": 5,
+    "blur": 7,
+    "normals": 6
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "textures": 8,
+   "error": 6.882,
+   "closer_than_rules": 0.0,
+   "detail": 0.01,
+   "defects": {
+    "blur": 7,
+    "normals": 5,
+    "turned": 3,
+    "seam": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "textures": 8,
+   "error": 6.786,
+   "closer_than_rules": 0.0,
+   "detail": 0.1,
+   "defects": {
+    "blur": 7,
+    "normals": 5,
+    "turned": 3,
+    "seam": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "textures": 8,
+   "error": 5.919,
+   "closer_than_rules": 0.62,
+   "detail": 0.2,
+   "defects": {
+    "halo": 2,
+    "edge": 1
+   }
+  },
+  {
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "textures": 8,
+   "error": 6.064,
+   "closer_than_rules": 0.5,
+   "detail": 0.23,
+   "defects": {
+    "edge": 3,
+    "halo": 4,
+    "seam": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "textures": 8,
+   "error": 2.49,
+   "closer_than_rules": 0.0,
+   "detail": 0.44,
+   "defects": {}
+  },
+  {
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "textures": 8,
+   "error": 4.236,
+   "closer_than_rules": 0.0,
+   "detail": 0.32,
+   "defects": {
+    "blur": 7,
+    "invented": 2,
+    "halo": 1,
+    "colors": 2
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 5.391,
+   "closer_than_rules": 0.0,
+   "detail": 0.32,
+   "defects": {
+    "blur": 7,
+    "colors": 3,
+    "invented": 1,
+    "halo": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "textures": 8,
+   "error": 2.496,
+   "closer_than_rules": 0.38,
+   "detail": 0.63,
+   "defects": {
+    "halo": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "textures": 8,
+   "error": 2.378,
+   "closer_than_rules": 0.38,
+   "detail": 0.63,
+   "defects": {
+    "halo": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "textures": 8,
+   "error": 3.575,
+   "closer_than_rules": 0.0,
+   "detail": 0.2,
+   "defects": {}
+  },
+  {
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 7.411,
+   "closer_than_rules": 0.0,
+   "detail": 0.23,
+   "defects": {
+    "blur": 7,
+    "colors": 1,
+    "halo": 1,
+    "edge": 1,
+    "invented": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "textures": 8,
+   "error": 4.447,
+   "closer_than_rules": 0.0,
+   "detail": 0.04,
+   "defects": {
+    "blur": 8,
+    "blank": 3
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "textures": 8,
+   "error": 4.429,
+   "closer_than_rules": 0.0,
+   "detail": 0.1,
+   "defects": {
+    "blur": 8,
+    "colors": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "textures": 8,
+   "error": 3.646,
+   "closer_than_rules": 0.75,
+   "detail": 0.33,
+   "defects": {
+    "colors": 1,
+    "halo": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "textures": 8,
+   "error": 3.633,
+   "closer_than_rules": 0.62,
+   "detail": 0.33,
+   "defects": {
+    "colors": 1,
+    "halo": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "textures": 8,
+   "error": 3.191,
+   "closer_than_rules": 0.0,
+   "detail": 0.67,
+   "defects": {}
+  },
+  {
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "textures": 8,
+   "error": 6.737,
+   "closer_than_rules": 0.0,
+   "detail": 1.05,
+   "defects": {
+    "blur": 2,
+    "colors": 1,
+    "halo": 3,
+    "invented": 1,
+    "seam": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 5.979,
+   "closer_than_rules": 0.0,
+   "detail": 0.76,
+   "defects": {
+    "seam": 2,
+    "blur": 2,
+    "colors": 3,
+    "halo": 2,
+    "invented": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "textures": 8,
+   "error": 3.112,
+   "closer_than_rules": 0.62,
+   "detail": 0.86,
+   "defects": {
+    "edge": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "textures": 8,
+   "error": 3.102,
+   "closer_than_rules": 0.75,
+   "detail": 0.85,
+   "defects": {}
+  },
+  {
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "textures": 8,
+   "error": 5.234,
+   "closer_than_rules": 0.0,
+   "detail": 0.48,
+   "defects": {}
+  },
+  {
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 10.02,
+   "closer_than_rules": 0.0,
+   "detail": 0.79,
+   "defects": {
+    "edge": 4,
+    "colors": 3,
+    "blur": 3,
+    "halo": 3,
+    "seam": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "textures": 8,
+   "error": 7.305,
+   "closer_than_rules": 0.0,
+   "detail": 0.41,
+   "defects": {
+    "blur": 3,
+    "colors": 1,
+    "halo": 1,
+    "seam": 1,
+    "edge": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "textures": 8,
+   "error": 7.115,
+   "closer_than_rules": 0.0,
+   "detail": 0.52,
+   "defects": {
+    "blur": 3,
+    "edge": 2,
+    "colors": 2,
+    "halo": 1,
+    "seam": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "textures": 8,
+   "error": 5.064,
+   "closer_than_rules": 0.88,
+   "detail": 0.61,
+   "defects": {
+    "halo": 1
+   }
+  },
+  {
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "textures": 8,
+   "error": 5.259,
+   "closer_than_rules": 0.62,
+   "detail": 0.61,
+   "defects": {
+    "halo": 1
+   }
+  }
+ ],
+ "rows": [
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 3.538,
+   "detail": 0.353,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 4.2824,
+   "detail": 0.154,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.1062,
+   "detail": 0.218,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.2112,
+   "detail": 0.075,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.382,
+   "detail": 0.34,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.7045,
+   "detail": 0.151,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 0.9256,
+   "detail": 0.652,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.3418,
+   "detail": 0.533,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.9455,
+   "detail": 0.487,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 2.6987,
+   "detail": 0.25,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.7955,
+   "detail": 0.254,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 2.1042,
+   "detail": 0.086,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.1777,
+   "detail": 0.437,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.5867,
+   "detail": 0.233,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.4674,
+   "detail": 0.615,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 3.9165,
+   "detail": 0.435,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 7.5164,
+   "detail": 0.519,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 10.8869,
+   "detail": 0.267,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 3.0214,
+   "detail": 0.362,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 3.8858,
+   "detail": 0.158,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.0771,
+   "detail": 0.46,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 2.9425,
+   "detail": 0.24,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.0155,
+   "detail": 0.784,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.8765,
+   "detail": 0.63,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 8.3641,
+   "detail": 0.363,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 10.2635,
+   "detail": 0.123,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 7.4191,
+   "detail": 0.243,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 8.316,
+   "detail": 0.063,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.443,
+   "detail": 0.319,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.7528,
+   "detail": 0.11,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 8.2657,
+   "detail": 0.377,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 10.7908,
+   "detail": 0.156,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.5504,
+   "detail": 0.652,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 4.465,
+   "detail": 0.363,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.5809,
+   "detail": 0.541,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 4.2117,
+   "detail": 0.265,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 7.9551,
+   "detail": 0.48,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 12.3612,
+   "detail": 0.176,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.8844,
+   "detail": 0.887,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 7.7173,
+   "detail": 0.643,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 3.807,
+   "detail": 0.561,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 5.8629,
+   "detail": 0.287,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 6.0873,
+   "detail": 0.409,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 8.3096,
+   "detail": 0.177,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.6345,
+   "detail": 0.494,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 2.4415,
+   "detail": 0.248,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 3.4275,
+   "detail": 0.689,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 6.5908,
+   "detail": 0.409,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 10.2778,
+   "detail": 0.434,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 13.7053,
+   "detail": 0.158,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 9.6555,
+   "detail": 0.281,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 11.0687,
+   "detail": 0.08,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.3255,
+   "detail": 0.37,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.6994,
+   "detail": 0.139,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 5.4038,
+   "detail": 0.399,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 7.1883,
+   "detail": 0.185,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 3.8067,
+   "detail": 0.494,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 5.4548,
+   "detail": 0.245,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 2,
+   "method": "rules",
+   "error": 6.7121,
+   "detail": 0.46,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 4,
+   "method": "rules",
+   "error": 9.2516,
+   "detail": 0.248,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.9212,
+   "detail": 0.444,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 4,
+   "method": "rules",
+   "error": 4.1075,
+   "detail": 0.221,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.1343,
+   "detail": 0.83,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 4,
+   "method": "rules",
+   "error": 2.4473,
+   "detail": 0.654,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.6932,
+   "detail": 0.45,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 1.8953,
+   "detail": 0.439,
+   "defects": [
+    "turned"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 2.1413,
+   "detail": 0.396,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 2.5831,
+   "detail": 0.93,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 3.203,
+   "detail": 0.782,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 2.7077,
+   "detail": 0.254,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 2.327,
+   "detail": 0.285,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.509,
+   "detail": 0.885,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 9.4045,
+   "detail": 0.462,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.6086,
+   "detail": 0.216,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.4551,
+   "detail": 0.674,
+   "defects": [
+    "invented",
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 3.2109,
+   "detail": 1.225,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 11.1767,
+   "detail": 0.101,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 8.7429,
+   "detail": 0.083,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 2.0924,
+   "detail": 0.216,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 12.8786,
+   "detail": 0.118,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 5.0181,
+   "detail": 0.477,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.9815,
+   "detail": 0.123,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 12.5233,
+   "detail": 0.305,
+   "defects": [
+    "colors",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 10.2831,
+   "detail": 1.64,
+   "defects": [
+    "colors",
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 5.9766,
+   "detail": 0.705,
+   "defects": [
+    "colors"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 9.5591,
+   "detail": 0.317,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 3.9138,
+   "detail": 0.687,
+   "defects": [
+    "colors",
+    "blur",
+    "invented"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 7.5457,
+   "detail": 1.174,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 12.8237,
+   "detail": 0.286,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 11.636,
+   "detail": 0.073,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 1.9488,
+   "detail": 0.214,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 7.1814,
+   "detail": 0.34,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 5.3159,
+   "detail": 0.543,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 10.3221,
+   "detail": 0.459,
+   "defects": [
+    "normals",
+    "blur",
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.4858,
+   "detail": 0.34,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 5.7036,
+   "detail": 1.89,
+   "defects": [
+    "invented",
+    "halo",
+    "seam",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 4.5794,
+   "detail": 0.556,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 5.3739,
+   "detail": 0.502,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 1.5587,
+   "detail": 0.311,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 1.719,
+   "detail": 0.379,
+   "defects": [
+    "turned"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.1387,
+   "detail": 0.339,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 2.3526,
+   "detail": 0.253,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 1.9791,
+   "detail": 0.713,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 2.8179,
+   "detail": 0.796,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.5061,
+   "detail": 0.442,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 3.4408,
+   "detail": 0.36,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.4922,
+   "detail": 0.21,
+   "defects": [
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 2.5975,
+   "detail": 0.241,
+   "defects": [
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.3139,
+   "detail": 0.243,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 2.6501,
+   "detail": 0.212,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 3.761,
+   "detail": 0.766,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 5.4337,
+   "detail": 0.517,
+   "defects": [
+    "colors"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 8.8878,
+   "detail": 0.537,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 11.9329,
+   "detail": 0.246,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 4.6214,
+   "detail": 0.209,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 5.0596,
+   "detail": 0.204,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 3.2521,
+   "detail": 0.296,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 4.5726,
+   "detail": 0.335,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.3703,
+   "detail": 0.896,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 3.6366,
+   "detail": 0.778,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 11.1893,
+   "detail": 0.063,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 11.3235,
+   "detail": 0.076,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 8.7476,
+   "detail": 0.068,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 8.7658,
+   "detail": 0.08,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.0437,
+   "detail": 0.137,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 2.0242,
+   "detail": 0.211,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 12.1851,
+   "detail": 0.143,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 13.0176,
+   "detail": 0.056,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 3.9664,
+   "detail": 0.737,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 7.8559,
+   "detail": 0.839,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 5.0745,
+   "detail": 0.119,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 5.161,
+   "detail": 0.144,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 11.3886,
+   "detail": 0.363,
+   "defects": [
+    "colors",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 36.9751,
+   "detail": 1.922,
+   "defects": [
+    "colors",
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 10.4124,
+   "detail": 1.605,
+   "defects": [
+    "colors",
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 21.1076,
+   "detail": 1.664,
+   "defects": [
+    "colors",
+    "blur",
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 5.4687,
+   "detail": 0.684,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 8.8297,
+   "detail": 0.708,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 9.6199,
+   "detail": 0.212,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 10.8242,
+   "detail": 0.105,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 15.3983,
+   "detail": 6.819,
+   "defects": [
+    "colors",
+    "invented",
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 3.579,
+   "detail": 0.202,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 4.9875,
+   "detail": 0.749,
+   "defects": [
+    "colors"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 15.2918,
+   "detail": 1.825,
+   "defects": [
+    "colors",
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 13.2174,
+   "detail": 0.493,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 15.3729,
+   "detail": 0.052,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 11.6499,
+   "detail": 0.051,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 11.6767,
+   "detail": 0.061,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.0691,
+   "detail": 0.13,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 1.9779,
+   "detail": 0.19,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 6.873,
+   "detail": 0.227,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 8.376,
+   "detail": 0.112,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 5.1552,
+   "detail": 0.557,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 6.7238,
+   "detail": 0.405,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 9.8212,
+   "detail": 0.614,
+   "defects": [
+    "normals",
+    "halo",
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 12.0243,
+   "detail": 0.399,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 4.526,
+   "detail": 0.393,
+   "defects": [
+    "colors",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 5.1532,
+   "detail": 0.261,
+   "defects": [
+    "blur",
+    "invented"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 5.2627,
+   "detail": 1.848,
+   "defects": [
+    "colors",
+    "invented",
+    "halo",
+    "seam",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 10.4814,
+   "detail": 3.121,
+   "defects": [
+    "halo",
+    "seam",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 4.3685,
+   "detail": 0.165,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 1.4051,
+   "detail": 0.017,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 1.9651,
+   "detail": 0.042,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 2.2529,
+   "detail": 0.559,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 2.804,
+   "detail": 0.252,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 2.336,
+   "detail": 0.009,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 2.0641,
+   "detail": 0.081,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 4.9525,
+   "detail": 0.377,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 10.8814,
+   "detail": 0.265,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 4.8277,
+   "detail": 0.035,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 5.2089,
+   "detail": 0.023,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 2.1809,
+   "detail": 0.653,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 11.3105,
+   "detail": 0.006,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 8.5214,
+   "detail": 0.003,
+   "defects": [
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 1.9054,
+   "detail": 0.009,
+   "defects": [
+    "blur",
+    "blank"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 12.899,
+   "detail": 0.018,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 6.0028,
+   "detail": 0.293,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 4.8949,
+   "detail": 0.009,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 14.7057,
+   "detail": 0.035,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 16.9655,
+   "detail": 0.158,
+   "defects": [
+    "colors",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 6.4494,
+   "detail": 0.27,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 10.4664,
+   "detail": 0.02,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 3.3069,
+   "detail": 0.037,
+   "defects": [
+    "blur",
+    "blank"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 6.6644,
+   "detail": 0.44,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 15.3481,
+   "detail": 0.006,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 11.4856,
+   "detail": 0.003,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 1.8658,
+   "detail": 0.007,
+   "defects": [
+    "blur",
+    "blank"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 8.1731,
+   "detail": 0.088,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 5.8235,
+   "detail": 0.206,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 11.1163,
+   "detail": 0.182,
+   "defects": [
+    "normals",
+    "blur",
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 4.5563,
+   "detail": 0.153,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 4,
+   "method": "realesrnet-x4plus",
+   "error": 4.35,
+   "detail": 0.862,
+   "defects": [
+    "halo",
+    "seam",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 4.6854,
+   "detail": 0.164,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 1.4108,
+   "detail": 0.244,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.1266,
+   "detail": 0.089,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.0085,
+   "detail": 0.515,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 3.185,
+   "detail": 0.19,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.3368,
+   "detail": 0.132,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.2603,
+   "detail": 0.12,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 4.5644,
+   "detail": 0.418,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 11.4374,
+   "detail": 0.261,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 4.746,
+   "detail": 0.109,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 3.8655,
+   "detail": 0.146,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.615,
+   "detail": 0.574,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 11.2336,
+   "detail": 0.036,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 8.5276,
+   "detail": 0.036,
+   "defects": [
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.0208,
+   "detail": 0.095,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 12.3245,
+   "detail": 0.058,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 6.6356,
+   "detail": 0.27,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 4.811,
+   "detail": 0.084,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 14.518,
+   "detail": 0.068,
+   "defects": [
+    "colors",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 10.6997,
+   "detail": 0.992,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 7.4271,
+   "detail": 0.251,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 10.1173,
+   "detail": 0.092,
+   "defects": [
+    "normals",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 3.5205,
+   "detail": 0.099,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 8.9223,
+   "detail": 0.527,
+   "defects": [
+    "colors",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 15.2371,
+   "detail": 0.052,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 11.4828,
+   "detail": 0.037,
+   "defects": [
+    "normals",
+    "turned",
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 1.9436,
+   "detail": 0.071,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 7.9667,
+   "detail": 0.101,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 6.3327,
+   "detail": 0.275,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 10.8582,
+   "detail": 0.226,
+   "defects": [
+    "normals",
+    "blur",
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 5.1783,
+   "detail": 0.139,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 7.8211,
+   "detail": 1.527,
+   "defects": [
+    "colors",
+    "halo",
+    "seam",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 3.5773,
+   "detail": 0.512,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.114,
+   "detail": 0.306,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.3961,
+   "detail": 0.5,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 0.9401,
+   "detail": 0.771,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.9655,
+   "detail": 0.655,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.7903,
+   "detail": 0.435,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.1866,
+   "detail": 0.611,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.3939,
+   "detail": 0.795,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 7.4515,
+   "detail": 0.751,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.9712,
+   "detail": 0.641,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.055,
+   "detail": 0.699,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 0.9663,
+   "detail": 0.922,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 8.5349,
+   "detail": 0.572,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 7.6019,
+   "detail": 0.488,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.4603,
+   "detail": 0.515,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 8.8572,
+   "detail": 0.7,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.38,
+   "detail": 0.916,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.1242,
+   "detail": 0.925,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 8.0027,
+   "detail": 1.011,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.1408,
+   "detail": 1.034,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 3.7687,
+   "detail": 0.775,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 5.8997,
+   "detail": 0.746,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.6184,
+   "detail": 0.73,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 3.1135,
+   "detail": 0.96,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 10.5797,
+   "detail": 0.717,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 9.9275,
+   "detail": 0.553,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.3264,
+   "detail": 0.567,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 5.4285,
+   "detail": 0.635,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 3.8399,
+   "detail": 0.68,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 6.6996,
+   "detail": 0.743,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.9193,
+   "detail": 0.658,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.054,
+   "detail": 0.925,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 4.2681,
+   "detail": 0.221,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.2133,
+   "detail": 0.079,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.6991,
+   "detail": 0.22,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.3073,
+   "detail": 0.582,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 2.6762,
+   "detail": 0.33,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 2.1024,
+   "detail": 0.119,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.5779,
+   "detail": 0.317,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 3.7793,
+   "detail": 0.544,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 10.6656,
+   "detail": 0.399,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 3.834,
+   "detail": 0.25,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 2.881,
+   "detail": 0.349,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.7535,
+   "detail": 0.729,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 10.3259,
+   "detail": 0.207,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 8.3641,
+   "detail": 0.119,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.7582,
+   "detail": 0.17,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 10.8742,
+   "detail": 0.269,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 4.5416,
+   "detail": 0.773,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 3.5232,
+   "detail": 0.682,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 13.1453,
+   "detail": 0.422,
+   "defects": [
+    "colors",
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 7.2364,
+   "detail": 1.315,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 5.7589,
+   "detail": 0.425,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 8.1195,
+   "detail": 0.325,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 2.3714,
+   "detail": 0.377,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 6.2283,
+   "detail": 0.63,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 13.7815,
+   "detail": 0.271,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 11.1794,
+   "detail": 0.148,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.6775,
+   "detail": 0.224,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 7.1848,
+   "detail": 0.277,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 5.3894,
+   "detail": 0.364,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 9.0149,
+   "detail": 0.384,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 4.0537,
+   "detail": 0.334,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 2.1498,
+   "detail": 0.789,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 3.59,
+   "detail": 0.532,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.1259,
+   "detail": 0.328,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.3924,
+   "detail": 0.497,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 0.9367,
+   "detail": 0.767,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.9658,
+   "detail": 0.65,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.7934,
+   "detail": 0.458,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.1846,
+   "detail": 0.599,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.3836,
+   "detail": 0.79,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 7.5216,
+   "detail": 0.765,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.9629,
+   "detail": 0.664,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.0335,
+   "detail": 0.674,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 0.9521,
+   "detail": 0.908,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 8.5818,
+   "detail": 0.587,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 7.5923,
+   "detail": 0.516,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.4598,
+   "detail": 0.511,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 8.5254,
+   "detail": 0.643,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.3536,
+   "detail": 0.968,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.2316,
+   "detail": 1.04,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 7.0909,
+   "detail": 0.911,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.5363,
+   "detail": 1.089,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 3.7673,
+   "detail": 0.799,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 5.9231,
+   "detail": 0.783,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.6051,
+   "detail": 0.706,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 3.0464,
+   "detail": 0.948,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 10.7701,
+   "detail": 0.732,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 9.8481,
+   "detail": 0.568,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.3276,
+   "detail": 0.562,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 5.4008,
+   "detail": 0.629,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 3.8548,
+   "detail": 0.69,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 6.6369,
+   "detail": 0.772,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 2.9327,
+   "detail": 0.663,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 2,
+   "method": "swinir-m-x2",
+   "error": 1.0324,
+   "detail": 0.912,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 4.3431,
+   "detail": 0.261,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.2154,
+   "detail": 0.083,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.6842,
+   "detail": 0.217,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "aerial_asphalt_01",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.3037,
+   "detail": 0.582,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 2.672,
+   "detail": 0.326,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 2.1126,
+   "detail": 0.145,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.5733,
+   "detail": 0.31,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "brushed_concrete_2",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 3.7554,
+   "detail": 0.526,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 10.7532,
+   "detail": 0.4,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 3.8601,
+   "detail": 0.281,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 2.8927,
+   "detail": 0.341,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "cracked_concrete_wall",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.7466,
+   "detail": 0.721,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 10.3928,
+   "detail": 0.215,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 8.4644,
+   "detail": 0.152,
+   "defects": [
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.7565,
+   "detail": 0.165,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "gravel_embedded_concrete",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 10.8878,
+   "detail": 0.27,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 5.031,
+   "detail": 0.954,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 4.1899,
+   "detail": 0.995,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 12.9724,
+   "detail": 0.423,
+   "defects": [
+    "colors",
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "metal_plate",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 8.8007,
+   "detail": 1.553,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 5.9334,
+   "detail": 0.475,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 8.1607,
+   "detail": 0.336,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 2.3844,
+   "detail": 0.37,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "pine_bark",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 6.1366,
+   "detail": 0.63,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 14.0055,
+   "detail": 0.284,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 11.3132,
+   "detail": 0.184,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 1.6709,
+   "detail": 0.212,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "rocky_gravel",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 7.2626,
+   "detail": 0.264,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 5.441,
+   "detail": 0.398,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "normal",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 9.1968,
+   "detail": 0.449,
+   "defects": [
+    "halo",
+    "seam"
+   ]
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "roughness",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 4.1334,
+   "detail": 0.345,
+   "defects": []
+  },
+  {
+   "maker": "polyhaven",
+   "material": "stone_brick_wall_001",
+   "what": "height",
+   "scale": 4,
+   "method": "swinir-m-x4",
+   "error": 2.1772,
+   "detail": 0.771,
+   "defects": []
+  }
+ ],
+ "scope": "error: mean difference to the original, 0 to 255, or degrees for normal maps; lower is closer. detail: steps between neighbours, 1 is as much as the original. No number here says what looks better."
+}

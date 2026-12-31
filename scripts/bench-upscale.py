@@ -93,23 +93,27 @@ class Net:
         with torch.inference_mode():
             y=self.net(x).clamp(0,1);y=torch.nn.functional.avg_pool2d(y,self.scale//k) if self.scale>k else y
         y=y[0].permute(1,2,0).cpu().numpy()[b*k:-b*k,b*k:-b*k];return np.clip(np.rint(y*255),0,255).astype(np.uint8)
+def stored(a):
+    """The texture as a game has it: written as BC1 and read back."""
+    from reverseforge import dds
+    return dds.decode(dds.parse(dds.build([a],"bc1")))[...,:3].copy()
 def _turn(a):v=a.astype(np.float32)/127.5-1;return v/np.maximum(np.sqrt((v**2).sum(2,keepdims=True)),1e-3)
 def methods(a):
     import torch
     torch.manual_seed(1);gpu=a.device=="gpu"
     if gpu and not torch.cuda.is_available():raise SystemExit("PyTorch finds no usable graphics card")
     home=a.weights or Path.home()/".cache"/"reverseforge-bench";home.mkdir(parents=True,exist_ok=True);rows=[];jobs=[(m,f) for m,f in sets(a.folder,a.many) if a.maker in (None,m)];start=time.monotonic();spent=Counter();done=Counter()
-    for name in (None,*NETS):
+    for name in (None,*a.nets):
         net=Net(name,home,"cuda" if gpu else "cpu") if name else None
         for maker,folder in jobs:
-            for what in ("color","normal","roughness","height"):
+            for what in a.what:
                 kind=KIND[what];whole=load(folder,what,a.side)
                 if whole is None:continue
                 o=np.asarray(whole)
                 for k in (2,4):
                     # Real-ESRGAN of 4 times also makes 2 times, as in upscale.py. The others only do their own scale.
                     if net and not (net.scale==k or name=="x4plus" and k==2):continue
-                    s=np.asarray(load(folder,what,a.side//k));t=time.monotonic()
+                    s=np.asarray(load(folder,what,a.side//k));s=stored(s) if a.stored else s;t=time.monotonic()
                     if net is None:r=np.asarray(upscale.enlarge(Image.fromarray(s),kind=kind,scale=k,edges="wrap")[0])
                     else:
                         r=net(s,k)
@@ -127,9 +131,9 @@ def methods(a):
             for name in ("rules",*NETS):
                 v=[r for r in rows if (r["what"],r["scale"],r["method"])==(what,k,name)]
                 if v:table.append({"what":what,"scale":k,"method":name,"textures":len(v),"error":round(statistics.mean(r["error"] for r in v),3),"closer_than_rules":round(sum(r["error"]<plain[r["maker"],r["material"],what,k] for r in v)/len(v),2),"detail":round(statistics.median(r["detail"] for r in v),2),"defects":dict(Counter(d for r in v for d in r["defects"]))})
-    return {"schema_version":1,"kind":"upscale-methods","device":torch.cuda.get_device_name(0) if gpu else "cpu","torch":torch.__version__,"side":a.side,"seconds":round(time.monotonic()-start,1),"seconds_for_a_megapixel":{f"{n or 'rules'} x{k}":round(s/done[n,k]*1e6,2) for (n,k),s in spent.items()},"table":table,"rows":rows,
+    return {"schema_version":1,"kind":"upscale-methods","device":torch.cuda.get_device_name(0) if gpu else "cpu","torch":torch.__version__,"side":a.side,"source":"stored as BC1 first" if a.stored else "as it is","seconds":round(time.monotonic()-start,1),"seconds_for_a_megapixel":{f"{n or 'rules'} x{k}":round(s/done[n,k]*1e6,2) for (n,k),s in spent.items()},"table":table,"rows":rows,
         "scope":"error: mean difference to the original, 0 to 255, or degrees for normal maps; lower is closer. detail: steps between neighbours, 1 is as much as the original. No number here says what looks better."}
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("do",choices=("defects","methods"));p.add_argument("folder",type=Path);p.add_argument("--out",type=Path,required=True);p.add_argument("--many",type=int,default=12,help="Materials of each maker");p.add_argument("--maker",choices=("ambientcg","polyhaven"));p.add_argument("--side",type=int,default=512)
-    p.add_argument("--device",choices=("cpu","gpu"),default="cpu");p.add_argument("--weights",type=Path,help="Where the measured models are kept");a=p.parse_args();r=known(a) if a.do=="defects" else methods(a);a.out.write_text(json.dumps(r,indent=1)+"\n",newline="\n");print(json.dumps({k:v for k,v in r.items() if k!="rows"},indent=1));return 0
+    p.add_argument("--stored",action="store_true",help="Store the smaller texture as BC1 first, as games do");p.add_argument("--what",nargs="+",choices=("color","normal","roughness","height"),default=["color","normal","roughness","height"]);p.add_argument("--nets",nargs="*",choices=tuple(NETS),default=list(NETS));p.add_argument("--device",choices=("cpu","gpu"),default="cpu");p.add_argument("--weights",type=Path,help="Where the measured models are kept");a=p.parse_args();r=known(a) if a.do=="defects" else methods(a);a.out.write_text(json.dumps(r,indent=1)+"\n",newline="\n");print(json.dumps({k:v for k,v in r.items() if k!="rows"},indent=1));return 0
 if __name__=="__main__":sys.exit(main())
