@@ -1,0 +1,944 @@
+{
+ "note": "The first measurement of the independent programs, beside Rizin and a finished run of Ghidra. The map of lz4 for ARM64 comes from after one crash was repaired, see docs/BENCHMARK.md, section 13.",
+ "results": {
+  "lz4 O2-stripped": {
+   "size": 141528,
+   "map": {
+    "seconds": 0.36,
+    "peak_mib": 43,
+    "code": 0,
+    "functions": {
+     "found": 157,
+     "true": 157,
+     "hit": 157,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 263,
+     "true": 263,
+     "hit": 263,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 10,
+     "true": 10,
+     "hit": 10,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 77073
+   },
+   "rizin aa": {
+    "seconds": 0.67,
+    "peak_mib": 44,
+    "code": 0,
+    "functions": {
+     "found": 15,
+     "true": 157,
+     "hit": 15,
+     "recall": 0.0955,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 49,
+     "true": 263,
+     "hit": 44,
+     "recall": 0.1673,
+     "precision": 0.898
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 10,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "export_bytes": 47253
+   },
+   "rizin aaa": {
+    "seconds": 3.79,
+    "peak_mib": 246,
+    "code": 0,
+    "functions": {
+     "found": 57,
+     "true": 157,
+     "hit": 57,
+     "recall": 0.3631,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 135,
+     "true": 263,
+     "hit": 135,
+     "recall": 0.5133,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 13,
+     "true": 10,
+     "hit": 10,
+     "recall": 1.0,
+     "precision": 0.7692
+    },
+    "export_bytes": 95622
+   },
+   "ghidra": {
+    "status": "ok",
+    "seconds": 39.8,
+    "cpu_seconds": 97.4,
+    "peak_mib": 645,
+    "functions": {
+     "found": 157,
+     "true": 157,
+     "hit": 157,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 767017,
+    "calls": {
+     "found": 263,
+     "true": 263,
+     "hit": 263,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 10,
+     "true": 10,
+     "hit": 10,
+     "recall": 1.0,
+     "precision": 1.0
+    }
+   }
+  },
+  "lz4 O2-bare": {
+   "size": 133336,
+   "map": {
+    "seconds": 0.35,
+    "peak_mib": 50,
+    "code": 0,
+    "functions": {
+     "found": 143,
+     "true": 157,
+     "hit": 143,
+     "recall": 0.9108,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 243,
+     "true": 263,
+     "hit": 237,
+     "recall": 0.9011,
+     "precision": 0.9753
+    },
+    "function_pointers": {
+     "found": 10,
+     "true": 10,
+     "hit": 10,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 71188
+   },
+   "rizin aa": {
+    "seconds": 0.62,
+    "peak_mib": 50,
+    "code": 0,
+    "functions": {
+     "found": 15,
+     "true": 157,
+     "hit": 15,
+     "recall": 0.0955,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 49,
+     "true": 263,
+     "hit": 44,
+     "recall": 0.1673,
+     "precision": 0.898
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 10,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "export_bytes": 46969
+   },
+   "rizin aaa": {
+    "seconds": 4.01,
+    "peak_mib": 246,
+    "code": 0,
+    "functions": {
+     "found": 57,
+     "true": 157,
+     "hit": 57,
+     "recall": 0.3631,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 135,
+     "true": 263,
+     "hit": 135,
+     "recall": 0.5133,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 13,
+     "true": 10,
+     "hit": 10,
+     "recall": 1.0,
+     "precision": 0.7692
+    },
+    "export_bytes": 94557
+   }
+  },
+  "lz4 O3-stripped": {
+   "size": 223448,
+   "map": {
+    "seconds": 0.41,
+    "peak_mib": 50,
+    "code": 0,
+    "functions": {
+     "found": 149,
+     "true": 149,
+     "hit": 149,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 298,
+     "true": 298,
+     "hit": 298,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 15,
+     "true": 15,
+     "hit": 15,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 78501
+   },
+   "rizin aa": {
+    "seconds": 0.42,
+    "peak_mib": 50,
+    "code": 0,
+    "functions": {
+     "found": 11,
+     "true": 149,
+     "hit": 11,
+     "recall": 0.0738,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 41,
+     "true": 298,
+     "hit": 41,
+     "recall": 0.1376,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 15,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "export_bytes": 40332
+   },
+   "rizin aaa": {
+    "seconds": 4.52,
+    "peak_mib": 250,
+    "code": 0,
+    "functions": {
+     "found": 50,
+     "true": 149,
+     "hit": 50,
+     "recall": 0.3356,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 123,
+     "true": 298,
+     "hit": 123,
+     "recall": 0.4128,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 18,
+     "true": 15,
+     "hit": 15,
+     "recall": 1.0,
+     "precision": 0.8333
+    },
+    "export_bytes": 192336
+   }
+  },
+  "pugixml O2-stripped": {
+   "size": 207168,
+   "map": {
+    "seconds": 0.41,
+    "peak_mib": 79,
+    "code": 0,
+    "functions": {
+     "found": 472,
+     "true": 472,
+     "hit": 472,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 999,
+     "true": 999,
+     "hit": 999,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 25,
+     "true": 25,
+     "hit": 25,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 357011
+   },
+   "rizin aa": {
+    "seconds": 0.12,
+    "peak_mib": 79,
+    "code": 0,
+    "functions": {
+     "found": 2,
+     "true": 472,
+     "hit": 2,
+     "recall": 0.0042,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 25,
+     "true": 999,
+     "hit": 21,
+     "recall": 0.021,
+     "precision": 0.84
+    },
+    "function_pointers": {
+     "found": 1,
+     "true": 25,
+     "hit": 1,
+     "recall": 0.04,
+     "precision": 1.0
+    },
+    "export_bytes": 11131
+   },
+   "rizin aaa": {
+    "seconds": 4.79,
+    "peak_mib": 252,
+    "code": 0,
+    "functions": {
+     "found": 145,
+     "true": 472,
+     "hit": 145,
+     "recall": 0.3072,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 443,
+     "true": 999,
+     "hit": 431,
+     "recall": 0.4314,
+     "precision": 0.9729
+    },
+    "function_pointers": {
+     "found": 37,
+     "true": 25,
+     "hit": 17,
+     "recall": 0.68,
+     "precision": 0.4595
+    },
+    "export_bytes": 318629
+   },
+   "ghidra": {
+    "status": "ok",
+    "seconds": 53.2,
+    "cpu_seconds": 132.3,
+    "peak_mib": 708,
+    "functions": {
+     "found": 472,
+     "true": 472,
+     "hit": 472,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 1414074,
+    "calls": {
+     "found": 990,
+     "true": 999,
+     "hit": 985,
+     "recall": 0.986,
+     "precision": 0.9949
+    },
+    "function_pointers": {
+     "found": 28,
+     "true": 25,
+     "hit": 25,
+     "recall": 1.0,
+     "precision": 0.8929
+    }
+   }
+  },
+  "pugixml O3-stripped": {
+   "size": 223552,
+   "map": {
+    "seconds": 0.52,
+    "peak_mib": 86,
+    "code": 0,
+    "functions": {
+     "found": 452,
+     "true": 452,
+     "hit": 452,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 944,
+     "true": 944,
+     "hit": 944,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 25,
+     "true": 25,
+     "hit": 25,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "export_bytes": 376582
+   },
+   "rizin aa": {
+    "seconds": 0.18,
+    "peak_mib": 86,
+    "code": 0,
+    "functions": {
+     "found": 2,
+     "true": 452,
+     "hit": 2,
+     "recall": 0.0044,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 25,
+     "true": 944,
+     "hit": 21,
+     "recall": 0.0222,
+     "precision": 0.84
+    },
+    "function_pointers": {
+     "found": 1,
+     "true": 25,
+     "hit": 1,
+     "recall": 0.04,
+     "precision": 1.0
+    },
+    "export_bytes": 11131
+   },
+   "rizin aaa": {
+    "seconds": 6.07,
+    "peak_mib": 253,
+    "code": 0,
+    "functions": {
+     "found": 119,
+     "true": 452,
+     "hit": 119,
+     "recall": 0.2633,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 352,
+     "true": 944,
+     "hit": 342,
+     "recall": 0.3623,
+     "precision": 0.9716
+    },
+    "function_pointers": {
+     "found": 28,
+     "true": 25,
+     "hit": 17,
+     "recall": 0.68,
+     "precision": 0.6071
+    },
+    "export_bytes": 306994
+   }
+  },
+  "cjson arm64-O2-stripped": {
+   "size": 67624,
+   "map": {
+    "seconds": 0.32,
+    "peak_mib": 29,
+    "code": 0,
+    "functions": {
+     "found": 120,
+     "true": 120,
+     "hit": 120,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 270,
+     "true": 270,
+     "hit": 270,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 0,
+     "hit": 0,
+     "recall": null,
+     "precision": null
+    },
+    "export_bytes": 73210
+   },
+   "rizin aa": {
+    "seconds": 0.25,
+    "peak_mib": 29,
+    "code": 0,
+    "functions": {
+     "found": 0,
+     "true": 120,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "calls": {
+     "found": 0,
+     "true": 270,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 0,
+     "hit": 0,
+     "recall": null,
+     "precision": null
+    },
+    "export_bytes": 1628
+   },
+   "rizin aaa": {
+    "seconds": 2.44,
+    "peak_mib": 52,
+    "code": 0,
+    "functions": {
+     "found": 98,
+     "true": 120,
+     "hit": 93,
+     "recall": 0.775,
+     "precision": 0.949
+    },
+    "calls": {
+     "found": 244,
+     "true": 270,
+     "hit": 214,
+     "recall": 0.7926,
+     "precision": 0.877
+    },
+    "function_pointers": {
+     "found": 5,
+     "true": 0,
+     "hit": 0,
+     "recall": null,
+     "precision": 0.0
+    },
+    "export_bytes": 184795
+   }
+  },
+  "zlib arm64-O2-stripped": {
+   "size": 133112,
+   "map": {
+    "seconds": 0.2,
+    "peak_mib": 33,
+    "code": 0,
+    "functions": {
+     "found": 134,
+     "true": 134,
+     "hit": 134,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "calls": {
+     "found": 277,
+     "true": 277,
+     "hit": 277,
+     "recall": 1.0,
+     "precision": 1.0
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 6,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "export_bytes": 77579
+   },
+   "rizin aa": {
+    "seconds": 0.13,
+    "peak_mib": 33,
+    "code": 0,
+    "functions": {
+     "found": 0,
+     "true": 134,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "calls": {
+     "found": 0,
+     "true": 277,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 6,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "export_bytes": 1628
+   },
+   "rizin aaa": {
+    "seconds": 1.82,
+    "peak_mib": 55,
+    "code": 0,
+    "functions": {
+     "found": 109,
+     "true": 134,
+     "hit": 92,
+     "recall": 0.6866,
+     "precision": 0.844
+    },
+    "calls": {
+     "found": 262,
+     "true": 277,
+     "hit": 249,
+     "recall": 0.8989,
+     "precision": 0.9504
+    },
+    "function_pointers": {
+     "found": 12,
+     "true": 6,
+     "hit": 6,
+     "recall": 1.0,
+     "precision": 0.5
+    },
+    "export_bytes": 262282
+   }
+  },
+  "lz4 arm64-O2-stripped": {
+   "size": 133112,
+   "map": {
+    "seconds": 0.53,
+    "peak_mib": 45,
+    "code": 1
+   },
+   "rizin aa": {
+    "seconds": 0.23,
+    "peak_mib": 45,
+    "code": 0,
+    "functions": {
+     "found": 0,
+     "true": 158,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "calls": {
+     "found": 0,
+     "true": 265,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "function_pointers": {
+     "found": 0,
+     "true": 10,
+     "hit": 0,
+     "recall": 0.0,
+     "precision": null
+    },
+    "export_bytes": 1628
+   },
+   "rizin aaa": {
+    "seconds": 5.41,
+    "peak_mib": 59,
+    "code": 0,
+    "functions": {
+     "found": 110,
+     "true": 158,
+     "hit": 91,
+     "recall": 0.5759,
+     "precision": 0.8273
+    },
+    "calls": {
+     "found": 228,
+     "true": 265,
+     "hit": 224,
+     "recall": 0.8453,
+     "precision": 0.9825
+    },
+    "function_pointers": {
+     "found": 24,
+     "true": 10,
+     "hit": 10,
+     "recall": 1.0,
+     "precision": 0.4167
+    },
+    "export_bytes": 593783
+   }
+  },
+  "lua windows-O2-stripped": {
+   "size": 281088,
+   "map": {
+    "seconds": 0.46,
+    "peak_mib": 34,
+    "code": 0,
+    "functions": {
+     "found": 892,
+     "true": 893,
+     "hit": 890,
+     "recall": 0.9966,
+     "precision": 0.9978
+    },
+    "export_bytes": 609882
+   },
+   "rizin aa": {
+    "seconds": 0.37,
+    "peak_mib": 25,
+    "code": 0,
+    "functions": {
+     "found": 2,
+     "true": 893,
+     "hit": 2,
+     "recall": 0.0022,
+     "precision": 1.0
+    },
+    "export_bytes": 3301
+   },
+   "rizin aaa": {
+    "seconds": 9.14,
+    "peak_mib": 190,
+    "code": 0,
+    "functions": {
+     "found": 634,
+     "true": 893,
+     "hit": 633,
+     "recall": 0.7088,
+     "precision": 0.9984
+    },
+    "export_bytes": 352267
+   }
+  },
+  "lua windows32-O2-stripped": {
+   "size": 322574,
+   "map": {
+    "seconds": 0.48,
+    "peak_mib": 49,
+    "code": 0,
+    "functions": {
+     "found": 922,
+     "true": 901,
+     "hit": 879,
+     "recall": 0.9756,
+     "precision": 0.9534
+    },
+    "export_bytes": 599559
+   },
+   "rizin aa": {
+    "seconds": 0.39,
+    "peak_mib": 30,
+    "code": 0,
+    "functions": {
+     "found": 7,
+     "true": 901,
+     "hit": 7,
+     "recall": 0.0078,
+     "precision": 1.0
+    },
+    "export_bytes": 5248
+   },
+   "rizin aaa": {
+    "seconds": 7.55,
+    "peak_mib": 186,
+    "code": 0,
+    "functions": {
+     "found": 649,
+     "true": 901,
+     "hit": 648,
+     "recall": 0.7192,
+     "precision": 0.9985
+    },
+    "export_bytes": 346910
+   }
+  },
+  "cjson windows-O2-stripped": {
+   "size": 101888,
+   "map": {
+    "seconds": 0.22,
+    "peak_mib": 31,
+    "code": 0,
+    "functions": {
+     "found": 281,
+     "true": 281,
+     "hit": 279,
+     "recall": 0.9929,
+     "precision": 0.9929
+    },
+    "export_bytes": 155619
+   },
+   "rizin aa": {
+    "seconds": 0.47,
+    "peak_mib": 31,
+    "code": 0,
+    "functions": {
+     "found": 104,
+     "true": 281,
+     "hit": 104,
+     "recall": 0.3701,
+     "precision": 1.0
+    },
+    "export_bytes": 47728
+   },
+   "rizin aaa": {
+    "seconds": 5.65,
+    "peak_mib": 178,
+    "code": 0,
+    "functions": {
+     "found": 245,
+     "true": 281,
+     "hit": 244,
+     "recall": 0.8683,
+     "precision": 0.9959
+    },
+    "export_bytes": 141234
+   }
+  },
+  "cjson windows32-O2-stripped": {
+   "size": 111118,
+   "map": {
+    "seconds": 0.23,
+    "peak_mib": 34,
+    "code": 0,
+    "functions": {
+     "found": 274,
+     "true": 286,
+     "hit": 272,
+     "recall": 0.951,
+     "precision": 0.9927
+    },
+    "export_bytes": 149697
+   },
+   "rizin aa": {
+    "seconds": 0.44,
+    "peak_mib": 31,
+    "code": 0,
+    "functions": {
+     "found": 116,
+     "true": 286,
+     "hit": 116,
+     "recall": 0.4056,
+     "precision": 1.0
+    },
+    "export_bytes": 50326
+   },
+   "rizin aaa": {
+    "seconds": 5.79,
+    "peak_mib": 172,
+    "code": 0,
+    "functions": {
+     "found": 253,
+     "true": 286,
+     "hit": 252,
+     "recall": 0.8811,
+     "precision": 0.996
+    },
+    "export_bytes": 144384
+   }
+  },
+  "lz4 windows32-O2-stripped": {
+   "size": 173070,
+   "map": {
+    "seconds": 0.27,
+    "peak_mib": 41,
+    "code": 0,
+    "functions": {
+     "found": 258,
+     "true": 286,
+     "hit": 249,
+     "recall": 0.8706,
+     "precision": 0.9651
+    },
+    "export_bytes": 128733
+   },
+   "rizin aa": {
+    "seconds": 0.31,
+    "peak_mib": 19,
+    "code": 0,
+    "functions": {
+     "found": 7,
+     "true": 286,
+     "hit": 7,
+     "recall": 0.0245,
+     "precision": 1.0
+    },
+    "export_bytes": 5248
+   },
+   "rizin aaa": {
+    "seconds": 6.03,
+    "peak_mib": 174,
+    "code": 0,
+    "functions": {
+     "found": 159,
+     "true": 286,
+     "hit": 158,
+     "recall": 0.5524,
+     "precision": 0.9937
+    },
+    "export_bytes": 74297
+   }
+  },
+  "large python3.12": {
+   "size": 8014048,
+   "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+   "map": {
+    "seconds": 4.24,
+    "peak_mib": 111,
+    "code": 0,
+    "functions_listed": 11423
+   }
+  },
+  "large libstdc++.so.6.0.33": {
+   "size": 2592224,
+   "sha256": "a0a19f42e7000e42d63823b037626f771c2ee79be75869aed9bb16b011cc70e1",
+   "map": {
+    "seconds": 1.42,
+    "peak_mib": 58,
+    "code": 0,
+    "functions_listed": 5127
+   }
+  }
+ },
+ "map_sha256": "a3f22321fbda71bbca3f1ac018272584da46903558f4ebc3fb7a58129f7ead80",
+ "processors": 4,
+ "rizin": "rizin 0.9.1 @ linux-x86-64"
+}

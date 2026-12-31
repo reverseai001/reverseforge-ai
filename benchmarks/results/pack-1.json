@@ -1,0 +1,998 @@
+{
+ "lua": {
+  "questions": 8,
+  "needed": 20,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 31743,
+   "recall": 0.85
+  },
+  "reader": {
+   "calls": 16.2,
+   "mean_bytes": 33457,
+   "recall": 0.9
+  },
+  "knowing": {
+   "calls": 3.5,
+   "mean_bytes": 7305,
+   "recall": 1.0
+  },
+  "rows": [
+   {
+    "id": "rep-limit",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31912,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 17,
+     "bytes": 33318,
+     "hit": 3,
+     "whole_at": {
+      "calls": 11,
+      "bytes": 21057
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 4822,
+     "hit": 3
+    }
+   },
+   {
+    "id": "tonumber-base",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 31823,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 17,
+     "bytes": 33231,
+     "hit": 2,
+     "whole_at": {
+      "calls": 9,
+      "bytes": 15319
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 4581,
+     "hit": 2
+    }
+   },
+   {
+    "id": "goto-scope",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 31900,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 16,
+     "bytes": 32935,
+     "hit": 1,
+     "whole_at": {
+      "calls": 4,
+      "bytes": 5646
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 1149,
+     "hit": 1
+    }
+   },
+   {
+    "id": "chunk-check",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31874,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 19,
+     "bytes": 33548,
+     "hit": 3,
+     "whole_at": {
+      "calls": 12,
+      "bytes": 21142
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 11321,
+     "hit": 3
+    }
+   },
+   {
+    "id": "stack-growth",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31494,
+     "hit": 0
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 34148,
+     "hit": 1,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 10190,
+     "hit": 3
+    }
+   },
+   {
+    "id": "format-q",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 31642,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 17,
+     "bytes": 33026,
+     "hit": 1,
+     "whole_at": {
+      "calls": 2,
+      "bytes": 5271
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 5271,
+     "hit": 1
+    }
+   },
+   {
+    "id": "sort-order",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31430,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 17,
+     "bytes": 33904,
+     "hit": 3,
+     "whole_at": {
+      "calls": 11,
+      "bytes": 23027
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 6823,
+     "hit": 3
+    }
+   },
+   {
+    "id": "long-string",
+    "needed": 4,
+    "pack": {
+     "calls": 1,
+     "bytes": 31870,
+     "hit": 4
+    },
+    "reader": {
+     "calls": 12,
+     "bytes": 33551,
+     "hit": 4,
+     "whole_at": {
+      "calls": 9,
+      "bytes": 27645
+     }
+    },
+    "knowing": {
+     "calls": 5,
+     "bytes": 14285,
+     "hit": 4
+    }
+   }
+  ]
+ },
+ "cjson": {
+  "questions": 6,
+  "needed": 10,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 22404,
+   "recall": 0.7
+  },
+  "reader": {
+   "calls": 14.0,
+   "mean_bytes": 23607,
+   "recall": 0.8
+  },
+  "knowing": {
+   "calls": 2.7,
+   "mean_bytes": 5639,
+   "recall": 1.0
+  },
+  "rows": [
+   {
+    "id": "number-out",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 24258,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 24705,
+     "hit": 1,
+     "whole_at": {
+      "calls": 8,
+      "bytes": 10879
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 2138,
+     "hit": 1
+    }
+   },
+   {
+    "id": "escape-out",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 17124,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 9,
+     "bytes": 17720,
+     "hit": 2,
+     "whole_at": {
+      "calls": 5,
+      "bytes": 7900
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 6393,
+     "hit": 2
+    }
+   },
+   {
+    "id": "surrogates",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 18802,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 10,
+     "bytes": 20153,
+     "hit": 2,
+     "whole_at": {
+      "calls": 3,
+      "bytes": 6026
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 6026,
+     "hit": 2
+    }
+   },
+   {
+    "id": "nesting",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 22688,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 13,
+     "bytes": 26999,
+     "hit": 1,
+     "whole_at": {
+      "calls": 2,
+      "bytes": 5201
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 5201,
+     "hit": 1
+    }
+   },
+   {
+    "id": "patch",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31666,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 22,
+     "bytes": 31923,
+     "hit": 1,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 11704,
+     "hit": 3
+    }
+   },
+   {
+    "id": "version",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 19891,
+     "hit": 0
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 20142,
+     "hit": 1,
+     "whole_at": {
+      "calls": 8,
+      "bytes": 5379
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 2375,
+     "hit": 1
+    }
+   }
+  ]
+ },
+ "tinyxml2": {
+  "questions": 6,
+  "needed": 16,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 27475,
+   "recall": 0.688
+  },
+  "reader": {
+   "calls": 13.5,
+   "mean_bytes": 28273,
+   "recall": 0.625
+  },
+  "knowing": {
+   "calls": 3.7,
+   "mean_bytes": 6501,
+   "recall": 1.0
+  },
+  "rows": [
+   {
+    "id": "error-text",
+    "needed": 4,
+    "pack": {
+     "calls": 1,
+     "bytes": 6900,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 5,
+     "bytes": 8508,
+     "hit": 1,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 5,
+     "bytes": 7382,
+     "hit": 4
+    }
+   },
+   {
+    "id": "load-file",
+    "needed": 4,
+    "pack": {
+     "calls": 1,
+     "bytes": 31743,
+     "hit": 4
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 31853,
+     "hit": 3,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 5,
+     "bytes": 10336,
+     "hit": 4
+    }
+   },
+   {
+    "id": "bool-text",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 31486,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 31850,
+     "hit": 1,
+     "whole_at": {
+      "calls": 4,
+      "bytes": 13656
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 3528,
+     "hit": 1
+    }
+   },
+   {
+    "id": "node-kind",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 31629,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 31780,
+     "hit": 1,
+     "whole_at": {
+      "calls": 3,
+      "bytes": 13083
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 7051,
+     "hit": 1
+    }
+   },
+   {
+    "id": "mismatch",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31642,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 14,
+     "bytes": 33680,
+     "hit": 3,
+     "whole_at": {
+      "calls": 12,
+      "bytes": 29400
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 6896,
+     "hit": 3
+    }
+   },
+   {
+    "id": "header-out",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31450,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 17,
+     "bytes": 31970,
+     "hit": 1,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 3816,
+     "hit": 3
+    }
+   }
+  ]
+ },
+ "zlib": {
+  "questions": 6,
+  "needed": 17,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 31733,
+   "recall": 0.941
+  },
+  "reader": {
+   "calls": 17.0,
+   "mean_bytes": 35399,
+   "recall": 0.941
+  },
+  "knowing": {
+   "calls": 3.8,
+   "mean_bytes": 8638,
+   "recall": 1.0
+  },
+  "rows": [
+   {
+    "id": "header",
+    "needed": 4,
+    "pack": {
+     "calls": 1,
+     "bytes": 31650,
+     "hit": 4
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 34905,
+     "hit": 4,
+     "whole_at": {
+      "calls": 8,
+      "bytes": 16153
+     }
+    },
+    "knowing": {
+     "calls": 5,
+     "bytes": 9287,
+     "hit": 4
+    }
+   },
+   {
+    "id": "tables",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 31601,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 16,
+     "bytes": 36687,
+     "hit": 2,
+     "whole_at": {
+      "calls": 11,
+      "bytes": 23615
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 9989,
+     "hit": 2
+    }
+   },
+   {
+    "id": "far-back",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 31626,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 16,
+     "bytes": 36970,
+     "hit": 2,
+     "whole_at": {
+      "calls": 3,
+      "bytes": 10244
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 10244,
+     "hit": 2
+    }
+   },
+   {
+    "id": "open-descriptor",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 31836,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 19,
+     "bytes": 32287,
+     "hit": 2,
+     "whole_at": {
+      "calls": 7,
+      "bytes": 8991
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 6245,
+     "hit": 2
+    }
+   },
+   {
+    "id": "read-memory",
+    "needed": 4,
+    "pack": {
+     "calls": 1,
+     "bytes": 31814,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 18,
+     "bytes": 37276,
+     "hit": 3,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 5,
+     "bytes": 9431,
+     "hit": 4
+    }
+   },
+   {
+    "id": "write-size",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31876,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 18,
+     "bytes": 34273,
+     "hit": 3,
+     "whole_at": {
+      "calls": 4,
+      "bytes": 6632
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 6632,
+     "hit": 3
+    }
+   }
+  ]
+ },
+ "lz4": {
+  "questions": 6,
+  "needed": 15,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 18629,
+   "recall": 0.933
+  },
+  "reader": {
+   "calls": 8.7,
+   "mean_bytes": 19288,
+   "recall": 0.933
+  },
+  "knowing": {
+   "calls": 3.5,
+   "mean_bytes": 6331,
+   "recall": 1.0
+  },
+  "rows": [
+   {
+    "id": "header-in",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31487,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 20,
+     "bytes": 31537,
+     "hit": 3,
+     "whole_at": {
+      "calls": 6,
+      "bytes": 13455
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 6845,
+     "hit": 3
+    }
+   },
+   {
+    "id": "skippable",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 30142,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 11,
+     "bytes": 30376,
+     "hit": 3,
+     "whole_at": {
+      "calls": 6,
+      "bytes": 13226
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 9576,
+     "hit": 3
+    }
+   },
+   {
+    "id": "error-name",
+    "needed": 2,
+    "pack": {
+     "calls": 1,
+     "bytes": 2003,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 2,
+     "bytes": 777,
+     "hit": 1,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 3,
+     "bytes": 1188,
+     "hit": 2
+    }
+   },
+   {
+    "id": "hash64",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 16057,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 4,
+     "bytes": 9620,
+     "hit": 3,
+     "whole_at": {
+      "calls": 4,
+      "bytes": 9620
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 9620,
+     "hit": 3
+    }
+   },
+   {
+    "id": "hash32",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 30848,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 11,
+     "bytes": 31306,
+     "hit": 3,
+     "whole_at": {
+      "calls": 4,
+      "bytes": 7960
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 7960,
+     "hit": 3
+    }
+   },
+   {
+    "id": "version",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 1237,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 4,
+     "bytes": 12116,
+     "hit": 1,
+     "whole_at": {
+      "calls": 2,
+      "bytes": 2799
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 2799,
+     "hit": 1
+    }
+   }
+  ]
+ },
+ "pugixml": {
+  "questions": 5,
+  "needed": 12,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 30686,
+   "recall": 0.917
+  },
+  "reader": {
+   "calls": 14.6,
+   "mean_bytes": 31339,
+   "recall": 0.917
+  },
+  "knowing": {
+   "calls": 3.4,
+   "mean_bytes": 7369,
+   "recall": 1.0
+  },
+  "rows": [
+   {
+    "id": "error-text",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 26729,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 23,
+     "bytes": 26751,
+     "hit": 1,
+     "whole_at": {
+      "calls": 2,
+      "bytes": 1748
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 1748,
+     "hit": 1
+    }
+   },
+   {
+    "id": "save-head",
+    "needed": 4,
+    "pack": {
+     "calls": 1,
+     "bytes": 31716,
+     "hit": 4
+    },
+    "reader": {
+     "calls": 15,
+     "bytes": 32113,
+     "hit": 4,
+     "whole_at": {
+      "calls": 8,
+      "bytes": 23713
+     }
+    },
+    "knowing": {
+     "calls": 5,
+     "bytes": 14950,
+     "hit": 4
+    }
+   },
+   {
+    "id": "depth",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31910,
+     "hit": 3
+    },
+    "reader": {
+     "calls": 13,
+     "bytes": 32680,
+     "hit": 3,
+     "whole_at": {
+      "calls": 5,
+      "bytes": 17654
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 12710,
+     "hit": 3
+    }
+   },
+   {
+    "id": "variable",
+    "needed": 1,
+    "pack": {
+     "calls": 1,
+     "bytes": 31532,
+     "hit": 1
+    },
+    "reader": {
+     "calls": 8,
+     "bytes": 32988,
+     "hit": 1,
+     "whole_at": {
+      "calls": 4,
+      "bytes": 14929
+     }
+    },
+    "knowing": {
+     "calls": 2,
+     "bytes": 3598,
+     "hit": 1
+    }
+   },
+   {
+    "id": "language",
+    "needed": 3,
+    "pack": {
+     "calls": 1,
+     "bytes": 31545,
+     "hit": 2
+    },
+    "reader": {
+     "calls": 14,
+     "bytes": 32167,
+     "hit": 2,
+     "whole_at": {
+      "calls": null,
+      "bytes": null
+     }
+    },
+    "knowing": {
+     "calls": 4,
+     "bytes": 3840,
+     "hit": 3
+    }
+   }
+  ]
+ },
+ "all": {
+  "questions": 37,
+  "needed": 90,
+  "pack": {
+   "calls": 1.0,
+   "mean_bytes": 27265,
+   "recall": 0.844
+  },
+  "reader": {
+   "calls": 14.1,
+   "mean_bytes": 28750,
+   "recall": 0.856
+  },
+  "knowing": {
+   "calls": 3.4,
+   "mean_bytes": 6971,
+   "recall": 1.0
+  }
+ }
+}
