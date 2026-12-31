@@ -17,6 +17,7 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 | ARCHIVE, versão 12 | Cyberpunk 2077 (REDengine 4) | Sim; o nome só existe se o autor o deixou | O que não está em Oodle; o resto, só com o `ooz` instalado (abaixo) |
 | BSA: Morrowind, 103, 104 e 105 | Morrowind, Oblivion, Fallout 3, New Vegas, Skyrim e Skyrim SE | Sim, com o hash de cada nome conferido | Sim (Zlib e LZ4). O XMem do Xbox 360 só aparece com o nome |
 | BA2, versões 1, 2, 3, 7 e 8 | Fallout 4, Fallout 76 e Starfield | Sim, com o hash de cada nome conferido | Sim. As texturas saem com um cabeçalho `.dds` refeito a partir do índice. As do PlayStation (GNMF) não são lidas |
+| UnityFS (`.bundle` e pacotes sem extensão) | Unity 5.3 ou mais nova; testado de 2019.2 a 2022.3 | Só com o UnityPy instalado (abaixo) | Texturas em `.dds`; os outros objetos como estão guardados |
 
 ## O que a lista diz e o que não diz
 - `count` e `bytes` são sempre do pacote inteiro. `partial: true` avisa que a lista mostrada foi cortada; `types` resume o resto por extensão.
@@ -37,6 +38,18 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 - Ter shaders de uma API **não prova** qual delas o jogo usa no computador.
 - Um mod da Unreal vem sem o `global.utoc`. As classes comuns são conhecidas mesmo assim; para as outras, `--global CAMINHO\global.utoc` do jogo.
 - **Não lido ainda:** o `.uasset` do editor, o conteúdo CR2W do Cyberpunk e, antes da Unreal 5.3, a ligação entre material e textura.
+
+## Unity: opcional, com o UnityPy
+O [UnityPy](https://github.com/K0lb3/UnityPy) (MIT) não vem com o ReverseForge. Instale no mesmo Python do motor:
+
+```bash
+python -m pip install "UnityPy==1.25.0"
+```
+
+- **Dependências:** ele traz outras bibliotecas, entre elas o `fmod_toolkit`, com o leitor de áudio FMOD, que tem licença própria. O motor não usa áudio.
+- **Só o pacote pedido é lido.** Sozinho, o UnityPy procura arquivos que faltam na pasta em que o programa roda; o motor fecha esse caminho. Uma textura cujos pixels estão em outro arquivo aparece como `elsewhere`.
+- **Um pacote criptografado continua fechado.** Um maior que 1 GiB aberto é recusado antes de abrir.
+- **Trocar:** `pack-take --as png`, `pack-edit` e o fluxo `graphics-plan` funcionam como nos outros pacotes. Medidas: [BENCHMARK.md](BENCHMARK.md), seção 28.
 
 ## Oodle: opcional, instalado por você
 A Unreal 5 e a REDengine guardam quase tudo em Oodle, que é compactação, e não proteção. O ReverseForge não traz nem baixa um leitor. Se você instalar o [ooz](https://github.com/zao/ooz) (GPL-3.0), ele passa a abrir esse conteúdo em PAK, UTOC e ARCHIVE:

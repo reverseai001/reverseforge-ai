@@ -1,0 +1,497 @@
+{
+ "schema_version": 1,
+ "kind": "unity-engine",
+ "tool": "UnityPy 1.25.0",
+ "rows": [
+  {
+   "repo": "Alec1017/Alecs-Cool-Mod",
+   "file": "assetbundle",
+   "license": "CC0-1.0",
+   "size": 28661,
+   "unity": "2022.3.16f1",
+   "objects": 12,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.07
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "file": "bundle_windows2019_853015874",
+   "license": "MIT",
+   "size": 15702625,
+   "unity": "2019.4.28f1",
+   "objects": 2106,
+   "textures": 50,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 1,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 4
+   },
+   "purposes": {
+    "color": 27,
+    "None": 18,
+    "normal": 4,
+    "None+color": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 48,
+   "textures_compared": 48,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 2106,
+     "mean_difference": 0.06,
+     "assetstudio": {
+      "pictures": 48,
+      "of": 48,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 4
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 2106,
+     "mean_difference": 1.33,
+     "assetstudio": {
+      "pictures": 48,
+      "of": 48,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 4
+     }
+    }
+   ],
+   "seconds": 47.37
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "file": "takeover_windows2021_2910218729",
+   "license": "MIT",
+   "size": 5224636,
+   "unity": "2019.4.28f1",
+   "objects": 334,
+   "textures": 27,
+   "not_read": {
+    "empty": 1
+   },
+   "only_read": 0,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 2
+   },
+   "purposes": {
+    "color": 19,
+    "None": 4,
+    "None+color": 1,
+    "normal": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 26,
+   "textures_compared": 26,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 334,
+     "mean_difference": 0.06,
+     "assetstudio": {
+      "pictures": 26,
+      "of": 26,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 334,
+     "mean_difference": 1.33,
+     "assetstudio": {
+      "pictures": 26,
+      "of": 26,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     }
+    }
+   ],
+   "seconds": 22.56
+  },
+  {
+   "repo": "MLIMG/valheim_diving_mod_src_code",
+   "file": "vhdv.assets",
+   "license": "Apache-2.0",
+   "size": 455684,
+   "unity": "2019.3.5f1",
+   "objects": 4,
+   "textures": 1,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 1,
+   "textures_compared": 1,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 11,
+     "checked_by_the_engine": 4,
+     "mean_difference": 0.37,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 4,
+     "mean_difference": 1.4,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     }
+    }
+   ],
+   "seconds": 8.09
+  },
+  {
+   "repo": "Taffeeko/Nya",
+   "file": "nya.bundle",
+   "license": "MIT",
+   "size": 54311,
+   "unity": "2019.4.28f1",
+   "objects": 4,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.01
+  },
+  {
+   "repo": "Zaggy1024/LC_OpenBodyCams",
+   "file": "openbodycams",
+   "license": "MIT",
+   "size": 650958,
+   "unity": "2022.3.9f1",
+   "objects": 71,
+   "textures": 6,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {
+    "green and alpha": 2
+   },
+   "purposes": {
+    "color": 3,
+    "packed": 2,
+    "normal": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 6,
+   "textures_compared": 6,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 10,
+     "levels_before": 10,
+     "checked_by_the_engine": 71,
+     "mean_difference": 0.53,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 10,
+     "checked_by_the_engine": 71,
+     "mean_difference": 1.54,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     }
+    }
+   ],
+   "seconds": 5.45
+  },
+  {
+   "repo": "brett-taylor/SubnauticaResourceMonitorMod",
+   "file": "resources",
+   "license": "MIT",
+   "size": 128622,
+   "unity": "2019.2.17f1",
+   "objects": 177,
+   "textures": 1,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 1,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 1,
+   "textures_compared": 1,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "4",
+     "size": [
+      32,
+      32
+     ],
+     "levels": 6,
+     "levels_before": 6,
+     "checked_by_the_engine": 177,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 1.13
+  },
+  {
+   "repo": "skarab42/ValheimTwitch",
+   "file": "valheimtwitchgui",
+   "license": "MIT",
+   "size": 379295,
+   "unity": "2019.4.20f1",
+   "objects": 1167,
+   "textures": 18,
+   "not_read": {
+    "empty": 8
+   },
+   "only_read": 0,
+   "used_by_sprites": 10,
+   "normal_maps": {},
+   "purposes": {
+    "color": 8
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 10,
+   "textures_compared": 10,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 1167,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 10,
+      "of": 10,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 1.69
+  },
+  {
+   "repo": "tinyhoot/Deathrun-Remade",
+   "file": "highscoreswindow",
+   "license": "MIT",
+   "size": 375327,
+   "unity": "2019.4.36f1",
+   "objects": 278,
+   "textures": 8,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 0,
+   "used_by_sprites": 5,
+   "normal_maps": {},
+   "purposes": {
+    "color": 3
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 6,
+   "textures_compared": 6,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      128,
+      128
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 278,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 1.94
+  },
+  {
+   "repo": "zorgesho/SubnauticaMods",
+   "file": "habitatplatform.assets",
+   "license": "MIT",
+   "size": 774158,
+   "unity": "2019.2.8f1",
+   "objects": 11,
+   "textures": 3,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {
+    "green and alpha": 1
+   },
+   "purposes": {
+    "normal": 1,
+    "color": 1
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 3,
+   "textures_compared": 3,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 11,
+     "mean_difference": 0.99,
+     "assetstudio": {
+      "pictures": 3,
+      "of": 3,
+      "farthest": 3,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      256,
+      256
+     ],
+     "levels": 9,
+     "levels_before": 8,
+     "checked_by_the_engine": 11,
+     "mean_difference": 1.75,
+     "assetstudio": {
+      "pictures": 3,
+      "of": 3,
+      "farthest": 3,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     }
+    }
+   ],
+   "seconds": 6.41
+  }
+ ]
+}

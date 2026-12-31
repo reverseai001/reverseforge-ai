@@ -3792,7 +3792,7 @@
       ],
       "status": "in_progress",
       "owner": "claude",
-      "note": "UnityPy (MIT) as an optional part, not built anew. Pilot on ten public bundles: all read and written again, one texture changed and nothing else (BENCHMARK 27). Missing: all mipmaps in a changed texture, the connection to inside.PACKS and rework.edit with a receipt, a second reader, Unity 6.",
+      "note": "Done for textures: unity.py, one more class of inside.PACKS, with UnityPy 1.25.0 as an optional part. 101 public textures equal, 13 changes with all mipmaps, seen by AssetStudio as the engine sees them (BENCHMARK 28). Missing: meshes as .glb, Unity 6, Windows, and Unity or a game opening a changed bundle.",
       "accept": "pack-list, pack-take and pack-edit work on a public bundle, only the asked object changes, and every mipmap is there.",
       "proof": "partial"
     },

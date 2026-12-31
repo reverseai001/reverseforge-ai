@@ -820,15 +820,31 @@ Os dois alarmes falsos são de texturas com recorte. Nenhum número diz se o res
 - **Falta:** a RTX 5070 (o comando está em [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md)) e texturas de um jogo de verdade.
 
 ## 27. Pacotes da Unity pelo UnityPy
-`scripts/pilot-unity.py`, em uma máquina do GitHub, resultado em `benchmarks/results/unity-1.json`. São dez pacotes de mods publicados com licença aberta (`benchmarks/unity.json`), de 9 autores, feitos na Unity 2019 e 2022. O [UnityPy](https://github.com/K0lb3/UnityPy) 1.25.0 (MIT) é um programa de outros, **ainda não ligado ao motor**.
+`scripts/pilot-unity.py`, em uma máquina do GitHub, resultado em `benchmarks/results/unity-1.json`. São dez pacotes de mods publicados com licença aberta (`benchmarks/unity.json`), de 9 autores, feitos na Unity 2019 e 2022. O [UnityPy](https://github.com/K0lb3/UnityPy) 1.25.0 (MIT) é um programa de outros. Aqui ele foi medido sozinho; a seção 28 mede o motor com ele.
 
 | Medida | Resultado |
 | --- | --- |
 | Pacotes abertos e gravados de novo sem mudança | 10 de 10, com todos os 4164 objetos iguais |
-| Texturas tiradas como imagem | 101 de 114. As outras 13 não abriram; a causa não foi confirmada |
+| Texturas tiradas como imagem | 101 de 114. As outras 13 não guardam nenhuma imagem (visto depois, seção 28) |
 | Malhas tiradas como `.obj` | 168 de 168 |
 | Uma textura trocada e o pacote aberto de novo | 8 pacotes, no mesmo formato e tamanho. Nenhum outro objeto mudou |
 | A marca colocada aparece | 7 de 8. A outra textura só guarda transparência, e a marca é de cor |
 
 - **Falha achada:** quando há mipmaps, a textura nova sai sem os dois menores níveis.
 - **Limites:** quem confere a troca é o próprio UnityPy, e não uma segunda ferramenta. Nenhum jogo nem a Unity abriu o resultado. Unity 6 não foi testada. A versão 1.26.2 não foi usada porque pede uma dependência sem instalação pronta.
+
+## 28. O motor com os pacotes da Unity
+Os mesmos dez pacotes da seção 27, agora por `reverseforge/unity.py`: `scripts/pilot-unity.py`, `benchmarks/results/unity-2.json`. O UnityPy abre e grava o pacote; os blocos e os níveis da textura são do motor. O [AssetStudio](https://github.com/aelurum/AssetStudio) 0.20.0 (MIT), que não participa da gravação, abre cada pacote gravado.
+
+| Medida | Resultado |
+| --- | --- |
+| Texturas iguais às que o UnityPy mostra | 101 de 101. As outras 13 não guardam imagem |
+| Trocas em 8 pacotes: uma marca (8) e uma textura com o dobro do lado (5) | 13 de 13, com **todos os níveis**. Antes sumiam dois |
+| Outros objetos mudados | Nenhum, conferido objeto a objeto |
+| O AssetStudio vê a textura trocada como o motor | 13 de 13, sem diferença |
+| O AssetStudio vê as outras texturas como o motor | Todas; a maior diferença é 3 em 255, em um pacote |
+
+- **Mapas normais:** a Unity guarda o x no canal alfa e o y no verde (9 dos 101). O motor lê essa marca e não trata a textura como cor nem como normal comum.
+- **Sprites:** 18 texturas têm figuras recortadas por pixel. O tamanho delas não muda, e o motor diz por quê.
+- **A textura antiga fica no pacote** quando os pixels estão em um arquivo à parte, porque outro objeto pode usá-la. O recibo diz quantos bytes.
+- **Limites:** o UnityPy nasceu do código do AssetStudio, então as duas ferramentas não são de todo independentes. Uma das 101 texturas está em um formato só de leitura. **Nem a Unity nem um jogo abriu o resultado.** Unity 6, consoles e pacotes no formato antigo (`UnityWeb`, `UnityRaw`, `.assets` soltos) não foram testados.

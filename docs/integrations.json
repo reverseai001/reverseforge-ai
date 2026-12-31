@@ -1162,9 +1162,9 @@
    "id": "unitypy",
    "name": "UnityPy",
    "technology": "unity",
-   "does": "Abre pacotes da Unity, tira texturas e malhas e troca texturas",
+   "does": "Abre e regrava pacotes da Unity; o motor põe a textura",
    "mode": "library",
-   "plan": "pilot",
+   "plan": "optional",
    "level": "installed",
    "license": "MIT",
    "source": "https://github.com/K0lb3/UnityPy",
@@ -1174,13 +1174,37 @@
     "Linux"
    ],
    "writes": [
-    "PNG",
-    "OBJ"
+    "BUNDLE"
    ],
-   "evidence": "benchmarks/results/unity-1.json: 10 pacotes públicos",
-   "limits": "Só no GitHub Actions; ainda não ligado ao motor; Unity 6 não testada",
-   "risk": "A textura trocada perde os dois menores mipmaps",
+   "evidence": "benchmarks/results/unity-2.json: 101 texturas iguais, 13 trocas vistas pelo AssetStudio",
+   "limits": "Opcional; testado só no Linux; Unity 6, consoles e pacotes antigos não testados",
+   "risk": "Procura arquivos fora do pacote; o motor fecha esse caminho",
    "criterion": "Trocar uma textura sem mudar mais nada, com todos os mipmaps",
+   "stage": "E"
+  },
+  {
+   "id": "assetstudio",
+   "name": "AssetStudio (aelurum)",
+   "technology": "unity",
+   "does": "Testemunha: abre os pacotes da Unity que o motor grava",
+   "mode": "cli",
+   "plan": "pilot",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/aelurum/AssetStudio",
+   "version": "v0.20.0",
+   "released": "2026-11-01",
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "needs": [
+    ".NET"
+   ],
+   "evidence": "benchmarks/results/unity-2.json",
+   "limits": "Só no GitHub Actions; só lê",
+   "risk": "O UnityPy nasceu do código dele: não são de todo independentes",
+   "criterion": "Ver a textura trocada como o motor a vê",
    "stage": "E"
   },
   {

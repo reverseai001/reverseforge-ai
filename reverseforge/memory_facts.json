@@ -488,6 +488,22 @@
      "tool": "ooz ff5aeb9e"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "textures of Unity",
+   "text": "Unity keeps the bottom row of a texture first. A normal map in BC3 holds x in alpha and y in green (m_LightmapFormat 3): it is neither a color nor a plain normal map. A texture that sprites cut up by pixels has to keep its size. The encoder of UnityPy drops the last two mipmaps, so the engine puts in blocks of its own.",
+   "applies": {
+    "format": "UNITYFS",
+    "technology": "unity"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 27 and 28, benchmarks/results/unity-2.json",
+     "tool": "UnityPy 1.25.0, AssetStudio 0.20.0"
+    }
+   ]
   }
  ]
 }
