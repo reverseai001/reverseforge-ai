@@ -409,7 +409,11 @@ class Service:
         return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"],spec["needs"]["tools"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":where,"forecast":forecast.look(roots,[root/x["path"] for x in spec["inputs"]],p,where["use"]) if roots else None}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
-        with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
+        with self.write:
+            root=self.projects.root(project);r=flow.start(root,type,files,params=params,priority=priority,approve=approve,authorized=True)
+            # The same job is known and was stopped or failed. Who asks for it again wants it to go on, from its last checkpoint.
+            if r["queue"]=="local" and r["status"]=="unchanged" and r["state"] in ("cancelled","failed"):r={**r,"status":"queued","state":jobs.Queue(root).retry(r["job_id"]),"again":True}
+            return r
     def job_cancel(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).cancel(job)}
     def job_retry(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).retry(job)}
 

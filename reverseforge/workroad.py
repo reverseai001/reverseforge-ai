@@ -48,8 +48,8 @@ def _make(d):
     if set(d["approved"]["steps"])-set(last):return "yours","carry"
     return "done",None
 def _bare(d):
-    """A mod that exists is used, and no tool of the Studio has a part in it. There is nothing to approve."""
-    return bool(d["plan"]) and d["plan"]["choice"]=="use" and not d["plan"]["steps"]
+    """A mod or a structure that exists is used, and no tool of the Studio has a part in it. There is nothing to approve."""
+    return bool(d["plan"]) and (d["plan"]["choice"]=="use" or bool(d["plan"].get("base"))) and not d["plan"]["steps"]
 
 def road(root,d):
     """{steps:[{name,state,…facts}], next, file}. next is the first step that waits; None when only optional ones are left."""
@@ -68,10 +68,12 @@ def road(root,d):
         if r["kind"]=="job" and r["state"]=="done" and str(r.get("type","")).startswith("texture"):made|=set(r["_sha"].values())
         elif r["kind"]=="team" and r["state"]=="accepted":made|={items[f["id"]]["sha256"] for f in r["files"] if f.get("id") in items}
     mine=[r for r in d["runs"] if plan and r["plan"]==plan["plan_id"]];code=lambda r:[f["id"] for f in r["files"] if f.get("id") and f["path"].lower().endswith((".cs",".csproj"))]
-    source=next((code(r) for r in reversed(mine) if r["kind"]=="team" and r["state"]=="accepted" and code(r)),[]);bare=next((r["template"] for r in mine if r["kind"]=="template"),None);first={s["id"] for s in plan["steps"] if s["kind"]=="build"} if plan else set();tried=any(r["step"] in first and r["kind"]=="job" and r["state"]=="done" for r in mine);team=any(k!="research" for k in d["agents"]);textures=any(s["kind"]=="job" and s["type"].startswith("texture") for s in plan["steps"]) if plan else False
+    source=next((code(r) for r in reversed(mine) if r["kind"]=="team" and r["state"]=="accepted" and code(r)),[]);bare=next((r["template"] for r in mine if r["kind"]=="template"),(plan or {}).get("base",{}).get("template"));first={s["id"] for s in plan["steps"] if s["kind"]=="build"} if plan else set();tried=any(r["step"] in first and r["kind"]=="job" and r["state"]=="done" for r in mine);team=any(k!="research" for k in d["agents"]);textures=any(s["kind"]=="job" and s["type"].startswith("texture") for s in plan["steps"]) if plan else False
     # Without a file that can enter, the steps in the game cannot be named.
     alone=not team and not textures and plan and not use  # the tools of this plan only look: nobody writes the mod
-    if not file:add("file","optional" if state in ("done","skipped") and not (use or source or bare or alone) else "todo",why="download" if use else "compile" if source else ("template_built" if tried else "only_template") if bare else "not_planned" if not ok else "nobody_writes" if alone else "nothing_to_install",source=source,template=bare)
+    demo=bare=="rules-demo" and not file
+    if demo:add("file","skipped" if state in ("done","skipped") else "todo",why="demo",source=[],template=bare)
+    elif not file:add("file","optional" if state in ("done","skipped") and not (use or source or bare or alone) else "todo",why="download" if use else "compile" if source else ("template_built" if tried else "only_template") if bare else "not_planned" if not ok else "nobody_writes" if alone else "nothing_to_install",source=source,template=bare)
     else:add("file","done",by=file["by"])
     linked=d.get("link");game=None
     if linked:
@@ -79,7 +81,9 @@ def road(root,d):
         except (OSError,ValueError):linked=None
     stop=None if file else "no_file"
     stop=stop or (None if linked else "no_game")
-    if stop:
+    if demo:
+        for name in ("install","test"):add(name,"skipped",why="demo")
+    elif stop:
         s="todo" if stop=="no_file" and out[-1]["state"]=="todo" else "optional"
         for name in ("install","test"):add(name,s,why=stop)
     else:
@@ -90,7 +94,7 @@ def road(root,d):
     f=d.get("frames");add("speed","done" if f else "optional",at=f["at"] if f else None)
     p=_package(root,made) if made else None
     # A mod of somebody else is used, not handed on.
-    add("package","done" if p else "optional" if use or not made else "todo",package=p["name"] if p else None,status=p["status"] if p else None)
+    add("package","done" if p else "optional" if use or not made else "todo",package=p["name"] if p else None,status=p["status"] if p else None,stage=p["stage"] if p else None)
     return _end(out,file,d["state"]=="closed")
 def _end(out,file,closed=False):
     # A step that failed does not matter any more when a later file is there.

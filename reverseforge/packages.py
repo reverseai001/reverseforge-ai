@@ -98,6 +98,13 @@ def _note(root,name,change):
     with _lock(root):
         d=_state(root);change(d["packages"].setdefault(name,{"checked":None,"exports":[],"declared":[]}),d);p=_inside(root,STATE)[1];_make(root,p.parent);_write(root,p,d)
 
+def stage(p):
+    """How far a package is, apart from whether its bytes are whole: damaged, draft, reviewed (a person read it, something else is missing) or ready.
+
+    Ready takes all of it: reviewed, every test passed, the rights declared. A package that was not checked yet can be ready; one that failed the check cannot."""
+    if p.get("damaged") or (p.get("checked") or {}).get("status")=="damaged" or any(a["size"] is None for a in p.get("archives",[])):return "damaged"
+    if p["status"]=="candidate_for_review" and p["reviewed"] and p["test"]=="passed" and p["rights"]:return "ready"
+    return "reviewed" if p["reviewed"] else "draft"
 def listing(root):
     root=_root(root);base=_inside(root,FOLDER)[1];out=[];known=_state(root)["packages"]
     for p in sorted(base.iterdir(),key=lambda p:p.stat().st_mtime,reverse=True) if base.is_dir() else []:
@@ -109,7 +116,7 @@ def listing(root):
             tests=[t["status"] for t in m.get("tests",[])];row.update(use=m.get("use","game"),reviewed=bool(m.get("human_review")),test="failed" if "failed" in tests else "passed" if tests and all(t=="passed" for t in tests) else "not_tested",evidence=next((t["evidence"] for t in m.get("tests",[]) if t.get("evidence")),""),rights=bool(m.get("files")) and all(f["rights"]!=releases.OPEN for f in m["files"]),right=next((f["rights"] for f in m.get("files",[])),None),said=m.get("distribution_rights"))
             k=known.get(p.name) or {};row.update(checked=k.get("checked"),exported=(k.get("exports") or [None])[-1],exports=len(k.get("exports") or []))
         except (ValueError,OSError,KeyError,TypeError):row["damaged"]=True
-        out.append(row)
+        row["stage"]=stage(row);out.append(row)
     return {"packages":out[:200],"total":len(out)}
 
 def _source(root,x):

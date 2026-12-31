@@ -27,7 +27,8 @@ def facts(path):
     from .identify import identify
     if APK.search(path.name):
         from .android_apk import intake
-        return {"apk":intake(path,authorized=True),"name":path.name,"size":path.stat().st_size}
+        try:return {"apk":intake(path,authorized=True),"name":path.name,"size":path.stat().st_size}
+        except ValueError:pass  # only the name says Android; the header decides
     return identify(path)
 def _runs(root,sha):
     try:return [r for r in knowledge.overview(root)["runs"] if r["binary"]==sha]
@@ -37,7 +38,7 @@ def steps(root,file,caps):
     from .outline import tool_for
     for t in plan["tools"]:
         ident=tool_for(p.name) if t["job"]=="source" else TOOL.get(t["job"]);tool=have.get(ident)
-        out.append({**{k:t[k] for k in ("job","why","on","status","reasons","params")},"task":t.get("task"),"task_id":t.get("task_id"),"tool":tool and {k:tool[k] for k in ("id","name","state","version")}})
+        out.append({**{k:t[k] for k in ("job","why","on","status","reasons","params")},"task":t.get("task"),"task_id":t.get("task_id"),"last":t.get("last"),"tool":tool and {k:tool[k] for k in ("id","name","state","version")}})
     for t in out:t["why"]=[w for w in t["why"] if w["what"]!="area"]  # the goal is ours here, not a wish of the person
     return {"file":file,"name":p.name,"facts":facts(p),"analyses":out,"others":plan["others"],"runs":[{k:x[k] for k in ("kind","tool","tool_version","partial","entries","run")} for x in _runs(root,r["sha256"])],"binary":r["sha256"][:16]}
 
@@ -72,7 +73,7 @@ def text(root,file):
     from . import explore
     r,p=_item(root,file);sha=r["sha256"];f=facts(p);runs=_runs(root,sha);said=[n for n in notes.show(root,"accepted")["notes"]][::-1];mine=[n for n in said if _about(n,sha)];rest=[n for n in said if not isinstance(n.get("source"),dict)];out=[f"# Relatório: {_md(p.name)}","",f"Feito pelo ReverseForge em {time.strftime('%d/%m/%Y %H:%M')}. Análise estática: o programa não foi executado.","","## O arquivo","",f"- Tamanho: {p.stat().st_size} bytes",f"- SHA-256: `{sha}`",f"- Origem informada: {_md(r['origin'].replace('Chosen by the user','escolhido por você'))}"]
     if "apk" in f:out+=[f"- {k}: {_md(v)}" for k,v in _android(f["apk"]) if v];guess=[str(x if isinstance(x,str) else x.get("name") or x.get("framework")) for x in f["apk"].get("frameworks") or []]
-    else:out+=[f"- Formato: {_md(f['format'])}",f"- Arquitetura: {'não informada' if f['architecture'] in (None,'unknown') else _md(f['architecture'])}"+(f", {f['bits']} bits" if f["bits"] else ""),"- Código gerenciado (.NET ou Java): "+{True:"sim",False:"não"}.get(f["managed"],"não se sabe")];guess=[]
+    else:out+=[f"- Formato: {'não reconhecido' if f['format']=='unknown' else _md(f['format'])}",f"- Arquitetura: {'não informada' if f['architecture'] in (None,'unknown') else _md(f['architecture'])}"+(f", {f['bits']} bits" if f["bits"] else ""),"- Código gerenciado (.NET ou Java): "+{True:"sim",False:"não"}.get(f["managed"],"não se sabe")];guess=[]
     out+=["","## Análises feitas",""]+([f"- {MADE.get(x['kind'],x['kind'])}, com {_md(x['tool'])} {_md(x['tool_version'] or '')}: ".replace(" :",":")+", ".join(f"{n} {WHAT[knowledge._called(k,x['kind'])]}" for k,n in x["entries"].items())+"".join("\n  - "+_md(l["text"]) for l in explore.coverage(root,sha,x["run"])["lines"]) for x in runs] or ["Nenhuma ainda."])
     if uses:=explore.uses(root,sha):
         out+=["","## O que o programa usa","","Observado no que as análises leram. O que isso significa é inferência.",""]

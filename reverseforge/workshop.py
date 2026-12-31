@@ -70,7 +70,9 @@ def bring(root,folder,names,*,authorized):
 
 # ---- what a found mod allows
 
-def _title(goal):return _clean(goal,60) if isinstance(goal,str) else ""
+def _title(goal,most=60):
+    """A name out of the wish. A cut is seen, and it is between two words."""
+    t=_clean(goal,8000) if isinstance(goal,str) else "";return t if len(t)<=most else (t[:most-1].rsplit(" ",1)[0] if " " in t[:most-1] else t[:most-1]).rstrip(" ,;:.-")+"…"
 def _version(row,wanted):return None if not wanted else "not_stated" if not row["game_versions"] else "declared" if any(v==wanted or compat._same(v,wanted) for v in row["game_versions"]) else "not_declared"
 # A mod that names another edition or platform in its title than the one of this work. Only the words are compared.
 _AIM={"VR":re.compile(r"\bVR\b"),"Nintendo Switch":re.compile(r"(?i)\bnintendo switch\b|\bNX\b"),"PlayStation":re.compile(r"(?i)\bplaystation\b|\bPS[45]\b"),"Xbox":re.compile(r"(?i)\bxbox (?:one|series|360)\b")}
@@ -175,7 +177,7 @@ class Workshop:
     def show(self,root,ident):
         d=self._now(root,self._load(root,ident));d["here"]=(str(root),ident) in self.active;d.setdefault("way","delegated");d.setdefault("web","ask");d["carry"]=self._carry_now(root,d);d["area_words"]=tools.areas(d["goal"]) if d.get("areas_from")=="goal" else {}
         d["runs"]=[self._result(root,r) for r in d["runs"]]
-        d["suggested"]=suggest(d["analysis"]);d["fitting"]=modplan.fitting(d["analysis"]);d.setdefault("outline",None)
+        d["suggested"]=suggest(d["analysis"]);d["fitting"]=modplan.fitting(d["analysis"]);d.setdefault("outline",None);d["restrictions"]=modplan.restrictions(d["goal"]);d["base"],d["loose"]=_base(root,d["files"])
         if d["outline"]:d["outline"]["tools"]=modplan.found(d["outline"]["template"])
         d.setdefault("sources",[]);inv=modinventory.known(root,d["link"]) if d.get("link") else None
         d["inventory"]={"at":inv["at"],"mods":len(inv["mods"])} if inv else None
@@ -531,20 +533,24 @@ class Workshop:
         if choice=="original" and uses:raise ValueError("An original work uses no other mod")
         if choice in CHANGES and (no:=[u for u in uses if allowed(found[u],d["reviews"]) not in ("open","confirmed")]):raise ValueError("Permission needed: write down that the author allows changes to "+(found[no[0]]["title"] or no[0]))
         if template is not None and template not in modding.SCAFFOLDS:raise ValueError("Unknown template")
-        steps=[{"id":f"s{i}",**s} for i,s in enumerate(self._steps(root,d,choice,[found[u] for u in uses],template,caps),1)]
-        d["outline"]=self._outline(d,choice,template);p={"choice":choice,"uses":uses,"template":template,"steps":steps};p["plan_id"]=self._plan_id(d,p);d.update(plan=p,approved=None,carry=None);return p
+        # The files of the work can be a structure that was made before. Then nothing is made again, unless the person picks another template.
+        base=_base(root,d["files"])[0] if choice!="use" else None
+        if base and template in (None,base["template"]):template=None
+        else:base=None
+        steps=[{"id":f"s{i}",**s} for i,s in enumerate(self._steps(root,d,choice,[found[u] for u in uses],template,caps,base),1)]
+        d["outline"]=self._outline(root,d,choice,template,base);p={"choice":choice,"uses":uses,"template":template,"steps":steps,**({"base":base} if base else {})};p["plan_id"]=self._plan_id(d,p);d.update(plan=p,approved=None,carry=None);return p
     def _plan_id(self,d,p):return digest_object({**{k:v for k,v in p.items() if k!="plan_id"},"files":d["files"],"goal":d["goal"],**({"outline":d["outline"]["sections"]} if d["outline"] else {})})[:16]
-    def _draft(self,d,template):return modplan.draft(d["goal"],template=template,slug=_slug(d["name"],template),game=d["game"] or ((d["analysis"] or {}).get("game") or {}).get("title") or "",version=d["version"] or ((d["analysis"] or {}).get("game") or {}).get("version") or "",own=[f["name"] for f in d["files"]],team=any(k!="research" for k in d["agents"]),searched=bool(d["research"] and d["research"]["at"]))
-    def _outline(self,d,choice,template):
+    def _draft(self,root,d,template,base=None):return modplan.draft(d["goal"],template=template,base=base,loose=_base(root,d["files"])[1],slug=base["slug"] if base else _slug(d["name"],template),game=d["game"] or ((d["analysis"] or {}).get("game") or {}).get("title") or "",version=d["version"] or ((d["analysis"] or {}).get("game") or {}).get("version") or "",own=[f["name"] for f in d["files"]],team=any(k!="research" for k in d["agents"]),searched=bool(d["research"] and d["research"]["at"]))
+    def _outline(self,root,d,choice,template,base=None):
         """The plan in words. What the person wrote stays, as long as the wish and the template do."""
         if choice=="use":return None
-        rows,edited=modplan.again(self._draft(d,template),d.get("outline"),d["goal"],template);return {"goal":d["goal"],"template":template,"sections":rows,"edited":edited}
+        rows,edited=modplan.again(self._draft(root,d,template,base),d.get("outline"),d["goal"],template:=template or (base or {}).get("template"));return {"goal":d["goal"],"template":template,"sections":rows,"edited":edited}
     def outline(self,root,ident,sections=None):
         """The person changes the plan in words before the approval. Without sections, the rules write it again."""
         with self._alone(root,ident) as d:
             if d["state"]!="planned" or not d.get("outline"):raise ValueError("Only a plan that waits for approval can be changed. Make the plan again")
-            o=d["outline"];new=self._draft(d,o["template"]);rows=modplan.check(sections) if sections is not None else new;o.update(sections=rows,edited=[k for k in modplan.SECTIONS if rows[k]!=new[k]]);d["plan"]["plan_id"]=self._plan_id(d,d["plan"]);self._save(root,d);return {"plan_id":d["plan"]["plan_id"],"edited":o["edited"]}
-    def _steps(self,root,d,choice,uses,template,caps):
+            o=d["outline"];base=d["plan"].get("base");new=self._draft(root,d,None if base else o["template"],base);rows=modplan.check(sections) if sections is not None else new;o.update(sections=rows,edited=[k for k in modplan.SECTIONS if rows[k]!=new[k]]);d["plan"]["plan_id"]=self._plan_id(d,d["plan"]);self._save(root,d);return {"plan_id":d["plan"]["plan_id"],"edited":o["edited"]}
+    def _steps(self,root,d,choice,uses,template,caps,base=None):
         """What the tools of this program can do for the wish, each with its reasons. See choice.py."""
         out=[];a=d["analysis"] or {"files":[],"engines":[],"loaders":[],"anticheat":[]};rows=[r for r in a["files"] if r.get("problem")!="not here"];once=lambda v:list(dict.fromkeys(v))
         if web:=[f for f in uses if f["provider"] in RELEASES and "/resourcepack/" not in f["url"] and "/shader/" not in f["url"]]:out.append({"kind":"releases","urls":[f["url"] for f in web],"names":[f["title"] for f in web],"on":True,"fits":True,"reasons":[]})
@@ -552,7 +558,7 @@ class Workshop:
             if t["status"]=="not_possible":continue
             out.append({"kind":"job","type":t["job"],"files":t["files"],"names":t["names"],"params":t["params"],"on":t["on"] and t["status"]!="missing","fits":t["status"]!="missing","reasons":t["reasons"],"why":t["why"],"left_out":t["left_out"],"task":t["task"],"done":t["status"]=="done",**({"guess":t["guess"]} if "guess" in t else {})})
         if template:out.append({"kind":"template","template":template,"on":True,"fits":True,"reasons":[]})
-        if template in modding.COMPILED:
+        if (template:=template or (base or {}).get("template")) in modding.COMPILED:
             why=modbuild.missing(root,d.get("link"),template,caps);out.append({"kind":"build","template":template,"on":not why,"fits":not why,"reasons":why})
         members={k:v for k,v in d["agents"].items() if k!="research"}
         if members:out.append({"kind":"team","members":members,"mode":d["mode"],"files":once(r["id"] for r in rows if r["kind"] in ("code","image") and r["size"]<=2*MIB)[:20],"on":True,"fits":True,"reasons":[]})
@@ -593,7 +599,7 @@ class Workshop:
                 if self.teams.show(root,old["team"])["team"]["state"]!="new":return {"status":"unchanged"}
                 return self.teams.start(root,old["team"])
             d["runs"].append(row);self._save(root,d);return {"status":"started" if s["kind"] in ("job","build") else "done"}
-    def _from_template(self,d):return next((r["files"] for r in d["runs"] if r["kind"]=="template" and r["plan"]==d["plan"]["plan_id"]),[])
+    def _from_template(self,d):return d["plan"]["base"]["files"] if d["plan"].get("base") else next((r["files"] for r in d["runs"] if r["kind"]=="template" and r["plan"]==d["plan"]["plan_id"]),[])
     # -- all approved steps, one after the other
     def _held(self,root,ident):
         """Another part, maybe of another process, carries this work out now."""
@@ -697,12 +703,25 @@ def _slug(name,kind=None):
 def templates(root,game=None):
     """For the page of tools: templates for the linked game, and the starting points that this project has already."""
     g=games.load(root,game) if game else None;a={**(g["profile"] or {}),"game":{"title":g["title"]}} if g else {}
-    a["loaders"]=[x if isinstance(x,dict) else {"name":x} for x in a.get("loaders",[])];rows=artifacts._load(root)["items"];made=[]
-    for r in rows:
-        if r.get("origin")!=WRITTEN or not r["path"].endswith("/mod-manifest.json"):continue
-        folder=r["path"].rsplit("/",1)[0];kind=max((k for k in modding.SCAFFOLDS if re.search("-"+re.escape(k)+r"(?:-\d+)?$",folder)),key=len,default=None);own=[x for x in rows if x["path"].startswith(folder+"/") and _inside(root,x["path"])[1].is_file()]
-        if kind and own:made.append({"folder":folder,"template":kind,"files":[{"id":x["id"],"path":x["path"][len(folder)+1:]} for x in own]})
+    a["loaders"]=[x if isinstance(x,dict) else {"name":x} for x in a.get("loaders",[])];made=[{**m,"files":own} for m in _structures(root) if (own:=[f for f in m["files"] if _inside(root,m["folder"]+"/"+f["path"])[1].is_file()])]
     return {"suggested":suggest(a) if g else None,"fitting":modplan.fitting(a),"made":made[::-1][:50]}
+_FOLDER=re.compile(r"(inputs/([a-z][a-z0-9_]*)-([a-z0-9-]+?)(?:-\d+)?)/(.+)")
+def _structures(root):
+    """What was made of a template in this project: [{folder, slug, template, files}], the oldest first. The register says it, so it holds after a restart and for older projects."""
+    out={}
+    for r in artifacts._load(root)["items"]:
+        if r.get("origin")!=WRITTEN or not (m:=_FOLDER.fullmatch(r["path"])):continue
+        if m[3] in modding.SCAFFOLDS:out.setdefault(m[1],{"folder":m[1],"slug":m[2],"template":m[3],"files":[]})["files"].append({"id":r["id"],"path":m[4]})
+    return list(out.values())
+def _base(root,files):
+    """(the structure that these files of a work are, names of files that are only a part of one). The texts beside the code may be missing."""
+    have={f["id"]:f["name"] for f in files};base=None;loose=[]
+    for m in _structures(root) if have else []:
+        mine=[f for f in m["files"] if f["id"] in have]
+        if not mine:continue
+        if base is None and all(f["id"] in have for f in m["files"] if f["path"] not in ("README.md","mod-manifest.json",modplan.NAME)):base={**m,"files":mine}
+        else:loose+=[have[f["id"]] for f in mine]
+    return base,loose
 def suggest(analysis):
     """The template that the clues point to, or None."""
     a=analysis or {};loaders={x["name"] for x in a.get("loaders",[])};engines={(c["engine"],c["variant"]) for c in a.get("engines",[])}

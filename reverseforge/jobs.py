@@ -292,6 +292,11 @@ class Queue:
             self._expire(c);self._away(c);rows=c.execute("SELECT * FROM jobs "+("" if away else "WHERE id NOT IN (SELECT job FROM away) ")+"ORDER BY created DESC,id LIMIT 1000").fetchall()
             begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
             return [{**self._row(r),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
+    def reading(self):
+        """The jobs that wait or work now, those that work first: [{job_id, type, state, files}]. More than one can read the same file."""
+        with self._tx() as c:
+            self._expire(c);rows=c.execute("SELECT * FROM jobs WHERE state IN ('running','queued') ORDER BY state='queued',created,id LIMIT 1000").fetchall()
+        return [{**{k:x[k] for k in ("job_id","type","state")},"files":{i["id"] for i in json.loads(r["spec"])["inputs"]}} for r in rows for x in (self._row(r),)]
     def ended(self,after,most=200):
         """The jobs that ended after a moment, the oldest first, with their files and when their last attempt began."""
         with self._tx() as c:
