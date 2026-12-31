@@ -80,7 +80,7 @@ def study(path,*,shared=None,fresh=False,seconds=MOST_SECONDS):
     if not fresh and (r:=recall(sha)):return {**r,"from_memory":{"whole":True,"files":r["files"],"unpacked":0},"seconds":round(time.monotonic()-began,3)}
     pack=inside.PACKS[kind](path)
     if len(pack.rows)>MOST_FILES:raise ValueError(f"This package has more than {MOST_FILES} files. Look at a part of it with pack-assets --find")
-    known=assets.classes(path,shared) if kind=="UTOC" else {};salt=json.dumps([kind,getattr(pack,"version",None),sorted(known.items())]).encode();rows=[];new={};unpacked=had=twice=total=0;cut=None
+    known=assets.classes(path,shared) if kind=="UTOC" else {};salt=hashlib.sha256(json.dumps([kind,getattr(pack,"version",None),sorted(known.items())]).encode()).digest();rows=[];new={};unpacked=had=twice=total=0;cut=None
     with _open() as db,path.open("rb") as f:
         for r in pack.rows:
             x={"path":r["path"].replace("\\","/"),"size":r["size"],"key":None};why=r["problem"]

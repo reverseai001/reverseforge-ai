@@ -2,9 +2,9 @@
 
     python scripts/pilot-openmw.py WORK [--out RESULT.json] [--no-run]
 
-WORK is a folder outside of the repository. Needs git with git-lfs, bsatool and openmw, and for the run xvfb, xdotool and ffmpeg. No file of a commercial game is used.
+WORK is a folder outside of the repository. Needs git with git-lfs, openmw and bsatool (openmw-cs), and for the run xvfb and ffmpeg. No file of a commercial game is used.
 Each step says who did it, so that our own word is not the only one: the archive before and after is also opened by bsatool, which shares no code with us,
-and the picture comes from the engine. A second run with nothing changed says how much two pictures differ by themselves."""
+and the picture comes from the engine. The same place is also drawn without any archive of ours, and once more with the old archive at the end: that is how much two pictures differ by themselves."""
 import argparse,hashlib,json,os,shutil,signal,subprocess,sys,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
@@ -32,19 +32,20 @@ def other(archive,to):
     shutil.rmtree(to,ignore_errors=True);to.mkdir();call("bsatool","extractall",archive,to);return {str(p.relative_to(to)).replace("\\","/").lower():sha(p) for p in to.rglob("*") if p.is_file()}
 def scene(work,name,archive,loose):
     """A picture of the open game with this archive. The time, the weather and the place are set, so that two pictures can be compared."""
-    home=work/("run-"+name);shutil.rmtree(home,ignore_errors=True);conf=home/".config/openmw";conf.mkdir(parents=True);data=home/"data";data.mkdir();shutil.copyfile(archive,data/"hub.bsa")
-    # The numbers and colours that the engine expects from the game whose place this open game takes come with the package.
-    (conf/"openmw.cfg").write_text(f'data="{loose}"\ndata="{data}"\nfallback-archive=hub.bsa\ncontent=template.omwgame\ncontent=the_hub.omwaddon\n',encoding="utf-8")
+    home=work/("run-"+name);shutil.rmtree(home,ignore_errors=True);conf=home/".config/openmw";conf.mkdir(parents=True);data=home/"data";data.mkdir();line=""
+    if archive.is_dir():data=archive
+    else:shutil.copyfile(archive,data/"hub.bsa");line="fallback-archive=hub.bsa\n"
+    (conf/"openmw.cfg").write_text(f'data="{loose}"\ndata="{data}"\n{line}content=template.omwgame\ncontent=the_hub.omwaddon\n',encoding="utf-8")
     shutil.copyfile(work/"suite/settings.cfg",conf/"settings.cfg");s=(conf/"settings.cfg").read_text(encoding="utf-8")
     (conf/"settings.cfg").write_text(s+"\n[Video]\nresolution x = 1280\nresolution y = 720\nfullscreen = false\nwindow mode = 2\nframerate limit = 20\n\n[Sound]\n\n[Camera]\nviewing distance = 12000\n",encoding="utf-8")
-    script=home/"start.txt";script.write_text("tgm\ntcl\nset gamehour to 12\nset timescale to 0\nchangeweather TheHub 0\n",encoding="utf-8")
+    script=home/"start.txt";script.write_text("tgm\ntcl\ntm\ndisablevanitymode\nset gamehour to 12\nset timescale to 0\nchangeweather TheHub 0\nplayer->position 15104 5376 1700 0\nplayer->setangle x 50\n",encoding="utf-8")
     env={**os.environ,"HOME":str(home),"XDG_CONFIG_HOME":str(home/".config"),"XDG_DATA_HOME":str(home/".local/share"),"LIBGL_ALWAYS_SOFTWARE":"1","SDL_AUDIODRIVER":"dummy","DISPLAY":":97"}
     x=subprocess.Popen(["Xvfb",":97","-screen","0","1280x720x24","+extension","GLX"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);log=(home/"engine.log").open("w")
     try:
-        time.sleep(2);g=subprocess.Popen(["openmw","--skip-menu","--new-game","--no-sound","--no-grab","--start","Hub Islands","--script-run",str(script)],env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+        time.sleep(2);g=subprocess.Popen(["openmw","--skip-menu","--no-sound","--no-grab","--start","Hub Islands","--script-run",str(script)],env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
         try:
             for shot in ("early","late"):
-                time.sleep(40);call("ffmpeg","-y","-loglevel","error","-f","x11grab","-video_size","1280x720","-i",":97","-frames:v","1",work/f"{name}-{shot}.png",env=env)
+                time.sleep(22);call("ffmpeg","-y","-loglevel","error","-f","x11grab","-video_size","1280x720","-i",":97","-frames:v","1",work/f"{name}-{shot}.png",env=env)
             alive=g.poll() is None
         finally:
             if g.poll() is None:os.killpg(g.pid,signal.SIGTERM)
@@ -86,8 +87,8 @@ def main():
     same=studies.study(made);after=r["memory"]["after"];cold=studies.study(edited,fresh=True);step["11 again"]={"same_archive":{**same["from_memory"],"seconds":same["seconds"]},"changed_archive":after,"changed_archive_without_memory":{**cold["from_memory"],"seconds":cold["seconds"]}}
     if not q.no_run:
         v=call("openmw","--version").splitlines();out["engine"]=" ".join(v[:2])
-        step["9 in the engine"]={n:scene(work,n,p,loose) for n,p in (("before",made),("before-again",made),("after",edited),("undone",made))}
-        step["9 pictures"]={"two runs of the old one":apart(work/"before-late.png",work/"before-again-late.png"),"old against new":apart(work/"before-late.png",work/"after-late.png"),"old against the undone one":apart(work/"before-late.png",work/"undone-late.png")}
+        step["9 in the engine"]={n:scene(work,n,p,loose) for n,p in (("loose",pack),("before",made),("after",edited),("undone",made))}
+        step["9 pictures"]={"no archive against the old one":apart(work/"loose-late.png",work/"before-late.png"),"old against new":apart(work/"before-late.png",work/"after-late.png"),"old against the undone one":apart(work/"before-late.png",work/"undone-late.png")}
     b=json.dumps(out,indent=1,ensure_ascii=False)+"\n";print(b)
     if q.out:q.out.write_text(b,encoding="utf-8",newline="\n")
 main()
