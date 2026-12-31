@@ -197,11 +197,15 @@ def _brief(v,most=100):
 def result(root,job,outputs):
     """What a finished job wrote about itself, to read here instead of in a folder: [{path, about, input, lines, raw}]. A broken or missing report says so."""
     out=[]
-    for f in [x for x in outputs if x["path"].rsplit("/",1)[-1] in ("report.json","ghidra-run.json","outline-run.json","code-run.json","android-run.json")][:20]:
+    for f in [x for x in outputs if x["path"].rsplit("/",1)[-1] in ("report.json","ghidra-run.json","outline-run.json","code-run.json","android-run.json","graphics.json")][:20]:
         row={"path":f["path"],"about":"inspect" if f["path"].endswith("report.json") else "run","input":None,"lines":[],"raw":None};out.append(row)
         if not f["here"]:row["problem"]="missing";continue
         try:
-            d=load_object(Path(f["place"]),4*MIB);v=d.get("input");row["input"]={k:v.get(k) for k in ("name","size","sha256","format","architecture","bits","managed","library","abis")} if isinstance(v,dict) else None
+            d=load_object(Path(f["place"]),4*MIB)
+            if f["path"]=="graphics.json":
+                if d.get("kind")!="graphics-plan" or not isinstance(d.get("steps"),list):raise ValueError("no plan")
+                row["about"]="graphics";row["graphics"]=d;continue
+            v=d.get("input");row["input"]={k:v.get(k) for k in ("name","size","sha256","format","architecture","bits","managed","library","abis")} if isinstance(v,dict) else None
             for k in ("stdout","stderr"):
                 if isinstance(d.get(k),str) and len(d[k])>2000:d[k]=d[k][:2000]+"…"
             row["raw"]=json.dumps(d,ensure_ascii=False,indent=2)[:60000];row["tool"]=[d.get("tool") and str(d["tool"]).rsplit("/",1)[-1],d.get("tool_version")]

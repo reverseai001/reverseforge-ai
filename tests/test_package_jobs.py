@@ -2,7 +2,7 @@
 import hashlib,json,os,tempfile,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import artifacts,filecare,inside,jobs,mcp_server,projects,repack,rework,worker
+from reverseforge import artifacts,explore,filecare,inside,jobs,mcp_server,projects,repack,rework,worker
 from tests.test_creation import seen
 from tests.test_repack import texture
 
@@ -42,6 +42,8 @@ class Packages(unittest.TestCase):
         before=hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest();row,out,_=self.run_("package-graphics",i,wish="texturas 2x",change=True);self.assertEqual(row["state"],"done",row);d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["ready"],d["result"]["package"],d["result"]["done_in_the_game"]),(2,"Own.bsa",False));self.assertNotIn(str(self.root),json.dumps(d))
         self.assertEqual(rework.again(out/"Own.bsa.receipt.json")["files"],{"textures/a.dds":True,"textures/b.dds":True});self.assertEqual(hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest(),before);self.assertEqual([filecare.what("package-graphics",x)[0] for x in ("Own.bsa","graphics.json","Own.bsa.receipt.json")],["ready","report","record"])
         row,out,_=self.run_("package-graphics",i,wish="ray tracing",change=True);self.assertEqual(row["state"],"done",row);d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["feasible"],d["not_possible"][0]["what"]),("no","light"))
+        shown=explore.result(self.root,row["job_id"],filecare.outputs(self.root,row["job_id"]));self.assertEqual([(x["about"],x["graphics"]) for x in shown],[("graphics",d)]);(out/"graphics.json").write_text('{"kind":"other"}',encoding="utf-8")
+        self.assertEqual([x.get("problem") for x in explore.result(self.root,row["job_id"],filecare.outputs(self.root,row["job_id"]))],["unreadable"])
     def test_what_is_not_a_job(self):
         i=self.put("new.txt",b"second");say=lambda kind,files,**p:jobs.describe(self.root,kind,files,params=p,mode="local")
         for kind,files,p in (("package-graphics",[self.pack],{}),("package-graphics",[self.pack,i],{"wish":"2x"}),("package-graphics",[self.pack],{"wish":"2x","package":i}),("package-graphics",[self.pack],{"wish":"2x\n"}),("package-study",[i],{}),("package-study",[self.pack,i],{}),("package-study",[self.pack],{"take":["a"]*21}),("package-study",[self.pack],{"command":"x"}),("package-change",[self.pack],{"put":{}}),("package-change",[self.pack,i],{}),("package-change",[self.pack,i],{"put":{"scripts/one.txt":"A-"+"0"*16}}),*(("package-change",[self.pack,i],{"put":{"scripts/one.txt":i},"name":n}) for n in ("../x.bsa","x.exe",".bsa"))):

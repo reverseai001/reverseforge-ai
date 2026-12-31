@@ -1020,6 +1020,6 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 - **Uso das texturas e shaders:** o uso vem do material, e o que um projeto ensina ajuda outro sem arquivo igual (BENCHMARK 22); os shaders da Unreal 5 são contados por etapa e ligados ao material pelo índice, sem abrir o código (BENCHMARK 23).
 - **Shaders abertos** (`426f442`, `b0ab5a8`, `5d2fd9b`): a causa era a compactação Oodle. Com o `ooz`, que o dono instala se quiser, 12.433 de 12.433 shaders de um projeto público são reconhecidos. O mesmo leitor abre as texturas e os outros arquivos da Unreal 5 e da REDengine. BENCHMARK 24. Nenhum shader é modificado.
 - **Defeitos de uma ampliação** (`3cd7b96`, `ca417ba`): o recibo diz quais há. BENCHMARK 25.
-- **De um pedido a um pacote conferido** (`6e09311`): 13 passos, cada um feito por uma parte real do motor, por comando ou por tarefa. Só texturas maiores, por enquanto. [MODIFICACAO.md](MODIFICACAO.md). **Nenhum jogo mostrou o resultado.**
+- **De um pedido a um pacote conferido** (`6e09311`): 13 passos, cada um feito por uma parte real do motor, por comando, por tarefa ou no Studio (Texturas IA, **Pacote de jogo**), testado na janela com um pacote nosso. Só texturas maiores, por enquanto. [MODIFICACAO.md](MODIFICACAO.md). **Nenhum jogo mostrou o resultado.**
 - **Memória do motor** (`4e0acba`) e o que ela poupa a um agente (`1a0dc6b`). [MEMORIA.md](MEMORIA.md), [TOKENS.md](TOKENS.md).
 - **Pacote de passagem** (`e1fe603`): uma etapa feita por uma pessoa em outro computador, conferida na volta. [JOBS.md](JOBS.md).

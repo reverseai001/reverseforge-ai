@@ -124,7 +124,7 @@ def brief(d):
     """The plan for a person or an agent: counts, reasons and a few examples."""
     done=sum(t.get("state")=="done" for t in d["textures"]);trust={}
     for t in d["textures"]:trust[t["trust"]]=trust.get(t["trust"],0)+1
-    return {"kind":"graphics-plan","classification":"observed","wish":d["wish"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","from","to")} for t in d["textures"][:5]],"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
+    return {"kind":"graphics-plan","classification":"observed","wish":d["wish"],"understood":d["understood"],"subjects":d["subjects"],"scale":d["scale"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","from","to")} for t in d["textures"][:5]],"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
 def show(folder):return brief(load(folder))
 def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda done,total:None):
     """Steps 8 to 13. What is finished stays, so that a stopped run goes on. The result is a new package beside the plan."""

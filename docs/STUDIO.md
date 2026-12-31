@@ -11,7 +11,7 @@ Both pictures show the real engine with projects and textures made for the tests
 | Page | Works in the window | Only by command for now |
 |---|---|---|
 | Visão geral, Projetos, Fila | projects, search, mode, jobs with log, cancel, retry | |
-| Texturas IA | choose and remove files, choose GPU or CPU, check the combination and the computer, queue, compare original and result, open, copy out and remove results | DDS preview |
+| Texturas IA | choose and remove files, choose GPU or CPU, check the combination and the computer, queue, compare original and result, open, copy out and remove results; **Pacote de jogo**: a wish in plain words, the plan with its 13 steps, then a new package (the jobs `package-graphics`) | DDS preview |
 | Engenharia reversa, Android | static inspection, functions in the index, identity of an APK | import of a decompilation, clean app work |
 | Gráficos & GPU | live CPU, memory, disk and NVIDIA GPU with the last two minutes, recording with PresentMon, one report, comparison before and after | RenderDoc |
 | Workers, Armazenamento, Configurações | start and stop a worker, storage policy and disk budget of each project, state of Drive and credentials, setup assistant, page Integrações e APIs for the keys of services, Google Drive: sign-in, approved uploads with progress and pause, restoring | cleaning up |
