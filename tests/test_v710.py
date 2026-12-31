@@ -1,6 +1,8 @@
 """Issue 76, the seven findings of the first group: what a file is, what an import proves, a job that was stopped, a plan that keeps what the
 person ruled out, a structure that exists already, and a package that is not ready. Every file here is made up; no tool and no game runs."""
+import contextlib
 import json
+import sqlite3
 import struct
 import sys
 import unittest
@@ -77,6 +79,13 @@ class AJobThatWasStopped(Studio):
         ids=[f["job_id"] for f in (self.start(),)];spec=jobs.describe(self.root_,"outline",[self.f],mode="local",limits={"seconds":777});self.q.submit(spec);self.assertNotIn(spec["job_id"],ids);self.assertEqual(self.count(),2)
         self.q.cancel(ids[0]);r=self.row();self.assertEqual((r["status"],r["task_id"]),("queued",spec["job_id"]))  # one of two was stopped, the other still waits
         self.q.cancel(spec["job_id"]);self.assertEqual(self.row()["status"],"ready")
+    def test_every_state_on_the_way(self):
+        j=self.start()["job_id"];caps={"engine":jobs.__version__,"tools":[],"packages":[],"ram_bytes":8<<30,"disk_free_bytes":1<<40,"gpus":[],"gpu_check":None}
+        self.assertEqual(self.q.claim("w","local",caps)["spec"]["job_id"],j);self.assertEqual((self.row()["status"],self.row()["task_id"]),("running",j));self.assertEqual((self.start()["status"],self.count()),("unchanged",1))
+        self.q.cancel(j);self.assertEqual(self.row()["status"],"cancelling");self.assertEqual(self.count(),1)
+        for state,want in (("failed",("ready","failed",j)),("done",("done",None,j))):
+            with contextlib.closing(sqlite3.connect(self.root_/jobs.QUEUE)) as c:c.execute("UPDATE jobs SET state=?,cancel=0 WHERE id=?",(state,j));c.commit()
+            with self.subTest(state):r=self.row();self.assertEqual((r["status"],r["last"],r["task_id"]),want)
     def test_a_new_start_of_the_engine_tells_the_same(self):
         j=self.start()["job_id"];self.s=type(self.s)();self.assertEqual((self.row()["status"],self.row()["task_id"]),("queued",j))
     def test_the_sentence_about_safety_says_nothing_about_the_work(self):

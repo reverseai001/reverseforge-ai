@@ -414,6 +414,15 @@ Este teste usa a sua assinatura. Escolha um pedido pequeno, com limite de 1 roda
 6. Se houver **Pendências da tarefa**, marque uma como **Resolvida** e guarde outra no projeto. Só a guardada deve aparecer na memória do projeto.
 7. Clique em **Registros**. Eles devem abrir ao lado, só com os desta tarefa.
 
+## 6k. Correções da issue #76 (ainda sem instalador novo publicado)
+Use uma cópia de teste. Nada aqui executa um programa nem abre um jogo.
+1. **Engenharia reversa:** adicione um instalador `.msi` seu. O Studio deve dizer que não reconhece o formato, sem a palavra “nativo” e sem oferecer análises.
+2. No mesmo lugar, um programa que consulta a memória (`GlobalMemoryStatusEx`) aparece em **Memória e sistema**, e não em Gráficos.
+3. Comece uma decompilação, cancele em **Fila de tarefas** e volte. O plano diz “Cancelada por você” e oferece **Continuar**. Repita pela fila: o plano passa a “Na fila” ou “Executando”, sem oferecer outra igual.
+4. **Mods & jogos > Ferramentas de desenvolvimento:** prepare o modelo **Demonstração** e use **Criar trabalho com ele**, com o pedido “Validar o fluxo; sem alterar jogos reais”. O nome vem preenchido, a estrutura aparece como já feita, a proibição aparece no plano, e não há testes de menu ou de save.
+5. Feche e abra o Studio. O trabalho mostra o mesmo.
+6. **Biblioteca de mods:** um pacote que você não revisou aparece como Rascunho. **Preparar** leva a ele em Builds & releases.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.
