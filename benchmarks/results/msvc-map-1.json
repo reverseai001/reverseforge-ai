@@ -1,0 +1,359 @@
+{
+ "built": [
+  "lua-x64",
+  "lua-x86",
+  "cjson-x64",
+  "cjson-x86",
+  "tinyxml2-x64",
+  "tinyxml2-x86",
+  "zlib-x64",
+  "zlib-x86",
+  "lz4-x64",
+  "lz4-x86",
+  "pugixml-x64",
+  "pugixml-x86",
+  "jsoncpp-x64",
+  "jsoncpp-x86"
+ ],
+ "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x86",
+ "not_built": [],
+ "programs": {
+  "cjson-x64": {
+   "class_tables": 3,
+   "jumps": 20,
+   "map": {
+    "calls": {
+     "found": 296,
+     "hit": 296,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 296
+    },
+    "functions": {
+     "found": 124,
+     "hit": 124,
+     "precision": 1.0,
+     "recall": 0.992,
+     "true": 125
+    },
+    "library_starts_in_the_map": 568,
+    "library_starts_named": 554,
+    "seconds": 0.6
+   },
+   "size": 207872
+  },
+  "cjson-x86": {
+   "class_tables": 3,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 262,
+     "hit": 262,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 262
+    },
+    "functions": {
+     "found": 132,
+     "hit": 131,
+     "precision": 0.9924,
+     "recall": 0.9924,
+     "true": 132
+    },
+    "library_starts_in_the_map": 698,
+    "library_starts_named": 586,
+    "seconds": 0.4
+   },
+   "size": 171008
+  },
+  "jsoncpp-x64": {
+   "class_tables": 41,
+   "jumps": 29,
+   "map": {
+    "calls": {
+     "found": 1424,
+     "hit": 1416,
+     "precision": 0.9944,
+     "recall": 0.9937,
+     "true": 1425
+    },
+    "functions": {
+     "found": 350,
+     "hit": 350,
+     "precision": 1.0,
+     "recall": 0.9459,
+     "true": 370
+    },
+    "library_starts_in_the_map": 1085,
+    "library_starts_named": 933,
+    "seconds": 1.2
+   },
+   "size": 448512
+  },
+  "jsoncpp-x86": {
+   "class_tables": 46,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 1421,
+     "hit": 1366,
+     "precision": 0.9613,
+     "recall": 0.9785,
+     "true": 1396
+    },
+    "functions": {
+     "found": 378,
+     "hit": 378,
+     "precision": 1.0,
+     "recall": 0.9426,
+     "true": 401
+    },
+    "library_starts_in_the_map": 1530,
+    "library_starts_named": 1032,
+    "seconds": 0.8
+   },
+   "size": 384000
+  },
+  "lua-x64": {
+   "class_tables": 3,
+   "jumps": 65,
+   "map": {
+    "calls": {
+     "found": 2994,
+     "hit": 2990,
+     "precision": 0.9987,
+     "recall": 0.9987,
+     "true": 2994
+    },
+    "functions": {
+     "found": 727,
+     "hit": 727,
+     "precision": 1.0,
+     "recall": 0.9959,
+     "true": 730
+    },
+    "library_starts_in_the_map": 912,
+    "library_starts_named": 892,
+    "seconds": 1.5
+   },
+   "size": 543232
+  },
+  "lua-x86": {
+   "class_tables": 3,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 3095,
+     "hit": 3086,
+     "precision": 0.9971,
+     "recall": 0.9971,
+     "true": 3095
+    },
+    "functions": {
+     "found": 765,
+     "hit": 763,
+     "precision": 0.9974,
+     "recall": 0.9961,
+     "true": 766
+    },
+    "library_starts_in_the_map": 1058,
+    "library_starts_named": 888,
+    "seconds": 1.1
+   },
+   "size": 471040
+  },
+  "lz4-x64": {
+   "class_tables": 3,
+   "jumps": 14,
+   "map": {
+    "calls": {
+     "found": 146,
+     "hit": 146,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 146
+    },
+    "functions": {
+     "found": 60,
+     "hit": 60,
+     "precision": 1.0,
+     "recall": 0.9836,
+     "true": 61
+    },
+    "library_starts_in_the_map": 567,
+    "library_starts_named": 553,
+    "seconds": 0.7
+   },
+   "size": 249856
+  },
+  "lz4-x86": {
+   "class_tables": 3,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 154,
+     "hit": 154,
+     "precision": 1.0,
+     "recall": 1.0,
+     "true": 154
+    },
+    "functions": {
+     "found": 66,
+     "hit": 66,
+     "precision": 1.0,
+     "recall": 0.9851,
+     "true": 67
+    },
+    "library_starts_in_the_map": 592,
+    "library_starts_named": 483,
+    "seconds": 0.4
+   },
+   "size": 190464
+  },
+  "pugixml-x64": {
+   "class_tables": 25,
+   "jumps": 31,
+   "map": {
+    "calls": {
+     "found": 694,
+     "hit": 692,
+     "precision": 0.9971,
+     "recall": 0.9971,
+     "true": 694
+    },
+    "functions": {
+     "found": 267,
+     "hit": 267,
+     "precision": 1.0,
+     "recall": 0.9639,
+     "true": 277
+    },
+    "library_starts_in_the_map": 826,
+    "library_starts_named": 761,
+    "seconds": 0.9
+   },
+   "size": 379392
+  },
+  "pugixml-x86": {
+   "class_tables": 26,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 737,
+     "hit": 714,
+     "precision": 0.9688,
+     "recall": 0.9903,
+     "true": 721
+    },
+    "functions": {
+     "found": 288,
+     "hit": 288,
+     "precision": 1.0,
+     "recall": 0.96,
+     "true": 300
+    },
+    "library_starts_in_the_map": 991,
+    "library_starts_named": 789,
+    "seconds": 0.6
+   },
+   "size": 320000
+  },
+  "tinyxml2-x64": {
+   "class_tables": 21,
+   "jumps": 12,
+   "map": {
+    "calls": {
+     "found": 398,
+     "hit": 398,
+     "precision": 1.0,
+     "recall": 0.9975,
+     "true": 399
+    },
+    "functions": {
+     "found": 152,
+     "hit": 152,
+     "precision": 1.0,
+     "recall": 0.9682,
+     "true": 157
+    },
+    "library_starts_in_the_map": 681,
+    "library_starts_named": 653,
+    "seconds": 0.6
+   },
+   "size": 239104
+  },
+  "tinyxml2-x86": {
+   "class_tables": 21,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 372,
+     "hit": 371,
+     "precision": 0.9973,
+     "recall": 0.9946,
+     "true": 373
+    },
+    "functions": {
+     "found": 152,
+     "hit": 152,
+     "precision": 1.0,
+     "recall": 0.9744,
+     "true": 156
+    },
+    "library_starts_in_the_map": 793,
+    "library_starts_named": 656,
+    "seconds": 0.4
+   },
+   "size": 184320
+  },
+  "zlib-x64": {
+   "class_tables": 3,
+   "jumps": 13,
+   "map": {
+    "calls": {
+     "found": 257,
+     "hit": 256,
+     "precision": 0.9961,
+     "recall": 0.9922,
+     "true": 258
+    },
+    "functions": {
+     "found": 88,
+     "hit": 88,
+     "precision": 1.0,
+     "recall": 0.9888,
+     "true": 89
+    },
+    "library_starts_in_the_map": 542,
+    "library_starts_named": 527,
+    "seconds": 0.6
+   },
+   "size": 224768
+  },
+  "zlib-x86": {
+   "class_tables": 3,
+   "jumps": 0,
+   "map": {
+    "calls": {
+     "found": 249,
+     "hit": 248,
+     "precision": 0.996,
+     "recall": 0.992,
+     "true": 250
+    },
+    "functions": {
+     "found": 89,
+     "hit": 89,
+     "precision": 1.0,
+     "recall": 0.9889,
+     "true": 90
+    },
+    "library_starts_in_the_map": 637,
+    "library_starts_named": 526,
+    "seconds": 0.4
+   },
+   "size": 187392
+  }
+ },
+ "schema_version": 1
+}

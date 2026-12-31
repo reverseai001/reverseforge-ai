@@ -238,7 +238,7 @@ t=time.perf_counter();r=decompile(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.a
 Path(sys.argv[2],"cost.json").write_text(json.dumps({"status":r["status"],"seconds":round(time.perf_counter()-t,1),"cpu_seconds":round(u.ru_utime+u.ru_stime,1),"peak_mib":u.ru_maxrss//1024}))"""
 def engine():
     h=hashlib.sha256()
-    for f in (ROOT/"reverseforge/ghidra.py",ROOT/"reverseforge/ghidra_types.py",*sorted((ROOT/"reverseforge/ghidra_scripts").glob("*.java"))):h.update(f.read_bytes().replace(b"\r\n",b"\n"))
+    for f in (ROOT/"reverseforge/ghidra.py",ROOT/"reverseforge/ghidra_types.py",ROOT/"reverseforge/quickmap.py",ROOT/"reverseforge/readers.py",*sorted((ROOT/"reverseforge/ghidra_scripts").glob("*.java"))):h.update(f.read_bytes().replace(b"\r\n",b"\n"))
     return h.hexdigest()[:12]
 def analyze(work,ghidra,target):
     out=target.parent.parent/("run-"+engine())
@@ -390,8 +390,9 @@ def places(src,file,flags):
     return out
 def replaced(s,a,m,z,name,code,support=SUPPORT):
     """The file with a prototype in the place of the function, and the pseudo-C at the end under the same symbol. A lost const then does not count as an error."""
+    own=re.search(rf"^[A-Za-z_][\w *]*\b{re.escape(name)}\(",code,re.M);before=code[:own.start()] if own and "typedef struct" in code[:own.start()] else "";code=code[len(before):]  # types that a decompiler wrote beside the function
     head,sep,body=code.partition("{");head=re.sub(r"/\*.*?\*/","",head,flags=re.S).strip();new=re.sub(rf"\b{re.escape(name)}\b(?=\s*\()","rf_new_"+name,head,count=1)
-    return s[:a]+s[a:m].rstrip()+b";\n"+s[z:]+(support+f'\n{new} __asm__("{name}");\n{new}\n{sep}{body}\n').encode()
+    return s[:a]+s[a:m].rstrip()+b";\n"+s[z:]+(support+before+f'\n{new} __asm__("{name}");\n{new}\n{sep}{body}\n').encode()
 def compiled(work,run,t,name,b,full):
     """Put the pseudo-C of one function in the place of the original, compile the file, link it and run the fixed cases. A trap in the same place tells whether the cases reach the function."""
     p,q=PLAN["programs"][name],PLAN["builds"][b];src=source(work,name);objs=full.parent.parent;files=[src/s for s in p["sources"]];own=[*p["flags"],*(x for d in p.get("include",[]) for x in ("-I",str(src/d)))];flags=["-w",*own];where={}
@@ -489,7 +490,7 @@ def main():
     with ThreadPoolExecutor(2) as pool:
         # The first start creates Ghidra's settings folder, so it runs alone.
         first=[analyze(work,a.ghidra,made[todo[0]][0])];runs=dict(zip(todo,[*first,*pool.map(lambda x:analyze(work,a.ghidra,made[x][0]),todo[1:])]))
-    from reverseforge import __version__
+    sys.path.insert(0,str(ROOT));from reverseforge import __version__
     from reverseforge.ghidra import ghidra_version
     out={"schema_version":1,"engine":__version__,"export":engine(),"ghidra":ghidra_version(a.ghidra),"compiler":sh("gcc","--version").splitlines()[0],"processors":os.cpu_count(),"note":"Two analyses ran at the same time. peak_mib is the largest single process.","results":{}}
     with tempfile.TemporaryDirectory(prefix="rf-bench-") as td:

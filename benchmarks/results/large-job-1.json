@@ -1,0 +1,31 @@
+{
+ "schema_version": 1,
+ "program": "CPython 3.12.8, GCC -O3, x64, stripped",
+ "size": 7168144,
+ "note": "The job queue with one worker and Ghidra 12.2. Other work ran at the same time, so the seconds are an upper bound.",
+ "steps": [
+  {
+   "asked": "deep",
+   "seconds": 927.6,
+   "first_step_seconds": 275,
+   "functions": 6000,
+   "with_code": 5999,
+   "answer_bytes": 851
+  },
+  {
+   "asked": "complete",
+   "seconds": 190.8,
+   "functions": 6529,
+   "with_code": 6526,
+   "functions_added": 529,
+   "went_on_from_the_kept_project": true
+  },
+  {
+   "asked": "complete, again",
+   "seconds": 0.13,
+   "answer": "known",
+   "answer_bytes": 344,
+   "job": false
+  }
+ ]
+}

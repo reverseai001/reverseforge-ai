@@ -1,0 +1,411 @@
+{
+ "note": "scripts/bench-decompile.py --angr: the same function starts for both decompilers. angr 10.0.10, Ghidra 12.2. Other analyses ran at the same time, so the seconds are an upper bound.",
+ "results": {
+  "cjson O2-named": {
+   "angr": {
+    "compiled": 44,
+    "cost": {
+     "peak_mib": 251,
+     "phases": {
+      "all": 55.3,
+      "calls": 2.9,
+      "functions": 0.5
+     },
+     "seconds": 58.88,
+     "version": "10.0.10"
+    },
+    "died_at": [],
+    "parameters_asked": 112,
+    "parameters_right": 105,
+    "reached": 31,
+    "same": 26,
+    "tried": 110,
+    "why_not_compiled": {
+     "'\u2026' undeclared (first use in this function); did you mean '\u2026'?": 21,
+     "expected expression before '\u2026' token": 5,
+     "incompatible types when returning type '\u2026' but '\u2026' was expected": 1,
+     "link: `_INSERT'": 1,
+     "link: `add_item_to_object_constprop_0'": 3,
+     "link: `create_patches_part_0'": 2,
+     "link: `print_constprop_0'": 2,
+     "subscripted value is neither array nor pointer nor vector": 1,
+     "too few arguments to function '\u2026'": 5,
+     "unknown type name '\u2026'": 16,
+     "unknown type name '\u2026'; did you mean '\u2026'?": 4,
+     "void value not ignored as it ought to be": 1
+    },
+    "with_code": 112,
+    "wrong": [
+     "cJSON_Compare",
+     "cJSON_GetObjectItem",
+     "cJSON_GetObjectItemCaseSensitive",
+     "compare_json",
+     "sort_list"
+    ]
+   },
+   "functions": 112,
+   "ghidra": {
+    "compiled": 45,
+    "cost": {
+     "cpu_seconds": 66.4,
+     "peak_mib": 641,
+     "seconds": 37.9,
+     "status": "ok"
+    },
+    "parameters_asked": 112,
+    "parameters_right": 111,
+    "reached": 31,
+    "same": 31,
+    "tried": 110,
+    "why_not_compiled": {
+     "'\u2026' has no member named '\u2026'": 1,
+     "'\u2026' undeclared (first use in this function)": 15,
+     "cannot convert to a pointer type": 7,
+     "cast specifies array type": 4,
+     "expected identifier or '\u2026' before '\u2026' token": 26,
+     "link: `add_item_to_object_constprop_0'": 2,
+     "link: `create_patches_part_0'": 2,
+     "link: `create_reference_constprop_0'": 2,
+     "link: `decode_array_index_from_pointer_constprop_0'": 1,
+     "link: `generate_merge_patch_part_0'": 2,
+     "link: `print_constprop_0'": 2,
+     "unknown type name '\u2026'": 1
+    },
+    "with_code": 112,
+    "wrong": []
+   },
+   "same_in_ghidra_and_angr": 25,
+   "same_only_angr": [
+    "cJSON_malloc"
+   ],
+   "same_only_ghidra_not_angr": [
+    "cJSON_GetObjectItem",
+    "cJSON_GetObjectItemCaseSensitive",
+    "cJSON_InsertItemInArray",
+    "ensure",
+    "merge_patch",
+    "sort_list"
+   ]
+  },
+  "lua O2-named": {
+   "angr": {
+    "compiled": 81,
+    "cost": {
+     "peak_mib": 489,
+     "phases": {
+      "all": 406.5,
+      "calls": 30.2,
+      "functions": 4.4
+     },
+     "seconds": 413.81,
+     "version": "10.0.10"
+    },
+    "died_at": [],
+    "parameters_asked": 664,
+    "parameters_right": 642,
+    "reached": 49,
+    "same": 36,
+    "tried": 134,
+    "why_not_compiled": {
+     "'\u2026' is a pointer to pointer; did you mean to dereference it before applying '\u2026' to it?": 3,
+     "called object '\u2026' is not a function or function pointer": 2,
+     "called object is not a function or function pointer": 4,
+     "conflicting types for '\u2026'; have '\u2026'": 6,
+     "invalid operands to binary * (have '\u2026' and '\u2026')": 2,
+     "invalid operands to binary - (have '\u2026' and '\u2026')": 5,
+     "invalid operands to binary >> (have '\u2026' and '\u2026')": 2,
+     "invalid use of void expression": 3,
+     "request for member '\u2026' in something not a structure or union": 2,
+     "too few arguments to function '\u2026'": 2,
+     "too many arguments to function '\u2026'": 4,
+     "unknown type name '\u2026'": 6
+    },
+    "with_code": 675,
+    "wrong": [
+     "error",
+     "getfield",
+     "l_str2dloc",
+     "luaB_tonumber",
+     "luaH_new",
+     "luaL_checkudata",
+     "luaL_error",
+     "luaM_shrinkvector_",
+     "luaV_objlen",
+     "lua_getstack",
+     "lua_pushfstring",
+     "lua_rawgeti",
+     "lua_setmetatable"
+    ]
+   },
+   "functions": 675,
+   "ghidra": {
+    "compiled": 99,
+    "cost": {
+     "cpu_seconds": 217.5,
+     "peak_mib": 1568,
+     "seconds": 134.2,
+     "status": "ok"
+    },
+    "parameters_asked": 664,
+    "parameters_right": 643,
+    "reached": 59,
+    "same": 49,
+    "tried": 134,
+    "why_not_compiled": {
+     "'\u2026' undeclared (first use in this function)": 16,
+     "cast specifies array type": 1,
+     "incompatible type for argument 1 of '\u2026'": 1,
+     "incompatible types when assigning to type '\u2026' {aka '\u2026'} from type '\u2026'": 1,
+     "link: `luaV_concat_part_0'": 1,
+     "link: `singlematch_part_0_isra_0'": 1,
+     "request for member '\u2026' in something not a structure or union": 1,
+     "too few arguments to function '\u2026'": 3,
+     "too many arguments to function '\u2026'": 7,
+     "unknown type name '\u2026'": 1,
+     "unknown type name '\u2026'; use '\u2026' keyword to refer to the type": 2
+    },
+    "with_code": 675,
+    "wrong": [
+     "dumpSize",
+     "getdetails",
+     "getfield",
+     "l_str2dloc",
+     "luaB_tonumber",
+     "luaD_closeprotected",
+     "luaL_error",
+     "luaZ_fill",
+     "lua_pcallk",
+     "utflen"
+    ]
+   },
+   "same_in_ghidra_and_angr": 32,
+   "same_only_angr": [
+    "allocupvalue",
+    "luaD_closeprotected",
+    "luaK_code",
+    "utflen"
+   ],
+   "same_only_ghidra_not_angr": [
+    "dumpString",
+    "error",
+    "f_gc",
+    "leaveblock",
+    "luaD_inctop",
+    "luaF_close",
+    "luaF_findupval",
+    "luaH_next",
+    "luaL_checkudata",
+    "luaM_free_",
+    "luaM_shrinkvector_",
+    "luaO_utf8esc",
+    "luaT_adjustvarargs",
+    "lua_getstack",
+    "lua_rawgeti",
+    "lua_setmetatable",
+    "need_value"
+   ]
+  },
+  "lz4 O2-named": {
+   "angr": {
+    "compiled": 81,
+    "cost": {
+     "peak_mib": 615,
+     "phases": {
+      "all": 244.1,
+      "calls": 4.3,
+      "functions": 0.7
+     },
+     "seconds": 250.28,
+     "version": "10.0.10"
+    },
+    "died_at": [],
+    "parameters_asked": 148,
+    "parameters_right": 124,
+    "reached": 16,
+    "same": 11,
+    "tried": 151,
+    "why_not_compiled": {
+     "called object is not a function or function pointer": 3,
+     "incompatible type for argument 1 of '\u2026'": 1,
+     "invalid operands to binary & (have '\u2026' and '\u2026')": 5,
+     "invalid operands to binary - (have '\u2026' and '\u2026')": 4,
+     "invalid use of void expression": 7,
+     "link: `LZ4HC_compress_generic_noDictCtx_part_0'": 3,
+     "link: `__ROL__'": 3,
+     "switch quantity not an integer": 1,
+     "too few arguments to function '\u2026'": 4,
+     "too many arguments to function '\u2026'": 2,
+     "unknown type name '\u2026'": 22,
+     "unknown type name '\u2026'; did you mean '\u2026'?": 8
+    },
+    "with_code": 152,
+    "wrong": [
+     "LZ4F_compressBound_internal",
+     "LZ4F_getBlockSize",
+     "LZ4_compress_HC",
+     "LZ4_compress_HC_extStateHC",
+     "LZ4_compress_fast"
+    ]
+   },
+   "functions": 152,
+   "ghidra": {
+    "compiled": 106,
+    "cost": {
+     "cpu_seconds": 125.2,
+     "peak_mib": 746,
+     "seconds": 81.6,
+     "status": "ok"
+    },
+    "parameters_asked": 148,
+    "parameters_right": 133,
+    "reached": 21,
+    "same": 20,
+    "tried": 151,
+    "why_not_compiled": {
+     "'\u2026' undeclared (first use in this function)": 5,
+     "'\u2026' undeclared (first use in this function); did you mean '\u2026'?": 2,
+     "cast specifies array type": 8,
+     "expected expression at end of input": 1,
+     "expected identifier or '\u2026' before '\u2026' token": 2,
+     "incompatible type for argument 1 of '\u2026'": 1,
+     "link: `LZ4F_decodeHeader_part_0'": 1,
+     "link: `LZ4F_freeCDict_part_0'": 2,
+     "link: `XXH32_finalize_constprop_0'": 2,
+     "link: `XXH64_finalize_constprop_0'": 2,
+     "request for member '\u2026' in something not a structure or union": 9,
+     "too few arguments to function '\u2026'": 10
+    },
+    "with_code": 152,
+    "wrong": [
+     "LZ4F_isError"
+    ]
+   },
+   "same_in_ghidra_and_angr": 9,
+   "same_only_angr": [
+    "LZ4F_compressUpdate",
+    "LZ4F_isError"
+   ],
+   "same_only_ghidra_not_angr": [
+    "LZ4F_compressBlock",
+    "LZ4F_createDecompressionContext_advanced",
+    "LZ4F_flush",
+    "LZ4F_freeDecompressionContext",
+    "LZ4F_makeBlock",
+    "LZ4HC_init_internal",
+    "LZ4_compress_HC",
+    "LZ4_compress_HC_extStateHC",
+    "LZ4_compress_default",
+    "LZ4_compress_fast_extState",
+    "LZ4_decompress_safe_usingDict"
+   ]
+  },
+  "zlib O2-named": {
+   "angr": {
+    "compiled": 76,
+    "cost": {
+     "peak_mib": 388,
+     "phases": {
+      "all": 124.9,
+      "calls": 4.2,
+      "functions": 0.7
+     },
+     "seconds": 129.58,
+     "version": "10.0.10"
+    },
+    "died_at": [],
+    "parameters_asked": 126,
+    "parameters_right": 120,
+    "reached": 46,
+    "same": 36,
+    "tried": 127,
+    "why_not_compiled": {
+     "'\u2026' undeclared (first use in this function); did you mean '\u2026'?": 5,
+     "called object '\u2026' is not a function or function pointer": 2,
+     "called object is not a function or function pointer": 6,
+     "invalid operands to binary & (have '\u2026' and '\u2026')": 2,
+     "invalid operands to binary << (have '\u2026' and '\u2026')": 1,
+     "invalid use of void expression": 4,
+     "link: `_INSERT'": 3,
+     "link: `deflateStateCheck_part_0'": 6,
+     "link: `gz_skip_constprop_0'": 2,
+     "link: `gz_zero_constprop_0'": 6,
+     "unknown type name '\u2026'": 7,
+     "unknown type name '\u2026'; did you mean '\u2026'?": 3
+    },
+    "with_code": 130,
+    "wrong": [
+     "_tr_stored_block",
+     "adler32_z",
+     "compress_block",
+     "crc32_combine",
+     "crc32_combine64",
+     "deflateReset",
+     "gzprintf",
+     "inflateReset",
+     "uncompress",
+     "zlibVersion"
+    ]
+   },
+   "functions": 130,
+   "ghidra": {
+    "compiled": 78,
+    "cost": {
+     "cpu_seconds": 98.1,
+     "peak_mib": 532,
+     "seconds": 67.7,
+     "status": "ok"
+    },
+    "parameters_asked": 126,
+    "parameters_right": 123,
+    "reached": 48,
+    "same": 38,
+    "tried": 127,
+    "why_not_compiled": {
+     "'\u2026' undeclared (first use in this function)": 12,
+     "'\u2026' undeclared (first use in this function); did you mean '\u2026'?": 1,
+     "called object is not a function or function pointer": 7,
+     "cast specifies array type": 6,
+     "incompatible types when assigning to type '\u2026' {aka '\u2026'} from type '\u2026' {aka 'stru": 1,
+     "invalid use of array with unspecified bounds": 2,
+     "link: `deflateStateCheck_part_0'": 6,
+     "link: `gz_skip_constprop_0'": 3,
+     "link: `gz_zero_constprop_0'": 6,
+     "request for member '\u2026' in something not a structure or union": 5
+    },
+    "with_code": 130,
+    "wrong": [
+     "compress_block",
+     "crc32_combine",
+     "crc32_combine64",
+     "crc32_z",
+     "deflateStateCheck",
+     "gz_avail",
+     "gzgetc",
+     "gzprintf",
+     "uncompress",
+     "zcalloc"
+    ]
+   },
+   "same_in_ghidra_and_angr": 30,
+   "same_only_angr": [
+    "deflateSetDictionary",
+    "deflateStateCheck",
+    "gz_avail",
+    "gz_error",
+    "gzgetc",
+    "zcalloc"
+   ],
+   "same_only_ghidra_not_angr": [
+    "_tr_stored_block",
+    "deflateEnd",
+    "fill_window",
+    "gz_comp",
+    "inflateReset",
+    "inflate_fast",
+    "send_tree",
+    "zlibVersion"
+   ]
+  }
+ },
+ "schema_version": 1
+}

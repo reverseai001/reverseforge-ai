@@ -1,0 +1,163 @@
+{
+ "runs": {
+  "run-False": {
+   "calls": {
+    "found": 7666,
+    "hit": 2434,
+    "precision": 0.3175,
+    "recall": 0.9795,
+    "true": 2485
+   },
+   "calls_through_pointers_with_a_target": 73,
+   "cut_reference_lists": 1,
+   "export_bytes": 7561088,
+   "exported": 2147,
+   "failed": 2,
+   "function_pointers": {
+    "found": 360,
+    "hit": 30,
+    "precision": 0.0833,
+    "recall": 1.0,
+    "true": 30
+   },
+   "functions": {
+    "found": 1929,
+    "hit": 1926,
+    "precision": 0.9984,
+    "recall": 1.0,
+    "true": 1926
+   },
+   "functions_in_tables": {
+    "found": 277,
+    "hit": 271,
+    "precision": 0.9783,
+    "recall": 0.2357,
+    "true": 1150
+   },
+   "parameter_count": {
+    "checked": 1679,
+    "right": 1508,
+    "share": 0.8982
+   },
+   "structures": {
+    "named": 8,
+    "same_layout": 7,
+    "true": 278
+   },
+   "variables": {
+    "found": 1008,
+    "hit": 994,
+    "precision": 0.9861,
+    "recall": 0.9369,
+    "true": 1061
+   }
+  },
+  "run-Stubs": {
+   "calls": {
+    "found": 7785,
+    "hit": 2466,
+    "precision": 0.3168,
+    "recall": 0.9924,
+    "true": 2485
+   },
+   "calls_through_pointers_with_a_target": 79,
+   "cut_reference_lists": 1,
+   "export_bytes": 7209789,
+   "exported": 2171,
+   "failed": 9,
+   "function_pointers": {
+    "found": 362,
+    "hit": 30,
+    "precision": 0.0829,
+    "recall": 1.0,
+    "true": 30
+   },
+   "functions": {
+    "found": 1929,
+    "hit": 1926,
+    "precision": 0.9984,
+    "recall": 1.0,
+    "true": 1926
+   },
+   "functions_in_tables": {
+    "found": 278,
+    "hit": 271,
+    "precision": 0.9748,
+    "recall": 0.2357,
+    "true": 1150
+   },
+   "parameter_count": {
+    "checked": 1678,
+    "right": 1518,
+    "share": 0.9046
+   },
+   "structures": {
+    "named": 8,
+    "same_layout": 7,
+    "true": 278
+   },
+   "variables": {
+    "found": 1035,
+    "hit": 1020,
+    "precision": 0.9855,
+    "recall": 0.9614,
+    "true": 1061
+   }
+  },
+  "run-True": {
+   "calls": {
+    "found": 7785,
+    "hit": 2466,
+    "precision": 0.3168,
+    "recall": 0.9924,
+    "true": 2485
+   },
+   "calls_through_pointers_with_a_target": 79,
+   "cut_reference_lists": 1,
+   "export_bytes": 7633465,
+   "exported": 2171,
+   "failed": 2,
+   "function_pointers": {
+    "found": 362,
+    "hit": 30,
+    "precision": 0.0829,
+    "recall": 1.0,
+    "true": 30
+   },
+   "functions": {
+    "found": 1929,
+    "hit": 1926,
+    "precision": 0.9984,
+    "recall": 1.0,
+    "true": 1926
+   },
+   "functions_in_tables": {
+    "found": 278,
+    "hit": 271,
+    "precision": 0.9748,
+    "recall": 0.2357,
+    "true": 1150
+   },
+   "parameter_count": {
+    "checked": 1679,
+    "right": 1507,
+    "share": 0.8976
+   },
+   "structures": {
+    "named": 8,
+    "same_layout": 7,
+    "true": 278
+   },
+   "variables": {
+    "found": 1035,
+    "hit": 1020,
+    "precision": 0.9855,
+    "recall": 0.9614,
+    "true": 1061
+   }
+  }
+ },
+ "schema_version": 1,
+ "size": 1363992,
+ "true_functions": 1966
+}
