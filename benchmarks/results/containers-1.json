@@ -1,0 +1,111 @@
+{
+ "schema_version": 1,
+ "kind": "containers",
+ "retoc": "retoc_cli 0.1.5",
+ "rows": [
+  {
+   "version": "Initial",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.41
+  },
+  {
+   "version": "DirectoryIndex",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.37
+  },
+  {
+   "version": "PartitionSize",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.39
+  },
+  {
+   "version": "PerfectHash",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.4
+  },
+  {
+   "version": "PerfectHashWithOverflow",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.4
+  },
+  {
+   "version": "OnDemandMetaData",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.39
+  },
+  {
+   "version": "RemovedOnDemandMetaData",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.43
+  },
+  {
+   "version": "ReplaceIoChunkHashWithIoHash",
+   "status": "read",
+   "files": 1504,
+   "named": 1504,
+   "unnamed": 1,
+   "paths_that_retoc_lists_too": 1504,
+   "right_size": 1504,
+   "right_content": 1504,
+   "wrong_content": 0,
+   "without_content": {},
+   "seconds": 0.51
+  }
+ ]
+}

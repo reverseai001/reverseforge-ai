@@ -1,0 +1,703 @@
+{
+ "schema_version": 1,
+ "kind": "packs",
+ "repak": "repak_cli 0.2.3",
+ "rows": [
+  {
+   "version": "V1",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V1",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "damaged": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V1",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "damaged": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V1",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V1",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V2",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.15
+  },
+  {
+   "version": "V2",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "damaged": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V2",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "damaged": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V2",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V2",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V3",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V3",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V3",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V3",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V3",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V4",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V4",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V4",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V4",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V4",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V5",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V5",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V5",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V5",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V5",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V6",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V6",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V6",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V6",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V6",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V7",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V7",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V7",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V7",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V7",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V8A",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V8A",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V8A",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V8A",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V8A",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  },
+  {
+   "version": "V8B",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V8B",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V8B",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V8B",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V8B",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V9",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.11
+  },
+  {
+   "version": "V9",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V9",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V9",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V9",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V10",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.18
+  },
+  {
+   "version": "V10",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V10",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V10",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V10",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  },
+  {
+   "version": "V11",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V11",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.23
+  },
+  {
+   "version": "V11",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V11",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  },
+  {
+   "version": "V11",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  }
+ ]
+}

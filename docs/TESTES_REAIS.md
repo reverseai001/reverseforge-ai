@@ -435,6 +435,22 @@ Use uma cópia de teste. Nada aqui executa um instalador nem abre um jogo.
 8. **Builds & releases:** gere o pacote de uma análise e exporte o **kit completo**. Ele tem o ZIP, as instruções, o manifesto e o recibo, e as instruções não falam em instalar.
 9. **Diagnóstico:** termine o worker pelo Gerenciador de Tarefas e abra o Studio de novo. O relatório diz a última atividade e quando percebeu, e “causa desconhecida” se o Windows nada registrou.
 
+## 6m. Pacotes de um jogo seu (branch `claude/advanced-engine-a`, sem instalador ainda)
+**Antes:** o código da branch (`git fetch`, depois `git switch claude/advanced-engine-a`) e um jogo seu já instalado. Nada é escrito na pasta do jogo.
+1. Escolha um pacote e liste-o, trocando o caminho pelo seu:
+```powershell
+python -m reverseforge.cli pack-list "C:\caminho\FFX_Data.vbf" --limit 5 > lista.txt
+python -m reverseforge.cli pack-list "C:\caminho\pakchunk0-Windows.utoc" --limit 5 > lista-ue.txt
+python -m reverseforge.cli pack-list "C:\caminho\basegame_1_engine.archive" --limit 5 > lista-red.txt
+```
+2. Copie um arquivo pequeno da lista para uma pasta vazia: `pack-take PACOTE "caminho/da/lista" C:\teste --authorized`.
+3. Confira no `FFX_Data.vbf`: `header_agrees` é `true` e `damaged` é `0`.
+
+**Passa se:** a lista aparece em menos de um minuto; `damaged` é 0; o arquivo copiado abre ou tem o começo esperado. Um pacote criptografado deve responder que está criptografado; isso também é acerto.
+**Não passa se:** aparecer um erro sem explicação ou `damaged` maior que 0 em um jogo que funciona.
+**O que mandar:** só `count`, `bytes`, `damaged`, `header_agrees`, `about` e o tempo. Não mande arquivos do jogo.
+**Para desfazer:** apague `C:\teste` e as listas. O jogo não foi alterado.
+
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
 2. Confira se o que aparece em "Visto" é verdade nesse jogo: motor, API gráfica, texturas soltas, DLSS, FSR ou XeSS, carregador de mods.

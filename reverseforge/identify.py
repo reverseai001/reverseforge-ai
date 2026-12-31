@@ -76,6 +76,9 @@ def identify(path: Path) -> dict:
     elif head[:4] in (b"\xfe\xed\xfa\xce",b"\xce\xfa\xed\xfe",b"\xfe\xed\xfa\xcf",b"\xcf\xfa\xed\xfe",b"\xca\xfe\xba\xbe"):
         out.update(format="Mach-O-or-Java-class" if head[:4]==b"\xca\xfe\xba\xbe" else "Mach-O")
     elif head.startswith((b"7z\xbc\xaf\x27\x1c",b"Rar!\x1a\x07")):out.update(format="7Z" if head[:1]==b"7" else "RAR")
+    elif head.startswith(b"SRYK"):out.update(format="VBF")
+    elif head.startswith(b"RDAR"):out.update(format="RDAR")
+    elif head.startswith(b"-==--==--==--==-"):out.update(format="UTOC")
     elif head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
         from .msi import kind
         try:out.update(format=kind(path))
@@ -92,4 +95,8 @@ def identify(path: Path) -> dict:
                     out.update(format="JAR",managed=True)
         except (OSError,zipfile.BadZipFile):
             out["warning"]="ZIP signature found but central directory could not be read"
+    else:
+        # A package of Unreal Engine has its signature at the end.
+        from .uepak import footer
+        if footer(path):out.update(format="PAK")
     return out
