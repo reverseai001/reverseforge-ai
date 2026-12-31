@@ -58,9 +58,11 @@ class Level:
             if far(both[1::2])>n//50:raise ValueError("no normals")
         self.normals=[gltf._unit((x[0],x[2],x[1])) for x in both[1::2]];self.tangents=both[0::2];self.sign=[x[3] for x in both[1::2]];self.uv=[struct.unpack_from("<2f" if full else "<2e",b,self.map+i*self.step) for i in range(n)]
         # An editor sees vertices with the same place, normal and uv as one: the first of them stands for all. What else they differ in, such as a second uv, stays with each.
-        first={};self.twins={};keep=[]
+        # The reader that writes the .glb keeps 8 bits of each number of a normal, so what differs in finer steps is one there. A zero may carry a sign, which nobody sees.
+        first={};self.twins={};keep=[];self.seen=[tuple((v if top==127 else int((v+32768)/257))+(128 if top==127 else 0) for v in x[:3]) for x in both[1::2]]
         for i in range(n):
-            j=first.setdefault((b[self.place+12*i:self.place+12*i+12],b[self.turn+self.wide*i+half:self.turn+self.wide*(i+1)-half//4],b[self.map+self.step*i:self.map+self.step*i+size]),i);keep.append(j);self.twins.setdefault(j,[]).append(i)
+            j=first.setdefault((tuple(raw[i]),self.seen[i],tuple(0.0 if v!=v else v for v in self.uv[i])),i);keep.append(j);self.twins.setdefault(j,[]).append(i)
+        self.seen=[gltf._unit((x/127.5-1,z/127.5-1,y/127.5-1)) for x,y,z in self.seen]
         self.faces=[tuple(keep[i] for i in numbers[k:k+3]) for k in range(0,len(numbers),3)];self.first=keep;self.half=half
     def as_uv(self,v):f="<2f" if self.whole else "<2e";return struct.unpack(f,struct.pack(f,*v))
     def put(self,todo,b,at=None):
@@ -100,6 +102,7 @@ def number(glb,parts):
     """The same .glb, and beside each vertex its number in the asset. None when not every vertex is found in one level of it."""
     d,data=_doc(glb);rows=[]
     for m in d.get("meshes",[]):rows+=[p["attributes"] for p in m["primitives"] if p["attributes"] not in rows]
+    whose=[(p,rows.index(p["attributes"])) for m in d.get("meshes",[]) for p in m["primitives"]]
     def column(i,k):
         a=d["accessors"][i];v=d["bufferViews"][a["bufferView"]];step=v.get("byteStride") or 4*k;off=v.get("byteOffset",0)+a.get("byteOffset",0)
         if a["componentType"]!=5126:raise ValueError("Numbers of another kind in this .glb")
@@ -117,7 +120,7 @@ def number(glb,parts):
                 # A number may lie on the edge of rounding: then it is in the cell beside it.
                 for key in {tuple(round(v+e*4e-6,5) for v,e in zip(p,(x,y,z))) for x in (0,1,-1) for y in (0,1,-1) for z in (0,1,-1)}:
                     for i in by.get(key,()):
-                        far=math.dist(p,s.at[i])+(math.dist(uv[k],s.uv[i]) if uv else 0)*4+(math.dist(normals[k],s.normals[i])*.1 if normals else 0)
+                        far=math.dist(p,s.at[i])+(math.dist(uv[k],s.uv[i]) if uv else 0)*4+(math.dist(normals[k],s.seen[i])*.1 if normals else 0)
                         if best is None or far<best[0]:best=(far,i)
                 if best is None or best[0]>.02:mine=None;break
                 mine.append(best[1])
@@ -127,9 +130,11 @@ def number(glb,parts):
             for a,mine in zip(rows,said):
                 data+=bytes(-len(data)%4);d["bufferViews"].append({"buffer":0,"byteOffset":len(data),"byteLength":4*len(mine),"target":34962});data+=struct.pack(f"<{len(mine)}f",*mine)
                 d["accessors"].append({"bufferView":len(d["bufferViews"])-1,"componentType":5126,"count":len(mine),"type":"SCALAR"});a["_RF_VERTEX"]=len(d["accessors"])-1
-            for m in d["meshes"]:
-                for p in m["primitives"]:
-                    if (k:=next((a for a in rows if {x:y for x,y in a.items() if x!="_RF_VERTEX"}=={x:y for x,y in p["attributes"].items() if x!="_RF_VERTEX"}),None)):p["attributes"]=k
+                if "NORMAL" in a:
+                    # The normals as the asset has them: the reader before this one rounded them, and that would come back as a change.
+                    d["bufferViews"].append({"buffer":0,"byteOffset":len(data),"byteLength":12*len(mine),"target":34962});data+=b"".join(struct.pack("<3f",*s.normals[i]) for i in mine)
+                    d["accessors"].append({"bufferView":len(d["bufferViews"])-1,"componentType":5126,"count":len(mine),"type":"VEC3"});a["NORMAL"]=len(d["accessors"])-1
+            for p,k in whose:p["attributes"]=rows[k]
             data+=bytes(-len(data)%4);d["buffers"]=[{"byteLength":len(data)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)
             return struct.pack("<4sII",b"glTF",2,28+len(j)+len(data))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(data),b"BIN\0")+bytes(data)
     return None

@@ -70,6 +70,14 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
         said[name]=r;want[name]=new;old[name]=parts;files.update({name[:-6]+k[1:]:v for k,v in now.items() if v!=parts[k]})
     row.update(numbered=len(want),not_possible=dict(no),odd=odd,nanite_here=flags[0],nanite_as_cue4parse_says=flags[1],same_bytes_when_nothing_changed=stay,tangents={"vertices":side[0],"within_10_degrees":side[1],"same_side":side[2]},vertices_moved=sum(r.get("moved",0) for r in said.values()),size_not_found=sum("note" in r for r in said.values()),with_other_levels=sum("other_levels" in r for r in said.values()),seconds_change=round(time.monotonic()-t,1))
     if not files:return row
+    def change(name):
+        """Where the bytes of an asset differ now, by the lists of each level."""
+        out={}
+        for k,was in old[name].items():
+            now=files.get(name[:-6]+k[1:])
+            if now is None:continue
+            at=np.nonzero(np.frombuffer(was,"u1")!=np.frombuffer(now,"u1"))[0];lists=[(s.start,s.map+s.step*s.count) for e,s in uemesh.levels(old[name]) if e==k];loose=[int(i) for i in at if not any(a<=i<b for a,b in lists)];out[k]={"size":len(was),"lists":lists,"differ":len(at),"outside":loose[:60],"was":was[min(loose):min(loose)+64].hex() if loose else "","now":now[min(loose):min(loose)+64].hex() if loose else ""}
+        return out
     t=time.monotonic();paks=box.parent;out=paks/"own_change_P.utoc"
     for p in uesmall.beside(out):p.unlink(missing_ok=True)
     row["written"]=uesmall.make(box,out,{n.removeprefix(root):b for n,b in files.items()});row["seconds_write"]=round(time.monotonic()-t,1);more=[*(["--mappings",names] if names else []),*(["--global",shared] if shared else [])]
@@ -77,7 +85,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
         got=read(tool,paks,work/how,game,*more,*extra,oodle=oodle);far=[];bad=[];boxes=0
         for name,b in want.items():
             x=got.get(name);f=[work/how/n for n in (x or {}).get("files",[]) if n.endswith(".glb")]
-            if not f:bad.append({"path":name,"why":(x or {}).get("error","not there")});continue
+            if not f:bad.append({"path":name,"why":(x or {}).get("error","not there"),"notes":(x or {}).get("notes"),"changed":change(name)});continue
             d=agree(f[0].read_bytes(),b)
             if d is None or d["places"]>1e-4 or d["uv"]>2e-3 or d["normals"]>.02:bad.append({"path":name,"off":d});continue
             far.append(d);q=places(b)[0]
@@ -101,7 +109,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
                     if do=="nothing" and r["state"]!="the same" and len(odd)<8:odd.append({"path":n,**r})
         row["blender"]={"models":len(pick),**c,"why":dict(why),"odd":odd}
     for p in uesmall.beside(out):p.unlink()
-    return row
+    row["_can"]=[*want];return row
 def epic(fix):
     """The patch that the tool of Epic made, made again: the same package from the same game."""
     out=[]
@@ -117,12 +125,12 @@ def main():
         paks=o.folder/"back"/e;paks.mkdir(parents=True,exist_ok=True);here=fix/e/"IoStore/Tagged/Uncompressed"
         for f in here.iterdir():shutil.copy(f,paks/f.name)
         shared=fix/e/"IoStore/Tagged/global.utoc";box=next(paks.glob("*-Windows.utoc"));x=read(o.tool,paks,o.folder/"back"/(e+"-first"),"GAME_"+e,"--global",shared);glbs={n:(r,o.folder/"back"/(e+"-first")/next(f for f in r["files"] if f.endswith(".glb"))) for n,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
-        end[e]=every(o.tool,box,glbs,"GAME_"+e,o.folder/"back"/(e+"-out"),None,shared,None,o.retoc,o.blender);print(json.dumps({e:end[e]}),flush=True)
+        end[e]=every(o.tool,box,glbs,"GAME_"+e,o.folder/"back"/(e+"-out"),None,shared,None,o.retoc,o.blender);print(json.dumps({e:{k:v for k,v in end[e].items() if k!="_can"}}),flush=True)
     box=o.folder/"game/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc";names=o.folder/"found.usmap"
     x=read(o.tool,box.parent,o.folder/"back/dig-first","GAME_UE5_1","--mappings",names,oodle=o.oodle);glbs={n:(r,o.folder/"back/dig-first"/next(f for f in r["files"] if f.endswith(".glb"))) for n,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
-    end["excavator"]=every(o.tool,box,glbs,"GAME_UE5_1",o.folder/"back/dig-out",names,None,o.oodle,o.retoc,o.blender);print(json.dumps({"excavator":end["excavator"]}),flush=True)
+    end["excavator"]=every(o.tool,box,glbs,"GAME_UE5_1",o.folder/"back/dig-out",names,None,o.oodle,o.retoc,o.blender);print(json.dumps({"excavator":{k:v for k,v in end["excavator"].items() if k!="_can"}}),flush=True)
     # the way of a person: take a model and a texture, change them, one small container, its receipt
-    to=o.folder/"back/person";to.mkdir();t=time.monotonic();m=next(n for n in glbs if "Bucket" in n);tex=None
+    to=o.folder/"back/person";to.mkdir();t=time.monotonic();m=next(n for n in end["excavator"]["_can"] if "Bucket" in n);tex=None
     a=rework.picture(box,m,to,"glb",authorized=True);p=Path(a["path"]);q=places(p.read_bytes())[0].max(0);p.write_bytes(moved(p.read_bytes(),lambda v:(v[0],v[1]*1.2,v[2])));put={m:p}
     for r in inside.PACKS["UTOC"](box).rows:
         if "/T_" in r["path"] and r["path"].endswith(".uasset"):
@@ -132,5 +140,7 @@ def main():
             f=Path(tex["path"]);i=Image.open(f).convert("RGB");i.load();ImageOps.invert(i).save(f);put[r["path"]]=f;break
     out=box.parent/"Meu_mod_P.utoc";r=rework.patch(box,out,put,authorized=True);back=rework.again(r["receipt"],box);again=read(o.tool,box.parent,to/"read","GAME_UE5_1","--mappings",names,"--exact",m,oodle=o.oodle)[m];h=places((to/"read"/again["files"][0]).read_bytes())[0].max(0)
     end["a_person"]={"model":m,"goes_back":a["goes_back"],"texture":tex and {k:tex[k] for k in ("from","format","width","height")},"changed":[{k:x[k] for k in ("path","what")} for x in r["changed"]],"said":r["changed"][0].get("model"),"receipt":{k:v for k,v in back.items() if k!="files"},"files":all(back["files"].values()),"height_before":float(q[1]),"height_read_by_cue4parse":float(h[1]),"seconds":round(time.monotonic()-t,1)}
+    for x in end.values():
+        if isinstance(x,dict):x.pop("_can",None)
     o.out.write_text(json.dumps(end,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps({k:end[k] for k in ("as_the_tool_of_epic","a_person")},indent=1))
 if __name__=="__main__":main()

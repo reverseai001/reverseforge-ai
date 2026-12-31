@@ -15,6 +15,9 @@ using CUE4Parse.UE4.Objects.Core.Math;
 using CUE4Parse.UE4.Versions;
 using CUE4Parse_Conversion;
 using CUE4Parse_Conversion.Options;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
 
 string? Told(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 var output = Told("--out");
@@ -29,6 +32,9 @@ var exact = Told("--exact");
 var container = Told("--container");
 var quality = args.Contains("--first") ? EMeshQuality.Highest : EMeshQuality.All;
 Directory.CreateDirectory(output);
+// CUE4Parse goes on after an error and only notes it. What it noted belongs to the asset that is being read.
+var notes = new Notes();
+Log.Logger = new LoggerConfiguration().MinimumLevel.Warning().WriteTo.Sink(notes).CreateLogger();
 using var provider = new DefaultFileProvider(args[0], SearchOption.AllDirectories, new VersionContainer(game), StringComparer.OrdinalIgnoreCase);
 if (Told("--mappings") is { } mappings) provider.MappingsContainer = new FileUsmapTypeMappingsProvider(mappings);
 provider.Initialize();
@@ -44,6 +50,7 @@ string Short(Exception e)
 {
     while (e.InnerException is not null) e = e.InnerException;
     var text = $"{e.GetType().Name}: {e.Message}".ReplaceLineEndings(" ");
+    if (e is NullReferenceException) text += " " + e.StackTrace?.Split('\n')[0].Trim();
     return text.Length > 300 ? text[..300] : text;
 }
 object? About(UObject x) => x switch
@@ -83,6 +90,7 @@ if (container is not null)
 foreach (var file in all.Where(f => f.Extension is "uasset" && (exact is null || Plain(f.Path) == Plain(exact)) && f.Path.Contains(only, StringComparison.OrdinalIgnoreCase)).DistinctBy(f => f.Path).OrderBy(f => f.Path, StringComparer.Ordinal).ToArray())
 {
     CUE4Parse.UE4.Assets.IPackage package;
+    notes.Lines.Clear();
     try { package = provider.LoadPackage(file); opened++; }
     catch (Exception e) { bad.Add(new { path = file.Path, error = Short(e) }); continue; }
     for (var i = 0; i < package.ExportsLazy.Length; i++)
@@ -110,9 +118,21 @@ foreach (var file in all.Where(f => f.Extension is "uasset" && (exact is null ||
             }
         }
         catch (Exception e) { error = Short(e); }
-        rows.Add(new { path = file.Path, name = one.Name, kind = one.ExportType, about, files, error });
+        rows.Add(new { path = file.Path, name = one.Name, kind = one.ExportType, about, files, error, notes = error is null ? null : notes.Lines.Take(4).ToArray() });
     }
 }
 File.WriteAllText(Path.Combine(output, "models.json"), JsonSerializer.Serialize(new { game = game.ToString(), mounted, files = provider.Files.Count, closed = provider.UnloadedVfs.Count(v => v.IsEncrypted), opened, classes, models = rows, not_read = bad }, new JsonSerializerOptions { WriteIndented = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
 Console.WriteLine($"{rows.Count} assets, {bad.Count} not read, {opened} packages opened, {mounted} containers");
 return 0;
+
+sealed class Notes : ILogEventSink
+{
+    public readonly List<string> Lines = [];
+    public void Emit(LogEvent e)
+    {
+        var x = e.Exception;
+        while (x?.InnerException is not null) x = x.InnerException;
+        var text = (e.RenderMessage() + (x is null ? "" : $" | {x.GetType().Name}: {x.Message} {x.StackTrace?.Split('\n')[0].Trim()}")).ReplaceLineEndings(" ");
+        lock (Lines) Lines.Add(text.Length > 400 ? text[..400] : text);
+    }
+}
