@@ -55,10 +55,12 @@ def witness(program,out,work,texture):
     import numpy as np
     from PIL import Image
     from reverseforge import dds,unity
-    to=work/(out.name+"-seen");r=subprocess.run([program,str(out),"-t","tex2d","-g","none","-f","assetName_pathID","-o",str(to),"--log-level","warning"],capture_output=True,text=True,timeout=300);k=unity.Pack(out);far=[];own=None;ids={o.path_id:n for n,o in k.objects.items()};rows={x["path"]:x for x in k.rows}
+    to=work/(out.name+"-seen");r=subprocess.run([program,str(out),"-t","tex2d","-g","none","-f","assetName_pathID","-o",str(to),"--log-level","warning"],capture_output=True,text=True,timeout=300);k=unity.Pack(out);far=[];own=None;turned=0;ids={o.path_id:n for n,o in k.objects.items()};rows={x["path"]:x for x in k.rows}
     for f in to.rglob("*.png"):
-        n=ids[int(re.search(r"@(-?\d+)\.png$",f.name)[1])];x=rows[n];a=dds.decode(dds.parse(b"".join(k.pieces(x))))[::-1].astype(int);b=np.asarray(Image.open(f).convert("RGBA")).astype(int);c={26:slice(1),63:slice(1),27:slice(2),3:slice(3),1:slice(3,4)}.get(x["form"],slice(4));d=int(abs(a[...,c]-b[...,c]).max()) if a.shape==b.shape else 999;far.append(d);own=d if n==texture else own
-    return {"pictures":len(far),"of":sum(not x["problem"] for x in k.rows if x["path"].startswith("Texture2D/")),"farthest":max(far,default=None),"the_changed_one":own,**({"said":(r.stdout+r.stderr)[-300:]} if not far else {})}
+        n=ids[int(re.search(r"@(-?\d+)\.png$",f.name)[1])];x=rows[n];a=dds.decode(dds.parse(b"".join(k.pieces(x))))[::-1].astype(int);b=np.asarray(Image.open(f).convert("RGBA")).astype(int);c={26:slice(1),63:slice(1),27:slice(2),3:slice(3),1:slice(3,4)}.get(x["form"],slice(4))
+        if swapped:=x.get("normals")=="green and alpha":a=a[...,[3,1]];b=b[...,:2];c=slice(2)  # AssetStudio shows x where it belongs, in red
+        d=int(abs(a[...,c]-b[...,c]).max()) if a.shape==b.shape else 999;turned+=swapped;far.append(d);own=d if n==texture else own
+    return {"pictures":len(far),"of":sum(not x["problem"] for x in k.rows if x["path"].startswith("Texture2D/")),"farthest":max(far,default=None),"the_changed_one":own,"normal_maps_with_x_in_alpha":turned,**({"said":(r.stdout+r.stderr)[-300:]} if not far else {})}
 def ours(s,p,work,program=None):
     """Every texture as the engine gives it against what UnityPy shows; then one with a mark and one twice as large put in by the engine, looked at by UnityPy."""
     import UnityPy
