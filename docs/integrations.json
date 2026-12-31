@@ -793,7 +793,8 @@
    ],
    "risk": "Jogos com chave própria pedem a chave de quem tem direito; o motor não procura chaves",
    "criterion": "Ler por inteiro um pak e um utoc de um projeto Unreal próprio, com a mesma lista do UnrealPak",
-   "stage": "C"
+   "stage": "C",
+   "evidence": "samples-1.json: os pacotes de teste publicados por ele (Unreal 5.8 e 6.0) e a lista do que há neles; o programa em si não foi executado"
   },
   {
    "id": "fmodel",
@@ -869,8 +870,8 @@
    "risk": "Não lê utoc/ucas",
    "criterion": "Criar um pak que o UnrealPak lê, e o contrário",
    "stage": "C",
-   "evidence": "benchmarks/results/packs-1.json: 12 versões escritas por ele e lidas pelo nosso leitor, lista e conteúdo iguais",
-   "limits": "Quebra o índice quando comprime um arquivo vazio"
+   "evidence": "benchmarks/results/packs-1.json: 12 versões escritas por ele e lidas pelo nosso leitor, lista e conteúdo iguais; samples-1.json: pacotes de terceiros, 1.475 caminhos e 40 conteúdos iguais",
+   "limits": "Quebra o índice quando comprime um arquivo vazio; para na versão 11, e a Unreal 5.8 já grava a 12"
   },
   {
    "id": "retoc",
@@ -899,8 +900,8 @@
    ],
    "risk": "Converter de volta para uasset pede arquivos do próprio jogo",
    "criterion": "Criar um utoc que o nosso leitor lê igual, e o contrário",
-   "evidence": "benchmarks/results/containers-1.json: 8 versões escritas por ele e lidas pelo nosso leitor, nomes e conteúdo iguais",
-   "limits": "Grava só sem compressão",
+   "evidence": "benchmarks/results/containers-1.json: 8 versões escritas por ele e lidas pelo nosso leitor, nomes e conteúdo iguais; samples-1.json: 3.435 caminhos e tamanhos iguais em pacotes de terceiros",
+   "limits": "Grava só sem compressão; não lê a versão 10 da Unreal 6.0",
    "stage": "C"
   },
   {
@@ -969,7 +970,7 @@
    "risk": "Só como processo separado, sem copiar código nem distribuir junto",
    "criterion": "Um archive próprio é criado e lido de volta igual",
    "stage": "C",
-   "evidence": "docs/PACOTES.md: archive de dois CR2W nossos criado e lido de volta igual, byte a byte, no Linux",
+   "evidence": "docs/PACOTES.md: archive de dois CR2W nossos criado e lido de volta igual, byte a byte, no Linux; samples-1.json: 8 mods públicos com a mesma lista, 461 de 461 arquivos",
    "limits": "No Linux não importou textura PNG"
   },
   {

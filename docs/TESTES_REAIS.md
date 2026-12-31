@@ -435,6 +435,32 @@ Use uma cópia de teste. Nada aqui executa um instalador nem abre um jogo.
 8. **Builds & releases:** gere o pacote de uma análise e exporte o **kit completo**. Ele tem o ZIP, as instruções, o manifesto e o recibo, e as instruções não falam em instalar.
 9. **Diagnóstico:** termine o worker pelo Gerenciador de Tarefas e abra o Studio de novo. O relatório diz a última atividade e quando percebeu, e “causa desconhecida” se o Windows nada registrou.
 
+## 6n. Skyrim e FINAL FANTASY XII do seu computador (branch `claude/advanced-engine-a`, sem instalador ainda)
+Estes dois jogos respondem o que nenhuma amostra pública respondeu. **Antes:** `git fetch`, `git switch claude/advanced-engine-a`. Nada é escrito na pasta do jogo, e o jogo não é aberto.
+
+| Arquivo | Local provável (Steam) | O que ele responde |
+| --- | --- | --- |
+| `FFXII_TZA.vbf` | `steamapps\common\FINAL FANTASY XII THE ZODIAC AGE` | Se o leitor de VBF, feito só com arquivos nossos, lê um VBF verdadeiro |
+| `Skyrim - Textures0.bsa` e `Skyrim - Meshes0.bsa` (Special Edition), ou `Skyrim - Textures.bsa` e `Skyrim - Meshes.bsa` (edição de 2011) | `steamapps\common\Skyrim Special Edition\Data` ou `steamapps\common\Skyrim\Data` | Se BSA grande, com LZ4 ou Zlib, é lido inteiro e em quanto tempo |
+
+Se o nome for um pouco diferente, use o maior arquivo `.vbf` ou `.bsa` da pasta.
+
+1. No PowerShell, na pasta do ReverseForge, troque os caminhos pelos seus:
+```powershell
+$ff = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf"
+$sk = "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition\Data"
+Measure-Command { python -m reverseforge.cli pack-list $ff --limit 3 > ff12.txt }
+Measure-Command { python -m reverseforge.cli pack-list "$sk\Skyrim - Textures0.bsa" --limit 3 > skyrim-t.txt }
+Measure-Command { python -m reverseforge.cli pack-assets "$sk\Skyrim - Textures0.bsa" --limit 3 > skyrim-ta.txt }
+Measure-Command { python -m reverseforge.cli pack-assets "$sk\Skyrim - Meshes0.bsa" --limit 3 > skyrim-ma.txt }
+```
+2. Copie um arquivo pequeno do VBF para uma pasta vazia: `python -m reverseforge.cli pack-take $ff "caminho/da/lista" C:\teste --authorized`.
+
+**Passa se:** `header_agrees` é `true` e `damaged` é `0` nos três arquivos; a lista sai em menos de um minuto; `skyrim-ta.txt` conta quase só `texture`, e `skyrim-ma.txt` diz `"game":"Skyrim Special Edition"` (ou `Skyrim (2011)`). `partial: true` é esperado: a leitura para em 512 MB.
+**Não passa se:** aparecer um erro sem explicação, `damaged` maior que 0 em um jogo que funciona, ou `not recognised` maior que o resto.
+**O que mandar:** o tempo de cada comando e, das listas, só `count`, `damaged`, `header_agrees`, `about`, `counts` e `textures`. Não mande arquivos do jogo.
+**Para desfazer:** apague `C:\teste` e os quatro `.txt`.
+
 ## 6m. Pacotes de um jogo seu (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** o código da branch (`git fetch`, depois `git switch claude/advanced-engine-a`) e um jogo seu já instalado. Nada é escrito na pasta do jogo.
 1. Escolha um pacote e liste-o, trocando o caminho pelo seu:

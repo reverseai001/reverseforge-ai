@@ -652,3 +652,26 @@ Até aqui todos os programas de Windows vinham do GCC. A maioria dos jogos vem d
 - **Três defeitos apareceram nesta medida e foram corrigidos:** em x64 a tabela de um `switch` fica no meio do código, e o Ghidra a lia como função (11 inícios falsos na Lua), porque já tinha recebido os destinos; agora recebe também o lugar da tabela. A segunda tabela, de um byte por caso, tinha o mesmo problema. E uma função alcançada só pelo salto final de outra não estava no mapa: o Ghidra juntava as duas (15 chamadas perdidas no JsonCpp de 32 bits).
 - **A regra do salto final** vale para todos: o mapa achou até 15 funções a mais por programa, nenhuma falsa, em 14 programas da Microsoft e 24 do GCC (`map-3.json`). No **lz4** sem tabelas, que nunca guiou o ajuste, foi de 143 para 147 de 157 funções e de 237 para 249 de 263 chamadas. A tabela acima, do mapa, é de antes dela.
 - O JsonCpp mostrou um dos defeitos, então deixou de ser prova independente. O **zlib** continua.
+
+## 19. Pacotes de jogos feitos por terceiros
+Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 22 repositórios públicos com licença (MIT, GPL, LGPL, Apache-2.0, BSD e 0BSD): mods de Skyrim SE, Fallout 4, Starfield, Cyberpunk 2077 e Oblivion Remastered, um projeto da Unreal 5.1 com 589 MB e os pacotes de teste do CUE4Parse e do bsa-rs. **Nenhum é de um jogo comercial instalado.** `benchmarks/samples.json`, `scripts/samples.py`, `benchmarks/results/samples-1.json`.
+
+| Prova de terceiros | Formato | Iguais |
+| --- | --- | --- |
+| Conteúdo que o autor publicou ao lado do pacote | BSA e BA2 | 60 de 60 |
+| Arquivos soltos no repositório do autor, pelo hash do Git | BSA e BA2 | 570 de 576 |
+| A mesma lista no repak 0.2.3 / o mesmo conteúdo | PAK 11 | 1.475 de 1.475 / 40 de 40 |
+| O mesmo caminho e tamanho no retoc 0.1.5 | UTOC 5 e 8 | 3.435 de 3.435 |
+| A lista do autor | UTOC 8 e 10 | 1.776 de 1.776 |
+| O mesmo pacote gravado sem compressão: conteúdo | PAK 12 e 15, UTOC 8 e 10 | 488 de 488 |
+| A mesma lista no WolvenKit 9.1.1 | ARCHIVE 12 | 461 de 461 |
+| **Classe de cada asset**, pela lista do autor | UTOC 8 e 10 | 584 de 584 |
+| **Formato, tamanho e níveis de cada textura**, pela lista do autor | UTOC 8 e 10 | 168 de 168 |
+
+- **Os 6 diferentes** são outra versão, e não erro de leitura: três scripts do CorpseCannon e um do PULSAR foram compilados de novo depois do pacote, e no Starfield o repositório guarda só um ponteiro (Git LFS) para dois arquivos.
+- **O que as amostras ensinaram:** antes delas o motor não reconhecia nenhum PAK da Unreal 5.8 e 6.0 e recusava todo UTOC da 6.0. Agora abre todos os que não são criptografados.
+- **19 recusas, todas certas:** 8 pacotes criptografados e 11 arquivos que o bsa-rs estragou de propósito.
+- **Arquivos danificados:** 1.980 cópias com bytes trocados ou cortadas. 582 recusadas, o resto listado, nenhuma parada nem erro sem explicação; a mais lenta levou 0,09 s. Em 153 um arquivo saiu com outro conteúdo: UTOC, BSA e BA2 não guardam uma soma do conteúdo, e ninguém pode notar a troca só pelo pacote.
+- **Tempo:** o UTOC de 589 MB lista 2.377 itens em 0,3 s; o conteúdo do BA2 com Zlib sai a 210 MB/s.
+- **Sem outra testemunha:** o retoc não abre a versão 10 nem os dois UTOC da 5.8 divididos em partes; o repak para na versão 11. Nesses valem a lista do autor e o pacote sem compressão.
+- **Limites:** o conteúdo em Oodle não foi lido por nós; UTOC 9, 11 e 12, PAK 13 e 14, e BA2 3 (Starfield com LZ4) só têm arquivos nossos ou a descrição do formato. O maior BSA tem 3 MB, e LZ4 em BSA só apareceu nos arquivos de teste do bsa-rs. **VBF:** nenhum feito por outros foi achado.

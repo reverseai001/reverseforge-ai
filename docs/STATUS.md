@@ -1011,6 +1011,6 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 
 - **Ghidra em programas grandes** (`4e0acba`, `9ab9bd3`): Python 3.12, 5.000 funções em 10 min 24 s, onde 30 minutos não bastavam. Nenhum analisador desligado. BENCHMARK 16.
 - **Visual C++** (`9ab9bd3`): sete programas em x64 e x86, com funções, chamadas e tabelas de classe. Só código aberto e pequeno, nenhum jogo. BENCHMARK 18.
-- **Pacotes de jogos** (`447880e`): VBF, PAK, UTOC e ARCHIVE, listar e copiar um arquivo por vez. Aguarda arquivos reais do dono. [PACOTES.md](PACOTES.md).
+- **Pacotes de jogos** (`447880e`): VBF, PAK, UTOC e ARCHIVE, listar e copiar um arquivo por vez. Depois, BSA e BA2 (Bethesda), a Unreal 5.8 e 6.0, e `pack-assets`, que diz o que é textura, material, modelo e shader. Conferidos com 123 amostras públicas de terceiros (BENCHMARK 19). **Nenhum jogo comercial foi aberto**; o VBF só tem arquivos nossos. [PACOTES.md](PACOTES.md).
 - **Memória do motor** (`4e0acba`) e o que ela poupa a um agente (`1a0dc6b`). [MEMORIA.md](MEMORIA.md), [TOKENS.md](TOKENS.md).
 - **Pacote de passagem** (`e1fe603`): uma etapa feita por uma pessoa em outro computador, conferida na volta. [JOBS.md](JOBS.md).

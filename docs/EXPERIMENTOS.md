@@ -6,6 +6,8 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | --- | --- | --- | --- |
 | 31/12/2026 | Dar os inícios ao Ghidra sem antes dizer quais funções externas nunca retornam | No SQLite a análise foi de 182 para 347 s, com o conserto de cada chamada a `__stack_chk_fail` | Trampolins e lista de funções sem retorno vêm primeiro: 84 s (seção 16) |
 | 31/12/2026 | Só rodar antes o analisador de funções sem retorno do Ghidra | Não mudou nada (338 s): nessa hora os trampolins ainda não são funções | Os trampolins viram funções antes |
+| 31/12/2026 | Achar um VBF publicado por outros | Nenhum. Os `.vbf` do GitHub são de outros formatos (Volvo, Ford, VisualAge) | Só o FFXII do dono responde (TESTES_REAIS 6n) |
+| 31/12/2026 | Ler o shader DXBC que aparece logo depois do começo de uma peça em Oodle | O começo parece inteiro, mas o resto está comprimido | A peça é só contada como shader em Oodle |
 | 31/12/2026 | Importar textura PNG com o WolvenKit 9.1.1 no Linux | Recusa a imagem | Fica para o Windows; CR2W feito de JSON funciona |
 | 31/12/2026 | Dar ao Ghidra só os inícios das funções, sem as tabelas de saltos | Todas as funções achadas, mas a análise de saltos continuou em 310 s e as chamadas achadas caíram de 54 para 40% | Só vale junto com as tabelas (seção 16) |
 | 31/12/2026 | Rodar a análise de saltos uma vez só, no fim | Não terminou em 430 s | Abandonado |

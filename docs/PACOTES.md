@@ -5,25 +5,57 @@ Listar o que há em um pacote, sem extrair nem executar, e copiar **um** arquivo
 ```bash
 reverseforge pack-list JOGO.pak --find Textures --limit 20   # resposta curta; --hash lê o conteúdo e dá o SHA-256
 reverseforge pack-take JOGO.pak "Caminho/arquivo.uasset" PASTA --authorized
+reverseforge pack-assets JOGO.utoc --limit 10                # o que é textura, material, modelo e shader
 ```
 No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**.
 
 | Formato | Onde aparece | Lista | Conteúdo |
 | --- | --- | --- | --- |
 | VBF | FFX/X-2 HD e FFXII The Zodiac Age | Sim | Sim |
-| PAK, versões 1 a 11 | Unreal Engine 4 e 5 | Sim | Sem compressão, Zlib e Gzip. Oodle, Zstd e LZ4 só aparecem com o nome da compressão |
-| UTOC com UCAS, versões 1 a 8 | Unreal Engine 4.25 ou mais nova | Sim | Igual ao PAK. O `.ucas` precisa estar ao lado do `.utoc` |
+| PAK, versões 1 a 15 | Unreal Engine 4 a 6 | Sim | Sem compressão, Zlib, Gzip e LZ4. Oodle e Zstd só aparecem com o nome da compressão |
+| UTOC com UCAS, versões 1 a 12 | Unreal Engine 4.25 a 6.0 | Sim | Igual ao PAK. O `.ucas` precisa estar ao lado do `.utoc` |
 | ARCHIVE, versão 12 | Cyberpunk 2077 (REDengine 4) | Sim; o nome só existe se o autor o deixou | Só o que não está em Oodle |
+| BSA: Morrowind, 103, 104 e 105 | Morrowind, Oblivion, Fallout 3, New Vegas, Skyrim e Skyrim SE | Sim, com o hash de cada nome conferido | Sim (Zlib e LZ4). O XMem do Xbox 360 só aparece com o nome |
+| BA2, versões 1, 2, 3, 7 e 8 | Fallout 4, Fallout 76 e Starfield | Sim, com o hash de cada nome conferido | Sim. As texturas saem com um cabeçalho `.dds` refeito a partir do índice. As do PlayStation (GNMF) não são lidas |
 
 ## O que a lista diz e o que não diz
 - `count` e `bytes` são sempre do pacote inteiro. `partial: true` avisa que a lista mostrada foi cortada; `types` resume o resto por extensão.
 - Só um arquivo com SHA-256 foi lido até o fim. `damaged`, `unsupported`, `password`, `deleted` e `elsewhere` dizem por que outro não foi.
 - **Criptografia:** o motor informa que existe e para. Ele não pede, não procura e não aceita chave.
-- `header_agrees` compara o índice com a soma guardada no pacote (VBF e PAK). UTOC e ARCHIVE não têm uma soma que o leitor confira.
+- `header_agrees` compara o índice com a soma guardada no pacote (VBF e PAK) ou cada nome com o seu hash (BSA e BA2). UTOC e ARCHIVE não têm uma soma que o leitor confira.
 - No UTOC o conteúdo está na forma que o jogo carrega, e não no `.uasset` do editor.
 
+## O que cada arquivo é
+`pack-assets` lê os arquivos e diz o que eles são **pelos bytes**, e não pela extensão. Cada linha traz em `by` no que se apoia.
+
+| Tipo | O que diz |
+| --- | --- |
+| Textura | Formato, tamanho, níveis. `.dds` e asset da Unreal |
+| Material e modelo | A classe na Unreal 5 e, a partir da 5.3, os pacotes de que ele precisa: do material se chega às texturas. No `.nif`, o jogo, as partes e as texturas que ele cita |
+| Shader | DirectX (modelo e etapa) e Vulkan. O que está em Oodle é só contado |
+
+- Ter shaders de uma API **não prova** qual delas o jogo usa no computador.
+- Um mod da Unreal vem sem o `global.utoc`. As classes comuns são conhecidas mesmo assim; para as outras, `--global CAMINHO\global.utoc` do jogo.
+- **Não lido ainda:** o `.uasset` do editor, o conteúdo CR2W do Cyberpunk e, antes da Unreal 5.3, a ligação entre material e textura.
+
 ## Como foi conferido
-Nenhum jogo foi usado. Os arquivos são nossos.
+São quatro tipos de prova, e um não vale pelo outro:
+
+| Prova | Situação |
+| --- | --- |
+| Testes sintéticos (arquivos nossos) | Todos os formatos |
+| Testes independentes (gabarito do autor ou programa de terceiros) | PAK, UTOC, ARCHIVE, BSA e BA2 |
+| Mods e projetos públicos | PAK, UTOC, ARCHIVE, BSA e BA2 |
+| **Jogo comercial instalado** | **Nenhum ainda** |
+
+Os números de terceiros estão no [BENCHMARK 19](BENCHMARK.md). A lista das amostras, com endereço, licença e SHA-256, está em `benchmarks/samples.json`; os arquivos não ficam no repositório. Para repetir:
+
+```bash
+python scripts/samples.py get PASTA_FORA_DO_REPOSITORIO
+python scripts/samples.py check PASTA --repak REPAK --retoc RETOC --wolvenkit "dotnet WolvenKit.CLI.dll"
+```
+
+**Com arquivos nossos:**
 
 | Formato | Quem escreveu o pacote | Resultado |
 | --- | --- | --- |
@@ -36,10 +68,10 @@ Nenhum jogo foi usado. Os arquivos são nossos.
 
 - O repak grava um índice quebrado quando comprime um arquivo vazio, e ele mesmo não o lê de volta. Nosso leitor também recusa.
 - O WolvenKit não importou textura PNG no Linux. Isso fica para o Windows.
-- **Ferramentas externas:** repak (Apache-2.0 ou MIT), retoc (MIT) e WolvenKit (GPL-3.0) rodaram como programas separados. Nada delas foi copiado nem é distribuído. O formato PAK/UTOC foi estudado no código do repak e do retoc; o ARCHIVE, nos bytes de arquivos nossos.
+- **Ferramentas externas:** repak (Apache-2.0 ou MIT), retoc (MIT) e WolvenKit (GPL-3.0) rodaram como programas separados. Nada delas foi copiado nem é distribuído. O formato PAK/UTOC foi estudado no código do repak, do retoc e do CUE4Parse; BSA e BA2, nas descrições públicas da comunidade e nos arquivos de teste do bsa-rs (0BSD); o ARCHIVE, nos bytes de arquivos nossos.
 
 ## Um formato novo
 Um módulo com a classe `Pack` (`rows`, `pieces`, `about`, `agrees`), uma linha em `PACKS` de `inside.py` e uma em `identify.py`. Lista, limites, exportação, comandos e Studio são os mesmos para todos.
 
 ## Teste no computador do dono
-Está em [TESTES_REAIS.md, 6m](TESTES_REAIS.md).
+Está em [TESTES_REAIS.md](TESTES_REAIS.md): 6n para o Skyrim e o FFXII, 6m para os outros.

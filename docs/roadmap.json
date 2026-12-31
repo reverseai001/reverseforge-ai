@@ -3293,7 +3293,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. FFXII uses the same family of container and comes later. No DRM or encryption is worked around. vbf.py lists and takes files (447880e). Checked only against own fixtures (tests/test_packs.py). Open: a real VBF of the owner, and the check in the Studio on Windows.",
+      "note": "Approved by the owner on 2026-12-31, after this round. FFXII uses the same family of container and comes later. No DRM or encryption is worked around. vbf.py lists and takes files (447880e). Checked only against own fixtures (tests/test_packs.py). No public VBF made by others was found on 2026-12-31. Open: FFXII The Zodiac Age of the owner (docs/TESTES_REAIS.md, 6n), and the check in the Studio on Windows.",
       "proof": "partial"
     },
     {
@@ -3310,7 +3310,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. Only Unreal Engine 4 and 5; older ones wait for a real need. No DRM or encryption is worked around. uepak.py and uestore.py (447880e): PAK in 12 versions gives the same list as repak, UTOC in 8 versions 1,504 of 1,504 entries as retoc; benchmarks/results/packs-1.json and containers-1.json. Open: a real UE4 and UE5 game of the owner, a package of UnrealPak itself, the check in the Studio on Windows.",
+      "note": "No DRM or encryption is worked around. uepak.py and uestore.py: PAK 1 to 15, UTOC 1 to 12. Own packages agree with repak and retoc (packs-1, containers-1); packages of Unreal 5.1, 5.8 and 6.0 that others published agree with the makers' lists, repak and retoc (samples-1.json). Open: a commercial game (the owner has none now), a UE4 package made by the engine, the check in the Studio on Windows.",
       "proof": "partial"
     },
     {
@@ -3327,7 +3327,37 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. No DRM or encryption is worked around. redarchive.py lists the archive that WolvenKit 9.1.1 made (447880e); WolvenKit packs and unpacks it byte for byte on Linux, except import of textures. Open: a real archive of the owner, and the check in the Studio on Windows.",
+      "note": "Approved by the owner on 2026-12-31, after this round. No DRM or encryption is worked around. redarchive.py lists the archive that WolvenKit 9.1.1 made (447880e); WolvenKit packs and unpacks it byte for byte on Linux, except import of textures. Eight public mods list as in WolvenKit, 461 of 461 files (samples-1.json). Open: an archive of the game itself, which the owner does not have now, and the check in the Studio on Windows.",
+      "proof": "partial"
+    },
+    {
+      "id": "pilot-creation",
+      "title": "Stage C: read-only BSA and BA2 readers for the games of Bethesda",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "engine-audit",
+        "engine-memory"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Asked by the owner on 2026-12-31: Skyrim is installed there. creation.py and lz4.py. Morrowind, 103, 104, 105, BA2 1, 2, 7 and 8 agree with the content that others published (samples-1.json). BA2 3 only with own fixtures. Open: the archives of Skyrim itself (docs/TESTES_REAIS.md, 6n), and writing an archive.",
+      "proof": "partial"
+    },
+    {
+      "id": "package-assets",
+      "title": "Textures, materials, models and shaders of a package, by their bytes",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "pilot-unreal",
+        "pilot-creation"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "assets.py, command pack-assets. 584 of 584 classes and 168 of 168 textures as the maker of the samples lists them. Shaders packed with Oodle are only counted. First step of asset-reference-map. Open: materials to textures before Unreal 5.3, .uasset of the editor, CR2W, a screen.",
       "proof": "partial"
     },
     {
@@ -3338,7 +3368,8 @@
       "depends": [
         "pilot-ffx",
         "pilot-unreal",
-        "pilot-redengine"
+        "pilot-redengine",
+        "pilot-creation"
       ],
       "status": "todo",
       "owner": null,
