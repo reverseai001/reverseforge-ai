@@ -44,10 +44,11 @@ def usd(p):
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--marauder");a.add_argument("--blender");a.add_argument("--out",type=Path,default=Path("pilot-unreal-models.json"));o=a.parse_args();o.folder.mkdir(parents=True,exist_ok=True)
     jobs=[subprocess.Popen([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only",x]) for x in ("CUE4Parse","excavator")]
-    for n,(url,want) in {**MORE,**({EXE[0].rsplit("/",1)[-1]:EXE} if o.marauder else {})}.items():
+    program="game/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe"
+    for n,(url,want) in {**MORE,**({program:EXE} if o.marauder else {})}.items():
         with urllib.request.urlopen(url,timeout=90) as r:b=r.read()
         if hashlib.sha256(b).hexdigest()!=want:raise SystemExit(n+": not the bytes that the list names")
-        (o.folder/n).write_bytes(b)
+        (o.folder/n).parent.mkdir(parents=True,exist_ok=True);(o.folder/n).write_bytes(b)
     if any(j.wait() for j in jobs):raise SystemExit("samples are missing")
     fix=o.folder/"FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures";dig=next(o.folder.rglob("AutonomousExcavator-Windows.utoc")).parent;runs=[]
     for e in ("UE5_8","UE6_0"):
@@ -57,7 +58,7 @@ def main():
         ("excavator without ooz",[dig,"--game","GAME_UE5_1","--only","ExcavatorDatasmithImport"]),("excavator",[dig,"--game","GAME_UE5_1"])]
     found=None
     if o.marauder:
-        t=time.monotonic();r=subprocess.run([o.marauder,"generate",str(o.folder/EXE[0].rsplit("/",1)[-1]),"--paks",str(dig),"-o",str(o.folder/"found.usmap"),"--report",str(o.folder/"found.json")],capture_output=True,text=True,timeout=900);found={"ended":r.returncode,"seconds":round(time.monotonic()-t,1),"said":(r.stdout+r.stderr)[-2500:]};print(found["said"],flush=True)
+        t=time.monotonic();r=subprocess.run([o.marauder,"generate",str(o.folder/program),"--paks",str(dig),"-o",str(o.folder/"found.usmap"),"--report",str(o.folder/"found.json")],capture_output=True,text=True,timeout=900);found={"ended":r.returncode,"seconds":round(time.monotonic()-t,1),"said":(r.stdout+r.stderr)[-2500:]};print(found["said"],flush=True)
         if (o.folder/"found.usmap").is_file():runs.append(("excavator with the list out of its program",[dig,"--game","GAME_UE5_1","--mappings",o.folder/"found.usmap"]))
     result=[];seen={};shapes={}
     for name,args in runs:
@@ -96,9 +97,14 @@ def main():
     if o.blender:
         files=[p for n in ("UE5_8 Tagged Uncompressed","excavator with the list out of its program") for p in sorted((o.folder/"out"/n.replace(" ","_")).rglob("*.glb"))][:60];job=o.folder/"blender.json";job.write_text(json.dumps([{"in":str(p),"do":"nothing"} for p in files]));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=600);said=Path(str(job)+".out.json")
         if said.is_file():
-            d=json.loads(said.read_text());s=d["rows"];ok=0
+            d=json.loads(said.read_text());s=d["rows"];ok=0;odd=[]
             for r in s:
-                mine=gltf.read(Path(r["in"]).read_bytes());ok+=sum(m["faces"] for m in r.get("meshes",[]))==sum(len(x["faces"]) for x in mine)
-            end["blender"]={"version":d["blender"],"files":len(files),"opened":sum(bool(r.get("meshes")) for r in s),"triangles_agree":ok,"with_bones":sum(r.get("bones",0)>0 for r in s)}
+                mine=gltf.read(Path(r["in"]).read_bytes());a=sum(m["faces"] for m in r.get("meshes",[]));b=sum(len(x["faces"]) for x in mine)
+                # Blender drops a triangle with two equal corners, and the second of two that share all corners
+                real=0
+                for x in mine:real+=len({frozenset(f) for f in x["faces"] if len(set(f))==3})
+                ok+=a in (b,real)
+                if a!=b:odd.append({"file":Path(r["in"]).name,"blender":a,"glb":b,"without_empty_and_double":real,"error":r.get("error")})
+            end["blender"]={"version":d["blender"],"files":len(files),"opened":sum(bool(r.get("meshes")) for r in s),"triangles_agree":ok,"with_bones":sum(r.get("bones",0)>0 for r in s),"other_count":odd[:12]}
     o.out.write_text(json.dumps(end,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps({k:v for k,v in end.items() if k!="runs"},indent=1))
 if __name__=="__main__":main()
