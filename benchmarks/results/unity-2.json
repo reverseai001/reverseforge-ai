@@ -20,7 +20,19 @@
    "textures_equal": 0,
    "textures_compared": 0,
    "changes": [],
-   "seconds": 0.07
+   "seconds": 0.07,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   }
   },
   {
    "repo": "Aeroluna/Synapse",
@@ -88,7 +100,139 @@
      }
     }
    ],
-   "seconds": 47.37
+   "seconds": 56.69,
+   "models": {
+    "meshes": 144,
+    "read": 142,
+    "untouched_same_bytes": 142,
+    "as_unitypy": 105,
+    "vertices": 94233,
+    "streamed": 37,
+    "skins": 0,
+    "several_parts": 2,
+    "further_channels": 1,
+    "tangents_as_kept": 0.9534,
+    "faces_that_look_where_their_normals_look": 0.996,
+    "tangents_looked_at": 4832,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 2
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 8332,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 8332,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 5043,
+      "normals": 5,
+      "farthest_from_the_right_place": 1.1175870923141318e-09,
+      "size": 0.08207627385854721
+     },
+     {
+      "vertices": 8332,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without bones, shape keys and further channels. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 68,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 0.8256944417953491
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 46,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 94,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 128,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 128,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 60,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 128,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 76,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 76,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 30,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 1.3075522184371948
+     },
+     {
+      "vertices": 76,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 4.455713284888289e-07
+   }
   },
   {
    "repo": "Aeroluna/Synapse",
@@ -156,7 +300,140 @@
      }
     }
    ],
-   "seconds": 22.56
+   "seconds": 28.41,
+   "models": {
+    "meshes": 20,
+    "read": 18,
+    "untouched_same_bytes": 18,
+    "as_unitypy": 0,
+    "vertices": 60902,
+    "streamed": 18,
+    "skins": 0,
+    "several_parts": 1,
+    "further_channels": 0,
+    "tangents_as_kept": 0.9551,
+    "faces_that_look_where_their_normals_look": 0.985,
+    "tangents_looked_at": 4679,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 2
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 5348,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 1
+     },
+     {
+      "vertices": 5348,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 3608,
+      "normals": 779,
+      "farthest_from_the_right_place": 2.0861625649182258e-08,
+      "size": 0.940062016248703
+     },
+     {
+      "vertices": 5348,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 1016,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1016,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 432,
+      "farthest_from_the_right_place": 9.313225746154785e-10,
+      "size": 0.07569958455860615
+     },
+     {
+      "vertices": 1016,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 769,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 769,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 422,
+      "farthest_from_the_right_place": 1.9073486328125e-06,
+      "size": 123.7501335144043
+     },
+     {
+      "vertices": 769,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 3.76097048669245e-06
+   }
   },
   {
    "repo": "MLIMG/valheim_diving_mod_src_code",
@@ -215,7 +492,19 @@
      }
     }
    ],
-   "seconds": 8.09
+   "seconds": 9.79,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   }
   },
   {
    "repo": "Taffeeko/Nya",
@@ -234,7 +523,19 @@
    "textures_equal": 0,
    "textures_compared": 0,
    "changes": [],
-   "seconds": 0.01
+   "seconds": 0.01,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   }
   },
   {
    "repo": "Zaggy1024/LC_OpenBodyCams",
@@ -299,7 +600,66 @@
      }
     }
    ],
-   "seconds": 5.45
+   "seconds": 6.3,
+   "models": {
+    "meshes": 2,
+    "read": 2,
+    "untouched_same_bytes": 2,
+    "as_unitypy": 0,
+    "vertices": 1788,
+    "streamed": 2,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "tangents_as_kept": 1.0,
+    "faces_that_look_where_their_normals_look": 1.0,
+    "tangents_looked_at": 256,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 1256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 430,
+      "normals": 74,
+      "farthest_from_the_right_place": 0.0,
+      "size": 1.3991641998291016
+     },
+     {
+      "vertices": 1256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 532,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 532,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 151,
+      "normals": 44,
+      "farthest_from_the_right_place": 2.2351741790771484e-08,
+      "size": 1.400177702307701
+     },
+     {
+      "vertices": 532,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 2,
+    "assetstudio_saw": 2,
+    "assetstudio_farthest": 5.820932775689768e-08
+   }
   },
   {
    "repo": "brett-taylor/SubnauticaResourceMonitorMod",
@@ -339,7 +699,66 @@
      "mark_on_top": true
     }
    ],
-   "seconds": 1.13
+   "seconds": 1.19,
+   "models": {
+    "meshes": 2,
+    "read": 2,
+    "untouched_same_bytes": 2,
+    "as_unitypy": 1,
+    "vertices": 4888,
+    "streamed": 1,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "tangents_as_kept": 0.7386,
+    "faces_that_look_where_their_normals_look": 0.9949,
+    "tangents_looked_at": 700,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 2444,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2444,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 1795,
+      "normals": 170,
+      "farthest_from_the_right_place": 4.656612877414201e-11,
+      "size": 0.001124582369811833
+     },
+     {
+      "vertices": 2444,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 2444,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2444,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 1795,
+      "normals": 170,
+      "farthest_from_the_right_place": 3.166496759243742e-09,
+      "size": 0.11245823837816715
+     },
+     {
+      "vertices": 2444,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 2,
+    "assetstudio_saw": 2,
+    "assetstudio_farthest": 3.499440514487286e-08
+   }
   },
   {
    "repo": "skarab42/ValheimTwitch",
@@ -383,7 +802,19 @@
      "mark_on_top": true
     }
    ],
-   "seconds": 1.69
+   "seconds": 2.0,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   }
   },
   {
    "repo": "tinyhoot/Deathrun-Remade",
@@ -427,7 +858,19 @@
      "mark_on_top": true
     }
    ],
-   "seconds": 1.94
+   "seconds": 2.03,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   }
   },
   {
    "repo": "zorgesho/SubnauticaMods",
@@ -491,7 +934,19 @@
      }
     }
    ],
-   "seconds": 6.41
+   "seconds": 7.92,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   }
   }
  ]
 }

@@ -3786,13 +3786,13 @@
       "priority": 3,
       "target": "engine",
       "id": "unity-provider",
-      "title": "Bundles of Unity: list, take out and change textures, take out meshes",
+      "title": "Bundles of Unity: list, take out and change textures and meshes",
       "depends": [
         "package-rework"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
-      "note": "Done for textures: unity.py, one more class of inside.PACKS, with UnityPy 1.25.0 as an optional part. 101 public textures equal, 13 changes with all mipmaps, seen by AssetStudio as the engine sees them (BENCHMARK 28). Missing: meshes as .glb, Unity 6, Windows, and Unity or a game opening a changed bundle.",
+      "note": "unity.py and unity_mesh.py, one more class of inside.PACKS, with UnityPy 1.25.0 as an optional part. 101 public textures and 164 of 168 meshes; 13 textures and 16 meshes changed, seen by AssetStudio as the engine sees them (BENCHMARK 28). Missing: a skeleton in the .glb, packed meshes, Unity 6, a changed bundle opened on Windows, and by Unity or a game.",
       "accept": "pack-list, pack-take and pack-edit work on a public bundle, only the asked object changes, and every mipmap is there.",
       "proof": "partial"
     },

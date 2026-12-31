@@ -49,7 +49,7 @@ python -m pip install "UnityPy==1.25.0"
 - **Dependências:** ele traz outras bibliotecas, entre elas o `fmod_toolkit`, com o leitor de áudio FMOD, que tem licença própria. O motor não usa áudio.
 - **Só o pacote pedido é lido.** Sozinho, o UnityPy procura arquivos que faltam na pasta em que o programa roda; o motor fecha esse caminho. Uma textura cujos pixels estão em outro arquivo aparece como `elsewhere`.
 - **Um pacote criptografado continua fechado.** Um maior que 1 GiB aberto é recusado antes de abrir.
-- **Trocar:** `pack-take --as png`, `pack-edit` e o fluxo `graphics-plan` funcionam como nos outros pacotes. Medidas: [BENCHMARK.md](BENCHMARK.md), seção 28.
+- **Trocar:** `pack-take --as png` para texturas, `--as glb` para malhas, `pack-edit` e o fluxo `graphics-plan` funcionam como nos outros pacotes. Medidas: [BENCHMARK.md](BENCHMARK.md), seção 28.
 
 ## Oodle: opcional, instalado por você
 A Unreal 5 e a REDengine guardam quase tudo em Oodle, que é compactação, e não proteção. O ReverseForge não traz nem baixa um leitor. Se você instalar o [ooz](https://github.com/zao/ooz) (GPL-3.0), ele passa a abrir esse conteúdo em PAK, UTOC e ARCHIVE:

@@ -1162,7 +1162,7 @@
    "id": "unitypy",
    "name": "UnityPy",
    "technology": "unity",
-   "does": "Abre e regrava pacotes da Unity; o motor põe a textura",
+   "does": "Abre e regrava pacotes da Unity; o motor põe texturas e malhas",
    "mode": "library",
    "plan": "optional",
    "level": "installed",
@@ -1176,7 +1176,7 @@
    "writes": [
     "BUNDLE"
    ],
-   "evidence": "benchmarks/results/unity-2.json: 101 texturas iguais, 13 trocas vistas pelo AssetStudio",
+   "evidence": "benchmarks/results/unity-2.json: 101 texturas e 164 malhas; 13 e 16 trocas vistas pelo AssetStudio",
    "limits": "Opcional; testado só no Linux; Unity 6, consoles e pacotes antigos não testados",
    "risk": "Procura arquivos fora do pacote; o motor fecha esse caminho",
    "criterion": "Trocar uma textura sem mudar mais nada, com todos os mipmaps",

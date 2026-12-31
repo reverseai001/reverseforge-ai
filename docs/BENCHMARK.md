@@ -848,3 +848,20 @@ Os mesmos dez pacotes da seção 27, agora por `reverseforge/unity.py`: `scripts
 - **Sprites:** 18 texturas têm figuras recortadas por pixel. O tamanho delas não muda, e o motor diz por quê.
 - **A textura antiga fica no pacote** quando os pixels estão em um arquivo à parte, porque outro objeto pode usá-la. O recibo diz quantos bytes.
 - **Limites:** o UnityPy nasceu do código do AssetStudio, então as duas ferramentas não são de todo independentes. Uma das 101 texturas está em um formato só de leitura. **Nem a Unity nem um jogo abriu o resultado.** Unity 6, consoles e pacotes no formato antigo (`UnityWeb`, `UnityRaw`, `.assets` soltos) não foram testados.
+
+### Malhas
+As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, passam pelo Blender 4.0.2 e voltam.
+
+| Medida | Resultado |
+| --- | --- |
+| Malhas lidas | 164 de 168. As outras 4 usam a forma compactada da Unity, que não é lida |
+| Sem mudança, voltam aos mesmos bytes | 164 de 164 |
+| Pontos e faces iguais aos do UnityPy | 106 de 106. As 58 com os vértices em um arquivo à parte não foram comparadas assim |
+| Pelo Blender sem mudança: “nada mudou” | 15 de 16. Na outra, uma normal de 5.348 veio diferente |
+| Metade de cima movida no Blender: cada ponto no lugar certo | 16 de 16, com erro menor que um milionésimo do tamanho |
+| O AssetStudio vê as 16 malhas movidas no mesmo lugar | 16 de 16; a maior distância é 0,000004 |
+| Cada face dividida em quatro (geometria nova) | 15 de 16 gravadas; uma recusada, por ter um canal a mais. Só o nosso leitor viu estas |
+
+- **Falha achada e corrigida:** a tolerância do NIF (0,0002) apagava em silêncio um movimento de 0,1 mm em um objeto de 1 mm. A Unity conta em metros. Agora a tolerância segue o tamanho.
+- **Só com os vértices que já existem:** malhas com ossos, formas de rosto, mais de um material ou canais a mais. Nenhuma das 164 tem ossos, então **isso não foi provado em um pacote público**.
+- O esqueleto não vai no GLB. Os pesos ficam no pacote, intactos.

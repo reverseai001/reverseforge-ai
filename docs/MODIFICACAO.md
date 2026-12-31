@@ -33,7 +33,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
 | PAK de outras versões e UTOC (Unreal) | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10 e UTOC: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
 | ARCHIVE (REDengine 4) | Sim | Sim; Oodle só com o `ooz` | **Não** (o WolvenKit faz) | Não | — | Não | Não |
-| UnityFS (Unity), com o UnityPy instalado | Sim | Texturas em DDS ou PNG; o resto como está guardado | Só texturas | Não | O AssetStudio vê as 13 trocas como o motor | Não | Não |
+| UnityFS (Unity), com o UnityPy instalado | Sim | Texturas em DDS ou PNG, malhas em GLB; o resto como está guardado | Texturas e malhas | Não | O AssetStudio vê as 13 texturas e as 16 malhas trocadas como o motor | Não | Não |
 
 | Recurso | Reconhece | Interpreta | Converte para editar | Volta ao formato |
 | --- | --- | --- | --- | --- |
@@ -48,7 +48,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7 e BGRA8 | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, com **o mesmo tamanho**, em um PAK pequeno. De um UTOC só sai |
 | Textura da Unity, plana: BC1, BC3, BC4, BC5, BC7 e 8 bits por canal | Sim | Formato, tamanho, níveis, uso nos materiais, normal com o x no alfa | PNG ou DDS | Sim, também maior, se nenhum sprite a recorta |
 | Outras texturas da Unity (Crunch, ETC, ASTC, BC6H) | Sim | Igual | PNG ou DDS | Não |
-| Malha, material e outros objetos da Unity | Só o tipo e o nome | **Não** | Não | Não |
+| Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos, formas ou canais a mais |
+| Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
 | Material e modelo da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
