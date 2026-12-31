@@ -12,7 +12,8 @@ import re
 from . import knowledge
 
 ENGINES={"ghidra":{"starts":"Ghidra analysis","calls":"Ghidra analysis","code":"Ghidra decompiler"},"map":{"starts":"program tables and Capstone","calls":"Capstone","code":None}}
-KINDS=tuple(ENGINES)
+ENGINES["spot"]=ENGINES["ghidra"]
+KINDS=("ghidra","map")  # what reads a whole program. A reading of chosen functions says nothing about the others
 _MADE=re.compile(r"(?:FUN|sub|thunk_FUN|SUB|LAB)_[0-9a-f]+",re.I)
 
 def independent(a,b,question):
@@ -59,7 +60,12 @@ def _name(x,y):return y[1] if _MADE.fullmatch(x[1]) and not _MADE.fullmatch(y[1]
 def listing(root,binary,offset=0,most=40):
     """The differences between the tools as a short page, for show("differences")."""
     c=compare(root,binary)
-    if c is None:raise ValueError("Only one tool has read this program function by function. A second reading (map or decompile) makes a comparison possible")
+    if c is None:
+        _,db,_,_=knowledge._open(root,binary)
+        with closing(db):kinds={k for k, in db.execute("SELECT DISTINCT kind FROM runs")}
+        # The starts of chosen functions came from the map, and Ghidra saw nothing else: no second witness for a list.
+        if {"map","spot"}<=kinds:raise ValueError("Ghidra read only chosen functions of this program, with starts that the map gave it. show of one of them says where the tools differ; a list needs a decompile job for the whole program")
+        raise ValueError("Only one tool has read this program function by function. A second reading (map or decompile) makes a comparison possible")
     kinds={w:sum(r["what"]==w for r in c["rows"]) for w in ("start","calls")};page=c["rows"][offset:offset+most]
     def brief(r):
         if r["what"]=="start":return {"address":r["address"],"name":r["name"],"what":"start","only":r["only"],"id":r[r["only"]],**({"certainty":r["certainty"]} if r["certainty"]!="observed" else {})}
@@ -69,15 +75,17 @@ def listing(root,binary,offset=0,most=40):
 
 def of_function(db,run,kind,address):
     """What the other tool says about one function of a run, in the open index; None when there is no other reading or it says the same. For show."""
-    other=next((k for k in KINDS if k!=kind),None)
-    if kind not in KINDS or ":" in address:return None
-    r=db.execute("SELECT run,run_id,tool,partial,config FROM runs WHERE kind=? ORDER BY run DESC LIMIT 1",(other,)).fetchone()
-    if r is None:return None
-    see=lambda n:db.execute("SELECT id,certainty,stub FROM entries WHERE run=? AND kind='function' AND address=?",(n,address)).fetchone();mine,its=see(run),see(r[0]);head={"tool":"quick map" if other=="map" else r[2],"run":r[1][:16]}
-    if mine is None or mine[2] or its and its[2]:return None
-    if its is None:return None if json.loads(r[4]).get("limit_reached") else {**head,"start":"not seen"}
-    # Only targets that both know as functions, as in compare.
+    if kind not in ENGINES or ":" in address:return None
+    others=("map",) if kind!="map" else ("ghidra","spot");see=lambda n:db.execute("SELECT id,certainty,stub,usable FROM entries WHERE run=? AND kind='function' AND address=?",(n,address)).fetchone();mine=see(run)
+    # The newest whole reading speaks first; a reading of chosen functions only where it has this one.
+    rows=sorted(db.execute("SELECT run,run_id,tool,config,kind FROM runs WHERE kind IN (%s)"%",".join("?"*len(others)),others).fetchall(),key=lambda r:(others.index(r[4]),-r[0]));found=next(((r,x) for r in rows if (x:=see(r[0]))),None)
+    if mine is None or mine[2] or found and found[1][2]:return None
+    name=lambda r:{"tool":"quick map" if r[4]=="map" else r[2],"run":r[1][:16]}
+    if found is None:
+        whole=next((r for r in rows if r[4]!="spot"),None);return None if whole is None or json.loads(whole[3]).get("limit_reached") else {**name(whole),"start":"not seen"}
+    r,its=found
+    # Only targets that both know as functions, as in compare. A reading of chosen functions knows few, so what it lacks says nothing.
     sql="SELECT DISTINCT n.address FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.target WHERE e.run=? AND e.source=? AND e.kind='call' AND n.address<>? AND EXISTS(SELECT 1 FROM entries o WHERE o.run=? AND o.kind='function' AND o.address=n.address)"
     a,b=({x for x, in db.execute(sql,(n,i,address,o))} for n,i,o in ((run,mine[0],r[0]),(r[0],its[0],run)))
-    out={**({"start":"confirmed"} if mine[1]=="inferred"!=its[1] else {}),**({"calls_only_here":sorted(a-b)[:8]} if a-b else {}),**({"calls_only_there":sorted(b-a)[:8]} if b-a else {})}
-    return {**head,"id":its[0],**out} if out else None
+    out={**({"code":"there"} if kind=="map" and its[3] else {}),**({"start":"confirmed"} if mine[1]=="inferred"!=its[1] and r[4]!="spot" else {}),**({"calls_only_here":sorted(a-b)[:8]} if a-b else {}),**({"calls_only_there":sorted(b-a)[:8]} if b-a else {})}
+    return {**name(r),"id":its[0],**out} if out else None

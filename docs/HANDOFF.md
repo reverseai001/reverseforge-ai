@@ -2,13 +2,15 @@
 
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
-## Agora (31/12/2026): motor avançado, primeiro checkpoint entregue
+## Agora (31/12/2026): motor avançado, piloto e vários leitores entregues
 - **Pedido do dono:** fase "Advanced Engine, Universal Modding & Cloud Agents". Etapa A (auditoria) e um piloto da Etapa B. **A Etapa C, com jogos, só começa depois que ele aprovar.** Nada de merge, PR, versão publicada, mais recursos na VM nem API paga sem autorização.
 - **Branch mais nova:** `claude/advanced-engine-a`, criada da `main` em `acb8e46`, que já contém a issue #76 (PR #77).
-- **Leia:** [ARQUITETURA.md](ARQUITETURA.md), depois [INTEGRACOES.md](INTEGRACOES.md) e BENCHMARK, seções 13 e 14. O resumo está na última seção de [STATUS.md](STATUS.md).
-- **Pronto:** tarefa `map` (`quickmap.py`), lista de integrações (`integrations.py`), medição do pacote de evidências, visão e roadmap.
-- **Decisões, com medida:** Capstone como biblioteca; Rizin, REA e GhidrAssistMCP só como opção de fora; `knowledge-pack` não vai ao MCP.
+- **Diretriz do dono no mesmo dia** ([VISION.md](VISION.md), item 18): não trocar ferramenta só por velocidade. Ghidra é a análise profunda, o mapa é a triagem, Rizin, REA, BSim e BinDiff ficam preservados, e cada tipo de medida fica separado.
+- **Leia:** [ARQUITETURA.md](ARQUITETURA.md), com a seção 3b, depois [INTEGRACOES.md](INTEGRACOES.md) e BENCHMARK, seções 13 a 15. O resumo está nas duas últimas seções de [STATUS.md](STATUS.md).
+- **Pronto:** `readers.py` (quem lê o quê e quando aprofundar), `crosscheck.py` (divergências), `map` com `deepen`, `decompile` com `functions`; tarefa `map` (`quickmap.py`), lista de integrações (`integrations.py`), medição do pacote de evidências, visão e roadmap.
+- **Decisões, com medida:** Capstone como biblioteca; o Rizin é candidato a segunda opinião em ARM de 32 bits e espera um programa real; o rz-ghidra não é uma segunda testemunha, porque usa o descompilador do Ghidra; REA e GhidrAssistMCP continuam opções de fora; `knowledge-pack` não vai ao MCP.
 - **Próximos passos, se o dono aprovar a Etapa C:** `pilot-ffx`, `pilot-unreal` e `pilot-redengine`, na tabela do fim de ARQUITETURA.md. Eles pedem arquivos do computador dele. **Sem essa aprovação, ainda dá para fazer:** `tech-knowledge`, `hybrid-handoff`, medir o mapa com o Visual C++ no GitHub Actions, e pôr o Capstone no instalador.
+- **Atenção:** `providers.py` é dos provedores de IA; os leitores de programas estão em `readers.py`. O limite de 3.000 funções (`readers.SMALL`) foi escolhido entre medidas de 700 e 11.423.
 - **Não ajuste o mapa ao lz4 nem ao pugixml:** eles são a prova independente.
 - **Na VM:** o Capstone 5.0.9 foi instalado em `~/ReverseForge/venv`. Rizin, compiladores cruzados e as compilações do benchmark estavam em uma pasta temporária e somem com ela; tudo se refaz com BENCHMARK.md.
 

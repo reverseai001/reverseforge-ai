@@ -1,0 +1,316 @@
+{
+ "export": "ccddee4c775b",
+ "total": {
+  "starts": {
+   "both": {
+    "right": 4340,
+    "all": 4343
+   },
+   "only map": {
+    "right": 18,
+    "all": 70
+   },
+   "only ghidra": {
+    "right": 100,
+    "all": 139
+   }
+  },
+  "calls": {
+   "both": {
+    "right": 6531,
+    "all": 6531
+   },
+   "only map": {
+    "right": 58,
+    "all": 79
+   },
+   "only ghidra": {
+    "right": 6,
+    "all": 8
+   }
+  }
+ },
+ "results": {
+  "lua O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 692,
+     "all": 692
+    },
+    "only map": {
+     "right": 4,
+     "all": 4
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 2323,
+     "all": 2323
+    },
+    "only map": {
+     "right": 26,
+     "all": 26
+    }
+   },
+   "differences_listed": 11,
+   "seconds": 0.02
+  },
+  "lua O2-bare": {
+   "starts": {
+    "both": {
+     "right": 680,
+     "all": 680
+    },
+    "only ghidra": {
+     "right": 8,
+     "all": 9
+    },
+    "only map": {
+     "right": 1,
+     "all": 2
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 2281,
+     "all": 2281
+    },
+    "only ghidra": {
+     "right": 0,
+     "all": 2
+    },
+    "only map": {
+     "right": 22,
+     "all": 40
+    }
+   },
+   "differences_listed": 24,
+   "seconds": 0.02
+  },
+  "lua windows32-O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 878,
+     "all": 879
+    },
+    "only ghidra": {
+     "right": 22,
+     "all": 22
+    },
+    "only map": {
+     "right": 0,
+     "all": 42
+    }
+   },
+   "calls": {},
+   "differences_listed": 81,
+   "seconds": 0.023
+  },
+  "cjson O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 117,
+     "all": 117
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 213,
+     "all": 213
+    }
+   },
+   "differences_listed": 3,
+   "seconds": 0.005
+  },
+  "cjson O2-bare": {
+   "starts": {
+    "both": {
+     "right": 116,
+     "all": 116
+    },
+    "only ghidra": {
+     "right": 1,
+     "all": 1
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 210,
+     "all": 210
+    }
+   },
+   "differences_listed": 4,
+   "seconds": 0.003
+  },
+  "cjson windows32-O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 269,
+     "all": 270
+    },
+    "only ghidra": {
+     "right": 14,
+     "all": 14
+    },
+    "only map": {
+     "right": 0,
+     "all": 1
+    }
+   },
+   "calls": {},
+   "differences_listed": 19,
+   "seconds": 0.013
+  },
+  "tinyxml2 O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 283,
+     "all": 283
+    },
+    "only ghidra": {
+     "right": 0,
+     "all": 1
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 280,
+     "all": 280
+    }
+   },
+   "differences_listed": 8,
+   "seconds": 0.006
+  },
+  "zlib O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 133,
+     "all": 133
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 189,
+     "all": 189
+    }
+   },
+   "differences_listed": 3,
+   "seconds": 0.004
+  },
+  "zlib O2-bare": {
+   "starts": {
+    "both": {
+     "right": 129,
+     "all": 129
+    },
+    "only ghidra": {
+     "right": 4,
+     "all": 5
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 183,
+     "all": 183
+    },
+    "only map": {
+     "right": 2,
+     "all": 4
+    }
+   },
+   "differences_listed": 10,
+   "seconds": 0.006
+  },
+  "lz4 O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 157,
+     "all": 157
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 146,
+     "all": 146
+    }
+   },
+   "differences_listed": 3,
+   "seconds": 0.008
+  },
+  "lz4 O2-bare": {
+   "starts": {
+    "both": {
+     "right": 143,
+     "all": 143
+    },
+    "only ghidra": {
+     "right": 14,
+     "all": 14
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 133,
+     "all": 133
+    },
+    "only map": {
+     "right": 0,
+     "all": 1
+    }
+   },
+   "differences_listed": 18,
+   "seconds": 0.009
+  },
+  "lz4 windows32-O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 248,
+     "all": 249
+    },
+    "only ghidra": {
+     "right": 37,
+     "all": 37
+    },
+    "only map": {
+     "right": 0,
+     "all": 8
+    }
+   },
+   "calls": {},
+   "differences_listed": 52,
+   "seconds": 0.02
+  },
+  "pugixml O2-stripped": {
+   "starts": {
+    "both": {
+     "right": 495,
+     "all": 495
+    },
+    "only ghidra": {
+     "right": 0,
+     "all": 36
+    },
+    "only map": {
+     "right": 13,
+     "all": 13
+    }
+   },
+   "calls": {
+    "both": {
+     "right": 573,
+     "all": 573
+    },
+    "only ghidra": {
+     "right": 6,
+     "all": 6
+    },
+    "only map": {
+     "right": 8,
+     "all": 8
+    }
+   },
+   "differences_listed": 78,
+   "seconds": 0.031
+  }
+ }
+}

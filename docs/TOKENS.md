@@ -130,4 +130,5 @@ A team that carries out a plan of the workshop reads the plan once, inside its t
 
 ## The quick map and evidence packets (31/12/2026)
 - **The job type `map` adds no tool.** Its functions enter the index that `search`, `show` and `neighbors` already read. The description of `job_submit` got 85 characters, only in projects that allow jobs. **Reason:** the name alone does not say that it takes seconds and that `decompile` is the one that writes code.
+- **Choosing functions and going deeper add no tool** either. They are two parameters of `job_submit`, whose descriptions got about 150 characters more, only in projects that allow jobs. **Reason:** without them an agent cannot know that Ghidra can read a few functions of a program that is too large for a whole analysis. `show` of a function names the other tool only when the two differ.
 - **Evidence packets are not offered.** A packet brings no more of what a question needs than `search` and `show` do with the same bytes, and an average one is over the limit of the balanced profile: [BENCHMARK.md](BENCHMARK.md), section 14. No model took part in that measurement.

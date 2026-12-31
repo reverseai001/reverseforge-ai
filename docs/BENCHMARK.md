@@ -418,6 +418,8 @@ O Studio anunciava sempre 4 GB de RAM e 3 GB de placa. No teste do dono, uma ima
 
 O algoritmo foi fixado no commit `781531e`, **antes** de medir os programas independentes, em negrito. Cada célula traz funções achadas / funções certas, em %.
 
+**Esta tabela compara só uma tarefa: onde as funções começam.** O Ghidra, no mesmo tempo, também escreve o código, os tipos e o fluxo de dados; os segundos dele não são o preço da mesma coisa. Qualidade de código está nas seções 7 e 15.
+
 | Sem símbolos | Mapa rápido | Rizin 0.9.1 `aaa` | Ghidra, motor atual | Segundos: mapa, Rizin, Ghidra |
 | --- | --- | --- | --- | --- |
 | lua O2 | 100,0 / 100,0 | — | 100,0 / 100,0 | 1,6, —, 85,9 |
@@ -440,7 +442,7 @@ O algoritmo foi fixado no commit `781531e`, **antes** de medir os programas inde
 - **Dados danificados:** 1.648 arquivos com bytes trocados ou cortados terminaram em leitura ou em recusa com motivo, sem nenhuma queda.
 - **O Rizin foi usado com as opções comuns**, sem receber os inícios de função de fora. Outra configuração pode ir melhor.
 - **Limites:** só compiladores GNU; o Visual C++ não foi medido. O mapa não segue chamadas por ponteiro e não substitui a decompilação. Os segundos são de uma rodada nesta VM; os da Lua, cJSON, zlib e tinyxml2 foram tomados com quatro medições ao mesmo tempo.
-- **Decisão:** usar o Capstone como biblioteca e manter o Rizin como opção de fora.
+- **Decisão:** usar o Capstone como biblioteca para a triagem. Isto **não descarta o Rizin**: perder em achar inícios no x64 não diz nada do que ele acrescenta em outro processador ou como segunda opinião. Isso está medido na seção 15.
 
 ## 14. Pacote de evidências para agentes: vale a pena?
 `scripts/bench-pack.py`, com as 37 perguntas fixas em seis programas O2 sem símbolos (`pack-1.json`). **Nenhum modelo participou:** cada caminho segue regras fixas, e os tamanhos são de JSON.
@@ -455,3 +457,73 @@ O algoritmo foi fixado no commit `781531e`, **antes** de medir os programas inde
 - O perfil econômico corta cada resposta em 8 kB, e o equilibrado em 24 kB: o pacote médio não caberia.
 - **Decisão:** não oferecer o pacote pelo MCP agora. Só uma medição com um agente real mudaria isso, e ela gasta a cota do dono.
 - Uma primeira versão deste teste lia o campo errado e dava vantagem falsa ao pacote (56% contra 84%). Foi corrigida antes de qualquer decisão.
+
+## 15. Cinco medidas, vários leitores
+Ferramentas de profundidades diferentes não disputam a mesma nota. Cada pergunta tem a sua medida:
+
+| Medida | Pergunta | Onde |
+| --- | --- | --- |
+| Velocidade | Quanto custa **a mesma tarefa**? | Seções 9, 11 e 13 |
+| Cobertura | Quanto do que existe foi achado? | Seções 2, 10 e 13, primeiro número |
+| Precisão | Quanto do que foi dito está certo? | Seções 2, 10 e 13, segundo número |
+| Decompilação | O código compila, com os parâmetros certos? | Seção 7 e abaixo |
+| Comportamento | O código **faz o mesmo** que o original? | Seção 7 e abaixo |
+
+A regra que escolhe o leitor está em `readers.py` e em [ARQUITETURA.md](ARQUITETURA.md), seção 3b.
+
+### Validação cruzada: o que vale a concordância
+`scripts/bench-crosscheck.py`, 13 compilações, Ghidra e mapa rápido no mesmo programa, com a verdade do ligador (`crosscheck-1.json`). Os dois têm motores independentes.
+
+| Certos / ditos | Os dois | Só o Ghidra | Só o mapa |
+| --- | --- | --- | --- |
+| Inícios de função | **4.340 / 4.343** (99,9%) | 100 / 139 (72%) | 18 / 70 (26%) |
+| Chamadas | **6.531 / 6.531** (100%) | 6 / 8 | 58 / 79 (73%) |
+
+- Quando os dois dizem o mesmo, quase sempre está certo. Quando só um diz, é dúvida: por isso `show` avisa, com os dois lados, e nada é apagado.
+- Cada um acha o que o outro perde. No **lz4** sem tabelas, o Ghidra acrescenta 14 funções; no de 32 bits do Windows, 37. O mapa acha 58 chamadas certas que o Ghidra não lista.
+
+### Segunda ferramenta em outros processadores
+`scripts/bench-second.py`, programas Linux sem símbolos, funções certas de todas as que existem (`second-1.json`). O mapa rápido recusa os três.
+
+| Processador | Ghidra | Rizin `aaa` | Os dois juntos | Do que só o Rizin acha, certo |
+| --- | --- | --- | --- | --- |
+| ARM de 32 bits | 794 / 1.124 (71%) | 790 (70%) | **913 (81%)** | 119 / 218 (55%) |
+| MIPS | 893 / 1.106 (81%) | 697 (63%) | 898 (81%) | 5 / 26 |
+| PowerPC | 1.102 / 1.102 (100%) | 674 (61%) | 1.102 | 0 / 372 |
+
+- **O Rizin tem um lugar:** segunda opinião em ARM de 32 bits. Só metade do que ele acrescenta está certa, então entra como dúvida e nunca como fato. Em MIPS e PowerPC ele quase não acrescenta.
+- **Concordar não basta sempre:** no PowerPC, os dois apontaram os mesmos 827 inícios e só 690 estavam certos. A concordância de 99,9% da tabela anterior vale para x86 e x64.
+- **Decisão:** candidato, não dependência. Vira tarefa quando houver um programa real desse tipo (`second-reader-arm` no roadmap).
+
+### Decompilação e comportamento: Ghidra e rz-ghidra
+`scripts/bench-decompile.py`: as mesmas 1.069 funções de quatro programas O2, sem tipos, com os mesmos inícios (`decompile-1.json`). Ghidra 12.2 pelo motor; Rizin 0.9.1 com rz-ghidra 0.9.0.
+
+| | Ghidra | rz-ghidra |
+| --- | --- | --- |
+| Número de parâmetros certo | **1.010 / 1.050** (96%) | 818 / 1.050 (78%) |
+| Compila sem mudança | **328 / 522** (63%) | 231 / 522 (44%) |
+| Faz o mesmo que o original | **138 / 159** | 88 / 112 |
+| Pico de memória | 532 a 1.568 MiB | **70 a 190 MiB** |
+| 20 funções pedidas, máquina livre (à parte, sem arquivo de resultado) | 25 a 30 s | **cerca de 11 s** |
+
+- “Faz o mesmo” só pode ser perguntado do que compila e é chamado pelos casos de teste; por isso os totais diferem. Contadas por função: 79 iguais nos dois, 59 só no Ghidra, 9 só no rz-ghidra.
+- **Não é uma segunda testemunha.** O rz-ghidra usa o descompilador do próprio Ghidra. A diferença vem da análise em volta: tipos, assinaturas e convenções.
+- **Falha:** com informação de depuração (DWARF), o rz-ghidra 0.9.0 caiu em 50 de 80 funções do cJSON, por um tipo de função sem retorno (visto à parte). Sem ela, não caiu nesta medição.
+- **Licença:** LGPL-3.0-or-later, publicado só como código-fonte. Seria um programa separado, nunca parte do motor.
+- **Decisão:** o Ghidra continua sendo o descompilador. O rz-ghidra só faz sentido onde não cabe o Java ou a memória do Ghidra.
+
+### Só as funções escolhidas
+`scripts/bench-spots.py`: 40 funções escolhidas pelo mapa, lidas sozinhas (com os inícios que o mapa deu) e, para comparar, as mesmas 40 dentro da análise do programa inteiro (`spots-1.json`).
+
+| Programa | Segundos: inteiro, escolhidas | Parâmetros certos | Faz o mesmo que o original |
+| --- | --- | --- | --- |
+| cjson, 123 funções | 36,1 e 25,8 | 34 e 34 de 38 | 32 / 36 e 28 / 35 |
+| zlib, 137 | 31,0 e 29,2 | 37 e 37 de 38 | 36 / 38 e 31 / 38 |
+| **lz4**, 161 | 39,8 e 38,4 | 37 e 37 de 38 | 17 / 20 e 16 / 20 |
+| lua, 700 | 85,9 e 70,9 | 32 e 31 de 34 | 27 / 33 e 24 / 33 |
+| `python3.12`, 11.423, 8 MB | não terminou em 30 min; **160 s** | sem verdade | sem verdade |
+
+- Em programa pequeno, escolher funções economiza pouco e **perde qualidade**. Por isso, até 3.000 funções, o motor analisa o programa inteiro.
+- Em programa grande, é a diferença entre ter código em três minutos e não ter. O limite de 3.000 é uma escolha entre as medidas de 700 e 11.423, não um ponto medido.
+- A leitura escolhida nunca substitui uma análise inteira no índice: é guardada como outro tipo de leitura.
+- **Limites desta seção:** programas em C de código aberto, GCC, x64 (fora a tabela de processadores), uma rodada por tempo. Nada aqui diz que uma ferramenta é melhor em geral.

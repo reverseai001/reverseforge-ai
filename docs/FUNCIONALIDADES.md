@@ -176,7 +176,10 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Tarefas, tamanhos e instalação só do que falta | Aguarda validação | 3.4.0 |
 | Registro com capacidade, licença, permissões e teste | Parcial | `tools-needs` e `capabilities` cobrem parte; `tool-registry` |
 | BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura por comando; os modelos estão na janela. Não rodam em um jogo |
-| x64dbg, Rizin/Cutter, AssetRipper, UABEA, FModel, UnrealPak, Blender | Ausente | Uma por vez, depois do registro |
+| Do mapa rápido ao Ghidra, sozinho (`map` com `deepen`) e só funções escolhidas (`decompile` com `functions`) | Aguarda validação | Branch `claude/advanced-engine-a`. O motor escolhe entre o programa inteiro e até 40 funções, e guarda o motivo ([JOBS.md](JOBS.md)). O código das funções escolhidas é um pouco menos exato que o da análise inteira ([BENCHMARK.md](BENCHMARK.md), seção 15) |
+| Divergências entre o Ghidra e o mapa rápido | Aguarda validação | Branch `claude/advanced-engine-a`. `show` avisa na função e `show differences` lista todas, com os dois lados |
+| Rizin e rz-ghidra | Ausente | Medidos, não integrados. O Rizin ajuda em ARM de 32 bits e continua candidato; o rz-ghidra usa o descompilador do próprio Ghidra ([ARQUITETURA.md](ARQUITETURA.md), seção 3b) |
+| x64dbg, Cutter, AssetRipper, UABEA, FModel, UnrealPak, Blender | Ausente | Uma por vez, depois do registro |
 
 ## Gráficos e modernização
 | Função | Estado | Observação |

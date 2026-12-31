@@ -27,7 +27,8 @@ FOLDER="private/knowledge"
 PACKS="runs/packs"
 RUNS={"ghidra-run.json":"ghidra","android-run.json":"android","outline-run.json":"outline","code-run.json":"code","map-run.json":"map"}
 CLASSES=("android","outline","code")  # their entries are classes, not functions
-RANK={"outline":0,"map":.5}  # what shows less is the default only while nothing else is indexed for a program
+GHIDRA=("ghidra","spot")  # an analysis of the whole program, and a reading of chosen functions only
+RANK={"outline":0,"spot":.25,"map":.5}  # what shows less is the default only while nothing else is indexed for a program
 MAX_EXPORT=64*1024*1024
 MAX_CLASSES=20000
 _SHA=re.compile(r"[0-9a-f]{64}")
@@ -148,6 +149,7 @@ def _query(function):
 
 # ---- import
 
+def _kind(name,meta):return "spot" if RUNS[name]=="ghidra" and meta.get("only") else RUNS[name]
 def _read_run(folder):
     """Checked run metadata, function rows and type rows."""
     names=[n for n in RUNS if (folder/n).is_file()]
@@ -181,13 +183,13 @@ def _read_run(folder):
     if names[0]=="android-run.json":
         from .android_evidence import check_facts
         facts=check_facts(meta.get("android"))
-    kind=RUNS[names[0]]
+    kind=_kind(names[0],meta)
     if kind in ("outline","code"):
         from .android_evidence import check_facts
         facts=check_facts(meta.get("facts"))
         for r in rows:
             if any(not isinstance(r.get(k),list) or len(r[k])>MAX_CLASSES or any(not isinstance(x,str) for x in r[k]) for k in ("uses","outside")):raise ValueError("Malformed class export")
-    tool="Ghidra" if kind=="ghidra" else str(meta.get("tool"))[:64]
+    tool="Ghidra" if kind in GHIDRA else str(meta.get("tool"))[:64]
     config={"kind":kind,"tool":tool,"tool_version":str(meta["tool_version"])[:100] if meta.get("tool_version") else None,"functions_sha256":meta["functions_sha256"],"types_sha256":meta.get("types_sha256"),"facts_sha256":digest_object(facts),"format":str(source.get("format"))[:100],"architecture":str(source.get("architecture"))[:200],"status":str(meta.get("status"))[:40],"limit_reached":bool(meta.get("limit_reached")),**({"detail_sha256":str(meta["detail_sha256"])[:64]} if meta.get("detail_sha256") else {})}
     return source["sha256"],config,rows,types,facts
 
@@ -198,7 +200,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
     entries=[];edges=set();terms={};at={}
     for i,r in enumerate(rows,1):
         ident=f"F{i:04d}";address=r["address"][:128]
-        if config["kind"] in ("ghidra","map"):
+        if config["kind"] in (*GHIDRA,"map"):
             if address in at:raise ValueError("Duplicate entry address")
             at[address]=ident
         elif config["kind"]!="android":
@@ -230,7 +232,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
         for x in code_refs:
             if x["target"] in at:edges.add((ident,"reference",at[x["target"]],""))
         cut=bool(r.get("truncated")) or refs!="available" or not usable;partial|=cut
-        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"unknown" if not usable else "inferred" if r.get("found_by")=="gap" or r.get("name_from") else "observed",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text),*(r.get("method_of",()) if config["kind"]=="ghidra" else ()))
+        entries.append((ident,i,"function",r["name"][:512],r["address"][:128],"unknown" if not usable else "inferred" if r.get("found_by")=="gap" or r.get("name_from") else "observed",usable,cut,refs,is_stub(text),text,digest_bytes(text.encode("utf-8","replace"))));index(ident,r["name"][:512],text,*(x["text"] for x in strings if x["text"] not in text),*(r.get("method_of",()) if config["kind"] in GHIDRA else ()))
     for i,(path,t) in enumerate(sorted(types.items()),1):
         text=t["record"]+f" size {t['size']}: "+"; ".join(f"+{f['offset']} {f['type'][:80]} {f['name'] or '?'}" for f in t["fields"][:200]);ident=f"T{i:04d}"
         entries.append((ident,i,"type",t["name"][:512],path[:512],"inferred",True,t["fields_total"]>200,"missing",False,text,digest_bytes(text.encode("utf-8","replace"))));index(ident,t["name"][:512],text)
@@ -431,7 +433,7 @@ def _structures(root,db,r):
 def _detail(root,db,r):
     """The detail of an indexed run and the names of its functions."""
     from .detail import Detail
-    folder=Path(root)/_run_path(root,Path(root)/r["path"]);meta=load_object(folder/"ghidra-run.json") if r["kind"]=="ghidra" else {}
+    folder=Path(root)/_run_path(root,Path(root)/r["path"]);meta=load_object(folder/"ghidra-run.json") if r["kind"] in GHIDRA else {}
     if meta and json.loads(db.execute("SELECT config FROM runs WHERE run=?",(r["run"],)).fetchone()[0]).get("detail_sha256")!=meta.get("detail_sha256"):raise ValueError("The run changed after it was indexed; import it again")
     return Detail(folder,meta),dict(db.execute("SELECT address,name FROM entries WHERE run=? AND kind='function'",(r["run"],)))
 def _changes(root,db,r,sha,since):
@@ -503,7 +505,7 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
             from . import crosscheck
             return {"status":"found","basis":"index","binary":sha[:16],"id":ident,**crosscheck.listing(root,sha,offset)}
         known=db.execute("SELECT kind,address FROM entries WHERE run=? AND id=?",(r["run"],str(ident))).fetchone();head={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16]}
-        if known is None and r["kind"]=="ghidra" and isinstance(ident,str):
+        if known is None and r["kind"] in GHIDRA and isinstance(ident,str):
             try:
                 found=detail.thing(*_asked(root,db,r,ident))
                 if ident=="structures" or re.fullmatch(r"S\d{4,}",ident):
@@ -516,7 +518,7 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
             if found:return {**head,"id":ident,"kind":"data",**found}
         if part!="code":
             if known is None:raise ValueError("No such entry in this run: "+str(ident)[:40])
-            if known[0]!="function" or r["kind"]!="ghidra":raise ValueError("Only functions of a program analyzed with Ghidra have these parts")
+            if known[0]!="function" or r["kind"] not in GHIDRA:raise ValueError("Only functions of a program analyzed with Ghidra have these parts")
             d,names=_detail(root,db,r)
             if part=="c":
                 if at is not None or find is not None:raise ValueError("at and find need another part")
@@ -528,14 +530,14 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
         e=_entry(db,r["run"],ident);text=e["text"][offset:offset+max_chars];end=offset+len(text)
         out={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],**{k:e[k] for k in ("id","name","address","certainty")},"kind":_called(e["kind"],r["kind"]),"partial":bool(e["partial"]),"text":text,**({"next_offset":end} if end<len(e["text"]) else {})}
         if e["kind"]=="function":
-            if offset==0 and r["kind"]=="ghidra" and (of:=_methods(root,db,r)):out.update({"method_of":of[e["address"]]} if e["address"] in of else {})
-            if offset==0 and r["kind"]=="ghidra":
+            if offset==0 and r["kind"] in GHIDRA and (of:=_methods(root,db,r)):out.update({"method_of":of[e["address"]]} if e["address"] in of else {})
+            if offset==0 and r["kind"] in GHIDRA:
                 with contextlib.suppress(ValueError,OSError):
                     from .structures import of_function
                     if s:=of_function(_structures(root,db,r),e["address"]):out["parameter_structures"]=s
             near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
             calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
-            if offset==0 and r["kind"] in ("ghidra","map"):
+            if offset==0 and r["kind"] in (*GHIDRA,"map"):
                 from .crosscheck import of_function as others
                 if x:=others(db,r["run"],r["kind"],e["address"]):out["other_tool"]=x
             out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))
@@ -634,7 +636,7 @@ def results(root):
     return out
 def _result(root,job,at,n,paths,known,names):
     rel=at.relative_to(root).as_posix();row={"job":job,"path":rel,"kind":RUNS[n]}
-    try:meta=load_object(at/n);sha=meta["input"]["sha256"];return {**row,"binary":sha,"name":names.get(sha),"indexed":rel in paths or (meta["functions_sha256"],sha,RUNS[n]) in known}
+    try:meta=load_object(at/n);sha=meta["input"]["sha256"];row["kind"]=_kind(n,meta);return {**row,"binary":sha,"name":names.get(sha),"indexed":rel in paths or (meta["functions_sha256"],sha,row["kind"]) in known}
     except (ValueError,OSError,KeyError,TypeError) as e:return {**row,"binary":None,"name":None,"indexed":False,"problem":str(e)[:200]}
 def gather(root,job=None,*,authorized):
     """Index what finished jobs found. A result that cannot be read does not stop the others."""

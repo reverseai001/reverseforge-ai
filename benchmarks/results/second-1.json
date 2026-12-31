@@ -1,0 +1,300 @@
+{
+ "rizin": "rizin 0.9.1 @ linux-x86-64",
+ "export": "dc0a0f455474",
+ "results": {
+  "lua arm-linux-gnueabihf": {
+   "functions": 706,
+   "ghidra": 517,
+   "rizin": 566,
+   "together": 610,
+   "right_when_both": [
+    477,
+    478
+   ],
+   "right_when_only_ghidra": [
+    46,
+    50
+   ],
+   "right_when_only_rizin": [
+    93,
+    141
+   ],
+   "ghidra_seconds": 184.9,
+   "rizin_seconds": 56.6
+  },
+  "cjson arm-linux-gnueabihf": {
+   "functions": 119,
+   "ghidra": 84,
+   "rizin": 66,
+   "together": 92,
+   "right_when_both": [
+    62,
+    62
+   ],
+   "right_when_only_ghidra": [
+    28,
+    28
+   ],
+   "right_when_only_rizin": [
+    8,
+    29
+   ],
+   "ghidra_seconds": 50.7,
+   "rizin_seconds": 4.3
+  },
+  "zlib arm-linux-gnueabihf": {
+   "functions": 138,
+   "ghidra": 93,
+   "rizin": 74,
+   "together": 101,
+   "right_when_both": [
+    70,
+    70
+   ],
+   "right_when_only_ghidra": [
+    29,
+    29
+   ],
+   "right_when_only_rizin": [
+    8,
+    23
+   ],
+   "ghidra_seconds": 56.4,
+   "rizin_seconds": 24.0
+  },
+  "lz4 arm-linux-gnueabihf": {
+   "functions": 161,
+   "ghidra": 100,
+   "rizin": 84,
+   "together": 110,
+   "right_when_both": [
+    78,
+    78
+   ],
+   "right_when_only_ghidra": [
+    28,
+    28
+   ],
+   "right_when_only_rizin": [
+    10,
+    25
+   ],
+   "ghidra_seconds": 57.9,
+   "rizin_seconds": 24.3
+  },
+  "total arm-linux-gnueabihf": {
+   "functions": 1124,
+   "ghidra": 794,
+   "rizin": 790,
+   "together": 913,
+   "right_when_both": [
+    687,
+    688
+   ],
+   "right_when_only_ghidra": [
+    131,
+    135
+   ],
+   "right_when_only_rizin": [
+    119,
+    218
+   ]
+  },
+  "lua mips-linux-gnu": {
+   "functions": 695,
+   "ghidra": 610,
+   "rizin": 471,
+   "together": 611,
+   "right_when_both": [
+    473,
+    473
+   ],
+   "right_when_only_ghidra": [
+    141,
+    148
+   ],
+   "right_when_only_rizin": [
+    1,
+    18
+   ],
+   "ghidra_seconds": 160.7,
+   "rizin_seconds": 15.9
+  },
+  "cjson mips-linux-gnu": {
+   "functions": 120,
+   "ghidra": 96,
+   "rizin": 79,
+   "together": 97,
+   "right_when_both": [
+    81,
+    81
+   ],
+   "right_when_only_ghidra": [
+    19,
+    19
+   ],
+   "right_when_only_rizin": [
+    1,
+    1
+   ],
+   "ghidra_seconds": 32.0,
+   "rizin_seconds": 3.5
+  },
+  "zlib mips-linux-gnu": {
+   "functions": 135,
+   "ghidra": 92,
+   "rizin": 84,
+   "together": 92,
+   "right_when_both": [
+    87,
+    87
+   ],
+   "right_when_only_ghidra": [
+    9,
+    9
+   ],
+   "right_when_only_rizin": [
+    0,
+    1
+   ],
+   "ghidra_seconds": 55.9,
+   "rizin_seconds": 4.1
+  },
+  "lz4 mips-linux-gnu": {
+   "functions": 156,
+   "ghidra": 95,
+   "rizin": 63,
+   "together": 98,
+   "right_when_both": [
+    63,
+    63
+   ],
+   "right_when_only_ghidra": [
+    36,
+    37
+   ],
+   "right_when_only_rizin": [
+    3,
+    6
+   ],
+   "ghidra_seconds": 64.1,
+   "rizin_seconds": 7.7
+  },
+  "total mips-linux-gnu": {
+   "functions": 1106,
+   "ghidra": 893,
+   "rizin": 697,
+   "together": 898,
+   "right_when_both": [
+    704,
+    704
+   ],
+   "right_when_only_ghidra": [
+    205,
+    213
+   ],
+   "right_when_only_rizin": [
+    5,
+    26
+   ]
+  },
+  "lua powerpc-linux-gnu": {
+   "functions": 694,
+   "ghidra": 694,
+   "rizin": 465,
+   "together": 694,
+   "right_when_both": [
+    469,
+    549
+   ],
+   "right_when_only_ghidra": [
+    230,
+    230
+   ],
+   "right_when_only_rizin": [
+    0,
+    262
+   ],
+   "ghidra_seconds": 116.9,
+   "rizin_seconds": 30.9
+  },
+  "cjson powerpc-linux-gnu": {
+   "functions": 119,
+   "ghidra": 119,
+   "rizin": 77,
+   "together": 119,
+   "right_when_both": [
+    81,
+    100
+   ],
+   "right_when_only_ghidra": [
+    43,
+    43
+   ],
+   "right_when_only_rizin": [
+    0,
+    21
+   ],
+   "ghidra_seconds": 40.0,
+   "rizin_seconds": 3.7
+  },
+  "zlib powerpc-linux-gnu": {
+   "functions": 134,
+   "ghidra": 134,
+   "rizin": 78,
+   "together": 134,
+   "right_when_both": [
+    82,
+    109
+   ],
+   "right_when_only_ghidra": [
+    57,
+    57
+   ],
+   "right_when_only_rizin": [
+    0,
+    46
+   ],
+   "ghidra_seconds": 37.8,
+   "rizin_seconds": 6.5
+  },
+  "lz4 powerpc-linux-gnu": {
+   "functions": 155,
+   "ghidra": 155,
+   "rizin": 54,
+   "together": 155,
+   "right_when_both": [
+    58,
+    69
+   ],
+   "right_when_only_ghidra": [
+    102,
+    102
+   ],
+   "right_when_only_rizin": [
+    0,
+    43
+   ],
+   "ghidra_seconds": 87.4,
+   "rizin_seconds": 17.1
+  },
+  "total powerpc-linux-gnu": {
+   "functions": 1102,
+   "ghidra": 1102,
+   "rizin": 674,
+   "together": 1102,
+   "right_when_both": [
+    690,
+    827
+   ],
+   "right_when_only_ghidra": [
+    432,
+    432
+   ],
+   "right_when_only_rizin": [
+    0,
+    372
+   ]
+  }
+ }
+}

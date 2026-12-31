@@ -976,7 +976,7 @@ Não testado: o Studio instalado no computador do dono, um MSI de loja, a pasta 
 | Entrega | O que é | Prova |
 | --- | --- | --- |
 | Auditoria e arquitetura | [ARQUITETURA.md](ARQUITETURA.md): camadas, conhecimento por tecnologia, nuvem e computador do dono, o que existe e o que falta | Leitura do código e das páginas oficiais |
-| Matriz de 79 ferramentas | [INTEGRACOES.md](INTEGRACOES.md), feita de `docs/integrations.json`. O código recusa um estado sem prova | `tests/test_v713.py`, `Integrations`. 63 estão **só pesquisadas** |
+| Matriz de ferramentas (79 no primeiro checkpoint, 80 com o rz-ghidra) | [INTEGRACOES.md](INTEGRACOES.md), feita de `docs/integrations.json`. O código recusa um estado sem prova | `tests/test_v713.py`, `Integrations`. 63 estão **só pesquisadas** |
 | Mapa rápido | `quickmap.py`, tarefa `map`: funções, chamadas e textos de um programa nativo, em segundos, com o Capstone 5.0.9 | [BENCHMARK.md](BENCHMARK.md), seção 13; `tests/test_v713.py` |
 | Pacote de evidências para agentes | Medido e **não** oferecido: não traz mais evidência pelos mesmos bytes | BENCHMARK, seção 14 |
 | Visão | Itens 13 a 17, pedidos pelo dono | [VISION.md](VISION.md) |
@@ -987,3 +987,21 @@ Não testado: o Studio instalado no computador do dono, um MSI de loja, a pasta 
 - **Na janela:** só os nomes da tarefa e da ferramenta nova. Os testes da janela rodaram em três partes; um falhou porque contava 26 ferramentas, agora são 27, e passou depois de atualizado. O visual foi aprovado, sem referência nova.
 
 Não testado: programas do Visual C++, chamadas em programas do Windows, um programa ou jogo do dono, e um agente real usando o mapa.
+
+## Motor com vários leitores (31/12/2026, mesma branch)
+Pedido do dono, complementar ao piloto: o Ghidra continua sendo a análise profunda, o Rizin não é descartado por uma medida de velocidade, o rz-ghidra é avaliado, e o motor escolhe, aprofunda e confere sozinho.
+
+| Entrega | O que é | Prova |
+| --- | --- | --- |
+| Escolha do leitor | `readers.py`: por formato, processador, objetivo, tamanho e firmeza do mapa, sempre com o motivo | `tests/test_v714.py` |
+| Do mapa ao código, sozinho | `map` com `deepen`: o programa inteiro ou até 40 funções, e `escalation.json` com a decisão | `tests/test_v714.py`; caminho completo abaixo |
+| Só as funções escolhidas | `decompile` com `functions`: o Ghidra lê até 300 endereços, com os inícios vindos do mapa | BENCHMARK, seção 15; `spots-1.json` |
+| Validação cruzada | `crosscheck.py`: `show` avisa quando o Ghidra e o mapa divergem, `show differences` lista tudo | `crosscheck-1.json`, 13 compilações |
+| Rizin | Candidato para ARM de 32 bits: 71% das funções com o Ghidra, 81% com os dois | `second-1.json` |
+| rz-ghidra | Medido e não integrado: mesmo descompilador do Ghidra, mais leve e menos exato | `decompile-1.json` |
+
+- **Caminho completo com o Ghidra 12.2 real:** `map` com `deepen` pedido pelo MCP, um worker e o índice, com o `python3.12` da VM (8 MB, 11.423 funções): 136 s, 40 funções com código. A busca por “object is not callable” leva à função do mapa, e `show` diz que o código do Ghidra existe e onde. Com a zlib (140 funções no mapa), o motor escolheu o programa inteiro: 35 s, e nenhuma divergência entre os dois.
+- **Defeito achado nesse caminho e corrigido:** depois de uma leitura escolhida, `show differences` dizia que só uma ferramenta tinha lido o programa. Agora explica por que não há lista: os inícios vieram do próprio mapa, então o Ghidra não é uma segunda testemunha ali.
+- **Na VM:** 1.791 testes do motor em 123 módulos, 50 ignorados, nenhuma falha; 113 testes da janela em três partes; visual aprovado, sem referência nova. Depois disso só mudou a mensagem acima, e o seu módulo de testes passou.
+- **Não mudou:** nenhuma ferramenta nova no MCP, nenhuma dependência nova, nenhuma integração retirada.
+- **Não testado:** programas do Visual C++, um programa ou jogo do dono, um agente real usando estas opções, e as opções novas pela janela, que ainda não as oferece por um botão.

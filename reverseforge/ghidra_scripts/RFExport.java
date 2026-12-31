@@ -701,10 +701,22 @@ public class RFExport extends GhidraScript {
     // The functions that are read now, in address order. An analysis that goes on leaves out what an earlier one has written already.
     private List<Function> chosen(int cap) {
         List<Function> out = new ArrayList<>();
+        if (!spots.isEmpty()) { for (Address a : spots) { Function f = functionAt(a); if (f != null && out.size() < cap && !out.contains(f)) out.add(f); } return out; }
         for (Function f : currentProgram.getFunctionManager().getFunctions(true)) { if (out.size() >= cap) break; if (!known.contains(f.getEntryPoint().toString())) out.add(f); }
         return out;
     }
     private final java.util.Set<String> known = new java.util.HashSet<>();
+    // Only these functions are read. Their starts, and those of what they call, come from another tool, and the program was not analyzed as a whole.
+    private final java.util.Set<Address> spots = new java.util.TreeSet<>();
+    private final java.util.Set<Address> beside = new java.util.TreeSet<>();  // what they call: read for its signature, and not written
+    private void given(List<String> lines) throws Exception {
+        List<Address> all = new ArrayList<>(); int made = 0;
+        for (String l : lines) { String[] x = l.split(" "); Address a = toAddr(x[0]); if (a == null || !currentProgram.getMemory().contains(a)) continue; all.add(a); (x[1].equals("1") ? spots : beside).add(a); }
+        for (Address a : all) if (currentProgram.getListing().getInstructionAt(a) == null) disassemble(a);
+        for (Address a : all) if (functionAt(a) == null && createFunction(a, null) != null) { made++; origin.put(a, "given"); }
+        println("ReverseForge: " + made + " functions made from " + all.size() + " given starts");
+        if (spots.isEmpty()) throw new IllegalArgumentException("None of the given starts lies in this program");
+    }
     // Functions of an earlier analysis that are written again, because the new ones say more about their signature or about one that they call.
     private final java.util.Set<Address> again = new java.util.TreeSet<>();
     private boolean isKnown(Address a) { return known.contains(a.toString()); }
@@ -718,7 +730,8 @@ public class RFExport extends GhidraScript {
     // Decompile, compare what callers and callees say, correct the signatures, and decompile again only what that touches.
     private Map<Address,Row> agreed(int cap, DecompilerCallback<Row> decompiler) throws Exception {
         Map<Address,Row> rows = new HashMap<>(); List<Function> todo = new ArrayList<>(); int variadic = 0;
-        for (Function f : chosen(cap)) {
+        List<Function> first = chosen(cap); for (Address a : beside) { Function f = functionAt(a); if (f != null && !first.contains(f)) first.add(f); }
+        for (Function f : first) {
             todo.add(f); if (f.isThunk() || f.getSignatureSource() != ghidra.program.model.symbol.SourceType.DEFAULT) continue;
             int named = namedOfVariadic(f); if (named < 0) continue;
             List<ghidra.program.model.listing.ParameterImpl> takes = new ArrayList<>();
@@ -761,8 +774,8 @@ public class RFExport extends GhidraScript {
     }
     @Override protected void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length < 2 || args.length > 4) throw new IllegalArgumentException("output JSONL, max functions, an optional detail file (- for none) and an optional list of addresses to leave out required");
-        int cap = Integer.parseInt(args[1]); boolean detailed = args.length > 2 && !args[2].equals("-"); if (args.length == 4) known.addAll(Files.readAllLines(Path.of(args[3]), StandardCharsets.UTF_8)); judged = System.getenv("RF_PLAIN") == null;
+        if (args.length < 2 || args.length > 5) throw new IllegalArgumentException("output JSONL, max functions, an optional detail file (- for none) an optional list of addresses to leave out (- for none) and an optional list of the only ones to read required");
+        int cap = Integer.parseInt(args[1]); boolean detailed = args.length > 2 && !args[2].equals("-"); if (args.length >= 4 && !args[3].equals("-")) known.addAll(Files.readAllLines(Path.of(args[3]), StandardCharsets.UTF_8)); judged = System.getenv("RF_PLAIN") == null;
         DecompilerCallback<Row> decompiler = new DecompilerCallback<Row>(currentProgram, d -> d.toggleSyntaxTree(detailed)) {
             @Override public Row process(DecompileResults r, TaskMonitor m) {
                 Row x = new Row(); x.at = r.getFunction().getEntryPoint(); x.ok = r.decompileCompleted() && r.getDecompiledFunction() != null; x.message = r.getErrorMessage();
@@ -775,10 +788,13 @@ public class RFExport extends GhidraScript {
         };
         decompiler.setTimeout(15);
         try (BufferedWriter w = Files.newBufferedWriter(Path.of(args[0]), StandardCharsets.UTF_8); BufferedWriter more = detailed ? Files.newBufferedWriter(Path.of(args[2]), StandardCharsets.UTF_8) : null) {
-            int unwound = fromUnwindTable();
+            boolean few = args.length == 5; if (few) given(Files.readAllLines(Path.of(args[4]), StandardCharsets.UTF_8));
+            // Ghidra's own analysis then runs from these functions: what the system functions take, which calls do not return, the cases of a switch.
+            if (few) analyzeChanges(currentProgram);
+            int unwound = few ? 0 : fromUnwindTable();
             if (unwound > 0) { println("ReverseForge: " + unwound + " functions found through the unwind table"); analyzeChanges(currentProgram); }
             // Two rounds, because a new function can lead to another table.
-            for (int round = 0; round < 2 && !monitor.isCancelled(); round++) {
+            for (int round = 0; round < 2 && !few && !monitor.isCancelled(); round++) {
                 missing.clear();
                 for (Function f : currentProgram.getFunctionManager().getFunctions(true)) constants(f);
                 int made = 0;
@@ -788,7 +804,7 @@ public class RFExport extends GhidraScript {
                 analyzeChanges(currentProgram);
             }
             // Rounds, because analysis then learns the cases of the switches in the new functions.
-            for (int round = 0; round < 6 && !unwindTable && currentProgram.getExecutableFormat().contains("ELF") && !monitor.isCancelled(); round++) {
+            for (int round = 0; round < 6 && !few && !unwindTable && currentProgram.getExecutableFormat().contains("ELF") && !monitor.isCancelled(); round++) {
                 int guessed = fromGaps();
                 if (guessed == 0) break;
                 println("ReverseForge: " + guessed + " functions found in gaps of the code"); analyzeChanges(currentProgram);

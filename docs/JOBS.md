@@ -17,10 +17,19 @@ To let the mode of the project decide where a job runs, use `job-start` and `wor
 | Type | Work | After an interruption |
 | --- | --- | --- |
 | `inspect` | Format, headers and next step | continues with the next file |
-| `map` | functions, calls and used texts of native programs in seconds, without code; needs Capstone | goes on with the next file |
-| `decompile` | Ghidra export, ready for `knowledge-import` | starts over |
+| `map` | functions, calls and used texts of native programs in seconds, without code; needs Capstone. With `deepen`, one file and then Ghidra where the map leaves doubt | goes on with the next file; with `deepen`, starts over |
+| `decompile` | Ghidra export, ready for `knowledge-import`; with `functions`, only the chosen ones | starts over |
 | `texture-2x` | Color textures at twice the size with Lanczos, on the CPU | continues with the next image |
 | `texture-upscale` | Textures of one kind at 2 or 4 times the size, on the GPU or CPU ([TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md)), as PNG or DDS ([DDS.md](DDS.md)) | continues inside the image |
+
+## From the map to the code
+```
+$rf job-submit $P map --id A-0123456789abcdef --param deepen=auto --authorized                       # the map, then Ghidra where it is worth it
+$rf job-submit $P decompile --id A-0123456789abcdef --param functions=0x140001000,0x140002340 --authorized  # 1 to 300 addresses
+```
+- **`deepen`:** up to 3,000 functions, an unfinished map, more than a quarter of guessed starts, or a processor the map was not measured with: Ghidra reads the whole program. A larger program with a firm map: Ghidra reads up to 40 doubtful and central functions. `escalation.json` keeps the decision and its reasons.
+- **`functions`:** Ghidra gets the starts from the map and does not analyze the rest. On a program of 8 MB that took 160 seconds; the whole analysis had not finished after 30 minutes. The code is a little less exact than after a whole analysis: [BENCHMARK.md](BENCHMARK.md), section 15.
+- The index keeps both readings. `show` of a function says when the other tool differs, and `show differences` lists all differences.
 
 ## Rules
 - **No commands.** A job has a known type and checked parameters. Before a job runs, it is built again from the register and compared, so an edited queue cannot widen it.

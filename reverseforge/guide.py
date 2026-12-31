@@ -12,7 +12,7 @@ from pathlib import Path
 from . import artifacts,choice,knowledge,notes,registry,stores
 from .artifacts import _inside,_load
 
-TOOL={"inspect":None,"outline":None,"decompile":"ghidra"}  # None: a reader of our own
+TOOL={"inspect":None,"outline":None,"decompile":"ghidra","map":"capstone"}  # None: a reader of our own
 GOAL="reverse engineering"
 APK=re.compile(r"(?i)\.(apk|apks|xapk|aab)$")
 
@@ -62,7 +62,7 @@ def carry(root,since,binary,*,write=False):
     return {"since":d["was"][:16],"binary":d["now"][:16],"written":len(notes.carry(root,moves)) if write and moves else 0,**out,"note":"same: the machine code is the same, so the note still holds for the function itself; functions that it calls can have changed. changed: look again before you trust it. other: the note is not about a function of the analysis that was compared."}
 
 SAID={"observed":"Observado","inferred":"Inferido","hypothesis":"Hipóteses, ainda sem confirmação","decision":"Decisões","todo":"Pendências"}
-MADE={"ghidra":"Decompilação com Ghidra","outline":"Mapa do programa","map":"Mapa de funções e chamadas","code":"Código-fonte","android":"Classes do APK"}
+MADE={"ghidra":"Decompilação com Ghidra","outline":"Mapa do programa","map":"Mapa de funções e chamadas","spot":"Funções escolhidas, lidas pelo Ghidra","code":"Código-fonte","android":"Classes do APK"}
 WHAT={"function":"funções","class":"classes","type":"estruturas","fact":"fatos"}
 def _md(v):return re.sub(r"([\\`*_\[\]<>|#])",r"\\\1"," ".join(str(v).split()))
 _ORIGIN=((r"^Chosen by the user: ?","Escolhido por você: "),(r"^chosen by the person: ?","Escolhido por você: "),(r"^Downloaded from ","Baixado de "),(r"^Loaded by the user from ","Baixado por você de "),(r"^written by (.+) in conversation .*$",r"Escrito por \1 em uma conversa"),(r"^made by a team of agents.*$","Feito pela equipe de IA"),(r"^compiled by the engine.*$","Compilado pelo Studio"),(r"^written by the workshop.*$","Criado a partir de um modelo da oficina"),(r"^Result of ","Resultado da tarefa "),(r"^report of the analysis of ","Relatório da análise de "),(r"^Plan of the texture folder ","Plano da pasta de texturas "),(r"^The content of (.+) as a ZIP$",r"Conteúdo de \1 em um ZIP"),(r"^From a copy of a mod library: ?","De uma cópia da biblioteca de mods: "),(r"^DLLs of the linked game for builds$","DLLs do jogo vinculado, para compilar"),(r"^Recorded with PresentMon$","Gravado com o PresentMon"),(r"^original app ","Aplicativo original "),(r"^(.+) inside (.+)$",r"\1, de dentro de \2"),(r"^inside ","De dentro de "))

@@ -2,11 +2,12 @@
 from pathlib import Path
 import json
 import os
+import re
 import shutil
 import tempfile
 from .analysis import run_tool
 from .identify import identify
-from .evidence import digest_bytes, is_link, load_object, read_bounded, MAX_FUNCTIONS, MAX_RUN
+from .evidence import digest_bytes, is_link, load_object, read_bounded, MAX_FUNCTIONS, MAX_RUN, MOST_SPOTS
 from .ghidra_types import MAX_EXPORT, parse
 
 def ghidra_version(home):
@@ -52,10 +53,12 @@ def _before(run,identity,detail):
     return {"rows":rows(run),"signatures":signed,"detail":Detail(run,meta) if detail else None}
 
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
-              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True, detail: bool=True, project: Path=None, after: Path=None) -> dict:
+              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True, detail: bool=True, project: Path=None, after: Path=None, spots: dict=None) -> dict:
     """project: a folder that keeps the analyzed program of Ghidra, so that a later call can go on. after: the run that this one goes on from, with the
     same project. Ghidra then analyzes nothing again; it reads the next functions, and the new run holds the old ones too.
-    An old function is read again when a new one says more about its signature."""
+    An old function is read again when a new one says more about its signature.
+    spots: {"read": addresses, "near": addresses}, starts that another tool found (spots.py). Ghidra then does not analyze the whole program: it makes
+    functions of these starts and reads only the first group. The run says so, because what it does not show can still exist."""
     if not authorized:
         raise ValueError("Authorization required")
     if not (1<=max_functions<=5000 and 30<=timeout<=1800):
@@ -66,6 +69,11 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
     output=Path(output).resolve()
     if not target.is_file() or target==output or output in target.parents:
         raise ValueError("Invalid input or output")
+    if spots is not None:
+        if after is not None or project is not None:raise ValueError("Chosen functions are read without a project that stays")
+        spots={k:[str(a) for a in spots.get(k,())] for k in ("read","near")}
+        if not 1<=len(spots["read"])<=MOST_SPOTS or len(spots["near"])>MAX_FUNCTIONS or any(not re.fullmatch("[0-9a-f]{1,16}",a) for v in spots.values() for a in v):raise ValueError(f"Choose 1–{MOST_SPOTS} functions by their address")
+        max_functions=len(spots["read"]);max_types=0;signatures=False
     identity=identify(target);before=None
     if after is not None:
         if project is None:raise ValueError("Going on needs the folder with the Ghidra project of the first analysis")
@@ -88,10 +96,11 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
         types=tmp/"types.jsonl";signed=tmp/"signatures.jsonl";more=tmp/"detail.jsonl"
         known=[]
         if before:known=[str(tmp/"known.txt")];(tmp/"known.txt").write_text("".join(r["address"]+"\n" for r in before["rows"]),encoding="utf-8",newline="\n")
+        if spots:(tmp/"spots.txt").write_text("".join(f"{a} 1\n" for a in spots["read"])+"".join(f"{a} 0\n" for a in spots["near"]),encoding="utf-8",newline="\n")
         # A Ghidra project of its own for each program prevents contamination across analyses.
-        result=run_tool([str(exe),str(kept or tmp),"RFProject",*(["-process","-noanalysis"] if before else ["-import",str(target)]),
+        result=run_tool([str(exe),str(kept or tmp),"RFProject",*(["-process","-noanalysis"] if before else ["-import",str(target),*(["-noanalysis"] if spots else [])]),
                          "-scriptPath",str(scripts),"-postScript","RFExport.java",
-                         str(export),str(max_functions),*([str(more)] if detail else ["-"] if known else []),*known,
+                         str(export),str(max_functions),*([str(more)] if detail else ["-"] if known or spots else []),*(known or (["-"] if spots else [])),*([str(tmp/"spots.txt")] if spots else []),
                          *(["-postScript","RFTypes.java",str(types),str(max_types)] if max_types else []),
                          *(["-postScript","RFSign.java",str(signed),str(max_functions),*known] if signatures else []),"-analysisTimeoutPerFile",str(timeout-20),
                          *([] if kept else ["-deleteProject"])],timeout=timeout)
@@ -150,6 +159,7 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
             result["status"]="incomplete"
             why=java_hint()
             if why:result["hint"]=why
+        if spots:result.update(only=len(spots["read"]),limit_reached=True)
         result["input"]=identity
         result["tool_version"]=ghidra_version(home)
         result["limitations"]="Pseudo-C is evidence, not recovered original source. Export can be partial."

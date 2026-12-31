@@ -18,7 +18,7 @@ import uuid
 from pathlib import Path,PurePosixPath
 from . import __version__,capabilities,diagnostics,jobs,monitor,usage,winjob
 from .artifacts import _inside
-from .evidence import MAX_FUNCTIONS,canonical,digest_object,is_link,load_object
+from .evidence import MAX_FUNCTIONS,MOST_SPOTS,canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 from .projects import _root,lock_file,open_lock
 from .stdio import take_input
@@ -67,17 +67,25 @@ class Decompile:
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1:raise ValueError("Use one program for each decompile job")
+        if isinstance(params,dict) and "functions" in params:
+            v=params["functions"]
+            if set(params)!={"functions"} or not isinstance(v,list) or not 1<=len(v)<=MOST_SPOTS or any(not isinstance(a,str) or not re.fullmatch("[0-9a-f]{1,16}",a) for a in v):raise ValueError(f"functions is a list of 1 to {MOST_SPOTS} addresses, as show and search give them, and goes without other options")
+            return {"functions":sorted(set(v))}
         return _options(params,{"max_functions":(Decompile.USUAL if inputs[0].get("size",0)<=Decompile.SMALL else Decompile.FIRST,_whole(1,MAX_FUNCTIONS)),"max_types":(500,_whole(0,5000))})
     @staticmethod
     def needs(params,inputs):return _needs(tools=("ghidra",),ram=3*GIB,disk=GIB+(20 if params.get("max_functions",0)<=Decompile.FIRST else 60)*inputs[0]["size"])
     @staticmethod
     def run(ctx):
+        if "functions" in ctx.params:_spots(ctx,ctx.params["functions"],ctx.out,_starts(ctx,ctx.params["functions"]))
+        else:Decompile.whole(ctx,ctx.params,ctx.out)
+    @staticmethod
+    def whole(ctx,params,out):
         from .ghidra import decompile
-        most=ctx.params["max_functions"];end=time.monotonic()+ctx.seconds-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
+        most=params["max_functions"];end=time.monotonic()+ctx.seconds-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
         fresh={"steps":0,"functions":0,"more":True,"engine":__version__};state=ctx.checkpoint or fresh;at=lambda n:ctx.work/f"step-{n}"
         if state.get("engine")!=__version__:state=fresh  # one result is never read by two versions of the engine
         if state["steps"] and not at(state["steps"]).is_dir():
-            if (ctx.out/"ghidra-run.json").is_file():return  # only the end was interrupted
+            if (out/"ghidra-run.json").is_file():return  # only the end was interrupted
             state=fresh
         if not state["steps"] and kept and kept.exists():shutil.rmtree(kept)
         while state["more"] and state["functions"]<most:
@@ -86,7 +94,7 @@ class Decompile:
             if at(n+1).exists():shutil.rmtree(at(n+1))
             if kept:
                 for x in kept.glob("*.lock*"):x.unlink()  # of a step that was interrupted; the lock of the job keeps two attempts apart
-            try:r=decompile(ctx.inputs[0][0],at(n+1),capabilities.ghidra_home(),authorized=True,max_functions=min(Decompile.STEP if n else Decompile.FIRST,most-state["functions"]) if kept else most,max_types=ctx.params["max_types"],timeout=int(max(30,min(1800,left))),project=kept,after=at(n) if n else None)
+            try:r=decompile(ctx.inputs[0][0],at(n+1),capabilities.ghidra_home(),authorized=True,max_functions=min(Decompile.STEP if n else Decompile.FIRST,most-state["functions"]) if kept else most,max_types=params["max_types"],timeout=int(max(30,min(1800,left))),project=kept,after=at(n) if n else None)
             except (ValueError,OSError) as e:
                 if not n:raise
                 r={"status":"error","stderr":str(e)}
@@ -96,9 +104,22 @@ class Decompile:
                 print(f"Step {n+1} did not finish; the result holds the functions so far");break
             state={"steps":n+1,"functions":r["functions_exported"],"more":bool(r["limit_reached"]),"engine":__version__};ctx.save(state,state["functions"] if state["more"] else most,most)
             if n:shutil.rmtree(at(n))
-        if ctx.out.exists():shutil.rmtree(ctx.out)
-        at(state["steps"]).rename(ctx.out)
+        if out.exists():shutil.rmtree(out)
+        at(state["steps"]).rename(out)
         if kept:shutil.rmtree(kept,ignore_errors=True)
+
+def _starts(ctx,read):
+    """What the chosen functions call, from the quick map where it reads this program. Without it Ghidra follows the calls alone."""
+    from . import readers
+    from .quickmap import read as mapped
+    try:rows=mapped(ctx.inputs[0][0],seconds=max(30,ctx.seconds//4))["rows"]
+    except ValueError as e:print("No map:",e,flush=True);return []
+    return readers.near(rows,read)
+def _spots(ctx,read,out,near):
+    from .ghidra import decompile
+    if out.exists():shutil.rmtree(out)
+    r=decompile(ctx.inputs[0][0],out,capabilities.ghidra_home(),authorized=True,timeout=int(max(30,min(1800,ctx.seconds-60))),spots={"read":read,"near":near})
+    if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
 
 class Texture:
     """Color textures at twice the size with the existing resumable batch, on the CPU."""
@@ -210,16 +231,35 @@ class Outline:
         _each(ctx,write)
 
 class Map:
-    """Functions, calls and used texts of native programs in seconds, from their own tables and instructions. No code is written; decompile does that."""
+    """Functions, calls and used texts of native programs in seconds, from their own tables and instructions. No code is written; decompile does that.
+
+    deepen "auto": Ghidra then reads what the map leaves open (readers.escalate), in the same job. The map stays, the deeper reading lies beside it,
+    and escalation.json says what was decided and why."""
     may_be_empty=False
     @staticmethod
-    def check(params,inputs):return _options(params,{})
+    def check(params,inputs):
+        r=_options(params,{"deepen":("no",lambda v:v in ("no","auto"))})
+        if r["deepen"]=="auto" and len(inputs)!=1:raise ValueError("deepen reads one program in each job")
+        return r if r["deepen"]=="auto" else {}
     @staticmethod
-    def needs(params,inputs):return _needs(packages=("capstone",),ram=GIB,disk=256*MIB+8*sum(r["size"] for r in inputs))
+    def needs(params,inputs):
+        most=sum(r["size"] for r in inputs)
+        return _needs(tools=("ghidra",),packages=("capstone",),ram=3*GIB,disk=GIB+20*most) if params.get("deepen")=="auto" else _needs(packages=("capstone",),ram=GIB,disk=256*MIB+8*most)
     @staticmethod
     def run(ctx):
         from .quickmap import write
-        _each(ctx,lambda path,out:write(path,out,seconds=max(30,ctx.seconds-60)))
+        if ctx.params.get("deepen")!="auto":return _each(ctx,lambda path,out:write(path,out,seconds=max(30,ctx.seconds-60)))
+        from . import readers
+        from .identify import identify
+        path,row=ctx.inputs[0];deep=ctx.out/row["id"]
+        try:write(path,ctx.out,seconds=max(30,ctx.seconds//4));rows=[json.loads(l) for l in (ctx.out/"functions.jsonl").read_text(encoding="utf-8").splitlines()];say=readers.escalate(rows,load_object(ctx.out/"map-run.json"))
+        except ValueError as e:
+            if readers.reads("map",identify(path))!="unmeasured":raise
+            rows=[];say={"decision":"whole","why":[{"what":"map_cannot","says":str(e)[:200]}],"read":[]}
+        print("Escalation:",say["decision"],json.dumps(say["why"]),flush=True)
+        if say["decision"]=="whole":Decompile.whole(ctx,{"max_functions":Decompile.USUAL if row["size"]<=Decompile.SMALL else Decompile.FIRST,"max_types":500},deep)
+        elif say["decision"]=="some":_spots(ctx,say["read"],deep,readers.near(rows,say["read"]))
+        (ctx.out/"escalation.json").write_text(json.dumps({"schema_version":1,"kind":"escalation","input":{"sha256":row["sha256"]},"from":"map" if rows else None,"to":"ghidra" if say["decision"]!="none" else None,**say},indent=1)+"\n",encoding="utf-8",newline="\n")
 
 class Source:
     """Source code of a .NET, Java or Android program, written by ILSpy or JADX."""

@@ -35,7 +35,7 @@ def _params(rows):
     for r in rows:
         k,sep,v=r.partition("=")
         if not sep or not k or k in out:raise ValueError("Write parameters as NAME=VALUE, each once")
-        out[k]=int(v) if v.isascii() and v.isdigit() else v
+        out[k]=[x.strip().lower().removeprefix("0x") for x in v.split(",")] if k=="functions" else int(v) if v.isascii() and v.isdigit() else v  # an address such as 401000 is no number
     return out
 
 def run(args,parser):

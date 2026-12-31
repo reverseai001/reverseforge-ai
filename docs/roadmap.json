@@ -3181,6 +3181,34 @@
       "proof": "partial"
     },
     {
+      "id": "multi-reader",
+      "title": "Stage B: several readers, one index: from the map to Ghidra by itself, chosen functions, and differences between tools",
+      "area": "reverse",
+      "priority": 1,
+      "depends": [
+        "quick-map"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "readers.py, crosscheck.py, map with deepen, decompile with functions, tests v714, docs/BENCHMARK.md section 15. Open: a check by the owner.",
+      "proof": "partial"
+    },
+    {
+      "id": "second-reader-arm",
+      "title": "Rizin as a second reader for 32-bit ARM programs",
+      "area": "reverse",
+      "priority": 4,
+      "depends": [
+        "multi-reader"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Measured: together with Ghidra 81% of the functions in place of 71%, but only 55% of what Rizin adds is right. Start it with a real program of that kind.",
+      "proof": "pending"
+    },
+    {
       "id": "integration-registry",
       "title": "Stage B: outside tools with license, version, limits, proof and criterion in one checked list",
       "area": "reverse",

@@ -192,6 +192,11 @@ Vale para iluminação, sombras, reflexos, PBR, texturas, vegetação, partícul
 ### 17. Reaproveitar antes de desenvolver
 Pesquisar, avaliar, comparar com o que o ReverseForge já faz, testar em um piloto real com exemplos próprios e só então decidir. A preferência é: MCP existente, biblioteca, programa de linha de comando, código com licença comprovadamente compatível e, por fim, implementação própria. Cada ferramenta tem uma linha em [INTEGRACOES.md](INTEGRACOES.md), com o estado real. A arquitetura está em [ARQUITETURA.md](ARQUITETURA.md).
 
+### 18. Mais completo do que qualquer ferramenta isolada
+Diretriz do dono, 31/12/2026. O motor junta qualidade, profundidade, precisão, velocidade e cobertura; não troca uma ferramenta por outra só pela velocidade. O mapa rápido faz a triagem, e o **Ghidra continua sendo a análise profunda e a decompilação**. REA, BSim, BinDiff, Rizin e outras ficam pelo que acrescentam, e uma ferramenta sem benefício provado não vira dependência.
+
+O motor escolhe quem lê conforme o arquivo, o processador, o objetivo, a complexidade e a qualidade da evidência; passa sozinho da leitura rápida para a profunda quando há dúvida; e confere uma ferramenta com outra. Toda evidência fica guardada com origem, certeza e divergências. Velocidade, cobertura, precisão, decompilação e comportamento são medidas separadas, e tarefas de profundidades diferentes não são comparadas como iguais. Como isso funciona: [ARQUITETURA.md](ARQUITETURA.md), seção 3b.
+
 ## Regras que não mudam
 - Só materiais autorizados. Conteúdo proprietário de jogos não é reconstruído sem autorização.
 - Originais preservados, backup, e testes em áreas isoladas.

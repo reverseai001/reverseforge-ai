@@ -1,0 +1,334 @@
+{
+ "rizin": "rizin 0.9.1 @ linux-x86-64",
+ "processors": 4,
+ "types_kept": false,
+ "results": {
+  "cjson O2-named": {
+   "functions": 112,
+   "ghidra": {
+    "with_code": 112,
+    "parameters_asked": 112,
+    "parameters_right": 111,
+    "tried": 110,
+    "compiled": 45,
+    "reached": 31,
+    "same": 31,
+    "why_not_compiled": {
+     "expected identifier or '…' before '…' token": 26,
+     "'…' undeclared (first use in this function)": 15,
+     "cannot convert to a pointer type": 7,
+     "cast specifies array type": 4,
+     "link: `generate_merge_patch_part_0'": 2,
+     "link: `create_patches_part_0'": 2,
+     "link: `create_reference_constprop_0'": 2,
+     "link: `add_item_to_object_constprop_0'": 2,
+     "link: `print_constprop_0'": 2,
+     "'…' has no member named '…'": 1,
+     "link: `decode_array_index_from_pointer_constprop_0'": 1,
+     "unknown type name '…'": 1
+    },
+    "cost": {
+     "status": "ok",
+     "seconds": 37.9,
+     "cpu_seconds": 66.4,
+     "peak_mib": 641
+    }
+   },
+   "rz-ghidra": {
+    "with_code": 112,
+    "parameters_asked": 112,
+    "parameters_right": 85,
+    "tried": 110,
+    "compiled": 27,
+    "reached": 20,
+    "same": 17,
+    "why_not_compiled": {
+     "expected identifier or '…' before '…' token": 31,
+     "too few arguments to function '…'": 19,
+     "cast specifies array type": 15,
+     "too many arguments to function '…'": 9,
+     "link: `create_patches_part_0'": 2,
+     "'…' undeclared (first use in this function); did you mean '…'?": 2,
+     "incompatible type for argument 2 of '…'": 1,
+     "link: `create_reference_constprop_0'": 1,
+     "invalid operands to binary + (have '…' {aka '…'} and '…')": 1,
+     "lvalue required as left operand of assignment": 1,
+     "unknown type name '…'": 1
+    },
+    "cost": {
+     "seconds": 9.85,
+     "peak_mib": 70,
+     "processes": 1
+    },
+    "died_at": []
+   },
+   "same_in_both": 17,
+   "same_only_ghidra": [
+    "cJSONUtils_GetPointer",
+    "cJSONUtils_MergePatch",
+    "cJSONUtils_SortObject",
+    "cJSONUtils_strdup",
+    "cJSON_DeleteItemFromArray",
+    "cJSON_DeleteItemFromObject",
+    "cJSON_DetachItemFromArray",
+    "cJSON_GetObjectItemCaseSensitive",
+    "cJSON_Parse",
+    "cJSON_ParseWithOpts",
+    "compare_strings",
+    "get_object_item",
+    "merge_patch",
+    "sort_list"
+   ],
+   "same_only_rz_ghidra": []
+  },
+  "zlib O2-named": {
+   "functions": 130,
+   "ghidra": {
+    "with_code": 130,
+    "parameters_asked": 126,
+    "parameters_right": 123,
+    "tried": 127,
+    "compiled": 78,
+    "reached": 48,
+    "same": 38,
+    "why_not_compiled": {
+     "'…' undeclared (first use in this function)": 12,
+     "called object is not a function or function pointer": 7,
+     "cast specifies array type": 6,
+     "link: `deflateStateCheck_part_0'": 6,
+     "link: `gz_zero_constprop_0'": 6,
+     "request for member '…' in something not a structure or union": 5,
+     "link: `gz_skip_constprop_0'": 3,
+     "invalid use of array with unspecified bounds": 2,
+     "incompatible types when assigning to type '…' {aka '…'} from type '…' {aka 'stru": 1,
+     "'…' undeclared (first use in this function); did you mean '…'?": 1
+    },
+    "cost": {
+     "status": "ok",
+     "seconds": 67.7,
+     "cpu_seconds": 98.1,
+     "peak_mib": 532
+    }
+   },
+   "rz-ghidra": {
+    "with_code": 130,
+    "parameters_asked": 126,
+    "parameters_right": 106,
+    "tried": 127,
+    "compiled": 66,
+    "reached": 40,
+    "same": 30,
+    "why_not_compiled": {
+     "too few arguments to function '…'": 14,
+     "request for member '…' in something not a structure or union": 8,
+     "link: `gz_zero_constprop_0'": 6,
+     "called object is not a function or function pointer": 6,
+     "link: `deflateStateCheck_part_0'": 5,
+     "too many arguments to function '…'": 5,
+     "cast specifies array type": 3,
+     "link: `gz_skip_constprop_0'": 3,
+     "'…' undeclared (first use in this function); did you mean '…'?": 2,
+     "'…' undeclared (first use in this function)": 1,
+     "incompatible types when assigning to type '…' from type '…' {aka '…'": 1,
+     "lvalue required as left operand of assignment": 1
+    },
+    "cost": {
+     "seconds": 8.07,
+     "peak_mib": 100,
+     "processes": 1
+    },
+    "died_at": []
+   },
+   "same_in_both": 28,
+   "same_only_ghidra": [
+    "adler32",
+    "crc32",
+    "deflateInit_",
+    "gz_comp",
+    "gzclose",
+    "gzopen",
+    "gzrewind",
+    "gzseek",
+    "gzseek64",
+    "inflateInit_"
+   ],
+   "same_only_rz_ghidra": [
+    "deflateSetDictionary",
+    "inflateResetKeep"
+   ]
+  },
+  "lua O2-named": {
+   "functions": 675,
+   "ghidra": {
+    "with_code": 675,
+    "parameters_asked": 664,
+    "parameters_right": 643,
+    "tried": 134,
+    "compiled": 99,
+    "reached": 59,
+    "same": 49,
+    "why_not_compiled": {
+     "'…' undeclared (first use in this function)": 16,
+     "too many arguments to function '…'": 7,
+     "too few arguments to function '…'": 3,
+     "unknown type name '…'; use '…' keyword to refer to the type": 2,
+     "cast specifies array type": 1,
+     "request for member '…' in something not a structure or union": 1,
+     "incompatible types when assigning to type '…' {aka '…'} from type '…'": 1,
+     "link: `luaV_concat_part_0'": 1,
+     "link: `singlematch_part_0_isra_0'": 1,
+     "incompatible type for argument 1 of '…'": 1,
+     "unknown type name '…'": 1
+    },
+    "cost": {
+     "status": "ok",
+     "seconds": 134.2,
+     "cpu_seconds": 217.5,
+     "peak_mib": 1568
+    }
+   },
+   "rz-ghidra": {
+    "with_code": 675,
+    "parameters_asked": 664,
+    "parameters_right": 523,
+    "tried": 134,
+    "compiled": 59,
+    "reached": 31,
+    "same": 25,
+    "why_not_compiled": {
+     "too many arguments to function '…'": 46,
+     "request for member '…' in something not a structure or union": 6,
+     "'…' undeclared (first use in this function)": 4,
+     "void value not ignored as it ought to be": 4,
+     "too few arguments to function '…'": 3,
+     "expected identifier or '…' before '…' token": 2,
+     "macro \"luaC_barrierback\" requires 3 arguments, but only 2 given": 2,
+     "'…' undeclared (first use in this function); did you mean '…'?": 2,
+     "cast specifies array type": 1,
+     "invalid use of undefined type '…'": 1,
+     "macro \"luaM_free\" passed 3 arguments, but takes just 2": 1,
+     "expected '…' before '…'": 1
+    },
+    "cost": {
+     "seconds": 68.74,
+     "peak_mib": 190,
+     "processes": 1
+    },
+    "died_at": []
+   },
+   "same_in_both": 23,
+   "same_only_ghidra": [
+    "auxsetstr",
+    "check_next2",
+    "codeABRK",
+    "convergeephemerons",
+    "dothecall",
+    "dumpString",
+    "error",
+    "f_gc",
+    "finishgencycle",
+    "jumponcond",
+    "leaveblock",
+    "luaE_incCstack",
+    "luaF_close",
+    "luaF_findupval",
+    "luaF_initupvals",
+    "luaH_next",
+    "luaK_setlist",
+    "luaL_checkoption",
+    "luaL_checkstack",
+    "luaL_getsubtable",
+    "luaM_free_",
+    "luaM_shrinkvector_",
+    "luaS_newlstr",
+    "lua_setmetatable",
+    "save",
+    "tunpack"
+   ],
+   "same_only_rz_ghidra": [
+    "basicgetobjname",
+    "funcnamefromcall"
+   ]
+  },
+  "lz4 O2-named": {
+   "functions": 152,
+   "ghidra": {
+    "with_code": 152,
+    "parameters_asked": 148,
+    "parameters_right": 133,
+    "tried": 151,
+    "compiled": 106,
+    "reached": 21,
+    "same": 20,
+    "why_not_compiled": {
+     "too few arguments to function '…'": 10,
+     "request for member '…' in something not a structure or union": 9,
+     "cast specifies array type": 8,
+     "'…' undeclared (first use in this function)": 5,
+     "'…' undeclared (first use in this function); did you mean '…'?": 2,
+     "link: `LZ4F_freeCDict_part_0'": 2,
+     "expected identifier or '…' before '…' token": 2,
+     "link: `XXH32_finalize_constprop_0'": 2,
+     "link: `XXH64_finalize_constprop_0'": 2,
+     "incompatible type for argument 1 of '…'": 1,
+     "link: `LZ4F_decodeHeader_part_0'": 1,
+     "expected expression at end of input": 1
+    },
+    "cost": {
+     "status": "ok",
+     "seconds": 81.6,
+     "cpu_seconds": 125.2,
+     "peak_mib": 746
+    }
+   },
+   "rz-ghidra": {
+    "with_code": 152,
+    "parameters_asked": 148,
+    "parameters_right": 104,
+    "tried": 151,
+    "compiled": 79,
+    "reached": 21,
+    "same": 16,
+    "why_not_compiled": {
+     "request for member '…' in something not a structure or union": 17,
+     "too many arguments to function '…'": 13,
+     "too few arguments to function '…'": 9,
+     "cast specifies array type": 7,
+     "'…' undeclared (first use in this function)": 7,
+     "expected identifier or '…' before '…' token": 7,
+     "'…' undeclared (first use in this function); did you mean '…'?": 5,
+     "void value not ignored as it ought to be": 2,
+     "link: `LZ4_compressHC_continue_generic'": 1,
+     "link: `LZ4_renormDictT'": 1,
+     "incompatible types when assigning to type '…' from type '…'": 1,
+     "incompatible type for argument 1 of '…'": 1
+    },
+    "cost": {
+     "seconds": 25.5,
+     "peak_mib": 158,
+     "processes": 1
+    },
+    "died_at": []
+   },
+   "same_in_both": 11,
+   "same_only_ghidra": [
+    "LZ4F_compressBlock",
+    "LZ4F_createDecompressionContext_advanced",
+    "LZ4F_flush",
+    "LZ4F_makeBlock",
+    "LZ4HC_init_internal",
+    "LZ4_compress_HC_extStateHC",
+    "LZ4_compress_default",
+    "LZ4_decompress_safe_usingDict",
+    "LZ4_initStream"
+   ],
+   "same_only_rz_ghidra": [
+    "LZ4F_compressEnd",
+    "LZ4F_compressUpdate",
+    "XXH32",
+    "XXH32_digest",
+    "XXH32_update"
+   ]
+  }
+ }
+}

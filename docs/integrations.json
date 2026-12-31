@@ -103,7 +103,7 @@
    "id": "rizin",
    "name": "Rizin",
    "technology": "native",
-   "does": "Análise de binários pela linha de comando",
+   "does": "Segunda opinião sobre onde as funções começam, com um motor diferente do Ghidra",
    "mode": "cli",
    "plan": "optional",
    "level": "installed",
@@ -112,14 +112,50 @@
    "version": "v0.9.1",
    "released": "2026-06-29",
    "commit": "c3a90e9226d977f58f4e9c75f78fa6b07afe13c7",
-   "evidence": "benchmarks/results/map-1.json; docs/BENCHMARK.md, seção 13",
+   "evidence": "docs/BENCHMARK.md, seções 13 e 15; benchmarks/results/second-1.json: em ARM de 32 bits, com o Ghidra, de 71 a 81% das funções",
    "systems": [
     "Windows",
     "Linux"
    ],
-   "risk": "Com as opções comuns achou de 26 a 36% das funções dos programas independentes, e foi mais lento que o mapa",
-   "criterion": "Vencer o mapa rápido em uma arquitetura que ele não lê, como PowerPC",
-   "stage": "B"
+   "reads": [
+    "PE",
+    "ELF",
+    "Mach-O"
+   ],
+   "risk": "Sozinho perde para o mapa rápido em x64 e para o Ghidra em PowerPC, e só 55% do que aponta sozinho em ARM de 32 bits está certo: são candidatos, não respostas",
+   "criterion": "Um programa real em ARM de 32 bits no qual falte função ao Ghidra; aí ele entra como tarefa",
+   "stage": "D"
+  },
+  {
+   "id": "rz-ghidra",
+   "name": "rz-ghidra",
+   "technology": "native",
+   "does": "O descompilador do Ghidra dentro do Rizin, sem Java",
+   "mode": "cli",
+   "plan": "optional",
+   "level": "installed",
+   "license": "LGPL-3.0-or-later (mais restrita que a Apache-2.0 do Ghidra)",
+   "source": "https://github.com/rizinorg/rz-ghidra",
+   "version": "v0.9.0",
+   "commit": "999df7b8e78919b75a330b4710acaf8f956f65cc",
+   "released": "2026-06-21",
+   "sha256": "6e1027bb4901d866280881592b03f070f61aead77e9fd9a9661be3082fdf80f3",
+   "evidence": "docs/BENCHMARK.md, seção 15; benchmarks/results/decompile-1.json",
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "reads": [
+    "PE",
+    "ELF",
+    "Mach-O"
+   ],
+   "needs": [
+    "Rizin 0.9.x"
+   ],
+   "risk": "Mesmo núcleo do Ghidra, então não é um segundo testemunho. Perde em parâmetros e em comportamento, e a versão 0.9.0 cai em programas com DWARF que usam tipos da biblioteca C. Só o código-fonte é publicado",
+   "criterion": "Um computador sem Java, ou uma versão que iguale o Ghidra nas medidas da seção 15",
+   "stage": "D"
   },
   {
    "id": "cutter",

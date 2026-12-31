@@ -12,6 +12,7 @@ O motor continua um só. O que cresce em volta dele são **adaptadores por tecno
 | MCP central | Poucas ferramentas, com permissão por projeto e respostas limitadas e em páginas | `mcp_server.py` | Regra: capacidade nova entra em uma ferramenta que já existe |
 | Conhecimento | Índice por programa, notas, pesquisa e evidências | `knowledge.py`, `notes.py`, `research.py` | Conhecimento por tecnologia (seção 4) |
 | Tarefas | Tipos conhecidos, fila, limites, checkpoints, retomada | `worker.py`, `jobs.py`, `shared.py` | Tipos novos, um por adaptador aprovado |
+| Leitores | Quem lê este programa, com que profundidade, e quando chamar o próximo | `readers.py`, `crosscheck.py` | Mais leitores, só com medida (seção 3b) |
 | Adaptadores | Ligam uma ferramenta de fora ou um leitor nosso a um tipo de tarefa | `ghidra.py`, `outline.py`, `quickmap.py`, `dds.py`, `upscale.py` | Os da matriz, um por vez |
 | Registro | O que existe aqui e se funciona; o que se conhece e sob qual licença | `registry.py`, `toolbox.py`, `needs.py`; `integrations.py` | Crescer com cada piloto |
 | Armazenamento | Projeto, hashes, transferência conferida, Google Drive opcional | `projects.py`, `stores.py`, `drive.py` | Pacote de passagem entre ambientes (seção 5) |
@@ -40,6 +41,43 @@ reverseforge integrations --text ff16tools         # uma ferramenta, completa
 ```
 
 **Forma de ligação, em ordem de preferência:** MCP externo, biblioteca, linha de comando, reaproveitar código com licença compatível, escrever o nosso. Programa GPL só roda como processo separado, sem código copiado e sem ir no nosso instalador. Isso é regra do projeto, não parecer jurídico.
+
+## 3b. Vários leitores, um índice
+Diretriz do dono, 31/12/2026: juntar qualidade, profundidade, precisão, velocidade e cobertura, sem trocar uma ferramenta por outra só porque é mais rápida. O motor não escolhe "a melhor ferramenta". Ele escolhe **quem responde a esta pergunta, sobre este programa, com esta profundidade**.
+
+| Profundidade | Pergunta | Quem responde | Custo |
+| --- | --- | --- | --- |
+| 1. Mapa | Onde estão as funções, quem chama quem, que textos usam | Mapa rápido (`map`); `outline` para .NET, Java e cabeçalhos | Segundos |
+| 2. Código | O que a função faz | **Ghidra** (`decompile`); ILSpy e JADX (`source`) | Minutos |
+| 3. Comportamento | O código recuperado faz o mesmo? | `scripts/bench-engine.py`, etapa `swap`, em programas próprios | Só com caso de teste |
+
+**Escolha** (`readers.py`): cada leitor diz para que formato e processador foi **medido**. `route` recebe o programa e o objetivo (mapear, entender, código, conferir) e devolve os leitores em ordem, com o motivo. Se o mapa não foi medido naquele processador, o programa vai direto ao Ghidra.
+
+**Escalonamento automático** (tarefa `map` com `deepen: auto`): o mapa sai em segundos e, na mesma tarefa, o motor decide o que aprofundar.
+
+| Situação | Decisão |
+| --- | --- |
+| Até 3.000 funções | Ghidra no programa inteiro: custa quase o mesmo e o código sai melhor |
+| Mais de um quarto dos inícios é palpite, ou o mapa não terminou | Ghidra no programa inteiro |
+| Programa grande com mapa firme | Ghidra só nas funções duvidosas e centrais, até 40, com os inícios vindos do mapa |
+| O mapa não lê este processador | Ghidra no programa inteiro |
+
+A decisão e os motivos ficam em `escalation.json`. Depois, qualquer função pode ser pedida pelo endereço (`decompile` com `functions`).
+
+**Validação cruzada** (`crosscheck.py`): toda leitura fica guardada, com ferramenta, versão e certeza. `show` de uma função avisa quando a outra ferramenta diz algo diferente, e `show differences` lista as divergências com os dois lados. Nada é corrigido em silêncio.
+
+**Testemunhas independentes:** duas ferramentas só contam como duas se o motor por baixo for outro. O Ghidra e o mapa são independentes para inícios e chamadas. O Ghidra e o rz-ghidra **não** são: usam o mesmo descompilador.
+
+**Cinco medidas, que nunca se misturam** (BENCHMARK, seção 15): velocidade, cobertura, precisão, decompilação e comportamento. O mapa e o Ghidra não competem em tempo: um não escreve código.
+
+| Ferramenta | Papel | Situação |
+| --- | --- | --- |
+| Ghidra | Análise profunda e pseudo-C | Em uso, provedor principal |
+| Mapa rápido | Triagem, inícios para o Ghidra e segunda testemunha | Em uso |
+| BSim | Funções iguais entre versões | Em uso, dentro de `match.py` |
+| Rizin | Segunda opinião em ARM de 32 bits | Opcional; vira tarefa com um caso real |
+| rz-ghidra | Descompilar sem Java | Opcional; medido: usa bem menos memória e tempo, mas erra mais parâmetros e reproduz menos comportamentos (BENCHMARK, seção 15) |
+| REA, GhidrAssistMCP, BinDiff | Comparação e perguntas que o índice não responde | Opcionais, preservados com seus critérios |
 
 ## 4. Conhecimento por tecnologia, não por jogo
 Os jogos citados pelo dono são exemplos. O que se aprende em um só ajuda outro se for guardado pela tecnologia:
@@ -78,7 +116,7 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | Funções e chamadas | Ghidra com exportação própria; **mapa rápido, novo** | MSVC sem medida; 32 bits sem tabela é o ponto fraco | Desenvolver (feito), com Capstone para as instruções |
 | Pseudo-C, estruturas, classes C++ | `pseudo.py`, `structures.py`, `classes.py` | C++ com símbolos | Continuar o nosso |
 | Comparar versões | `changes.py`, `match.py`, com as assinaturas do BSim | — | Mantido; BinDiff só como comparação |
-| Outros analisadores para agentes | Pilotos de REA, GhidrAssistMCP e Rizin | Nenhum venceu o que há | Opcionais, fora do motor |
+| Outros analisadores | Pilotos de REA, GhidrAssistMCP, Rizin e rz-ghidra | O Rizin acrescenta em ARM de 32 bits; os outros não venceram o que há | Opcionais, cada um com o critério que o traz para dentro (seção 3b) |
 | .NET, Java e Android | ILSpy, JADX, leitores próprios | Versões novas das duas ferramentas | Atualizar com o teste que já existe |
 | IL2CPP | Só a detecção | Nomes de métodos | Integrar o Cpp2IL por comando, ligado ao mapa rápido |
 | Pacotes Unreal | Só a detecção | Listar e ler | Integrar CUE4Parse ou repak por comando |

@@ -8,7 +8,7 @@ rules and no model: they start nothing, cost no tokens, and can be wrong about a
 import re
 import unicodedata
 from pathlib import Path
-from . import engine_profile,jobs,needs,survey
+from . import engine_profile,jobs,needs,readers,survey
 from .artifacts import _inside,_load
 from .largefiles import MIB
 
@@ -109,7 +109,11 @@ def choose(root,goal,rows,*,areas_=(),names=(),engines=(),loaders=(),anticheat=(
     if want&_CODE or not want:
         add("source",own[:AT_ONCE],{},[*what(own[:AT_ONCE]),*area(_CODE)],on=bool(want&_CODE),left=len(coded)-len(own[:AT_ONCE]))
     if want&_NATIVE or not want:
-        for r in mine[:AT_ONCE]:add("decompile",[r],{},[*what([r]),*area(_NATIVE),{"what":"slow"}],on="reverse" in want and not own)
+        for r in mine[:AT_ONCE]:
+            # The fast reader first, and Ghidra behind it for what the map leaves open. A program that the map does not read goes to Ghidra at once.
+            way=readers.route(r,"understand");fast=any(x["reader"]=="map" and x["state"]!="not_measured" for x in way);whole="reverse" in want;deep=not whole and (caps is None or "ghidra" in caps["tools"])
+            if fast:add("map",[r],{"deepen":"auto"} if deep else {},[*what([r]),*area(_NATIVE),{"what":"triage"},*([{"what":"deepen"}] if deep else [])],on=bool(want&_NATIVE) and not own)
+            add("decompile",[r],{},[*what([r]),*area(_NATIVE),*([] if fast else [{"what":"no_map"}]),{"what":"slow"}],on=whole and not own)
     if want&{"textures","graphics"}:
         from .texture_batch import EXT
         groups={"color":[],"normal":[],"data":[]}
@@ -122,7 +126,7 @@ def choose(root,goal,rows,*,areas_=(),names=(),engines=(),loaders=(),anticheat=(
     return {"areas":[{"area":a,**({"word":said[a]} if a in said else {})} for a in WORDS if a in want],"tools":out,"others":_others([*names,*(r["name"] for r in rows)],set(engines),loaders,want),"notes":["anticheat"] if anticheat else [],"scope":"Rules over names, headers and the words of the wish. Nothing was started."}
 
 _READS=("inspect","outline","map","source","decompile")  # these only read a program: one at a time is enough for a file
-_MAKES={"outline":{"outline","code"},"map":{"map"},"source":{"code"},"decompile":{"ghidra"}}
+_MAKES={"outline":{"outline","code"},"map":{"map"},"source":{"code"},"decompile":{"ghidra"}}  # a reading of chosen functions leaves the whole one open
 def _known(root):
     """What the index holds for each recorded file already."""
     from . import knowledge

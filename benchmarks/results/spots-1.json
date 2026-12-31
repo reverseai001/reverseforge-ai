@@ -1,0 +1,117 @@
+{
+ "export": "dc0a0f455474",
+ "results": {
+  "cjson O2-stripped": {
+   "decision": "some",
+   "functions": 123,
+   "read": 40,
+   "map_seconds": 0.08,
+   "ghidra_seconds": 25.8,
+   "whole_seconds": 36.1,
+   "whole": {
+    "with_code": 40,
+    "parameters_right": 34,
+    "parameters_asked": 38,
+    "functions": 40,
+    "compiled": 40,
+    "reached_by_cases": 36,
+    "same_behavior": 32
+   },
+   "spots": {
+    "with_code": 40,
+    "parameters_right": 34,
+    "parameters_asked": 38,
+    "functions": 40,
+    "compiled": 39,
+    "reached_by_cases": 35,
+    "same_behavior": 28
+   }
+  },
+  "zlib O2-stripped": {
+   "decision": "some",
+   "functions": 137,
+   "read": 40,
+   "map_seconds": 0.07,
+   "ghidra_seconds": 29.2,
+   "whole_seconds": 31.0,
+   "whole": {
+    "with_code": 40,
+    "parameters_right": 37,
+    "parameters_asked": 38,
+    "functions": 40,
+    "compiled": 40,
+    "reached_by_cases": 38,
+    "same_behavior": 36
+   },
+   "spots": {
+    "with_code": 40,
+    "parameters_right": 37,
+    "parameters_asked": 38,
+    "functions": 40,
+    "compiled": 40,
+    "reached_by_cases": 38,
+    "same_behavior": 31
+   }
+  },
+  "lz4 O2-stripped": {
+   "decision": "some",
+   "functions": 161,
+   "read": 40,
+   "map_seconds": 0.09,
+   "ghidra_seconds": 38.4,
+   "whole_seconds": 39.8,
+   "whole": {
+    "with_code": 40,
+    "parameters_right": 37,
+    "parameters_asked": 38,
+    "functions": 40,
+    "compiled": 36,
+    "reached_by_cases": 20,
+    "same_behavior": 17
+   },
+   "spots": {
+    "with_code": 40,
+    "parameters_right": 37,
+    "parameters_asked": 38,
+    "functions": 40,
+    "compiled": 36,
+    "reached_by_cases": 20,
+    "same_behavior": 16
+   }
+  },
+  "lua O2-stripped": {
+   "decision": "some",
+   "functions": 700,
+   "read": 40,
+   "map_seconds": 0.3,
+   "ghidra_seconds": 70.9,
+   "whole_seconds": 85.9,
+   "whole": {
+    "with_code": 40,
+    "parameters_right": 32,
+    "parameters_asked": 34,
+    "functions": 40,
+    "compiled": 40,
+    "reached_by_cases": 33,
+    "same_behavior": 27
+   },
+   "spots": {
+    "with_code": 39,
+    "parameters_right": 31,
+    "parameters_asked": 34,
+    "functions": 39,
+    "compiled": 39,
+    "reached_by_cases": 33,
+    "same_behavior": 24
+   }
+  },
+  "large python3.12": {
+   "size": 8014048,
+   "decision": "some",
+   "functions": 11423,
+   "read": 40,
+   "map_seconds": 5.53,
+   "ghidra_seconds": 159.8
+  }
+ }
+}

@@ -14,6 +14,7 @@ import time
 
 MAX_INPUT=40*1024*1024
 MAX_FUNCTIONS=20000;MAX_RUN=256*1024*1024  # of one analysis: its functions, and the bytes of functions.jsonl or signatures.jsonl
+MOST_SPOTS=300  # functions that Ghidra reads without an analysis of the whole program; more than that is work for the whole one
 LONG=6000  # bytes; a shorter function is never cut to make room for others
 ROLES={
     "reconstruct": "Propose readable original source for the selected authorized functions. Cite evidence IDs, identify assumptions, and avoid claiming unverified equivalence.",
