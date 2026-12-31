@@ -11,9 +11,10 @@ import re
 import sys
 import threading
 from pathlib import Path
-from . import __version__,diagnostics,jobs,knowledge,projects,projectview as view,stores
-from .artifacts import _load
+from . import __version__,diagnostics,jobs,knowledge,memory,projects,projectview as view,readers,stores
+from .artifacts import _inside,_load
 from .evidence import load_object
+from .identify import identify
 from .largefiles import MIB
 from .stdio import take_input
 from .studio import home
@@ -168,11 +169,16 @@ def _research(grants,project=None,read=None,**a):
     if "web" not in can:raise ValueError("The owner has not allowed searches on the internet here")
     return research.brief(root,read_=read,**a)
 def _submit(root,types,type,files,params=None):
+    if type in readers.DEPTHS:
+        rows=[r for r in _load(root)["items"] if r["id"] in files]
+        if len(files)!=1 or len(rows)!=1:raise ValueError("A depth reads one imported program in each job")
+        type,params,_=readers.plan(type,identify(_inside(root,rows[0]["path"])[1]))
     if type not in types:raise ValueError("The owner allows here only: "+", ".join(types))
     from . import flow
     if flow.settings(root)["mode"]=="cloud":raise ValueError("This project is in cloud mode. Only the owner starts jobs there")
-    spec=jobs.describe(root,type,files,params=params,mode="local");
-    return {**jobs.Queue(root).submit(spec,priority=5,most_waiting=MAX_WAITING),"params":spec["params"],"note":"The job waits until the owner starts a worker on this computer."}
+    spec=jobs.describe(root,type,files,params=params,mode="local");knows=memory.before(root,spec)
+    if held:=knows.get("held"):return {"status":"known","held":held,"note":"This program is in the index already, read whole by the same tool: use search and show. Only the owner repeats such a job, in the window."}
+    return {**jobs.Queue(root).submit(spec,priority=5,most_waiting=MAX_WAITING),"params":spec["params"],"note":"The job waits until the owner starts a worker on this computer.",**({"known":knows} if knows else {})}
 
 TOOLS={
     "projects":_tool("Projects","Projects that the owner allows here, what may be read, and their indexed binaries and runs.",_projects),
@@ -198,7 +204,7 @@ TOOLS={
     "research":_tool("Research","Search public sources for what already exists: mods of a game, GitHub projects, packages, Microsoft docs, answers, GitHub issues. Kept results are shared by all agents. read: the text of one result by its id. terms: open, weak or strong (share alike), limited, unknown (ask the author before copying). No result proves nothing.",_research,("project",),writes=True,of=("web",),
         kind={"type":"string","enum":["mods","projects","packages","docs","answers","issues"]},text=_WORD("a few English words; for issues also owner/repo first"),game=_WORD("for mods, if no game is linked",most=120),place={"type":"string","enum":["nuget","npm","maven","crates","pypi"]},read=_WORD("id of a result",most=300),limit=_NUMBER(1,20,8),offset=_NUMBER(0,100000,0),max_chars=_NUMBER(200,12000,4000)),
     "job_submit":_tool("Queue a job","Put one job of an allowed type (see projects) in the queue of the owner's computer. It does not start a worker. The same job is queued only once.",_with_jobs(_submit),("project","type","files"),writes=True,of=("jobs",),
-        type=_WORD("one of job_types; map lists functions and calls of a native program in seconds, decompile writes code in minutes",most=40),files={"type":"array","items":{"type":"string","pattern":"^A-[0-9a-f]{16}$"},"minItems":1,"maxItems":50,"description":"ids from files"},params={"type":"object","description":"For texture-upscale: class (color, cutout, normal, normal-xy, data), scale (1, 2, 4), backend (lanczos, realesrgan), format (png, bc1, bc3, bc4, bc5, bc7, rgba8). For map: deepen auto, and Ghidra then reads the doubtful and central functions. For decompile: functions, up to 300 addresses to read alone. Otherwise leave it out."}),
+        type=_WORD("one of job_types; map lists functions and calls of a native program in seconds, decompile writes code in minutes. Or how deep to read one program: quick, targeted, deep, complete",most=40),files={"type":"array","items":{"type":"string","pattern":"^A-[0-9a-f]{16}$"},"minItems":1,"maxItems":50,"description":"ids from files"},params={"type":"object","description":"For texture-upscale: class (color, cutout, normal, normal-xy, data), scale (1, 2, 4), backend (lanczos, realesrgan), format (png, bc1, bc3, bc4, bc5, bc7, rgba8). For map: deepen auto, and Ghidra then reads the doubtful and central functions; since, the id of an older version given as second file, and then only what changed is read. For decompile: functions, up to 300 addresses to read alone. Otherwise leave it out."}),
 }
 
 def _indexed(root):

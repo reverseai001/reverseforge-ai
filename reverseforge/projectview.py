@@ -10,7 +10,7 @@ import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
-from . import filecare,flow,jobs,projects
+from . import filecare,flow,jobs,memory,projects,readers
 from .artifacts import _inside,_load
 from .evidence import is_link,load_object
 from .largefiles import MIB
@@ -59,7 +59,10 @@ def state(root,goal=None):
     """The project in one short answer. goal: also which tools fit this wish."""
     if goal is not None:
         from . import choice
-        return choice.brief(choice.look(root,goal))
+        r=choice.look(root,goal)
+        try:known=memory.look(" ".join((goal,*(x["engine"] for x in r["engines"]))),limit=3,topics=True)["facts"]
+        except ValueError:known=[]
+        return {**choice.brief(r),**({"engine_memory":[{k:f[k] for k in ("id","state","text")} for f in known]} if known else {})}
     p=projects.status(root);s=flow.settings(root);items=_load(root)["items"];rows,_=_queue(root);n={};k={}
     for r in rows:n[_state(r)]=n.get(_state(r),0)+1
     mine=[x for x in items if x["kind"]!="derived"]
@@ -69,10 +72,15 @@ def state(root,goal=None):
     from . import games
     try:linked=games._all(root)[0]
     except (OSError,ValueError):linked=[]
-    try:runs=knowledge.overview(root)["runs"];index={"runs":len(runs),**({"newest":[{"binary":r["binary"][:16],"run":r["run"],"kind":r["kind"],"entries":r["entries"]} for r in runs[-5:]]} if runs else {})}
+    try:runs=knowledge.overview(root)["runs"];index={"runs":len(runs),**({"newest":[{"binary":r["binary"][:16],"run":r["run"],"kind":r["kind"],"entries":r["entries"]} for r in runs[-5:]],"programs":[_far(root,b) for b in list(dict.fromkeys(r["binary"] for r in runs[::-1]))[:5]]} if runs else {})}
     except (ValueError,OSError):index={"problem":"The index cannot be read"}
     return {"title":p["title"],"mode":s["mode"],"storage":s["storage"],"files":{"count":len(mine),"bytes":sum(x["size"] for x in mine),"kinds":k},"results":{"files":len(items)-len(mine),"bytes":sum(x["size"] for x in items if x["kind"]=="derived")},
         **({"games":[{"id":d["id"],"title":d["title"],"version":games.version(d)["version"]} for d in linked]} if linked else {}),"jobs":n,"worker_running":worker_running(root),"disk_free_bytes":shutil.disk_usage(root).free,"index_of_programs":index}
+
+def _far(root,binary):
+    """How far one program is read. An index that does not answer hides no other program."""
+    try:return {"binary":binary[:16],**readers.standing(root,binary)}
+    except (ValueError,OSError,KeyError,TypeError):return {"binary":binary[:16],"problem":"How far it is read cannot be told"}
 
 def files(root,*,file=None,text=None,kind_=None,limit=30,offset=0):
     """Imported files, newest first, with format and size of pictures from their headers. With file, everything about one."""

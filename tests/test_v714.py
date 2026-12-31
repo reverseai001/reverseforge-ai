@@ -125,6 +125,25 @@ class Deeper(unittest.TestCase):
     @unittest.skipUnless(test_v713.capstone,test_v713.MISSING)
     def test_what_the_map_cannot_read_goes_to_ghidra_whole(self):
         raw=bytearray(test_v713.linux());raw[18]=8;self.target.write_bytes(raw);out=self.job("map",{"deepen":"auto"});e=json.loads((out/"escalation.json").read_text());self.assertEqual((e["decision"],e["from"],e["why"][0]["what"]),("whole",None,"map_cannot"));self.assertFalse((out/"map-run.json").exists());self.assertIsNone(self.asked[0][1])
+    def failing(self,times):
+        real=self.run_tool
+        def run(args,timeout):
+            r=real(args,timeout)
+            if len(self.asked)<=times:Path(args[args.index("RFExport.java")+1]).unlink();return {"status":"error","stderr":"no memory"}
+            return r
+        self.run_tool=run;out=self.job("map",{"deepen":"auto"});return out,json.loads((out/"escalation.json").read_text())
+    @unittest.skipUnless(test_v713.capstone,test_v713.MISSING)
+    def test_when_the_whole_analysis_fails_the_chosen_functions_are_read(self):
+        out,e=self.failing(1);self.assertEqual((e["decision"],e["why"][-1]["what"],[x["decision"] for x in e["failed"]]),("some","whole_failed",["whole"]));self.assertEqual(self.asked[1][1][0],"140001000 1");self.assertIn("only",json.loads((out/("A-"+"0"*16)/"ghidra-run.json").read_text()))
+    @unittest.skipUnless(test_v713.capstone,test_v713.MISSING)
+    def test_when_ghidra_fails_twice_the_map_stays_and_says_so(self):
+        out,e=self.failing(2);self.assertEqual((e["decision"],e["to"],e["why"][-1]["what"],len(e["failed"])),("none",None,"only_the_map",2));self.assertTrue((out/"functions.jsonl").is_file());self.assertFalse((out/("A-"+"0"*16)).exists());self.assertEqual([p.name for p in (self.root/"work").iterdir()],["out"])
+    def test_what_earlier_analyses_needed_changes_the_choice(self):
+        rows=[{**row("FUN_1","1000"),"found_by":"unwind","size":64,"xrefs":[],"strings":[]}];say={"decision":"whole","why":[{"what":"small_program","count":1}],"read":[]};e=lambda **k:{"runs":2,"failed":0,"seconds":None,**k}
+        for expect,left,what in ((e(seconds=[900,1200]),600,"longer_than_the_time"),(e(failed=2),600,"failed_before")):
+            d=readers.within(say,rows,expect,left);self.assertEqual((d["decision"],d["why"][-1]["what"],d["read"]),("some",what,["1000"]))
+        for expect in (e(seconds=[300,500]),e(runs=1,failed=1),e(runs=0),e(failed=1)):self.assertEqual(readers.within(say,rows,expect,600),say)
+        self.assertEqual(readers.within(say,[],e(failed=2),600),say)  # no map: only Ghidra can answer
     @unittest.skipUnless(test_v713.capstone,test_v713.MISSING)
     def test_a_damaged_program_is_no_reason_to_escalate(self):
         self.target.write_bytes(b"MZ nothing")

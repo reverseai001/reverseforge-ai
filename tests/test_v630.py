@@ -9,7 +9,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 from reverseforge import detail,ghidra,knowledge,worker
 from reverseforge.cli import main
-from reverseforge.evidence import MAX_FUNCTIONS
+from reverseforge.evidence import MAX_FUNCTIONS,digest_bytes
 from reverseforge.projects import init
 from tests.test_v550 import HEAD,function
 
@@ -75,6 +75,25 @@ class GoOn(unittest.TestCase):
     def test_a_job_reads_a_large_program_in_steps(self):
         rows,saved,_=self.job(6);self.assertEqual(rows,PLACES[:6]);self.assertEqual([(x[0]["steps"],*x[1:]) for x in saved],[(1,3,6),(2,6,6)]);self.assertEqual([x.name for x in (self.root/"work").iterdir()],["out"])
         self.assertEqual(self.job(6,checkpoint=saved[-1][0])[0],PLACES[:6]);self.assertEqual(len(self.calls),2)  # interrupted after the last step
+    def after(self,job,most,run=None,seconds=600):
+        """A whole job in a project, with its result where the worker puts it."""
+        root=self.root/"p"
+        if not root.exists():init(root,"kitchen","Kitchen",authorized=True)
+        base=root/"runs/jobs"/job;work=base/"out";work.mkdir(parents=True);data={"sha256":digest_bytes(self.target.read_bytes())}
+        ctx=SimpleNamespace(root=root,job=job,work=base,out=work,params=worker.Decompile.check({"max_functions":most,"max_types":0},[{}]),seconds=seconds,checkpoint=None,inputs=[(self.target,data)],save=lambda *a:None);self.calls.clear()
+        with patch.object(ghidra,"run_tool",side_effect=run or self.run_tool),patch.object(worker.Decompile,"FIRST",3),patch.object(worker.Decompile,"STEP",3),patch.object(worker.capabilities,"ghidra_home",return_value=self.home),contextlib.redirect_stdout(io.StringIO()):worker.Decompile.run(ctx)
+        self.assertEqual([x.name for x in base.iterdir()],["out"]);return [x["address"] for x in map(json.loads,(work/"functions.jsonl").read_text().splitlines())],["-process" in a for a in self.calls]
+    def test_the_next_job_goes_on_from_the_project_of_the_last(self):
+        self.assertEqual(self.after("J-1",4),(PLACES[:4],[False,True]));place=self.root/"p/private/ghidra";self.assertEqual(len(list(place.iterdir())),1)
+        self.assertEqual(self.after("J-2",20),(PLACES,[True,True]));self.assertEqual(list(place.iterdir()),[])  # everything is read: nothing to keep
+        self.assertEqual(self.after("J-3",4)[1],[False,True])
+    def test_a_project_that_does_not_fit_is_not_used(self):
+        self.after("J-1",4);self.assertEqual(self.after("J-2",20,run=lambda args,timeout:{"status":"error","stderr":"locked"} if not self.calls and not self.calls.append(args) else self.run_tool(args,timeout)),(PLACES,[True,False,True,True]))
+        self.after("J-3",4);(self.root/"p/runs/jobs/J-3/out/functions.jsonl").write_text("{}\n");self.assertEqual(self.after("J-4",20)[1],[False,True,True])
+        self.after("J-5",4);self.target.write_bytes(b"\x7fELF"+bytes(70));self.assertEqual(self.after("J-6",20)[1][0],False)
+    def test_only_a_few_projects_are_kept(self):
+        for n in range(5):self.target.write_bytes(b"\x7fELF"+bytes(60+n));self.after(f"J-{n}",4)
+        self.assertEqual(len(list((self.root/"p/private/ghidra").iterdir())),worker.MOST_PROJECTS)
     def test_the_usual_number_is_more_than_one_step(self):
         most=lambda size:worker.Decompile.check({},[{"size":size}])["max_functions"];self.assertGreater(most(8*1024*1024),worker.Decompile.FIRST);self.assertLessEqual(most(8*1024*1024),MAX_FUNCTIONS)
         self.assertEqual(most(worker.Decompile.SMALL+1),worker.Decompile.FIRST);self.assertEqual(worker.Decompile.check({"max_functions":7},[{"size":1}])["max_functions"],7)

@@ -7,10 +7,19 @@ COMMANDS=("tools-for","capabilities","job-submit","job-list","job-show","job-rou
 
 SHARED="Use the queue in the connected Google Drive, which workers on several computers share"
 
+def _depth(root,kind,ids,params):
+    """A depth becomes the job that reads this program so."""
+    from . import readers
+    if kind not in readers.DEPTHS:return kind,params
+    from .artifacts import _inside,_load
+    from .identify import identify
+    rows=[r for r in _load(root)["items"] if r["id"] in ids]
+    if len(rows)!=1 or len(ids)!=1 or params:raise ValueError("A depth reads one recorded program and takes no other options")
+    return readers.plan(kind,identify(_inside(root,rows[0]["path"])[1]))[:2]
 def register(sub):
     p=sub.add_parser("tools-for",help="Which tools fit a wish in your own words, for which files, and why; starts nothing");p.add_argument("root",type=Path);p.add_argument("goal");p.add_argument("--file",action="append",metavar="ID",help="Only these files of the project")
     p=sub.add_parser("capabilities",help="Show system, memory, disk, tools and GPU of this computer");p.add_argument("--probe-gpu",action="store_true",help="Also calculate on the GPU with PyTorch")
-    p=sub.add_parser("job-submit",help="Queue a job for recorded artifacts of a private project");p.add_argument("root",type=Path);p.add_argument("type")
+    p=sub.add_parser("job-submit",help="Queue a job for recorded artifacts of a private project");p.add_argument("root",type=Path);p.add_argument("type",help="A type of job, or how deep to read one program: quick, targeted, deep, complete")
     p.add_argument("--id",dest="ids",action="append",required=True,help="Artifact ID; repeatable");p.add_argument("--param",action="append",default=[],metavar="NAME=VALUE");p.add_argument("--mode",choices=("cloud","local","hybrid"),default="local",help="Which workers may take it (default local)")
     p.add_argument("--share-private",action="store_true",help="Allow cloud workers to read artifacts marked private");p.add_argument("--seconds",type=int);p.add_argument("--output-bytes",type=int);p.add_argument("--attempts",type=int);p.add_argument("--priority",type=int,default=3)
     p.add_argument("--dry-run",action="store_true",help="Show the job and which workers could take it; queue nothing");p.add_argument("--shared",action="store_true",help=SHARED);p.add_argument("--authorized",action="store_true")
@@ -75,7 +84,8 @@ def _run(args,parser):
         elif c=="job-submit":
             if not args.authorized:raise ValueError("Explicit authorization required")
             limits={k:v for k,v in (("seconds",args.seconds),("output_bytes",args.output_bytes),("attempts",args.attempts)) if v is not None}
-            spec=jobs.describe(args.root,args.type,args.ids,params=_params(args.param),mode=args.mode,limits=limits,share_private=args.share_private)
+            kind,params=_depth(args.root,args.type,args.ids,_params(args.param))
+            spec=jobs.describe(args.root,kind,args.ids,params=params,mode=args.mode,limits=limits,share_private=args.share_private)
             r={"status":"planned","job":spec,"route":jobs.route(args.root,spec)} if args.dry_run else queue().submit(spec,priority=args.priority)
         elif c=="job-list" and args.shared:q=queue();r={"jobs":q.list(args.state),"workers":[{**{k:w[k] for k in ("id","location","on")},"os":w["caps"]["os"],"tools":w["caps"]["tools"]} for w in q.workers()]}
         elif c=="job-show" and args.shared:r=queue().show(args.job)

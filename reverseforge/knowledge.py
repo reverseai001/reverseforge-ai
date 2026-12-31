@@ -311,6 +311,13 @@ def rebuild(root,*,authorized):
 # ---- queries
 
 @_query
+def starts(root,binary):
+    """(addresses of all functions that a tool saw, those that a tool wrote code for) in every run of one program."""
+    _,db,_,_=_open(root,binary)
+    with closing(db):
+        rows=db.execute("SELECT e.address,max(e.usable=1 AND r.kind IN ('ghidra','spot')) FROM entries e JOIN runs r ON r.run=e.run WHERE e.kind='function' AND r.kind IN ('ghidra','spot','map') GROUP BY e.address").fetchall()
+    return {a for a,_ in rows},{a for a,c in rows if c}
+@_query
 def overview(root,verify=False):
     """Indexed binaries and runs. verify compares every run and entry with the files again."""
     root=_root(root);project=ledger(root)["project_id"];out=[];ok=True;names=_names(root)
@@ -540,9 +547,20 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
             if offset==0 and r["kind"] in (*GHIDRA,"map"):
                 from .crosscheck import of_function as others
                 if x:=others(db,r["run"],r["kind"],e["address"]):out["other_tool"]=x
+                if x:=_older(root,sha,e["address"]):out["older_version"]=x
             out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))
     return out
 
+def _older(root,sha,address):
+    """The same function in an older version of this program: what was found out there holds here too, when its code is the same."""
+    from . import versions
+    for v in versions.before(root,sha,address):
+        try:_,db,old,r=_open(root,v["binary"])
+        except ValueError:continue  # that program is not in the index
+        with closing(db):
+            rows=db.execute("SELECT e.id,e.name,e.usable,r.run_id FROM entries e JOIN runs r ON r.run=e.run WHERE e.kind='function' AND e.address=? AND r.kind IN ('ghidra','spot','map') ORDER BY (e.usable AND r.kind!='map') DESC,r.run DESC",(v["address"],)).fetchone()
+        if rows:return {"code_is":v["state"],"binary":old[:16],"id":rows[0],"name":rows[1],"run":rows[3][:16]}
+    return None
 @_query
 def named(root,name,*,binary):
     """The class or function with this name in the default run of a program, with its text and tool; None if there is none."""

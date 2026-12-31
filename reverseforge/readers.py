@@ -70,6 +70,54 @@ def escalate(rows,meta,most=AT_ONCE,small=None):
     if rest:why.append({"what":"central_functions","count":len(rest),"of":n})
     read=sorted(taken|{r["address"] for r in rest});return {"decision":"some" if read else "none","why":why,"read":read}
 
+def _central(rows):return escalate(rows,{"status":"ok"},small=0)["read"] or [r["address"] for r in rows][:AT_ONCE]
+def within(say,rows,expect,seconds):
+    """The same decision, unless earlier analyses on this computer say that a whole one does not fit into the time that is left. Two of them are needed:
+    one slow run can have had another reason. expect: memory.expect for Ghidra and programs of about this size."""
+    if say["decision"]!="whole" or not rows:return say
+    fast=(expect.get("seconds") or [0])[0];lost=expect["runs"]>=2 and expect["failed"]==expect["runs"]
+    if not lost and not (expect["runs"]-expect["failed"]>=2 and fast>seconds):return say
+    return {"decision":"some","why":[*say["why"],{"what":"failed_before" if lost else "longer_than_the_time","runs":expect["runs"],**({} if lost else {"seconds":fast,"left":round(seconds)})}],"read":_central(rows)}
+def instead(say,rows,seconds):
+    """What to do when Ghidra did not do what was decided: from the whole program to chosen functions, and then the map alone."""
+    if say["decision"]=="whole" and seconds>=150:return {"decision":"some","why":[*say["why"],{"what":"whole_failed"}],"read":_central(rows)}
+    return {"decision":"none","why":[*say["why"],{"what":"only_the_map"}],"read":[]}
+
 def near(rows,read):
     """Starts that Ghidra needs beside the chosen ones: what they call, so that a call has a target and an end."""
     want=set(read);own={r["address"] for r in rows};return sorted({x["target"] for r in rows if r["address"] in want for x in r["xrefs"] if x["target"] in own}-want)
+
+# One word for how deep to go. Each depth is a job that exists, with its settings, and nothing else.
+DEPTHS={"quick":"where functions are and who calls whom, in seconds","targeted":"a map, and code for what the map leaves open or what much of the program calls","deep":"the whole program with code for its first thousands of functions","complete":"as deep, up to every function that one analysis can hold"}
+def plan(depth,facts):
+    """(job, settings, why) for one program. Raises when no tool that was measured reads it so."""
+    if depth not in DEPTHS:raise ValueError("Use one of these depths: "+", ".join(DEPTHS))
+    here={r:reads(r,facts) for r in READERS};f=_format(facts)
+    if here["source"]=="yes":return ("outline" if depth=="quick" else "source"),{},[{"what":"managed","format":f}]
+    if here["ghidra"]=="no":raise ValueError(f"No tool here reads the code of this file ({f})")
+    if depth in ("quick","targeted"):
+        if here["map"]=="yes":return "map",{} if depth=="quick" else {"deepen":"auto"},[{"what":"depth","depth":depth}]
+        if depth=="quick":return "outline",{},[{"what":"map_cannot","architecture":facts.get("architecture")}]
+        return "decompile",{},[{"what":"map_cannot","architecture":facts.get("architecture")}]
+    from .evidence import MAX_FUNCTIONS
+    return "decompile",{} if depth=="deep" else {"max_functions":MAX_FUNCTIONS},[{"what":"depth","depth":depth}]
+
+def standing(root,binary):
+    """How far a program is read, over all its runs: {depth, functions, with_code, without_code, whole, open}. open says why it is not complete.
+
+    functions counts every start that a tool gave, so without_code is what is known to exist and was not read. `complete` needs a whole analysis
+    that no limit ended, with code for every function; what no tool saw is still not known."""
+    from . import knowledge,versions
+    runs=[r for r in knowledge.overview(root)["runs"] if r["binary"].startswith(binary)]
+    if not runs:raise ValueError("Nothing is indexed for this program")
+    kinds={r["kind"]:r for r in runs}
+    if not {"ghidra","map","spot"}&set(kinds):
+        k="code" if "code" in kinds else next(iter(kinds));return {"depth":"deep" if k in ("code","android") else "quick","entries":kinds[k]["entries"],"whole":not kinds[k]["partial"],"open":[{"what":"partial"}] if kinds[k]["partial"] else []}
+    starts,code=knowledge.starts(root,runs[0]["binary"]);why=[];g=kinds.get("ghidra");c=knowledge.coverage(root,g["binary"],g["run"]) if g else None
+    if c and c["status"]!="ok":why.append({"what":"not_finished"})
+    if c and c["limit"]:why.append({"what":"limit"})
+    if len(code)<len(starts):why.append({"what":"without_code","count":len(starts)-len(code)})
+    if c and (n:=sum(c["counts"][k] for k in ("cut","refs_partial"))):why.append({"what":"cut_functions","count":n})
+    if not g:why.append({"what":"no_whole_analysis"})
+    depth="complete" if g and not why else "deep" if g else "targeted" if "spot" in kinds else "quick"
+    return {"depth":depth,"functions":len(starts),"with_code":len(code),"without_code":len(starts)-len(code),"whole":depth=="complete","open":why,**({"since":old} if (old:=versions.before(root,runs[0]["binary"])) else {})}

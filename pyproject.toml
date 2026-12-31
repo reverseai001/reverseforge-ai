@@ -25,4 +25,4 @@ reverseforge = "reverseforge.cli:main"
 include = ["reverseforge*"]
 
 [tool.setuptools.package-data]
-reverseforge = ["ghidra_scripts/*.java", "launch/*.py"]
+reverseforge = ["ghidra_scripts/*.java", "launch/*.py", "memory_facts.json"]

@@ -1,0 +1,173 @@
+{
+ "schema_version": 1,
+ "kind": "engine-facts",
+ "facts": [
+  {
+   "level": "engine",
+   "topic": "Rizin",
+   "text": "In PowerPC programs Rizin and Ghidra agreed on 827 function starts and only 690 were right: agreement of two tools is no proof.",
+   "applies": {
+    "architecture": "PowerPC"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 15",
+     "tool": "rizin",
+     "tool_version": "0.9.1"
+    }
+   ]
+  },
+  {
+   "level": "engine",
+   "topic": "rz-ghidra",
+   "text": "rz-ghidra uses the decompiler of Ghidra, so both are one witness for code. It needs less memory and time, gets fewer parameters right and stopped on 50 of 80 functions with DWARF.",
+   "applies": {
+    "tool": "rz-ghidra"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 15",
+     "tool": "rz-ghidra",
+     "tool_version": "0.9.0"
+    }
+   ]
+  },
+  {
+   "level": "engine",
+   "topic": "chosen functions",
+   "text": "Reading chosen functions without any analysis around them gives worse code: 18 of 31 cJSON functions behaved the same, against 32 of 36 with the whole analysis and 28 of 35 with an analysis around the chosen ones.",
+   "applies": {
+    "tool": "ghidra"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 15",
+     "tool": "ghidra",
+     "tool_version": "12.2"
+    }
+   ]
+  },
+  {
+   "level": "engine",
+   "topic": "angr",
+   "text": "angr has a decompiler of its own, so it is a second witness for code. In four C programs it was worse than Ghidra (same behaviour in 109 of 142 functions, Ghidra 138 of 159) and slower, but it alone was right on 13 functions: ask it only about chosen functions.",
+   "applies": {
+    "tool": "angr"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 16",
+     "tool": "angr",
+     "tool_version": "10.0.10"
+    }
+   ]
+  },
+  {
+   "level": "engine",
+   "topic": "large programs",
+   "text": "Ghidra is slow on large programs because its switch analysis decompiles whole hard functions again after each new find. The targets of jump tables, known before the analysis, cut that part from 320 to 26 seconds on Python 3.12 (7 MB) and more functions and calls were found. Known starts alone did not help.",
+   "applies": {
+    "tool": "ghidra",
+    "format": "ELF",
+    "architecture": "x86_64"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 16",
+     "tool": "ghidra",
+     "tool_version": "12.2"
+    }
+   ]
+  },
+  {
+   "level": "engine",
+   "topic": "new version",
+   "text": "Which functions of a new version are the same can be told from the two files in seconds, before any analysis. In seven pairs of open-source programs none was called the same wrongly.",
+   "applies": {
+    "tool": "map",
+    "format": "ELF",
+    "architecture": "x86_64"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 17",
+     "tool": "ReverseForge",
+     "tool_version": "5.2.0"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "VBF",
+   "text": "A VBF package begins with SRYK and ends with the MD5 of its header. The game finds a file by the MD5 of its path. Blocks hold 64 KiB, each zlib or plain. pack-list reads it.",
+   "applies": {
+    "format": "VBF"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/PACOTES.md",
+     "tool": "ReverseForge",
+     "tool_version": "5.2.0"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "PAK",
+   "text": "A PAK of Unreal Engine 4 or 5 has its signature at the end, so the first bytes say nothing. Versions 1 to 11 were read the same as repak reads them. Content packed with Oodle is only listed.",
+   "applies": {
+    "format": "PAK",
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/PACOTES.md",
+     "tool": "repak",
+     "tool_version": "0.2.3"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "UTOC",
+   "text": "A game of Unreal Engine 5 usually has its content in a UTOC with a UCAS beside it, and only a small PAK. What is inside is the form that the engine loads, and not the .uasset of the editor.",
+   "applies": {
+    "format": "UTOC",
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/PACOTES.md",
+     "tool": "retoc",
+     "tool_version": "0.1.5"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "ARCHIVE",
+   "text": "An archive of REDengine 4 finds a file by the 64-bit FNV-1a hash of its path in small letters with \\ between folders. Names are often missing: pack-list --find with the whole path still finds the file.",
+   "applies": {
+    "format": "RDAR",
+    "technology": "redengine"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/PACOTES.md",
+     "tool": "WolvenKit",
+     "tool_version": "9.1.1"
+    }
+   ]
+  }
+ ]
+}

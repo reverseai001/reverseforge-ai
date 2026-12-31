@@ -12,6 +12,7 @@ import json
 import re
 import struct
 import time
+from collections import Counter
 from pathlib import Path
 from .callgraph import MAX_REFERENCES
 from .evidence import digest_bytes,is_link
@@ -27,7 +28,7 @@ HOW={"symbol":"a symbol","unwind":"the unwind table","entry":"the start or an ex
 
 class Image:
     """Sections, starts and names of one program. Addresses are those of the file; shift makes them the ones of Ghidra."""
-    def __init__(self,raw):self.raw=raw;self.parts=[];self.code=[];self.starts={};self.ends={};self.slots={};self.shift=0;self.stubs=[];self.low=0
+    def __init__(self,raw):self.raw=raw;self.parts=[];self.code=[];self.starts={};self.ends={};self.slots={};self.shift=0;self.stubs=[];self.low=0;self.base=0;self.more=[];self.filled={}  # filled: places that the system fills with an address of the program, and that address
     def up(self,form,at):
         try:return struct.unpack_from("<"+form,self.raw,at)
         except struct.error:raise ValueError("The tables of this program are damaged or protected") from None
@@ -60,7 +61,7 @@ def _pe(raw):
     for i in range(count):
         at=pe+24+optional+40*i;size,start,length,where=m.up("IIII",at+8);flags,=m.up("I",at+36);have=min(length,size or length,max(0,len(raw)-where));m.parts.append((base+start,have,where))
         if flags&0x20000000 and have:m.code.append((base+start,base+start+have))
-    m.done();table=lambda i:m.up("II",tables+8*i) if number>i else (0,0)
+    m.base=base;m.done();table=lambda i:m.up("II",tables+8*i) if number>i else (0,0)
     def at(rva):
         p=m.place(base+rva)
         if p is None:raise ValueError("PE address outside file")
@@ -98,7 +99,7 @@ def _pe(raw):
             a,z,u=m.up("III",at(rva)+12*i)
             if not a:break
             p=m.place(base+u)
-            if u&1 or p and raw[p[0]]>>3&4:continue
+            if u&1 or p and raw[p[0]]>>3&4:m.more.append((base+a,base+z));continue
             m.start(base+a,"unwind",end=base+z)
     rva,size=table(5);p=at(rva) if rva else 0;end=p+size;pointers=[]
     while rva and p+8<=end:
@@ -106,7 +107,7 @@ def _pe(raw):
         if length<8:break
         for i in range((length-8)//2):
             v,=m.up("H",p+8+2*i);where=m.place(base+page+(v&0xfff)) if v>>12 in (3,10) else None
-            if where and where[1]>=(8 if v>>12==10 else 4):pointers.append(m.up("Q" if v>>12==10 else "I",where[0])[0])
+            if where and where[1]>=(8 if v>>12==10 else 4):to,=m.up("Q" if v>>12==10 else "I",where[0]);pointers.append(to);m.filled[base+page+(v&0xfff)]=to
         p+=length
     return m,pointers
 
@@ -136,7 +137,7 @@ def _elf(raw):
         if t!=4:continue
         for p in range(where,where+size,24):
             at,info,add=u("QQq",p);kind,sym=info&0xffffffff,info>>32
-            if kind==(1027 if arm else 8):pointers.append(add)
+            if kind==(1027 if arm else 8):pointers.append(add);m.filled[at]=add
             elif sym and link<len(rows) and rows[link][1]==11 and kind in ((1025,1026,257) if arm else (6,7,1)):
                 n,_,_,sec,value,_=u("IBBHQQ",rows[link][4]+24*sym);pointers.append(value) if sec and value else m.slots.__setitem__(at,m.word(rows[rows[link][6]][4]+n))
     if frame is not None and (p:=m.place(frame)):
@@ -191,6 +192,89 @@ def _sweep(m,arm,wide,until):
         if not full:break
     return calls,jumps,uses,guesses,full
 
+_LOAD=re.compile(r"(\w+), dword ptr \[(\w+) \+ (\w+)\*4\]");_TAKE=re.compile(r"(?:(\w+), )?qword ptr \[(\w+) \+ (\w+)\*8\]");_LEA=re.compile(r"(\w+), \[rip ([+-]) (0x[0-9a-f]+|\d+)\]");_WRITES=re.compile(r"[a-z]\w+")
+_BASED=re.compile(r"(\w+), dword ptr \[(\w+) \+ (\w+)\*4 \+ (0x[0-9a-f]+)\]");_INDEX=re.compile(r"\w+, byte ptr \[(\w+) \+ (\w+) \+ (0x[0-9a-f]+)\]");_CASE=re.compile(rb"\xff\x24[\x85\x8d\x95\x9d\xad\xb5\xbd](....)",re.S);_NUMBERS=re.compile(rb"\x0f\xb6[\x80-\x83\x85-\x8b\x8d-\x93\x95-\x9b\x9d-\xa3\xa5-\xab\xad-\xb3\xb5-\xbb\xbd-\xbf](....)",re.S)
+def _cases(m):
+    """Places of a 32-bit program that are no functions: the tables that lie in the code itself, jmp [reg*4+table] and movzx reg,[reg+table], and where they lead."""
+    out=set()
+    for a,z in m.code:
+        p,_=m.place(a)
+        out.update(t for x in _NUMBERS.finditer(m.raw,p,p+z-a) if m.runs(t:=struct.unpack("<I",x[1])[0]))
+        for x in _CASE.finditer(m.raw,p,p+z-a):
+            t,=struct.unpack("<I",x[1]);out.add(t)
+            while m.runs(t) and t in m.filled:out.add(m.filled[t]);t+=4
+    return out
+def switches(m,starts,sizes,until):
+    """[(place of the jump, [where it can lead])] for x86_64, from the tables that compilers write beside the code.
+
+    A jump counts only when the way to it is seen whole: the address of the table, the load of one entry, the jump. A table ends where the next used
+    place begins, or at the first entry that does not lead to an instruction of the program. A register that was set far away counts when the function
+    puts only one address of the program into it. An interpreter keeps the address on the stack and loads it again in many places: a jump through a table of
+    addresses, whose place is not seen, counts when the function names exactly one table with addresses of its own code. The compiler of Microsoft writes
+    distances from the start of the program (width -4 below). The rest is left to Ghidra."""
+    import capstone as c
+    md=c.Cs(c.CS_ARCH_X86,c.CS_MODE_64);found=[];used=set();begins=set();spans=sorted([*zip(starts,sizes),*((a,z-a) for a,z in m.more if m.place(a))])
+    for start,size in spans:
+        if time.monotonic()>until:return []
+        p=m.place(start);tables={};entry={};ever={};first=len(found)
+        for at,n,op,arg in md.disasm_lite(m.raw[p[0]:p[0]+min(size,p[1])],start):
+            begins.add(at);op=op.removeprefix("notrack ").removeprefix("bnd ")
+            if op=="jmp" and arg[:1]!="0":
+                if arg in entry and entry[arg][0]!="load":found.append((start,at,*entry[arg]))
+                elif x:=_TAKE.fullmatch(arg):found.append((start,at,tables.get(x[2],x[2]),8))
+                continue
+            if op=="lea" and (x:=_LEA.fullmatch(arg)):t=at+n+(1 if x[2]=="+" else -1)*int(x[3],0);used.add(t);entry.pop(x[1],None);tables[x[1]]=t;ever.setdefault(x[1],set()).add(t);continue
+            if "[rip" in arg and (x:=_HEX.search(arg,arg.index("[rip"))):used.add(at+n+(-1 if "rip - " in arg else 1)*int(x[0],16))
+            if op=="movsxd" and (x:=_LOAD.fullmatch(arg)):
+                new=("load",tables.get(x[2],x[2]),x[2]);_forget(x[1],tables,entry);entry[x[1]]=new
+                continue
+            if m.base and op=="mov" and (x:=_BASED.fullmatch(arg)):
+                new=("load",(tables.get(x[2],x[2]),m.base+int(x[4],16)),x[2]);_forget(x[1],tables,entry);entry[_NARROW.get(x[1],x[1])]=new
+                continue
+            if m.base and op=="movzx" and (x:=_INDEX.fullmatch(arg)):used.add(m.base+int(x[3],16))
+            if op=="add" and len(x:=arg.split(", "))==2 and x[0] in entry and entry[x[0]][0]=="load" and entry[x[0]][2]==x[1]:entry[x[0]]=(entry[x[0]][1],4);continue
+            if op=="add" and len(x)==2 and x[1] in entry and entry[x[1]][0]=="load" and entry[x[1]][2]==x[0]:t=entry[x[1]][1];_forget(x[0],tables,entry);entry[x[0]]=(t,4);continue
+            if op=="mov" and (x:=_TAKE.fullmatch(arg)) and x[1]:
+                new=(tables.get(x[2],x[2]),8);_forget(x[1],tables,entry);entry[x[1]]=new
+                continue
+            if op=="call":
+                for r in _LOST:_forget(r,tables,entry)
+            elif op not in ("cmp","test","push") and op[0]!="j" and (x:=_WRITES.match(arg)):_forget(x[0],tables,entry)
+        found[first:]=[(a,b,next(iter(ever[t])) if isinstance(t,str) and w>0 and len(ever.get(t,()))==1 else t,w) for a,b,t,w in found[first:]]
+        # The way went through the start of the program: seen directly, or that register holds it somewhere in this function.
+        found[first:]=[(a,b,*((t[1],-4) if t[0]==m.base or isinstance(t[0],str) and m.base in ever.get(t[0],()) else ("",4))) if type(t) is tuple else (a,b,t,w) for a,b,t,w in found[first:]]
+        own=[t for t in set().union(*ever.values()) if _own(m,t,start,start+size)] if any(isinstance(t,str) and w==8 for _,_,t,w in found[first:]) else ()
+        if len(own)==1:found[first:]=[(a,b,own[0] if isinstance(t,str) and w==8 else t,w) for a,b,t,w in found[first:]]
+    used.update(t for _,_,t,w in found if w<0);marks=sorted(used);out=[]
+    for start,at,*e in found:
+        t,wide=e
+        if isinstance(t,str):continue
+        i=bisect.bisect_right(marks,t);end=min(marks[i] if i<len(marks) else t+16384,t+16384);to=[];p=m.place(t)
+        for a in range(t,end-abs(wide)+1,abs(wide)) if p else ():
+            if wide<0:
+                v=m.base+int.from_bytes(m.raw[p[0]+a-t:p[0]+a-t+4],"little")
+                if v not in begins:break
+                to.append(v);continue
+            v=m.filled.get(a) if wide==8 else t+int.from_bytes(m.raw[p[0]+a-t:p[0]+a-t+4],"little",signed=True)
+            if wide==8 and v is None and a+8<=t+p[1]:v=int.from_bytes(m.raw[p[0]+a-t:p[0]+a-t+8],"little")
+            if v not in begins:break
+            to.append(v)
+        if len(to)>1:out.append((at,sorted(set(to))))
+    return out
+def _address(m,a):
+    """The address that stands at a place of the data, or None."""
+    if (v:=m.filled.get(a)) is None and (p:=m.place(a)) and p[1]>=8:v=int.from_bytes(m.raw[p[0]:p[0]+8],"little")
+    return v
+def _own(m,t,low,high):
+    """Whether a table of addresses stands here that leads into this function: three of its first four do, and not all to one place. One may lead to the
+    part of the function that the compiler put elsewhere."""
+    v=[_address(m,t+8*i) for i in range(4)];return all(v) and sum(low<x<high for x in v)>2 and len(set(v))>1
+_NARROW={**{f"e{r}":f"r{r}" for r in ("ax","bx","cx","dx","si","di","bp","sp")},**{f"r{n}{s}":f"r{n}" for n in range(8,16) for s in "dwb"},**{a+b:f"r{a}x" for a in "abcd" for b in "lhx"},**{f"{r}{s}":f"r{r}" for r in ("si","di","bp") for s in ("","l")}}
+_LOST=("rax","rcx","rdx","rsi","rdi","r8","r9","r10","r11")
+def _forget(r,*held):
+    r=_NARROW.get(r,r)
+    for h in held:h.pop(r,None)
+
 def _stub(m,address,arm,wide):
     """The outside function that a small jump of the linker leads to."""
     import capstone as c
@@ -220,8 +304,8 @@ def _text(m,address):
 
 def _big(path):
     with path.open("rb") as f:return f.read(6)[5:]!=b"\1"
-def read(path,*,seconds=600):
-    """{input, rows, found, left_out, full}. Rows have the shape of an export of functions, without code."""
+def read(path,*,seconds=600,jumps_too=False):
+    """{input, rows, found, left_out, full}. Rows have the shape of an export of functions, without code. jumps_too: also the jumps through tables."""
     path=Path(path)
     if is_link(path) or not path.is_file():raise ValueError("Expected a regular local file")
     if path.stat().st_size>BIGGEST:raise ValueError("Programs over 512 MB are not read here")
@@ -250,8 +334,10 @@ def read(path,*,seconds=600):
         else:joined.append([a,z])
     firsts=[a for a,_ in joined]
     def passed(t):i=bisect.bisect_left(firsts,t)-1;return i>=0 and t<=joined[i][1]
+    # The compiler of Microsoft for 32 bits writes the cases of a switch as addresses beside the code. In its 64-bit programs an address in the data, at a multiple of 16, is a function.
+    cases=_cases(m) if e["format"]=="PE" and not wide else ();sure=set(pointers) if e["format"]=="PE" and wide else ()
     for t in sorted({*pointers,*(x[1] for x in uses if not x[2])}):
-        if free(t) and looks(t) and not passed(t):m.start(t,"pointer")
+        if free(t) and t not in cases and (t in sure and t%16==0 or looks(t)) and not passed(t):m.start(t,"pointer")
     for t in guesses:
         if free(t) and not passed(t):m.start(t,"gap")
     order=sorted(m.starts);show=lambda t:f"{t+m.shift:08x}"
@@ -287,13 +373,30 @@ def read(path,*,seconds=600):
         how=m.starts[t][0];limit=next((z for a,z in m.code if a<=t<z),t);size=min(m.ends.get(t,limit),after or limit,limit)-t;r=sorted(refs[t].items(),key=lambda x:x[1][0]);far=sorted({n for (k,o),(_,n) in r if n and o not in refs})
         card=f"// Only a map: no code was written for this function. {size} bytes; its start is known from {HOW[how]}."+("\n// uses: "+", ".join(far)[:4000] if far else "")+"".join("\n// text: "+x for x in texts[t])
         rows.append({"name":names[t][:512],"address":show(t),"status":"ok","pseudo_c":card,"truncated":False,"size":size,"found_by":how,"xrefs":[{"kind":k,"site":show(s),"target":show(o),"target_name":n[:256]} for (k,o),(s,n) in r[:MAX_REFERENCES]],"xref_partial":len(r)>MAX_REFERENCES or not full,"strings":[{"text":x,"how":"direct"} for x in texts[t]],"code_refs":[]})
-    left=max(0,len(rows)-MOST)
+    left=max(0,len(rows)-MOST);every=rows
     if left:  # what is used or says something stays
         used={o for v in refs.values() for _,o in v};keep=sorted(range(len(rows)),key=lambda i:(order[i] not in used and not rows[i]["strings"],-rows[i]["size"]))[:MOST];rows=[rows[i] for i in sorted(keep)]
     if stream_hash(path)["sha256"]!=e["sha256"]:raise ValueError("The file changed while it was read")
     found={}
     for r in rows:found[r["found_by"]]=found.get(r["found_by"],0)+1
-    return {"input":{k:e[k] for k in ("size","sha256","format","architecture")},"rows":rows,"found":found,"left_out":left,"full":full,"decoder":"Capstone "+importlib.metadata.version("capstone")}
+    return {"input":{k:e[k] for k in ("size","sha256","format","architecture")},"rows":rows,"found":found,"left_out":left,"full":full,"switches":switches(m,order,[r["size"] for r in every],until) if jumps_too and not arm and wide else [],"shift":m.shift,"stubs":m.stubs,"decoder":"Capstone "+importlib.metadata.version("capstone")}
+
+SURE=("symbol","unwind","entry","call")
+def known(path,*,seconds=120):
+    """What Ghidra need not search for, as lines for RFOptions.java: starts that are no guess (F), the stubs through which code of other files is called (S)
+    and jumps through tables with every place they lead to (J)."""
+    r=read(path,seconds=seconds,jumps_too=True)
+    if not r["full"]:raise ValueError("The quick map did not end in time")
+    show=lambda a:f"{a+r['shift']:08x}";ways={x["target"] for q in r["rows"] for x in q["xrefs"] if x["kind"]=="call"};inside=lambda t:any(a<=t<z for a,z in r["stubs"])
+    return [*("S "+t for t in sorted(ways) if inside(int(t,16)-r["shift"])),*("F "+x["address"] for x in r["rows"] if x["found_by"] in SURE),*("J "+" ".join(map(show,(at,*to))) for at,to in _bounded(r["switches"]))]
+WAYS=2048
+def _bounded(jumps):
+    """An interpreter has the same jump behind each of its instructions: 191 jumps with 194 ways each in Python. All of them together fill the memory of
+    Ghidra (docs/BENCHMARK.md 16). The first jump then keeps every way, which makes the function whole, and each other one keeps a single way, a true one."""
+    many=Counter(tuple(to) for _,to in jumps);seen=set();out=[]
+    for at,to in sorted(jumps):
+        k=tuple(to);out.append((at,to if k not in seen or many[k]*len(k)<=WAYS else to[:1]));seen.add(k)
+    return out
 
 def write(path,out,*,seconds=600):
     from . import __version__

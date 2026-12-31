@@ -35,7 +35,7 @@ EVERY=(15,60,240,1440)  # minutes between two backups that are made by themselve
 SETTINGS={"auto":False,"place":None,"every":60,"include":[]}
 
 # -- what belongs to a version
-_AGAIN=re.compile(r"^(?!inputs/|runs/jobs/)(?:.*/)?(?:node_modules|__pycache__|\.venv)(?:/|$)|^runs/cache(?:/|$)|^private/(?:partial|opening|knowledge|backup)(?:/|$)|^private/games/[^/]+/index\.sqlite$|^private/studio-worker[.-]|^private/.*\.lock$|(?:^|/)\.rf[.-]|\.sqlite-(?:wal|shm|journal)$|\.db-(?:wal|shm|journal)$")
+_AGAIN=re.compile(r"^(?!inputs/|runs/jobs/)(?:.*/)?(?:node_modules|__pycache__|\.venv)(?:/|$)|^runs/cache(?:/|$)|^private/(?:partial|opening|knowledge|backup|ghidra)(?:/|$)|^private/games/[^/]+/index\.sqlite$|^private/studio-worker[.-]|^private/.*\.lock$|(?:^|/)\.rf[.-]|\.sqlite-(?:wal|shm|journal)$|\.db-(?:wal|shm|journal)$")
 _KEYS=re.compile(r"(?i)(?:^|/)(?:\.env(?:\.(?!example$|sample$|template$)[^/]+)?|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]+\.(?:pem|pfx|p12|keystore|jks|kdbx)|credentials\.json|auth\.json|client_secret[^/]*\.json|\.netrc|\.npmrc|\.pypirc|\.git-credentials)$")
 _KEY_IN=re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|ya29\.[A-Za-z0-9_.-]{20,}|AIza[A-Za-z0-9_-]{35}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[A-Z0-9]{16})\b|\b[a-z][a-z0-9+.-]{1,20}://[^\s/:@\"'<>]{1,100}:[^\s/@\"'<>]{3,200}@[A-Za-z0-9]")
 QUEUE="private/queue.db"

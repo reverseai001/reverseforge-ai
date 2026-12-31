@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from .analysis import run_tool
 from .identify import identify
 from .evidence import digest_bytes, is_link, load_object, read_bounded, MAX_FUNCTIONS, MAX_RUN, MOST_SPOTS
@@ -24,6 +25,15 @@ def java_hint():
     java=str(shutil.which("java") or os.environ.get("JAVA_HOME") or "") if os.name=="nt" else ""
     return "" if java.isascii() else "The folder of the JDK has a letter outside A-Z, which stops Ghidra on Windows. Use a JDK in a folder like C:\\ReverseForge"
 
+# Seconds that the decompiler gets for one function while Ghidra analyzes the program. In a large program Ghidra reads its hardest functions again after
+# each new find, sixty seconds and gigabytes each time; Python 3.12 (8 MB) never got to the end. A small program keeps the sixty of Ghidra (docs/BENCHMARK.md 16).
+LARGE=4*1024*1024;EACH=(60,10)
+def _first(target,identity,timeout):
+    """What the quick map knows of this program, or nothing: Ghidra then finds everything by itself, as before."""
+    from . import quickmap,readers
+    if readers.reads("map",identity)!="yes":return []
+    try:return quickmap.known(target,seconds=max(10,min(120,timeout//5)))
+    except ValueError:return []
 PROJECT="reverseforge-project.json"
 def _about(identity,version):return {"schema_version":1,"sha256":identity["sha256"],"ghidra":version}
 def _kept(project,identity,version,goes_on):
@@ -50,15 +60,16 @@ def _before(run,identity,detail):
     if meta.get("signatures_sha256"):
         signed=read_bounded(run/"signatures.jsonl",MAX_RUN)
         if digest_bytes(signed)!=meta["signatures_sha256"]:raise ValueError("Signature export hash mismatch")
-    return {"rows":rows(run),"signatures":signed,"detail":Detail(run,meta) if detail else None}
+    return {"rows":rows(run),"signatures":signed,"detail":Detail(run,meta) if detail else None,"analysis_cut":"analysis" in (meta.get("cut_by_time") or ())}
 
 def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool,
-              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True, detail: bool=True, project: Path=None, after: Path=None, spots: dict=None) -> dict:
+              max_functions: int=100, timeout: int=300, max_types: int=500, signatures: bool=True, detail: bool=True, project: Path=None, after: Path=None, spots: dict=None, known_first: bool=True) -> dict:
     """project: a folder that keeps the analyzed program of Ghidra, so that a later call can go on. after: the run that this one goes on from, with the
     same project. Ghidra then analyzes nothing again; it reads the next functions, and the new run holds the old ones too.
     An old function is read again when a new one says more about its signature.
     spots: {"read": addresses, "near": addresses}, starts that another tool found (spots.py). Ghidra then does not analyze the whole program: it makes
-    functions of these starts and reads only the first group. The run says so, because what it does not show can still exist."""
+    functions of these starts and reads only the first group. The run says so, because what it does not show can still exist.
+    known_first: the quick map reads the program first, where it was measured for that, and Ghidra begins with its firm starts and jump tables."""
     if not authorized:
         raise ValueError("Authorization required")
     if not (1<=max_functions<=5000 and 30<=timeout<=1800):
@@ -97,12 +108,14 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
         known=[]
         if before:known=[str(tmp/"known.txt")];(tmp/"known.txt").write_text("".join(r["address"]+"\n" for r in before["rows"]),encoding="utf-8",newline="\n")
         if spots:(tmp/"spots.txt").write_text("".join(f"{a} 1\n" for a in spots["read"])+"".join(f"{a} 0\n" for a in spots["near"]),encoding="utf-8",newline="\n")
+        began=time.monotonic();first=_first(target,identity,timeout) if known_first and not before and not spots else []
+        if first:(tmp/"first.txt").write_text("".join(l+"\n" for l in first),encoding="ascii",newline="\n");timeout=max(30,int(timeout-(time.monotonic()-began)))
         # A Ghidra project of its own for each program prevents contamination across analyses.
         result=run_tool([str(exe),str(kept or tmp),"RFProject",*(["-process","-noanalysis"] if before else ["-import",str(target),*(["-noanalysis"] if spots else [])]),
-                         "-scriptPath",str(scripts),"-postScript","RFExport.java",
+                         "-scriptPath",str(scripts),"-preScript","RFOptions.java","-" if before else str(EACH[target.stat().st_size>LARGE]),str(timeout),*([str(tmp/"first.txt")] if first else []),"-postScript","RFExport.java",
                          str(export),str(max_functions),*([str(more)] if detail else ["-"] if known or spots else []),*(known or (["-"] if spots else [])),*([str(tmp/"spots.txt")] if spots else []),
                          *(["-postScript","RFTypes.java",str(types),str(max_types)] if max_types else []),
-                         *(["-postScript","RFSign.java",str(signed),str(max_functions),*known] if signatures else []),"-analysisTimeoutPerFile",str(timeout-20),
+                         *(["-postScript","RFSign.java",str(signed),str(max_functions),*known] if signatures else []),"-analysisTimeoutPerFile",str(max(10,timeout*6//10)),
                          *([] if kept else ["-deleteProject"])],timeout=timeout)
         if kept and not before and result.get("status")=="ok" and export.is_file():(kept/PROJECT).write_text(json.dumps(_about(identity,ghidra_version(home)),indent=2)+"\n",encoding="utf-8",newline="\n")
         if export.is_file():
@@ -111,6 +124,7 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
                 with export.open(encoding="utf-8") as f:
                     for line in f:
                         if len(rows)>=max_functions and not old: break
+                        if not line.endswith("\n") and result.get("status")=="timeout":break  # the time ended in the middle of this function
                         item=json.loads(line)
                         if not isinstance(item,dict) or "status" not in item:
                             raise ValueError("Invalid Ghidra export")
@@ -119,7 +133,12 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
             except (ValueError,OSError) as e:
                 result["export_error"]=str(e)
             else:
-                result["limit_reached"]=len(rows)>=max_functions
+                said=result.get("stdout") or "";cut=[k for k,w in (("analysis","Analysis timed out at"),("reading","ReverseForge: the time ended after")) if w in said]
+                if result.get("status")=="timeout":cut.append("export")
+                if before and before["analysis_cut"]:cut=["analysis",*cut]  # the steps read one project, and its analysis did not end
+                if cut:result["cut_by_time"]=cut  # what is here is right as far as it goes, and it is not everything
+                result["limit_reached"]=len(rows)>=max_functions or bool(cut);reading=[c for c in cut if c!="analysis"]
+                result["more_to_read"]=len(rows)>=max_functions or bool(reading)
                 if before:result.update(functions_added=len(rows),functions_read_again=len(changed));rows=sorted([*(changed.get(a,r) for a,r in old.items()),*rows],key=lambda r:(":" in r["address"],len(r["address"]),r["address"]))
                 dest.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8",newline="\n")
                 result["functions_sha256"]=digest_bytes(dest.read_bytes())
@@ -157,9 +176,10 @@ def decompile(target: Path, output: Path, ghidra_home: Path, *, authorized: bool
                 except (ValueError,OSError,TypeError,KeyError,RecursionError) as e:result["structures_error"]=str(e)[:300]
         if not dest.is_file() or result.get("status")!="ok" or not result.get("functions_ok"):
             result["status"]="incomplete"
-            why=java_hint()
+            why=java_hint() or ("Ghidra needed more memory than its Java may use. Read chosen functions of this program, or set GHIDRA_HEADLESS_MAXMEM, for example to 4G, before the engine starts" if "OutOfMemoryError" in (result.get("stdout") or "")+(result.get("stderr") or "") else "")
             if why:result["hint"]=why
         if spots:result.update(only=len(spots["read"]),limit_reached=True)
+        if first:result["known_first"]={"functions":sum(l[0]=="F" for l in first),"stubs":sum(l[0]=="S" for l in first),"jumps":sum(l[0]=="J" for l in first)}
         result["input"]=identity
         result["tool_version"]=ghidra_version(home)
         result["limitations"]="Pseudo-C is evidence, not recovered original source. Export can be partial."

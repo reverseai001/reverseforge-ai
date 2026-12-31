@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -18,7 +19,10 @@ ALONE=("test_v310","test_races")
 
 def one(name):
     start=time.monotonic()
-    try:p=subprocess.run([sys.executable,"-m","unittest","tests."+name],cwd=REPO,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding="utf-8",errors="replace",timeout=600);text,code=p.stdout,p.returncode
+    # A home folder of its own: what a test analyzes must not teach the memory of this computer anything.
+    try:
+        with tempfile.TemporaryDirectory(prefix="rf-home-",ignore_cleanup_errors=True) as home:p=subprocess.run([sys.executable,"-m","unittest","tests."+name],cwd=REPO,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding="utf-8",errors="replace",timeout=600,env={"REVERSEFORGE_HOME":home,**os.environ})
+        text,code=p.stdout,p.returncode
     except subprocess.TimeoutExpired as e:text,code=(e.stdout or b"").decode("utf-8","replace") if isinstance(e.stdout,bytes) else e.stdout or "","no end within ten minutes"
     ran=re.findall(r"^Ran (\d+) tests?",text,re.M);skipped=re.findall(r"skipped=(\d+)",text)
     return name,code,int(ran[-1]) if ran else 0,int(skipped[-1]) if skipped else 0,time.monotonic()-start,text

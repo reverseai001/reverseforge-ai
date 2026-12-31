@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from pathlib import Path,PurePosixPath
-from . import __version__,capabilities,diagnostics,jobs,monitor,usage,winjob
+from . import __version__,capabilities,diagnostics,jobs,memory,monitor,usage,versions,winjob
 from .artifacts import _inside
 from .evidence import MAX_FUNCTIONS,MOST_SPOTS,canonical,digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -30,7 +30,7 @@ MAX_FILES=100_000
 BEAT=10
 POLL=0.2
 ENTRY=("-m","reverseforge.worker")
-_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","REVERSEFORGE_MODELS","REVERSEFORGE_HOME","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
+_ENV=("PATH","PATHEXT","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SYSTEMROOT","SYSTEMDRIVE","COMSPEC","WINDIR","PROGRAMDATA","PROGRAMFILES","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_CACHE_HOME","NUMBER_OF_PROCESSORS","PROCESSOR_ARCHITECTURE","LANG","LC_ALL","JAVA_HOME","ANDROID_HOME","ANDROID_SDK_ROOT","DOTNET_ROOT","DOTNET_CLI_TELEMETRY_OPTOUT","GHIDRA_HOME","GHIDRA_INSTALL_DIR","GHIDRA_HEADLESS_MAXMEM","REVERSEFORGE_MODELS","REVERSEFORGE_HOME","LD_LIBRARY_PATH","CUDA_VISIBLE_DEVICES")
 
 # ---- job types: check, needs, run, and may_be_empty if success without any file is possible
 
@@ -79,15 +79,17 @@ class Decompile:
         if "functions" in ctx.params:_spots(ctx,ctx.params["functions"],ctx.out,_starts(ctx,ctx.params["functions"]))
         else:Decompile.whole(ctx,ctx.params,ctx.out)
     @staticmethod
-    def whole(ctx,params,out):
+    def whole(ctx,params,out,seconds=None):
         from .ghidra import decompile
-        most=params["max_functions"];end=time.monotonic()+ctx.seconds-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
+        most=params["max_functions"];end=time.monotonic()+(ctx.seconds if seconds is None else seconds)-5;kept=ctx.work/"project" if most>Decompile.FIRST else None
         fresh={"steps":0,"functions":0,"more":True,"engine":__version__};state=ctx.checkpoint or fresh;at=lambda n:ctx.work/f"step-{n}"
         if state.get("engine")!=__version__:state=fresh  # one result is never read by two versions of the engine
         if state["steps"] and not at(state["steps"]).is_dir():
             if (out/"ghidra-run.json").is_file():return  # only the end was interrupted
             state=fresh
         if not state["steps"] and kept and kept.exists():shutil.rmtree(kept)
+        taken=not state["steps"] and kept and _take_project(ctx,kept,at(1),most);whole=True
+        if taken:state={**fresh,"steps":1,"functions":taken};ctx.save(state,taken,most);print(f"Going on from an earlier analysis with {taken} functions")
         while state["more"] and state["functions"]<most:
             n=state["steps"];left=end-time.monotonic()
             if n and left<60:print("The time of the job ends; the result holds the functions so far");break
@@ -98,15 +100,43 @@ class Decompile:
             except (ValueError,OSError) as e:
                 if not n:raise
                 r={"status":"error","stderr":str(e)}
-            if r.get("status")!="ok":
+            if taken and n==1 and r.get("status")!="ok":  # what was kept does not fit any more: from the beginning, as without it
+                print("The earlier analysis cannot be used: "+(r.get("stderr") or "")[-300:]);taken=None;state=fresh;ctx.save(state,0,most);shutil.rmtree(at(1),ignore_errors=True);shutil.rmtree(kept,ignore_errors=True);continue
+            half=r.get("status")=="incomplete" and bool(r.get("cut_by_time")) and bool(r.get("functions_ok"))  # Ghidra was stopped by the time, after it wrote these
+            if r.get("status")!="ok" and not (half and not n):
                 print((r.get("stderr") or "")[-4000:])
                 if not n:raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
-                print(f"Step {n+1} did not finish; the result holds the functions so far");break
-            state={"steps":n+1,"functions":r["functions_exported"],"more":bool(r["limit_reached"]),"engine":__version__};ctx.save(state,state["functions"] if state["more"] else most,most)
+                print(f"Step {n+1} did not finish; the result holds the functions so far");whole=False;break
+            state={"steps":n+1,"functions":r["functions_exported"],"more":not half and bool(r.get("more_to_read",r["limit_reached"])),"engine":__version__};ctx.save(state,state["functions"] if state["more"] else most,most)
             if n:shutil.rmtree(at(n))
         if out.exists():shutil.rmtree(out)
         at(state["steps"]).rename(out)
+        if kept and whole and state["more"]:_leave_project(ctx,kept,out)
         if kept:shutil.rmtree(kept,ignore_errors=True)
+
+# The analyzed program of Ghidra after a job that did not read every function. A later job for more functions goes on from it and analyzes nothing again.
+PROJECTS="private/ghidra";MOST_PROJECTS=3
+def _leave_project(ctx,kept,out):
+    """Never a reason to lose the result: without the project the next job begins from the start."""
+    if getattr(ctx,"root",None) is None:return
+    try:
+        about=load_object(out/"ghidra-run.json");place=_inside(ctx.root,f"{PROJECTS}/{about['input']['sha256'][:16]}")[1]
+        if about.get("status")!="ok" or "analysis" in (about.get("cut_by_time") or ()):return  # an analysis that was cut is better done again, with more time
+        _make(ctx.root,place.parent)
+        if place.exists():shutil.rmtree(place)
+        place.mkdir();os.replace(kept,place/"project")
+        _put(place/"kept.json",{"schema_version":1,"sha256":about["input"]["sha256"],"engine":__version__,"ghidra":about["tool_version"],"functions":about["functions_exported"],"functions_sha256":about["functions_sha256"],"run":f"runs/jobs/{ctx.job}/"+PurePosixPath("out",out.relative_to(ctx.out).as_posix()).as_posix()})
+        for old in sorted((p for p in place.parent.iterdir() if p.is_dir() and not is_link(p)),key=lambda p:p.stat().st_mtime,reverse=True)[MOST_PROJECTS:]:shutil.rmtree(old,ignore_errors=True)
+    except (ValueError,OSError,KeyError,TypeError) as e:print("The Ghidra project was not kept:",str(e)[:200])
+def _take_project(ctx,kept,step,most):
+    """Bring the project and the result of the earlier job into this one. The number of functions that are there, or None."""
+    if getattr(ctx,"root",None) is None:return None
+    try:
+        place=_inside(ctx.root,f"{PROJECTS}/{ctx.inputs[0][1]['sha256'][:16]}")[1];d=load_object(place/"kept.json");run=_inside(ctx.root,d["run"])[1]
+        if d["sha256"]!=ctx.inputs[0][1]["sha256"] or d["engine"]!=__version__ or not 0<d["functions"]<most or stream_hash(run/"functions.jsonl")["sha256"]!=d["functions_sha256"]:return None
+        if step.exists():shutil.rmtree(step)
+        shutil.copytree(run,step);os.replace(place/"project",kept);shutil.rmtree(place,ignore_errors=True);return d["functions"]
+    except (ValueError,OSError,KeyError,TypeError):return None
 
 def _starts(ctx,read):
     """What the chosen functions call, from the quick map where it reads this program. Without it Ghidra follows the calls alone."""
@@ -115,10 +145,10 @@ def _starts(ctx,read):
     try:rows=mapped(ctx.inputs[0][0],seconds=max(30,ctx.seconds//4))["rows"]
     except ValueError as e:print("No map:",e,flush=True);return []
     return readers.near(rows,read)
-def _spots(ctx,read,out,near):
+def _spots(ctx,read,out,near,seconds=None):
     from .ghidra import decompile
     if out.exists():shutil.rmtree(out)
-    r=decompile(ctx.inputs[0][0],out,capabilities.ghidra_home(),authorized=True,timeout=int(max(30,min(1800,ctx.seconds-60))),spots={"read":read,"near":near})
+    r=decompile(ctx.inputs[0][0],out,capabilities.ghidra_home(),authorized=True,timeout=int(max(30,min(1800,(ctx.seconds if seconds is None else seconds)-60))),spots={"read":read,"near":near})
     if r.get("status")!="ok":print((r.get("stderr") or "")[-4000:]);raise ValueError((f"Ghidra ended with status {r.get('status')}. "+r.get("hint","")).strip())
 
 class Texture:
@@ -234,13 +264,18 @@ class Map:
     """Functions, calls and used texts of native programs in seconds, from their own tables and instructions. No code is written; decompile does that.
 
     deepen "auto": Ghidra then reads what the map leaves open (readers.escalate), in the same job. The map stays, the deeper reading lies beside it,
-    and escalation.json says what was decided and why."""
+    and escalation.json says what was decided and why.
+
+    since: the id of an older version of the program, which is the second file. versions.json then says which functions are the same (versions.py), and with
+    deepen Ghidra reads only what changed or is new."""
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
-        r=_options(params,{"deepen":("no",lambda v:v in ("no","auto"))})
-        if r["deepen"]=="auto" and len(inputs)!=1:raise ValueError("deepen reads one program in each job")
-        return r if r["deepen"]=="auto" else {}
+        r=_options(params,{"deepen":("no",lambda v:v in ("no","auto")),"since":(None,lambda v:v is None or isinstance(v,str) and re.fullmatch("A-[0-9a-f]{16}",v) is not None)})
+        if r["since"] is not None:
+            if len(inputs)!=2 or inputs[1].get("id")!=r["since"]:raise ValueError("since goes with two files: the new version first, then the old one, whose id it is")
+        elif r["deepen"]=="auto" and len(inputs)!=1:raise ValueError("deepen reads one program in each job")
+        return {k:v for k,v in r.items() if v not in ("no",None)}
     @staticmethod
     def needs(params,inputs):
         most=sum(r["size"] for r in inputs)
@@ -248,18 +283,41 @@ class Map:
     @staticmethod
     def run(ctx):
         from .quickmap import write
+        if "since" in ctx.params:return Map.since(ctx)
         if ctx.params.get("deepen")!="auto":return _each(ctx,lambda path,out:write(path,out,seconds=max(30,ctx.seconds-60)))
         from . import readers
         from .identify import identify
-        path,row=ctx.inputs[0];deep=ctx.out/row["id"]
+        path,row=ctx.inputs[0];deep=ctx.out/row["id"];end=time.monotonic()+ctx.seconds
         try:write(path,ctx.out,seconds=max(30,ctx.seconds//4));rows=[json.loads(l) for l in (ctx.out/"functions.jsonl").read_text(encoding="utf-8").splitlines()];say=readers.escalate(rows,load_object(ctx.out/"map-run.json"))
         except ValueError as e:
             if readers.reads("map",identify(path))!="unmeasured":raise
             rows=[];say={"decision":"whole","why":[{"what":"map_cannot","says":str(e)[:200]}],"read":[]}
-        print("Escalation:",say["decision"],json.dumps(say["why"]),flush=True)
-        if say["decision"]=="whole":Decompile.whole(ctx,{"max_functions":Decompile.USUAL if row["size"]<=Decompile.SMALL else Decompile.FIRST,"max_types":500},deep)
-        elif say["decision"]=="some":_spots(ctx,say["read"],deep,readers.near(rows,say["read"]))
-        (ctx.out/"escalation.json").write_text(json.dumps({"schema_version":1,"kind":"escalation","input":{"sha256":row["sha256"]},"from":"map" if rows else None,"to":"ghidra" if say["decision"]!="none" else None,**say},indent=1)+"\n",encoding="utf-8",newline="\n")
+        with contextlib.suppress(ValueError,OSError):say=readers.within(say,rows,memory.expect("ghidra","decompile",size=row["size"],**{k:v for k,v in identify(path).items() if k in ("format","architecture")}),end-time.monotonic())  # without the memory the map alone decides
+        print("Escalation:",say["decision"],json.dumps(say["why"]),flush=True);failed=[]
+        while say["decision"]!="none":
+            try:
+                if say["decision"]=="whole":Decompile.whole(ctx,{"max_functions":Decompile.USUAL if row["size"]<=Decompile.SMALL else Decompile.FIRST,"max_types":500},deep,end-time.monotonic())
+                else:_spots(ctx,say["read"],deep,readers.near(rows,say["read"]),end-time.monotonic())
+                break
+            except ValueError as e:
+                failed.append({"reader":"ghidra","decision":say["decision"],"said":str(e)[:300]});print("Ghidra did not do it:",failed[-1]["said"],flush=True)
+                for p in (deep,ctx.work/"project",*ctx.work.glob("step-*")):
+                    if p.exists():shutil.rmtree(p)
+                if not rows:raise  # there is no other reader for this program
+                ctx.save({},0,1);say=readers.instead(say,rows,end-time.monotonic())
+        (ctx.out/"escalation.json").write_text(json.dumps({"schema_version":1,"kind":"escalation","input":{"sha256":row["sha256"]},"from":"map" if rows else None,"to":"ghidra" if say["decision"]!="none" else None,**say,**({"failed":failed} if failed else {})},indent=1)+"\n",encoding="utf-8",newline="\n")
+
+    @staticmethod
+    def since(ctx):
+        from . import readers,versions
+        from .quickmap import write
+        end=time.monotonic()+ctx.seconds;(path,row),(old,_)=ctx.inputs;deep=ctx.out/row["id"];write(path,ctx.out,seconds=max(30,ctx.seconds//4));rows=[json.loads(l) for l in (ctx.out/"functions.jsonl").read_text(encoding="utf-8").splitlines()]
+        r=versions.compare(old,path,seconds=max(30,ctx.seconds//3));open_=[y for _,y in r["changed"]]+r["new_ones"];(ctx.out/versions.FILE).write_text(json.dumps({"schema_version":1,"kind":"versions",**r})+"\n",encoding="utf-8",newline="\n")
+        print(f"Of {r['functions']['new']} functions, {len(r['same'])} are the same as before, {len(r['changed'])} changed and {len(r['new_ones'])} are new",flush=True)
+        if ctx.params.get("deepen")!="auto" or not open_:return ctx.save({},1,1)
+        if deep.exists():shutil.rmtree(deep)
+        want=set(open_);say=readers.escalate([x for x in rows if x["address"] in want],{"status":"ok"},most=MOST_SPOTS,small=0);read=say["read"] or sorted(open_)[:MOST_SPOTS];_spots(ctx,read,deep,readers.near(rows,read),end-time.monotonic())
+        (ctx.out/"escalation.json").write_text(json.dumps({"schema_version":1,"kind":"escalation","input":{"sha256":row["sha256"]},"from":"versions","to":"ghidra","decision":"some","why":[{"what":"changed_since","count":len(open_),"of":len(rows)},*([{"what":"left_for_later","count":len(open_)-len(read)}] if len(open_)>len(read) else [])],"read":read},indent=1)+"\n",encoding="utf-8",newline="\n")
 
 class Source:
     """Source code of a .NET, Java or Android program, written by ILSpy or JADX."""
@@ -455,6 +513,7 @@ def _run(q,claimed,location,log=print):
     used={}
     with contextlib.suppress(ValueError,OSError):used={k:v for k,v in (usage.of(q.root,job) or {}).items() if k in usage.NUMBERS and v is not None}
     diagnostics.log("INFO" if state in ("done","cancelled") else "WARNING" if state in (None,"queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state,**used},**who)
+    if spec["type"] in memory.TOOL:memory.after(q.root,spec,state,why=why and why["text"],used=used,seconds=used.pop("seconds",None) or time.monotonic()-start)
     if state=="done" and location=="local":_remember(q.root,job,who)
     return state
 def _remember(root,job,who):
@@ -463,7 +522,7 @@ def _remember(root,job,who):
     try:
         if not any(r["job"]==job for r in knowledge.results(root)):return
         with diagnostics.operation("index",expected=(ValueError,OSError),**{k:v for k,v in who.items() if k!="op"}) as seen:
-            r=knowledge.gather(root,job,authorized=True);seen["added"]=len(r["added"])
+            r=knowledge.gather(root,job,authorized=True);seen["added"]=len(r["added"]);versions.keep(root,job)
             if r["problems"]:raise ValueError(r["problems"][0]["problem"])
     except (ValueError,OSError,KeyError,TypeError):pass  # told in the log; the window offers it again
 def _attempt(q,claimed,location,log=print):

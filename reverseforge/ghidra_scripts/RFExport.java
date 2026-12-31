@@ -7,6 +7,7 @@ import ghidra.app.decompiler.parallel.ParallelDecompiler;
 import ghidra.app.util.PseudoDisassembler;
 import ghidra.app.util.PseudoInstruction;
 import ghidra.program.model.listing.Function;
+import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.symbol.Reference;
@@ -84,6 +85,21 @@ public class RFExport extends GhidraScript {
         MemoryBlock block = currentProgram.getMemory().getBlock(at);
         return block != null && block.isInitialized() && block.isExecute() && currentProgram.getFunctionManager().getFunctionContaining(at) == null;
     }
+    // A function whose jumps through a table are not solved ends too early. What its table holds behind it are its own places, and no functions.
+    private Address asked; private boolean unsolved;
+    private boolean labelOf(Address a, Function f) {
+        if (a.compareTo(f.getEntryPoint()) <= 0) return false;
+        FunctionIterator before = currentProgram.getFunctionManager().getFunctions(a, false);
+        if (!before.hasNext() || !before.next().getEntryPoint().equals(f.getEntryPoint())) return false;
+        if (!f.getEntryPoint().equals(asked)) {
+            asked = f.getEntryPoint(); unsolved = false;
+            for (InstructionIterator i = currentProgram.getListing().getInstructions(f.getBody(), true); i.hasNext() && !unsolved;) {
+                Instruction x = i.next(); if (!x.getFlowType().isJump() || !x.getFlowType().isComputed()) continue;
+                unsolved = true; for (Reference r : x.getReferencesFrom()) if (r.getReferenceType().isJump() && r.getToAddress().isMemoryAddress()) unsolved = false;
+            }
+        }
+        return unsolved;
+    }
     private boolean usedElsewhere(Address at, Function f) {
         int n = 0;
         for (Reference r : getReferencesTo(at)) {
@@ -133,7 +149,7 @@ public class RFExport extends GhidraScript {
                             else bad++;
                         } catch (MemoryAccessException | RuntimeException e) { break; }
                     }
-                    if (code.size() > before) for (Address a : loose) if (missing.size() < 256) missing.put(a, true);
+                    if (code.size() > before) for (Address a : loose) if (missing.size() < 256 && !labelOf(a, f)) missing.put(a, true);
                     if (good > 0) break;
                 }
             }
@@ -741,9 +757,9 @@ public class RFExport extends GhidraScript {
         }
         // A huge function takes seconds each time, and all the others wait for it. It is read again only once, when the signatures are settled.
         long held = 0; java.util.Set<Address> late = new java.util.LinkedHashSet<>();
-        for (int round = 0; round < 5 && !todo.isEmpty() && !monitor.isCancelled(); round++) {
-            for (int i = 0; i < todo.size() && !monitor.isCancelled(); i += 128) rows.putAll(decompiled(todo.subList(i, Math.min(todo.size(), i + 128)), decompiler));
-            if (round == 4) break;
+        for (int round = 0; round < 5 && !todo.isEmpty() && !monitor.isCancelled() && !over("read"); round++) {
+            for (int i = 0; i < todo.size() && !monitor.isCancelled() && !over("read"); i += 128) rows.putAll(decompiled(todo.subList(i, Math.min(todo.size(), i + 128)), decompiler));
+            if (round == 4 || over("search")) break;
             if (round == 0 && !known.isEmpty()) {
                 java.util.Set<Address> called = new java.util.LinkedHashSet<>(); List<Function> old = new ArrayList<>();
                 for (Row r : rows.values()) if (r.facts != null) for (Object[] c : r.facts.calls) if (isKnown((Address)c[0])) called.add((Address)c[0]);
@@ -766,6 +782,19 @@ public class RFExport extends GhidraScript {
         for (Iterator<Row> i = rows.values().iterator(); i.hasNext();) { Row r = i.next(); held += r.code.length() + r.flow.length(); if (held > 60000000L) i.remove(); }
         return rows;
     }
+    // Whether the time for this part is over, as RFOptions.java set it.
+    private static boolean over(String part) { return System.currentTimeMillis() > Long.getLong("reverseforge." + part, Long.MAX_VALUE); }
+    // Fifteen seconds are enough for nearly every function, but a clock also runs on a busy computer, and the hardest functions of a program are often its
+    // most important ones. Only those that ran out of time get one more try, with a minute.
+    private static final int EACH = 15, PATIENT = 60;
+    private int saved, tried;
+    private void patient(List<Function> some, Map<Address,Row> done, DecompilerCallback<Row> decompiler) throws Exception {
+        List<Function> slow = new ArrayList<>();
+        for (Function f : some) { Row r = done.get(f.getEntryPoint()); if (r != null && !r.ok && r.message != null && r.message.contains("timeout")) slow.add(f); }
+        if (slow.isEmpty() || over("read")) return;
+        decompiler.setTimeout(PATIENT); tried += slow.size();
+        try { for (Map.Entry<Address,Row> e : decompiled(slow, decompiler).entrySet()) if (e.getValue().ok) { done.put(e.getKey(), e.getValue()); saved++; } } finally { decompiler.setTimeout(EACH); }
+    }
     // The decompiler runs as separate programs, one for each function that is read at the same time.
     private Map<Address,Row> decompiled(List<Function> some, DecompilerCallback<Row> decompiler) throws Exception {
         Map<Address,Row> out = new HashMap<>();
@@ -786,15 +815,15 @@ public class RFExport extends GhidraScript {
                 return x;
             }
         };
-        decompiler.setTimeout(15);
+        decompiler.setTimeout(EACH);
         try (BufferedWriter w = Files.newBufferedWriter(Path.of(args[0]), StandardCharsets.UTF_8); BufferedWriter more = detailed ? Files.newBufferedWriter(Path.of(args[2]), StandardCharsets.UTF_8) : null) {
             boolean few = args.length == 5; if (few) given(Files.readAllLines(Path.of(args[4]), StandardCharsets.UTF_8));
             // Ghidra's own analysis then runs from these functions: what the system functions take, which calls do not return, the cases of a switch.
             if (few) analyzeChanges(currentProgram);
-            int unwound = few ? 0 : fromUnwindTable();
+            int unwound = few ? 0 : fromUnwindTable();  // the starts themselves cost seconds; only the analysis of what they show costs more
             if (unwound > 0) { println("ReverseForge: " + unwound + " functions found through the unwind table"); analyzeChanges(currentProgram); }
             // Two rounds, because a new function can lead to another table.
-            for (int round = 0; round < 2 && !few && !monitor.isCancelled(); round++) {
+            for (int round = 0; round < 2 && !few && !over("search") && !monitor.isCancelled(); round++) {
                 missing.clear();
                 for (Function f : currentProgram.getFunctionManager().getFunctions(true)) constants(f);
                 int made = 0;
@@ -804,7 +833,7 @@ public class RFExport extends GhidraScript {
                 analyzeChanges(currentProgram);
             }
             // Rounds, because analysis then learns the cases of the switches in the new functions.
-            for (int round = 0; round < 6 && !few && !unwindTable && currentProgram.getExecutableFormat().contains("ELF") && !monitor.isCancelled(); round++) {
+            for (int round = 0; round < 6 && !few && !unwindTable && currentProgram.getExecutableFormat().contains("ELF") && !over("search") && !monitor.isCancelled(); round++) {
                 int guessed = fromGaps();
                 if (guessed == 0) break;
                 println("ReverseForge: " + guessed + " functions found in gaps of the code"); analyzeChanges(currentProgram);
@@ -816,10 +845,12 @@ public class RFExport extends GhidraScript {
             Map<Address,Row> ready = judged && detailed ? agreed(cap, decompiler) : new HashMap<>();
             List<Function> functions = chosen(cap); for (Address a : again) { Function f = functionAt(a); if (f != null) functions.add(f); }
             for (int n = 0; n < functions.size() && !monitor.isCancelled(); n += 128) {
+                if (over("read") && n > 0) { println("ReverseForge: the time ended after " + n + " of " + functions.size() + " functions"); break; }
                 List<Function> some = functions.subList(n, Math.min(functions.size(), n + 128));
                 List<Function> open = new ArrayList<>(); for (Function f : some) if (!ready.containsKey(f.getEntryPoint())) open.add(f);
                 Map<Address,Row> done = open.isEmpty() ? new HashMap<>() : decompiled(open, decompiler);
                 for (Function f : some) { Row r = ready.remove(f.getEntryPoint()); if (r != null) done.put(f.getEntryPoint(), r); }
+                patient(some, done, decompiler);
                 for (Function f : some) {
                     Row r = done.get(f.getEntryPoint());
                     if (r == null) { r = new Row(); r.message = "The decompiler gave no answer"; }
@@ -832,6 +863,7 @@ public class RFExport extends GhidraScript {
                     more.write("{\"record\":\"function\",\"address\":" + place(f.getEntryPoint()) + ",\"asm\":" + assembly(f) + ",\"blocks\":" + blocks(f, model) + ",\"data\":" + data(f) + (r.facts == null ? "" : storage(r.facts)) + (r.flow.isEmpty() ? "" : "," + r.flow) + "}"); more.newLine();
                 }
             }
+            if (tried > 0) println("ReverseForge: " + saved + " of " + tried + " functions that ran out of time were read in a second try");
             if (detailed) { variables(more); tables(more); more.write("{\"record\":\"end\"}"); more.newLine(); }
         } finally { decompiler.dispose(); }
     }
