@@ -1,0 +1,103 @@
+// Models, skeletons and animations out of a cooked game of Unreal, by CUE4Parse (Apache-2.0). A program of its own: the engine of ReverseForge starts it and reads what it wrote.
+//
+//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--only TEXT] [--list] [--global FILE.utoc]
+//
+// FOLDER/models.json says what every asset holds and which files were written: .glb for meshes, .usda for animations. It opens no encrypted container and fetches nothing.
+using System.Text.Json;
+using CUE4Parse.FileProvider;
+using CUE4Parse.MappingsProvider.Usmap;
+using CUE4Parse.UE4.Assets.Exports;
+using CUE4Parse.UE4.Assets.Exports.Animation;
+using CUE4Parse.UE4.Assets.Exports.SkeletalMesh;
+using CUE4Parse.UE4.Assets.Exports.StaticMesh;
+using CUE4Parse.UE4.Objects.Core.Math;
+using CUE4Parse.UE4.Versions;
+using CUE4Parse_Conversion;
+using CUE4Parse_Conversion.Options;
+
+string? Told(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+var output = Told("--out");
+if (args.Length < 1 || output is null || !Enum.TryParse<EGame>(Told("--game"), out var game))
+{
+    Console.Error.WriteLine("unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--only TEXT] [--list]");
+    return 2;
+}
+var only = Told("--only") ?? "";
+var list = args.Contains("--list");
+Directory.CreateDirectory(output);
+using var provider = new DefaultFileProvider(args[0], SearchOption.TopDirectoryOnly, new VersionContainer(game), StringComparer.OrdinalIgnoreCase);
+if (Told("--mappings") is { } mappings) provider.MappingsContainer = new FileUsmapTypeMappingsProvider(mappings);
+provider.Initialize();
+if (Told("--global") is { } shared) provider.RegisterVfs(shared);
+var mounted = provider.Mount();
+provider.PostMount();
+
+object? Box(FBoxSphereBounds? b) => b is null ? null : new { origin = Three(b.Origin), extent = Three(b.BoxExtent) };
+float[] Three(FVector v) => [v.X, v.Y, v.Z];
+string Short(Exception e)
+{
+    while (e.InnerException is not null) e = e.InnerException;
+    var text = $"{e.GetType().Name}: {e.Message}".ReplaceLineEndings(" ");
+    return text.Length > 300 ? text[..300] : text;
+}
+object? About(UObject x) => x switch
+{
+    UStaticMesh m => new
+    {
+        bounds = Box(m.RenderData?.Bounds),
+        materials = m.StaticMaterials.Select(s => s.MaterialSlotName.Text).ToArray(),
+        sockets = m.Sockets.Length,
+        levels = m.RenderData?.LODs?.Select(l => new { vertices = l.PositionVertexBuffer?.Verts?.Length ?? 0, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray()
+    },
+    USkeletalMesh m => new
+    {
+        bounds = Box(m.ImportedBounds),
+        materials = m.SkeletalMaterials.Select(s => s.MaterialSlotName.Text).ToArray(),
+        bones = m.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray(),
+        levels = m.LODModels?.Select(l => new { vertices = l.NumVertices, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray()
+    },
+    USkeleton s => new { bones = s.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray() },
+    UAnimSequence a => new { frames = a.NumFrames, seconds = a.SequenceLength },
+    _ => null
+};
+
+var rows = new List<object>();
+var bad = new List<object>();
+int opened = 0;
+var classes = new SortedDictionary<string, int>();
+foreach (var file in provider.Files.Values.Where(f => f.Extension is "uasset" && f.Path.Contains(only, StringComparison.OrdinalIgnoreCase)).DistinctBy(f => f.Path).OrderBy(f => f.Path, StringComparer.Ordinal).ToArray())
+{
+    CUE4Parse.UE4.Assets.IPackage package;
+    try { package = provider.LoadPackage(file); opened++; }
+    catch (Exception e) { bad.Add(new { path = file.Path, error = Short(e) }); continue; }
+    for (var i = 0; i < package.ExportsLazy.Length; i++)
+    {
+        UObject one;
+        try { one = package.ExportsLazy[i].Value; }
+        catch (Exception e) { bad.Add(new { path = file.Path, export = i, error = Short(e) }); continue; }
+        classes[one.ExportType] = classes.GetValueOrDefault(one.ExportType) + 1;
+        if (one is not (UStaticMesh or USkeletalMesh or USkeleton or UAnimSequence)) continue;
+        string[] files = [];
+        string? error = null;
+        object? about = null;
+        try
+        {
+            about = About(one);
+            if (!list && one is not USkeleton)
+            {
+                var session = new ExportSession { MaxDegreeOfParallelism = 1 };
+                session.Add(one);
+                // glTF for meshes; this program writes animations only in its other forms
+                var form = one is UAnimSequence ? EMeshFormat.USD : EMeshFormat.Gltf2;
+                var done = await session.RunAsync(output, new ExportOptions(meshFormat: form, meshQuality: EMeshQuality.All, exportMaterials: false, socketFormat: ESocketFormat.None));
+                files = done.SelectMany(r => r.DiskFilePaths ?? []).Select(f => Path.GetRelativePath(output, f).Replace('\\', '/')).Order(StringComparer.Ordinal).ToArray();
+                if (done.FirstOrDefault(r => !r.Success)?.Error is { } wrong) error = Short(wrong);
+            }
+        }
+        catch (Exception e) { error = Short(e); }
+        rows.Add(new { path = file.Path, name = one.Name, kind = one.ExportType, about, files, error });
+    }
+}
+File.WriteAllText(Path.Combine(output, "models.json"), JsonSerializer.Serialize(new { game = game.ToString(), mounted, files = provider.Files.Count, closed = provider.UnloadedVfs.Count(v => v.IsEncrypted), opened, classes, models = rows, not_read = bad }, new JsonSerializerOptions { WriteIndented = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
+Console.WriteLine($"{rows.Count} assets, {bad.Count} not read, {opened} packages opened, {mounted} containers");
+return 0;
