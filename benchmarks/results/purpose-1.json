@@ -1,0 +1,448 @@
+{
+ "schema_version": 1,
+ "kind": "purpose",
+ "all": {
+  "word_lists_only": {
+   "textures": 2810,
+   "purpose_right_of_all": 0.663,
+   "purpose_right_of_told": 0.87,
+   "treatment_right_of_all": 0.752,
+   "treatment_right_of_told": 0.987
+  },
+  "with_other_projects": {
+   "textures": 2810,
+   "purpose_right_of_all": 0.683,
+   "purpose_right_of_told": 0.873,
+   "treatment_right_of_all": 0.818,
+   "treatment_right_of_told": 0.99
+  },
+  "pixels_only": {
+   "textures": 1430,
+   "purpose_right_of_all": 0.196,
+   "purpose_right_of_told": 1.0,
+   "treatment_right_of_all": 0.625,
+   "treatment_right_of_told": 0.954
+  },
+  "names_and_pixels": {
+   "textures": 1430,
+   "purpose_right_of_all": 0.901,
+   "purpose_right_of_told": 0.993,
+   "treatment_right_of_all": 0.921,
+   "treatment_right_of_told": 0.984
+  }
+ },
+ "names_before_right_of_all": 0.676,
+ "rows": [
+  {
+   "project": "FPSSample",
+   "engine": "unity",
+   "textures": 759,
+   "names_before": {
+    "purpose_told": 0.813,
+    "purpose_right_of_told": 0.721
+   },
+   "word_lists_only": {
+    "textures": 759,
+    "purpose_told": 0.833,
+    "purpose_right_of_told": 0.703,
+    "treatment_told": 0.833,
+    "treatment_right_of_told": 0.987,
+    "likely": 0.833,
+    "likely_right": 0.703,
+    "wrong_treatments": {
+     "normal taken for data": 6,
+     "normal taken for color": 1,
+     "data taken for color": 1
+    }
+   },
+   "with_other_projects": {
+    "textures": 759,
+    "purpose_told": 0.851,
+    "purpose_right_of_told": 0.709,
+    "treatment_told": 0.877,
+    "treatment_right_of_told": 0.986,
+    "likely": 0.851,
+    "likely_right": 0.709,
+    "wrong_treatments": {
+     "normal taken for data": 6,
+     "data taken for color": 2,
+     "normal taken for color": 1
+    }
+   }
+  },
+  {
+   "project": "BoatAttack",
+   "engine": "unity",
+   "textures": 25,
+   "names_before": {
+    "purpose_told": 0.76,
+    "purpose_right_of_told": 0.789
+   },
+   "word_lists_only": {
+    "textures": 25,
+    "purpose_told": 0.76,
+    "purpose_right_of_told": 0.789,
+    "treatment_told": 0.76,
+    "treatment_right_of_told": 0.895,
+    "likely": 0.76,
+    "likely_right": 0.789,
+    "wrong_treatments": {
+     "color taken for data": 2
+    }
+   },
+   "with_other_projects": {
+    "textures": 25,
+    "purpose_told": 0.72,
+    "purpose_right_of_told": 0.889,
+    "treatment_told": 0.8,
+    "treatment_right_of_told": 0.9,
+    "likely": 0.72,
+    "likely_right": 0.889,
+    "wrong_treatments": {
+     "color taken for data": 2
+    }
+   }
+  },
+  {
+   "project": "open-project-1",
+   "engine": "unity",
+   "textures": 29,
+   "names_before": {
+    "purpose_told": 0.276,
+    "purpose_right_of_told": 0.75
+   },
+   "word_lists_only": {
+    "textures": 29,
+    "purpose_told": 0.276,
+    "purpose_right_of_told": 0.75,
+    "treatment_told": 0.276,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.276,
+    "likely_right": 0.75,
+    "wrong_treatments": {}
+   },
+   "with_other_projects": {
+    "textures": 29,
+    "purpose_told": 0.31,
+    "purpose_right_of_told": 0.667,
+    "treatment_told": 0.31,
+    "treatment_right_of_told": 0.889,
+    "likely": 0.31,
+    "likely_right": 0.667,
+    "wrong_treatments": {
+     "color taken for data": 1
+    }
+   }
+  },
+  {
+   "project": "MixedRealityToolkit-Unity",
+   "engine": "unity",
+   "textures": 92,
+   "names_before": {
+    "purpose_told": 0.62,
+    "purpose_right_of_told": 0.982
+   },
+   "word_lists_only": {
+    "textures": 92,
+    "purpose_told": 0.13,
+    "purpose_right_of_told": 0.917,
+    "treatment_told": 0.13,
+    "treatment_right_of_told": 0.917,
+    "likely": 0.13,
+    "likely_right": 0.917,
+    "wrong_treatments": {
+     "color taken for data": 1
+    }
+   },
+   "with_other_projects": {
+    "textures": 92,
+    "purpose_told": 0.141,
+    "purpose_right_of_told": 0.846,
+    "treatment_told": 0.141,
+    "treatment_right_of_told": 0.846,
+    "likely": 0.141,
+    "likely_right": 0.846,
+    "wrong_treatments": {
+     "color taken for data": 2
+    }
+   }
+  },
+  {
+   "project": "glTF-Sample-Assets",
+   "engine": "gltf",
+   "textures": 642,
+   "names_before": {
+    "purpose_told": 0.561,
+    "purpose_right_of_told": 0.797
+   },
+   "word_lists_only": {
+    "textures": 642,
+    "purpose_told": 0.556,
+    "purpose_right_of_told": 0.796,
+    "treatment_told": 0.556,
+    "treatment_right_of_told": 0.98,
+    "likely": 0.556,
+    "likely_right": 0.796,
+    "wrong_treatments": {
+     "color taken for data": 6,
+     "normal taken for data": 1
+    }
+   },
+   "with_other_projects": {
+    "textures": 642,
+    "purpose_told": 0.607,
+    "purpose_right_of_told": 0.803,
+    "treatment_told": 0.609,
+    "treatment_right_of_told": 0.982,
+    "likely": 0.607,
+    "likely_right": 0.803,
+    "wrong_treatments": {
+     "color taken for data": 6,
+     "normal taken for data": 1
+    }
+   },
+   "pixels_only": {
+    "textures": 212,
+    "purpose_told": 0.212,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.476,
+    "treatment_right_of_told": 0.832,
+    "likely": 0.212,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 17
+    }
+   },
+   "names_and_pixels": {
+    "textures": 212,
+    "purpose_told": 0.561,
+    "purpose_right_of_told": 0.933,
+    "treatment_told": 0.679,
+    "treatment_right_of_told": 0.91,
+    "likely": 0.561,
+    "likely_right": 0.933,
+    "wrong_treatments": {
+     "color taken for data": 12,
+     "data taken for color": 1
+    }
+   }
+  },
+  {
+   "project": "tps-demo",
+   "engine": "godot",
+   "textures": 80,
+   "names_before": {
+    "purpose_told": 0.775,
+    "purpose_right_of_told": 1.0
+   },
+   "word_lists_only": {
+    "textures": 80,
+    "purpose_told": 0.775,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.775,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.775,
+    "likely_right": 1.0,
+    "wrong_treatments": {}
+   },
+   "with_other_projects": {
+    "textures": 80,
+    "purpose_told": 0.812,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.812,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.812,
+    "likely_right": 1.0,
+    "wrong_treatments": {}
+   },
+   "pixels_only": {
+    "textures": 71,
+    "purpose_told": 0.366,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.592,
+    "treatment_right_of_told": 0.619,
+    "likely": 0.366,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 16
+    }
+   },
+   "names_and_pixels": {
+    "textures": 71,
+    "purpose_told": 0.789,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.873,
+    "treatment_right_of_told": 0.903,
+    "likely": 0.789,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 6
+    }
+   }
+  },
+  {
+   "project": "godot-demo-projects",
+   "engine": "godot",
+   "textures": 90,
+   "names_before": {
+    "purpose_told": 0.622,
+    "purpose_right_of_told": 0.982
+   },
+   "word_lists_only": {
+    "textures": 90,
+    "purpose_told": 0.622,
+    "purpose_right_of_told": 0.982,
+    "treatment_told": 0.622,
+    "treatment_right_of_told": 0.982,
+    "likely": 0.622,
+    "likely_right": 0.982,
+    "wrong_treatments": {
+     "normal taken for data": 1
+    }
+   },
+   "with_other_projects": {
+    "textures": 90,
+    "purpose_told": 0.711,
+    "purpose_right_of_told": 0.984,
+    "treatment_told": 0.711,
+    "treatment_right_of_told": 0.984,
+    "likely": 0.711,
+    "likely_right": 0.984,
+    "wrong_treatments": {
+     "normal taken for data": 1
+    }
+   },
+   "pixels_only": {
+    "textures": 54,
+    "purpose_told": 0.204,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.537,
+    "treatment_right_of_told": 0.828,
+    "likely": 0.204,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 5
+    }
+   },
+   "names_and_pixels": {
+    "textures": 54,
+    "purpose_told": 0.704,
+    "purpose_right_of_told": 0.974,
+    "treatment_told": 0.815,
+    "treatment_right_of_told": 0.932,
+    "likely": 0.667,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 3
+    }
+   }
+  },
+  {
+   "project": "polyhaven",
+   "engine": null,
+   "textures": 605,
+   "names_before": {
+    "purpose_told": 0.817,
+    "purpose_right_of_told": 0.994
+   },
+   "word_lists_only": {
+    "textures": 605,
+    "purpose_told": 0.84,
+    "purpose_right_of_told": 0.994,
+    "treatment_told": 0.84,
+    "treatment_right_of_told": 0.994,
+    "likely": 0.84,
+    "likely_right": 0.994,
+    "wrong_treatments": {
+     "normal taken for data": 3
+    }
+   },
+   "with_other_projects": {
+    "textures": 605,
+    "purpose_told": 0.992,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 1.0,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.992,
+    "likely_right": 1.0,
+    "wrong_treatments": {}
+   },
+   "pixels_only": {
+    "textures": 605,
+    "purpose_told": 0.162,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.651,
+    "treatment_right_of_told": 0.997,
+    "likely": 0.162,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 1
+    }
+   },
+   "names_and_pixels": {
+    "textures": 605,
+    "purpose_told": 0.992,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.995,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.992,
+    "likely_right": 1.0,
+    "wrong_treatments": {}
+   }
+  },
+  {
+   "project": "ambientcg",
+   "engine": null,
+   "textures": 488,
+   "names_before": {
+    "purpose_told": 0.986,
+    "purpose_right_of_told": 1.0
+   },
+   "word_lists_only": {
+    "textures": 488,
+    "purpose_told": 0.998,
+    "purpose_right_of_told": 0.988,
+    "treatment_told": 0.998,
+    "treatment_right_of_told": 0.988,
+    "likely": 0.998,
+    "likely_right": 0.988,
+    "wrong_treatments": {
+     "normal taken for data": 6
+    }
+   },
+   "with_other_projects": {
+    "textures": 488,
+    "purpose_told": 0.807,
+    "purpose_right_of_told": 0.985,
+    "treatment_told": 0.998,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.807,
+    "likely_right": 0.985,
+    "wrong_treatments": {}
+   },
+   "pixels_only": {
+    "textures": 488,
+    "purpose_told": 0.205,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.762,
+    "treatment_right_of_told": 0.989,
+    "likely": 0.205,
+    "likely_right": 1.0,
+    "wrong_treatments": {
+     "color taken for data": 4
+    }
+   },
+   "names_and_pixels": {
+    "textures": 488,
+    "purpose_told": 0.992,
+    "purpose_right_of_told": 1.0,
+    "treatment_told": 0.998,
+    "treatment_right_of_told": 1.0,
+    "likely": 0.992,
+    "likely_right": 1.0,
+    "wrong_treatments": {}
+   }
+  }
+ ],
+ "seconds": 24.6
+}

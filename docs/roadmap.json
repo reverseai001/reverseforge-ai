@@ -3477,7 +3477,7 @@
       "status": "todo",
       "owner": null,
       "target": "engine",
-      "note": "Measured on 2026-12-31: 5 of the 1,080 shaders in the public samples can be opened, all of DirectX; 1,069 are packed with Oodle and none is SPIR-V. So nothing is integrated now (docs/EXPERIMENTOS.md). Looked at again when readable shaders exist, for example the ones of the owner's Skyrim. Then as separate programs with a fixed version.",
+      "note": "Measured on 2026-12-31: in the public samples 5 of 1,080 pieces with shaders lie open, all of DirectX; the others are packed with Oodle and none is SPIR-V. So nothing is integrated now (docs/EXPERIMENTOS.md). shader-coverage tries the tools with shaders of our own. Then as separate programs with a fixed version.",
       "proof": "pending"
     },
     {
@@ -3762,7 +3762,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 1 (docs/DIRETRIZES.md). nif.py reads geometry, materials, nodes and skins; parts that are not known stay byte by byte. gltf.py is the open form and knows no game. pack-take --as glb, pack-edit with a .glb.",
+      "note": "nif.py and gltf.py; pack-take --as glb, pack-edit with a .glb. 48 public models of Skyrim SE and Fallout 4 went through Blender 122 times, Nifly agrees (BENCHMARK 21). Parts that are not known stay byte by byte. Missing: an engine or the game showing a changed one; geometry of Skyrim 2011; other vertices in a Fallout 4 mesh with bones.",
       "accept": "A public model goes to Blender and back; an untouched one gives the same bytes; a second reader agrees; the game or OpenMW shows a changed one.",
       "proof": "partial"
     },
@@ -3805,12 +3805,12 @@
         "texture-classes",
         "package-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 2. Extends texture_names, upscale.suggest and the slots of materials (nif.SLOTS). A name alone is a guess. A light local classifier only if it is measured to be better than rules.",
+      "note": "purpose.py: the material answers; format, pixels and names are weighed hints. texture-learn keeps habits of names. 2,810 public textures of nine projects, each judged with the others: right treatment 75% to 82%, 99% when it answers (BENCHMARK 22). A small classifier was worse than the rules. No commercial game.",
       "accept": "Measured on public textures whose material says the answer, with their names hidden.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "upscale-choice",
@@ -3836,12 +3836,12 @@
       "depends": [
         "shader-provider"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 4. 5 of 1,080 opened: find out if the cause is the tool, the container, the packing or the samples. Then DXC, SPIRV-Tools, SPIRV-Cross, vkd3d-shader, RenderDoc and PIX, with programs of our own. No protection is broken.",
+      "note": "Cause measured: packing. The 1,080 were pieces, mostly groups: 12,433 shaders in 1,076 groups, 1,071 in Oodle. shaders.py and pack-shaders read the index: stage, variants, material (BENCHMARK 23). Missing: DXC, SPIRV-Tools, SPIRV-Cross and vkd3d-shader tried with shaders of our own on the hosted machine; the licence of open readers of Oodle. No protection is broken.",
       "accept": "The cause is shown with files whose shaders are known, and coverage is measured again.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "memory-similar",
@@ -3851,12 +3851,12 @@
       "depends": [
         "memory-first"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 5. More than hashes: structure, names, format, materials. Knowledge of a game, of an engine and of everything stay apart; each has evidence, trust, version and can be corrected.",
+      "note": "Request of 2026-12-31, section 5. First case done and measured: habits of texture names (texture-learn, BENCHMARK 22). Still missing: structure, formats and methods. Knowledge of a game, of an engine and of everything stay apart; each has evidence, trust, version and can be corrected.",
       "accept": "Measured: a project with no equal file gets right answers from another one, and wrong ones are counted.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "graphics-flow",

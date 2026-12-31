@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-COMMANDS=("texture-set","texture-versions","texture-classify","texture-models","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
+COMMANDS=("texture-purpose","texture-learn","texture-forget","texture-set","texture-versions","texture-classify","texture-models","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
 
 def _dds(p,need):
     p.add_argument("--format",required=need,default="png",choices=(*(() if need else ("png",)),"rgba8","bc1","bc3","bc4","bc5","bc7"));p.add_argument("--header",choices=("auto","legacy","dx10"),default="auto",help="auto: legacy for bc1 and bc3, dx10 for the others");p.add_argument("--encoder",choices=("etcpak","texconv"),default="etcpak",help="For bc7; texconv only on Windows");p.add_argument("--no-mipmaps",dest="mips",action="store_false")
@@ -11,6 +11,9 @@ def _dds(p,need):
 def _frames(p):p.add_argument("--application",help="Name of the program, if the capture has several");p.add_argument("--skip-seconds",type=float,default=0,help="Leave out the start of each capture, for example loading")
 
 def register(sub):
+    p=sub.add_parser("texture-purpose",help="What textures are for (color, normal, roughness, packed channels and so on), from the materials of the project, the format, the pixels and names, and how sure that is");p.add_argument("files",type=Path,nargs="+");p.add_argument("--materials",type=Path,help="Folder of an open project (Unity, Godot, glTF, .nif) whose materials may name them");p.add_argument("--authorized",action="store_true",help="You may read these files")
+    p=sub.add_parser("texture-learn",help="Learn from the materials of a project how it names its textures, for all later projects. Only words and counts are kept");p.add_argument("folder",type=Path);p.add_argument("--authorized",action="store_true",help="You may read this project")
+    p=sub.add_parser("texture-forget",help="What one source taught counts no more");p.add_argument("source",help="S-..., as texture-learn gave it");p.add_argument("why")
     p=sub.add_parser("texture-set",help="A whole folder of textures: read it, group it and plan it. The folder is never changed");p.add_argument("action",choices=("add","scan","list","show","plan","run","status","files","methods"));p.add_argument("root",type=Path,help="Folder of the project");p.add_argument("what",nargs="?",help="add: the folder with textures. Else the ID of a set");p.add_argument("--authorized",action="store_true");p.add_argument("--follow",action="store_true",help="scan: tell each step, and end when standard input closes");p.add_argument("--device",choices=("cpu","gpu"),help="run: where the model calculates. It is never exchanged");p.add_argument("--sample",action="store_true",help="run: only a few textures of each group");p.add_argument("--find",help="files: only textures with these words in their place");p.add_argument("--only",choices=("planned","ready","missing","failed","out","hidden"),help="files: only textures in this state")
     p=sub.add_parser("texture-versions",help="Every texture that single texture jobs made, with its original, method, size and time");p.add_argument("root",type=Path)
     p=sub.add_parser("texture-classify",help="Suggest what each texture in a folder is: color, normal map, data and so on");p.add_argument("folder",type=Path);p.add_argument("--authorized",action="store_true")
@@ -29,6 +32,13 @@ def run(args,parser):
         if args.command.startswith("frame-"):
             from . import presentmon
             o={"application":args.application,"skip_seconds":args.skip_seconds};r=presentmon.report(args.capture,**o) if args.command=="frame-report" else presentmon.compare(args.before,args.after,**o);print(json.dumps(r,indent=2,ensure_ascii=False));return 0
+        if args.command in ("texture-purpose","texture-learn","texture-forget"):
+            from . import purpose
+            if args.command=="texture-purpose":
+                if not args.authorized:raise ValueError("Explicit authorization required")
+                known=purpose.sources();r=[purpose.one(p,materials=args.materials,known=known) for p in args.files]
+            else:r=purpose.learn(args.folder,authorized=args.authorized) if args.command=="texture-learn" else purpose.forget(args.source,args.why)
+            print(json.dumps(r,ensure_ascii=False,separators=(",",":")));return 0
         if args.command=="texture-set":
             from . import texture_sets
             print(json.dumps(texture_sets.main(args),ensure_ascii=False,**({} if args.follow else {"indent":2})));return 0

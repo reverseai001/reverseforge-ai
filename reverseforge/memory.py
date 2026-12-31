@@ -185,11 +185,12 @@ def export():
     with _open() as db:
         ids=[r[0] for r in db.execute("SELECT DISTINCT f.id FROM facts f LEFT JOIN evidence e ON e.fact=f.id LEFT JOIN history h ON h.fact=f.id WHERE f.by!='reverseforge' OR e.by!='reverseforge' OR h.by!='reverseforge' ORDER BY f.id")]
         d={"schema_version":SCHEMA,"kind":"engine-memory","facts":[_whole(db,i) for i in ids],"runs":[dict(r) for r in db.execute("SELECT * FROM runs ORDER BY at,id")]}
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='habits'").fetchone():d["habits"]=[dict(r) for r in db.execute("SELECT * FROM habits ORDER BY source,engine,place,word,purpose")]
     return {**d,"sha256":digest_object(d)}
 def bring(d):
     """Join the memory of another computer. Evidence of both sides is kept and decides the state again, so no side is overwritten; where that changed something, it is told."""
     if not isinstance(d,dict) or d.get("kind")!="engine-memory" or d.get("schema_version")!=SCHEMA or d.get("sha256")!=digest_object({k:v for k,v in d.items() if k!="sha256"}):raise ValueError("This is not a whole export of an engine memory")
-    new=changed=runs=0;differ=[]
+    new=changed=runs=habits=0;differ=[]
     with _open() as db:
         for f in d["facts"]:
             before=db.execute("SELECT state FROM facts WHERE id=?",(f["id"],)).fetchone();rows=[{k:e[k] for k in ("kind","ref","tool","tool_version","sha256","agrees")} for e in f["evidence"]]
@@ -205,7 +206,13 @@ def bring(d):
         for r in d["runs"]:
             if set(r)!=set(columns):raise ValueError("An analysis of this export has another form")
             runs+=db.execute("INSERT OR IGNORE INTO runs VALUES("+",".join("?"*len(columns))+")",[r[c] for c in columns]).rowcount
-    return {"facts_new":new,"facts_changed":changed,"runs_new":runs,"differ":differ}
+        if d.get("habits"):
+            from . import purpose
+            purpose._table(db);columns=[r[1] for r in db.execute("PRAGMA table_info(habits)")]
+            for r in d["habits"]:
+                if set(r)!=set(columns):raise ValueError("A habit of this export has another form")
+                habits+=db.execute("INSERT OR IGNORE INTO habits VALUES("+",".join("?"*len(columns))+")",[r[c] for c in columns]).rowcount
+    return {"facts_new":new,"facts_changed":changed,"runs_new":runs,"differ":differ,**({"habits_new":habits} if habits else {})}
 def overview():
     with _open() as db:return {"facts":{s:n for s,n in db.execute("SELECT state,count(*) FROM facts GROUP BY state")},"runs":db.execute("SELECT count(*) FROM runs").fetchone()[0],"tools":[dict(r) for r in db.execute("SELECT tool,job,count(*) AS runs,sum(state!='done') AS failed,sum(cut) AS cut FROM runs GROUP BY tool,job ORDER BY tool,job")]}
 

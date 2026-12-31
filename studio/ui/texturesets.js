@@ -5,7 +5,7 @@ const SUBJECT_OF = { characters: "personagens", creatures: "criaturas", clothes:
 const LEFT_OF = { unknown: "sem a sua resposta no passo 1", unreadable: "sem leitura possível", left_out: "fora por escolha sua", group_off: "de grupo desligado", too_large: "acima de 8.192 pixels depois de ampliar", nothing_to_do: "já neste tamanho e formato", not_looked: "ainda sem leitura" };
 const MADE_OF = { ready: ["Pronta", "teal"], missing: ["Falta fazer", "violet"], failed: ["Falhou", "red"], out: ["Fora do plano", ""], hidden: ["Fora da lista", ""] };
 const SHOWN_OF = [["", "Todas da lista"], ["planned", "No plano"], ["ready", "Prontas"], ["missing", "Faltam fazer"], ["failed", "Falharam"], ["out", "Fora do plano"], ["hidden", "Tiradas da lista"]];
-const SURE_OF = { agrees: "certo: o nome e os pixels concordam", name: "provável, pelo nome", format: "provável, pelo formato do arquivo", siblings: "provável, pelas outras texturas do mesmo material", person: "definido por você" };
+const SURE_OF = { agrees: "certo: o nome e os pixels concordam", name: "provável, pelo nome", format: "provável, pelo formato do arquivo", siblings: "provável, pelas outras texturas do mesmo material", material: "certo: um material do projeto diz", habit: "provável: outros projetos chamam assim", person: "definido por você" };
 const textures = n => plural(n, "textura", "texturas"), lastsOf = s => s < 90 ? `${num(Math.max(1, Math.round(s)))} s` : s < 5400 ? `${num(Math.round(s / 60))} min` : `${num(s / 3600, 1)} h`, formOf = f => f === "png" ? "PNG" : "DDS " + (f === "rgba8" ? "sem compressão" : f.toUpperCase());
 
 function textureFolders() {

@@ -4,7 +4,10 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 
 | Data | Experimento | Resultado | Decisão |
 | --- | --- | --- | --- |
-| 31/12/2026 | Quantos shaders das amostras públicas um desmontador (SPIRV-Cross, SPIRV-Tools, DXC) teria para ler | 5 de 1.080, todos DirectX, de um projeto só; 1.069 em Oodle, 6 sem forma conhecida e nenhum SPIR-V | Nenhum integrado. Volta quando houver shaders que se possam ler: os do Skyrim do dono podem ser (TESTES_REAIS 6n) |
+| 31/12/2026 | Quantos shaders das amostras públicas um desmontador (SPIRV-Cross, SPIRV-Tools, DXC) teria para ler | 5 de 1.080, todos DirectX, de um projeto só; 1.069 em Oodle, 6 sem forma conhecida e nenhum SPIR-V | Nenhum integrado. **Corrigido no mesmo dia:** os 1.080 são peças, não shaders; ver a linha seguinte |
+| 31/12/2026 | Causa dos 5 de 1.080: identificação, desmontador ou compactação | Compactação. O índice, que não é compactado, descreve 12.433 shaders em 1.076 grupos, 1.071 em Oodle | `pack-shaders` lê o índice: etapa, variantes e material (seção 23) |
+| 31/12/2026 | Classificador leve (floresta pequena) para o uso de uma textura | 84% contra 86% das regras, em texturas reais | Não integrado |
+| 31/12/2026 | Modelo do Skyrim pelo Blender, só com números para conferir | Os números fechavam com malhas giradas; só as imagens mostraram | Todo piloto de modelo compara imagens também (seção 21) |
 | 31/12/2026 | Dar os inícios ao Ghidra sem antes dizer quais funções externas nunca retornam | No SQLite a análise foi de 182 para 347 s, com o conserto de cada chamada a `__stack_chk_fail` | Trampolins e lista de funções sem retorno vêm primeiro: 84 s (seção 16) |
 | 31/12/2026 | Só rodar antes o analisador de funções sem retorno do Ghidra | Não mudou nada (338 s): nessa hora os trampolins ainda não são funções | Os trampolins viram funções antes |
 | 31/12/2026 | Achar um VBF publicado por outros | Nenhum. Os `.vbf` do GitHub são de outros formatos (Volvo, Ford, VisualAge) | Só o FFXII do dono responde (TESTES_REAIS 6n) |

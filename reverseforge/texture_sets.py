@@ -20,7 +20,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
-from . import diagnostics,filecare,needs,projects,stores
+from . import diagnostics,filecare,needs,projects,purpose,stores
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -141,6 +141,11 @@ def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=N
         db.executemany("DELETE FROM files WHERE path=?",[(n,) for n in old if n not in now])
         for n,size,mtime in names:
             if old.get(n)!=(size,mtime):m,t=_split(n);db.execute("INSERT INTO files(path,size,mtime,material,tail) VALUES(?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET size=excluded.size,mtime=excluded.mtime,looked=0,sha=NULL,kind=NULL,why=NULL,problem=NULL",(n,size,mtime,m,t))
+        # What a material says is an answer, and it is asked again each time, because materials change.
+        try:said=purpose.slots(folder)[0]
+        except (ValueError,OSError):said={}
+        stated={n:k[0] for n,_,_ in names if (k:=purpose.match(said,folder/n))} if said else {}
+        db.executemany("UPDATE files SET looked=0 WHERE path=? AND why='material'",[(n,) for (n,) in db.execute("SELECT path FROM files WHERE why='material'").fetchall() if n not in stated])
         db.commit();todo=[r[0] for r in db.execute("SELECT path FROM files WHERE looked=0 ORDER BY path")];total=len(names);done=total-len(todo);say(phase="look",done=done,total=total)
         with ThreadPoolExecutor(threads or max(1,min(4,(os.cpu_count() or 2)//2))) as pool:
             for i in range(0,len(todo),16):
@@ -150,16 +155,29 @@ def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=N
                     db.execute("UPDATE files SET sha=:sha,width=:width,height=:height,form=:form,mips=:mips,alpha=:alpha,gray=:gray,kind=:kind,why=:why,problem=:problem,looked=1 WHERE path=:path",{k:r.get(k) for k in ("sha","width","height","form","mips","alpha","gray","kind","why","problem")}|{"path":n})
                 db.commit();done+=len(part);say(phase="look",done=done,total=total)
         # Neighbours: wood.png beside wood_n.png is the color of that material. This is likely and no proof.
-        db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why='siblings'")
+        db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why IN ('siblings','habit')")
         db.execute("UPDATE files SET kind='color',why='siblings' WHERE kind IS NULL AND problem IS NULL AND gray=0 AND why='the name does not say what it is' AND EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('normal','normal-xy','data')) AND NOT EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('color','cutout'))")
-        db.commit()
+        _stated(db,stated);_habits(db);db.commit()
     with projects._lock(root):d=load(root,ident);d.update(looked=int(time.time()),partial=cut);_save(root,d)
     return {"status":"done","done":total,"total":total,"partial":cut}
+
+def _stated(db,stated):
+    """The kind that a material of the project gives, unless the pixels say that it cannot be."""
+    for n,k in stated.items():
+        r=db.execute("SELECT kind,why FROM files WHERE path=? AND problem IS NULL",(n,)).fetchone();t=purpose.TREAT.get(k,"data")
+        if r and not (t!="normal" and "look like a normal map" in (r["why"] or "") or t=="normal" and "not unit vectors" in (r["why"] or "")):
+            same={"color":("color","cutout","ui"),"normal":("normal","normal-xy")}.get(t,());db.execute("UPDATE files SET kind=?,why='material' WHERE path=?",(r["kind"] if r["kind"] in same else t,n))
+def _habits(db):
+    """Names that the word lists do not know, by what the materials of other projects call such textures. Likely, and no proof."""
+    rows=db.execute("SELECT path,gray FROM files WHERE kind IS NULL AND problem IS NULL AND why='the name does not say what it is'").fetchall();known=purpose.sources() if rows else None
+    for n,gray in rows:
+        a=purpose.tell(Path(n).name,shows="gray" if gray else "colored",known=known)
+        if a["trust"]=="likely" and a["treat"] and any(b.startswith("name") for b in a["by"]) and a["treat"]!="normal":db.execute("UPDATE files SET kind=?,why='habit' WHERE path=?",(a["treat"],n))
 
 # ---- groups and plan
 
 _KIND="COALESCE(own,kind)"
-_TRUST="CASE WHEN problem IS NOT NULL THEN 'unreadable' WHEN own IS NOT NULL OR why='agrees' THEN 'sure' WHEN kind IS NOT NULL THEN 'likely' ELSE 'unknown' END"
+_TRUST="CASE WHEN problem IS NOT NULL THEN 'unreadable' WHEN own IS NOT NULL OR why IN ('agrees','material') THEN 'sure' WHEN kind IS NOT NULL THEN 'likely' ELSE 'unknown' END"
 FORMATS=("same","png","dds")
 def _target(kind,form,alpha,wide,want):
     """Format of the result. DDS stays DDS with the same compression where that fits this kind; PNG is what loses nothing."""

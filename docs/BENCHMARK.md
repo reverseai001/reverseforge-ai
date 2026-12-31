@@ -740,3 +740,33 @@ As versões seguintes foram feitas por nós a partir do pacote público. Nenhuma
 - **Um erro de leitura corrigido:** em um `.nif`, um nome de textura se perdia quando o byte seguinte, o tamanho do próximo nome, parecia uma letra.
 
 **Em execução:** o piloto com o OpenMW está em [MODIFICACAO.md](MODIFICACAO.md).
+
+## 21. Modelos do Skyrim e do Fallout 4 pelo Blender
+`scripts/pilot-models.py`, em uma máquina do GitHub, com Blender 4.0.2 e o Nifly como leitor independente. Resultado em `benchmarks/results/models-1.json`. São 78 modelos de mods públicos e dos testes do Nifly.
+
+| Medida | Resultado |
+| --- | --- |
+| Modelos lidos | 48. Os outros 30 são recusados com o motivo: 19 de versões antigas, 6 com a geometria do Skyrim de 2011, 3 do Starfield e 2 do Fallout 76 |
+| Sem passar pelo Blender e sem mudança | Os mesmos bytes nos 48 |
+| Idas e voltas (sem mudança, pontos movidos, vértices a mais) | 122 |
+| Distância do lugar certo | Até 0,00034 unidade; no Fallout 4, até 0,0625, que é a precisão do próprio formato |
+| O Nifly vê o mesmo que nós | 119 de 122. As outras 3 são de um modelo corrompido de propósito, que ele não abre |
+| Imagem antes e depois, sem mudança | Diferença máxima de 0,00054 |
+
+**O que as imagens mostraram e os números não:** malhas com esqueleto voltavam giradas. Corrigido, e a tabela é de depois. **Não provado:** nenhum jogo nem motor abriu um modelo mudado. Não há animações.
+
+## 22. Para que serve uma textura, com o que outros projetos ensinaram
+`scripts/bench-purpose.py`, resultado em `benchmarks/results/purpose-1.json`. São 2.810 texturas de nove projetos públicos. A resposta certa vem do material e fica escondida; cada projeto é julgado só com os hábitos dos outros oito.
+
+| Só pelo nome e formato, 2.810 texturas | Tratamento certo, de todas | Certo, quando responde | Uso exato, de todas |
+| --- | --- | --- | --- |
+| Listas de palavras | 75,2% | 98,7% | 66,3% |
+| Com o que os outros projetos ensinaram | **81,8%** | 99,0% | 68,3% |
+
+Em 1.430 texturas de cinco desses projetos há também os pixels: 92,1% de tratamentos certos, 98,4% quando responde. **Não compare com a tabela:** é outro conjunto, e o peso dos pixels foi ajustado nesses mesmos cinco projetos.
+
+- **O que os pixels dizem com segurança:** mapa de normais (248 reconhecidos, nenhum engano). Rugosidade, altura e oclusão não se separam pelos pixels entre autores diferentes (33% a 60%).
+- **Correção:** uma medida anterior dizia que aprender levava de 39% a 77%. O ponto de partida estava errado, por um limite mal escolhido.
+
+## 23. O índice dos shaders da Unreal 5
+`pack-shaders` no projeto público AutonomousExcavator, resultado em `benchmarks/results/shaders-1.json`: 0,6 s para 12.433 shaders em quatro bibliotecas. Cada tabela termina onde o arquivo termina, e os 5.361 shaders do projeto têm todos um dono com nome. Nenhum leitor de fora conferiu a lista. As outras amostras não têm biblioteca de shaders.

@@ -17,7 +17,7 @@ class Pack:
         r=_Bytes(b,16);version=r.take("<B");r.take("<BH");head,count,blocks,each,methods,length,self.block,names,parts=r.take("<9I");r.at=80;flags=r.take("<BBH")[0];seeds,self.part,loose=r.take("<IQI")
         if not 1<=version<=12 or head!=144 or each!=12 or count>MOST_FILES or not 0<self.block<=64*MIB or length>256 or methods>64:raise ValueError("The list of this container is damaged, or newer than this reader")
         if flags&2:raise ValueError("This container is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key")
-        r.at=head;ids=r.raw(count*12);places=r.raw(count*10);r.raw(4*((seeds if version>=4 else 0)+(loose if version>=5 else 0)));self.table=r.raw(blocks*12);self.blocks=blocks
+        r.at=head;ids=self.ids=r.raw(count*12);places=r.raw(count*10);r.raw(4*((seeds if version>=4 else 0)+(loose if version>=5 else 0)));self.table=r.raw(blocks*12);self.blocks=blocks
         # From 10 on, how it is encrypted has a place of its own. Only an encrypted container has anything there.
         if version>=10:r.raw(12*struct.unpack_from("<I",b,104)[0])
         self.methods=[r.raw(length).split(b"\0")[0].decode("ascii","replace") for _ in range(methods)]
@@ -33,7 +33,7 @@ class Pack:
         named,mount=self._names(tree,count) if names else ({},"");self.rows=[];self.about={"version":version,"mount":mount[:300],"compressions":self.methods,"unnamed":count-len(named),"data":[p.name for p,_ in self.data.values()],"parts":max(parts,1),"form":"As the engine loads it, not the .uasset of the editor. No checksum of the content is read"}
         for i in range(count):
             a=int.from_bytes(places[i*10:i*10+5],"big");n=int.from_bytes(places[i*10+5:i*10+10],"big");k=ids[i*12:i*12+12].hex()
-            for name in named.get(i,("(no name)/"+k,)):self.rows.append(self._row(name,a,n)|({"problem":"deleted"} if gone and gone[i]&1 else {}))
+            for name in named.get(i,("(no name)/"+k,)):self.rows.append(self._row(name,a,n)|{"piece":i}|({"problem":"deleted"} if gone and gone[i]&1 else {}))
     def _names(self,t,count):
         """{number of the piece: its paths}. The tree comes from the file, so each folder and each file is visited once at most."""
         mount=t.text();bad=ValueError("The names of this container are damaged");n=t.take("<I");dirs=struct.unpack(f"<{n*4}I",t.raw(n*16));n=t.take("<I");files=struct.unpack(f"<{n*3}I",t.raw(n*12));words=[t.text() for _ in range(self._few(t.take("<I")))]

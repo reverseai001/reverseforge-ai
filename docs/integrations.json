@@ -1368,7 +1368,7 @@
    "does": "Converte e confere modelos, materiais e UV sem abrir a janela",
    "mode": "cli",
    "plan": "pilot",
-   "level": "researched",
+   "level": "installed",
    "license": "GPL-2.0-or-later; os arquivos feitos nele são de quem os fez",
    "source": "https://www.blender.org/about/license/",
    "systems": [
@@ -1387,7 +1387,10 @@
    ],
    "risk": "Cerca de 1 GB instalado",
    "criterion": "Um glTF próprio vai e volta com os mesmos vértices, UV e materiais",
-   "stage": "E"
+   "stage": "E",
+   "version": "4.0.2",
+   "evidence": "benchmarks/results/models-1.json: 48 modelos e 122 idas e voltas em GLB",
+   "limits": "Só no GitHub Actions, sem janela"
   },
   {
    "id": "assimp",

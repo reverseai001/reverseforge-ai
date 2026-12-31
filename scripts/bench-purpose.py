@@ -1,0 +1,79 @@
+"""How well the purpose of a texture is told, and whether one project helps another that shares no file with it.
+
+    python scripts/bench-purpose.py get FOLDER                                  the material descriptions of open projects, and a sample of their pictures
+    python scripts/bench-purpose.py measure FOLDER --made FOLDER_OF_textures.py [--out RESULT.json]
+    python scripts/bench-purpose.py seed FOLDER                                 writes reverseforge/texture_habits.json again
+
+The answer is what a material of the project says, or what the maker of the texture says. Each project is asked with the habits of all the others, never with its own.
+The files stay in FOLDER, which must not be in the repository. Only words of names and their counts come with the engine."""
+import argparse,json,os,subprocess,sys,time,urllib.parse,urllib.request
+from collections import Counter,defaultdict
+from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from reverseforge import purpose
+from reverseforge.texture_names import by_name
+MATERIALS=["*.mat",*("*"+e+".meta" for e in (".png",".jpg",".tga",".tif",".tiff",".psd",".PNG",".TGA"))];SCENES=["*.tres","*.tscn","*.gltf"]
+PROJECTS={"FPSSample":("Unity-Technologies/FPSSample","c8375e7cf29cd0bcc3764b0650028a99aecb7475","unity",MATERIALS),"BoatAttack":("Unity-Technologies/BoatAttack","6acf5f773a440030489cb5e2b3c009fb5fe1e8ce","unity",MATERIALS),"open-project-1":("UnityTechnologies/open-project-1","608eac98df29cd97821a6115cd52dfb9027345b1","unity",MATERIALS),"MixedRealityToolkit-Unity":("microsoft/MixedRealityToolkit-Unity","7b3b118410acc57ce65d374361cf8d811d955e6a","unity",MATERIALS),"glTF-Sample-Assets":("KhronosGroup/glTF-Sample-Assets","6927e3f720516e33929f0361d564a2c075f4b3d2","gltf",["*.gltf"]),"tps-demo":("godotengine/tps-demo","a82f15448e9b015440d3bbdf5e10801b260c4e9f","godot",SCENES),"godot-demo-projects":("godotengine/godot-demo-projects","64e8cd6dd1495acf1dfa1461d632b9b18abeab0e","godot",SCENES)}
+SHOWN=("glTF-Sample-Assets","tps-demo","godot-demo-projects")
+def git(d,*a):subprocess.run(["git","-C",str(d),*a],check=True,capture_output=True,env={**os.environ,"GIT_LFS_SKIP_SMUDGE":"1","GIT_TERMINAL_PROMPT":"0"})
+def get(folder):
+    def one(x):
+        name,(repo,ref,_,what)=x;d=folder/"projects"/name
+        if not (d/".git").is_dir():d.mkdir(parents=True,exist_ok=True);git(d,"init","-q");git(d,"remote","add","origin",f"https://github.com/{repo}");git(d,"config","core.hooksPath","/dev/null");git(d,"sparse-checkout","set","--no-cone",*what);git(d,"fetch","-q","--depth","1","--filter=blob:none","origin",ref);git(d,"checkout","-q","FETCH_HEAD")
+        if name not in SHOWN:return
+        tree=defaultdict(list)
+        for line in subprocess.run(["git","-C",str(d),"ls-tree","-r","-z","--name-only","HEAD"],check=True,capture_output=True).stdout.decode().split("\0"):tree[line.rsplit("/",1)[-1]].append(line)
+        left=Counter();jobs=[]
+        for (_,n),(k,_) in sorted(purpose.slots(d)[0].items(),key=lambda x:x[0][1]):
+            h=tree.get(urllib.parse.unquote(n),[])
+            if len(h)==1 and left[k]<45 and n.lower().endswith((".png",".jpg",".jpeg",".tga")):left[k]+=1;jobs.append((h[0],k))
+        def fetch(j):
+            i,(path,k)=j;to=folder/"pictures"/name/f"{i:03}-{k}"/path.rsplit("/",1)[-1]
+            if to.is_file():return
+            with urllib.request.urlopen(f"https://raw.githubusercontent.com/{repo}/{ref}/{urllib.parse.quote(path)}",timeout=90) as r:b=r.read(6<<20)
+            if len(b)<6<<20 and not b.startswith(b"version https://git-lfs"):to.parent.mkdir(parents=True,exist_ok=True);to.write_bytes(b)
+        with ThreadPoolExecutor(8) as p:list(p.map(fetch,enumerate(jobs)))
+    with ThreadPoolExecutor(4) as p:list(p.map(one,PROJECTS.items()))
+def truth(folder):
+    """{project: (engine, [(name, purpose)])}, with the two makers of textures under the names that they publish."""
+    out={n:(e,[(x,k) for (_,x),(k,_) in purpose.slots(folder/"projects"/n)[0].items()]) for n,(_,_,e,_) in PROJECTS.items()};d=json.loads((ROOT/"benchmarks/textures.json").read_text(encoding="utf-8"))["makers"];own={"color":"Color","normal":"NormalGL","roughness":"Roughness","ao":"AmbientOcclusion","height":"Displacement","metallic":"Metalness","mask":"Opacity","emissive":"Emission"}
+    out["polyhaven"]=("",[(u.rsplit("/",1)[-1],k) for m in d["polyhaven"]["materials"] for k,u in m["files"]]);out["ambientcg"]=("",[(f"{m['id']}_1K-JPG_{own[k]}.jpg",k) for m in d["ambientcg"]["materials"] for k in m["sha256"]]);return out
+def shows(p):
+    from PIL import Image
+    with Image.open(p) as i:return purpose.look(i)
+def rate(rows):
+    """rows: [(answer of tell, right purpose)]"""
+    n=len(rows);t=lambda k:purpose.TREAT.get(k,"data");said=[(a,k) for a,k in rows if a["purpose"]];kind=[(a,k) for a,k in rows if a["treat"]];sure=[(a,k) for a,k in rows if a["trust"]=="likely"];r=lambda x,y:round(x/y,3) if y else None
+    return {"textures":n,"purpose_told":r(len(said),n),"purpose_right_of_told":r(sum(a["purpose"]==k for a,k in said),len(said)),"treatment_told":r(len(kind),n),"treatment_right_of_told":r(sum(a["treat"]==t(k) for a,k in kind),len(kind)),"likely":r(len(sure),n),"likely_right":r(sum(a["purpose"]==k for a,k in sure),len(sure)),"wrong_treatments":dict(Counter(f"{t(k)} taken for {a['treat']}" for a,k in kind if a["treat"]!=t(k)).most_common(4))}
+def measure(folder,made,out):
+    began=time.time();T=truth(folder);H={n:(e,purpose.habits(v)) for n,(e,v) in T.items()};words=LISTS;pictures=defaultdict(list)
+    for p in sorted((folder/"pictures").rglob("*")):
+        if p.is_file():pictures[p.parts[-3]].append((p,p.parts[-2].split("-",1)[1]))
+    if made:
+        for p in sorted(made.rglob("*.jpg")):pictures[p.parts[-3]].append((p,p.stem))
+    with ProcessPoolExecutor(3) as e:seen={n:list(e.map(shows,[p for p,_ in v],chunksize=8)) for n,v in pictures.items()}
+    rows=[];old=lambda n:{"gloss":"packed","ui":"color"}.get(by_name(n)["role"],by_name(n)["role"])
+    for n,(engine,v) in T.items():
+        others=[h for m,h in H.items() if m!=n];r={"project":n,"engine":engine or None,"textures":len(v),"names_before":{"purpose_told":round(sum(old(x) is not None for x,_ in v)/len(v),3),"purpose_right_of_told":round(sum(old(x)==k for x,k in v)/max(1,sum(old(x) is not None for x,_ in v)),3)}}
+        r["word_lists_only"]=rate([(purpose.tell(x,known=words,engine=engine),k) for x,k in v]);r["with_other_projects"]=rate([(purpose.tell(x,known=words+others,engine=engine),k) for x,k in v])
+        if n in pictures:
+            real=n in SHOWN;named=lambda p,k:p.name if real else next(x for x,q in v if q==k)
+            r["pixels_only"]=rate([(purpose.tell("",shows=s,known=words+others,engine=engine),k) for (p,k),s in zip(pictures[n],seen[n])]);r["names_and_pixels"]=rate([(purpose.tell(named(p,k),shows=s,known=words+others,engine=engine),k) for (p,k),s in zip(pictures[n],seen[n])])
+        rows.append(r)
+    def all_(key):
+        x=[(r[key],r[key]["textures"]) for r in rows if key in r];told=lambda a:sum(q[a+"_told"]*n for q,n in x);right=lambda a:sum((q[a+"_right_of_told"] or 0)*q[a+"_told"]*n for q,n in x);N=sum(n for _,n in x);return {"textures":N,**{f"{a}_{w}":round(f/g,3) for a in ("purpose","treatment") for w,f,g in (("right_of_all",right(a),N),("right_of_told",right(a),told(a)))}}
+    d={"schema_version":1,"kind":"purpose","all":{k:all_(k) for k in ("word_lists_only","with_other_projects","pixels_only","names_and_pixels")},"names_before_right_of_all":round(sum(r["names_before"]["purpose_told"]*r["names_before"]["purpose_right_of_told"]*r["textures"] for r in rows)/sum(r["textures"] for r in rows),3),"rows":rows,"seconds":round(time.time()-began,1)}
+    if out:out.write_text(json.dumps(d,indent=1)+"\n",encoding="utf-8",newline="\n")
+    print(json.dumps(d["all"],indent=1),d["names_before_right_of_all"],d["seconds"])
+    for r in rows:print(r["project"],r["names_before"],*(f"\n     {k}: {r[k]}" for k in ("word_lists_only","with_other_projects","pixels_only","names_and_pixels") if k in r))
+LISTS=[purpose.words()]
+def seed(folder):
+    out=[]
+    for n,(e,v) in truth(folder).items():
+        h={"|".join(s):dict(c.most_common()) for s,c in sorted(purpose.habits(v).items())};out.append({"from":n,"engine":e,"textures":len(v),"signs":h})
+    d={"schema_version":1,"about":"Words in the names of textures of public projects, and how often a material uses such a texture for what. Made by scripts/bench-purpose.py seed.","sources":out}
+    (ROOT/"reverseforge/texture_habits.json").write_text(json.dumps(d,separators=(",",":")).replace('{"from"','\n{"from"')+"\n",encoding="utf-8",newline="\n")
+if __name__=="__main__":
+    a=argparse.ArgumentParser();a.add_argument("do",choices=("get","measure","seed"));a.add_argument("folder",type=Path);a.add_argument("--made",type=Path);a.add_argument("--out",type=Path);a=a.parse_args()
+    get(a.folder) if a.do=="get" else seed(a.folder) if a.do=="seed" else measure(a.folder,a.made,a.out)

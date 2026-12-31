@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
-ANALYSIS=3  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
+ANALYSIS=4  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.
@@ -150,7 +150,7 @@ def one(b,known,name=""):
     # The last byte of a piece without a name says what it is: 8 and 9 are shaders. Oodle at its start (8C) means that what follows cannot be read.
     if name.startswith("(no name)/") and name[-2:] in ("08","09") and len(b)>20:
         r=shader(b) if b[0]!=0x8c else None
-        return r or {"what":"shader","by":"the kind of the piece in the container","note":"packed with Oodle" if b[0]==0x8c else "its form is not read here"}
+        return r or {"what":"shader","by":"the kind of the piece in the container","group":True,"note":"packed with Oodle" if b[0]==0x8c else "its form is not read here"}
     r=dds(b) or nif(b) or shader(b) or zen(b,known) or open_model(b) or plugin(b)
     if r:return r
     if b[:4]==b"\xc1\x83\x2a\x9e":return {"what":"asset","by":"the signature of a .uasset","note":"in the form of the editor or of an older engine. Its class is not read here"}

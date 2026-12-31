@@ -36,6 +36,14 @@ A memória é de todos os projetos. Por isso ela recusa caminhos do computador e
 
 Se a memória não puder ser lida, tudo funciona como antes, sem ela.
 
+## Aprender em um projeto e usar em outro
+Guardar uma resposta para não ler o mesmo arquivo duas vezes é cache. Aprender é acertar em um arquivo que nunca foi visto. O primeiro caso medido são as texturas: quando os materiais de um projeto dizem para que cada imagem serve, `texture-learn` guarda **quais palavras do fim do nome acompanham cada uso**, com contagens por origem, sem nome de arquivo, de jogo nem hash.
+
+- **Medido em nove projetos públicos, cada um julgado só com o que os outros ensinaram:** o tratamento certo subiu de 75% para 82% das 2.810 texturas; quando ele responde, acerta 99% (BENCHMARK 22).
+- **Nunca passa por cima do material:** um hábito é “provável”, o material é “certo”.
+- **Corrigir:** `texture-forget` tira uma origem inteira. `memory-export` e `memory-import` levam os hábitos junto.
+- **Limite:** só nomes de texturas, por enquanto. Estruturas e formatos são a tarefa `memory-similar`.
+
 ## Comandos
 ```
 reverseforge memory-look "ghidra switch" --for tool=ghidra --for size=8000000

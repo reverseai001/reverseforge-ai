@@ -38,10 +38,12 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | --- | --- | --- | --- | --- |
 | Textura DDS: BC1, BC3, BC4, BC5, BC7, RGBA8 | Sim | Formato, tamanho, níveis | PNG | Sim |
 | Textura DDS: outros formatos, cubo | Sim | Formato, tamanho, níveis | Não | Só um `.dds` pronto |
-| Modelo NIF | Sim | Jogo, partes, texturas e materiais citados | **Não** | Só um arquivo pronto |
+| Modelo NIF do Skyrim SE e do Fallout 4 (fluxos 100, 130, 132 e 139) | Sim | Geometria, materiais, nós, pesos; o que não é conhecido fica byte a byte | GLB, com texturas (`pack-take --as glb`) | Sim. Malha com esqueleto só com os mesmos vértices |
+| Modelo NIF do Skyrim de 2011, Morrowind, Oblivion, Fallout 76 e Starfield | Sim | Jogo, partes, texturas citadas | **Não** | Só um arquivo pronto |
 | Modelo COLLADA e OpenSceneGraph | Sim | Texturas citadas | Já é texto | Entra como está |
 | Plugin (`.esm`, `.esp`, `.omwaddon`) | Sim | Nomes de texturas e modelos nos registros sem compressão | Não | Não |
 | Shader DXBC, DXIL e SPIR-V | Sim | Etapa e modelo | Não | Não |
+| Biblioteca de shaders da Unreal 5 (UTOC) | Sim | Etapa de cada shader, grupos, tamanhos e **qual material usa quais** (`pack-shaders`), mesmo com o código em Oodle | Não | Não |
 | Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7 e BGRA8 | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, com **o mesmo tamanho**, em um PAK pequeno. De um UTOC só sai |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
@@ -114,6 +116,33 @@ A imagem nova precisa ter a mesma largura e altura. O motor grava os pontos novo
 - **Medido** (`scripts/pilot-unreal-textures.py`, BENCHMARK 20): 394 das 514 texturas legíveis das amostras públicas, entre elas as 284 de um mod do Oblivion Remastered. As outras são recusadas com o motivo.
 - **Falta:** nenhum jogo mostrou uma textura trocada assim. Jogos novos guardam as texturas em UTOC, quase sempre em Oodle: dali o motor só tira o que não está em Oodle, e não regrava.
 
+## Modelos: do pacote ao Blender e de volta
+```
+mkdir pasta
+reverseforge pack-take jogo.bsa meshes/item.nif pasta --as glb --textures texturas.bsa --authorized
+# edite pasta/item.glb no Blender e exporte como GLB
+reverseforge pack-edit jogo.bsa novo.bsa --put meshes/item.nif pasta/item.glb --authorized
+```
+- **A forma aberta é o glTF** (`gltf.py`), que não sabe nada de jogo nenhum. `nif.py` é o primeiro leitor; outro formato entrega as mesmas listas.
+- **Na volta só muda o que você mudou.** As partes que o leitor não conhece (física, marcadores, controles) ficam byte a byte. Um `.glb` sem mudança devolve o mesmo arquivo.
+- **Recusado, com o motivo:** esqueleto em outra pose, objeto espelhado e malha com esqueleto que ganhou ou perdeu vértices. A física não acompanha a forma nova.
+- **Medido** (BENCHMARK 21): 48 modelos, 122 idas e voltas pelo Blender 4.0.2, conferidas pelo Nifly, um leitor independente. **Nenhum jogo nem motor mostrou ainda um modelo mudado assim.**
+
+## Para que serve cada textura
+`texture-purpose` diz se uma imagem é cor, normal, rugosidade, canais juntos e outras, e o tratamento que pede. O material que a usa é a resposta; formato, pixels e nomes são só indícios, com peso. `texture-learn` aprende os hábitos de nomes de um projeto cujos materiais dão a resposta, e outro projeto aproveita sem ter nenhum arquivo igual. `texture-forget` desfaz. Medidas: BENCHMARK 22.
+
+## Shaders: por que quase nenhum se abria
+Os “1.080 shaders” eram **peças**, e quase todas são grupos com vários shaders. A causa medida é a compactação, e não o desmontador nem a identificação:
+
+| Pergunta | Resposta medida no projeto público AutonomousExcavator (Unreal 5) |
+| --- | --- |
+| Quantos shaders há de verdade? | **12.433**, em 1.076 grupos, para DirectX 11 (SM5) e 12 (SM6) |
+| Quantos grupos estão abertos? | 5. Os outros 1.071 estão compactados em Oodle, que o motor não lê |
+| O que se sabe sem abrir? | A etapa de todos: na maioria pixel, compute e vertex; poucos de geometry, mesh e ray tracing |
+| De quem são? | Os 5.361 da parte do projeto pertencem a 133 materiais, mapas e outros arquivos, todos com nome. Os 7.072 globais são do motor e não têm material |
+
+`pack-shaders` mostra isso. **Continua sem resposta** o que um shader calcula e quais texturas ele lê: isso pede o código, e o código está em Oodle. É a prova de um projeto só; jogos podem usar outra versão do formato, e o comando diz quando não a lê.
+
 ## Pelos agentes e pela fila
 Dois tipos de tarefa fechada fazem o mesmo que os comandos, sem texto livre nem comando:
 
@@ -139,7 +168,7 @@ Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
 | OpenMW e bsatool | GPL-3.0 | **Usadas agora**, como processo separado, só no teste do GitHub | Motor aberto que carrega BSA: é a única prova em execução que não depende do dono |
 | repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Usadas na leitura (os dois) e na gravação de PAK (repak) |
 | WolvenKit | GPL-3.0 | Provedor externo para REDengine | Já extrai e empacota; refazer não traz ganho |
-| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | **Não integrados agora** | Medido: nas amostras públicas só 5 de 1.080 shaders se abrem (os outros estão em Oodle) e nenhum é SPIR-V. Não há o que ganhar até haver shaders legíveis |
+| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | **Não integrados agora** | Nas amostras públicas, 5 de 1.080 peças de shader estão abertas; as outras estão em Oodle, e nenhum desmontador lê uma peça compactada. O que faltava era ler o índice, e isso já é feito (abaixo) |
 | RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |
 | AssetRipper e UABEA | GPL-3.0 e MIT | Referência para a Unity | Entram com o piloto da Unity |
 | FModel e CUE4Parse | GPL-3.0 e Apache-2.0 | Referência | A lista já foi conferida com os testes do CUE4Parse |

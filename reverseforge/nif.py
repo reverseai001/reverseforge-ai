@@ -247,7 +247,9 @@ def from_glb(b,new):
     An editor may number the vertices anew, or part one into several. As long as the faces are the same ones, each vertex finds its old place, and
     only what differs is written. With other faces, a mesh without a skin is built anew; one with a skin is refused,
     because its weights and its parts would no longer fit."""
-    n=Nif(b);good,_=shapes(n);by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);before={x["node"]:x["where"] for x in gltf.read(to_glb(b)[0])} if good else {}
+    n=Nif(b);good,_=shapes(n)
+    if not good:raise ValueError("This model holds no geometry that is read here, only bones or other parts. They can be looked at in the .glb, and a change to them is not brought back")
+    by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);before={x["node"]:x["where"] for x in gltf.read(to_glb(b)[0])}
     for m in gltf.read(new):
         k=next((k for x in (m["node"],m["name"]) for k in by if x==k or x.rpartition(".")[0]==k and x.rpartition(".")[2].isdigit()),None)
         if k is None:said.append({"shape":m["node"] or m["name"],"state":"not in this model, left out"});continue

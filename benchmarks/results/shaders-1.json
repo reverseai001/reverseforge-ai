@@ -1,0 +1,312 @@
+{
+ "schema_version": 1,
+ "kind": "shaders",
+ "classification": "observed",
+ "package": "UTOC",
+ "libraries": [
+  {
+   "path": "AutonomousExcavator/Content/ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5.ushaderbytecode",
+   "shader_maps": 138,
+   "shaders": 2463,
+   "stages": {
+    "pixel": 1768,
+    "vertex": 452,
+    "compute": 241,
+    "geometry": 2
+   },
+   "groups": 211,
+   "groups_open": 0,
+   "bytes": 28380993,
+   "packed": 1914731,
+   "used_by_packages_here": 2463
+  },
+  {
+   "path": "AutonomousExcavator/Content/ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6.ushaderbytecode",
+   "shader_maps": 138,
+   "shaders": 2898,
+   "stages": {
+    "pixel": 2078,
+    "vertex": 517,
+    "compute": 297,
+    "mesh": 4,
+    "geometry": 2
+   },
+   "groups": 230,
+   "groups_open": 0,
+   "bytes": 34220919,
+   "packed": 13660423,
+   "used_by_packages_here": 2898
+  },
+  {
+   "path": "AutonomousExcavator/Content/ShaderArchive-Global-PCD3D_SM5-PCD3D_SM5.ushaderbytecode",
+   "shader_maps": 283,
+   "shaders": 3298,
+   "stages": {
+    "compute": 2168,
+    "pixel": 1024,
+    "vertex": 97,
+    "ray hit": 3,
+    "ray miss": 2,
+    "ray generation": 2,
+    "geometry": 2
+   },
+   "groups": 311,
+   "groups_open": 5,
+   "bytes": 38381806,
+   "packed": 2774734,
+   "used_by_packages_here": 0
+  },
+  {
+   "path": "AutonomousExcavator/Content/ShaderArchive-Global-PCD3D_SM6-PCD3D_SM6.ushaderbytecode",
+   "shader_maps": 305,
+   "shaders": 3774,
+   "stages": {
+    "compute": 2487,
+    "pixel": 1168,
+    "vertex": 109,
+    "ray hit": 3,
+    "geometry": 3,
+    "ray miss": 2,
+    "ray generation": 2
+   },
+   "groups": 324,
+   "groups_open": 0,
+   "bytes": 39070101,
+   "packed": 14741676,
+   "used_by_packages_here": 0
+  }
+ ],
+ "materials": [
+  {
+   "path": "Engine/Content/EngineMaterials/WorldGridMaterial.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 393,
+     "stages": {
+      "vertex": 218,
+      "pixel": 175
+     },
+     "in_groups": 24
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 533,
+     "stages": {
+      "vertex": 250,
+      "pixel": 237,
+      "compute": 42,
+      "mesh": 4
+     },
+     "in_groups": 29
+    }
+   }
+  },
+  {
+   "path": "AutonomousExcavator/Content/Levels/ExcavatorLevel/ConstructionSiteExcavator.umap",
+   "shader_maps": 22,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 175,
+     "stages": {
+      "pixel": 166,
+      "vertex": 9
+     },
+     "in_groups": 13
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 175,
+     "stages": {
+      "pixel": 166,
+      "vertex": 9
+     },
+     "in_groups": 12
+    }
+   }
+  },
+  {
+   "path": "Engine/Content/EditorMaterials/PreviewShadowIndicatorMaterial.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 137,
+     "stages": {
+      "compute": 112,
+      "pixel": 22,
+      "vertex": 3
+     },
+     "in_groups": 6
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 137,
+     "stages": {
+      "compute": 112,
+      "pixel": 22,
+      "vertex": 3
+     },
+     "in_groups": 6
+    }
+   }
+  },
+  {
+   "path": "Engine/Content/EngineMaterials/DefaultLightFunctionMaterial.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 137,
+     "stages": {
+      "compute": 112,
+      "pixel": 22,
+      "vertex": 3
+     },
+     "in_groups": 6
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 137,
+     "stages": {
+      "compute": 112,
+      "pixel": 22,
+      "vertex": 3
+     },
+     "in_groups": 6
+    }
+   }
+  },
+  {
+   "path": "Engine/Plugins/Enterprise/DatasmithContent/Content/Materials/StdOpaque/M_StdOpaque.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 93,
+     "stages": {
+      "pixel": 48,
+      "vertex": 45
+     },
+     "in_groups": 5
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 144,
+     "stages": {
+      "pixel": 88,
+      "vertex": 49,
+      "compute": 7
+     },
+     "in_groups": 6
+    }
+   }
+  },
+  {
+   "path": "Engine/Plugins/Enterprise/DatasmithContent/Content/Materials/StdEmissive/M_StdEmissive.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 78,
+     "stages": {
+      "pixel": 45,
+      "vertex": 33
+     },
+     "in_groups": 4
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 128,
+     "stages": {
+      "pixel": 85,
+      "vertex": 36,
+      "compute": 7
+     },
+     "in_groups": 5
+    }
+   }
+  },
+  {
+   "path": "Engine/Content/EngineMaterials/DefaultMaterial.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 88,
+     "stages": {
+      "pixel": 66,
+      "vertex": 22
+     },
+     "in_groups": 10
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 88,
+     "stages": {
+      "pixel": 66,
+      "vertex": 22
+     },
+     "in_groups": 13
+    }
+   }
+  },
+  {
+   "path": "Engine/Plugins/Editor/SpeedTreeImporter/Content/SpeedTree9/SpeedTreeMaster.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 68,
+     "stages": {
+      "pixel": 44,
+      "vertex": 24
+     },
+     "in_groups": 2
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 72,
+     "stages": {
+      "pixel": 46,
+      "vertex": 26
+     },
+     "in_groups": 1
+    }
+   }
+  },
+  {
+   "path": "Engine/Plugins/Enterprise/DatasmithContent/Content/Materials/CE_OpacitySimpleReference.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 68,
+     "stages": {
+      "pixel": 44,
+      "vertex": 24
+     },
+     "in_groups": 15
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 72,
+     "stages": {
+      "pixel": 46,
+      "vertex": 26
+     },
+     "in_groups": 17
+    }
+   }
+  },
+  {
+   "path": "Engine/Plugins/Experimental/Enterprise/DatasmithRuntime/Content/Materials/M_Cutout.uasset",
+   "shader_maps": 2,
+   "libraries": {
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5": {
+     "variants": 68,
+     "stages": {
+      "pixel": 44,
+      "vertex": 24
+     },
+     "in_groups": 15
+    },
+    "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6": {
+     "variants": 72,
+     "stages": {
+      "pixel": 46,
+      "vertex": 26
+     },
+     "in_groups": 16
+    }
+   }
+  }
+ ],
+ "materials_in_all": 133,
+ "shader_maps_shared": 9,
+ "scope": "Stages, variants and sizes are from the index of the engine. The code of a group that is packed with Oodle was not read, so nothing is said about what a shader computes."
+}

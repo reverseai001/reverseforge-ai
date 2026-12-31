@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,nif,repack,studies,uetex
+from . import assets,dds,inside,memory,nif,purpose,repack,studies,uetex
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -84,7 +84,7 @@ def picture(path,name,folder,form="png",*,authorized,beside=()):
     if not authorized:raise ValueError("Explicit authorization required")
     folder=Path(folder)
     if form=="glb" and folder.is_absolute() and folder.is_dir():row,b,facts=_model(path,name,folder,beside);return {**_place(folder,row,form,b),**facts}
-    if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png or dds, and a folder that exists")
+    if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png, dds or glb, and a folder that exists")
     _,row,b=_one(path,name)
     if b[:4]!=b"DDS ":
         parts=_unreal(path,name)
@@ -99,6 +99,14 @@ def _form(b):
     code=b[84:88]
     if code==b"DX10":n=struct.unpack_from("<I",b,128)[0];return (_DXGI[n],"dx10",n,code) if n in _DXGI else None
     return (_OLD[code],"legacy",None,code) if struct.unpack_from("<I",b,80)[0]&4 and code in _OLD else None
+def _slot(path,name,users):
+    """What the models of this package that name the texture use it for, or None when none is read here or two do not agree."""
+    said=set();want=studies.plain(name)
+    for u in users[:20]:
+        if u.lower().endswith(".nif"):
+            try:said|={purpose.NIF.get(k) for s in nif.shapes(nif.Nif(_one(path,u)[2]))[0] for k,t in s.material().get("textures",{}).items() if studies.plain(t) in (want,want.removeprefix("textures/"))}
+            except ValueError:pass
+    said.discard(None);return said.pop() if len(said)==1 else None
 def guess(name,form):
     """What a texture is for, from its format and its name. A guess that the person can overrule."""
     stem=Path(name.replace("\\","/")).stem.casefold()
@@ -118,6 +126,8 @@ def plan(path,name,*,beside=(),shared=None):
     elif parts:=_unreal(path,name):
         try:_,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":"The new picture needs the same width and height"}
         except ValueError as e:out["texture"]={"as":None,"why":str(e)}
+    if "texture" in out:
+        slot=_slot(path,name,out["used_by"]);a=purpose.tell(shown,slot=slot,format=out["texture"].get("as"),engine="creation" if kind in ("BSA","BA2") else None);out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
     if not out["used_by"]:out["note"]="No file of this package names it in a way that is read here. That is no proof that nothing uses it: plugins, the game itself or another package may."
     return out
 def texture(source,old,name,*,use=None,mips=None):

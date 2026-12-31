@@ -119,6 +119,8 @@ class Exchange(unittest.TestCase):
         b=plain();m={"at":AT,"faces":FACES}
         for new,why in ((glb([("Other",m)]),"Keep the names"),(glb([("Sheet#1",m),("Sheet#1.001",m)]),"twice"),(b"glTF",".glb"),(glb([("Sheet#1",{"at":[(math.nan,0,0)]*9,"faces":FACES})]),"none")):
             with self.assertRaisesRegex(ValueError,why):nif.from_glb(b,new)
+        bones=model([("NiNode",node(0))],[b"Root"])
+        with self.assertRaisesRegex(ValueError,"only bones"):nif.from_glb(bones,nif.to_glb(bones)[0])
         g=nif.to_glb(b)[0]
         for i in range(12,len(g),5):
             c=bytearray(g);c[i]^=255
