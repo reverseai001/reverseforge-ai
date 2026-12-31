@@ -700,6 +700,21 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 - **Limite:** o repak só grava até a versão 11, então os pacotes para a Unreal 5.8 e 6.0 saem nela. Nenhum motor da Unreal abriu um deles.
 - **A leitura também avançou desde `packs-1.json`:** o conteúdo em LZ4 passou de 0 para 1.505 arquivos certos em cinco versões. Nenhum conteúdo errado nas duas medidas.
 
+**Texturas da Unreal** (`scripts/pilot-unreal-textures.py`, `unreal-textures-1.json`), em todos os pacotes públicos que se podem ler, das versões 5.x e 6.0:
+
+| Pergunta | Resultado |
+| --- | --- |
+| Texturas achadas | 514, contando a mesma textura em pacotes diferentes |
+| Os níveis fecham de um só jeito | 394, com 654 níveis: DXT5 253, DXT1 58, BGRA8 42, BC6H 16, BC5 9, BC4 8, BC7 8 |
+| O Pillow, que não é nosso, abre o DDS feito delas | 394 de 394 |
+| Tirar e pôr de volta dá os mesmos bytes | 394 de 394 |
+| Recusadas, com o motivo | 120: 33 cubos, listas e volumes; 71 em formatos que não são tratados; 16 virtuais |
+| Imagem trocada pelo negativo dela, regravada, lida pelo repak e tirada de novo | 8 de 8 pacotes; diferença média de 1,95 em 255, da compressão BC1 |
+
+- **As oito trocas são da mesma textura** (`T_Streaming`, com três níveis no `.ubulk`), em oito pacotes da 5.8 e da 6.0. É uma amostra pequena.
+- **Unreal 4:** a forma antiga do registro de cada nível apareceu em uma amostra da 5.x e nos arquivos de teste. Nenhum pacote público da Unreal 4 foi testado.
+- **Nenhum motor da Unreal carregou o resultado.**
+
 **A memória** (`scripts/bench-memory.py`, `memory-packs-1.json`), nos 104 pacotes públicos que o motor abre, 32 MB, mediana de três:
 
 | Situação | Arquivos abertos | Tempo |

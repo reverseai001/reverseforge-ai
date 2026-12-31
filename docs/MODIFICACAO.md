@@ -42,7 +42,10 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Modelo COLLADA e OpenSceneGraph | Sim | Texturas citadas | Já é texto | Entra como está |
 | Plugin (`.esm`, `.esp`, `.omwaddon`) | Sim | Nomes de texturas e modelos nos registros sem compressão | Não | Não |
 | Shader DXBC, DXIL e SPIR-V | Sim | Etapa e modelo | Não | Não |
-| Textura, material e modelo da Unreal 5 | Sim | Classe, formato, tamanho, dependências (5.3 ou mais nova) | **Não** | Não |
+| Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7 e BGRA8 | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, com **o mesmo tamanho**, em um PAK pequeno. De um UTOC só sai |
+| Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
+| Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
+| Material e modelo da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
 | Esqueleto e animação | Não | Não | Não | Não |
 
 “Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**
@@ -82,7 +85,18 @@ O jogo é o [Example Suite](https://gitlab.com/OpenMW/example-suite) do OpenMW, 
 
 - **O que foi mostrado:** o repak lista e extrai os mesmos arquivos em 23 pacotes públicos (`benchmarks/results/packs-2.json`).
 - **O que não foi mostrado:** nenhum jogo da Unreal carregou um pacote destes. Um jogo que exige assinatura (`.sig`) ou índice criptografado recusa o pacote, e isso não é contornado. Em um jogo que usa UTOC, não foi verificado se o arquivo do PAK vale sobre o do UTOC.
-- **Uma textura da Unreal** (`.uasset` com `.ubulk`) só entra já pronta: o motor ainda não a converte.
+
+### Trocar uma textura da Unreal
+```
+pack-plan JOGO.pak CAMINHO/T_Parede.uasset
+pack-take JOGO.pak CAMINHO/T_Parede.uasset PASTA --as png --authorized
+pack-edit JOGO.pak Meu_mod_P.pak --put CAMINHO/T_Parede.uasset nova.png --only-changed --authorized
+```
+A imagem nova precisa ter a mesma largura e altura. O motor grava os pontos novos nos mesmos lugares do `.uexp` e do `.ubulk`, e leva junto o `.uasset`, sem mudar nenhuma tabela dele.
+
+- **Como ele sabe onde estão os pontos:** a sequência dos níveis precisa fechar do primeiro ao último de um só jeito, com cada medida no lugar e o `.ubulk` usado até o último byte. Se não fecha, a textura é recusada.
+- **Medido** (`scripts/pilot-unreal-textures.py`, BENCHMARK 20): 394 das 514 texturas legíveis das amostras públicas, entre elas as 284 de um mod do Oblivion Remastered. As outras são recusadas com o motivo.
+- **Falta:** nenhum jogo mostrou uma textura trocada assim. Jogos novos guardam as texturas em UTOC, quase sempre em Oodle: dali o motor só tira o que não está em Oodle, e não regrava.
 
 ## Pelos agentes e pela fila
 Dois tipos de tarefa fechada fazem o mesmo que os comandos, sem texto livre nem comando:

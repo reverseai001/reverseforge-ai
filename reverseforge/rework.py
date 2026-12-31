@@ -3,17 +3,20 @@
     plan(path,name)                 what the file is, who names it, how it would be written, and what is known about archives like this
     edit(path,out,{name: file})     a new archive with these files changed. The old one is only read, so going back is using it again
     patch(path,out,{name: file})    a new small archive with only the changed files, for engines that load several
+    picture(path,name,folder,form)  a texture as a picture or a .dds, to look at it or to change it
     again(receipt)                  the archives and the changed files held against the receipt that edit and patch leave beside the result
 
 A picture (PNG, TIFF, TGA, BMP) becomes a texture in the format of the one that it replaces. Any other file goes in as it is, after its kind was compared.
 A finished archive is right as an archive. That the game shows it is another question, and only the running game answers it."""
 import hashlib
+import io
 import json
+import re
 import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,repack,studies
+from . import assets,dds,inside,memory,repack,studies,uetex
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -29,6 +32,46 @@ def _one(path,name):
     if hits[0]["problem"]:raise ValueError(f"This file of the package cannot be read ({hits[0]['problem']})")
     if hits[0]["size"]>MOST_FILE:raise ValueError("This file is too large to be changed here")
     return kind,hits[0],b"".join(pack.pieces(hits[0]))
+_PARTS=(".uasset",".uexp",".ubulk")
+def _unreal(path,name):
+    """{end: (path in the package, content)} of the files that make one asset of Unreal Engine, or None when the name is no such file."""
+    stem,end=studies.plain(name).rpartition(".")[::2]
+    if "."+end not in _PARTS:return None
+    pack=inside.PACKS[inside.pack_kind(path)](Path(path));out={}
+    for r in pack.rows:
+        a,_,e=studies.plain(r["path"]).rpartition(".")
+        if a!=stem or e not in ("uasset","uexp","ubulk","uptnl"):continue
+        if e=="uptnl":raise ValueError("A texture with optional levels (.uptnl) is not handled here")
+        if r["problem"] or r["size"]>MOST_FILE or "."+e in out:raise ValueError(f"A part of this asset cannot be read (.{e}: {r['problem'] or 'twice or too large'})")
+        out["."+e]=(r["path"],b"".join(pack.pieces(r)))
+    return out if ".uasset" in out else None
+def _pixels(parts):
+    """(end of the file with the texture, its content, the .ubulk)"""
+    end=".uexp" if ".uexp" in parts else ".uasset";return end,parts[end][1],parts.get(".ubulk",("",b""))[1]
+def picture(path,name,folder,form="png",*,authorized):
+    """One texture of a package as a new .png (its largest level) or .dds (all levels) in a folder of the person."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    folder=Path(folder)
+    if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png or dds, and a folder that exists")
+    _,row,b=_one(path,name)
+    if b[:4]!=b"DDS ":
+        parts=_unreal(path,name)
+        if parts is None:raise ValueError("This file is no texture that is read here")
+        _,b,bulk=_pixels(parts);b=uetex.dds(b,bulk)
+    is_=assets.dds(b)
+    if is_ is None:raise ValueError("This file is no texture that is read here")
+    if form=="png":
+        from PIL import Image
+        if is_["format"].startswith("BC6") or is_["cube"]:raise ValueError("This texture does not fit into a PNG. Take it as dds")
+        try:
+            with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();(i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA")).save(out,"PNG")
+        except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
+        b=out.getvalue()
+    leaf=re.sub(r"[^\w-]+","_",Path(row["path"].replace("\\","/")).stem).strip("_")[:100] or "textura";to=folder/f"{leaf}.{form}"
+    try:
+        with to.open("xb") as f:f.write(b)
+    except FileExistsError as e:raise ValueError("This folder already has a file with this name") from e
+    return {"status":"copied","path":str(to),"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),"from":row["path"],**{k:is_[k] for k in ("format","width","height","mips")}}
 def _form(b):
     """(name in dds.py, header, DXGI number or None, the four letters) of a texture, or None when it cannot be written here."""
     code=b[84:88]
@@ -50,6 +93,9 @@ def plan(path,name,*,beside=(),shared=None):
     if is_.get("what")=="texture":
         f=_form(b) if b[:4]==b"DDS " else None
         out["texture"]={"as":f[0],"header":f[1],"for":guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
+    elif parts:=_unreal(path,name):
+        try:_,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":"The new picture needs the same width and height"}
+        except ValueError as e:out["texture"]={"as":None,"why":str(e)}
     if not out["used_by"]:out["note"]="No file of this package names it in a way that is read here. That is no proof that nothing uses it: plugins, the game itself or another package may."
     return out
 def texture(source,old,name,*,use=None,mips=None):
@@ -79,7 +125,14 @@ def _new(path,files,use,mips):
     if not files:raise ValueError("Say which file of the package changes, and into what")
     new={};rows=[]
     for name,source in files.items():
-        kind,row,old=_one(path,name);source=Path(source);facts={}
+        source=Path(source);facts={};unreal=source.suffix.lower() in (*PICTURES,".dds") and _unreal(path,name)
+        if unreal:
+            if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
+            for p,was,b,facts in _asset(unreal,source,name,use,mips):
+                if p in new:raise ValueError("The same file of the package is named twice")
+                new[p]=b;rows.append({"path":p,"what":"texture" if facts else "part of the asset","before":{"size":len(was),"sha256":hashlib.sha256(was).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{},**({"texture":facts} if facts else {"note":"changed with the texture" if was!=b else "unchanged, goes along so that the asset stays whole"})})
+            continue
+        kind,row,old=_one(path,name)
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
         was=assets.one(old,{}) or {}
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use,mips=mips)
@@ -87,9 +140,17 @@ def _new(path,files,use,mips):
         now=assets.one(b,{}) or {}
         if was.get("what")!=now.get("what"):raise ValueError(f"{name} is {was.get('what','a file of an unknown kind')}, and the new file is {now.get('what','of an unknown kind')}. Nothing was written"[:300])
         said=[k for k in ("format","width","height","mips","cube","version","stream","model","stage") if was.get(k)!=now.get(k)];lost=sorted(set(now.get("names",()))-set(was.get("names",())))
-        rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {})});new[row["path"]]=b
-    if len(new)!=len(files):raise ValueError("The same file of the package is named twice")
+        rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {})})
+        if row["path"] in new:raise ValueError("The same file of the package is named twice")
+        new[row["path"]]=b
     return new,rows
+def _asset(parts,source,name,use,mips):
+    """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its size, format and levels stay."""
+    end,b,bulk=_pixels(parts);old=uetex.dds(b,bulk);is_=assets.dds(old)
+    if source.suffix.lower()==".dds":new=source.read_bytes();facts={}
+    else:new,facts=texture(source,old,name,use=use,mips=True if is_["mips"]>1 else False)
+    now=dict(zip((end,".ubulk"),uetex.put(b,bulk,new)));facts={**facts,**{k:is_[k] for k in ("format","width","height","mips")}}
+    return [(p,was,now.get(e,was),facts if e==end else None) for e,(p,was) in sorted(parts.items())]
 def _run(job,path,out,files,use,mips,authorized,write,shared=None):
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path);out=Path(out).absolute();note=out.with_name(out.name+".receipt.json")

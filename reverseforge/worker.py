@@ -389,13 +389,13 @@ class PackageStudy:
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
-        _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v)))})
+        _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v))),"as":("",lambda v:v in ("","png","dds"))})
         return {**p,"take":sorted(set(p["take"]))}
     @staticmethod
-    def needs(params,inputs):return _needs(ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
+    def needs(params,inputs):return _needs(packages=("pillow",) if params.get("as")=="png" else (),ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
     @staticmethod
     def run(ctx):
-        from . import inside,studies
+        from . import inside,rework,studies
         if ctx.out.exists():shutil.rmtree(ctx.out)
         ctx.out.mkdir();pack=next(p for p,r in ctx.inputs if p.suffix.lower() in PACKAGES);beside=[p for p,_ in ctx.inputs if p!=pack]
         d=studies.short(studies.study(pack,seconds=max(10,ctx.seconds-30)),find=ctx.params["find"] or None,most=ctx.params["limit"],beside=beside);taken=[]
@@ -404,7 +404,7 @@ class PackageStudy:
             for i,name in enumerate(ctx.params["take"]):
                 hits=[r["path"] for r in rows if studies.plain(r["path"])==studies.plain(name)]
                 if len(hits)!=1:raise ValueError(f"The package holds no file with this path, or more than one: {name}")
-                to=ctx.out/"files"/f"{i+1:02}";to.mkdir(parents=True);r=inside.take(pack,hits[0],to,authorized=True);taken.append({"path":name,"file":Path(r["path"]).relative_to(ctx.out).as_posix(),"size":r["size"],"sha256":r["sha256"]})
+                to=ctx.out/"files"/f"{i+1:02}";to.mkdir(parents=True);r=rework.picture(pack,hits[0],to,ctx.params["as"],authorized=True) if ctx.params["as"] else inside.take(pack,hits[0],to,authorized=True);taken.append({"path":name,"file":Path(r["path"]).relative_to(ctx.out).as_posix(),"size":r["size"],"sha256":r["sha256"]})
         (ctx.out/"study.json").write_text(json.dumps({**d,**({"taken":taken} if taken else {})},indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
         # The log is what an agent reads: the rows first, each on its line, and the sums at the end, where the tool begins.
         for x in d["rows"][:100]:print(json.dumps(x,ensure_ascii=False,separators=(",",":"))[:600])

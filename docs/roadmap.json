@@ -3417,9 +3417,24 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "PAK 3, 4, 5, 7, 8 and 11, the same bytes as repak (pilot-packs.py, packs-2.json). For 23 public packages repak lists and opens the small one; versions 12 to 15 get one of version 11. Command pack-edit --only-changed. Open: no Unreal Engine has loaded one, and a cooked texture inside .uasset and .ubulk is the step after it.",
+      "note": "PAK 3, 4, 5, 7, 8 and 11, the same bytes as repak (pilot-packs.py, packs-2.json). For 23 public packages repak lists and opens the small one; versions 12 to 15 get one of version 11. Command pack-edit --only-changed. Open: no Unreal Engine has loaded one.",
       "proof": "partial",
       "accept": "repak lists and opens the new PAK for each version written, and the original is untouched"
+    },
+    {
+      "id": "unreal-texture",
+      "title": "A texture of Unreal Engine 4 and 5 as a picture, and back",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "package-writer-unreal"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "uetex.py, pack-take --as png and pack-edit with a picture. 394 of the 514 readable textures in public packages come back to the same bytes, 284 of them from a mod of Oblivion Remastered (unreal-textures-1.json). Same size and format only. Refused: virtual, cube, volume, ASTC. Open: no engine has shown one, no package of Unreal 4 was tried, UTOC is not written.",
+      "proof": "partial",
+      "accept": "A game or a sample project of Unreal Engine shows the changed texture, and the original is back when the small package is taken away"
     },
     {
       "id": "package-witness",
