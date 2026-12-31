@@ -9,7 +9,7 @@ const KNOWN_LIB = { system: "do sistema", runtime: "da linguagem", engine: "do m
 
 // One file and one goal. open(ref) shows an entry; free is the pane where the person chooses alone. Returns {el, open(file), close(), refresh()}.
 function lookPane(idle, free, facts, open, kept) {
-  let goal = "understand", subject = "", file = null, data = null, turn = 0, states = "", odd = "", left = 0; try { const g = localStorage.getItem("rf-goal"); if (GOAL_OF[g]) goal = g; } catch { /* storage can be off */ }
+  let goal = "understand", subject = "", file = null, data = null, turn = 0, states = "", left = 0; const again = asksAgain(); try { const g = localStorage.getItem("rf-goal"); if (GOAL_OF[g]) goal = g; } catch { /* storage can be off */ }
   const chips = h("div", {}), rest = h("div", {}), el = h("div", {}, idle()), pid = () => S.current;
   const pick = g => { goal = g; try { localStorage.setItem("rf-goal", g); } catch { /* storage can be off */ } draw(); };
   const load = async () => { const mine = ++turn, then = S.jobs; try { const r = await rf.call("guide.look", { project: pid(), file: file.id, goal, ...(ASK_OF[goal] && subject ? { subject } : {}) }); if (mine !== turn) return; data = r; states = JSON.stringify(moved(pid(), r.steps, then)); if (r.next.do !== "gather") left = 0; show(); } catch (e) { if (mine === turn) { rest._was = null; rest.replaceChildren(problem(e)); } } };
@@ -34,7 +34,7 @@ function lookPane(idle, free, facts, open, kept) {
       wordy ? h("form.tools", { onsubmit: e => { e.preventDefault(); subject = $("#lk-subject", el).value.trim(); rest._was = null; rest.replaceChildren(waiting()); load(); } }, h("label", { htmlFor: "lk-subject" }, wordy[0]), h("input", { type: "search", id: "lk-subject", maxLength: 200, value: subject, placeholder: wordy[1] }), button("Procurar", "search", () => {}, "small", { type: "submit" })) : "");
     if (goal === "free") { turn++; rest.replaceChildren(); el.replaceChildren(h("div.pad.look", {}, chips), free.el); free.open(file); return; } free.close(); el.replaceChildren(h("div.pad.look", {}, chips, rest)); rest.replaceChildren(waiting()); load(); };
   return { el, open(f) { file = f; subject = ""; left = 0; states = ""; draw(); }, close() { turn++; file = data = null; free.close(); el.replaceChildren(idle()); }, again() { if (file && goal !== "free") load(); },
-    refresh() { if (goal === "free") return free.refresh(); if (!data) return; const now = JSON.stringify(moved(pid(), data.steps)); const other = differs(pid(), data.steps), fresh = other && other !== odd; odd = other; if (states && now !== states || fresh) { left = 6; load(); } else if (left > 0 && data.next.do === "gather") { left--; load(); } else show(); states = now; } };
+    refresh() { if (goal === "free") return free.refresh(); if (!data) return; const now = JSON.stringify(moved(pid(), data.steps)); const fresh = again(differs(pid(), data.steps)); if (states && now !== states || fresh) { left = 6; load(); } else if (left > 0 && data.next.do === "gather") { left--; load(); } else show(); states = now; } };
 }
 const LOCAL_OF = { present: "Aqui, igual ao original", missing: "Fora deste computador", match: "Conferido, igual ao original", changed: "Mudou depois de entrar no projeto" };
 // Where a file of the project came from. The engine writes it in English; what a person wrote stays as it is.

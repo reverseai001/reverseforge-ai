@@ -33,20 +33,23 @@ function analysisRow(pid, t, again) {
 // watched: the tasks on the screen. moved: every job of these kinds in the project, because one can begin, go on or end on another page.
 // jobs: the queue as it was when an answer was asked for, so that what happened meanwhile is not missed.
 const moved = (pid, v, jobs = S.jobs) => (jobs ? jobs.jobs : []).filter(j => j.project === pid && v.some(t => t.job === j.type)).map(j => [j.job_id, j.state]);
+// Whether the plan is read again because the queue says something else. The list of the queue can be older than the plan, and then become right with
+// the same words: so each newer list counts, a few times for the same difference, and one that stays does not ask for ever.
+const asksAgain = () => { let odd = "", seen = null, n = 0; return other => { if (other !== odd) { odd = other; seen = null; n = 0; } if (!other || S.jobs === seen || n > 4) return false; seen = S.jobs; n++; return true; }; };
 // Tasks of which the queue says something else than the answer on the screen: stopped, repeated and stopped again between two looks is no change of the queue.
 const differs = (pid, v) => v.filter(t => { const j = jobOf(pid, t); return j && j.state !== (t.last || t.status); }).map(t => [t.task_id, jobOf(pid, t).state]).join();
 const watched = (pid, v) => (S.jobs ? S.jobs.jobs : []).filter(j => j.project === pid && v.some(t => t.task_id === j.job_id)).map(j => [j.job_id, j.state, j.progress]);
 
 // All steps of one file. facts(r) draws what the file is; the page decides. Returns {el, open(file), refresh()}.
 function guidePane(idle, facts, onfacts, where = "abaixo") {
-  const el = h("div", {}, idle()); let file = null, data = null, turn = 0, was = "", states = "", odd = "";
+  const el = h("div", {}, idle()); let file = null, data = null, turn = 0, was = "", states = ""; const again = asksAgain();
   const draw = () => { const pid = S.current, now = JSON.stringify([pid, file, data, watched(pid, data.analyses)]); if (now === was) return; was = now;
     live(el, now, () => h("div.pad", {}, guideStep(1, "O que é este arquivo", tag("Observado no arquivo", "teal"), facts(data.facts, data)), guideStep(2, "Escolha a análise", data.analyses.length ? data.analyses.map(t => analysisRow(pid, { ...t, file }, load)) : h("p.note", {}, "O Studio não reconhece este formato, então não oferece uma análise."), data.analyses.length > 0 && h("p.note", { role: "status", data: { part: "work" } }, workLine(pid, data.analyses)), h("p.note", {}, "O programa nunca é executado. As análises só leem o arquivo.")), data.others.length > 0 && data.others.map(otherRow),
       guideStep(3, "Leia, anote e gere o relatório", h("p.note", {}, data.runs.length ? `O que foi achado está no índice ${where}. Abra um item para guardar uma evidência ou perguntar a um agente.` : `Quando uma análise termina, o resultado entra sozinho no índice ${where}.`), h("div.actions", {}, data.runs.length > 0 && button("Ver no índice", "search", () => onfacts(data), "small"), button("Gerar relatório", "file", e => makeReport(pid, file, e.currentTarget), "small")))));
   };
   const load = async () => { const mine = ++turn, pid = S.current, then = S.jobs; try { const r = await rf.call("guide.steps", { project: pid, file }); if (mine !== turn) return; data = r; states = JSON.stringify(moved(pid, r.analyses, then)); draw(); } catch (e) { if (mine === turn) { el._was = null; was = ""; el.replaceChildren(problem(e)); } } };
   return { el, open(f) { file = f.id; data = null; was = states = ""; el._was = null; el.replaceChildren(waiting()); load(); }, close() { turn++; file = data = null; was = ""; el._was = null; el.replaceChildren(idle()); },
-    refresh() { if (!data) return; const now = JSON.stringify(moved(S.current, data.analyses)); const other = differs(S.current, data.analyses); if (states && now !== states || other && other !== odd) load(); states = now; odd = other; draw(); } };
+    refresh() { if (!data) return; const now = JSON.stringify(moved(S.current, data.analyses)); const fresh = again(differs(S.current, data.analyses)); if (states && now !== states || fresh) load(); states = now; draw(); } };
 }
 async function makeReport(pid, file, el) {
   const r = await busy(el, () => rf.change("guide.report", { project: pid, file })); if (!r) return; App.tick();
