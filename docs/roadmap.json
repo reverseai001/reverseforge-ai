@@ -3244,10 +3244,10 @@
       "depends": [
         "engine-audit"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Section 4 of docs/ARQUITETURA.md. Named games are examples, never the limit. The sheet is the facts of a technology in the memory of the engine (memory-look unreal), with proof and state, and not one more store. There are sheets for VBF, PAK, UTOC, ARCHIVE, DDS and Unity IL2CPP. Open: loaders, graphics interfaces and shaders.",
+      "note": "Section 4 of docs/ARQUITETURA.md. Named games are examples, never the limit. The sheet is the facts of a technology in the memory of the engine (memory-look unreal), with proof and state, and not one more store. There are sheets for VBF, PAK, UTOC, ARCHIVE, DDS, Unity IL2CPP, UE4SS, SKSE64, BepInEx, DirectX shaders, SPIR-V and graphics DLLs. New ones come with each adapter. Open: a check by the owner.",
       "proof": "partial"
     },
     {

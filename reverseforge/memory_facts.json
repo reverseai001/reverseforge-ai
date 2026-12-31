@@ -256,6 +256,49 @@
      "ref": "docs/BEPINEX.md and scripts/verify-bepinex6.py"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "DirectX shaders",
+   "text": "A compiled DirectX shader begins with DXBC, also when it holds the newer DXIL. The parts after the header tell which it is: a part named DXIL holds LLVM 3.7 bitcode. This engine does not disassemble either of them yet.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "https://llvm.org/docs/DirectX/DXContainer.html"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "SPIR-V",
+   "text": "A SPIR-V module, the shader form of Vulkan, has the number 0x07230203 as its first word. This engine does not disassemble it yet.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "https://registry.khronos.org/spir-v/specs/unified1/SPIRV.pdf"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "graphics DLL beside a game",
+   "text": "A DLL with the name of a system library beside the program can be loaded in its place, which is how many graphics mods start. Windows loads the libraries in its list KnownDLLs from the system first. A file alone does not prove that it is used.",
+   "applies": {
+    "technology": "graphics",
+    "system": "Windows"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order"
+    }
+   ]
   }
  ]
 }

@@ -12,10 +12,11 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
   - Ghidra em programas grandes: começa com o que o mapa já sabe, sem desligar analisador nenhum; projeto guardado; memória entre projetos; versões (`4e0acba`; BENCHMARK 16 e 17). CPython: 464 s para 128 s. SQLite: 182 s para 84 s. Funções 100% nos dois. Nenhum dos 14 programas pequenos nem dos 14 do Visual C++ ficou pior (BENCHMARK 16 e 18).
   - Pacotes de jogos, só listar e tirar: VBF, PAK, UTOC e RDAR (`447880e`; [PACOTES.md](PACOTES.md), `scripts/pilot-packs.py`, `scripts/pilot-containers.py`).
   - Pesquisa dos provedores ([PESQUISA_MOTORES.md](PESQUISA_MOTORES.md)), memória ([MEMORIA.md](MEMORIA.md)) e o que ela poupa a um agente ([TOKENS.md](TOKENS.md), `1a0dc6b`).
-- **Em desenvolvimento:** `tech-knowledge`, `continuity-78`. `ghidra-selective` e `msvc-benchmark` estão medidos e em “review”.
+- **Em desenvolvimento:** `continuity-78`. `ghidra-selective` e `msvc-benchmark` estão medidos e em “review”.
 - **Pacote de passagem** (`hybrid-handoff`): escrito, `handover.py`; falta a tela e uma etapa real.
-- **Memória entre computadores** (`memory-share`): os comandos existem e têm teste. `tech-knowledge`: seis fichas na memória do motor; faltam carregadores, API gráfica e shaders.
-- **Não iniciado:** a tela da memória no Studio, depois o resto na ordem do roadmap.
+- **Memória entre computadores** (`memory-share`): os comandos existem e têm teste. `tech-knowledge`: doze fichas na memória do motor (`memory-look`); cada adaptador novo traz a sua.
+- **Próxima tarefa:** a tela da memória e do pacote de passagem no Studio (o visual não muda). Depois: `guided-specialist`; programas maiores do Visual C++ e com `/GL`. **Não iniciado:** o resto, na ordem do roadmap.
+- **Defeito pequeno em aberto:** uma análise morta à força deixa uma pasta `reverseforge-ghidra-*` na pasta temporária.
 - **Só o dono pode:** testar com um VBF, um PAK/UTOC e um `.archive` reais, na etapa 6m de [TESTES_REAIS.md](TESTES_REAIS.md). O leitor de VBF só foi conferido com arquivos próprios.
 - **Decisões, com medida:** Capstone como biblioteca; Ghidra é a análise profunda; o Rizin é candidato em ARM de 32 bits; o rz-ghidra não é uma segunda testemunha, porque usa o descompilador do Ghidra; REA, BSim e BinDiff preservados; `knowledge-pack` não vai ao MCP. O Ghidra precisa saber primeiro quais funções nunca voltam e receber os desvios da PLT como funções; sem isso, dar a ele os inícios deixou o SQLite mais lento (347 s). Função que passa de 15 s tem uma segunda tentativa de 60 s. Em programas do Visual C++ o Ghidra recebe também o lugar das tabelas de `switch`, e um salto por cima de outra função conta como última chamada.
 - **Experimentos que não deram certo:** a lista fica em [EXPERIMENTOS.md](EXPERIMENTOS.md). Leia antes de repetir um.
