@@ -52,6 +52,13 @@ class Glb:
             if material is not None:self.d["materials"].append(material);p["material"]=len(self.d["materials"])-1
             if faces or not parts:some.append(p)
         self.d["meshes"].append({"name":name,"primitives":some});return len(self.d["meshes"])-1
+    def motion(self,name,tracks):
+        """One animation. tracks: [(number of the node, translation, rotation or scale, whether it jumps from key to key, times, values)]."""
+        a={"name":name,"samplers":[],"channels":[]}
+        for node,path,step,times,values in tracks:
+            i=self.column(times,"SCALAR",5126,target=None);self.d["accessors"][i].update(min=[struct.unpack("<f",struct.pack("<f",min(times)))[0]],max=[struct.unpack("<f",struct.pack("<f",max(times)))[0]])
+            a["samplers"].append({"input":i,"output":self.column(values,"VEC4" if path=="rotation" else "VEC3",5126,target=None),"interpolation":"STEP" if step else "LINEAR"});a["channels"].append({"sampler":len(a["samplers"])-1,"target":{"node":node,"path":path}})
+        self.d.setdefault("animations",[]).append(a)
     def __bytes__(self):
         while len(self.b)%4:self.b.append(0)
         d={k:v for k,v in self.d.items() if v!=[]};d["buffers"]=[{"byteLength":len(self.b)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)
@@ -62,7 +69,33 @@ def read(b):
     matrix that brings its points into the scene}."""
     try:return _read(b)
     except (struct.error,KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
-def _read(b):
+def motions(b):
+    """{name of the animation: {name of the node: {parent: its name or None, lines: {at, turn, scale: (whether it jumps, [(time, value)])}}}} of a .glb."""
+    try:return _motions(b)
+    except (struct.error,KeyError,IndexError,TypeError,AttributeError,ZeroDivisionError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
+def _motions(b):
+    d,column=_open(b);nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};out={}
+    for number,a in enumerate(d.get("animations",[])):
+        one=out.setdefault(str(a.get("name",f"animation {number}")),{})
+        for c in a["channels"]:
+            k={"translation":"at","rotation":"turn","scale":"scale"}.get(c["target"]["path"]);i=c["target"].get("node")
+            if k is None or i is None:continue
+            s=a["samplers"][c["sampler"]];times=[x[0] for x in column(s["input"])];values=column(s["output"]);way=s.get("interpolation","LINEAR")
+            if any(not math.isfinite(x) for x in times) or any(not math.isfinite(x) for v in values for x in v) or any(q<=p for p,q in zip(times,times[1:])) or len(values)!=len(times)*(3 if way=="CUBICSPLINE" else 1) or not times:raise ValueError("An animation of this .glb is damaged")
+            if way=="CUBICSPLINE":
+                keys=[]
+                for j,(p,q) in enumerate(zip(times,times[1:])):
+                    n=max(1,math.ceil((q-p)*30))
+                    if n>200_000:raise ValueError("An animation of this .glb is too long")
+                    x,o,y,i2=values[3*j+1],values[3*j+2],values[3*j+4],values[3*j+3]
+                    for e in range(n):u=e/n;t3,t2=u*u*u,u*u;keys.append((p+(q-p)*u,tuple((2*t3-3*t2+1)*m+(3*t2-2*t3)*w+(q-p)*((t3-2*t2+u)*g+(t3-t2)*h) for m,w,g,h in zip(x,y,o,i2))))
+                keys.append((times[-1],values[-2]))
+            else:keys=list(zip(times,values))
+            if k=="turn":keys=[(t,tuple(x/(math.sqrt(sum(y*y for y in v)) or 1) for x in v)) for t,v in keys]
+            one.setdefault(str(nodes[i].get("name","")),{"parent":str(nodes[up[i]].get("name","")) if i in up else None,"lines":{}})["lines"][k]=(way=="STEP",keys)
+    return out
+def _open(b):
+    """(the description, a reader of its columns) of a .glb."""
     magic,version,size=struct.unpack_from("<4sII",b)
     if magic!=b"glTF" or version!=2 or size>len(b) or len(b)>MOST:raise ValueError("Expected a binary glTF 2.0 (.glb)")
     n,k=struct.unpack_from("<I4s",b,12)
@@ -78,7 +111,9 @@ def _read(b):
         if count<0 or count>10_000_000 or count and (v.get("byteOffset",0)+v["byteLength"]>len(data) or off+step*(count-1)+one>v.get("byteOffset",0)+v["byteLength"]):raise ValueError("This .glb is damaged")
         rows=[struct.unpack_from(f"<{w}{c}",data,off+step*i) for i in range(count)]
         return [tuple(x/top for x in r) for r in rows] if a.get("normalized") and top else rows
-    nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};placed={}
+    return d,column
+def _read(b):
+    d,column=_open(b);nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};placed={}
     def world(i):
         way=[]
         while i is not None and i not in placed:

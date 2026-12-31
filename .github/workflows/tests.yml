@@ -512,6 +512,17 @@ jobs:
           cmake --build "$RUNNER_TEMP/build" --target nifly -j4 >/dev/null
           g++ -std=c++17 -O1 -I "$RUNNER_TEMP/nifly/include" -I "$RUNNER_TEMP/nifly/external" scripts/nif-witness.cpp "$(find "$RUNNER_TEMP/build" -name libnifly.a)" -o "$RUNNER_TEMP/witness"
       - run: python3 scripts/pilot-models.py "$RUNNER_TEMP/samples" --work "$RUNNER_TEMP/models" --witness "$RUNNER_TEMP/witness" --out models.json
+      - run: |
+          # Loose models of authors who gave them a licence, each at one commit: MIT, GPL-2.0, GPL-3.0.
+          get() { git clone -q --filter=blob:none --no-checkout "https://github.com/$1" "$RUNNER_TEMP/moving/${1##*/}"; git -C "$RUNNER_TEMP/moving/${1##*/}" sparse-checkout set --no-cone '*.nif' '*.NIF'; git -C "$RUNNER_TEMP/moving/${1##*/}" checkout -q "$2"; }
+          mkdir "$RUNNER_TEMP/moving"
+          get chesko256/Campfire 50af95932ae57f2f1cf43a13e98cf22da572324c
+          get APK-Skyrim/Midas-Magic-Spells-for-Skyrim-FIXED 3fcc678b827f635f8e31a90be4ccde70785fc938
+          get servaltullius/SkyrimPoE d6e991ec27f889a657270d71d9a1936f2466194e
+          get fadingsignal/CampsiteFO4 37f2285c378e44f47224a3291f0646ae2e417061
+          get DCCStudios/F4Previewer 99b20084766a3189c23f87e14c6826fb5eba2f06
+          get MintyMods/MintyLightningMod 8df842a063bc04b9b0e2194ac62658a8a47c4c48
+          python3 scripts/pilot-moves.py "$RUNNER_TEMP/moving" --work "$RUNNER_TEMP/moves" --witness "$RUNNER_TEMP/witness" --out moves.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -519,6 +530,8 @@ jobs:
           retention-days: 7
           path: |
             models.json
+            moves.json
+            ${{ runner.temp }}/moves/*.log
             ${{ runner.temp }}/models/*.png
             ${{ runner.temp }}/models/*.log
 

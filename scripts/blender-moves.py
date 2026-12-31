@@ -1,0 +1,29 @@
+"""Runs inside Blender (blender -b --factory-startup -P this -- JOB.json): opens each .glb with movements, changes them as asked, and writes it again.
+Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|shift|slow"}]. The answers go beside the job as .out.json."""
+import json,sys
+import bpy
+job=sys.argv[sys.argv.index("--")+1];said=[]
+def curves(a):
+    """The curves of an action: older Blenders keep them on it, newer ones in its layers."""
+    if hasattr(a,"fcurves"):return list(a.fcurves)
+    return [c for l in a.layers for s in l.strips for b in s.channelbags for c in b.fcurves]
+for j in json.load(open(job)):
+    r={"in":j["in"],"do":j["do"]};said.append(r)
+    try:
+        bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=j["in"]);r["actions"]=[[a.name,len(curves(a)),[round(x,3) for x in a.frame_range]] for a in bpy.data.actions][:60];r["rate"]=bpy.context.scene.render.fps
+        for a in bpy.data.actions:
+            for c in curves(a):
+                # Of a bone the places count from its rest, and a turned rest would turn the step to the side too. Only whole objects are moved.
+                if j["do"]=="shift" and c.data_path=="location" and c.array_index==0:
+                    for k in c.keyframe_points:k.co.y+=10;k.handle_left.y+=10;k.handle_right.y+=10
+                if j["do"]=="slow":
+                    for k in reversed(c.keyframe_points):k.co.x*=2;k.handle_left.x*=2;k.handle_right.x*=2
+                c.update()
+        # A strip keeps the end that it was made with.
+        for o in bpy.data.objects:
+            if o.animation_data:
+                for t in o.animation_data.nla_tracks:
+                    for s in t.strips:s.action_frame_end=max(s.action_frame_end,s.action.frame_range[1]);s.frame_end=max(s.frame_end,s.action.frame_range[1])
+        bpy.ops.export_scene.gltf(filepath=j["out"],export_format="GLB",export_yup=True,export_attributes=True);r["written"]=True
+    except Exception as e:r["error"]=f"{type(e).__name__}: {e}"[:400]
+open(job+".out.json","w").write(json.dumps({"blender":bpy.app.version_string,"rows":said},indent=1))

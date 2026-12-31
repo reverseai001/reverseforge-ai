@@ -6,7 +6,7 @@ public models proved; Fallout 4 (130 to 139) has the same parts with other width
 keeps each kind of number of its vertices in a list of its own; Old brings them into the same form. The layout follows the public description of the format; no code of others is here (Nifly and nif.xml are GPL-3.0)."""
 import math
 import struct
-from . import gltf
+from . import gltf,nifmove
 
 OLD=("NiTriShape","BSLODTriShape");SHAPES=("BSTriShape","BSDynamicTriShape","BSSubIndexTriShape","BSMeshLODTriShape");NODES=("NiNode","BSFadeNode","BSLeafAnimNode","BSTreeNode","BSMultiBoundNode","NiSwitchNode","BSOrderedNode","BSValueNode","BSBlastNode","BSDamageStage","NiBillboardNode","NiLODNode")
 STREAMS={83:"Skyrim of 2011",100:"Skyrim Special Edition",130:"Fallout 4",132:"Fallout 4",139:"Fallout 4"}
@@ -238,7 +238,7 @@ def _key(s):return f"{s.name or s.part['kind']}#{s.i}"
 def to_glb(b,picture=lambda name:None):
     """(.glb, what is in it). picture: gives the PNG of a texture by its path in the game, or None. The nodes and the skin go along to look at; what comes back is the geometry."""
     n=Nif(b);good,no=shapes(n)
-    if not good and (no or not any(k in NODES for k in n.kinds)):raise ValueError("This model holds no geometry that is read here"+(f" ({no[0][1]})" if no else ""))
+    if not good and (no or not any(k in NODES for k in n.kinds)) and not nifmove.any_(n):raise ValueError("This model holds no geometry that is read here"+(f" ({no[0][1]})" if no else ""))
     g=gltf.Glb({"model":"nif","stream":n.stream});d=g.d;d["nodes"].append({"name":"Z up","rotation":[-math.sqrt(.5),0,0,math.sqrt(.5)],"children":[]});at={};by={s.i:s for s in good};shown={}
     def put(i,seen):
         p=n.part(i)
@@ -265,7 +265,8 @@ def to_glb(b,picture=lambda name:None):
         skin=bool(s.bones and s.weights) and all(b in at for b in s.skin["bones"]);k=g.mesh(_key(s),at=_clean(s.at),faces=s.faces,uv=_clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints if skin else (),weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in _clean(s.weights)] if skin else (),material=mat);node=d["nodes"][at[s.i]];node["mesh"]=k
         if skin:
             d["skins"].append({"joints":[at[b] for b in s.skin["bones"]],"inverseBindMatrices":g.column([_rest(q) for q in s.bind["bones"]],"MAT4",5126,target=None)});node["skin"]=len(d["skins"])-1
-    return bytes(g),{"shapes":[{"name":_key(s),"vertices":len(s.at),"faces":len(s.faces),"bones":len(s.bones),**s.material()} for s in good],"not_read":[{"part":i,"kind":k,"why":w} for i,k,w in no],"nodes":len(at),"pictures":sum(v is not None for v in shown.values())}
+    moves=nifmove.add(n,g,at)
+    return bytes(g),{**moves,"shapes":[{"name":_key(s),"vertices":len(s.at),"faces":len(s.faces),"bones":len(s.bones),**s.material()} for s in good],"not_read":[{"part":i,"kind":k,"why":w} for i,k,w in no],"nodes":len(at),"pictures":sum(v is not None for v in shown.values())}
 def _bound(d,good,at):
     """Puts the bones where the skins were bound to them. The nodes of a part of a body often stand elsewhere, because the game brings its own skeleton, and an editor
     can keep only one pose: the one that the skins agree on."""
@@ -318,7 +319,10 @@ def from_glb(b,new):
     only what differs is written. With other faces, a mesh without a skin is built anew; one with a skin is refused,
     because its weights and its parts would no longer fit."""
     n=Nif(b);good,_=shapes(n)
-    if not good:raise ValueError("This model holds no geometry that is read here, only bones or other parts. They can be looked at in the .glb, and a change to them is not brought back")
+    if not good:
+        blocks=list(n.blocks);said=nifmove.back(n,blocks,new)
+        if not said:raise ValueError("This model holds no geometry that is read here, only bones or other parts. They can be looked at in the .glb, and a change to them is not brought back")
+        n.blocks=blocks;out=bytes(n);Nif(out);return out,said
     by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);before={x["node"]:x["where"] for x in gltf.read(to_glb(b)[0])}
     for m in gltf.read(new):
         k=next((k for x in (m["node"],m["name"]) for k in by if x==k or x.rpartition(".")[0]==k and x.rpartition(".")[2].isdigit()),None)
@@ -332,7 +336,7 @@ def from_glb(b,new):
         if not m["at"] or not m["faces"]:raise ValueError(f"The shape {k} is empty")
         whole=_home(k,m,before[k]);back=_back(s,m);r=_anew(n,s,m,blocks) if back is None else _same(n,s,back,blocks)
         said.append({"shape":k,**r,**({"moved_as_a_whole":True} if whole and not s.bones else {})})
-    n.blocks=blocks;out=bytes(n);again=Nif(out)
+    said+=nifmove.back(n,blocks,new);n.blocks=blocks;out=bytes(n);again=Nif(out)
     if again.blocks!=blocks or len(shapes(again)[0])!=len(good):raise ValueError("The new model does not read back as it was written")
     return out,said
 def _home(k,m,before):

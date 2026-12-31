@@ -17,5 +17,26 @@ int main(int count, char** words) {
 		for (size_t i = 0; i < at.size(); i++) std::printf("%s[%.9g,%.9g,%.9g]", i ? "," : "", at[i].x, at[i].y, at[i].z);
 		std::printf("]}");
 	}
+	std::printf("],\"moves\":[");
+	first = true;
+	auto& header = file.GetHeader();
+	for (uint32_t i = 0; i < header.GetNumBlocks(); i++) {
+		auto* data = header.GetBlock<nifly::NiTransformData>(i);
+		if (!data) continue;
+		std::printf("%s{\"part\":%u,\"turn\":[", first ? "" : ",", unsigned(i));
+		first = false;
+		for (size_t k = 0; k < data->quaternionKeys.size(); k++) {
+			auto& key = data->quaternionKeys[k];
+			std::printf("%s[%.9g,%.9g,%.9g,%.9g,%.9g]", k ? "," : "", key.time, key.value.x, key.value.y, key.value.z, key.value.w);
+		}
+		std::printf("],\"angles\":[%u,%u,%u],\"at\":[", unsigned(data->xRotations.GetNumKeys()), unsigned(data->yRotations.GetNumKeys()), unsigned(data->zRotations.GetNumKeys()));
+		for (uint32_t k = 0; k < data->translations.GetNumKeys(); k++) {
+			auto key = data->translations.GetKey(int(k));
+			std::printf("%s[%.9g,%.9g,%.9g,%.9g]", k ? "," : "", key.time, key.value.x, key.value.y, key.value.z);
+		}
+		std::printf("],\"scale\":[");
+		for (uint32_t k = 0; k < data->scales.GetNumKeys(); k++) std::printf("%s[%.9g,%.9g]", k ? "," : "", data->scales.GetKey(int(k)).time, data->scales.GetKey(int(k)).value);
+		std::printf("]}");
+	}
 	std::printf("]}\n");
 }
