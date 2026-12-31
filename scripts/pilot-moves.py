@@ -4,7 +4,7 @@
 
 Three ways for each model: nothing done to it, every place moved by a known step, and everything twice as slow. What the new .nif holds is measured against the old curve with that
 change worked out here, moment by moment, and a second reader of .nif (scripts/nif-witness.cpp with Nifly) has to find the same keys. No game shows anything here."""
-import argparse,hashlib,json,math,subprocess,sys,time
+import argparse,hashlib,json,math,re,subprocess,sys,time
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
@@ -55,7 +55,7 @@ def main():
         if a.witness:
             z=subprocess.run([a.witness,str(q)],capture_output=True,text=True,timeout=120)
             if z.returncode:c["the second reader refused"]+=1;continue
-            n=nif.Nif(new);theirs={m["part"]:m for m in json.loads(z.stdout)["moves"]};good=True
+            n=nif.Nif(new);theirs={m["part"]:m for m in json.loads(re.sub(r"(?<=[\[,])-?(?:nan|inf)(?=[,\]])","0",z.stdout))["moves"]};good=True
             for i,k in enumerate(n.kinds):
                 if k!="NiTransformData":continue
                 try:mine,spans=nifmove._data(n.blocks[i])
