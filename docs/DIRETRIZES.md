@@ -1,0 +1,217 @@
+# Diretrizes do proprietário: modernização gráfica (31/12/2026)
+
+Texto do proprietário, na íntegra. Vale junto com a [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/78) e não substitui nada anterior. O estado de cada ponto está no [ROADMAP.md](ROADMAP.md) e em [HANDOFF.md](HANDOFF.md), não aqui.
+
+Continue o desenvolvimento na branch "claude/advanced-engine-a", preservando todas as orientações anteriores da issue #78.
+
+Os avanços até o commit "82c6d18" estão alinhados com nossos objetivos. O primeiro fluxo funcional de modificação gráfica, a reconstrução de pacotes, o suporte às texturas da Unreal, a preservação de mods entre versões e os ganhos da memória permanente representam marcos importantes.
+
+Além das tarefas já planejadas, incorpore as seguintes diretrizes ao desenvolvimento.
+
+## 1. Modelos 3D, esqueletos e animações
+Prossiga com a investigação e implementação do suporte ao formato NIF, inicialmente com foco no Skyrim e posteriormente nas demais tecnologias prioritárias.
+
+Investigue ferramentas e bibliotecas gratuitas e open source, como Nifly, PyNifly, NifSkope, Blender, Assimp e outras alternativas pertinentes.
+
+Avalie a capacidade de:
+
+- Interpretar a geometria e a topologia dos modelos.
+- Identificar vértices, normais, tangentes e coordenadas UV.
+- Compreender materiais e texturas associadas.
+- Identificar esqueletos, ossos, pesos e hierarquias.
+- Interpretar animações e suas dependências.
+- Exportar para formatos editáveis.
+- Importar modificações e reconstruir recursos originais ou autorizados.
+- Validar a integridade estrutural e visual.
+- Preservar informações desconhecidas durante alterações.
+
+Evite desenvolver do zero aquilo que ferramentas existentes já fazem com qualidade, desde que suas licenças sejam compatíveis.
+
+Utilize uma arquitetura modular que permita compartilhar conhecimentos e funcionalidades entre formatos e engines diferentes.
+
+## 2. Inteligência avançada para texturas
+Não limite o motor à extração, conversão e substituição de imagens.
+
+Precisamos que ele compreenda a finalidade de cada textura e consiga recomendar ou selecionar automaticamente o tratamento apropriado.
+
+Implemente ou aperfeiçoe a identificação de:
+
+- Albedo e diffuse maps.
+- Normal maps.
+- Roughness e metallic maps.
+- Ambient occlusion.
+- Height e displacement maps.
+- Emissive maps.
+- Máscaras e canais combinados.
+- Transparências.
+- Interfaces, fontes e elementos 2D.
+- Texturas de personagens, vegetação, terrenos e objetos.
+- Espaços de cores, formatos de compressão e mipmaps.
+
+Combine informações estruturais, materiais associados, nomes, características dos pixels, metadados e conhecimento armazenado.
+
+Não dependa exclusivamente dos nomes dos arquivos.
+
+Investigue classificadores locais leves e gratuitos quando houver benefícios comprováveis.
+
+## 3. Aprimoramento gráfico por IA
+Revise todas as ferramentas de aprimoramento de imagens já integradas ao ReverseForge antes de acrescentar novas.
+
+Investigue alternativas gratuitas e modelos locais, incluindo Real-ESRGAN, ESRGAN, SwinIR, Spandrel, chaiNNer, ONNX Runtime, TensorRT e outras soluções pertinentes.
+
+Nosso computador principal possui uma RTX 5070. A arquitetura deverá aproveitar adequadamente a aceleração por GPU, sem tornar a GPU obrigatória para todas as operações.
+
+O objetivo é que o motor consiga:
+
+- Escolher o método de aprimoramento conforme o tipo de textura.
+- Selecionar modelos de IA apropriados.
+- Recomendar fatores de ampliação.
+- Preservar transparências e canais especiais.
+- Evitar alterações inadequadas em normal maps e mapas de propriedades físicas.
+- Processar milhares de texturas em lotes.
+- Controlar VRAM e RAM.
+- Detectar resultados defeituosos.
+- Comparar visualmente os resultados.
+- Reconstruir formatos e pacotes compatíveis.
+- Armazenar quais métodos apresentaram melhores resultados.
+
+Não presuma que um único modelo de IA seja ideal para todas as texturas.
+
+Prepare benchmarks reproduzíveis e deixe os testes específicos da RTX 5070 para quando meu computador estiver disponível.
+
+## 4. Engenharia reversa de shaders e renderização
+O resultado de apenas 5 shaders interpretados entre 1.080 amostras demonstra uma limitação importante que merece investigação adicional.
+
+Não considere essa área encerrada apenas porque SPIRV-Cross, SPIRV-Tools e DXC apresentaram cobertura insuficiente.
+
+Investigue a causa da baixa cobertura:
+
+- Formatos de armazenamento.
+- Contêineres específicos das engines.
+- Bytecode DXBC e DXIL.
+- SPIR-V.
+- Etapas e variantes de shaders.
+- Metadados de compilação.
+- Referências entre shaders e materiais.
+- Compressão suportada.
+- Estruturas específicas de cada versão da engine.
+
+Determine se o problema está nas ferramentas, na extração, na identificação dos formatos ou na estrutura das amostras utilizadas.
+
+Avalie ferramentas como RenderDoc, PIX, DXC, SPIRV-Tools, SPIRV-Cross, vkd3d-shader e alternativas relevantes.
+
+Explore também a integração entre análise estática e captura gráfica em execução, utilizando projetos próprios ou autorizados.
+
+O objetivo de longo prazo é compreender suficientemente o pipeline gráfico para auxiliar em modificações envolvendo iluminação, sombras, reflexos, materiais, pós-processamento e outras técnicas de renderização.
+
+Não prometa modernização automática de qualquer jogo sem evidências.
+
+Não contorne DRM, proteções ou mecanismos de acesso.
+
+## 5. Aprendizado cumulativo integrado
+Cada nova capacidade deverá alimentar a memória permanente do ReverseForge, quando tecnicamente apropriado.
+
+O motor deverá aprender e armazenar:
+
+- Características de formatos e versões.
+- Estruturas de modelos.
+- Padrões de materiais.
+- Associações entre recursos.
+- Métodos de identificação de texturas.
+- Estratégias de aprimoramento gráfico.
+- Características de shaders.
+- Compatibilidade de ferramentas.
+- Resultados positivos e negativos.
+- Métricas de desempenho.
+- Erros conhecidos e suas soluções.
+
+Implemente progressivamente a identificação de similaridades entre conteúdos, além da comparação por hashes exatos.
+
+Diferencie conhecimento específico de um jogo, conhecimento compartilhado por uma engine e conhecimento generalizável.
+
+A memória deve ser consultada automaticamente, possuir evidências, níveis de confiança, versionamento e mecanismos de correção.
+
+Não confunda cache de arquivos com aprendizado técnico generalizável. Precisamos dos dois.
+
+Demonstre que o conhecimento adquirido em um projeto pode beneficiar outro projeto compatível, inclusive quando os arquivos não são idênticos.
+
+## 6. Fluxo integrado de modernização gráfica
+Evolua progressivamente para um fluxo no qual o usuário possa solicitar, em linguagem natural, uma modificação gráfica e o motor consiga:
+
+1. Identificar a tecnologia utilizada.
+2. Consultar seu conhecimento acumulado.
+3. Analisar os recursos disponíveis.
+4. Identificar estruturas e dependências.
+5. Determinar a viabilidade da solicitação.
+6. Selecionar ferramentas e métodos.
+7. Elaborar um plano de execução.
+8. Extrair os recursos necessários.
+9. Realizar as modificações autorizadas.
+10. Reconstruir os arquivos e pacotes.
+11. Validar o resultado.
+12. Preparar a instalação e a restauração.
+13. Registrar o aprendizado obtido.
+
+Não crie apenas uma interface que simule esse fluxo. Cada etapa precisa estar vinculada às capacidades reais do motor.
+
+Quando uma operação não for suportada, o sistema deverá explicar o motivo e indicar as alternativas disponíveis.
+
+## 7. Integração com os agentes de IA
+Garanta que as novas funcionalidades possam ser efetivamente utilizadas pelos agentes conectados ao ReverseForge.
+
+Os agentes deverão conseguir consultar as evidências, solicitar análises especializadas, utilizar ferramentas disponíveis, propor modificações, acompanhar o worker e retomar tarefas interrompidas.
+
+Priorize o processamento determinístico pelo motor local, utilizando os modelos de linguagem para interpretação, planejamento e decisões que realmente necessitem de inteligência adicional.
+
+Evite enviar grandes quantidades de dados brutos aos modelos quando o motor puder selecionar, resumir ou consultar localmente as informações relevantes.
+
+Nosso objetivo também é reduzir substancialmente o consumo de tokens e créditos.
+
+## 8. Prioridades tecnológicas
+Mantenha o foco nas seguintes tecnologias:
+
+- Unreal Engine 4 e 5.
+- Unity.
+- Creation Engine, especialmente Skyrim e Fallout 4.
+- REDengine.
+- Tecnologias utilizadas pelos jogos Final Fantasy relevantes ao projeto.
+
+Não priorize Unreal Engine 1, 2 e 3 neste momento.
+
+Entretanto, preserve uma arquitetura suficientemente extensível para adicionar novas tecnologias futuramente.
+
+## 9. Testes, otimização e qualidade
+Continue realizando testes independentes e reproduzíveis, mas evite campanhas excessivamente longas e repetitivas sem benefício funcional significativo.
+
+Priorize:
+
+- Testes de ponta a ponta.
+- Validação em motores gráficos reais.
+- Comparações com ferramentas independentes.
+- Testes com recursos próprios ou devidamente autorizados.
+- Análise incremental.
+- Reutilização de conhecimento.
+- Paralelismo controlado.
+- Aceleração por GPU quando vantajosa.
+- Controle de memória.
+- Prevenção de regressões.
+- Recuperação de tarefas interrompidas.
+
+Diferencie claramente funcionalidades implementadas, experimentais, simuladas e validadas em execução real.
+
+## 10. Continuidade permanente no GitHub
+Registre integralmente estas orientações na issue #78 e nos documentos arquiteturais, roadmap e HANDOFF.md.
+
+Incorpore as novas tarefas ao planejamento existente, sem apagar pendências anteriores e sem duplicar funcionalidades.
+
+Não é necessário concluir tudo em uma única sessão. Entretanto, cada sessão deverá deixar o projeto em um estado verificável, permitindo que outro agente continue sem depender do histórico da conversa.
+
+Publique os avanços progressivamente na branch de desenvolvimento.
+
+Mantenha todas as restrições anteriores: sem merge na main, publicação de releases, serviços pagos ou aumento de recursos da VM sem minha autorização.
+
+Não interrompa o desenvolvimento enquanto aguarda meus testes locais no Skyrim e no FFXII.
+
+Continue implementando, integrando, testando e documentando.
+
+Nossa prioridade é construir um motor de engenharia reversa e modernização gráfica verdadeiramente inteligente, modular, cumulativo e eficiente, e não simplesmente uma coleção de ferramentas externas reunidas em uma interface.

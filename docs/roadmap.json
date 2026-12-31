@@ -3750,6 +3750,131 @@
       "note": "Issue #78, section 3. Rules first, no model takes part in the measurement. The work before it: context-economy. Measured with two versions of lz4: a new version costs 95,738 bytes with the memory and 196,319 without (scripts/measure-memory.py, benchmarks/results/memory-1.json).",
       "accept": "Bytes and calls for the same questions, cold and warm, in TOKENS.",
       "proof": "partial"
+    },
+    {
+      "id": "model-nif",
+      "title": "Models of Skyrim (.nif) read, changed in an editor and put back",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "package-rework"
+      ],
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 1 (docs/DIRETRIZES.md). nif.py reads geometry, materials, nodes and skins; parts that are not known stay byte by byte. gltf.py is the open form and knows no game. pack-take --as glb, pack-edit with a .glb.",
+      "accept": "A public model goes to Blender and back; an untouched one gives the same bytes; a second reader agrees; the game or OpenMW shows a changed one.",
+      "proof": "partial"
+    },
+    {
+      "id": "model-formats",
+      "title": "Models of Fallout 4, Unreal, Unity and REDengine in the same form",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "model-nif"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, sections 1 and 8. One reader for each format, all giving the lists that gltf.py takes. Fallout 4 is written in nif.py and has no public proof yet; Skyrim of 2011 is missing.",
+      "accept": "Public samples of each engine open, and a second tool gives the same counts.",
+      "proof": "pending"
+    },
+    {
+      "id": "model-animation",
+      "title": "Animations read, shown in an editor and put back",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "model-nif"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 1. The controllers of NIF first. The characters of Skyrim move by files of Havok (.hkx): find out which free tools read them, and under which licence, before anything is written.",
+      "accept": "One public animation goes to an editor and back, or the reason why not is written down.",
+      "proof": "pending"
+    },
+    {
+      "id": "texture-purpose",
+      "title": "What a texture is for, from material, pixels, format, neighbours and memory",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-classes",
+        "package-memory"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 2. Extends texture_names, upscale.suggest and the slots of materials (nif.SLOTS). A name alone is a guess. A light local classifier only if it is measured to be better than rules.",
+      "accept": "Measured on public textures whose material says the answer, with their names hidden.",
+      "proof": "pending"
+    },
+    {
+      "id": "upscale-choice",
+      "title": "The right enlargement for each kind of texture, with defects found",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-purpose",
+        "texture-model-benchmark"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 3. Extends upscale.py and texture_runs.py. Spandrel, ONNX Runtime, SwinIR and TensorRT are looked at before anything new. The computer may have no graphics card; measures with the RTX 5070 wait for the owner, ready to run.",
+      "accept": "A repeatable benchmark for each kind, channels and alpha kept, defects named, and what worked best remembered.",
+      "proof": "pending"
+    },
+    {
+      "id": "shader-coverage",
+      "title": "Why most shaders cannot be opened, and what would open them",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "shader-provider"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 4. 5 of 1,080 opened: find out if the cause is the tool, the container, the packing or the samples. Then DXC, SPIRV-Tools, SPIRV-Cross, vkd3d-shader, RenderDoc and PIX, with programs of our own. No protection is broken.",
+      "accept": "The cause is shown with files whose shaders are known, and coverage is measured again.",
+      "proof": "pending"
+    },
+    {
+      "id": "memory-similar",
+      "title": "What was learned in one project helps another that has no equal file",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "memory-first"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 5. More than hashes: structure, names, format, materials. Knowledge of a game, of an engine and of everything stay apart; each has evidence, trust, version and can be corrected.",
+      "accept": "Measured: a project with no equal file gets right answers from another one, and wrong ones are counted.",
+      "proof": "pending"
+    },
+    {
+      "id": "graphics-flow",
+      "title": "From a wish in plain words to a checked graphics change",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-purpose",
+        "upscale-choice",
+        "model-nif",
+        "texture-request"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Request of 2026-12-31, section 6. Joins what exists: texture_sets.wish, modernize, rework. Each of the 13 steps names the real function behind it, and says what is not possible and what else is.",
+      "accept": "One sentence leads to a changed package of an open project with a receipt, and an agent can follow and resume it.",
+      "proof": "pending"
     }
   ]
 }

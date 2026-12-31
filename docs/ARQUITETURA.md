@@ -176,6 +176,15 @@ Nada foi achado em duplicidade: `studies.db` guarda o que é privado de pacotes,
 | D | Expansão: outras JRPGs, Unity, Godot, RAGE | Depois da C |
 | E | Gráficos, modelos, shaders e análise em execução | Depois da C |
 
+### Modernização gráfica (diretrizes de 31/12/2026)
+O texto do dono está em [DIRETRIZES.md](DIRETRIZES.md). As decisões de arquitetura que ele pede:
+
+- **Um formato aberto no meio.** Cada leitor de modelo (`nif.py` hoje) entrega as mesmas listas: vértices, UV, normais, cores, faces, ossos e pesos. `gltf.py` leva ao editor e traz de volta, sem conhecer jogo nenhum. Um motor novo traz só o leitor dele.
+- **O que não é conhecido fica byte a byte.** Um bloco sem leitor é nomeado e devolvido igual. A mudança toca só os blocos que precisa.
+- **Um caminho só.** Modelos e texturas entram e saem por `rework.py`, com o mesmo recibo e a mesma conferência. Não há comando, fila ou memória à parte.
+- **Ferramentas de fora são testemunhas.** Nifly, PyNifly e o `nif.xml` são GPL-3.0, e este repositório não tem licença: o código deles não entra aqui. O Blender abre e devolve o arquivo em uma máquina isolada do GitHub.
+- **Cache e aprendizado são coisas diferentes.** O cache devolve a resposta de um arquivo igual. A memória diz o que vale para um arquivo que nunca foi visto, com evidência e confiança.
+
 ### Etapa C proposta: três pilotos pequenos
 | Piloto | O que se faz | Na nuvem | No computador do dono | Aceito quando |
 | --- | --- | --- | --- | --- |
