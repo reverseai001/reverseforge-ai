@@ -14,11 +14,12 @@ def lines(b):
     return {(m["name"],i,k):line for m in nifmove._File(nif.Nif(b)).moves for i,t in m["tracks"].items() for k,line in t["lines"].items()}
 def apart(old,new,want,turn):
     """The largest distance between the new curve and the wanted one, away from the moments where the old one jumps."""
-    end=max(old[1][-1][0],new[1][-1][0]/2);times=[end*i/97 for i in range(98)];jumps=[t for t,_ in old[1]] if old[0] else [];worst=0
+    end=max(old[1][-1][0],new[1][-1][0]/2);times=[end*i/97 for i in range(98)];jumps=[t for t,_ in old[1]] if old[0] else [];worst=0;when=0
     for t in times:
         if any(abs(t-j)<.06 for j in jumps):continue
-        w,x=want(t);v=nifmove.value(new,x,turn);worst=max(worst,nifmove._angle(v,w) if turn else max(abs(a-b) for a,b in zip(v,w)))
-    return worst
+        w,x=want(t);v=nifmove.value(new,x,turn);d=nifmove._angle(v,w) if turn else max(abs(a-b) for a,b in zip(v,w))
+        if d>worst:worst,when=d,t
+    return worst,when
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--work",type=Path,required=True);a.add_argument("--blender",default="blender");a.add_argument("--witness");a.add_argument("--most",type=int,default=200);a.add_argument("--out",type=Path,default=Path("moves.json"));a=a.parse_args()
     a.work.mkdir(parents=True,exist_ok=True);seen=set();rows=[];jobs=[];kept={};no=Counter();other=Counter();files=0
@@ -44,18 +45,18 @@ def main():
         try:new,said=nif.from_glb(b,Path(j["out"]).read_bytes())
         except ValueError as err:e["refused"]=str(err);c["refused: "+str(err)[:70]]+=1;continue
         moves=[s for s in said if "movement" in s];e["states"]=dict(Counter(s["state"] for s in moves));c.update("movement "+s["state"] for s in moves);c["models"]+=1;c["same bytes"]+=new==b;e["not_possible"]=[y["why"][:60] for s in moves for y in s.get("not_possible",[])][:3]
-        if do=="nothing":e["changed"]=[z for s in moves for z in s.get("changed",[])][:4]
+        if do=="nothing":e["other_shapes"]=[{k:v for k,v in s.items()} for s in said if "shape" in s and s["state"]!="the same"][:3];e["changed"]=[z for s in moves for z in s.get("changed",[])][:4]
         old=lines(b);now=lines(new);names=nif.called(nif.Nif(b));touched={s["movement"] for s in moves if s["state"]!="not in the .glb, kept as it was"};q=a.work/(Path(j["out"]).stem+".nif");q.write_bytes(new)
         for key,line in old.items():
             name,i,k=key;turn=k=="turn";who=names.get(i)
             if name not in touched or len(line[1])<2 or do=="shift" and k!="at":continue
             # Blender names an action after the movement and the object, and cuts long names. Bones are not shifted, so they must have stayed.
             moved=do=="shift" and any(len(y)>len(name)+1 and f"{name}_{who}".startswith(y.rpartition(".")[0] if y.rpartition(".")[2].isdigit() else y) for y in x.get("shifted",[]))
-            add=10 if moved else 0;want=lambda t:((lambda v:v if turn or not add else (v[0]+add,*v[1:]))(nifmove.value(line,t,turn)),2*t if do=="slow" else t);d=apart(line,now[key],want,turn)
+            add=10 if moved else 0;want=lambda t:((lambda v:v if turn or not add else (v[0]+add,*v[1:]))(nifmove.value(line,t,turn)),2*t if do=="slow" else t);d,when=apart(line,now[key],want,turn)
             if name in row["too_fast"] and d>=(1 if turn else .02):c["curves of a movement that is too fast for any editor"]+=1;continue
             good=d<(1 if turn else .02*max(1,*(abs(x) for _,v in line[1] for x in v)));c["curves as wanted" if good else "curves not as wanted"]+=1
             if good:far[k]=max(far[k],d)
-            elif len(bad)<40:bad.append({"model":row["model"],"do":do,"movement":name,"node":nif.Nif(b).part(i)["name"],"what":k,"apart":round(d,4),"keys":len(line[1])})
+            elif len(bad)<40:bad.append({"model":row["model"],"do":do,"movement":name,"node":nif.Nif(b).part(i)["name"],"what":k,"apart":round(d,4),"at_second":round(when,4),"old":[[round(t,4),*(round(z,4) for z in v)] for t,v in line[1] if abs(t-when)<.12][:12],"new":[[round(t,4),*(round(z,4) for z in v)] for t,v in now[key][1] if abs(t/2-when)<.12][:24],"keys":len(line[1])})
         if a.witness:
             z=subprocess.run([a.witness,str(q)],capture_output=True,text=True,timeout=120)
             if z.returncode:c["the second reader refused"]+=1;continue

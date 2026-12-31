@@ -212,6 +212,12 @@ def _up(n):
         for c in (n.part(i) or {}).get("children",()) if 0<=i<len(n.blocks) else ():
             if c not in up and c not in n.roots:up[c]=i;todo.append(c)
     return up
+def _seen(x,old=None):
+    """The turning of a node without the moments where its own scale is nothing: there an editor has no turning left to write, and gives none. None when nothing stays.
+    With old, those moments get what the old curve has there."""
+    step,keys=x["turn"];size=x.get("scale")
+    if size is None:return x["turn"]
+    out=[(t,v) if min(map(abs,value(size,t,False)))>1e-4 else (t,value(old,t,True)) if old else None for t,v in keys];out=[k for k in out if k];return (step,out) if out else None
 def back(n,blocks,new):
     """[what changed] of the movements of a .glb; blocks gets the new parts. A movement that the .glb does not have stays as it was."""
     f=_File(n)
@@ -227,6 +233,10 @@ def back(n,blocks,new):
         if theirs is None:said.append({"movement":m["name"],"state":"not in the .glb, kept as it was"});continue
         changed=[];no=[];stop=0;mine={called(i):t for i,t in m["tracks"].items()}
         for who,x in theirs.items():
+            if "turn" in x["lines"]:
+                x["raw"]=dict(x["lines"]);seen=_seen(x["lines"])
+                if seen:x["lines"]["turn"]=seen
+                else:del x["lines"]["turn"]
             t=mine.get(who) or mine.get(plain(who));new_=[k for k,(_,keys) in x["lines"].items() if (t is None or k not in t["lines"]) and any((_angle(v,keys[0][1])>.1 if k=="turn" else max(abs(a-b) for a,b in zip(v,keys[0][1]))>1e-3*max(1,*map(abs,v))) for _,v in keys)]
             if new_:no.append({"node":who,"why":"It has no list of keys for its "+" and ".join({"at":"place","turn":"turning","scale":"scale"}[k] for k in new_)+" in this movement, and none is added"})
         for i,t in m["tracks"].items():
@@ -239,7 +249,7 @@ def back(n,blocks,new):
                 if k=="scale":
                     if any(max(v)-min(v)>1e-4*max(1,*map(abs,v)) for _,v in now[1]):no.append({"node":name,"why":"The scale differs by its direction. This format has one number for it"});continue
                     now=(now[0],[(a,v[:1]) for a,v in now[1]])
-                if _same(line,now,turn):continue
+                if _same(line,_seen(x["raw"],line) if turn else now,turn):continue
                 if parent is not None and x["parent"] is not None and plain(x["parent"])!=parent and x["parent"]!=parent:no.append({"node":name,"why":"It hangs on another node than before"});continue
                 keys=now[1] if now[0] else _thin(now[1],turn)
                 if k in t["pose"] and len(keys)>1:no.append({"node":name,"why":"It stood still in this movement and has no list of keys. It can get another pose, but not move"});continue

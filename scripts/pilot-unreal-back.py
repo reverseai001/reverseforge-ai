@@ -97,7 +97,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     if retoc:
         a=subprocess.run([retoc,"verify",str(out)],capture_output=True,text=True);c=subprocess.run([retoc,"list",str(out),"--path"],capture_output=True,text=True,encoding="utf-8");row["retoc"]={"verify":(a.stdout+a.stderr).strip()[-200:],"ended":a.returncode,"lists":sum(n in c.stdout for n in files),"of":len(files),"said":c.stderr[-300:]}
         # what the engine has to know before it opens a package, as retoc reads it out of both containers
-        known=[{x.split()[1]:x.split(" ",2)[2].strip() for x in subprocess.run([retoc,"list",str(q),"--store"],capture_output=True,text=True,encoding="utf-8").stdout.splitlines() if "ExportBundleData" in x} for q in (out,box)];row["retoc"]["packages"]=len(known[0]);row["retoc"]["same_needs_as_in_the_game"]=sum(known[1].get(k)==v for k,v in known[0].items())
+        known=[{x.split()[1]:x.split(" ",2)[2].strip() for x in subprocess.run([retoc,"list",str(q),"--store"],capture_output=True,text=True,encoding="utf-8").stdout.splitlines() if "ExportBundleData" in x} for q in (out,box)];row["retoc"]["packages"]=len(known[0]);row["retoc"]["packages_it_reads_in_the_game"]=len(known[1]);row["retoc"]["same_needs_as_in_the_game"]=sum(known[1].get(k)==v for k,v in known[0].items())
     if blender:
         pick=[n for n in want if len(want[n])<4_000_000][:40];(work/"b").mkdir(exist_ok=True);jobs=[];src=[]
         for i,n in enumerate(pick):a=work/f"b/{i}.glb";a.write_bytes(uemesh.number(glbs[n][1].read_bytes(),old[n]));jobs+=[{"in":str(a),"out":str(work/f"b/{i}-{do}.glb"),"do":do} for do in ("nothing","move")]

@@ -31,7 +31,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | BA2 1, 7, 8, 2 e 3 | Sim | Sim (menos PlayStation) | Sim | Só a versão 1 | Volta aos mesmos bytes quando não há compressão; divisão das texturas igual à dos pacotes públicos | Não | Não |
 | VBF (FFX/X-2 e FFXII) | Sim | Sim | Sim | Não | **Nenhuma:** só arquivos nossos | Não | Não |
 | PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
-| PAK de outras versões e UTOC (Unreal) | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10 e UTOC: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
+| PAK de outras versões | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
+| UTOC (Unreal 4.25 a 6.0) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte** (`.utoc`, `.ucas` e `.pak`), sem compressão; cada arquivo com o tamanho que tinha | Não | O retoc confere o da 5.1 e o da 5.8; o CUE4Parse lê os três. Ainda sem o pacote de um motor para comparar na Unreal 4 | Não | Não |
 | ARCHIVE (REDengine 4) | Sim | Sim; Oodle só com o `ooz` | **Não** (o WolvenKit faz) | Não | — | Não | Não |
 | UnityFS (Unity), com o UnityPy instalado | Sim | Texturas em DDS ou PNG, malhas em GLB; o resto como está guardado | Texturas e malhas | Não | O AssetStudio vê as 13 texturas e as 16 malhas trocadas como o motor | Não | Não |
 
@@ -45,14 +46,14 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Plugin (`.esm`, `.esp`, `.omwaddon`) | Sim | Nomes de texturas e modelos nos registros sem compressão | Não | Não |
 | Shader DXBC, DXIL e SPIR-V | Sim | Etapa e modelo | Não | Não |
 | Biblioteca de shaders da Unreal 5 (UTOC) | Sim | Etapa de cada shader, grupos, tamanhos e **qual material usa quais** (`pack-shaders`), mesmo com o código em Oodle | Não | Não |
-| Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7 e BGRA8 | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, com **o mesmo tamanho**, em um PAK pequeno. De um UTOC só sai |
+| Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7 e BGRA8 | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, com **o mesmo tamanho**, em um pacote pequeno (PAK ou UTOC) |
 | Textura da Unity, plana: BC1, BC3, BC4, BC5, BC7 e 8 bits por canal | Sim | Formato, tamanho, níveis, uso nos materiais, normal com o x no alfa | PNG ou DDS | Sim, também maior, se nenhum sprite a recorta |
 | Outras texturas da Unity (Crunch, ETC, ASTC, BC6H) | Sim | Igual | PNG ou DDS | Não |
 | Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos, formas ou canais a mais |
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
-| Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | **Não** |
+| Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | Sim, em um pacote pequeno: lugares, UV e normais dos **mesmos vértices**. Nanite: não |
 | Material da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
 | Esqueleto e animação | Não | Não | Não | Não |
 
@@ -108,7 +109,7 @@ O pacote do mod precisa estar ao lado do recibo, porque é dele que sai o conte�
 `pack-edit JOGO.pak --put CAMINHO ARQUIVO --only-changed` grava só os arquivos trocados, com a mesma raiz do original. O nome do arquivo novo precisa terminar em `_P`: é assim que a Unreal dá a ele prioridade sobre o pacote do jogo. O original não é tocado, e desfazer é tirar o arquivo novo da pasta.
 
 - **O que foi mostrado:** o repak lista e extrai os mesmos arquivos em 23 pacotes públicos (`benchmarks/results/packs-2.json`).
-- **O que não foi mostrado:** nenhum jogo da Unreal carregou um pacote destes. Um jogo que exige assinatura (`.sig`) ou índice criptografado recusa o pacote, e isso não é contornado. Em um jogo que usa UTOC, não foi verificado se o arquivo do PAK vale sobre o do UTOC.
+- **O que não foi mostrado:** nenhum jogo da Unreal carregou um pacote destes. Um jogo que exige assinatura (`.sig`) ou índice criptografado recusa o pacote, e isso não é contornado. Se o jogo guarda o arquivo em um UTOC, faça o pacote pequeno a partir desse `.utoc`: o PAK pode não valer sobre ele.
 
 ### Trocar uma textura da Unreal
 ```
@@ -120,7 +121,19 @@ A imagem nova precisa ter a mesma largura e altura. O motor grava os pontos novo
 
 - **Como ele sabe onde estão os pontos:** a sequência dos níveis precisa fechar do primeiro ao último de um só jeito, com cada medida no lugar e o `.ubulk` usado até o último byte. Se não fecha, a textura é recusada.
 - **Medido** (`scripts/pilot-unreal-textures.py`, BENCHMARK 20): 394 das 514 texturas legíveis das amostras públicas, entre elas as 284 de um mod do Oblivion Remastered. As outras são recusadas com o motivo.
-- **Falta:** nenhum jogo mostrou uma textura trocada assim. Jogos novos guardam as texturas em UTOC, quase sempre em Oodle: dali o motor tira a textura, com o `ooz` se estiver em Oodle, e não regrava.
+- **Falta:** nenhum jogo mostrou uma textura trocada assim. De um UTOC a textura também volta, no pacote pequeno abaixo.
+
+### Trocar um modelo da Unreal
+```
+pack-take JOGO.utoc CAMINHO/SM_Balde.uasset PASTA --as glb --authorized
+pack-edit JOGO.utoc Meu_mod_P.utoc --put CAMINHO/SM_Balde.uasset PASTA/SM_Balde.glb --only-changed --authorized
+```
+Precisa do CUE4Parse, como na leitura ([PACOTES.md](PACOTES.md)). Saem três arquivos, que andam juntos: `.utoc`, `.ucas` e `.pak`. Para desfazer, tire os três da pasta.
+
+- **Muda:** o lugar, a UV e a normal dos vértices que já existem, e o tamanho gravado no recurso. No Blender, exporte com *Data, Mesh, Attributes* ligado.
+- **Não muda:** a forma usada nas colisões, as sombras suaves de longe, as cores dos vértices e os outros níveis de detalhe. A resposta diz isso.
+- **Recusado, com o motivo:** Nanite, vértices ou faces novos, esqueleto em outra pose, contêiner cifrado.
+- **Medido** (BENCHMARK 30): 190 dos 192 modelos de um projeto público. **Nenhum motor da Unreal carregou um pacote destes ainda.**
 
 ## Modelos: do pacote ao Blender e de volta
 ```

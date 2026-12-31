@@ -885,4 +885,24 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 
 - **O motor só entrega o que confere:** triângulos e tamanho são comparados com os números da própria Unreal. Se um não bate, não sai arquivo.
 - **O `OodleSharp`, que vem com o CUE4Parse, ficou de fora.** Ele se diz “um port da biblioteca Oodle” e não diz de qual código. No lugar entra uma peça nossa que chama o `ooz`. A biblioteca da Epic não é baixada.
-- **Limites:** uma escavadeira não é um jogo comercial. Só o modelo com ossos do projeto de teste (6 vértices, 3 ossos) foi lido. **Animações não saíram:** o projeto de teste não traz o codec que elas citam, e a escavadeira não tem nenhuma. Um executável protegido não entrega a lista, e isso não é contornado. **Um modelo mudado ainda não volta** para um pacote da Unreal.
+- **Limites:** uma escavadeira não é um jogo comercial. Só o modelo com ossos do projeto de teste (6 vértices, 3 ossos) foi lido. **Animações não saíram:** o projeto de teste não traz o codec que elas citam, e a escavadeira não tem nenhuma. Um executável protegido não entrega a lista, e isso não é contornado. Como um modelo mudado volta: seção 30.
+
+## 30. Modelos da Unreal de volta, em um contêiner pequeno
+`scripts/pilot-unreal-back.py`, `benchmarks/results/unreal-back-1.json`, no GitHub (`-f only=unreal`). Os mesmos dois projetos públicos da seção 29. Cada modelo é mudado (mais alto, UV e normais novas), gravado em um `_P.utoc` e lido de novo por programas de outros.
+
+| Medida | Resultado |
+| --- | --- |
+| Modelos da escavadeira que podem voltar | 190 de 192; os outros dois são Nanite, e a recusa diz isso |
+| Devolver o `.glb` sem mudança | 190 de 190 com os mesmos bytes |
+| Todos mudados em um contêiner só | 189 arquivos, 23,8 MB, gravados em 4,3 s |
+| Lidos pelo CUE4Parse só do contêiner pequeno | 189 de 189 como pedidos; maior diferença de lugar: 0,000004 |
+| Com o pacote do jogo ao lado, como o jogo escolheria | 190 de 190; vale o modelo novo |
+| O tamanho gravado cabe no modelo novo | 188 de 189; o outro é uma placa sem altura, que a mudança do teste não altera |
+| retoc: confere os hashes, lista e diz do que cada pacote precisa | 189 de 189 iguais ao do jogo |
+| Pelo Blender 4.0.2, sem mexer e movendo um ponto | 40 de 40 e 40 de 40 |
+| Lista de pacotes contra um contêiner de correção feito pela ferramenta da Epic (5.8 e 6.0) | Os mesmos 88 bytes |
+| Projeto de teste na 5.8 e na 6.0 | 2 de 3 modelos voltam (o terceiro é Nanite), nas duas versões |
+| Como uma pessoa faria: tirar um modelo e uma textura, mudar, gravar, conferir o recibo | 7,4 s; altura de 1,2073 para 1,4488, lida pelo CUE4Parse |
+
+- **Dois defeitos que só este teste mostrou.** As normais iam arredondadas pelo leitor, e só 54 de 182 modelos voltavam iguais: agora vão as do próprio recurso. E, quando o centro da caixa é zero, a Unreal não o grava: o motor escrevia por cima do dado vizinho, e 21 modelos não abriam mais.
+- **Limites:** nenhum motor da Unreal abriu o contêiner. Falta um modelo real com ossos e um contêiner da Unreal 4 feito por ela. O retoc 0.1.5 não conhece a versão da 6.0.

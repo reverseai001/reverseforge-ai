@@ -1,0 +1,268 @@
+{
+ "as_the_tool_of_epic": [
+  {
+   "engine": "UE5_8",
+   "bytes": 88,
+   "same": true
+  },
+  {
+   "engine": "UE6_0",
+   "bytes": 88,
+   "same": true
+  }
+ ],
+ "UE5_8": {
+  "models": 3,
+  "numbered": 2,
+  "not_possible": {
+   "Nanite": 1
+  },
+  "odd": [],
+  "nanite_here": 1,
+  "nanite_as_cue4parse_says": 3,
+  "same_bytes_when_nothing_changed": 2,
+  "tangents": {
+   "vertices": 12,
+   "within_10_degrees": 12,
+   "same_side": 12
+  },
+  "vertices_moved": 12,
+  "size_not_found": 0,
+  "with_other_levels": 2,
+  "seconds_change": 0.0,
+  "written": {
+   "files": 2,
+   "changed": 2,
+   "size": 19958,
+   "names_agree": true,
+   "numbers_agree": true
+  },
+  "seconds_write": 0.0,
+  "the_container_alone": {
+   "read": 2,
+   "as_asked": 2,
+   "inside_the_new_size": 2,
+   "with_a_second_size": 1,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 1.3546509882612448e-08,
+    "uv": 0.0,
+    "normals": 0.0041982680559158325
+   }
+  },
+  "as_the_game_would_pick": {
+   "read": 3,
+   "as_asked": 2,
+   "inside_the_new_size": 2,
+   "with_a_second_size": 1,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 1.3546509882612448e-08,
+    "uv": 0.0,
+    "normals": 0.0041982680559158325
+   }
+  },
+  "retoc": {
+   "verify": "verified",
+   "ended": 0,
+   "lists": 2,
+   "of": 2,
+   "said": "",
+   "packages": 2,
+   "same_needs_as_in_the_game": 0
+  },
+  "blender": {
+   "models": 2,
+   "nothing: the same": 2,
+   "move: the same": 1,
+   "move: changed in place": 1,
+   "why": {},
+   "odd": []
+  }
+ },
+ "UE6_0": {
+  "models": 3,
+  "numbered": 2,
+  "not_possible": {
+   "Nanite": 1
+  },
+  "odd": [],
+  "nanite_here": 1,
+  "nanite_as_cue4parse_says": 3,
+  "same_bytes_when_nothing_changed": 2,
+  "tangents": {
+   "vertices": 12,
+   "within_10_degrees": 12,
+   "same_side": 12
+  },
+  "vertices_moved": 12,
+  "size_not_found": 0,
+  "with_other_levels": 2,
+  "seconds_change": 0.0,
+  "written": {
+   "files": 2,
+   "changed": 2,
+   "size": 19958,
+   "names_agree": true,
+   "numbers_agree": true
+  },
+  "seconds_write": 0.0,
+  "the_container_alone": {
+   "read": 2,
+   "as_asked": 2,
+   "inside_the_new_size": 2,
+   "with_a_second_size": 1,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 1.3546509882612448e-08,
+    "uv": 0.0,
+    "normals": 0.0041982680559158325
+   }
+  },
+  "as_the_game_would_pick": {
+   "read": 3,
+   "as_asked": 2,
+   "inside_the_new_size": 2,
+   "with_a_second_size": 1,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 1.3546509882612448e-08,
+    "uv": 0.0,
+    "normals": 0.0041982680559158325
+   }
+  },
+  "retoc": {
+   "verify": "Error: invalid EIoStoreTocVersion value",
+   "ended": 1,
+   "lists": 0,
+   "of": 2,
+   "said": "Error: invalid EIoStoreTocVersion value\n",
+   "packages": 0,
+   "same_needs_as_in_the_game": 0
+  },
+  "blender": {
+   "models": 2,
+   "nothing: the same": 2,
+   "move: the same": 1,
+   "move: changed in place": 1,
+   "why": {},
+   "odd": []
+  }
+ },
+ "excavator": {
+  "models": 192,
+  "numbered": 190,
+  "not_possible": {
+   "Nanite": 2
+  },
+  "odd": [],
+  "nanite_here": 2,
+  "nanite_as_cue4parse_says": 190,
+  "same_bytes_when_nothing_changed": 190,
+  "tangents": {
+   "vertices": 149252,
+   "within_10_degrees": 110289,
+   "same_side": 149008
+  },
+  "vertices_moved": 146311,
+  "size_not_found": 0,
+  "with_other_levels": 21,
+  "seconds_change": 40.1,
+  "written": {
+   "files": 189,
+   "changed": 189,
+   "size": 23800087,
+   "names_agree": true,
+   "numbers_agree": true
+  },
+  "seconds_write": 4.3,
+  "the_container_alone": {
+   "read": 189,
+   "as_asked": 189,
+   "inside_the_new_size": 188,
+   "with_a_second_size": 189,
+   "not_as_asked": [
+    {
+     "path": "Engine/Plugins/Media/MediaPlate/Content/SM_MediaPlateScreen.uasset",
+     "why": "not there",
+     "notes": null,
+     "changed": {}
+    }
+   ],
+   "largest_difference": {
+    "places": 3.7020434337933948e-06,
+    "uv": 0.0,
+    "normals": 0.006237328052520752
+   }
+  },
+  "as_the_game_would_pick": {
+   "read": 192,
+   "as_asked": 190,
+   "inside_the_new_size": 189,
+   "with_a_second_size": 190,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 3.7020434337933948e-06,
+    "uv": 0.0,
+    "normals": 0.006237328052520752
+   }
+  },
+  "retoc": {
+   "verify": "verified",
+   "ended": 0,
+   "lists": 189,
+   "of": 189,
+   "said": "",
+   "packages": 189,
+   "same_needs_as_in_the_game": 189
+  },
+  "blender": {
+   "models": 40,
+   "nothing: the same": 40,
+   "move: changed in place": 40,
+   "why": {},
+   "odd": []
+  }
+ },
+ "a_person": {
+  "model": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.uasset",
+  "goes_back": true,
+  "texture": {
+   "from": "Engine/Plugins/Interchange/Runtime/Content/gltf/Textures/T_Black_srgb.uasset",
+   "format": "R8G8B8A8_UNORM",
+   "width": 1,
+   "height": 1
+  },
+  "changed": [
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.uasset",
+    "what": "model"
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.ubulk",
+    "what": "part of the asset"
+   },
+   {
+    "path": "Engine/Plugins/Interchange/Runtime/Content/gltf/Textures/T_Black_srgb.uasset",
+    "what": "texture"
+   }
+  ],
+  "said": [
+   {
+    "state": "changed in place",
+    "vertices": 1516,
+    "moved": 1370,
+    "size_written": 2,
+    "stays": "what bodies bump into, soft shadows from afar and colors of the vertices"
+   }
+  ],
+  "receipt": {
+   "result": true,
+   "original": true
+  },
+  "files": true,
+  "height_before": 1.20733642578125,
+  "height_read_by_cue4parse": 1.4488036632537842,
+  "seconds": 7.4
+ }
+}
