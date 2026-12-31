@@ -3,6 +3,8 @@
 class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
+// Why a file is no usable ZIP. Each one is what the file itself shows.
+const ZIP_BAD = { empty: "está vazio (0 bytes)", not_zip: "não é um ZIP, apesar do nome", cut: "começa como um ZIP, mas falta o índice do fim: está incompleto ou foi cortado", damaged: "tem uma parte que não pode ser lida: está danificado", password: "está protegido com senha", unsafe: "tem atalhos, nomes repetidos ou caminhos que saem da pasta", unsupported: "usa um tipo de ZIP que o Studio não lê aqui", too_large: "é grande demais para comparar" };
 const MESSAGES = [
   [/^The program does not offer this model/, "A conta não oferece agora o modelo escolhido. Nada foi enviado, e o Studio não troca de modelo sozinho. Escolha outro."],
   [/^The model .+ does not have this effort/, "O modelo escolhido não tem este nível de esforço. Nada foi enviado. Escolha outro nível."],
@@ -168,7 +170,8 @@ const MESSAGES = [
   [/^Invalid file name in this folder/, "Um arquivo da pasta tem um nome que não pode ser copiado."],
   [/^Choose 2 to \d+ mods/, "Escolha de 2 a 20 mods."],
   [/^A mod is not on this computer now/, "Um destes ZIPs não está neste computador agora."],
-  [/cannot be compared: /, "Um destes arquivos não pode ser comparado. Só ZIPs comuns podem."],
+  [/^(.+) cannot be compared \((\w+)\)/, (m, name, why) => `${name}: ${ZIP_BAD[why]}. O arquivo continua no projeto.`],
+  [/^Unknown trial|^The record of this trial/, "Este registro não existe mais ou está danificado."],
   [/^These mods are too large to compare/, "Estes mods são grandes demais para comparar aqui."],
   [/^Decide first which mod wins/, "Escolha antes qual mod vale em cada arquivo."],
   [/^The trial takes mods with up to/, "O ensaio aceita mods com até 256 arquivos, 16 MB por arquivo e 64 MB juntos."],
@@ -321,7 +324,7 @@ const MESSAGES = [
 const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };
 function explain(e) {
   const raw = String(e && e.message || e), hit = MESSAGES.find(([r]) => r.test(raw));
-  return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
+  return { text: hit ? typeof hit[1] === "function" ? hit[1](...raw.match(hit[0])) : hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
   const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });

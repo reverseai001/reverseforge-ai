@@ -607,6 +607,12 @@ class Service:
     def mod_rehearse(self,project,files,winners=None):
         from . import modcheck
         return modcheck.rehearse(self.projects.root(project),files,winners,authorized=True)
+    def mod_trials(self,project):
+        from . import modcheck
+        return modcheck.trials(self.projects.root(project))
+    def mod_trial_export(self,project,trial,folder):
+        from . import modcheck
+        return modcheck.export(self.projects.root(project),trial,folder,authorized=True)
 
     # -- agents: Claude Code, Codex and Antigravity with the sign-in of the person, see docs/AGENTS_STUDIO.md
     def _account(self,p,again):
@@ -1347,7 +1353,7 @@ METHODS={
     "workshop.plan":Method("work_plan",True,project=PROJECT,work=WORK,choice=_one(*workshop.CHOICES),uses=_several(MOD,8),template=_one(*workshop.modding.SCAFFOLDS)),"workshop.outline":Method("work_outline",True,project=PROJECT,work=WORK,sections=_object),"workshop.templates":Method("work_templates",project=PROJECT,game=GAME),"workshop.approve":Method("work_approve",True,project=PROJECT,work=WORK,plan=_match("[0-9a-f]{16}","plan"),steps=_several(_match("s[0-9]{1,3}","step"),100)),
     "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.carry":Method("work_carry",True,project=PROJECT,work=WORK),"workshop.halt":Method("work_halt",True,project=PROJECT,work=WORK),"workshop.include":Method("work_include",True,project=PROJECT,work=WORK,search=_match("[0-9a-f]{24}","search"),result=_text(300,"result")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
     "mods.build-plan":Method("mod_build_plan",project=PROJECT,files=_ids,game=GAME),"mods.build":Method("mod_build",True,project=PROJECT,files=_ids,game=GAME,title=_match("[A-Za-z_][A-Za-z0-9_.-]{0,63}","name"),approve=_match("[0-9a-f]{12}","approval")),"files.open-package":Method("archive_open",True,project=PROJECT,file=ARTIFACT),
-    "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
+    "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.trials":Method("mod_trials",project=PROJECT),"mods.trial-export":Method("mod_trial_export",True,project=PROJECT,trial=_match("T-[0-9a-f]{16}","trial"),folder=_path),
     "agents.list":Method("agent_list",again=_flag),"agents.setup-plan":Method("agent_setup_plan",provider=_one(*agents.PROVIDERS)),"agents.setup":Method("agent_setup",True,provider=_one(*agents.PROVIDERS),approve=_match("[0-9a-f]{12}","approval")),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.advise":Method("agent_advise",profile=PROFILE,goal=_message,roles=_roles,files=_whole(0,1000)),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PLACE),"chats.show":Method("chat_show",project=PLACE,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PLACE,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PLACE),"chats.tokens-forget":Method("chat_tokens_forget",True,project=PLACE),"chats.tokens-export":Method("chat_tokens_export",True,project=PLACE,folder=_path),

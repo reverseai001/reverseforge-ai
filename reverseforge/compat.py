@@ -68,6 +68,9 @@ def check(root,game,*,file=None,found=None):
         if r is None:raise ValueError("Unknown file")
         at=_inside(root,r["path"])[1]
         if not at.is_file():raise ValueError("A mod is not on this computer now")
+        if at.suffix.casefold()==".zip":
+            from . import modcheck
+            if bad:=modcheck.broken(at):raise modcheck.refuse(at.name,bad)
         key="file:"+r["sha256"];title=at.name;mod=_mod(at,at.name);runtimes=sorted({x for g in mod["plugins"] for x in g.get("runtimes",[])});program=next((x["value"] for x in v["rows"] if x["source"]=="program" and x["what"]=="version"),None);now=program or v["version"]
         about=_edition(root,game,d,own,at) if own else [];skse=any(x.get("of")=="library" for x in about)  # its libraries answer for the version
         if skse:pass

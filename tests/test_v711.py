@@ -1,20 +1,25 @@
 """Issue 76, second group: a stop that was asked for, runs and attempts, an unexpected end without an invented cause, and what a template says
 about itself. Nothing here runs a program of somebody else."""
+import hashlib
+import io
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v27
+import test_v400
 import test_v430
 from test_v27 import CAPS
-from reverseforge import diagnostics as d,jobs,modding,worker,workshop,projects
+from reverseforge import diagnostics as d,jobs,modcheck,modding,worker,workshop,projects
 
 class Stops(test_v27.Jobs):
     """BUG-005 and UX-009"""
@@ -76,5 +81,41 @@ class Templates(test_v27.Jobs):
     def test_the_command_in_the_text_is_right(self):
         r=workshop.template(self.p,"rules-demo","meu_mod",authorized=True);folder=self.p/r["folder"];line=next(x for x in (folder/"README.md").read_text(encoding="utf-8").splitlines() if "mod-demo" in x).split();self.assertEqual(line[0],"reverseforge")
         p=subprocess.run([sys.executable,"-m","reverseforge.cli",*line[1:]],cwd=folder,capture_output=True,text=True,env={**os.environ,"PYTHONPATH":str(HERE.parent)});self.assertEqual(json.loads(p.stdout)["score"],3*20+2*75+120)
+
+class Trials(test_v400.LookTests):
+    """UX-013, UX-014 and UX-017"""
+    def ask(self,m,files,**k):return self.call("mods."+m,project=self.p,files=files,**k)
+    def raw(self,name,data):p=self.base/name;p.write_bytes(data);return self.call("files.import",project=self.p,path=str(p))["id"]
+    def test_a_file_that_is_no_zip_is_named_with_what_is_proven(self):
+        a,b=self.mods(a={"x.txt":"1"*400},b={"y.txt":"2"});good=(self.base/"a.zip").read_bytes();q=io.BytesIO()
+        with zipfile.ZipFile(q,"w") as z:z.writestr("../x","1")
+        crc=bytearray(good);i=crc.find(b"1"*400);crc[i]=50;locked=bytearray(good);locked[6]|=1;locked[locked.rfind(b"PK\x01\x02")+8]|=1
+        for name,data,reason,extra in (("texto.zip",b"nothing",("not_zip"),None),("raro.zip",b"Rar!\x1a\x07\x00"+b"0"*40,"not_zip","RAR"),("vazio.zip",b"","empty",None),("cortado.zip",good[:-30],"cut",None),("sujo.zip",q.getvalue(),"unsafe",None),("crc.zip",bytes(crc),"damaged",None),("senha.zip",bytes(locked),"password",None)):
+            with self.subTest(name):
+                try:bad=self.raw(name,data)
+                except ValueError:self.assertEqual(name,"vazio.zip");continue
+                r=self.ask("compare",[a,b,bad]);self.assertEqual((r["status"],[(x["file"],x["name"],x["reason"],x["format"]) for x in r["invalid"]],r["order"]),("invalid",[(bad,name,reason,extra)],[]))
+                self.assertRaisesRegex(ValueError,re.escape(f"{name} cannot be compared ({reason})"),self.ask,"rehearse",[a,bad]);self.assertNotIn("trial",r)
+                if reason=="damaged":self.assertEqual(r["invalid"][0]["member"],"x.txt")
+        self.assertEqual(self.call("mods.trials",project=self.p)["trials"],[]);self.assertEqual(self.ask("compare",[a,b])["status"],"clear")
+    def test_no_compatibility_is_told_for_a_file_that_cannot_be_read(self):
+        from reverseforge import compat
+        i=self.raw("texto.zip",b"nothing");g=self.call("games.link",project=self.p,path=str(self.game));self.assertRaisesRegex(ValueError,r"texto\.zip cannot be compared \(not_zip\)",compat.check,self.root,g["id"],file=i)
+    def test_what_was_tried_is_there_after_a_restart(self):
+        a,b=self.mods(a={"x.txt":"1","a.txt":"a"},b={"x.txt":"2"});self.assertEqual(self.ask("compare",[a,b])["status"],"conflicts");self.assertRaisesRegex(ValueError,"Decide first",self.ask,"rehearse",[a,b]);w={"x.txt":a};r=self.ask("rehearse",[a,b],winners=w);self.ask("rehearse",[a,b],winners=w)
+        self.assertTrue(r["cleaned"]);self.assertEqual(r["receipt"]["before"],r["receipt"]["after"]);self.assertNotEqual(r["receipt"]["before"],r["receipt"]["installed"])
+        modcheck._seen.clear();t=modcheck.trials(self.root)["trials"];self.assertEqual([(x["kind"],x["status"],len(x["times"]),x["state"]) for x in t if x["kind"]=="rehearse"],[("rehearse","passed",2,"current")])
+        x=next(x for x in t if x["kind"]=="rehearse");self.assertEqual((x["id"],[c["name"] for c in x["choices"]],[o["name"] for o in x["order"]],x["receipt"],[s["action"] for s in x["steps"]]),(r["trial"],["a.zip"],["b.zip","a.zip"],r["receipt"],["install","install","uninstall","uninstall"]));self.assertEqual(x["mods"][0]["sha256"],hashlib.sha256((self.base/"a.zip").read_bytes()).hexdigest())
+    def test_other_choices_and_other_files_are_told(self):
+        a,b=self.mods(a={"x.txt":"1"},b={"x.txt":"2"});clock=iter(range(1000,1100))
+        with patch.object(modcheck.time,"time",lambda:next(clock)):r=self.ask("rehearse",[a,b],winners={"x.txt":a});self.ask("rehearse",[a,b],winners={"x.txt":b})
+        look=lambda:{x["id"]:(x["state"],x["other_choices"]) for x in self.call("mods.trials",project=self.p)["trials"]};self.assertEqual(look()[r["trial"]],("current",True));self.assertEqual(sorted(look().values()),[("current",False),("current",True)])
+        p=self.root/"inputs/a.zip";old=p.read_bytes();p.write_bytes(old+b"x");self.assertEqual(look()[r["trial"]][0],"changed");p.unlink();self.assertEqual(look()[r["trial"]][0],"missing");p.write_bytes(old);self.assertEqual(look()[r["trial"]][0],"current")
+    def test_a_copy_of_the_record_has_no_place_of_this_computer(self):
+        a,b=self.mods(a={"x.txt":"1"},b={"y.txt":"2"});r=self.ask("rehearse",[a,b]);out=self.base/"copias";out.mkdir();ask=lambda f=out:self.call("mods.trial-export",project=self.p,trial=r["trial"],folder=str(f));one,two=ask(),ask();self.assertNotEqual(one["path"],two["path"]);self.assertTrue(two["path"].endswith(" (2).json"))
+        text=Path(one["path"]).read_text(encoding="utf-8");self.assertNotIn(self.base.name,text);self.assertEqual(json.loads(text)["receipt"],r["receipt"]);self.assertIn("Not that these mods work",text);self.assertRaises(ValueError,ask,self.base/"nowhere")
+    def test_a_damaged_record_and_a_full_disk(self):
+        a,b=self.mods(a={"x.txt":"1"},b={"y.txt":"2"});r=self.ask("compare",[a,b]);(self.root/modcheck.FOLDER/(r["trial"]+".json")).write_text("{");x=self.call("mods.trials",project=self.p);self.assertEqual((x["trials"],x["problems"]),([],1))
+        with patch.object(modcheck.stores,"_write",side_effect=OSError("full")):r=self.ask("compare",[a,b]);self.assertEqual((r["status"],r["trial"]),("clear",None))
 
 if __name__=="__main__":unittest.main()
