@@ -69,7 +69,7 @@ def facts(path,name,*,sha=False):
     try:
         if k=="image":out["picture"]=picture_facts(path)
         elif k in ("program","archive"):
-            e=identify(path);out.update({x:e[x] for x in ("format","architecture","bits","managed",*(["sha256"] if sha else []))})
+            e=identify(path);out.update({x:e[x] for x in ("format","architecture","bits","managed",*(["sha256"] if sha else []),*(x for x in ("library","abis") if x in e))})
             if e["format"] in ("ZIP","JAR","APK"):
                 rows,total=mod_scout.members(path);inside=[r["name"] for r in rows];count={x:sum(kind(n)==x for n in inside) for x in KINDS}
                 out["inside"]={"files":len(rows),"bytes":total,"kinds":{x:n for x,n in count.items() if n},"license":[r["name"] for r in rows if r["kind"]=="license_candidate"][:5]}

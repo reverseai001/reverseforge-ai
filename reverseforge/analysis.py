@@ -70,6 +70,10 @@ def analyze(target: Path, output: Path, *, authorized: bool, external_tools: boo
                            "Names, language and original source are not inferred without evidence.",
                            "No reconstruction or equivalence claim is made."],
             "next_step":route(evidence)}
+    if evidence["format"] in ("ZIP","MSI"):
+        from . import inside
+        try:report["inventory"]=inside.look(target)
+        except (ValueError,OSError) as e:report["inventory"]={"problem":str(e)[:300]}
     output.mkdir(parents=True,exist_ok=True)
     (output/"report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
     return report
@@ -81,4 +85,5 @@ def route(evidence:dict)->str:
     if fmt=="APK": return "JADX (Android candidate)"
     if fmt=="JAR": return "Vineflower or CFR (Java candidate)"
     if fmt=="WebAssembly": return "WABT (Wasm candidate)"
+    if fmt in ("ZIP","MSI"): return "Read the list of what is inside, and add the file that matters"
     return "Manual format identification"

@@ -5,8 +5,10 @@ import io
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -19,9 +21,12 @@ import test_v27
 import test_v370
 import test_v400
 import test_v430
+import test_v450
+import msi_maker
 from test_v27 import CAPS
 from test_v450 import native
-from reverseforge import artifacts,diagnostics as d,filecare,jobs,modcheck,modding,packages,releases,worker,workshop,projects
+from reverseforge import analysis,artifacts,diagnostics as d,explore,filecare,guide,inside,jobs,modcheck,modding,msi,packages,releases,worker,workshop
+from reverseforge.identify import identify
 
 class Stops(test_v27.Jobs):
     """BUG-005 and UX-009"""
@@ -138,5 +143,83 @@ class Trials(test_v400.LookTests):
     def test_a_damaged_record_and_a_full_disk(self):
         a,b=self.mods(a={"x.txt":"1"},b={"y.txt":"2"});r=self.ask("compare",[a,b]);(self.root/modcheck.FOLDER/(r["trial"]+".json")).write_text("{");x=self.call("mods.trials",project=self.p);self.assertEqual((x["trials"],x["problems"]),([],1))
         with patch.object(modcheck.stores,"_write",side_effect=OSError("full")):r=self.ask("compare",[a,b]);self.assertEqual((r["status"],r["trial"]),("clear",None))
+
+class Formats(unittest.TestCase):
+    """UX-001, UX-008, UX-016 and FEAT-001"""
+    def setUp(self):t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.at=Path(t.name).resolve()
+    def put(self,name,raw):p=self.at/name;p.write_bytes(raw);return p
+    def zip(self,name,files):
+        with zipfile.ZipFile(self.at/name,"w") as z:
+            for k,v in files.items():z.writestr(k,v)
+        return self.at/name
+    elf=staticmethod(lambda n:b"\x7fELF"+bytes([2,1,1])+bytes(9)+struct.pack("<HH",3,n)+bytes(44))
+    def test_an_apk_has_no_single_processor(self):
+        base={"AndroidManifest.xml":"x","classes.dex":"x"};a=identify(self.zip("um.apk",{**base,"lib/arm64-v8a/liba.so":self.elf(183),"lib/arm64-v8a/libb.so":self.elf(183)}));self.assertEqual((a["architecture"],a["abis"]),("unknown",[{"abi":"arm64-v8a","libraries":2,"machine":"AArch64","agrees":True}]))
+        b=identify(self.zip("dois.apk",{**base,"lib/arm64-v8a/liba.so":self.elf(183),"lib/armeabi-v7a/liba.so":self.elf(40),"lib/x86_64/liba.so":self.elf(183),"lib/x86/liba.so":"text"}));self.assertEqual((b["architecture"],[(x["abi"],x["agrees"]) for x in b["abis"]]),("unknown",[("arm64-v8a",True),("armeabi-v7a",True),("x86",None),("x86_64",False)]))
+        self.assertEqual(identify(self.zip("java.apk",base))["abis"],[]);self.assertNotIn("abis",identify(self.zip("x.zip",{"lib/x86/a.so":"x"})))
+    def test_a_library_is_told_by_its_header(self):
+        raw=bytearray(native());exe=identify(self.put("nome.dll",bytes(raw)));struct.pack_into("<H",raw,150,0x2022);dll=identify(self.put("nome.exe",bytes(raw)));self.assertEqual((exe["library"],dll["library"]),(False,True));self.assertIn("biblioteca do Windows (DLL)",explore._what(dll));self.assertIn("É um programa de Windows (PE)",explore._what(exe))
+    def test_three_entries_are_listed_and_nothing_is_claimed(self):
+        p=self.zip("tres.zip",{"Data/a.txt":"um","b.exe":"dois","./c\\d.txt":"tres"});r=inside.look(p);self.assertEqual((r["count"],r["bytes"],[(f["path"],f["size"],f["sha256"],f["note"]) for f in r["files"]]),(3,10,[(n,len(t),hashlib.sha256(t.encode()).hexdigest(),None) for n,t in (("Data/a.txt","um"),("b.exe","dois"),("c/d.txt","tres"))]))
+        for x in ("architecture","kinds","managed"):self.assertNotIn(x,json.dumps(r))
+        d=analysis.analyze(p,self.at/"out",authorized=True);self.assertEqual(d["inventory"]["count"],3);self.assertNotIn("Manual",d["next_step"])
+    def test_limits_and_odd_entries(self):
+        p=self.zip("x.zip",{"../fora.txt":"1","A.txt":"1","a.txt":"2","grande":"x"*50});r=inside.look(p);self.assertEqual([(f["path"],f["note"]) for f in r["files"]],[("fora.txt","outside"),("A.txt","repeated"),("a.txt","repeated"),("grande",None)])
+        with patch.object(inside,"MOST_ONE",10),patch.object(inside,"MOST_LISTED",4):r=inside.look(p);self.assertEqual((r["files"][3]["sha256"],r["files"][3]["note"],r["without_hash"]),(None,"large",{"large":1}))
+        with patch.object(inside,"MOST_LISTED",2):r=inside.look(p);self.assertEqual((len(r["files"]),r["count"]),(2,4))
+        with self.assertRaises(ValueError):inside.look(self.put("x.txt",b"x"))
+        self.assertEqual(inside.look(self.put("vazio.zip",b"PK\5\6"+bytes(18)))["count"],0)
+    def test_an_installer_is_read_and_stays_as_it_is(self):
+        for wide in (False,True):
+            with self.subTest(wide):
+                raw=msi_maker.installer(wide=wide);p=self.put("setup.bin",raw);self.assertEqual(identify(p)["format"],"MSI");r=msi.read(p,authorized=True);self.assertEqual(p.read_bytes(),raw)
+                self.assertEqual({x["name"]:x["value"] for x in r["properties"]}["ProductName"],"Programa de teste ção");self.assertEqual(r["processor"],"x64");self.assertEqual(r["unread"],[]);self.assertEqual([(f["path"],f["size"],f["version"]) for f in r["files"]],[("[ProgramFilesFolder]/Programa de teste/teste.exe",70000,"1.2.3.0"),("[ProgramFilesFolder]/Programa de teste/dados/info.txt",12,None)])
+                self.assertEqual([(a["name"],a["kind"],a["later"],a["as_system"],a["sequence"]) for a in r["actions"]],[("Preparar","dll",False,False,100),("Apagar","exe",True,True,200),("Pasta","property",False,False,None)]);self.assertEqual([(c["name"],c["condition"]) for c in r["components"]],[("Main",None),("Data","VersionNT>=600")])
+                self.assertEqual((r["counts"]["files"],r["counts"]["actions"],r["cabinets"]),(2,3,[{"name":"#dados.cab","inside":True}]))
+    def test_what_is_no_installer(self):
+        other=self.put("a.doc",msi_maker.compound({"WordDocument":b"x"*5000}));self.assertEqual(identify(other)["format"],"CFB");self.assertRaisesRegex(ValueError,"no installer",msi.read,other,authorized=True)
+        patch_=self.put("a.msp",msi_maker.compound({"x":b"y"},bytes.fromhex("86100c0000000000c000000000000046")));self.assertEqual(identify(patch_)["format"],"MSP");self.assertRaises(ValueError,msi.read,patch_,authorized=True);self.assertRaises(ValueError,msi.read,other,authorized=False)
+    def test_damaged_installers_never_hang_or_crash(self):
+        import random
+        raw=msi_maker.installer();r=random.Random(711);told=0
+        for n in range(300):
+            b=bytearray(raw)
+            if n%3==0:b=b[:r.randrange(8,len(b))]
+            for _ in range(r.randrange(1,12)):b[r.randrange(8,len(b))]=r.randrange(256)
+            p=self.put("d.msi",bytes(b));f=identify(p)
+            try:msi.read(p,authorized=True);told+=1
+            except ValueError:pass
+            self.assertIn(f["format"],("MSI","MSP","MST","CFB","unknown"))
+        self.assertGreater(told,0)
+        loop=bytearray(raw);fat=struct.unpack_from("<I",raw,76)[0];d=struct.unpack_from("<I",raw,48)[0];struct.pack_into("<I",loop,512*(fat+1)+4*d,d);p=self.put("l.msi",bytes(loop));self.assertRaises(ValueError,msi.read,p,authorized=True);self.assertEqual((identify(p)["format"],"structure" in identify(p)["warning"]),("unknown",True))
+    @unittest.skipUnless(os.name=="nt","Windows writes the installer")
+    def test_an_installer_written_by_windows(self):
+        import ctypes
+        from ctypes import wintypes as w
+        m=ctypes.WinDLL("msi");H=ctypes.c_ulong;p=self.at/"real.msi";db=H();ok=lambda x:self.assertEqual(x,0)
+        for f,a in (("MsiOpenDatabaseW",[w.LPCWSTR,ctypes.c_void_p,ctypes.POINTER(H)]),("MsiDatabaseOpenViewW",[H,w.LPCWSTR,ctypes.POINTER(H)]),("MsiViewExecute",[H,H]),("MsiCloseHandle",[H]),("MsiDatabaseCommit",[H])):getattr(m,f).argtypes=a
+        ok(m.MsiOpenDatabaseW(str(p),3,ctypes.byref(db)))
+        def sql(t):v=H();ok(m.MsiDatabaseOpenViewW(db,t,ctypes.byref(v)));ok(m.MsiViewExecute(v,0));m.MsiCloseHandle(v)
+        for t in ("CREATE TABLE `Property` (`Property` CHAR(72) NOT NULL, `Value` CHAR(0) NOT NULL LOCALIZABLE PRIMARY KEY `Property`)","CREATE TABLE `Directory` (`Directory` CHAR(72) NOT NULL, `Directory_Parent` CHAR(72), `DefaultDir` CHAR(255) NOT NULL LOCALIZABLE PRIMARY KEY `Directory`)","CREATE TABLE `Component` (`Component` CHAR(72) NOT NULL, `ComponentId` CHAR(38), `Directory_` CHAR(72) NOT NULL, `Attributes` SHORT NOT NULL, `Condition` CHAR(255), `KeyPath` CHAR(72) PRIMARY KEY `Component`)",
+            "CREATE TABLE `File` (`File` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, `FileName` CHAR(255) NOT NULL LOCALIZABLE, `FileSize` LONG NOT NULL, `Version` CHAR(72), `Language` CHAR(20), `Attributes` SHORT, `Sequence` SHORT NOT NULL PRIMARY KEY `File`)","CREATE TABLE `CustomAction` (`Action` CHAR(72) NOT NULL, `Type` SHORT NOT NULL, `Source` CHAR(72), `Target` CHAR(255) PRIMARY KEY `Action`)",
+            "INSERT INTO `Property` (`Property`,`Value`) VALUES ('ProductName','Real')","INSERT INTO `Directory` (`Directory`,`DefaultDir`) VALUES ('TARGETDIR','SourceDir')","INSERT INTO `Directory` (`Directory`,`Directory_Parent`,`DefaultDir`) VALUES ('APP','TARGETDIR','APP~1|Meu app')","INSERT INTO `Component` (`Component`,`Directory_`,`Attributes`) VALUES ('C','APP',0)",
+            "INSERT INTO `File` (`File`,`Component_`,`FileName`,`FileSize`,`Sequence`) VALUES ('f','C','A.EXE|app.exe',123456,1)","INSERT INTO `CustomAction` (`Action`,`Type`,`Source`,`Target`) VALUES ('Nunca',34,'APP','cmd.exe')"):sql(t)
+        ok(m.MsiDatabaseCommit(db));m.MsiCloseHandle(db);r=msi.read(p,authorized=True);self.assertEqual(([x["value"] for x in r["properties"]],r["files"][0]["path"],r["files"][0]["size"],r["actions"][0]["kind"],r["unread"]),(["Real"],"[TARGETDIR]/Meu app/app.exe",123456,"exe",[]))
+    def test_a_copy_of_the_list(self):
+        p=self.put("Setup de teste.msi",msi_maker.installer());out=self.at/"fora";out.mkdir();a=inside.export(p,out,authorized=True);b=inside.export(p,out,authorized=True);self.assertNotEqual(a["path"],b["path"]);t=Path(a["path"]).read_text(encoding="utf-8");self.assertNotIn(str(self.at),t);self.assertEqual(json.loads(t)["input"]["format"],"MSI")
+    def test_where_a_file_came_from_is_told_in_portuguese(self):
+        for a,b in (("Chosen by the user: x.dll","Escolhido por você: x.dll"),("Downloaded from https://x","Baixado de https://x"),("written by Claude Code in conversation C-1","Escrito por Claude Code em uma conversa"),("Data/a.dll inside x.zip","Data/a.dll, de dentro de x.zip"),("algo novo","algo novo")):self.assertEqual(guide.origin(a),b)
+
+class Asked(test_v450.Index):
+    """What the page says about a package and about imports"""
+    def look(self,file,goal="understand"):return self.ok("guide.look",project=self.pid,file=file,goal=goal)
+    def test_a_package_leads_to_its_list(self):
+        q=io.BytesIO()
+        with zipfile.ZipFile(q,"w") as z:z.writestr("a.txt","1")
+        for name,raw,say in (("x.zip",q.getvalue(),"pacote compactado"),("s.msi",msi_maker.installer(),"instalador do Windows (MSI)")):
+            f=self.file(self.pid,name,raw);r=self.look(f);self.assertIn(say,r["found"][0]["text"]);self.assertEqual((r["next"]["do"],r["steps"]),("inside",[]));self.assertIn(self.ok("files.inside",project=self.pid,file=f)["kind"],("zip","msi"));t=guide.text(self.p,f);self.assertIn("não se aplica a um",t);self.assertIn("Origem informada: Escolhido por você",t)
+            j=self.job("inspect",f);shown=self.ok("jobs.show",project=self.pid,job=j)["reports"][0];self.assertIn("files",shown["inside"]);self.assertIn("list of what is inside",shown["next"])
+    def test_what_is_only_imported_is_a_guess(self):
+        self.job("outline",self.exe);x=next(x for x in self.look(self.exe)["means"] if x.get("theme")=="graphics");self.assertEqual(x["certainty"],"hypothesis");self.assertTrue(x["text"].startswith("Talvez: "));self.assertIn("importar não prova usar",x["text"])
 
 if __name__=="__main__":unittest.main()
