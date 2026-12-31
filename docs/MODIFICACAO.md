@@ -55,7 +55,9 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
 | Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | Sim, em um pacote pequeno: lugares, UV e normais dos **mesmos vértices**. Nanite: não |
 | Material da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
-| Esqueleto e animação | Não | Não | Não | Não |
+| Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
+| Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
+| Comportamento (`.hkx`), animações do Fallout 4, `.kf` e animações da Unreal e da Unity | Só o tipo | **Não** | Não | Não |
 
 “Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**
 
@@ -143,9 +145,21 @@ reverseforge pack-take jogo.bsa meshes/item.nif pasta --as glb --textures textur
 reverseforge pack-edit jogo.bsa novo.bsa --put meshes/item.nif pasta/item.glb --authorized
 ```
 - **A forma aberta é o glTF** (`gltf.py`), que não sabe nada de jogo nenhum. `nif.py` é o primeiro leitor; outro formato entrega as mesmas listas.
-- **Na volta só muda o que você mudou.** As partes que o leitor não conhece (física, marcadores, controles) ficam byte a byte. Um `.glb` sem mudança devolve o mesmo arquivo.
+- **Na volta só muda o que você mudou.** As partes que o leitor não conhece (física, marcadores, cores e luzes que mudam com o tempo) ficam byte a byte. Um `.glb` sem mudança devolve o mesmo arquivo.
 - **Recusado, com o motivo:** esqueleto em outra pose, objeto espelhado e malha com esqueleto que ganhou ou perdeu vértices. A física não acompanha a forma nova.
 - **Medido** (BENCHMARK 21): 48 modelos, 122 idas e voltas pelo Blender 4.0.2, conferidas pelo Nifly, um leitor independente. **Nenhum jogo nem motor mostrou ainda um modelo mudado assim.**
+
+### Movimentos: portas, efeitos e personagens
+Os mesmos dois comandos servem. Um `.nif` com movimentos já sai com eles no `.glb`, uma animação para cada sequência (`Open`, `Close`). Um `.hkx` de personagem sai com o esqueleto, se o `skeleton.hkx` estiver no mesmo pacote.
+
+1. A resposta do `pack-take` diz `frames_each_second`. **Ponha esse número no Blender antes de importar** (*Output Properties, Frame Rate*). O padrão dele é 24, e os picos de um movimento feito a 30 ou 60 se perdem entre dois quadros.
+2. Mude as animações e exporte com elas. Não troque os nomes dos objetos nem dos ossos.
+3. `pack-edit` compara cada curva com a antiga e grava só as que mudaram.
+
+- **Não vira mudança:** a pose que o Blender mostrava ao exportar, e o giro de uma peça que encolheu até sumir.
+- **Não entra, e a resposta diz:** movimento em uma peça que não tinha lista para ele, uma animação nova e tamanhos diferentes por eixo.
+- **Mais longo:** o tempo novo é gravado. No Skyrim, a duração de alguns movimentos de personagem também fica em listas à parte, que não mudam aqui.
+- **Medido** (BENCHMARK 31 e 32): 85 modelos e 139 animações públicas. **Nenhum jogo mostrou um movimento mudado.**
 
 ## Para que serve cada textura
 `texture-purpose` diz se uma imagem é cor, normal, rugosidade, canais juntos e outras, e o tratamento que pede. O material que a usa é a resposta; formato, pixels e nomes são só indícios, com peso. `texture-learn` aprende os hábitos de nomes de um projeto cujos materiais dão a resposta, e outro projeto aproveita sem ter nenhum arquivo igual. Vale também para um `.bsa` ou `.ba2` com modelos, e o `graphics-plan` aprende sozinho com os pacotes que lê. `texture-forget` desfaz. Medidas: BENCHMARK 22.
@@ -220,7 +234,11 @@ Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
 | vkd3d (`vkd3d-compiler`) | LGPL-2.1 ou mais nova | Programa à parte | Lê o DirectX 11 (SM5), que o DXC não lê. Use a versão 1.19 ou perto dela; a do Ubuntu 24.04 é de 2020 e não serve |
 | RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |
 | AssetRipper e UABEA | GPL-3.0 e MIT | Referência para a Unity | Entram com o piloto da Unity |
-| FModel e CUE4Parse | GPL-3.0 e Apache-2.0 | Referência | A lista já foi conferida com os testes do CUE4Parse |
+| CUE4Parse | Apache-2.0 | Opcional, à parte | Lê os modelos da Unreal; o motor confere e grava |
+| FModel | GPL-3.0 | Referência | Janela para pessoas; usa o CUE4Parse por dentro |
+| Nifly e PyNifly | GPL-3.0 | Só testemunhas, no teste do GitHub | Outro leitor de `.nif` e de `.hkx`; nada do código deles está no motor |
+| serde-hkx | MIT ou Apache-2.0 | Só testemunha | Lê todas as classes de um `.hkx`, mas não abre os quadros |
+| Kit da Havok | Fechado | **Não** | Sem licença que permita usar; o motor lê e grava sem ele |
 | Noesis | Fechada | Só referência manual | Sem licença que permita integrar |
 
 Versões, endereços e critérios: [INTEGRACOES.md](INTEGRACOES.md).

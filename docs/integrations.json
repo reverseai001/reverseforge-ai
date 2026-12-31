@@ -773,7 +773,7 @@
    "id": "cue4parse",
    "name": "CUE4Parse",
    "technology": "unreal",
-   "does": "Lê modelos da Unreal; o motor confere e entrega em GLB",
+   "does": "Lê modelos da Unreal; o motor confere, entrega em GLB e grava a volta em um pacote pequeno",
    "mode": "library",
    "plan": "optional",
    "level": "installed",
@@ -794,8 +794,8 @@
    "risk": "Traz o OodleSharp, de origem não declarada, que fica de fora; jogos com chave pedem a chave de quem tem direito, e o motor não procura chaves",
    "criterion": "Os mesmos triângulos e o mesmo tamanho que a Unreal gravou",
    "stage": "C",
-   "evidence": "benchmarks/results/unreal-models-1.json: 192 modelos, triângulos e tamanho iguais aos gravados pela Unreal; cinco peças iguais ao STL original",
-   "limits": "Opcional, em um processo à parte; só leitura. Animações e jogos comerciais não testados",
+   "evidence": "benchmarks/results/unreal-models-1.json: 192 modelos, triângulos e tamanho iguais aos gravados pela Unreal; unreal-back-1.json: 189 modelos mudados pelo motor, lidos como pedido",
+   "limits": "Opcional, em um processo à parte; só lê. Animações e jogos comerciais não testados",
    "systems": [
     "Windows",
     "Linux"
@@ -934,7 +934,7 @@
    ],
    "risk": "Converter de volta para uasset pede arquivos do próprio jogo",
    "criterion": "Criar um utoc que o nosso leitor lê igual, e o contrário",
-   "evidence": "benchmarks/results/containers-1.json: 8 versões escritas por ele e lidas pelo nosso leitor, nomes e conteúdo iguais; samples-1.json: 3.435 caminhos e tamanhos iguais em pacotes de terceiros",
+   "evidence": "benchmarks/results/containers-1.json: 8 versões escritas por ele e lidas pelo nosso leitor, nomes e conteúdo iguais; samples-1.json: 3.435 caminhos e tamanhos iguais em pacotes de terceiros; unreal-back-1.json: confere os contêineres que o motor escreve",
    "limits": "Grava só sem compressão; não lê a versão 10 da Unreal 6.0",
    "stage": "C"
   },
@@ -1590,6 +1590,59 @@
    "criterion": "Mostrar a textura trocada, e a antiga depois de voltar ao original",
    "evidence": "benchmarks/results/pilot-openmw-1.json: 422 arquivos iguais no bsatool; 92,7% da imagem com a cor nova e 0% depois de voltar",
    "limits": "Testada a versão 0.48 do Ubuntu 24.04, só no GitHub Actions",
+   "stage": "C"
+  },
+  {
+   "id": "pynifly",
+   "name": "PyNifly",
+   "technology": "creation",
+   "does": "Outro leitor das animações .hkx do Skyrim, para conferir o nosso",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "installed",
+   "license": "GPL-3.0",
+   "source": "https://github.com/BadDogSkyrim/PyNifly",
+   "version": "dc801f0",
+   "released": "2026-12-24",
+   "commit": "dc801f0bd69475e232166b29a2caefd50879f226",
+   "reads": [
+    "HKX"
+   ],
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "risk": "GPL-3.0: roda à parte, só na máquina do teste; nada do código entra no motor",
+   "criterion": "Os mesmos quadros em todas as animações públicas",
+   "evidence": "benchmarks/results/hkx-1.json: 139 animações; a única diferença é o número que ele toma por zero nos giros compactados (2049; os arquivos mostram 2047)",
+   "stage": "C"
+  },
+  {
+   "id": "serde-hkx",
+   "name": "serde-hkx",
+   "technology": "creation",
+   "does": "Lê todas as classes de um .hkx do Skyrim e escreve em texto",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "installed",
+   "license": "MIT ou Apache-2.0",
+   "source": "https://github.com/SARDONYX-sard/serde-hkx",
+   "version": "3.0.0",
+   "released": "2026-12-06",
+   "commit": "53a8376253c8facf137a8762667c3f9fdb3ef39e",
+   "reads": [
+    "HKX"
+   ],
+   "writes": [
+    "HKX"
+   ],
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "risk": "Não abre os quadros compactados",
+   "criterion": "Aceita os arquivos que o motor grava",
+   "evidence": "benchmarks/results/hkx-1.json: aceita 128 de 139; os outros 11 ele também recusa no original",
    "stage": "C"
   },
   {

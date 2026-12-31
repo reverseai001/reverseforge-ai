@@ -69,6 +69,7 @@
    "of": 2,
    "said": "",
    "packages": 2,
+   "packages_it_reads_in_the_game": 97,
    "same_needs_as_in_the_game": 0
   },
   "blender": {
@@ -138,6 +139,7 @@
    "of": 2,
    "said": "Error: invalid EIoStoreTocVersion value\n",
    "packages": 0,
+   "packages_it_reads_in_the_game": 0,
    "same_needs_as_in_the_game": 0
   },
   "blender": {
@@ -167,7 +169,7 @@
   "vertices_moved": 146311,
   "size_not_found": 0,
   "with_other_levels": 21,
-  "seconds_change": 40.1,
+  "seconds_change": 31.2,
   "written": {
    "files": 189,
    "changed": 189,
@@ -175,7 +177,7 @@
    "names_agree": true,
    "numbers_agree": true
   },
-  "seconds_write": 4.3,
+  "seconds_write": 3.0,
   "the_container_alone": {
    "read": 189,
    "as_asked": 189,
@@ -214,6 +216,7 @@
    "of": 189,
    "said": "",
    "packages": 189,
+   "packages_it_reads_in_the_game": 931,
    "same_needs_as_in_the_game": 189
   },
   "blender": {
@@ -263,6 +266,6 @@
   "files": true,
   "height_before": 1.20733642578125,
   "height_read_by_cue4parse": 1.4488036632537842,
-  "seconds": 7.4
+  "seconds": 5.2
  }
 }

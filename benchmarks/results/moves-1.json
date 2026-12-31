@@ -1,0 +1,5138 @@
+{
+ "schema_version": 1,
+ "kind": "movements",
+ "blender": "4.0.2",
+ "seconds_in_blender": 274.6,
+ "different_files": 395,
+ "with_movements": 85,
+ "not_taken": {},
+ "moves_but_not_read": {
+  "BSEffectShaderPropertyFloatController": 1286,
+  "BSEffectShaderPropertyColorController": 323,
+  "BSLightingShaderPropertyFloatController": 214,
+  "NiPSysEmitterCtlr": 192,
+  "BSProceduralLightningController": 160,
+  "NiPSysModifierActiveCtlr": 126,
+  "NiVisController": 124,
+  "NiPSysGravityStrengthCtlr": 50,
+  "NiPSysEmitterLifeSpanCtlr": 37,
+  "NiPSysEmitterSpeedCtlr": 34,
+  "BSLightingShaderPropertyColorController": 27,
+  "BSNiAlphaPropertyTestRefController": 8,
+  "BSLagBoneController": 8,
+  "NiPSysEmitterInitialRadiusCtlr": 7,
+  "a node that is not there, or twice": 3,
+  "NiTransformData (not read)": 1,
+  "NiTransformController": 1
+ },
+ "total": {
+  "nothing": {
+   "movement the same": 129,
+   "models": 85,
+   "same bytes": 77,
+   "curves as wanted": 422,
+   "the second reader finds the same": 85,
+   "movement not in the .glb, kept as it was": 2
+  },
+  "shift": {
+   "movement the same": 83,
+   "models": 85,
+   "same bytes": 41,
+   "the second reader finds the same": 85,
+   "curves as wanted": 81,
+   "movement changed": 40,
+   "movement not possible": 6,
+   "movement not in the .glb, kept as it was": 2
+  },
+  "slow": {
+   "movement changed": 100,
+   "models": 85,
+   "same bytes": 6,
+   "curves as wanted": 420,
+   "the second reader finds the same": 85,
+   "movement the same": 29,
+   "movement not in the .glb, kept as it was": 2,
+   "curves of a movement that is too fast for any editor": 2
+  }
+ },
+ "farthest": {
+  "at": 0.004972653222921508,
+  "scale": 0.030923333354103022,
+  "turn": 0.47981001735166057
+ },
+ "not_as_wanted": [],
+ "rows": [
+  {
+   "model": "Campfire/meshes/campfire/_Camp_BurntTentRubble.nif",
+   "sha256": "6308572beea7434e85eb9cea7e95e1e5bed12f30e63f95191c4a619c17eb634c",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_glow",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_CampfireDetectionPillar01.nif",
+   "sha256": "be431f0453caba7ed204a9a42c7235fb5a05c7011bf1cda9a3c8b83a513eb651",
+   "stream": 83,
+   "movements": [
+    [
+     "AnimIdle01",
+     2
+    ],
+    [
+     "AnimIdle02",
+     2
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 2
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "c_CoalsBase:0#275",
+       "state": "changed in place",
+       "vertices": 20,
+       "normals": 1
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 2
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "AnimIdle01_Emit_LargeOuterArms",
+     4,
+     [
+      0.0,
+      224.0
+     ]
+    ],
+    [
+     "AnimIdle01_MeshInnerCore",
+     3,
+     [
+      0.0,
+      224.0
+     ]
+    ],
+    [
+     "AnimIdle02_Emit_LargeOuterArms",
+     4,
+     [
+      0.0,
+      224.0
+     ]
+    ],
+    [
+     "AnimIdle02_MeshInnerCore",
+     3,
+     [
+      0.0,
+      224.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_CampfireInvArt.nif",
+   "sha256": "d6ef72e60b1d67c2212259bcf618979945f85296078a5fbd6f3a100c95048bcf",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Rotator",
+     4,
+     [
+      0.0,
+      48.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_ExitBug.nif",
+   "sha256": "6bd8a62879718b6ca3bc707044e4f8ea154d382886dd2fc746d3fd2fdb945bbe",
+   "stream": 83,
+   "movements": [
+    [
+     "HoverLoop",
+     3
+    ],
+    [
+     "Takeoff",
+     3
+    ],
+    [
+     "FlightLoop",
+     3
+    ],
+    [
+     "Landing",
+     3
+    ],
+    [
+     "WingFlap",
+     3
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 5
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 5
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 5
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "FlightLoop_CritterFirefly01",
+     17,
+     [
+      0.0,
+      100.0
+     ]
+    ],
+    [
+     "HoverLoop_CritterFirefly01",
+     17,
+     [
+      0.0,
+      100.0
+     ]
+    ],
+    [
+     "Landing_CritterFirefly01",
+     17,
+     [
+      0.0,
+      29.0
+     ]
+    ],
+    [
+     "Takeoff_CritterFirefly01",
+     17,
+     [
+      0.0,
+      29.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Crackling_DeadwoodLit.nif",
+   "sha256": "f838a4dbad1333c69af77a2744f3209f0d5da29116af0dc064b379cbf7092391",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_glow03",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Flickering_BooksLit.nif",
+   "sha256": "362a59b56fa0e17fad359c92df17a1d32d3170b6c031f06a5aaba00580603797",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_glow",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Flickering_BranchesLit.nif",
+   "sha256": "f2c7fa8a5b9789441e43aa5f28904151623b415607bda01ee936d4816a88a79a",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_glow",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Flickering_KindlingLit.nif",
+   "sha256": "c0b75b042f1ac98dd9b2148f82abba0ecf8f218b069e0104b8f39acabe11d05c",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_glow",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Fragile_BooksLit.nif",
+   "sha256": "79b17ca3199fd1fa61e50b5103e08bab50ffa4661b55c2ab83578bac1903f9ac",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     4
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Flames02grant03#40",
+     4,
+     [
+      0.0,
+      160.0
+     ]
+    ],
+    [
+     "(by itself)_Flames02grant04",
+     4,
+     [
+      24.0,
+      184.0
+     ]
+    ],
+    [
+     "(by itself)_Flames02grant05#21",
+     4,
+     [
+      64.0,
+      224.0
+     ]
+    ],
+    [
+     "(by itself)_glow02",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Fragile_BranchesLit.nif",
+   "sha256": "27f53e2a90b8f445c5eb0f34dd4be6aac644ee3f37b7e08ecc370797b2cc777d",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     4
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Flames02grant03",
+     4,
+     [
+      0.0,
+      160.0
+     ]
+    ],
+    [
+     "(by itself)_Flames02grant04",
+     4,
+     [
+      24.0,
+      184.0
+     ]
+    ],
+    [
+     "(by itself)_Flames02grant05",
+     4,
+     [
+      64.0,
+      224.0
+     ]
+    ],
+    [
+     "(by itself)_glow02",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Fragile_KindlingLit.nif",
+   "sha256": "fc390424be13224971125c0207f4282bf79890ca519e1f1af3f85db7a95f8a9c",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     4
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Flames02grant03",
+     4,
+     [
+      0.0,
+      160.0
+     ]
+    ],
+    [
+     "(by itself)_Flames02grant04",
+     4,
+     [
+      24.0,
+      184.0
+     ]
+    ],
+    [
+     "(by itself)_Flames02grant05",
+     4,
+     [
+      64.0,
+      224.0
+     ]
+    ],
+    [
+     "(by itself)_glow02",
+     3,
+     [
+      0.0,
+      310.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Fuel_Roaring_DeadwoodLit.nif",
+   "sha256": "d833c5d08c4bade18b6fb087b0e9fc5539ac2b5c0a562be821025d7f7607f506",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_GWind01",
+     4,
+     [
+      0.0,
+      108.8
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Indicator_CookingPot.nif",
+   "sha256": "dc76bb6e78cc2493050a3366b44d8bb51f0c0140d0e7bb36b961ac8a8c167761",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_PotOpen01",
+     7,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_LargeFireSmoke.nif",
+   "sha256": "3d6bd921e09c6733ec72e05e0f43f787ca6f83743a2beba0be81560e6abac6a5",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_GWind",
+     4,
+     [
+      0.0,
+      108.8
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_MageSphere01.nif",
+   "sha256": "f26024af84ed34b5171f3d89ae30a7612ea0bcfee72385f6a9c2859d5b196c2d",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle",
+     3
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AzuraSphereRoot01",
+     7,
+     [
+      0.0,
+      4800.0
+     ]
+    ],
+    [
+     "SpecialIdle_BaseSphere",
+     7,
+     [
+      0.0,
+      4800.0
+     ]
+    ],
+    [
+     "SpecialIdle_SphereBrightGreen",
+     7,
+     [
+      0.0,
+      4800.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_PerkArtProjectile_Tent.nif",
+   "sha256": "e0557cccd47c89df289c089459ae072271788fc15b285e57484e5d086cc63855",
+   "stream": 83,
+   "movements": [
+    [
+     "mBegin",
+     3
+    ],
+    [
+     "mLoop",
+     3
+    ],
+    [
+     "mEnd",
+     3
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1,
+      "the same": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mBegin_Glow",
+     3,
+     [
+      0.0,
+      60.0
+     ]
+    ],
+    [
+     "mBegin_WispsGround",
+     3,
+     [
+      0.0,
+      60.0
+     ]
+    ],
+    [
+     "mBegin_WispsGroundOuter",
+     3,
+     [
+      0.0,
+      60.0
+     ]
+    ],
+    [
+     "mEnd_Glow",
+     3,
+     [
+      0.0,
+      10.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_PerkSystemEnterExp.nif",
+   "sha256": "751259bb8836f4c7dcb1cbc333e8272a31534ca19a303954d79d81654e36ca4c",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     5
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "lightRays:0#166",
+       "state": "changed in place",
+       "vertices": 297,
+       "normals": 198
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_emitFireBall",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_Flash02",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_lightRaysIC01",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_Point01",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_Camp_Torch_MISC.nif",
+   "sha256": "3d930a946e5c122c4a792f99e9d2e07aca20168b1ee9cfbd6e4b8ed5633706de",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_AttachLight",
+     4,
+     [
+      0.0,
+      32.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_camp_cookingpotfurniture.nif",
+   "sha256": "5a3c20ad2a4b5c2f83ca616b128388a606cf885badf3d44e8f3411b9000585fe",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_PotOpen01",
+     7,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_camp_cookingpotfurniture_steam.nif",
+   "sha256": "7ae6829763c9e97de41d52f3b61f5ff884d8492213060f9b6dff226cb67a2aae",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_PotOpen01",
+     7,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_camp_cookingpothangingfurniture.nif",
+   "sha256": "db8cd9058141f3c5dd4a5eeefb0fa38814b9f02ebac355b52a98aa554a8f7ba0",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     2
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "not possible": 1
+     },
+     "not_possible": [
+      "It stood still in this movement and has no list of keys. It "
+     ]
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_PotOpen01",
+     10,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "(by itself)_PotOpenChain01",
+     7,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_camp_fxfirecloakhandeffects.nif",
+   "sha256": "6e65479b71d5f56890ce485fc732bb7dcba6bb9a608285cb40428325e4de0bbb",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     4
+    ],
+    [
+     "mCharge",
+     4
+    ],
+    [
+     "mReady",
+     4
+    ],
+    [
+     "mCast",
+     4
+    ],
+    [
+     "mIdleStaff",
+     4
+    ],
+    [
+     "mIntro",
+     4
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 6
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 6
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 3,
+      "changed": 3
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mCast_BrightGlowMesh",
+     3,
+     [
+      0.0,
+      200.0
+     ]
+    ],
+    [
+     "mCast_FlameCloakMesh01",
+     7,
+     [
+      0.0,
+      200.0
+     ]
+    ],
+    [
+     "mCast_HeatRefraction",
+     3,
+     [
+      0.0,
+      200.0
+     ]
+    ],
+    [
+     "mCast_lightRays01",
+     3,
+     [
+      0.0,
+      200.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/campfire/_camp_intperkstars01.nif",
+   "sha256": "dcef933ecd84dfd9de51d751e9687bfe547fc9bc39d9b34de29558e20f7fc298",
+   "stream": 83,
+   "movements": [
+    [
+     "Locked",
+     3
+    ],
+    [
+     "Unlock",
+     3
+    ],
+    [
+     "Unlocked",
+     3
+    ],
+    [
+     "Own",
+     3
+    ],
+    [
+     "Owned",
+     3
+    ],
+    [
+     "Select",
+     3
+    ],
+    [
+     "Selected",
+     3
+    ],
+    [
+     "Deselect",
+     3
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 8
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 8
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 7,
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "Deselect_Glow",
+     3,
+     [
+      0.0,
+      118.4
+     ]
+    ],
+    [
+     "Deselect_Glow01",
+     3,
+     [
+      0.0,
+      118.4
+     ]
+    ],
+    [
+     "Deselect_Plane01",
+     3,
+     [
+      0.0,
+      118.4
+     ]
+    ],
+    [
+     "Locked_Glow",
+     3,
+     [
+      0.0,
+      79.2
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/frostfall/_Frost_SurvivorsGuideHighPoly.nif",
+   "sha256": "7cd2a8c36d2d1e2d498c5bc1dd284cd9ebf45ba24198d746f7a299f51a032b55",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     24
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Book CoverPage Turn Nub",
+     7,
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "(by itself)_Book Front Nub",
+     7,
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    [
+     "(by itself)_Book God",
+     136,
+     [
+      0.0,
+      243.0
+     ]
+    ],
+    [
+     "(by itself)_Book Pages Nub",
+     7,
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/frostfall/_Frost_VaporBlastAreaEffect.nif",
+   "sha256": "e5fc320805a6855ab580ee8f38ef08e87ee8c500c3ad713bad7883b75f2768eb",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     4
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_Glow",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_LowerFlame",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGround",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGroundOuter",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Campfire/meshes/frostfall/_de_shelter_cookingpotfurniture_steam.nif",
+   "sha256": "85bf29dcd8acead1815e9f9f2bfd3e1338fc5ad3ac7a2e4f02928e7ae4c81634",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     3
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "not possible": 1
+     },
+     "not_possible": [
+      "It stood still in this movement and has no list of keys. It "
+     ]
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_PCloud01-Emitter",
+     4,
+     [
+      0.0,
+      795.2
+     ]
+    ],
+    [
+     "(by itself)_PotOpen01",
+     10,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "(by itself)_PotOpenChain01",
+     7,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "CampsiteFO4/Meshes/fadingsignal/CampingGear/SmokeStackSmallHalfDim.nif",
+   "sha256": "197fbb8bb754f1e6fae26a3ae2ad3098b9d48ecdc9d989af65a47ebbc0b1d1a8",
+   "stream": 130,
+   "movements": [
+    [
+     "(by itself)",
+     2
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_SuperSpraySmokeDim-Emitter",
+     4,
+     [
+      0.0,
+      87.2
+     ]
+    ],
+    [
+     "(by itself)_SuperSpraySmokeMid-Emitter",
+     4,
+     [
+      0.0,
+      87.2
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/gravity-world-aligned-off.nif",
+   "sha256": "141b4ee7ddbebf29e6aa1b3a8396221958e433bb9c2e353597f0aab6384fd1b4",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Rotated gravity parent",
+     10,
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/gravity-world-aligned-on.nif",
+   "sha256": "e4cca47ac09a7fe36648216bfc587fa592c3f485f654f1c458217983d8ac04e0",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Rotated gravity parent",
+     10,
+     [
+      0.0,
+      0.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/inherit-disabled.nif",
+   "sha256": "5f344dbc1d051504e8439ba29b81dee3c806caeab15429ccd69b886e2d5f6c4b",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Moving source",
+     10,
+     [
+      0.0,
+      48.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/inherit-motion.nif",
+   "sha256": "cdab7941d134e52f549e43c88a2955117f3ed42c7a3f6426169edd7aec5452a8",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Moving source",
+     10,
+     [
+      0.0,
+      48.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/lag-off.nif",
+   "sha256": "8ba1915b2a53ec737348b31610173f31d69f959e3553c9b2acf112230f755837",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Particle fixture",
+     10,
+     [
+      0.0,
+      96.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/lag-on.nif",
+   "sha256": "90147850a01a57765af602686680118abc98a0896acb897afaad8d9cf991208f",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Particle fixture",
+     10,
+     [
+      0.0,
+      96.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/mesh-animated.nif",
+   "sha256": "2d6bb75558bb509860378297f18813ef16b8f9cedcd14f22f6ae1b8ec39d85aa",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Debris template#17",
+     10,
+     [
+      0.0,
+      48.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/mesh-visibility.nif",
+   "sha256": "c91a948d63b9d5ec4b7f5e286043ba4bea15ed75d20cda3e31fcca59b3c42b9b",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Debris template#20",
+     10,
+     [
+      0.0,
+      48.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "F4Previewer/particle-fixtures/meshes/previewer/skinned-emitter.nif",
+   "sha256": "71022dfe240efc954d65d4d294af4bcab2fe51e1f7e728bef7ea363f6c8afbce",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Particle fixture",
+     10,
+     [
+      0.0,
+      96.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/actors/canine/character assets wolf/midaswolfskel.nif",
+   "sha256": "7f21f9d098a0f3d8f3ea0b3ea1b5c69de6ebd997e77d41a93ae7eb31e0567d46",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     20
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Canine_Dog_LBrow",
+     7,
+     [
+      0.0,
+      12.0
+     ]
+    ],
+    [
+     "(by itself)_Canine_Dog_LEyelid",
+     7,
+     [
+      0.0,
+      12.0
+     ]
+    ],
+    [
+     "(by itself)_Canine_Dog_RBrow",
+     7,
+     [
+      0.0,
+      12.0
+     ]
+    ],
+    [
+     "(by itself)_Canine_Dog_REyelid",
+     7,
+     [
+      0.0,
+      12.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/dungeons/nordic/levers/pullbar/midasreactorbar.nif",
+   "sha256": "7b764c6052df7dbc7c2d6e42e4edac9e60a6058c9ecbf11f7f0ec533382fa777",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Handle01",
+     10,
+     [
+      0.0,
+      56.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasavalanche.nif",
+   "sha256": "db16a54498618fd5feaadc35b963b1477dfab74f84d8c80ec989fd357812b83b",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_FXHavokRockExplosionKeys",
+     3,
+     [
+      0.0,
+      400.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasbigbeam.nif",
+   "sha256": "defe2286ced91de2dc1f82d718e0dadfe2d9c0fd6ada96f13eb5ec9bada8ed6b",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     2
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ],
+    [
+     "mIdle_Rotator01",
+     4,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasblackhole.nif",
+   "sha256": "08bcdfec4449b2f372b2d07a00a90ab40e002d0388652fbf736732f874030bc3",
+   "stream": 83,
+   "movements": [
+    [
+     "animIdle01",
+     5
+    ],
+    [
+     "mBegin",
+     5
+    ],
+    [
+     "mLoop",
+     5
+    ],
+    [
+     "mEnd",
+     5
+    ],
+    [
+     "animIdle01 2",
+     5
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 5
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 5
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 3,
+      "the same": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "animIdle01 2_DarkBack11",
+     3,
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    [
+     "animIdle01 2_OuterWisps05",
+     3,
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    [
+     "animIdle01 2_OuterWispsOriginal01",
+     3,
+     [
+      0.0,
+      1.0
+     ]
+    ],
+    [
+     "animIdle01 2_RefractMesh03",
+     3,
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasblueexplosion.nif",
+   "sha256": "31b5fdb4172c27bdbfc14c800c5911c395563a4b0b858dc9bbb5423a6515c7c2",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     3
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_Glow",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_Ripples",
+     6,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGround",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasblueflames.nif",
+   "sha256": "28dee63543ec03931515472aa51d76ba0705c2cff26dbe15a478606b75e7bf9a",
+   "stream": 83,
+   "movements": [
+    [
+     "mSprayStart",
+     3
+    ],
+    [
+     "mSprayShort",
+     6
+    ],
+    [
+     "mSprayLong",
+     6
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "not possible": 1,
+      "changed": 2
+     },
+     "not_possible": [
+      "It stood still in this movement and has no list of keys. It ",
+      "It stood still in this movement and has no list of keys. It ",
+      "It stood still in this movement and has no list of keys. It "
+     ]
+    },
+    "slow": {
+     "states": {
+      "the same": 1,
+      "changed": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mSprayLong_Mover00",
+     7,
+     [
+      0.0,
+      40.0
+     ]
+    ],
+    [
+     "mSprayLong_Mover01",
+     7,
+     [
+      0.0,
+      40.0
+     ]
+    ],
+    [
+     "mSprayLong_Mover03",
+     7,
+     [
+      0.0,
+      40.0
+     ]
+    ],
+    [
+     "mSprayLong_Mover04",
+     7,
+     [
+      0.0,
+      40.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasbugspawnfx.nif",
+   "sha256": "c00f6ad2fb41f2fadde49506f368afa248678125368a192d28a0f5b999fa236a",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     2
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "not possible": 1
+     },
+     "not_possible": [
+      "It stood still in this movement and has no list of keys. It "
+     ]
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_lightRaysIC",
+     3,
+     [
+      0.0,
+      25.0
+     ]
+    ],
+    [
+     "mIdle_Plane01",
+     10,
+     [
+      0.0,
+      25.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midaseldritchbolt.nif",
+   "sha256": "92d959d20dd326d68d3195843ff5c9179c1691c988ae5ae870ceb71348ee5a79",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midaseldritchhandfx.nif",
+   "sha256": "3141a13a3d8a36b4ebc4e798b2fadb5819284b8b50b9d4d4e7912711cece025b",
+   "stream": 83,
+   "movements": [
+    [
+     "mIntro",
+     2
+    ],
+    [
+     "mIdle",
+     2
+    ],
+    [
+     "mCharge",
+     2
+    ],
+    [
+     "mReady",
+     2
+    ],
+    [
+     "mCast",
+     2
+    ],
+    [
+     "mCastCon",
+     2
+    ],
+    [
+     "mIdleStaff",
+     2
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 7
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 7
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 6,
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mCast_AttachLight",
+     4,
+     [
+      0.0,
+      39.0
+     ]
+    ],
+    [
+     "mCast_glow",
+     3,
+     [
+      0.0,
+      39.0
+     ]
+    ],
+    [
+     "mCastCon_AttachLight",
+     4,
+     [
+      0.0,
+      39.0
+     ]
+    ],
+    [
+     "mCastCon_glow",
+     3,
+     [
+      0.0,
+      39.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midaseldritchspray.nif",
+   "sha256": "bc76f8e6188ebc412b191a8f346a4c0f47fff1b152896b6c071a46e5cfb94181",
+   "stream": 83,
+   "movements": [
+    [
+     "mSprayStart",
+     0
+    ],
+    [
+     "mSprayShort",
+     1
+    ],
+    [
+     "mSprayLong",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "not in the .glb, kept as it was": 1,
+      "the same": 2
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "not in the .glb, kept as it was": 1,
+      "changed": 2
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "not in the .glb, kept as it was": 1,
+      "changed": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mSprayLong_MoverLight",
+     3,
+     [
+      0.0,
+      32.0
+     ]
+    ],
+    [
+     "mSprayShort_MoverLight",
+     3,
+     [
+      0.0,
+      32.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasentangle.nif",
+   "sha256": "d685ec6829068629b4cd4ec45eeb8788df0c4fb2d555183f632f84ef99cc83d6",
+   "stream": 83,
+   "movements": [
+    [
+     "mBegin",
+     1
+    ],
+    [
+     "mLoop",
+     1
+    ],
+    [
+     "mEnd",
+     1
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 2,
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mBegin_IceMesh",
+     3,
+     [
+      0.0,
+      19.0
+     ]
+    ],
+    [
+     "mEnd_IceMesh",
+     3,
+     [
+      0.0,
+      30.0
+     ]
+    ],
+    [
+     "mLoop_IceMesh",
+     3,
+     [
+      0.0,
+      104.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasexkamehame.nif",
+   "sha256": "995e4c96ca6c3e0862c5f978fe9b0f24dcbdeeb9d79c2f8042e10325da9c1c1a",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     3
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_Glow",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_Ripples",
+     6,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGround",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasforceburst.nif",
+   "sha256": "3542e810f16addbd22df7535fe045a78af288fd6936dc1d4345f26391a4264b5",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     4
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_Glow",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_LowerFlame",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGround",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGroundOuter",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasforcepull.nif",
+   "sha256": "0eecb6981668ea47f2977d944e061ec46ebbcffefbdccfae4aac99abeac87714",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     8
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_PushMuzFlashDust01",
+     3,
+     [
+      0.0,
+      195.0
+     ]
+    ],
+    [
+     "(by itself)_RefractMesh03",
+     3,
+     [
+      0.0,
+      195.0
+     ]
+    ],
+    [
+     "(by itself)_TimeHelper04",
+     4,
+     [
+      0.0,
+      3.0
+     ]
+    ],
+    [
+     "(by itself)_Trail09",
+     6,
+     [
+      0.0,
+      195.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasimaginebigfx.nif",
+   "sha256": "70289b2f2609f322c14f254a29e3a94e445272eea59f5a01d3a64518286f675c",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     5
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_emitFireBall",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "mIdle_Flash02",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "mIdle_lightRaysIC01",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "mIdle_Point01",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasimaginesmallfx.nif",
+   "sha256": "5e8845fb7af87f2103acb24753d87674f1c8327e4fb6c5cc7f9ce064036afd39",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     5
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_emitFireBall",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "mIdle_Flash02",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "mIdle_lightRaysIC01",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ],
+    [
+     "mIdle_Point01",
+     3,
+     [
+      0.0,
+      90.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasimpactentangle01.nif",
+   "sha256": "7e7d47e42e1a06b1f691b2f59b92f47ad0378cc4eff7fde52704235dc90872ef",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Circle01",
+     7,
+     [
+      0.0,
+      7.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasimpactentanglesm01.nif",
+   "sha256": "997baa7c2d0726080e3fa192f8caa51c25ba4b291bf197c3dd901574e70a8049",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     2
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_AddOnNode10",
+     4,
+     [
+      0.0,
+      7.0
+     ]
+    ],
+    [
+     "(by itself)_Circle02",
+     7,
+     [
+      0.0,
+      7.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasinfernalblast.nif",
+   "sha256": "6491e9a2a5d0822944b644ef6249f1e18d195262203457421e96fb7fb640911f",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     4
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_Glow",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_LowerFlame",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGround",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_WispsGroundOuter",
+     3,
+     [
+      0.0,
+      120.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasmagicarrow.nif",
+   "sha256": "01942bb7e247cbbcdd4d7427fa8470f11dec01337551baa62b7878fd5dceec3c",
+   "stream": 83,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_Flow#36",
+     4,
+     [
+      0.0,
+      2.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasmeteor.nif",
+   "sha256": "a2d5ca1ea2ee6553c3bab288d0884ae087b12c0c5f85687faea45136b587a779",
+   "stream": 83,
+   "movements": [
+    [
+     "mBegin",
+     1
+    ],
+    [
+     "mLoop",
+     1
+    ],
+    [
+     "mEnd",
+     1
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [
+    "mLoop"
+   ],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 2,
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mBegin_OilTrapProjectile01Mesh01",
+     4,
+     [
+      0.0,
+      472.0
+     ]
+    ],
+    [
+     "mEnd_OilTrapProjectile01Mesh01",
+     4,
+     [
+      0.0,
+      72.0
+     ]
+    ],
+    [
+     "mLoop_OilTrapProjectile01Mesh01",
+     4,
+     [
+      0.0,
+      320.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasparalysisblast.nif",
+   "sha256": "9bdc0a7be2700e1128b71a5a1026b7364927e657de2685cf42998388fe0fbeca",
+   "stream": 83,
+   "movements": [
+    [
+     "SpecialIdle_AreaEffect",
+     2
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "SpecialIdle_AreaEffect_GeoSphere02",
+     3,
+     [
+      0.0,
+      105.0
+     ]
+    ],
+    [
+     "SpecialIdle_AreaEffect_Refract",
+     3,
+     [
+      0.0,
+      105.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasplasmashard.nif",
+   "sha256": "cb0d9e63f414eff8b4204e12af0bcdb43ac269902b88d0fcdd26336500d540b3",
+   "stream": 83,
+   "movements": [
+    [
+     "mBegin",
+     1
+    ],
+    [
+     "mLoop",
+     1
+    ],
+    [
+     "mEnd",
+     1
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1,
+      "not possible": 2
+     },
+     "not_possible": [
+      "It stood still in this movement and has no list of keys. It ",
+      "It stood still in this movement and has no list of keys. It "
+     ]
+    },
+    "slow": {
+     "states": {
+      "changed": 1,
+      "the same": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mBegin_Icicle01_Low02",
+     7,
+     [
+      0.0,
+      100.0
+     ]
+    ],
+    [
+     "mEnd_Icicle01_Low02",
+     7,
+     [
+      0.0,
+      10.0
+     ]
+    ],
+    [
+     "mLoop_Icicle01_Low02",
+     7,
+     [
+      0.0,
+      10.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midaspoisonspray.nif",
+   "sha256": "f9a2da5cd556b7c5fc2f012c752a8499f8c86df412cb4d8d69052804d26b2a28",
+   "stream": 83,
+   "movements": [
+    [
+     "mSprayStart",
+     0
+    ],
+    [
+     "mSprayShort",
+     1
+    ],
+    [
+     "mSprayLong",
+     1
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "not in the .glb, kept as it was": 1,
+      "the same": 2
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "not in the .glb, kept as it was": 1,
+      "changed": 2
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "not in the .glb, kept as it was": 1,
+      "changed": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mSprayLong_MoverLight",
+     3,
+     [
+      0.0,
+      32.0
+     ]
+    ],
+    [
+     "mSprayShort_MoverLight",
+     3,
+     [
+      0.0,
+      32.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasreactorfx.nif",
+   "sha256": "4fefce748eab985cf8aac4b620be4cf73417edf029bc033dcadb163fb83808c4",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     7
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_DarkBack",
+     6,
+     [
+      0.0,
+      105.0
+     ]
+    ],
+    [
+     "mIdle_DarkBack04",
+     6,
+     [
+      0.0,
+      105.0
+     ]
+    ],
+    [
+     "mIdle_LineEffects",
+     3,
+     [
+      0.0,
+      105.0
+     ]
+    ],
+    [
+     "mIdle_Object01",
+     3,
+     [
+      0.0,
+      105.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/magic/midasruneparalysis.nif",
+   "sha256": "76158dec628af0a00804af3122131d8dbf6feab9a31d57c2ff8746eb102a308f",
+   "stream": 83,
+   "movements": [
+    [
+     "mBegin",
+     3
+    ],
+    [
+     "mLoop",
+     3
+    ],
+    [
+     "mEnd",
+     3
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1,
+      "the same": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mBegin_Glow",
+     3,
+     [
+      0.0,
+      60.0
+     ]
+    ],
+    [
+     "mBegin_WispsGround",
+     3,
+     [
+      0.0,
+      60.0
+     ]
+    ],
+    [
+     "mBegin_WispsGroundOuter",
+     3,
+     [
+      0.0,
+      60.0
+     ]
+    ],
+    [
+     "mEnd_Glow",
+     3,
+     [
+      0.0,
+      10.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/midasdg/midasreactorcontainer.nif",
+   "sha256": "7f91d6183579da773f9c35168d81d832a6aa4ca8e564cb98535e38fab8cb2055",
+   "stream": 83,
+   "movements": [
+    [
+     "Open",
+     2
+    ],
+    [
+     "Close",
+     2
+    ],
+    [
+     "Forward",
+     2
+    ]
+   ],
+   "rate": 24,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 3
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 2,
+      "the same": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "Close_Lid02",
+     4,
+     [
+      0.0,
+      23.2
+     ]
+    ],
+    [
+     "Close_Lock02",
+     4,
+     [
+      0.0,
+      23.2
+     ]
+    ],
+    [
+     "Forward_Lid02",
+     4,
+     [
+      0.0,
+      24.0
+     ]
+    ],
+    [
+     "Forward_Lock02",
+     4,
+     [
+      0.0,
+      24.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "Midas-Magic-Spells-for-Skyrim-FIXED/meshes/midasdg/midastardis.nif",
+   "sha256": "246156a4e2e990f1480e2faf20f6339ed3449f55cb43ab8c080c202e92b2d019",
+   "stream": 83,
+   "movements": [
+    [
+     "Open",
+     2
+    ],
+    [
+     "Close",
+     2
+    ]
+   ],
+   "rate": 30,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 2
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "Tardis01:0#24",
+       "state": "changed in place",
+       "vertices": 3824,
+       "normals": 3
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 2
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 2
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "Close_LockDown",
+     4,
+     [
+      0.0,
+      14.0
+     ]
+    ],
+    [
+     "Close_Object01",
+     4,
+     [
+      0.0,
+      14.0
+     ]
+    ],
+    [
+     "Open_LockDown",
+     4,
+     [
+      0.0,
+      15.0
+     ]
+    ],
+    [
+     "Open_Object01",
+     4,
+     [
+      0.0,
+      15.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningFarSplitSheet01.nif",
+   "sha256": "b01005fdad9509b3459be6b016a30b194775385a5f5b433465d2eaacd6fe73b4",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningFarSplitSheet02.nif",
+   "sha256": "50c799558d1f0d815cd4370a82cfd84a576cd78c5bd23c9d84c27b2de3c6ee9c",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningFarSplitSheet03.nif",
+   "sha256": "73f1a7ed258fdbb482a6c52893f07f3ac3a1642743d6ff8cdf7af1a4a42ec195",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningSplitSheet01.nif",
+   "sha256": "df9a71b5b42680991a87f8aead9669c164e8830ac53da9b7a7b2b45cb569e4ae",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningSplitSheet02.nif",
+   "sha256": "f1fc4969889cc35c832ee31af4e1fc2d1c6f9d697d5f76b000a251c092db10c5",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningSplitSheet03.nif",
+   "sha256": "86678644ee3dc6f2fd52312005c59d911de0373674bdf8b351c9d68051034324",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningSplitSheet04.nif",
+   "sha256": "6ab8aa7007b44b18a007ff5e78c3851520ddc044234a4c017daa198b37f44f71",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningStraightSheet01.nif",
+   "sha256": "005825d5cc9bd68938dcab73bf8ac08c519da2d77f5ee195b5c17fa3cbc6aa05",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningStraightSheet02.nif",
+   "sha256": "450703bd6b53ee7d018cec77a9e8a6cb40666c18e2fd847baecb2146180a7320",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningStraightSheet03.nif",
+   "sha256": "3b0485ec7337f716838303792771ebdfb3c1b98587527a48d200eb74f9858e5b",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningStraightSheet04.nif",
+   "sha256": "a99644fd5abd6c2ea9168b245ac720a3035957f4840c7af9e186f038a6bfc57d",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "MintyLightningMod/data/meshes/magic/MintySheetLightningStraightSheet05.nif",
+   "sha256": "e599f776f68af5e5ddefc66db3903b43ab6adc4b22290c40733fbd1456593fdc",
+   "stream": 83,
+   "movements": [
+    [
+     "mIdle",
+     1
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "mIdle_AttachLight",
+     7,
+     [
+      0.0,
+      160.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/arc_bolt.nif",
+   "sha256": "23bcce27e94f6bce7011578b26be95cdc4277bd269c6035501ef11d3f46bb072",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_ArcBoltNode",
+     4,
+     [
+      0.0,
+      91.2
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/ball_lightning.nif",
+   "sha256": "2a656c06fb59aca633cff3dca1187ab0a710c532347db8c7272c58b84381322d",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     5
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [
+    "(by itself)"
+   ],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "BallLightningCore#4",
+       "state": "changed in place",
+       "vertices": 117,
+       "normals": 12
+      },
+      {
+       "shape": "BallLightningPlasma#9",
+       "state": "changed in place",
+       "vertices": 187,
+       "normals": 16
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_ArcShellA",
+     4,
+     [
+      0.0,
+      120.0
+     ]
+    ],
+    [
+     "(by itself)_ArcShellB",
+     4,
+     [
+      0.0,
+      153.6
+     ]
+    ],
+    [
+     "(by itself)_ArcShellC",
+     4,
+     [
+      0.0,
+      105.6
+     ]
+    ],
+    [
+     "(by itself)_CoronaNode",
+     4,
+     [
+      0.0,
+      148.8
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/fire_burst.nif",
+   "sha256": "9818fbad689a63865739f54aa719a4b8860f6de98e3dbf353965946ebbc8ee4a",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     7
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "FireBurstDomeMesh#34",
+       "state": "changed in place",
+       "vertices": 247,
+       "normals": 18
+      },
+      {
+       "shape": "FireBurstCoreMesh#73",
+       "state": "changed in place",
+       "vertices": 117,
+       "normals": 12
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_FireBurstCoreNode",
+     3,
+     [
+      0.0,
+      72.0
+     ]
+    ],
+    [
+     "(by itself)_FireBurstDomeNode",
+     7,
+     [
+      0.0,
+      81.6
+     ]
+    ],
+    [
+     "(by itself)_FireBurstEmbersNode",
+     7,
+     [
+      0.0,
+      163.2
+     ]
+    ],
+    [
+     "(by itself)_FireBurstPlumesNode",
+     3,
+     [
+      0.0,
+      148.8
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/frost_dart.nif",
+   "sha256": "003195c44de92870c622b769202eff0e0a77584b0166631a3256a3730b9351bd",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 60,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "FrostDartCore#21",
+       "state": "changed in place",
+       "vertices": 77,
+       "normals": 10
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_FrostDartSpinNode",
+     4,
+     [
+      0.0,
+      27.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/ice_nova.nif",
+   "sha256": "01b332a40351cd35d7ff6c8623acb58dd2545498f0a4bed2f333c40931e0e96c",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     6
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_IceNovaPulseNode",
+     3,
+     [
+      0.0,
+      96.0
+     ]
+    ],
+    [
+     "(by itself)_IceNovaRaysNode",
+     3,
+     [
+      0.0,
+      81.6
+     ]
+    ],
+    [
+     "(by itself)_IceNovaRingNode",
+     7,
+     [
+      0.0,
+      156.0
+     ]
+    ],
+    [
+     "(by itself)_IceNovaShardsNode",
+     3,
+     [
+      0.0,
+      156.0
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/shock_burst.nif",
+   "sha256": "c97e2c8487cbb669599659d05c0877321293417f1f9a375a4f5e98799db448ca",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     5
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_ShockBurstBoltsNode",
+     7,
+     [
+      0.0,
+      115.2
+     ]
+    ],
+    [
+     "(by itself)_ShockBurstPulseNode",
+     3,
+     [
+      0.0,
+      91.2
+     ]
+    ],
+    [
+     "(by itself)_ShockBurstRaysNode",
+     3,
+     [
+      0.0,
+      62.4
+     ]
+    ],
+    [
+     "(by itself)_ShockBurstRingNode",
+     7,
+     [
+      0.0,
+      115.2
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/slam_burst.nif",
+   "sha256": "6e5a27379b8b8818bc3c523b92670d191f776d3cf6bb3b65e967b1f964a3c165",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     5
+    ]
+   ],
+   "rate": 120,
+   "too_fast": [],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "SlamBurstCoreMesh#49",
+       "state": "changed in place",
+       "vertices": 117,
+       "normals": 12
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_SlamBurstCoreNode",
+     3,
+     [
+      0.0,
+      26.4
+     ]
+    ],
+    [
+     "(by itself)_SlamBurstCracksNode",
+     3,
+     [
+      0.0,
+      74.4
+     ]
+    ],
+    [
+     "(by itself)_SlamBurstDustNode",
+     3,
+     [
+      0.0,
+      74.4
+     ]
+    ],
+    [
+     "(by itself)_SlamBurstGritNode",
+     3,
+     [
+      0.0,
+      74.4
+     ]
+    ]
+   ]
+  },
+  {
+   "model": "SkyrimPoE/data/vfx/spark_proj.nif",
+   "sha256": "710601d086d81bc74885744e7671174a01722fe32e0e2c8728af7ddc7f1220e1",
+   "stream": 100,
+   "movements": [
+    [
+     "(by itself)",
+     1
+    ]
+   ],
+   "rate": 240,
+   "too_fast": [
+    "(by itself)"
+   ],
+   "same_bytes_at_once": true,
+   "blender": {
+    "nothing": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": [],
+     "other_shapes": [
+      {
+       "shape": "SparkCore#22",
+       "state": "changed in place",
+       "vertices": 77,
+       "normals": 10
+      }
+     ],
+     "changed": []
+    },
+    "shift": {
+     "states": {
+      "the same": 1
+     },
+     "not_possible": []
+    },
+    "slow": {
+     "states": {
+      "changed": 1
+     },
+     "not_possible": []
+    }
+   },
+   "actions": [
+    [
+     "(by itself)_SparkSpinNode",
+     4,
+     [
+      0.0,
+      62.4
+     ]
+    ]
+   ]
+  }
+ ]
+}

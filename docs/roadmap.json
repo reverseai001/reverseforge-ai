@@ -3417,7 +3417,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "PAK 3, 4, 5, 7, 8 and 11, the same bytes as repak (pilot-packs.py, packs-2.json). For 23 public packages repak lists and opens the small one; versions 12 to 15 get one of version 11. Command pack-edit --only-changed. Open: no Unreal Engine has loaded one.",
+      "note": "PAK 3, 4, 5, 7, 8 and 11, the same bytes as repak (packs-2.json); 12 to 15 get one of version 11. Since 2026-12-31 also a small .utoc with .ucas and .pak (uesmall.py): its list of packages is the one that the tool of Epic wrote for a patch, byte for byte, and retoc verifies it (BENCHMARK 30). Command pack-edit --only-changed. Open: no Unreal Engine has loaded one.",
       "proof": "partial",
       "accept": "repak lists and opens the new PAK for each version written, and the original is untouched"
     },
@@ -3447,7 +3447,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "uetex.py, pack-take --as png and pack-edit with a picture. 394 of the 514 readable textures in public packages come back to the same bytes, 284 of them from a mod of Oblivion Remastered (unreal-textures-1.json). Same size and format only. Refused: virtual, cube, volume, ASTC. Open: no engine has shown one, no package of Unreal 4 was tried, UTOC is not written.",
+      "note": "uetex.py, pack-take --as png and pack-edit with a picture. 394 of the 514 readable textures in public packages come back to the same bytes, 284 of them from a mod of Oblivion Remastered (unreal-textures-1.json). Same size and format only; into a small PAK or a small .utoc. Refused: virtual, cube, volume, ASTC. Open: no engine has shown one, no package of Unreal 4 was tried.",
       "proof": "partial",
       "accept": "A game or a sample project of Unreal Engine shows the changed texture, and the original is back when the small package is taken away"
     },
@@ -3462,7 +3462,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "witness.py, pack-check --witness: repak for PAK and bsatool for BSA, the whole list and up to 20 files. A planted difference is named and an absent program changes nothing (tests/test_witness.py); the real repak agrees on the 13 public PAK that it opens, and the real bsatool on 422 files. Open: retoc for UTOC, and Windows with the real programs.",
+      "note": "witness.py, pack-check --witness: repak for PAK and bsatool for BSA, the whole list and up to 20 files. A planted difference is named and an absent program changes nothing (tests/test_witness.py); the real repak agrees on the 13 public PAK that it opens, and the real bsatool on 422 files. retoc verifies our .utoc in the pilot only. Open: retoc in the command, and Windows with the real programs.",
       "proof": "partial",
       "accept": "A planted difference is named, and an absent tool changes nothing"
     },
@@ -3762,7 +3762,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "nif.py and gltf.py; pack-take --as glb, pack-edit with a .glb. 48 public models of Skyrim SE and Fallout 4 went through Blender 122 times, Nifly agrees (BENCHMARK 21). Parts that are not known stay byte by byte. Missing: an engine or the game showing a changed one; geometry of Skyrim 2011; other vertices in a Fallout 4 mesh with bones.",
+      "note": "nif.py and gltf.py; pack-take --as glb, pack-edit with a .glb. 48 public models of Skyrim SE and Fallout 4 went through Blender 122 times, Nifly agrees (BENCHMARK 21). Parts that are not known stay byte by byte. Missing: an engine or the game showing a changed one; other vertices in a Fallout 4 mesh with bones.",
       "accept": "A public model goes to Blender and back; an untouched one gives the same bytes; a second reader agrees; the game or OpenMW shows a changed one.",
       "proof": "partial"
     },
@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim of 2011 and Fallout 4 are done (BENCHMARK 21), Unity too (BENCHMARK 28). Unreal comes out: unreal_models.py with CUE4Parse and marauder as optional parts, 192 public models of 5.1 agree with the numbers of Unreal and five with the STL of their makers, on Linux and Windows (BENCHMARK 29). Missing: a changed model back into Unreal, a real model with bones, REDengine.",
+      "note": "Skyrim 2011, Fallout 4 (BENCHMARK 21) and Unity (28) go both ways. Unreal too, with the same vertices: uemesh.py and uesmall.py make a small .utoc beside the game; 190 of 192 public models of 5.1 come back, 189 changed at once are read as asked by CUE4Parse, and retoc agrees (BENCHMARK 30). Missing: an engine that opens the result, a real model of Unreal with bones, a container of Unreal 4 made by its own tools, REDengine, bones of Unity.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },
@@ -3804,12 +3804,12 @@
       "depends": [
         "model-nif"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 1. The controllers of NIF first. The characters of Skyrim move by files of Havok (.hkx): find out which free tools read them, and under which licence. Unreal: tools/unreal-models writes them as .usda, but no public sample with its codec was found (BENCHMARK 29).",
+      "note": "Movements in .nif (nifmove.py): 85 public models through Blender, Nifly agrees (BENCHMARK 31). Characters of Skyrim (hkx.py, no kit of Havok): 139 public animations, every frame as PyNifly reads it (BENCHMARK 32). Only what changed is written. Missing: .hkx of Fallout 4 (another version), .kf files, colors and visibility that change with time, animations of Unity; Unreal needs a public sample with its codec; no game has shown a changed one.",
       "accept": "One public animation goes to an editor and back, or the reason why not is written down.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "texture-purpose",
