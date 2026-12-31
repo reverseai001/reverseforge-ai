@@ -58,6 +58,7 @@ object? About(UObject x) => x switch
     UStaticMesh m => new
     {
         bounds = Box(m.RenderData?.Bounds),
+        extended = Box(m.GetOrDefault<FBoxSphereBounds>("ExtendedBounds")),
         materials = m.StaticMaterials.Select(s => s.MaterialSlotName?.Text).ToArray(),
         sockets = m.Sockets.Length,
         nanite = m.RenderData?.NaniteResources is { PageStreamingStates.Length: > 0 },

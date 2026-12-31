@@ -82,15 +82,18 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     for p in uesmall.beside(out):p.unlink(missing_ok=True)
     row["written"]=uesmall.make(box,out,{n.removeprefix(root):b for n,b in files.items()});row["seconds_write"]=round(time.monotonic()-t,1);more=[*(["--mappings",names] if names else []),*(["--global",shared] if shared else [])]
     for how,extra in (("the_container_alone",["--container",out]),("as_the_game_would_pick",[])):
-        got=read(tool,paks,work/how,game,*more,*extra,oodle=oodle);far=[];bad=[];boxes=0
+        got=read(tool,paks,work/how,game,*more,*extra,oodle=oodle);far=[];bad=[];boxes=both=0
         for name,b in want.items():
             x=got.get(name);f=[work/how/n for n in (x or {}).get("files",[]) if n.endswith(".glb")]
             if not f:bad.append({"path":name,"why":(x or {}).get("error","not there"),"notes":(x or {}).get("notes"),"changed":change(name)});continue
             d=agree(f[0].read_bytes(),b)
             if d is None or d["places"]>1e-4 or d["uv"]>2e-3 or d["normals"]>.02:bad.append({"path":name,"off":d});continue
             far.append(d);q=places(b)[0]
-            if x["about"].get("bounds"):o,e=(np.array([x["about"]["bounds"][k][i]/100 for i in (0,2,1)]) for k in ("origin","extent"));boxes+=bool((q.min(0)>=o-e-1e-3*max(e)).all() and (q.max(0)<=o+e+1e-3*max(e)).all())
-        row[how]={"read":len(got),"as_asked":len(far),"inside_the_new_size":boxes,"not_as_asked":bad[:10],"largest_difference":{k:max((d[k] for d in far),default=None) for k in ("places","uv","normals")}}
+            inside_=[]
+            for y in ("bounds","extended"):
+                if x["about"].get(y):o,e=(np.array([x["about"][y][k][i]/100 for i in (0,2,1)]) for k in ("origin","extent"));inside_.append(bool((q.min(0)>=o-e-1e-3*max(e)).all() and (q.max(0)<=o+e+1e-3*max(e)).all()))
+            boxes+=bool(inside_) and all(inside_);both+=len(inside_)==2
+        row[how]={"read":len(got),"as_asked":len(far),"inside_the_new_size":boxes,"with_a_second_size":both,"not_as_asked":bad[:10],"largest_difference":{k:max((d[k] for d in far),default=None) for k in ("places","uv","normals")}}
     if retoc:
         a=subprocess.run([retoc,"verify",str(out)],capture_output=True,text=True);c=subprocess.run([retoc,"list",str(out),"--path"],capture_output=True,text=True,encoding="utf-8");row["retoc"]={"verify":(a.stdout+a.stderr).strip()[-200:],"ended":a.returncode,"lists":sum(n in c.stdout for n in files),"of":len(files),"said":c.stderr[-300:]}
         # what the engine has to know before it opens a package, as retoc reads it out of both containers

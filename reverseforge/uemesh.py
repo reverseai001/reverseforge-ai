@@ -138,20 +138,32 @@ def number(glb,parts):
             data+=bytes(-len(data)%4);d["buffers"]=[{"byteLength":len(data)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)
             return struct.pack("<4sII",b"glTF",2,28+len(j)+len(data))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(data),b"BIN\0")+bytes(data)
     return None
-def _boxes(b,old,new):
-    """How often the size of the model stands in the asset; each one is made as large as it has to be now."""
+def _boxes(b,old,new,lists=()):
+    """How often the size of the model stands in the asset; each one is made as large as it has to be now. lists: where the vertices lie, which are no sizes.
+
+    The size is a middle, half of each side and a radius. Among the named values of an asset of Unreal 5 a middle of zero is left out, and 01 05 in front of the
+    rest says so: what lies before it belongs to others, even if it reads as a number near zero. No room is there for another middle, so such a box grows to both sides."""
     import numpy as np
-    n=0;size=max(old[3:])
+    n=0;size=max(old[3:]);tight=2e-6*size
     for form,w in (("<f8",8),("<f4",4)):
+        kind=form[1:].replace("f8","d").replace("f4","f")
         for phase in range(w):
             a=np.frombuffer(bytes(b),form,(len(b)-phase)//w,phase)
-            if len(a)<7:continue
+            if len(a)<4:continue
             with np.errstate(all="ignore"):
-                fits=np.ones(len(a)-6,bool)
-                for i,v in enumerate(old):fits&=np.abs(a[i:len(a)-6+i]-v)<=1e-4*size+1e-6*abs(v)
-                r=a[6:];fits&=(r>=size*.999)&(r<=math.hypot(*old[3:])*1.001)
+                fits=np.ones(len(a)-3,bool)
+                for i,v in enumerate(old[3:]):fits&=np.abs(a[i:len(a)-3+i]-v)<=1e-4*size
+                r=a[3:];fits&=(r>=size*.999)&(r<=math.hypot(*old[3:])*1.001)
             for i in np.nonzero(fits)[0].tolist():
-                if new:struct.pack_into("<7"+form[1:].replace("f8","d").replace("f4","f"),b,phase+w*i,*new,max(float(a[i+6]),math.hypot(*new[3:])))
+                at=phase+w*i;radius=float(a[i+3])
+                if any(s<=at<e for s,e in lists):continue
+                if w==8 and b[at-2:at]==b"\x01\x05":
+                    if any(abs(v)>1e-4*size for v in old[:3]):continue
+                    half=[abs(m)+h for m,h in zip(new[:3],new[3:])] if new else None
+                    if new:struct.pack_into("<4d",b,at,*half,max(radius,math.hypot(*half)))
+                elif at>=3*w and all(abs(x-v)<=(1e-4*size if abs(v)>1e-3*size else tight) for x,v in zip(struct.unpack_from("<3"+kind,b,at-3*w),old)):
+                    if new:struct.pack_into("<7"+kind,b,at-3*w,*new,max(radius,math.hypot(*new[3:])))
+                else:continue
                 n+=1
     return n
 def _follow(far,old,new,moved):
@@ -205,7 +217,7 @@ def put(parts,new):
     if moved:
         a=s.box;c=_box([_in(p) for p in rows]);lo=[min(a[i]-a[i+3],c[i]-c[i+3]) for i in range(3)];hi=[max(a[i]+a[i+3],c[i]+c[i+3]) for i in range(3)];grown=any(l<a[i]-a[i+3]-1e-3 or h>a[i]+a[i+3]+1e-3 for i,(l,h) in enumerate(zip(lo,hi)))
         if grown:
-            size=[(l+h)/2 for l,h in zip(lo,hi)]+[(h-l)/2 for l,h in zip(lo,hi)];n=sum(_boxes(now[k],a,size) for k in now if k!=".ubulk");r["size_written"]=n
+            size=[(l+h)/2 for l,h in zip(lo,hi)]+[(h-l)/2 for l,h in zip(lo,hi)];n=sum(_boxes(now[k],a,size,[(x.start,x.map+x.step*x.count) for e,x in all_ if e==k]) for k in now if k!=".ubulk");r["size_written"]=n
             if not n:r["note"]="The model is larger than the size that the game knows of it, and that number was not found. It may vanish at the edge of the picture"
     now={k:bytes(b) for k,b in now.items()}
     if [(e,x.start,x.count,x.faces) for e,x in _again(now,all_)]!=[(e,x.start,x.count,x.faces) for e,x in all_]:raise ValueError("The new model does not read back as it was written")

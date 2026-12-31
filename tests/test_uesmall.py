@@ -110,6 +110,9 @@ class Mesh(Base):
     def test_the_size_that_the_game_knows_grows(self):
         parts={".uasset":asset(level(),more=box(AT,"<7f"))};now,r=uemesh.put(parts,editor(parts,lambda i,p:(9,0,0) if i==1 else p));self.assertEqual(r["size_written"],2);self.assertEqual(struct.unpack_from("<6d",now[".uasset"],48),(450,100,25,450,100,25));self.assertNotIn("note",r)
         now,r=uemesh.put(parts,editor(parts,lambda i,p:(.5,0,0) if i==1 else p));self.assertNotIn("size_written",r)
+        # A middle of zero is left out of the named values, and what lies before the rest is no part of the size: bytes that read as numbers near zero stay.
+        before=struct.pack("<2f",1,1)*2+struct.pack("<Q",3);old=(0,0,0,100,50,25,114.6);b=bytearray(before+b"\1\5"+struct.pack("<4d",*old[3:])+b"behind"+struct.pack("<7d",*old));lists=len(b);b+=struct.pack("<7f",*old)
+        self.assertEqual(uemesh._boxes(b,old[:6],(10,0,0,110,50,25),[(lists,len(b))]),2);self.assertEqual(bytes(b[:26]),before+b"\1\5");self.assertEqual(struct.unpack_from("<3d",b,26),(120,50,25));self.assertEqual(b[58:64],b"behind");self.assertEqual(struct.unpack_from("<6d",b,64),(10,0,0,110,50,25));self.assertEqual(struct.unpack_from("<4f",b,lists+12)[0],100)
         parts={".uasset":parts[".uasset"][48+56:-34]};self.assertIn("vanish",uemesh.put(parts,editor(parts,lambda i,p:(9,0,0) if i==1 else p))[1]["note"])
     def test_other_levels_follow(self):
         far=[AT[0],AT[1],AT[2]];parts={".uasset":asset(level(far,UV[:3],[(0,1,2)])),".ubulk":level()};b=editor(parts,lambda i,p:(p[0]+1,p[1],p[2]) if i==1 else p,level=1);now,r=uemesh.put(parts,b);self.assertEqual(r["other_levels"],[{"vertices":3,"moved":1}]);self.assertEqual([p[0] for p in uemesh.levels(now)[0][1].at],[0,2,1])
