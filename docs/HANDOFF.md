@@ -13,7 +13,8 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
   - Pacotes de jogos, só listar e tirar: VBF, PAK, UTOC e RDAR (`447880e`; [PACOTES.md](PACOTES.md), `scripts/pilot-packs.py`, `scripts/pilot-containers.py`).
   - Pesquisa dos provedores ([PESQUISA_MOTORES.md](PESQUISA_MOTORES.md)), memória ([MEMORIA.md](MEMORIA.md)) e o que ela poupa a um agente ([TOKENS.md](TOKENS.md), `1a0dc6b`).
 - **Em desenvolvimento:** `ghidra-selective` (falta a prova de que os programas pequenos não pioraram), `msvc-benchmark` (falta o Ghidra e as classes; o mapa está medido), `continuity-78`.
-- **Não iniciado:** `hybrid-handoff`, `memory-share`, `tech-knowledge`, a tela da memória no Studio, depois o resto na ordem do roadmap.
+- **Pacote de passagem** (`hybrid-handoff`): escrito, `handover.py`; falta a tela e uma etapa real.
+- **Não iniciado:** `memory-share`, `tech-knowledge`, a tela da memória no Studio, depois o resto na ordem do roadmap.
 - **Só o dono pode:** testar com um VBF, um PAK/UTOC e um `.archive` reais, na etapa 6m de [TESTES_REAIS.md](TESTES_REAIS.md). O leitor de VBF só foi conferido com arquivos próprios.
 - **Decisões, com medida:** Capstone como biblioteca; Ghidra é a análise profunda; o Rizin é candidato em ARM de 32 bits; o rz-ghidra não é uma segunda testemunha, porque usa o descompilador do Ghidra; REA, BSim e BinDiff preservados; `knowledge-pack` não vai ao MCP. O Ghidra precisa saber primeiro quais funções nunca voltam e receber os desvios da PLT como funções; sem isso, dar a ele os inícios deixou o SQLite mais lento (347 s). Função que passa de 15 s tem uma segunda tentativa de 60 s.
 - **Experimentos que não deram certo:** a lista fica em [EXPERIMENTOS.md](EXPERIMENTOS.md). Leia antes de repetir um.

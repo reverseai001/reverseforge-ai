@@ -3258,11 +3258,11 @@
       "depends": [
         "engine-audit"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Section 5 of docs/ARQUITETURA.md: hashes, next step, tool, folders, how to check and how to undo. No file of a game in it.",
-      "proof": "pending"
+      "note": "Section 5 of docs/ARQUITETURA.md: hashes, next step, tool, folders, how to check and how to undo. No file of a game in it. handover.py and its commands (docs/JOBS.md, tests/test_handover.py). Open: a screen in the Studio, a real step of the owner.",
+      "proof": "partial"
     },
     {
       "id": "guided-specialist",

@@ -37,6 +37,20 @@ $rf job-submit $P decompile --id A-0123456789abcdef --param functions=0x14000100
 - **`functions`:** Ghidra gets the starts from the map and does not analyze the rest. On a program of 8 MB that took 160 seconds; the whole analysis had not finished after 30 minutes. The code is a little less exact than after a whole analysis: [BENCHMARK.md](BENCHMARK.md), section 15.
 - The index keeps both readings. `show` of a function says when the other tool differs, and `show differences` lists all differences.
 
+## A step that a person does on another computer
+Some steps need a game, a graphics card or a tool with a window, and no worker can do them. `handover.py` writes such a step down and checks it after.
+```bash
+$rf handover-make $P A-0123456789abcdef --next "Export the list of files." --tool Example --version 1.2 --page https://example.org \
+    --expect list.txt --good "One line for each file." --undo "Delete the output folder." --out FOLDER --authorized   # H-....json and a page to read
+$rf handover-check H-....json INPUTS OUTPUTS --worked yes --out H-....back.json                                      # there, without the project
+$rf handover-back $P H-....back.json --authorized                                                                   # here again
+$rf handover-list $P
+```
+- The packet has names, sizes and hashes, never a file and never a folder of a computer.
+- `check` compares the inputs by hash and looks for the expected files. States: `open`, `worked`, `failed` (the person says so), `incomplete` (an expected file is not there or is empty), `other_files` (the step was done with other files).
+- A step made with `--after H-...` waits until that one has `worked`. This is what the person said, together with files that are there; it is not a proof.
+- Packets and answers are checked as foreign data. Nothing in them is run.
+
 ## Rules
 - **No commands.** A job has a known type and checked parameters. Before a job runs, it is built again from the register and compared, so an edited queue cannot widen it.
 - **Mode.** `--mode local` is the default. `cloud` and `hybrid` let a cloud worker read the files, so private files also need `--share-private`.

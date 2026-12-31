@@ -15,7 +15,7 @@ O motor continua um só. O que cresce em volta dele são **adaptadores por tecno
 | Leitores | Quem lê este programa, com que profundidade, e quando chamar o próximo | `readers.py`, `crosscheck.py` | Mais leitores, só com medida (seção 3b) |
 | Adaptadores | Ligam uma ferramenta de fora ou um leitor nosso a um tipo de tarefa | `ghidra.py`, `outline.py`, `quickmap.py`, `dds.py`, `upscale.py` | Os da matriz, um por vez |
 | Registro | O que existe aqui e se funciona; o que se conhece e sob qual licença | `registry.py`, `toolbox.py`, `needs.py`; `integrations.py` | Crescer com cada piloto |
-| Armazenamento | Projeto, hashes, transferência conferida, Google Drive opcional | `projects.py`, `stores.py`, `drive.py` | Pacote de passagem entre ambientes (seção 5) |
+| Armazenamento | Projeto, hashes, transferência conferida, Google Drive opcional | `projects.py`, `stores.py`, `drive.py` | Tela do pacote de passagem (seção 5) |
 
 **Regra de um adaptador:** entra arquivo registrado, com hash; roda em uma pasta da tarefa, com limite de tempo, memória e espaço; sai um resultado com hash, ferramenta, versão e o que ficou de fora. Nenhum adaptador aceita comando livre. Falha termina com um motivo legível, e um arquivo ruim não derruba os outros.
 
@@ -115,7 +115,7 @@ Os jogos citados pelo dono são exemplos. O que se aprende em um só ajuda outro
 
 O que já serve para passar trabalho de um lado ao outro: tarefas com entradas identificadas por SHA-256, fila que pode ser compartilhada pelo Drive, transferência que confere cada parte, checkpoints e `flow` com os modos local, nuvem e híbrido.
 
-**Falta** (tarefa `hybrid-handoff`): um **pacote de passagem** para etapas que uma pessoa faz fora da fila. Conteúdo: lista de arquivos com hash, o próximo passo em uma frase, a ferramenta com versão e página oficial, a pasta de entrada e a de saída, como saber que deu certo e como desfazer. Na volta, o motor confere os hashes da entrada, lê a saída e só então libera o passo seguinte. Sem arquivo do jogo no pacote, só o nome e o hash.
+**Pacote de passagem** (`handover.py`, [JOBS.md](JOBS.md)), para etapas que uma pessoa faz fora da fila: arquivos por hash, o próximo passo, a ferramenta com versão e página oficial, como saber que deu certo e como desfazer. Na volta, o motor confere os hashes da entrada e a saída esperada, e só então libera o passo seguinte. Sem arquivo do jogo no pacote, só o nome e o hash. Falta uma tela no Studio.
 
 ## 6. Modo especialista guiado
 Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próximo passo por vez. O plano de um jogo passa a responder, nesta ordem: qual jogo, edição e versão; quais arquivos e como achá-los; engine e formatos; ferramentas e onde obtê-las; o que roda na nuvem e o que roda no computador; pastas; critério de sucesso; volta ao jogo; teste e restauração. **Falta:** as fichas da seção 4 e o pacote da seção 5, que alimentam esse plano.
