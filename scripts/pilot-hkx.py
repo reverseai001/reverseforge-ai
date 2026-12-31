@@ -34,6 +34,11 @@ def main():
         good=d["turn"]<.05 and d["at"]<1e-3 and d["scale"]<1e-3 and d["same_words"] and d["same_names"];total[f"{when}: {'the same as' if good else 'other than'} PyNifly"]+=1
         for k in ("turn","at","scale"):worst[when][k]=max(worst[when].get(k,0),d[k]) if good else worst[when].get(k,0)
         if not good and when!="before":bad.append({"file":name,"when":when,**d})
+    def again(name,new,out):
+        """What goes back to Fallout 4 is packed, so PyNifly has to agree once its own number for nothing is taken."""
+        hkx._TURNS[1]=(turns,*ours[1:])
+        try:note("after",name,far(hkx.Animation(new),out))
+        finally:hkx._TURNS[1]=ours
     for p in sorted(a.folder.rglob("*")):
         if p.suffix.lower()!=".hkx" or not p.is_file():continue
         b=p.read_bytes();h=hashlib.sha256(b).hexdigest();name=str(p.relative_to(a.folder)).replace("\\","/")
@@ -59,7 +64,7 @@ def main():
         out=a.work/f"{i}.hkx";out.write_bytes(new);z=hkx.Animation(new);worst_=0
         for x,y in zip(m.rows,z.rows):
             for t in range(m.tracks):worst_=max(worst_,abs(y[t]["at"][0]-x[t]["at"][0]-3),abs(y[t]["at"][1]-x[t]["at"][1]),nifmove._angle(y[t]["turn"],nifmove._mul(q,x[t]["turn"]) if t==turned else x[t]["turn"])/30)
-        total["changed as asked" if worst_<2e-3*max(1,*(abs(v) for x in m.rows for y in x for v in y["at"])) else "changed in another way"]+=1;note("after",name,far(z,out));row["seconds_here"]=round(time.monotonic()-t,2) if isinstance(t,float) else None
+        total["changed as asked" if worst_<2e-3*max(1,*(abs(v) for x in m.rows for y in x for v in y["at"])) else "changed in another way"]+=1;again(name,new,out) if m.p.new else note("after",name,far(z,out));row["seconds_here"]=round(time.monotonic()-t,2) if isinstance(t,float) else None
         if a.hkxc and not m.p.new:  # it knows the classes of Skyrim only
             x=a.work/f"{i}.xml";r=subprocess.run([a.hkxc,"convert","-i",str(out),"-o",str(x),"-v","xml"],capture_output=True,text=True,timeout=120);ok=x.is_file() and "hkaInterleavedUncompressedAnimation" in x.read_text(encoding="utf-8",errors="replace");total["serde-hkx writes the new one as text" if ok else "serde-hkx refuses the new one"]+=1
             if not ok:

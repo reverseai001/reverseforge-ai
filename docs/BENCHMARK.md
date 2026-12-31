@@ -950,4 +950,5 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 
 - **A diferença nos giros:** eles vêm em 12 bits, e o PyNifly toma 2049 por zero; o motor, 2047. Lidos com 2049, os 74 ficam iguais aos dele. Quem decide são os arquivos: 2047 aparece 40.623 vezes, 2046 e 2048 cerca de 3.600 cada, e 2049, 3.148.
 - **Volta em quadros simples,** a forma que um dos mods públicos usa. O arquivo fica maior.
-- **Limites:** só a versão do Skyrim (Havok 2010.2). O Fallout 4 usa outra. Nenhum jogo mostrou o resultado.
+- **Fallout 4** (Havok 2014.1, `benchmarks/results/hkx-2.json`): só **três** animações públicas com licença foram achadas, do mod FRIK (GPL-3.0), cada uma com um osso. As três são lidas quadro a quadro como o PyNifly lê, com a mesma diferença do zero nos giros. Sem mudança, voltam com os mesmos bytes; mudadas, voltam em *splines*, como pedido, e o PyNifly lê o mesmo. Muitos ossos e dois blocos só foram testados em arquivos nossos. O serde-hkx não conhece essa versão. As animações originais do jogo que estão nos testes do PyNifly não foram usadas.
+- **Limites:** nenhum jogo mostrou o resultado.

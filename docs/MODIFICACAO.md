@@ -57,7 +57,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Material da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
 | Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
 | Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
-| Comportamento (`.hkx`), animações do Fallout 4, `.kf` e animações da Unreal e da Unity | Só o tipo | **Não** | Não | Não |
+| Animação de personagem do Fallout 4 (`.hkx`) | Sim | Todos os quadros, só em *splines* | GLB, com o esqueleto se ele estiver no pacote | Sim, em *splines*; o osso que ninguém mudou fica com os mesmos bytes |
+| Comportamento (`.hkx`), `.kf` e animações da Unreal e da Unity | Só o tipo | **Não** | Não | Não |
 
 “Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**
 

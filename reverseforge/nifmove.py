@@ -4,7 +4,7 @@ A node moves by a controller of its own, or by a sequence with a name (Open, Clo
 turning, place and scale. An editor gets them as one glTF animation for each sequence, and one for all that moves by itself. What comes back is held against the old curve
 at every moment the editor wrote: only a list that really differs is written, as straight keys, and every other one stays byte by byte.
 
-The characters of Skyrim and Fallout 4 do not move by these parts but by files of Havok (.hkx), which are not read here. Lights, colors and visibility that change with time are
+The characters of Skyrim and Fallout 4 do not move by these parts but by files of Havok (.hkx), which hkx.py reads. Lights, colors and visibility that change with time are
 named and stay as they are. The layout follows the public description of the format; no code of others is here."""
 import math
 import struct
