@@ -209,7 +209,7 @@ Três tipos de tarefa fechada fazem o mesmo que os comandos. Nenhum executa text
 - **`package-study`**: um pacote importado e, se houver, os plugins que o citam. Dá `study.json` e, com `take`, cópias de até 20 arquivos de dentro dele.
 - **`package-change`**: o pacote e os arquivos novos. `put` diz qual arquivo vai para qual caminho; `only_changed` faz o pacote pequeno. Dá o pacote novo e o recibo.
 
-- **`package-graphics`**: o fluxo acima. No Studio: **Texturas IA**, **Pacote de jogo**. A primeira tarefa só mostra o plano, com os 13 passos, o que não será feito e por quê; **Fazer o pacote novo** cria a segunda. O resultado traz os passos para instalar e para voltar atrás, e lembra que nenhum jogo foi aberto. `wish` é o pedido; sem `change`, sai só o plano, em `graphics.json`. Com mais de um pacote, `package` diz qual muda.
+- **`package-graphics`**: o fluxo acima. No Studio: **Texturas IA**, **Pacote de jogo**. A primeira tarefa só mostra o plano, com os 13 passos, o que não será feito e por quê; **Fazer o pacote novo** cria a segunda. O resultado traz os passos para instalar e para voltar atrás, e lembra que nenhum jogo foi aberto. Um pacote da Unity só entra na fila de um computador com o UnityPy. `wish` é o pedido; sem `change`, sai só o plano, em `graphics.json`. Com mais de um pacote, `package` diz qual muda.
 
 Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado fica na pasta da tarefa: **colocar no jogo continua sendo um passo do dono**, com cópia de segurança e volta. UTOC não entra como tarefa, porque precisa dos arquivos ao lado dele.
 

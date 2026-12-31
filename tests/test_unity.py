@@ -113,6 +113,11 @@ class Bundle(Base):
         r=graphics.plan(self.p,"texturas 2x",self.dir/"work",authorized=True);self.assertEqual({t["path"]:(t["class"],t["trust"]) for t in r["examples"]},{"Texture2D/wall (1).dds":("color","sure"),"Texture2D/wall_b.dds":("data","sure"),"Texture2D/panel.dds":(mock.ANY,mock.ANY)});self.assertEqual(sum(x["files"] for x in r["left_out"]),2)
         r=graphics.run(self.dir/"work",authorized=True);self.assertEqual(r["failed"],[]);k,x=self.rows(Path(r["result"]["package"]));self.assertEqual([x[n]["size"] for n in ("Texture2D/wall (1).dds","Texture2D/page.dds")],[128+sum(unity._levels(12,128,128,8)),len(self.color)])
         d=unity._safe(k.objects["Texture2D/panel.dds"].read);self.assertEqual((d.m_Width,d.m_MipCount),(128,1))
+    def test_from_a_wish_to_a_bundle_in_the_queue(self):
+        from reverseforge import artifacts,jobs,projects,worker
+        root=self.dir/"p";projects.init(root,"alvo","Alvo",authorized=True);(root/"inputs/own.bundle").write_bytes(self.b);i=artifacts.add(root,"inputs/own.bundle",authorized=True,origin="own test file")["id"]
+        spec=jobs.describe(root,"package-graphics",[i],params={"wish":"texturas 2x","change":True},mode="local");jobs.Queue(root).submit(spec);worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1);row=next(x for x in jobs.Queue(root).list() if x["job_id"]==spec["job_id"]);self.assertEqual(row["state"],"done",row)
+        _,x=self.rows(root/"runs/jobs"/spec["job_id"]/"out/own.bundle");self.assertEqual(x["Texture2D/wall (1).dds"]["size"],128+sum(unity._levels(12,128,128,8)))
     def test_the_commands(self):
         with contextlib.redirect_stdout(io.StringIO()) as o:cli.main(["pack-list",str(self.p)])
         self.assertIn("wall_b",o.getvalue());s=studies.study(self.p);self.assertEqual((s["package"],s["version"],s["files"]),("UNITYFS",ENGINE,9));self.assertTrue(studies.study(self.p)["from_memory"]["whole"])

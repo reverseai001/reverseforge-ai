@@ -26,6 +26,10 @@ class Packages(unittest.TestCase):
         i=self.put("new.txt",b"second");before=hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest();row,out,spec=self.run_("package-change",[self.pack,i],put={"scripts/one.txt":i});self.assertEqual(row["state"],"done",row);self.assertEqual(spec["params"]["name"],"Own.bsa")
         want={**self.files,"scripts/one.txt":b"second"};self.assertEqual(seen(inside.look(out/"Own.bsa")),{n:hashlib.sha256(b).hexdigest() for n,b in want.items()});self.assertEqual(rework.again(out/"Own.bsa.receipt.json")["files"],{"scripts/one.txt":True})
         self.assertEqual(hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest(),before);self.assertEqual((filecare.what("package-change","Own.bsa"),filecare.what("package-change","Own.bsa.receipt.json")),(("ready",None),("record","receipt")))
+    def test_a_bundle_of_unity_names_the_program_that_opens_it(self):
+        i=self.put("own.bundle",b"UnityFS\0");p=self.put("a.png",b"x");say=lambda kind,files,**k:set(jobs.describe(self.root,kind,files,params=k,mode="local")["needs"]["packages"])
+        self.assertEqual([say("package-study",[i]),say("package-change",[i,p],put={"Texture2D/a.dds":p}),say("package-graphics",[i],wish="2x"),say("package-graphics",[self.pack],wish="2x")],[{"unitypy"},{"unitypy","pillow","numpy"},{"unitypy","pillow","numpy"},{"pillow","numpy"}])
+        spec=jobs.describe(self.root,"package-graphics",[i],params={"wish":"2x"},mode="local");caps={"engine":spec["engine"],"packages":["pillow","numpy"],"tools":[],"gpus":[],"gpu_check":None,"ram_bytes":1<<40,"disk_free_bytes":1<<50};self.assertIn("unitypy"," ".join(jobs.why_not(spec,caps,"local")))
     def test_a_small_pak(self):
         pak,i=self.made("Game.pak","pak-11"),self.put("new.txt",b"second");row,out,_=self.run_("package-change",[pak,i],put={"scripts/one.txt":i},only_changed=True);self.assertEqual(row["state"],"done",row);self.assertEqual(seen(inside.look(out/"Game_mod_P.pak")),{"scripts/one.txt":hashlib.sha256(b"second").hexdigest()})
     def test_a_refused_change_leaves_no_result(self):

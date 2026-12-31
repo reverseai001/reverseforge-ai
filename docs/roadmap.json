@@ -3887,7 +3887,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps, each names the function behind it; goes on after a stop. Shown with a public mod of Skyrim SE, by the rules and without the AI model. Only larger textures in BSA, BA2 and VBF. Missing: a game that shows it, models in the flow, Unity bundles as a job.",
+      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps, each names the function behind it; goes on after a stop. Shown with a public mod of Skyrim SE, by the rules and without the AI model. Only larger textures in BSA, BA2, VBF and bundles of Unity. Missing: a game that shows it, models in the flow.",
       "accept": "One sentence leads to a changed package of an open project with a receipt, and an agent can follow and resume it.",
       "proof": "partial"
     }

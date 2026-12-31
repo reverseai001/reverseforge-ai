@@ -376,7 +376,10 @@ class AndroidBuild:
         if ctx.out.exists():shutil.rmtree(ctx.out)
         ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
 
-PACKAGES=(".bsa",".ba2",".vbf",".pak",".archive");PLUGINS=(".esm",".esp",".esl",".omwaddon")  # a .utoc needs the files beside it, and an imported file stands alone
+UNITY=(".bundle",".unity3d",".assetbundle");PACKAGES=(".bsa",".ba2",".vbf",".pak",".archive",*UNITY);PLUGINS=(".esm",".esp",".esl",".omwaddon")  # a .utoc needs the files beside it, and an imported file stands alone
+def _reader(inputs):
+    """The Python package that a bundle of Unity needs to be opened, when there is one among the files."""
+    return ("unitypy",) if any(Path(r["path"]).suffix.lower() in UNITY for r in inputs) else ()
 def _package(inputs,others):
     """(id of the one package, the other inputs), or a clear error."""
     end=lambda r:Path(r["path"]).suffix.lower();packs=[r for r in inputs if end(r) in PACKAGES];rest=[r for r in inputs if end(r) not in PACKAGES]
@@ -392,7 +395,7 @@ class PackageStudy:
         _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v))),"as":("",lambda v:v in ("","png","dds","glb"))})
         return {**p,"take":sorted(set(p["take"]))}
     @staticmethod
-    def needs(params,inputs):return _needs(packages=("pillow",) if params.get("as") in ("png","glb") else (),ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
+    def needs(params,inputs):return _needs(packages=(*(("pillow",) if params.get("as") in ("png","glb") else ()),*_reader(inputs)),ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
     @staticmethod
     def run(ctx):
         from . import inside,rework,studies
@@ -422,7 +425,7 @@ class PackageChange:
         if Path(p["name"]).suffix.lower()!=end.lower():raise ValueError(f"The name of the new package ends with {end}")
         return p
     @staticmethod
-    def needs(params,inputs):return _needs(packages=("pillow","numpy") if any(Path(r["path"]).suffix.lower() in (".png",".tif",".tiff",".tga",".bmp") for r in inputs) else (),ram=GIB,disk=256*MIB+2*sum(r["size"] for r in inputs))
+    def needs(params,inputs):return _needs(packages=(*(("pillow","numpy") if any(Path(r["path"]).suffix.lower() in (".png",".tif",".tiff",".tga",".bmp") for r in inputs) else ()),*_reader(inputs)),ram=GIB,disk=256*MIB+2*sum(r["size"] for r in inputs))
     @staticmethod
     def run(ctx):
         from . import rework
@@ -443,7 +446,7 @@ class PackageGraphics:
         if p["package"] not in {r["id"] for r in inputs}:raise ValueError("package says which of the files is changed, by its id. The models in the others only tell what a texture is for")
         return p
     @staticmethod
-    def needs(params,inputs):return _needs(packages=("pillow","numpy"),ram=4*GIB,vram=3*GIB if params["change"] and params["device"]=="gpu" else 0,disk=GIB+(4*GIB if params["change"] else 0)+sum(r["size"] for r in inputs))
+    def needs(params,inputs):return _needs(packages=("pillow","numpy",*_reader(inputs)),ram=4*GIB,vram=3*GIB if params["change"] and params["device"]=="gpu" else 0,disk=GIB+(4*GIB if params["change"] else 0)+sum(r["size"] for r in inputs))
     @staticmethod
     def run(ctx):
         from . import graphics
