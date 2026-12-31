@@ -183,7 +183,7 @@ def to_glb(b,picture=lambda name:None):
     top=[x for x in (put(r,frozenset()) for r in n.roots) if x is not None]
     for s in good:
         if s.i not in at and (k:=put(s.i,frozenset())) is not None:top.append(k)
-    d["nodes"][0]["children"]=top
+    d["nodes"][0]["children"]=top;_bound(d,good,at)
     for s in good:
         m=s.material();mat={"name":_key(s),"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.8},"extras":{"material":m}};t=m.get("textures",{})
         for use,where in (("color","baseColorTexture"),("normal","normalTexture")):
@@ -192,13 +192,29 @@ def to_glb(b,picture=lambda name:None):
             if name not in shown:png=picture(name);shown[name]=None if png is None else g.picture(png,name.replace("\\","/").rsplit("/",1)[-1])
             if shown[name] is not None:(mat["pbrMetallicRoughness"] if use=="color" else mat)[where]={"index":shown[name]}
         if a:=m.get("alpha"):mat.update({"alphaMode":"MASK","alphaCutoff":a["threshold"]/255} if a["test"] and not a["blend"] else {"alphaMode":"BLEND"} if a["blend"] else {})
-        skin=bool(s.bones) and all(b in at for b in s.skin["bones"]);k=g.mesh(_key(s),at=_clean(s.at),faces=s.faces,uv=_clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints if skin else (),weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in _clean(s.weights)] if skin else (),material=mat);node=d["nodes"][at[s.i]];node["mesh"]=k
+        skin=bool(s.bones and s.weights) and all(b in at for b in s.skin["bones"]);k=g.mesh(_key(s),at=_clean(s.at),faces=s.faces,uv=_clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints if skin else (),weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in _clean(s.weights)] if skin else (),material=mat);node=d["nodes"][at[s.i]];node["mesh"]=k
         if skin:
-            rows=[]
-            for q in s.bind["bones"]:
-                t,z=q["turn"],q["scale"];rows.append([t[0]*z,t[3]*z,t[6]*z,0,t[1]*z,t[4]*z,t[7]*z,0,t[2]*z,t[5]*z,t[8]*z,0,*q["at"],1])
-            d["skins"].append({"joints":[at[b] for b in s.skin["bones"]],"inverseBindMatrices":g.column(rows,"MAT4",5126,target=None)});node["skin"]=len(d["skins"])-1
+            d["skins"].append({"joints":[at[b] for b in s.skin["bones"]],"inverseBindMatrices":g.column([_rest(q) for q in s.bind["bones"]],"MAT4",5126,target=None)});node["skin"]=len(d["skins"])-1
     return bytes(g),{"shapes":[{"name":_key(s),"vertices":len(s.at),"faces":len(s.faces),"bones":len(s.bones),**s.material()} for s in good],"not_read":[{"part":i,"kind":k,"why":w} for i,k,w in no],"nodes":len(at),"pictures":sum(v is not None for v in shown.values())}
+def _bound(d,good,at):
+    """Puts the bones where the skins were bound to them. The nodes of a part of a body often stand elsewhere, because the game brings its own skeleton, and an editor
+    can keep only one pose: the one that the skins agree on."""
+    nodes=d["nodes"];up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};fixed={}
+    def world(i):
+        if i in fixed:return fixed[i]
+        m=gltf._own(nodes[i]);return gltf.times(world(up[i]),m) if i in up else m
+    for s in good:
+        if not s.bones or not s.weights or not all(b in at for b in s.skin["bones"]):continue
+        rest=[_rest(q) for q in s.bind["bones"]];bones=[at[b] for b in s.skin["bones"]];stand=next((gltf.times(fixed[b],m) for b,m in zip(bones,rest) if b in fixed),None) or world(at[s.i])
+        for b,m in zip(bones,rest):
+            if b not in fixed and (i:=gltf.back(m)):fixed[b]=gltf.times(stand,i)
+    old={i:world(i) for i in fixed}
+    for i,m in old.items():
+        over=gltf.back(world(up[i])) if i in up else gltf.SAME
+        if over and max(abs(a-b) for a,b in zip(gltf.times(over,m),gltf._own(nodes[i])))>1e-5:
+            for k in ("translation","rotation","scale"):nodes[i].pop(k,None)
+            nodes[i]["matrix"]=gltf.times(over,m)
+def _rest(q):t,z=q["turn"],q["scale"];return [t[0]*z,t[3]*z,t[6]*z,0,t[1]*z,t[4]*z,t[7]*z,0,t[2]*z,t[5]*z,t[8]*z,0,*q["at"],1]
 def tangents(at,uv,normals,faces):
     """(tangents, bitangents) as these games keep them: along V, and along U, both square to the normal."""
     n=len(at);du=[[0.0]*3 for _ in range(n)];dv=[[0.0]*3 for _ in range(n)]
@@ -265,7 +281,10 @@ def _home(k,m,before):
     if max(abs(a-b) for a,b in zip(way,gltf.SAME))<1e-5:return False
     i=gltf.back(way)
     if i is None or gltf.dot3(way)<0:raise ValueError(f"The shape {k} was mirrored or made flat as an object. Apply its scale in the editor first")
-    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6;return True
+    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6+2e-4;return True
+def _all(new,old):
+    """Whether these are the same faces. Of two faces with the same corners, one for each side, editors keep only one: that is no change."""
+    return new<=old and {tuple(sorted(f)) for f in new}=={tuple(sorted(f)) for f in old}
 def _back(s,m):
     """The new geometry in the order of the old vertices, or None when it has other faces."""
     n=len(s.at)
@@ -273,13 +292,13 @@ def _back(s,m):
     turn=lambda f:min((f,(f[1],f[2],f[0]),(f[2],f[0],f[1])));real=lambda faces:sorted(turn(f) for f in faces if len(set(f))==3);to=None
     if m["numbers"]:
         a=[round(x[0]) for x in m["numbers"]]
-        if all(abs(x[0]-i)<1e-3 and 0<=i<n for x,i in zip(m["numbers"],a)) and set(real([tuple(a[i] for i in f) for f in m["faces"]]))==set(real(s.faces)):to=a
+        if all(abs(x[0]-i)<1e-3 and 0<=i<n for x,i in zip(m["numbers"],a)) and _all(set(real([tuple(a[i] for i in f) for f in m["faces"]])),set(real(s.faces))):to=a
     elif len(m["faces"])==len(s.faces):
         # Without numbers: the same faces in the same order, and every corner at its old place or with its old uv.
         a={};fits=all(a.setdefault(i,k)==k for f,g in zip(m["faces"],s.faces) for i,k in zip(f,g));old_at,old_uv=_clean(s.at),_clean(s.uv)
         if fits and a and (all(math.dist(m["at"][i],old_at[k])<1e-3 for i,k in a.items()) or m["uv"] and old_uv and all(math.dist(m["uv"][i],old_uv[k])<1e-4 for i,k in a.items())):to=a
     if to is None:return None
-    pairs=list(to.items()) if isinstance(to,dict) else list(enumerate(to));out={"at":_clean(s.at),"uv":_clean(s.uv) if m["uv"] else [],"normals":[gltf._unit(x) for x in s.normals] if m["normals"] else [],"colors":[tuple(c/255 for c in x) for x in s.colors] if m["colors"] else [],"faces":s.faces,"loose":m.get("loose",0)};sums={};seen={}
+    pairs=list(to.items()) if isinstance(to,dict) else list(enumerate(to));out={"at":_clean(s.at),"uv":_clean(s.uv) if m["uv"] else [],"normals":[gltf._unit(x) for x in s.normals] if m["normals"] else [],"colors":[tuple(c/255 for c in x) for x in s.colors] if m["colors"] else [],"faces":s.faces,"loose":m.get("loose",2e-4)};sums={};seen={}
     for i,k in pairs:
         if k in seen:
             j=seen[k]
@@ -295,10 +314,10 @@ def _back(s,m):
     return out
 def _same(n,s,m,blocks):
     f32=lambda v:struct.unpack("<3f",struct.pack("<3f",*v));half=lambda v:struct.unpack("<2e",struct.pack("<2e",*v));d=s.part;count=len(s.at);old_at,old_uv=_clean(s.at),_clean(s.uv)
-    # Editors compute: what comes back differs in the last places. Less than the format itself can tell apart is no change.
+    # Editors compute: what comes back differs in the last places. Blender also rounds places to four decimals. So little is no change.
     far=lambda a,b,by:any(abs(x-y)>by*max(1,abs(y)) for x,y in zip(a,b))
     small="place" in s.places and s.places["place"][1]=="3e";place=(lambda v:struct.unpack("<3e",struct.pack("<3e",*v))) if small else f32
-    try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and math.dist(m["at"][i],old_at[i])>m.get("loose",0) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and half(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
+    try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and math.dist(m["at"][i],old_at[i])>m.get("loose",2e-4) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and half(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
     except (OverflowError,struct.error) as e:raise ValueError("A number of the new geometry is too large for this format") from e
     bent=[i for i in range(count) if max(abs(a-b) for a,b in zip(gltf._unit(m["normals"][i]),gltf._unit(s.normals[i])))>4e-3] if s.normals and m["normals"] else [];paint=[i for i in range(count) if any(abs(a*255-b)>.6 for a,b in zip(m["colors"][i],s.colors[i]))] if s.colors and m["colors"] else []
     out={"vertices":count,"moved":len(moved),"uv":len(mapped),"normals":len(bent),"colors":len(paint)};out={k:v for k,v in out.items() if v}

@@ -102,8 +102,13 @@ class Exchange(unittest.TestCase):
         mirror=[-1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
         with self.assertRaisesRegex(ValueError,"mirrored"):nif.from_glb(plain(),glb([("Sheet#1",{"at":AT,"faces":FACES})],plain(),mirror))
         self.assertEqual(nif.from_glb(skinned(),glb([("Body#3",{"at":AT,"faces":FACES})]))[1][0]["state"],"the same")  # the skin was left out
+    def test_the_bones_stand_where_the_skin_was_bound(self):
+        # The nodes of a part of a body may lie anywhere. The open form shows them in the pose of the skin, and both bones lead to the same place.
+        b=skinned().replace(node(1),node(1,at=(9,9,9)));w=gltf.read(nif.to_glb(b)[0])[0]["where"];[self.assertAlmostEqual(x,y,5) for x,y in zip(w["Hip"],w["Head"])];self.assertEqual(nif.from_glb(b,nif.to_glb(b)[0])[0],b)
+    def test_two_faces_with_the_same_corners(self):
+        b=plain(faces=TRI+struct.pack("<3H",3,1,0),nt=9);r,said=nif.from_glb(b,glb([("Sheet#1",{"at":AT,"faces":FACES,"ids":list(range(9))})],b));self.assertEqual((r,said[0]["state"]),(b,"the same"))
     def test_another_pose_is_refused(self):
-        with self.assertRaisesRegex(ValueError,"another pose"):nif.from_glb(skinned(),nif.to_glb(skinned().replace(node(2,at=(0,0,2)),node(2,at=(0,0,3))))[0])
+        with self.assertRaisesRegex(ValueError,"another pose"):nif.from_glb(skinned(),nif.to_glb(skinned().replace(struct.pack("<4f",0,0,-2,1),struct.pack("<4f",0,0,-3,1)))[0].replace(struct.pack("<4f",0,0,-3,1),struct.pack("<4f",0,0,-2,1)))
     def test_other_faces(self):
         at=AT+[(1.0,1.0,4.0)];uv=UV+[(.5,.5)];faces=FACES+[(0,1,9)];b=plain();new=glb([("Sheet#1",{"at":at,"uv":uv,"faces":faces})],b);r,said=nif.from_glb(b,new);self.assertEqual((said[0]["state"],said[0]["vertices"],said[0]["white"]),("built anew",10,1));n=nif.Nif(r);s=nif.shapes(n)[0][0];self.assertEqual((s.at,s.faces,s.colors[3],s.colors[9]),(at,faces,(3,3,3,255),(255,)*4));self.assertEqual([x for i,x in enumerate(n.blocks) if i!=1],[x for i,x in enumerate(nif.Nif(b).blocks) if i!=1])
         for t in s.tangents:self.assertAlmostEqual(math.hypot(*t),1,1)
