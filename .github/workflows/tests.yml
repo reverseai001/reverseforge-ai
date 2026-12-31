@@ -299,6 +299,36 @@ jobs:
             ${{ runner.temp }}/pilot/*.png
             ${{ runner.temp }}/pilot/*.log
 
+  # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
+  models:
+    if: inputs.only == 'models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends blender python3-numpy python3-pil cmake g++
+          blender --version
+      - run: |
+          for only in Greatchairs ChairHorse CorpseCannon; do python3 scripts/samples.py get "$RUNNER_TEMP/samples" --only "$only"; done
+          git clone -q --recurse-submodules https://github.com/ousnius/nifly "$RUNNER_TEMP/nifly"
+          git -C "$RUNNER_TEMP/nifly" checkout -q c90c8e9c83715c538c41822271b49f9ae5eb0702
+          cp -r "$RUNNER_TEMP/nifly/tests" "$RUNNER_TEMP/samples/nifly-tests"
+          cmake -S "$RUNNER_TEMP/nifly" -B "$RUNNER_TEMP/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF >/dev/null
+          cmake --build "$RUNNER_TEMP/build" --target nifly -j4 >/dev/null
+          g++ -std=c++17 -O1 -I "$RUNNER_TEMP/nifly/include" -I "$RUNNER_TEMP/nifly/external" scripts/nif-witness.cpp "$(find "$RUNNER_TEMP/build" -name libnifly.a)" -o "$RUNNER_TEMP/witness"
+      - run: python3 scripts/pilot-models.py "$RUNNER_TEMP/samples" --work "$RUNNER_TEMP/models" --witness "$RUNNER_TEMP/witness" --out models.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: models
+          retention-days: 7
+          path: |
+            models.json
+            ${{ runner.temp }}/models/*.png
+            ${{ runner.temp }}/models/*.log
+
   # The interface in a browser on both systems; on Windows also the installer and the installed window.
   studio:
     if: inputs.only == '' || inputs.only == 'studio'

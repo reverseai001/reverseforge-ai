@@ -7,7 +7,8 @@
     carry(receipt,path,out)         the same change in a newer version of the package, where the files under it are still the same
     again(receipt)                  the archives and the changed files held against the receipt that edit and patch leave beside the result
 
-A picture (PNG, TIFF, TGA, BMP) becomes a texture in the format of the one that it replaces. Any other file goes in as it is, after its kind was compared.
+A picture (PNG, TIFF, TGA, BMP) becomes a texture in the format of the one that it replaces. A model (.glb) that picture() made and an editor changed
+goes back into the .nif, whose other parts stay as they were. Any other file goes in as it is, after its kind was compared.
 A finished archive is right as an archive. That the game shows it is another question, and only the running game answers it."""
 import hashlib
 import io
@@ -17,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,repack,studies,uetex
+from . import assets,dds,inside,memory,nif,repack,studies,uetex
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -49,10 +50,40 @@ def _unreal(path,name):
 def _pixels(parts):
     """(end of the file with the texture, its content, the .ubulk)"""
     end=".uexp" if ".uexp" in parts else ".uasset";return end,parts[end][1],parts.get(".ubulk",("",b""))[1]
-def picture(path,name,folder,form="png",*,authorized):
-    """One texture of a package as a new .png (its largest level) or .dds (all levels) in a folder of the person."""
+def _png(b):
+    """The largest level of a .dds as a PNG."""
+    from PIL import Image
+    is_=assets.dds(b)
+    if is_ is None or is_["format"].startswith("BC6") or is_["cube"]:raise ValueError("This texture does not fit into a PNG. Take it as dds")
+    try:
+        with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();(i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA")).save(out,"PNG")
+    except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
+    return out.getvalue()
+def _model(path,name,folder,beside):
+    """A model (.nif) as a new .glb with its textures, for an editor. pack-edit takes the changed .glb back."""
+    _,row,b=_one(path,name);packs=[]
+    if not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
+    for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
+    missing=[]
+    def look(texture):
+        want=studies.plain(texture)
+        for pack,rows in packs:
+            if r:=rows.get(want) or rows.get("textures/"+want):
+                try:return _png(b"".join(pack.pieces(r)))
+                except ValueError:break
+        missing.append(texture);return None
+    out,facts=nif.to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
+def _place(folder,row,form,b):
+    leaf=re.sub(r"[^\w-]+","_",Path(row["path"].replace("\\","/")).stem).strip("_")[:100] or "arquivo";to=folder/f"{leaf}.{form}"
+    try:
+        with to.open("xb") as f:f.write(b)
+    except FileExistsError as e:raise ValueError("This folder already has a file with this name") from e
+    return {"status":"copied","path":str(to),"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),"from":row["path"]}
+def picture(path,name,folder,form="png",*,authorized,beside=()):
+    """One texture of a package as a new .png (its largest level) or .dds (all levels), or a model as a .glb, in a folder of the person."""
     if not authorized:raise ValueError("Explicit authorization required")
     folder=Path(folder)
+    if form=="glb" and folder.is_absolute() and folder.is_dir():row,b,facts=_model(path,name,folder,beside);return {**_place(folder,row,form,b),**facts}
     if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png or dds, and a folder that exists")
     _,row,b=_one(path,name)
     if b[:4]!=b"DDS ":
@@ -61,18 +92,8 @@ def picture(path,name,folder,form="png",*,authorized):
         _,b,bulk=_pixels(parts);b=uetex.dds(b,bulk)
     is_=assets.dds(b)
     if is_ is None:raise ValueError("This file is no texture that is read here")
-    if form=="png":
-        from PIL import Image
-        if is_["format"].startswith("BC6") or is_["cube"]:raise ValueError("This texture does not fit into a PNG. Take it as dds")
-        try:
-            with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();(i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA")).save(out,"PNG")
-        except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
-        b=out.getvalue()
-    leaf=re.sub(r"[^\w-]+","_",Path(row["path"].replace("\\","/")).stem).strip("_")[:100] or "textura";to=folder/f"{leaf}.{form}"
-    try:
-        with to.open("xb") as f:f.write(b)
-    except FileExistsError as e:raise ValueError("This folder already has a file with this name") from e
-    return {"status":"copied","path":str(to),"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),"from":row["path"],**{k:is_[k] for k in ("format","width","height","mips")}}
+    if form=="png":b=_png(b)
+    return {**_place(folder,row,form,b),**{k:is_[k] for k in ("format","width","height","mips")}}
 def _form(b):
     """(name in dds.py, header, DXGI number or None, the four letters) of a texture, or None when it cannot be written here."""
     code=b[84:88]
@@ -135,13 +156,14 @@ def _new(path,files,use,mips):
             continue
         kind,row,old=_one(path,name)
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
-        was=assets.one(old,{}) or {}
+        was=assets.one(old,{}) or {};shaped={}
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use,mips=mips)
+        elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         else:b=source.read_bytes()
         now=assets.one(b,{}) or {}
         if was.get("what")!=now.get("what"):raise ValueError(f"{name} is {was.get('what','a file of an unknown kind')}, and the new file is {now.get('what','of an unknown kind')}. Nothing was written"[:300])
         said=[k for k in ("format","width","height","mips","cube","version","stream","model","stage") if was.get(k)!=now.get(k)];lost=sorted(set(now.get("names",()))-set(was.get("names",())))
-        rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {})})
+        rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {}),**shaped})
         if row["path"] in new:raise ValueError("The same file of the package is named twice")
         new[row["path"]]=b
     return new,rows

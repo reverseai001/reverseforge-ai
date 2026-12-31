@@ -1,0 +1,69 @@
+"""Pilot: public models of Skyrim (.nif) to the open form, through Blender, and back. Blender is a program of others and runs apart.
+
+    python scripts/pilot-models.py FOLDER_OF_samples.py --work FOLDER [--blender PROGRAM] [--witness PROGRAM] [--out RESULT.json]
+
+Three ways for each model: nothing done to it, points moved, and (without a skin) every face parted into four. What is held against what: the bytes when nothing was done;
+the places that Blender wrote against the ones that the new .nif holds; and what a second reader of .nif (scripts/nif-witness.cpp with Nifly) finds in the new file."""
+import argparse,hashlib,json,math,subprocess,sys,time
+from collections import Counter
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from reverseforge import gltf,inside,nif,rework,studies
+
+def models(folder):
+    """{hash: (name, bytes, png of a texture by its name)} of every .nif in the packages and loose in the folder."""
+    out={};packs=[]
+    for p in sorted(folder.rglob("*")):
+        if p.suffix.lower()==".nif":b=p.read_bytes();out.setdefault(hashlib.sha256(b).hexdigest(),(p.stem,b))
+        elif p.suffix.lower() in (".bsa",".ba2"):
+            try:pack=inside.PACKS[inside.pack_kind(p)](p)
+            except ValueError:continue
+            packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows}))
+            for r in pack.rows:
+                if r["path"].lower().endswith(".nif") and not r["problem"]:b=b"".join(pack.pieces(r));out.setdefault(hashlib.sha256(b).hexdigest(),(Path(r["path"].replace("\\","/")).stem,b))
+    def look(name):
+        for pack,rows in packs:
+            if r:=rows.get(studies.plain(name)):
+                try:return rework._png(b"".join(pack.pieces(r)))
+                except ValueError:return None
+        return None
+    return out,look
+def far(theirs,ours):
+    """The largest distance from a place that Blender wrote to the nearest one of the new model, by a table of rounded places. Each vertex counts by where it is, not by its number."""
+    cell=.01;table={};worst=0
+    for p in ours:table.setdefault(tuple(round(v/cell) for v in p),[]).append(p)
+    for p in theirs:
+        k=tuple(round(v/cell) for v in p);d=min((math.dist(p,q) for x in (-1,0,1) for y in (-1,0,1) for z in (-1,0,1) for q in table.get((k[0]+x,k[1]+y,k[2]+z),())),default=math.inf);worst=max(worst,d)
+    return worst
+def witness(program,p):
+    r=subprocess.run([program,str(p)],capture_output=True,text=True,timeout=120)
+    if r.returncode:return None
+    return json.loads(r.stdout)
+def main():
+    a=argparse.ArgumentParser();a.add_argument("folder",type=Path);a.add_argument("--work",type=Path,required=True);a.add_argument("--blender",default="blender");a.add_argument("--witness");a.add_argument("--out",type=Path);a=a.parse_args();a.work.mkdir(parents=True,exist_ok=True);w=a.work.absolute();found,look=models(a.folder);jobs=[];rows=[];have={}
+    for i,(h,(name,b)) in enumerate(sorted(found.items(),key=lambda x:x[1][0])):
+        row={"model":name,"sha256":h,"bytes":len(b)};rows.append(row);t=time.monotonic()
+        try:n=nif.Nif(b);g,d=nif.to_glb(b,look)
+        except ValueError as e:row["status"]=str(e);continue
+        good=nif.shapes(n)[0];row.update(status="read",stream=n.stream,parts=len(n.blocks),unknown_parts=sorted(Counter(k for j,k in enumerate(n.kinds) if n.part(j) is None).items()),shapes=len(good),vertices=sum(len(s.at) for s in good),skins=sum(bool(s.bones) for s in good),pictures=d["pictures"],same_bytes_untouched=(nif.from_glb(b,g)[0]==b if good else bytes(n)==b),seconds=round(time.monotonic()-t,2));f=w/f"{i:02}";(f.with_suffix(".nif")).write_bytes(b);(f.with_suffix(".glb")).write_bytes(g)
+        if good:
+            for do in ("nothing","move",*(() if row["skins"] else ("more",))):jobs.append({"in":str(f)+".glb","out":f"{f}-{do}.glb","do":do,**({"picture":f"{f}-{do}.png"} if do!="more" else {})});have[jobs[-1]["out"]]=(row,b,do,f)
+    job=w/"job.json";job.write_text(json.dumps(jobs));t=time.monotonic();p=subprocess.run([a.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,text=True,timeout=1500);(w/"blender.log").write_text(p.stdout+p.stderr);r=json.loads((w/"job.json.out.json").read_text());again=[]
+    for x,j in zip(r["rows"],jobs):
+        row,b,do,f=have[j["out"]];e=row.setdefault("blender",{})[do]={k:x[k] for k in ("error","moved","bones","images") if x.get(k)};e["vertices"]=sum(m["vertices"] for m in x.get("meshes",[]));e["keeps_numbers"]=all(m["attributes"] for m in x.get("meshes",[]))
+        if x.get("error"):continue
+        try:new,said=nif.from_glb(b,Path(j["out"]).read_bytes())
+        except ValueError as err:e["back"]=str(err);continue
+        q=Path(f"{f}-{do}.nif");q.write_bytes(new);e["back"]=dict(Counter(s["state"] for s in said));e["changed_parts"]=sum(m!=n for m,n in zip(nif.Nif(b).blocks,nif.Nif(new).blocks));e["same_bytes"]=new==b;theirs={m["node"]:m for m in gltf.read(Path(j["out"]).read_bytes())};ours={nif._key(s):s for s in nif.shapes(nif.Nif(new))[0]};e["farthest_place"]=max((far(m["at"],ours[k].at) for k,m in theirs.items() if k in ours),default=None)
+        if a.witness:
+            z=witness(a.witness,q);mine=[(s.name,len(s.at),len(s.faces)) for s in ours.values()];e["witness"]=None if z is None else {"same_shapes":sorted((s["name"],s["vertices"],s["faces"]) for s in z["shapes"])==sorted(mine),"farthest_place":max((far(s["at"],next(o for o in ours.values() if o.name==s["name"] and len(o.at)==s["vertices"]).at) for s in z["shapes"] if any(o.name==s["name"] and len(o.at)==s["vertices"] for o in ours.values())),default=None)}
+        if do=="nothing":g2,_=nif.to_glb(new,look);(w/f"{f.name}-again.glb").write_bytes(g2);again.append({"in":str(w/f"{f.name}-again.glb"),"do":"nothing","picture":f"{f}-again.png"})
+    job=w/"again.json";job.write_text(json.dumps(again));p=subprocess.run([a.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,text=True,timeout=1500);(w/"again.log").write_text(p.stdout+p.stderr)
+    from PIL import Image,ImageChops,ImageStat
+    for row,b,do,f in have.values():
+        if do!="move" or not row.get("blender"):continue
+        im={k:Image.open(q).convert("RGB") for k in ("nothing","again","move") if (q:=Path(f"{f}-{k}.png")).is_file()};diff=lambda x,y:round(sum(ImageStat.Stat(ImageChops.difference(im[x],im[y])).mean)/3/255,5) if x in im and y in im else None;row["pictures_differ"]={"original_and_back":diff("nothing","again"),"original_and_moved":diff("nothing","move"),"spread_of_the_original":round(max(ImageStat.Stat(im["nothing"]).stddev),2) if "nothing" in im else None}
+    out={"schema_version":1,"kind":"models","blender":r["blender"],"seconds_in_blender":round(time.monotonic()-t,1),"witness":bool(a.witness),"rows":rows};text=json.dumps(out,indent=1)
+    if a.out:a.out.write_text(text+"\n",encoding="utf-8",newline="\n")
+    for x in rows:print(json.dumps(x))
+main()

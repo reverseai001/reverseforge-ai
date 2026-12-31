@@ -1,0 +1,81 @@
+"""Models as binary glTF 2.0 (.glb), the open form that Blender and most editors read and write. It knows no game: the readers of games bring and take
+the same plain lists (places, uv, normals, colors, faces, joints, weights), so one editor form serves all of them."""
+import json
+import math
+import struct
+
+_TYPE={"SCALAR":1,"VEC2":2,"VEC3":3,"VEC4":4,"MAT4":16};_FORM={5120:("b",127),5121:("B",255),5122:("h",32767),5123:("H",65535),5125:("I",None),5126:("f",None)}
+MOST=1<<30
+def turned(m):
+    """A quaternion (x, y, z, w) of a turning matrix in rows."""
+    a,b,c,d,e,f,g,h,i=m;t=a+e+i
+    if t>0:s=math.sqrt(t+1)*2;q=((h-f)/s,(c-g)/s,(d-b)/s,s/4)
+    elif a>e and a>i:s=math.sqrt(1+a-e-i)*2;q=(s/4,(b+d)/s,(c+g)/s,(h-f)/s)
+    elif e>i:s=math.sqrt(1+e-a-i)*2;q=((b+d)/s,s/4,(f+h)/s,(c-g)/s)
+    else:s=math.sqrt(1+i-a-e)*2;q=((c+g)/s,(f+h)/s,s/4,(d-b)/s)
+    n=math.sqrt(sum(x*x for x in q)) or 1;return [x/n for x in q]
+class Glb:
+    def __init__(self,about):self.d={"asset":{"version":"2.0","generator":"ReverseForge AI"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[],"skins":[],"images":[],"textures":[],"samplers":[]};self.b=bytearray();self.d["asset"]["extras"]=about
+    def _view(self,b,target=None):
+        while len(self.b)%4:self.b.append(0)
+        self.d["bufferViews"].append({"buffer":0,"byteOffset":len(self.b),"byteLength":len(b),**({"target":target} if target else {})});self.b+=b;return len(self.d["bufferViews"])-1
+    def column(self,rows,kind,form,*,norm=False,edge=False,target=34962):
+        n=_TYPE[kind];flat=[v for r in rows for v in r] if n>1 else list(rows);a={"bufferView":self._view(struct.pack(f"<{len(flat)}{_FORM[form][0]}",*flat),target),"componentType":form,"count":len(rows),"type":kind,**({"normalized":True} if norm else {})}
+        if edge:a["min"]=[min(r[i] for r in rows) for i in range(n)];a["max"]=[max(r[i] for r in rows) for i in range(n)]
+        self.d["accessors"].append(a);return len(self.d["accessors"])-1
+    def picture(self,png,name):self.d["images"].append({"bufferView":self._view(png),"mimeType":"image/png","name":name});self.d["textures"].append({"source":len(self.d["images"])-1});return len(self.d["textures"])-1
+    def mesh(self,name,*,at,faces,uv=(),normals=(),colors=(),joints=(),weights=(),material=None,numbers=False):
+        a={"POSITION":self.column([[struct.unpack("<f",struct.pack("<f",v))[0] for v in x] for x in at],"VEC3",5126,edge=True)}
+        if normals:a["NORMAL"]=self.column([_unit(x) for x in normals],"VEC3",5126)
+        if uv:a["TEXCOORD_0"]=self.column(uv,"VEC2",5126)
+        if colors:a["COLOR_0"]=self.column(colors,"VEC4",5121,norm=True)
+        if numbers:a["_RF_VERTEX"]=self.column(range(len(at)),"SCALAR",5126)
+        if joints:a["JOINTS_0"]=self.column([[j if w else 0 for j,w in zip(x,y)] for x,y in zip(joints,weights)],"VEC4",5121);a["WEIGHTS_0"]=self.column(weights,"VEC4",5126)
+        p={"attributes":a,"indices":self.column([i for f in faces for i in f],"SCALAR",5123 if len(at)<65535 else 5125,target=34963)}
+        if material is not None:self.d["materials"].append(material);p["material"]=len(self.d["materials"])-1
+        self.d["meshes"].append({"name":name,"primitives":[p]});return len(self.d["meshes"])-1
+    def __bytes__(self):
+        while len(self.b)%4:self.b.append(0)
+        d={k:v for k,v in self.d.items() if v!=[]};d["buffers"]=[{"byteLength":len(self.b)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)
+        return struct.pack("<4sII",b"glTF",2,28+len(j)+len(self.b))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(self.b),b"BIN\0")+bytes(self.b)
+def _unit(v):n=math.sqrt(sum(x*x for x in v));return [x/n for x in v] if n>1e-6 else [0.0,0.0,1.0]
+def read(b):
+    """[{name, node, at, faces, uv, normals, colors, numbers, place}] of the meshes in a .glb. numbers: which vertex each one was before an editor had it, when the editor kept that."""
+    try:return _read(b)
+    except (struct.error,KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
+def _read(b):
+    magic,version,size=struct.unpack_from("<4sII",b)
+    if magic!=b"glTF" or version!=2 or size>len(b) or len(b)>MOST:raise ValueError("Expected a binary glTF 2.0 (.glb)")
+    n,k=struct.unpack_from("<I4s",b,12)
+    if k!=b"JSON":raise ValueError("Expected a binary glTF 2.0 (.glb)")
+    d=json.loads(b[20:20+n]);data=b"";at=20+n
+    if at+8<=size:m,k=struct.unpack_from("<I4s",b,at);data=b[at+8:at+8+m]
+    if bad:=d.get("extensionsRequired"):raise ValueError("This .glb needs extensions that are not read here: "+", ".join(map(str,bad))[:200]+". Export it without compression")
+    if any("uri" in x for x in d.get("buffers",[])) or len(d.get("buffers",[]))>1:raise ValueError("Everything has to lie inside the .glb")
+    def column(i):
+        a=d["accessors"][i]
+        if "sparse" in a or "bufferView" not in a:raise ValueError("A sparse part of the .glb is not read here")
+        v=d["bufferViews"][a["bufferView"]];c,top=_FORM[a["componentType"]];w=_TYPE[a["type"]];one=struct.calcsize("<"+c)*w;step=v.get("byteStride") or one;off=v.get("byteOffset",0)+a.get("byteOffset",0);count=a["count"]
+        if count<0 or count>10_000_000 or count and (v.get("byteOffset",0)+v["byteLength"]>len(data) or off+step*(count-1)+one>v.get("byteOffset",0)+v["byteLength"]):raise ValueError("This .glb is damaged")
+        rows=[struct.unpack_from(f"<{w}{c}",data,off+step*i) for i in range(count)]
+        return [tuple(x/top for x in r) for r in rows] if a.get("normalized") and top else rows
+    out=[]
+    for node in d.get("nodes",[]):
+        if "mesh" not in node:continue
+        m=d["meshes"][node["mesh"]];r={"name":str(m.get("name","")),"node":str(node.get("name","")),"at":[],"faces":[],"uv":[],"normals":[],"colors":[],"numbers":[],"place":{k:node[k] for k in ("translation","rotation","scale","matrix") if k in node}};parts=m["primitives"]
+        for p in parts:
+            if p.get("mode",4)!=4:raise ValueError("Only triangles are read here")
+            a=p["attributes"];base=len(r["at"]);r["at"]+=column(a["POSITION"]);n=len(r["at"])-base
+            for key,name in (("normals","NORMAL"),("uv","TEXCOORD_0"),("colors","COLOR_0"),("numbers","_RF_VERTEX")):
+                if name in a:
+                    c=column(a[name])
+                    if len(c)!=n:raise ValueError("This .glb is damaged")
+                    r[key]+=[(*x,1.0) if key=="colors" and len(x)==3 else x for x in c]
+            i=[x[0] for x in column(p["indices"])] if "indices" in p else list(range(n))
+            if len(i)%3 or i and max(i)>=n:raise ValueError("This .glb is damaged")
+            r["faces"]+=[(i[j]+base,i[j+1]+base,i[j+2]+base) for j in range(0,len(i),3)]
+        for key in ("normals","uv","colors","numbers"):
+            if r[key] and len(r[key])!=len(r["at"]):r[key]=[]
+        if any(not math.isfinite(v) for k in ("at","uv","normals","colors","numbers") for x in r[k] for v in x):raise ValueError("This .glb holds numbers that are none")
+        out.append(r)
+    return out
