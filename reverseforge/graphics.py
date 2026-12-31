@@ -13,7 +13,7 @@ from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
 PLAN="plan.json";MOST_SIDE=4096;MOST_MODELS=5000;MOST_NEW=1536*MIB;WRITTEN={"BC1","BC3","BC4","BC5","BC7"}
-STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.look, memory.expect, studies.recall"),("resources","studies.study"),("dependencies","studies.links, nif.shapes"),("feasible","graphics.plan"),("methods","purpose.tell, upscale.CLASSES, memory.look"),("plan","graphics.plan"),
+STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.look, memory.expect, studies.recall"),("resources","studies.study"),("dependencies","studies.links, nif.shapes, purpose.keep"),("feasible","graphics.plan"),("methods","purpose.tell, upscale.CLASSES, memory.look"),("plan","graphics.plan"),
     ("extract","rework._one"),("change","upscale.enlarge, rework.texture"),("rebuild","rework.edit"),("check","rework.again, defects.look"),("install","graphics.run"),("learn","memory.ran"))
 # what a wish may ask for and is not done here: (name, words, why, what can be done instead)
 UNABLE=(("light",r"ilumina\w*|sombras?\b|reflexos?|ray ?trac\w*|lighting|shadows?|reflections?|\bhdr\b|global illumination","Light, shadows and reflections come from the shaders and the renderer of the game. Shaders can be looked at here (pack-shaders), and none is changed",["A tool over the picture, such as ReShade","A mod of the engine itself, if its makers allow one"]),
@@ -73,7 +73,9 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
     for x in s["rows"]:
         w=x.get("is",{}).get("what") or ("not read" if "note" in x else "not recognised");what[w]=what.get(w,0)+1
         if w=="texture":rows.append(x)
-    _step(d,3,"done" if not s.get("partial") else "partial",**what);uses,models,left=_uses(path,beside);links=studies.links(s,());_step(d,4,"done" if not left else "partial",models_read=models,textures_with_a_material=sum(studies.plain(x["path"]).removeprefix("textures/") in uses for x in rows),named_but_elsewhere=len(links["elsewhere"]),**({"models_left_out":left} if left else {}))
+    _step(d,3,"done" if not s.get("partial") else "partial",**what);uses,models,left=_uses(path,beside);links=studies.links(s,());taught=[(n.rsplit("/",1)[-1],next(iter(u-{None}))) for n,(u,_) in sorted(uses.items()) if len(u-{None})==1]
+    if taught:purpose.keep(path,{"creation":taught})  # words and counts: another package without its models is told by them
+    _step(d,4,"done" if not left else "partial",models_read=models,textures_with_a_material=sum(studies.plain(x["path"]).removeprefix("textures/") in uses for x in rows),named_but_elsewhere=len(links["elsewhere"]),names_learned_from=len(taught),**({"models_left_out":left} if left else {}))
     settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");d["understood"]=said;d["subjects"]=subjects;d["not_possible"]=no;why=None
     if kind not in repack.WRITES:why={"why":f"Packages of this kind ({kind}) are read, but not written here"+(". A texture of Unreal can only be changed for one of the same size" if kind in ("PAK","UTOC") else ""),"instead":["pack-take --as png takes a texture out"]+(["pack-edit --only-changed makes a small package with a texture of the same size"] if kind in repack.MAKES else [])}
     elif no and not said and not chosen:why={"why":"Nothing in this wish can be carried out here","instead":[]}
@@ -82,7 +84,7 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
     elif not mine:why={"why":"No texture of this package has a name that fits, or it holds none","instead":["Name other textures, or leave that part out for all of them"]}
     todo=[];leave={}
     if not why:
-        scale=scale or 2;pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};known=purpose.sources();ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net="x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else None
+        scale=scale or 2;pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};known=purpose.sources();kin=purpose.families(by,known);ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net="x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else None
         if ai and not net:no.append({"what":"model","words":"ai","why":"The model, or PyTorch that runs it, is not on this computer","instead":["texture-models --download --authorized fetches the model; docs/TEXTURE_UPSCALE.md sets up PyTorch","Without it the rules for each kind of texture are used, as planned here"]})
         room=[min(MOST_NEW,2**31-1-s["size"]) if kind=="BSA" else MOST_NEW]
         def out(x,why):leave.setdefault(why,[]).append(x["path"])
@@ -93,7 +95,7 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
             if "/interface/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
-            use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_["format"][:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine="creation" if kind in ("BSA","BA2") else None,known=known)
+            use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_["format"][:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine="creation" if kind in ("BSA","BA2") else None,known=known,family=purpose.plain(x["path"]) in kin)
             treat=a["treat"] or "data";cls="normal-xy" if treat=="normal" and form=="bc5" else "cutout" if treat=="color" and use and use[1] else treat;net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
             new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 1)*(4/3 if is_["mips"]>1 else 1))+148

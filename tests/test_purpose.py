@@ -50,6 +50,14 @@ class Purpose(Base):
         self.assertEqual(t("wall_normal.png",shows="vectors")["trust"],"likely");self.assertEqual(t("x.dds",format="bc5")["treat"],"normal")
         s=t("wall_n.png",slot="color",shows="vectors");self.assertEqual((s["purpose"],s["trust"],s["against"]),("color","likely",["pixels: vectors"]));self.assertEqual(t("q",slot="ao",shows="gray")["trust"],"sure")
         a=t("Wall_Roughness.png",shows="gray");self.assertEqual((a["purpose"],a["treat"]),("roughness","data"));self.assertEqual(t("Thing.png")["trust"],"unknown")
+    def test_the_plain_name_of_a_family_is_the_color(self):
+        w=[purpose.words()];k=purpose.families(["Textures\\own\\Door01.dds","textures/own/door01_n.dds","textures/own/lamp_d.dds","textures/own/lamp.dds","x/door01_big.dds","textures/a_n"],w);self.assertEqual(k,{"textures/own/door01","textures/a"})
+        a=purpose.tell("Door01.dds",known=w,family=True);self.assertEqual((a["purpose"],a["trust"],a["by"]),("color","likely",["name: the plain one of its family"]));self.assertIsNone(purpose.tell("Door01.dds",known=w)["purpose"])
+        self.assertEqual(purpose.tell("Door01_n.dds",known=w,family=True)["purpose"],"normal");self.assertIn("name: the plain one of its family",purpose.tell("Door01.dds",known=w,family=True,format="bc5")["against"]);self.assertNotEqual(purpose.tell("Door01.dds",known=w,family=True,format="bc5")["trust"],"likely")
+    def test_a_package_teaches_too(self):
+        p=self.put(bsa([("meshes\\own\\sheet.nif",plain())],105),"own.bsa");self.assertEqual({n:v for (_,n),v in purpose.slots(p)[0].items()},{"a.dds":("color","creation"),"a_n.dds":("normal","creation")});r=self.run_("texture-learn",p,"--authorized");self.assertEqual((r["textures"],r["engines"]),(2,["creation"]))
+        self.assertEqual(purpose.slots(self.dir)[0],purpose.slots(p)[0]);self.put(b"BSA\0"+bytes(40),"bad.bsa");self.assertEqual(len(purpose.slots(self.dir)[0]),2)
+        with self.assertRaisesRegex(ValueError,"No material"):purpose.learn(self.dir/"bad.bsa",authorized=True)
     def test_the_file_that_comes_with_the_engine(self):
         d=json.loads(purpose.SEED.read_text(encoding="utf-8"));self.assertEqual(len(d["sources"]),9)
         for x in d["sources"]:

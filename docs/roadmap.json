@@ -3854,7 +3854,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 5. First case done and measured: habits of texture names (texture-learn, BENCHMARK 22). Still missing: structure, formats and methods. Knowledge of a game, of an engine and of everything stay apart; each has evidence, trust, version and can be corrected.",
+      "note": "Done and measured: names of textures teach other projects (BENCHMARK 22), now also from .bsa and .ba2, and graphics-plan learns from each package it reads; a plain name beside one with an ending; what each way to enlarge is good for (BENCHMARK 26). Missing: structure of assets, and proof with mods of several authors. Knowledge of a game, an engine and of everything stay apart; each has evidence, trust, version and can be corrected.",
       "accept": "Measured: a project with no equal file gets right answers from another one, and wrong ones are counted.",
       "proof": "partial"
     },

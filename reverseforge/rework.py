@@ -127,7 +127,7 @@ def plan(path,name,*,beside=(),shared=None):
         try:_,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":"The new picture needs the same width and height"}
         except ValueError as e:out["texture"]={"as":None,"why":str(e)}
     if "texture" in out:
-        slot=_slot(path,name,out["used_by"]);a=purpose.tell(shown,slot=slot,format=out["texture"].get("as"),engine="creation" if kind in ("BSA","BA2") else None);out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
+        slot=_slot(path,name,out["used_by"]);names=purpose.sources();kin=purpose.families((x["path"] for x in s["rows"]),names);a=purpose.tell(shown,slot=slot,known=names,family=purpose.plain(shown) in kin,format=out["texture"].get("as"),engine="creation" if kind in ("BSA","BA2") else None);out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
     if not out["used_by"]:out["note"]="No file of this package names it in a way that is read here. That is no proof that nothing uses it: plugins, the game itself or another package may."
     return out
 def texture(source,old,name,*,use=None,mips=None):

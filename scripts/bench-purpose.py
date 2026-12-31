@@ -2,6 +2,7 @@
 
     python scripts/bench-purpose.py get FOLDER                                  the material descriptions of open projects, and a sample of their pictures
     python scripts/bench-purpose.py measure FOLDER --made FOLDER_OF_textures.py [--out RESULT.json]
+    python scripts/bench-purpose.py family FOLDER --mods FOLDER_OF_samples.py      the same question for names without an ending, and for mods of Skyrim
     python scripts/bench-purpose.py seed FOLDER                                 writes reverseforge/texture_habits.json again
 
 The answer is what a material of the project says, or what the maker of the texture says. Each project is asked with the habits of all the others, never with its own.
@@ -68,6 +69,24 @@ def measure(folder,made,out):
     print(json.dumps(d["all"],indent=1),d["names_before_right_of_all"],d["seconds"])
     for r in rows:print(r["project"],r["names_before"],*(f"\n     {k}: {r[k]}" for k in ("word_lists_only","with_other_projects","pixels_only","names_and_pixels") if k in r))
 LISTS=[purpose.words()]
+def family(folder,mods,out):
+    """Textures whose name says nothing by itself: what are the ones that stand beside door_n.dds, and what are the others? No texture is counted with the habits of its own project."""
+    T=truth(folder)
+    for m in mods.iterdir() if mods else ():
+        try:v=purpose.slots(m)[0] if m.is_dir() else {}
+        except ValueError:continue
+        if v:T.setdefault("Skyrim: "+m.name.split("__")[0],("creation",[]))[1].extend((n.lower(),k) for (_,n),(k,_) in v.items())
+    T={n:(e,sorted(set(v))) for n,(e,v) in T.items()};H={n:(e,purpose.habits(v)) for n,(e,v) in T.items()};rows=[]
+    for n,(engine,v) in T.items():
+        known=LISTS+[h for m,h in H.items() if m!=n];kin=purpose.families((x for x,_ in v),known);c={k:Counter() for k in ("family","others")};told=Counter()
+        for x,k in v:
+            a=[purpose.tell(x,engine=engine,known=known,family=f) for f in (False,purpose.plain(x) in kin)]
+            for w,t in zip(("without","with"),a):told[w+("_right" if t["treat"]==purpose.TREAT.get(k,"data") else "_wrong" if t["treat"] else "_silent")]+=1
+            if not any(b.startswith("name") for b in a[0]["by"]):c["family" if purpose.plain(x) in kin else "others"][k]+=1
+        rows.append({"project":n,"engine":engine or None,"textures":len(v),"name_says_nothing":{k:dict(x) for k,x in c.items()},**dict(sorted(told.items()))})
+    d={"schema_version":1,"kind":"purpose-family","rows":rows}
+    if out:out.write_text(json.dumps(d,indent=1)+"\n",encoding="utf-8",newline="\n")
+    for r in rows:print(r)
 def seed(folder):
     out=[]
     for n,(e,v) in truth(folder).items():
@@ -75,5 +94,5 @@ def seed(folder):
     d={"schema_version":1,"about":"Words in the names of textures of public projects, and how often a material uses such a texture for what. Made by scripts/bench-purpose.py seed.","sources":out}
     (ROOT/"reverseforge/texture_habits.json").write_text(json.dumps(d,separators=(",",":")).replace('{"from"','\n{"from"')+"\n",encoding="utf-8",newline="\n")
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("do",choices=("get","measure","seed"));a.add_argument("folder",type=Path);a.add_argument("--made",type=Path);a.add_argument("--out",type=Path);a=a.parse_args()
-    get(a.folder) if a.do=="get" else seed(a.folder) if a.do=="seed" else measure(a.folder,a.made,a.out)
+    a=argparse.ArgumentParser();a.add_argument("do",choices=("get","measure","seed","family"));a.add_argument("folder",type=Path);a.add_argument("--made",type=Path);a.add_argument("--mods",type=Path);a.add_argument("--out",type=Path);a=a.parse_args()
+    get(a.folder) if a.do=="get" else seed(a.folder) if a.do=="seed" else family(a.folder,a.mods,a.out) if a.do=="family" else measure(a.folder,a.made,a.out)

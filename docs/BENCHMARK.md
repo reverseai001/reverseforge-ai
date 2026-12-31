@@ -768,6 +768,8 @@ Em 1.430 texturas de cinco desses projetos há também os pixels: 92,1% de trata
 - **O que os pixels dizem com segurança:** mapa de normais (248 reconhecidos, nenhum engano). Rugosidade, altura e oclusão não se separam pelos pixels entre autores diferentes (33% a 60%).
 - **Correção:** uma medida anterior dizia que aprender levava de 39% a 77%. O ponto de partida estava errado, por um limite mal escolhido.
 
+**O irmão com sufixo** (`scripts/bench-purpose.py family`, `benchmarks/results/purpose-2.json`). Em `porta.dds` ao lado de `porta_n.dds`, o nome sem final é a cor: 17 de 17 texturas, em quatro projetos. Nos 38 nomes de texturas dos mods públicos de Skyrim, as respostas certas sobem de 15 para 27, sem nenhuma errada; as outras 11 continuam sem resposta. São mods de **um autor só**. Um nome sem final e sem irmão não diz nada: em um dos projetos, 89 de 92 não são cor.
+
 ## 23. O índice dos shaders da Unreal 5
 `pack-shaders` no projeto público AutonomousExcavator, resultado em `benchmarks/results/shaders-1.json`: 0,6 s para 12.433 shaders em quatro bibliotecas. Cada tabela termina onde o arquivo termina, e os 5.361 shaders do projeto têm todos um dono com nome. Nenhum leitor de fora conferiu a lista. As outras amostras não têm biblioteca de shaders.
 

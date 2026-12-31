@@ -9,6 +9,7 @@ A slot is an answer, everything else is a hint with a measured weight (benchmark
 the normal maps of one project `_nrm` helps the next project, in which no file is the same. Several projects count more than many files of one, a habit of the same
 engine more than one of another, and a source that was wrong can be taken back. No model is trained."""
 import hashlib
+import itertools
 import json
 import re
 import secrets
@@ -22,11 +23,12 @@ from .texture_names import ROLES
 
 PURPOSES=("color","normal","roughness","metallic","ao","height","packed","mask","emissive","specular","subsurface")
 TREAT={"color":"color","emissive":"color","normal":"normal"}  # everything else is data: each channel by itself, without a model that knows photographs
-PICTURES=(".png",".jpg",".jpeg",".tga",".tif",".tiff",".bmp",".dds",".psd",".exr",".hdr",".webp");SEED=Path(__file__).with_name("texture_habits.json");MOST_FILES=200_000;MOST_TEXT=16*MIB
+PACKED=(".bsa",".ba2");PICTURES=(".png",".jpg",".jpeg",".tga",".tif",".tiff",".bmp",".dds",".psd",".exr",".hdr",".webp");SEED=Path(__file__).with_name("texture_habits.json");MOST_FILES=200_000;MOST_MODELS=20_000;MOST_TEXT=16*MIB
 # How often a texture of each purpose looks like this: 1,400 textures of 5 public projects whose materials say what they are, each project with the same weight.
 LOOKS={"vectors":{"normal":.93},"gray":{"color":.14,"roughness":.95,"metallic":.71,"ao":.98,"height":.98,"mask":.85,"emissive":.38,"subsurface":.56,"specular":.4},"colored":{"color":.81,"normal":.02,"metallic":.11,"packed":.97,"emissive":.49,"subsurface":.33,"specular":.5},"flat":{"color":.05,"normal":.05,"roughness":.05,"metallic":.17,"height":.02,"mask":.15,"packed":.03,"emissive":.12,"subsurface":.11,"specular":.1}}
 # What a format can hold. Two channels are a normal map (or two masks), one channel is no color, and a mark for sRGB is only set on what the eye sees.
 FORMATS={"bc5":{"normal":.9,"packed":.1},"bc4":{"roughness":.2,"metallic":.1,"ao":.2,"height":.2,"mask":.25,"specular":.1},"srgb":{"color":.75,"emissive":.15,"specular":.08,"packed":.02}}
+KIN={"color":.95}
 UNITY={"color":"MainTex BaseMap BaseColorMap BaseColor DetailAlbedoMap Albedo AlbedoMap Diffuse DiffuseMap","normal":"BumpMap NormalMap DetailNormalMap BentNormalMap NormalMapOS Normal NormalTexture","packed":"MetallicGlossMap MaskMap ChannelMap","metallic":"MetallicMap","specular":"SpecGlossMap SpecularColorMap","ao":"OcclusionMap","emissive":"EmissionMap EmissiveColorMap","height":"ParallaxMap HeightMap","mask":"DetailMask","subsurface":"ThicknessMap SubsurfaceMaskMap"};UNITY={w:k for k,v in UNITY.items() for w in v.split()}
 GLTF={"baseColorTexture":"color","diffuseTexture":"color","normalTexture":"normal","clearcoatNormalTexture":"normal","metallicRoughnessTexture":"packed","occlusionTexture":"ao","emissiveTexture":"emissive","specularGlossinessTexture":"specular","specularColorTexture":"specular","specularTexture":"specular","thicknessTexture":"subsurface","transmissionTexture":"mask"}
 GODOT={"albedo":"color","detail_albedo":"color","normal":"normal","detail_normal":"normal","roughness":"roughness","metallic":"metallic","ao":"ao","emission":"emissive","heightmap":"height","orm":"packed","subsurf_scatter":"subsurface"}
@@ -69,20 +71,27 @@ def _godot(files,text):
         for slot,i in re.findall(r'^(\w+)_texture = ExtResource\(\s*"?(\w+)',t,re.M):
             if slot in GODOT and i in known:yield Path(known[i]),GODOT[slot],"godot"
 def _nif(files,text):
-    from . import nif
-    for p in files.get(".nif",()):
-        try:good,_=nif.shapes(nif.Nif(p.read_bytes()))
-        except (ValueError,OSError):continue
+    from . import inside,nif
+    def models():
+        for p in files.get(".nif",()):yield p.read_bytes
+        for p in (*files.get(".bsa",()),*files.get(".ba2",())):
+            try:pack=inside.PACKS[inside.pack_kind(p)](p)
+            except (ValueError,OSError):continue
+            for r in pack.rows:
+                if r["path"].lower().endswith(".nif") and not r["problem"] and r["size"]<=MOST_TEXT:yield lambda:b"".join(pack.pieces(r))
+    for read in itertools.islice(models(),MOST_MODELS):
+        try:good,_=nif.shapes(nif.Nif(read()))
+        except (ValueError,IndexError,OSError):continue
         for s in good:yield from ((Path(t.replace("\\","/")),NIF[k],"creation") for k,t in s.material().get("textures",{}).items() if k in NIF)
 def slots(folder):
     """{(folder in lower case, name): (purpose, engine)} of the textures that materials in this folder name in one way only, and how many are named in two."""
     folder=Path(folder);files=defaultdict(list)
-    if is_link(folder) or not folder.is_dir():raise ValueError("Expected a folder")
+    if is_link(folder) or not (folder.is_dir() or folder.is_file() and folder.suffix.lower() in PACKED):raise ValueError("Expected a folder, or a .bsa or .ba2")
     n=0
-    for p in folder.rglob("*"):
+    for p in folder.rglob("*") if folder.is_dir() else (folder,):
         n+=1
         if n>MOST_FILES:raise ValueError("This folder holds too many files")
-        if p.suffix.lower() in (".meta",".mat",".gltf",".glb",".tres",".tscn",".nif") and not is_link(p) and p.is_file() and p.stat().st_size<=(256*MIB if p.suffix.lower()==".glb" else MOST_TEXT):files[p.suffix.lower()].append(p)
+        if p.suffix.lower() in (".meta",".mat",".gltf",".glb",".tres",".tscn",".nif",*PACKED) and not is_link(p) and p.is_file() and (p.suffix.lower() in PACKED or p.stat().st_size<=(256*MIB if p.suffix.lower()==".glb" else MOST_TEXT)):files[p.suffix.lower()].append(p)
     text=lambda p:p.read_text(encoding="utf-8",errors="replace");said=defaultdict(set);engine={}
     for read in (_unity,_gltf,_godot,_nif):
         for p,k,e in read(files,text):key=(p.parent.as_posix().casefold(),p.name);said[key].add(k);engine[key]=e
@@ -118,19 +127,35 @@ def learn(folder,*,authorized):
     known,two=slots(folder);by=defaultdict(list)
     for (_,name),(k,e) in known.items():by[e].append((name,k))
     if not known:raise ValueError("No material in this folder names a texture in a way that is read here (Unity, Godot, glTF, .nif)")
+    s,n=keep(folder,by);return {"status":"learned","source":s,"textures":len(known),"named_two_ways":two,"purposes":dict(Counter(k for k,_ in known.values())),"engines":sorted(by),"signs":n,"kept":"words of names and counts. No path, no name of a file or of the project"}
+def keep(folder,by):
+    """by: {engine: [(name, purpose)]} of this folder or package, in place of what it taught before. (mark of the source, how many signs)"""
     now=int(time.time());n=0
     with memory._open() as db:
         _table(db);s=_source(db,folder);db.execute("DELETE FROM habits WHERE source=?",(s,))
         for e,rows in by.items():
             for (place,word),c in habits(rows).items():
                 for k,x in c.items():db.execute("INSERT INTO habits VALUES(?,?,?,?,?,?,?,'used')",(s,e,place,word,k,x,now));n+=1
-    return {"status":"learned","source":s,"textures":len(known),"named_two_ways":two,"purposes":dict(Counter(k for k,_ in known.values())),"engines":sorted(by),"signs":n,"kept":"words of names and counts. No path, no name of a file or of the project"}
+    return s,n
 def forget(source,why):
     """A source that taught something wrong counts no more. Its rows stay, with the state of it, until the project is learned again."""
     with memory._open() as db:
         _table(db)
         if not db.execute("UPDATE habits SET state=? WHERE source=?",("not used: "+memory._clean(why,200),source)).rowcount:raise ValueError("This source is not known")
     return {"status":"not used any more","source":source}
+def families(paths,known=None):
+    """The textures that stand beside one with the same name and an ending for something else, as door.dds beside door_n.dds: paths in lower case, without their ending.
+    In four public projects all 17 textures of this kind, whose name says nothing by itself, are colors (benchmarks/results/purpose-2.json)."""
+    known=sources() if known is None else known;ends={}
+    def other(w):
+        if w not in ends:c=sum((h.get(("end",w),Counter()) for _,h in known),Counter());ends[w]=bool(c) and TREAT.get(max(c,key=c.get))!="color"
+        return ends[w]
+    out=set()
+    for p in paths:
+        m=re.fullmatch(r"(.*[^/ _.-])[ _.-]([a-z]{1,16})",plain(p))
+        if m and other(m[2]):out.add(m[1])
+    return out
+def plain(path):return re.sub(r"\.\w{2,4}$","",path.replace("\\","/")).casefold()
 def words():
     """The word lists of texture_names, as a first source of habits."""
     return "",{(place,w):Counter({"packed" if k=="gloss" else k:n}) for k,s in ROLES.items() if k!="ui" for w in s for place,n in (("end",4),("in",2)) if place=="end" or len(w)>2}
@@ -170,9 +195,10 @@ def look(image):
     if .38<=m[0]<=.62 and .38<=m[1]<=.62 and m[2]>=.7 and float((a[...,2]>127.5).mean())>.95 and c>.2:return "vectors"
     if a.mean(2).std()/255<.006 and chroma.std()/255<.01:return "flat"
     return "gray" if c<=.012 else "colored"
-def tell(name,*,slot=None,shows=None,format=None,engine=None,known=None):
-    """What one texture is for. slot: the purpose by a material. shows: what look() said. format: bc4, bc5 or srgb. against: what does not fit the answer."""
+def tell(name,*,slot=None,shows=None,format=None,engine=None,known=None,family=False):
+    """What one texture is for. slot: the purpose by a material. shows: what look() said. format: bc4, bc5 or srgb. family: another one has this name and an ending (families). against: what does not fit the answer."""
     known=sources() if known is None else known;p,sign=_by_name(name,known,engine);by=["name: "+sign[1]] if sign else [];hints={"name":max(p,key=p.get)} if sign else {}
+    if family and not sign:p={k:v*KIN.get(k,.02) for k,v in p.items()};by.append("name: the plain one of its family");hints={"name":"color"}
     for what,table in ((shows,LOOKS),(format,FORMATS)):
         if what in table:
             t=table[what];p={k:v*max(t.get(k,0),.004) for k,v in p.items()};by.append(("pixels: " if table is LOOKS else "format: ")+what)
@@ -209,4 +235,5 @@ def one(path,*,materials=None,known=None):
             if i.width*i.height>8192*8192:raise ValueError("This picture is too large")
             shows=look(i)
     except (OSError,SyntaxError,NotImplementedError):shows=None
-    return {"file":path.name,**tell(path.name,slot=said and said[0],engine=said and said[1],shows=None if form=="bc5" else shows,format=form,known=known),"pixels":shows}
+    known=sources() if known is None else known;family=plain(path.name) in families((p.name for p in path.parent.iterdir()),known)
+    return {"file":path.name,**tell(path.name,family=family,slot=said and said[0],engine=said and said[1],shows=None if form=="bc5" else shows,format=form,known=known),"pixels":shows}

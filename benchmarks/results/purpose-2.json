@@ -1,0 +1,187 @@
+{
+ "schema_version": 1,
+ "kind": "purpose-family",
+ "rows": [
+  {
+   "project": "FPSSample",
+   "engine": "unity",
+   "textures": 759,
+   "name_says_nothing": {
+    "family": {
+     "color": 1
+    },
+    "others": {
+     "normal": 88,
+     "color": 3,
+     "emissive": 1
+    }
+   },
+   "with_right": 658,
+   "with_silent": 92,
+   "with_wrong": 9,
+   "without_right": 657,
+   "without_silent": 93,
+   "without_wrong": 9
+  },
+  {
+   "project": "BoatAttack",
+   "engine": "unity",
+   "textures": 23,
+   "name_says_nothing": {
+    "family": {
+     "color": 1
+    },
+    "others": {
+     "color": 4
+    }
+   },
+   "with_right": 18,
+   "with_silent": 4,
+   "with_wrong": 1,
+   "without_right": 17,
+   "without_silent": 5,
+   "without_wrong": 1
+  },
+  {
+   "project": "open-project-1",
+   "engine": "unity",
+   "textures": 29,
+   "name_says_nothing": {
+    "family": {},
+    "others": {
+     "color": 20
+    }
+   },
+   "with_right": 8,
+   "with_silent": 20,
+   "with_wrong": 1,
+   "without_right": 8,
+   "without_silent": 20,
+   "without_wrong": 1
+  },
+  {
+   "project": "MixedRealityToolkit-Unity",
+   "engine": "unity",
+   "textures": 91,
+   "name_says_nothing": {
+    "family": {},
+    "others": {
+     "color": 75,
+     "packed": 2,
+     "normal": 1
+    }
+   },
+   "with_right": 11,
+   "with_silent": 78,
+   "with_wrong": 2,
+   "without_right": 11,
+   "without_silent": 78,
+   "without_wrong": 2
+  },
+  {
+   "project": "glTF-Sample-Assets",
+   "engine": "gltf",
+   "textures": 561,
+   "name_says_nothing": {
+    "family": {},
+    "others": {
+     "emissive": 9,
+     "packed": 45,
+     "normal": 37,
+     "color": 101,
+     "mask": 4,
+     "subsurface": 4,
+     "ao": 7,
+     "specular": 2
+    }
+   },
+   "with_right": 329,
+   "with_silent": 225,
+   "with_wrong": 7,
+   "without_right": 329,
+   "without_silent": 225,
+   "without_wrong": 7
+  },
+  {
+   "project": "tps-demo",
+   "engine": "godot",
+   "textures": 77,
+   "name_says_nothing": {
+    "family": {},
+    "others": {
+     "color": 7,
+     "emissive": 6
+    }
+   },
+   "with_right": 63,
+   "with_silent": 14,
+   "without_right": 63,
+   "without_silent": 14
+  },
+  {
+   "project": "godot-demo-projects",
+   "engine": "godot",
+   "textures": 76,
+   "name_says_nothing": {
+    "family": {
+     "color": 3
+    },
+    "others": {
+     "color": 14,
+     "height": 4
+    }
+   },
+   "with_right": 55,
+   "with_silent": 20,
+   "with_wrong": 1,
+   "without_right": 52,
+   "without_silent": 23,
+   "without_wrong": 1
+  },
+  {
+   "project": "polyhaven",
+   "engine": null,
+   "textures": 605,
+   "name_says_nothing": {
+    "family": {},
+    "others": {}
+   },
+   "with_right": 605,
+   "without_right": 605
+  },
+  {
+   "project": "ambientcg",
+   "engine": null,
+   "textures": 488,
+   "name_says_nothing": {
+    "family": {},
+    "others": {}
+   },
+   "with_right": 487,
+   "with_silent": 1,
+   "without_right": 487,
+   "without_silent": 1
+  },
+  {
+   "project": "Skyrim: markekraus",
+   "engine": "creation",
+   "textures": 38,
+   "name_says_nothing": {
+    "family": {
+     "color": 12
+    },
+    "others": {
+     "height": 1,
+     "color": 6,
+     "emissive": 2,
+     "mask": 1,
+     "normal": 1
+    }
+   },
+   "with_right": 27,
+   "with_silent": 11,
+   "without_right": 15,
+   "without_silent": 23
+  }
+ ]
+}

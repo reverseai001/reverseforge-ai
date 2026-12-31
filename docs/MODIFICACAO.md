@@ -129,7 +129,7 @@ reverseforge pack-edit jogo.bsa novo.bsa --put meshes/item.nif pasta/item.glb --
 - **Medido** (BENCHMARK 21): 48 modelos, 122 idas e voltas pelo Blender 4.0.2, conferidas pelo Nifly, um leitor independente. **Nenhum jogo nem motor mostrou ainda um modelo mudado assim.**
 
 ## Para que serve cada textura
-`texture-purpose` diz se uma imagem é cor, normal, rugosidade, canais juntos e outras, e o tratamento que pede. O material que a usa é a resposta; formato, pixels e nomes são só indícios, com peso. `texture-learn` aprende os hábitos de nomes de um projeto cujos materiais dão a resposta, e outro projeto aproveita sem ter nenhum arquivo igual. `texture-forget` desfaz. Medidas: BENCHMARK 22.
+`texture-purpose` diz se uma imagem é cor, normal, rugosidade, canais juntos e outras, e o tratamento que pede. O material que a usa é a resposta; formato, pixels e nomes são só indícios, com peso. `texture-learn` aprende os hábitos de nomes de um projeto cujos materiais dão a resposta, e outro projeto aproveita sem ter nenhum arquivo igual. Vale também para um `.bsa` ou `.ba2` com modelos, e o `graphics-plan` aprende sozinho com os pacotes que lê. `texture-forget` desfaz. Medidas: BENCHMARK 22.
 
 ## Shaders: por que quase nenhum se abria
 Os “1.080 shaders” eram **peças**, e quase todas são grupos com vários shaders. A causa medida é a compactação, e não o desmontador nem a identificação:
