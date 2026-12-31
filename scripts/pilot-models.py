@@ -59,10 +59,10 @@ def main():
             # Every old point has to be there still, and the new ones lie inside the old box.
             e["old_points_farthest"]=max(far(s.at,ours[k].at) for k,s in old.items());box=lambda s:[f(p[i] for p in s.at) for f in (min,max) for i in range(3)];e["box_differs"]=max(abs(x-y) for k,s in old.items() for x,y in zip(box(s),box(ours[k])))
         else:
-            # What Blender was told is known: the upper half of each mesh goes up by a tenth. So the right answer does not come from our own reader of the .glb.
+            # What Blender was told is known: the upper half of each mesh goes up by a tenth (its z is the second number of the file). So the right answer does not come from our own reader of the .glb.
             wrong=0
             for k,s in old.items():
-                z=[p[2] for p in s.at];lo,hi=min(z),max(z);up=((hi-lo)/10 or 1) if do=="move" else 0;wrong=max(wrong,max(math.dist(q,(p[0],p[1],p[2]+(up if p[2]>(lo+hi)/2 else 0))) for p,q in zip(s.at,ours[k].at)))
+                z=[p[1] for p in s.at];lo,hi=min(z),max(z);up=((hi-lo)/10 or 1) if do=="move" else 0;wrong=max(wrong,max(math.dist(q,(p[0],p[1]+(up if p[1]>(lo+hi)/2 else 0),p[2])) for p,q in zip(s.at,ours[k].at)))
             e["farthest_from_the_right_place"]=wrong
         if a.witness:
             z=witness(a.witness,q);mine=[(s.name,len(s.at),len(s.faces)) for s in ours.values()];e["witness"]=None if z is None else {"same_shapes":sorted((s["name"],s["vertices"],s["faces"]) for s in z["shapes"])==sorted(mine),"farthest_place":max((far(s["at"],next(o for o in ours.values() if o.name==s["name"] and len(o.at)==s["vertices"]).at) for s in z["shapes"] if any(o.name==s["name"] and len(o.at)==s["vertices"] for o in ours.values())),default=None)}
