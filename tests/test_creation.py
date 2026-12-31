@@ -163,6 +163,8 @@ class Assets(Base):
     def test_shaders(self):
         x=assets.shader(b"\x01\x02"+dxbc(b"SHEX",0x50,5));self.assertEqual((x["api"],x["model"],x["stage"]),("DirectX 11 or 12","5.0","compute"));x=assets.shader(dxbc(b"DXIL",0x66,13));self.assertEqual((x["api"],x["model"],x["stage"]),("DirectX 12","6.6","mesh"))
         self.assertEqual(assets.shader(struct.pack("<5I",0x07230203,0x00010500,0,9,0))["version"],"SPIR-V 1.5");self.assertIsNone(assets.shader(b"DXBC"+bytes(40)))
+        word=lambda *a:struct.pack(f"<{len(a)}I",*a);head=word(0x07230203,0x10300,0,9,0,2<<16|17,1);entry=lambda s:word(5<<16|15,s,2,0x6e69616d,0);end=word(5<<16|54,1,2,3,4)
+        self.assertEqual(assets.shader(head+entry(4)+end+entry(5))["stage"],"pixel");self.assertEqual(assets.shader(head+entry(4)+entry(0))["stage"],["pixel","vertex"]);self.assertNotIn("stage",assets.shader(head+word(0,0,0)+entry(4)))
         # Behind the mark of Oodle nothing is read, whatever it looks like.
         self.assertEqual(assets.one(b"\x8c\x0a"+dxbc(b"SHEX",0x50,5),{},"(no name)/"+"0"*22+"09")["note"],"packed with Oodle")
     def test_a_model_names_its_textures(self):

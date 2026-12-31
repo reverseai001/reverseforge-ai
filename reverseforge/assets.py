@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
-ANALYSIS=4  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
+ANALYSIS=5  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.
@@ -55,9 +55,19 @@ def _named(b):
             if not 32<=b[e-n]<127:break
             if _u(b,e-n-4) in (n,n+1):out.add(b[e-n:e].decode("ascii"));break
     return sorted(out,key=str.lower)[:60]
+SPIRV={0:"vertex",1:"hull",2:"domain",3:"geometry",4:"pixel",5:"compute",5267:"amplification",5268:"mesh",5313:"ray generation",5314:"ray intersection",5315:"ray any hit",5316:"ray closest hit",5317:"ray miss",5318:"ray callable",5364:"amplification",5365:"mesh"}
+def _entry(b):
+    """The stage of a shader of Vulkan, from the entry points at its beginning. More than one stage is told as a list."""
+    at=20;out=[]
+    while at+8<=len(b):
+        n,op=_u(b,at)>>16,_u(b,at)&65535
+        if not n or op==54:break  # functions begin here
+        if op==15:out.append(SPIRV.get(_u(b,at+4),str(_u(b,at+4))))
+        at+=4*n
+    out=sorted(set(out));return {"stage":out[0] if len(out)==1 else out} if out else {}
 def shader(b):
     """A shader of DirectX, at the start or a little behind it, as Unreal Engine keeps them; or one of Vulkan."""
-    if b[:4]==b"\x03\x02\x23\x07" and len(b)>=20:return {"what":"shader","by":"the header of SPIR-V","api":"Vulkan","version":f"SPIR-V {b[6]}.{b[5]}"}
+    if b[:4]==b"\x03\x02\x23\x07" and len(b)>=20:return {"what":"shader","by":"the header of SPIR-V","api":"Vulkan","version":f"SPIR-V {b[6]}.{b[5]}",**_entry(b)}
     at=b.find(b"DXBC",0,1024)
     if at<0 or len(b)<at+32:return None
     one,size,n=struct.unpack_from("<III",b,at+20)

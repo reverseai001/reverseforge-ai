@@ -308,15 +308,22 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends glslang-tools spirv-tools spirv-cross vkd3d-compiler python3-venv python3-pil
+          sudo apt-get install -y --no-install-recommends glslang-tools spirv-tools spirv-cross python3-pil cmake g++ pkg-config flex bison libjson-perl spirv-headers libvulkan-dev
           mkdir "$RUNNER_TEMP/dxc" && cd "$RUNNER_TEMP/dxc"
           curl -sSfLo dxc.tar.gz https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/linux_dxc_2026_11_25.x86_x64.tar.gz
           echo "71ee050836a94a9086dd8dfae37c7aa82e7bec55743f4601c3c38d6fb648f005  dxc.tar.gz" | sha256sum -c && tar xzf dxc.tar.gz && chmod +x bin/dxc && echo "$PWD/bin" >> "$GITHUB_PATH"
-          python3 -m venv "$RUNNER_TEMP/oodle" && echo "kraken-decompressor==0.2.1 --hash=sha256:a601294cc255c77e2ec7f7da242dfff6c02ea59d1394b4d9243f28d0e18062ac" > "$RUNNER_TEMP/oodle.txt"
-          "$RUNNER_TEMP/oodle/bin/pip" install -q --require-hashes --only-binary :all: -r "$RUNNER_TEMP/oodle.txt"
+      - run: | # the vkd3d of Ubuntu 24.04 is of 2020 and compiles no HLSL
+          mkdir "$RUNNER_TEMP/vkd3d" && cd "$RUNNER_TEMP/vkd3d"
+          curl -sSfLo vkd3d.tar.xz https://dl.winehq.org/vkd3d/source/vkd3d-1.19.tar.xz
+          echo "034613605baab8ba84674f8d272cf22b5e86bc6bc03fc5728ef9bce07308baa6  vkd3d.tar.xz" | sha256sum -c && tar xJf vkd3d.tar.xz && cd vkd3d-1.19
+          ./configure -q --disable-tests --disable-demos --prefix="$RUNNER_TEMP/vkd3d/out" CFLAGS=-O2 && make -s -j4 > ../make.log 2>&1 && make -s install >> ../make.log 2>&1 || { tail -40 ../make.log config.log; exit 1; }
+          echo "$RUNNER_TEMP/vkd3d/out/bin" >> "$GITHUB_PATH"
+      - run: |
+          git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -3
       - run: |
           python3 scripts/samples.py get "$RUNNER_TEMP/samples" --only excavator
-          python3 scripts/pilot-shaders.py "$RUNNER_TEMP/work" --container "$(find "$RUNNER_TEMP/samples" -name AutonomousExcavator-Windows.utoc)" --oodle "$RUNNER_TEMP/oodle/bin/python" --out pilot-shaders.json
+          python3 scripts/pilot-shaders.py "$RUNNER_TEMP/work" --container "$(find "$RUNNER_TEMP/samples" -name AutonomousExcavator-Windows.utoc)" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --out pilot-shaders.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:

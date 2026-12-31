@@ -1,9 +1,9 @@
 """What opens a shader, tried where the answer is known. Only on an isolated machine (the job "shaders" of tests.yml).
 
-    python scripts/pilot-shaders.py WORK [--container GAME.utoc] [--oodle PYTHON] --out result.json
+    python scripts/pilot-shaders.py WORK [--container GAME.utoc] [--oodle LIBRARY] --out result.json
 
 1. Shaders of our own are compiled by DXC, vkd3d-compiler and glslang. Is each recognised, with its stage and model, and can a tool take it apart?
-2. With --container, the groups of a public project are opened by a reader of Oodle in a process of its own (PYTHON has kraken-decompressor, GPL-3.0, which is no part
+2. With --container, the groups of a public project are opened by a reader of Oodle in a process of its own (LIBRARY is ooz, GPL-3.0, which is no part
    of ReverseForge). Then each shader is asked for its stage, and the answer is held against the index of the engine. Only numbers are written, no code of the project."""
 import argparse,json,random,re,shutil,struct,subprocess,sys,time
 from collections import Counter
@@ -28,13 +28,13 @@ def own(work):
     rows=[]
     def try_(name,stage,make,file,takes,want):
         code,said=run(*make);r={"made_by":name,"stage":stage}
-        if code or not file.is_file():return rows.append(r|{"compiled":False,"said":said.decode("utf-8","replace")[-300:]})
+        if code or not file.is_file():return rows.append(r|{"compiled":False,"said":said.decode("utf-8","replace")[:300]})
         b=file.read_bytes();got=assets.shader(b);r|={"compiled":True,"bytes":len(b),"recognised":bool(got),"told":{k:got.get(k) for k in ("stage","model","api","version") if k in got} if got else None}
-        r["behind_a_head_of_the_engine"]=bool(assets.shader(random.Random(1).randbytes(300)+b)) if b[:4]==b"DXBC" else None;r["cut_in_half"]=bool(b[:4]==b"DXBC" and assets.shader(b[:len(b)//2]));r["taken_apart"]={}
+        r["stage_agrees"]=bool(got) and got.get("stage")==stage;r["behind_a_head_of_the_engine"]=bool(assets.shader(random.Random(1).randbytes(300)+b)) if b[:4]==b"DXBC" else None;r["cut_in_half"]=bool(b[:4]==b"DXBC" and assets.shader(b[:len(b)//2]));r["taken_apart"]={}
         for tool,args,mark in takes:
             if not shutil.which(tool):r["taken_apart"][tool]="not installed";continue
             code,out=run(tool,*args,file);r["taken_apart"][tool]=code==0 and bool(re.search(mark,out,re.S))
-            if not r["taken_apart"][tool]:r.setdefault("said",out.decode("utf-8","replace")[-300:])
+            if not r["taken_apart"][tool]:r.setdefault("said",out.decode("utf-8","replace")[:300])
         rows.append(r)
     for stage,(short,text) in HLSL.items():
         src=work/f"{short}.hlsl";src.write_text(text,newline="\n");mark={"vertex":rb"(?i)position","pixel":rb"(?i)sample","compute":rb"(?i)store|thread"}[stage]
@@ -45,19 +45,19 @@ def own(work):
         src=work/f"own.{short}";src.write_text(text,newline="\n");f=work/f"{short}.spv"
         try_("glslang",stage,("glslangValidator","-V","-o",f,src),f,[("spirv-val",(),b""),("spirv-dis",(),rb"OpEntryPoint"),("spirv-cross",("--version","450"),rb"void main")],"SPIR-V")
     return rows
-CHILD="""import sys,struct,kraken_decompressor as k
-i,o=sys.stdin.buffer,sys.stdout.buffer
+CHILD="""import sys,struct,ctypes as c
+i,o=sys.stdin.buffer,sys.stdout.buffer;f=c.CDLL(sys.argv[1]).Ooz_Decompress;z=c.c_int(0);none=c.c_void_p(None);size=c.c_size_t
+f.argtypes=[c.c_char_p,c.c_int,c.c_char_p,size,c.c_int,c.c_int,c.c_int,c.c_void_p,size,c.c_void_p,c.c_void_p,c.c_void_p,size,c.c_int];f.restype=c.c_int
 while (h:=i.read(8)):
-    n,plain=struct.unpack("<II",h);b=i.read(n)
-    try:r=k.decompress(b,plain)
-    except Exception as e:r=b""
+    n,plain=struct.unpack("<II",h);b=i.read(n);d=c.create_string_buffer(plain+64)
+    got=f(b,n,d,plain,0,0,0,None,0,None,None,None,0,0);r=d.raw[:plain] if got==plain else b""
     o.write(struct.pack("<I",len(r)));o.write(r);o.flush()
 """
 class Oodle:
     """The other program. What it gives back is only believed when its length is right; a crash ends that group and not the run."""
-    def __init__(self,python):self.python=python;self.p=None;self.crashes=0
+    def __init__(self,library):self.library=library;self.p=None;self.crashes=0
     def __call__(self,b,plain):
-        if not self.p or self.p.poll() is not None:self.p=subprocess.Popen([self.python,"-I","-c",CHILD],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        if not self.p or self.p.poll() is not None:self.p=subprocess.Popen([sys.executable,"-I","-c",CHILD,self.library],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
         try:
             self.p.stdin.write(struct.pack("<II",len(b),plain)+b);self.p.stdin.flush();h=self.p.stdout.read(4);n=struct.unpack("<I",h)[0];r=self.p.stdout.read(n)
             return r if len(r)==plain else None
@@ -92,7 +92,7 @@ def public(path,oodle,work,each=60):
             f=work/"one.bin";f.write_bytes(code);new=b"DXIL" in code[:200];tool=("dxc","-dumpbin",f) if new else ("vkd3d-compiler","-x","dxbc-tpf","-b","d3d-asm",f);bad,said=run(*tool);ok=not bad and len(said)>200
             r["taken_apart"][tool[0]+(": yes" if ok else ": no")]+=1
             if ok and re.search(rb"dcl_resource|= !\{i32 \d+, %\"?(?:class|struct)\.(?:Texture|RWTexture|Buffer)|texture\s+[fsu]\d+",said,re.I):r["textures_named_by_slot"]+=1
-            if not ok:r.setdefault("said",said.decode("utf-8","replace")[-200:])
+            if not ok:r.setdefault("said",said.decode("utf-8","replace")[:200])
         r["seconds"]=round(time.monotonic()-start,1);out.append(r)
     return out
 def main():
@@ -101,5 +101,5 @@ def main():
     if a.container:
         r["public_without_oodle"]=public(a.container,None,a.work)
         if a.oodle:o=Oodle(a.oodle);r["public_with_an_external_reader"]=public(a.container,o,a.work);r["crashes_of_the_reader"]=o.crashes
-    a.out.write_text(json.dumps(r,indent=1)+"\n",newline="\n");print(json.dumps(r,indent=1));return 0 if all(x["compiled"] and x["recognised"] for x in r["own"]) else 1
+    a.out.write_text(json.dumps(r,indent=1)+"\n",newline="\n");print(json.dumps(r,indent=1));return 0 if all(x["compiled"] and x["stage_agrees"] for x in r["own"]) else 1
 if __name__=="__main__":sys.exit(main())
