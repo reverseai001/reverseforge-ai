@@ -12,9 +12,9 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 | Formato | Onde aparece | Lista | Conteúdo |
 | --- | --- | --- | --- |
 | VBF | FFX/X-2 HD e FFXII The Zodiac Age | Sim | Sim |
-| PAK, versões 1 a 15 | Unreal Engine 4 a 6 | Sim | Sem compressão, Zlib, Gzip e LZ4. Oodle e Zstd só aparecem com o nome da compressão |
+| PAK, versões 1 a 15 | Unreal Engine 4 a 6 | Sim | Sem compressão, Zlib, Gzip e LZ4. Oodle, só com o `ooz` instalado (abaixo). Zstd só aparece com o nome da compressão |
 | UTOC com UCAS, versões 1 a 12 | Unreal Engine 4.25 a 6.0 | Sim | Igual ao PAK. O `.ucas` precisa estar ao lado do `.utoc` |
-| ARCHIVE, versão 12 | Cyberpunk 2077 (REDengine 4) | Sim; o nome só existe se o autor o deixou | Só o que não está em Oodle |
+| ARCHIVE, versão 12 | Cyberpunk 2077 (REDengine 4) | Sim; o nome só existe se o autor o deixou | O que não está em Oodle; o resto, só com o `ooz` instalado (abaixo) |
 | BSA: Morrowind, 103, 104 e 105 | Morrowind, Oblivion, Fallout 3, New Vegas, Skyrim e Skyrim SE | Sim, com o hash de cada nome conferido | Sim (Zlib e LZ4). O XMem do Xbox 360 só aparece com o nome |
 | BA2, versões 1, 2, 3, 7 e 8 | Fallout 4, Fallout 76 e Starfield | Sim, com o hash de cada nome conferido | Sim. As texturas saem com um cabeçalho `.dds` refeito a partir do índice. As do PlayStation (GNMF) não são lidas |
 
@@ -32,11 +32,27 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 | --- | --- |
 | Textura | Formato, tamanho, níveis. `.dds` e asset da Unreal |
 | Material e modelo | A classe na Unreal 5 e, a partir da 5.3, os pacotes de que ele precisa: do material se chega às texturas. No `.nif`, o jogo, as partes e as texturas que ele cita |
-| Shader | DirectX (modelo e etapa) e Vulkan. O que está em Oodle é só contado |
+| Shader | DirectX (modelo e etapa) e Vulkan. De um contêiner da Unreal 5, `pack-shaders` diz a etapa e o material de cada um, mesmo em Oodle |
 
 - Ter shaders de uma API **não prova** qual delas o jogo usa no computador.
 - Um mod da Unreal vem sem o `global.utoc`. As classes comuns são conhecidas mesmo assim; para as outras, `--global CAMINHO\global.utoc` do jogo.
 - **Não lido ainda:** o `.uasset` do editor, o conteúdo CR2W do Cyberpunk e, antes da Unreal 5.3, a ligação entre material e textura.
+
+## Oodle: opcional, instalado por você
+A Unreal 5 e a REDengine guardam quase tudo em Oodle, que é compactação, e não proteção. O ReverseForge não traz nem baixa um leitor. Se você instalar o [ooz](https://github.com/zao/ooz) (GPL-3.0), ele passa a abrir esse conteúdo em PAK, UTOC e ARCHIVE:
+
+```bash
+git clone --recurse-submodules https://github.com/zao/ooz && cd ooz
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF && cmake --build build --config Release
+```
+
+Ponha a biblioteca criada em `ReverseForge/tools/ooz`, ou o caminho dela em `REVERSEFORGE_OODLE`.
+
+- **Separado de propósito:** ele roda em um processo próprio. A licença dele fica nele, e uma falha com um arquivo danificado derruba só esse processo.
+- **O tamanho é conferido** em cada bloco. Um pacote criptografado continua fechado.
+- **Só leitura:** o motor não grava em Oodle.
+- **Não testado:** a compilação e o uso no Windows.
+- **Outros leitores avaliados:** o `kraken-decompressor` do PyPI só abre um dos métodos do Oodle e nenhum dos shaders das amostras; o `oozextract` se declara MIT, mas é uma tradução do `ooz`, que é GPL-3.0, então a licença é duvidosa.
 
 ## Como foi conferido
 São quatro tipos de prova, e um não vale pelo outro:

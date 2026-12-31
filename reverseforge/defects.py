@@ -34,15 +34,23 @@ def _line(extra,plain,k):
     for axis in (0,1):
         d=np.diff(extra.mean(axis=1-axis),axis=0).reshape(extra.shape[axis]-1,-1);off=np.median(np.abs(d-np.median(d,0)),0)+.06;own=np.abs(np.diff(plain.mean(axis=1-axis),axis=0)).reshape(d.shape);own=np.lib.stride_tricks.sliding_window_view(np.pad(own,((2*k,2*k),(0,0)),"edge"),4*k+1,axis=0).max(-1);z=np.maximum(np.abs(d)-own,0);z[z<1]=0;z=z/off;worst=max(worst,float(z.max()))
     return worst
-def _edge(s,b,k):
+def _unit(a,kind):
+    """A normal map with vectors of length 1. Only the direction counts: the length differs between makers, and an enlargement may set it right."""
+    import numpy as np
+    v=a.astype(np.float32)/127.5-1
+    if kind=="normal-xy":v=np.dstack([v[...,:2],np.sqrt(np.clip(1-v[...,0]**2-v[...,1]**2,0,1))])
+    return (v/np.maximum(np.sqrt(v[...,0]**2+v[...,1]**2+v[...,2]**2),1e-3)[...,None]+1)*127.5
+def _edge(s,b,k,kind):
     """How much stronger the step over a border is than in a plain enlargement that knows that the texture repeats. None where the source does not repeat."""
     import numpy as np
     from PIL import Image
     worst=None
     for axis in (0,1):
-        x,y=(np.moveaxis(a,axis,0) for a in (s,b));n=8;around=np.concatenate([x[-n:],x[:n]]);step=lambda a,i:float(np.abs(a[i].astype(np.float32)-a[i-1].astype(np.float32)).mean())
+        x,y=(np.moveaxis(a,axis,0) for a in (s,b));n=8;around=np.concatenate([x[-n:],x[:n]]);y=np.stack([y[-1],y[0]])
+        if kind.startswith("normal"):around,y=_unit(around,kind),_unit(y,kind)
+        step=lambda a,i:float(np.abs(a[i].astype(np.float32)-a[i-1].astype(np.float32)).mean())
         if step(around,n)>1.3*float(np.abs(np.diff(around.astype(np.float32),axis=0)).mean())+.5:continue
-        plain=np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(around[...,c])).resize((x.shape[1]*k,2*n*k),Image.Resampling.BICUBIC)) for c in range(s.shape[2])]);v=step(np.stack([y[-1],y[0]]),1)
+        plain=np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(around[...,c]).astype(np.float32)).resize((x.shape[1]*k,2*n*k),Image.Resampling.BICUBIC)) for c in range(s.shape[2])]);v=step(y,1)
         if v>2 and (v:=v/(step(plain,n*k)+.5))>(worst or 0):worst=v
     return worst
 MOST=640
@@ -61,7 +69,7 @@ def look(source,result,kind="color"):
                 old=best.get(d["defect"])
                 if old is None or abs(d["measured"]-d["limit"])>abs(old["measured"]-d["limit"]):best[d["defect"]]=d
         found=list(best.values())
-    if kind!="cutout" and min(h,w)>=16 and (v:=_edge(s[...,:3],b[...,:3],k)) and v>LIMIT["edge"]:found.append({"defect":"edge","measured":round(v,3),"limit":LIMIT["edge"],"why":WHY["edge"]})
+    if kind!="cutout" and min(h,w)>=16 and (v:=_edge(s[...,:3],b[...,:3],k,kind)) and v>LIMIT["edge"]:found.append({"defect":"edge","measured":round(v,3),"limit":LIMIT["edge"],"why":WHY["edge"]})
     return found
 def _part(s,b,kind,k):
     import numpy as np
@@ -78,12 +86,7 @@ def _part(s,b,kind,k):
     border=4;p=np.pad(s,((border,border),(border,border),(0,0)),"edge");plain=np.dstack([np.asarray(Image.fromarray(p[...,c]).resize((p.shape[1]*k,p.shape[0]*k),Image.Resampling.BICUBIC))[border*k:-border*k,border*k:-border*k] for c in range(s.shape[2])]).astype(np.float32)
     s,b=s.astype(np.float32),b.astype(np.float32)
     if normal:=kind.startswith("normal"):
-        # Only the direction counts. The length differs between makers, and an enlargement may set it right.
-        def unit(a):
-            v=a/127.5-1
-            if kind=="normal-xy":v=np.dstack([v[...,:2],np.sqrt(np.clip(1-v[...,0]**2-v[...,1]**2,0,1))])
-            return (v/np.maximum(np.sqrt(v[...,0]**2+v[...,1]**2+v[...,2]**2),1e-3)[...,None]+1)*127.5
-        s,b,plain=unit(s),unit(b),unit(plain)
+        s,b,plain=(_unit(a,kind) for a in (s,b,plain))
     low,ref=_small(b,k),_small(plain,k);least,most=_around(s,np.minimum),_around(s,np.maximum);spread=_top(most-least);every=slice(None) if seen is None else seen
     if normal:
         own=s/127.5-1

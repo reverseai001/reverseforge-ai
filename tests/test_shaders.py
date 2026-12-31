@@ -22,9 +22,9 @@ def header(packages,version=2):
     return b"nCoI"+struct.pack("<IQI",version,77,len(packages))+b"".join(struct.pack("<Q",n) for n,_ in packages)+struct.pack("<I",len(rows+tail))+rows+tail+bytes(8)
 LIB=library([(A,[0,1]),(B,[1,2,3])],[(0,0),(3,0),(3,1),(5,1)],[(group(7),900,300),(group(8),500,500)])
 class ShaderTests(P.Base):
-    def container(self,lib=LIB,head=None,version=2):
+    def container(self,lib=LIB,head=None,version=2,groups=(b"\x8c\x0apacked",b"DXBC open")):
         """Numbers 1 and 2 are the materials, 3 the library, 4 to 6 have no name in the tree: a packed group, an open one and the header."""
-        files=[("G/Content/M_Rock.uasset",b"r"),("G/Content/M_Ice.uasset",b"i"),("G/Content/ShaderArchive-G-SM6.ushaderbytecode",lib),("x",b"\x8c\x0apacked"),("y",b"DXBC open"),("z",header([(1,[A,B]),(2,[B])],version) if head is None else head)]
+        files=[("G/Content/M_Rock.uasset",b"r"),("G/Content/M_Ice.uasset",b"i"),("G/Content/ShaderArchive-G-SM6.ushaderbytecode",lib),("x",groups[0]),("y",groups[1]),("z",header([(1,[A,B]),(2,[B])],version) if head is None else head)]
         def change(dirs,leaves):  # the two groups lose their names
             for d in dirs:
                 if d[3]!=0xffffffff and leaves[d[3]][2]>2:d[3]=0xffffffff
@@ -38,6 +38,22 @@ class ShaderTests(P.Base):
             self.assertEqual((l["shader_maps"],l["shaders"],l["groups"],l["groups_open"],l["bytes"],l["packed"],l["used_by_packages_here"]),(2,4,2,1,1400,800,4));self.assertEqual(l["stages"],{"pixel":2,"vertex":1,"compute":1})
             self.assertEqual([(m["path"],m["shader_maps"]) for m in r["materials"]],[("G/Content/M_Rock.uasset",2),("G/Content/M_Ice.uasset",1)]);self.assertEqual(r["shader_maps_shared"],1)
             self.assertEqual(r["materials"][0]["libraries"]["ShaderArchive-G-SM6"],{"variants":4,"stages":{"pixel":2,"vertex":1,"compute":1},"in_groups":2});self.assertEqual(r["materials"][1]["libraries"]["ShaderArchive-G-SM6"]["variants"],3)
+    def test_the_shaders_of_one_material_as_files(self):
+        import zlib
+        from unittest import mock
+        from reverseforge import oodle
+        def code(kind,model):b=b"SHEX"+struct.pack("<II",8,kind<<16|model)+bytes(4);return b"DXBC"+bytes(16)+struct.pack("<IIII",1,36+len(b),1,36)+b
+        v,p=code(1,0x50),code(0,0x50);c=code(5,0x50);first=b"head"+v+b"tail"*3+p+b"xx";second=p+c;place=(0,4+len(v)+12,0,len(p))
+        lib=bytearray(library([(A,[0,1]),(B,[1,2,3])],[(0,0),(3,0),(3,1),(5,1)],[(group(7),len(first),300),(group(8),len(second),len(second))]));at=4+(4+40)+(4+80)+(4+24)+(4+16)+4
+        for i,(s,g) in enumerate([(0,0),(3,0),(3,1),(5,1)]):struct.pack_into("<Q",lib,at+8*i,s|g<<4|place[i]<<34)
+        path=self.container(bytes(lib),groups=(zlib.compress(first),second));out=self.dir/"out";out.mkdir()
+        with mock.patch.object(oodle,"here",lambda:"x"),mock.patch.object(oodle,"unpack",lambda b,n:zlib.decompress(b)):r=shaders.take(path,out,find="rock",authorized=True)
+        self.assertEqual([(x["stage"],x["model"],x["agrees"]) for x in r["files"]],[("vertex","5.0",True),("pixel","5.0",True),("pixel","5.0",True),("compute","5.0",True)]);self.assertEqual([(out/x["file"]).read_bytes() for x in r["files"]],[v,p,p,c])
+        with mock.patch.object(oodle,"here",lambda:None):
+            new=self.dir/"new";new.mkdir();r=shaders.take(path,new,find="ice",authorized=True);self.assertEqual((len(r["files"]),r["not_opened"]),(2,1))
+            for find,why in (("M_","2 have"),("none","No material")):
+                with self.assertRaisesRegex(ValueError,why):shaders.take(path,new,find=find,authorized=True)
+            with self.assertRaisesRegex(ValueError,"authorization"):shaders.take(path,new,find="ice",authorized=False)
     def test_the_command(self):
         r=self.run_cli("pack-shaders",self.container(),"--find","ICE");self.assertEqual([m["path"] for m in r["materials"]],["G/Content/M_Ice.uasset"]);self.assertIn("not read",r["scope"])
     def test_a_header_of_another_form_costs_only_the_materials(self):

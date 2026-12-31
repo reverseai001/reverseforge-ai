@@ -330,6 +330,10 @@ jobs:
           python3 scripts/samples.py get "$RUNNER_TEMP/samples"
           export REVERSEFORGE_OODLE="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
           python3 scripts/samples.py check "$RUNNER_TEMP/samples" --out samples-oodle.json
+          mkdir "$RUNNER_TEMP/taken" && python3 -m reverseforge.cli pack-shaders "$(find "$RUNNER_TEMP/samples" -name AutonomousExcavator-Windows.utoc)" --take "$RUNNER_TEMP/taken" --find WorldGridMaterial --authorized > taken.json
+          python3 -c 'import json;f=json.load(open("taken.json"))["files"];print(len(f),"taken,",sum(x["agrees"] for x in f),"agree")'
+          find "$RUNNER_TEMP/taken" -name '*.dxil' | while read -r f; do dxc -dumpbin "$f" > "$f.txt" && echo dxc; done | sort | uniq -c
+          find "$RUNNER_TEMP/taken" -name '*.dxbc' | while read -r f; do vkd3d-compiler -x dxbc-tpf -b d3d-asm "$f" > "$f.txt" && echo vkd3d; done | sort | uniq -c
       - if: always()
         uses: actions/upload-artifact@v4
         with:

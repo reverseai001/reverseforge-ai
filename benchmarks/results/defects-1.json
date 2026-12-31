@@ -1,0 +1,258 @@
+{
+ "schema_version": 1,
+ "kind": "defects",
+ "side": 512,
+ "materials_of_each_maker": 8,
+ "limits": {
+  "colors": 4.0,
+  "blur": 0.88,
+  "invented": 0.02,
+  "halo": 0.01,
+  "seam": 8.0,
+  "edge": 1.8,
+  "blank": 0.0,
+  "normals": 2.0,
+  "turned": 0.3,
+  "holes": 0.02,
+  "alpha": 4.0
+ },
+ "makers": {
+  "ambientcg": {
+   "clean": 116,
+   "clean_with_a_defect_named": 2,
+   "named_in_clean_ones": {
+    "cutout: holes": 2
+   },
+   "put_in": {
+    "color: blank": {
+     "textures": 16,
+     "found": 0.875,
+     "found_any": 1.0
+    },
+    "color: blur": {
+     "textures": 16,
+     "found": 0.875,
+     "found_any": 0.875
+    },
+    "color: colors": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: edge": {
+     "textures": 16,
+     "found": 0.562,
+     "found_any": 0.875
+    },
+    "color: halo": {
+     "textures": 16,
+     "found": 0.875,
+     "found_any": 0.875
+    },
+    "color: invented": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: seam": {
+     "textures": 16,
+     "found": 0.812,
+     "found_any": 0.875
+    },
+    "cutout: blur": {
+     "textures": 16,
+     "found": 0.875,
+     "found_any": 0.875
+    },
+    "cutout: halo": {
+     "textures": 16,
+     "found": 0.875,
+     "found_any": 0.875
+    },
+    "cutout: holes": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "data: blank": {
+     "textures": 36,
+     "found": 0.917,
+     "found_any": 1.0
+    },
+    "data: blur": {
+     "textures": 36,
+     "found": 0.861,
+     "found_any": 0.917
+    },
+    "data: colors": {
+     "textures": 36,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "data: edge": {
+     "textures": 36,
+     "found": 0.639,
+     "found_any": 0.944
+    },
+    "data: halo": {
+     "textures": 36,
+     "found": 0.944,
+     "found_any": 0.944
+    },
+    "data: seam": {
+     "textures": 36,
+     "found": 0.806,
+     "found_any": 0.806
+    },
+    "glass: alpha": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "normal: blank": {
+     "textures": 16,
+     "found": 0.875,
+     "found_any": 1.0
+    },
+    "normal: blur": {
+     "textures": 16,
+     "found": 0.812,
+     "found_any": 0.812
+    },
+    "normal: edge": {
+     "textures": 16,
+     "found": 0.125,
+     "found_any": 0.875
+    },
+    "normal: normals": {
+     "textures": 16,
+     "found": 0.812,
+     "found_any": 0.875
+    },
+    "normal: seam": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    }
+   }
+  },
+  "polyhaven": {
+   "clean": 128,
+   "clean_with_a_defect_named": 0,
+   "named_in_clean_ones": {},
+   "put_in": {
+    "color: blank": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: blur": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: colors": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: edge": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: halo": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: invented": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "color: seam": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "cutout: blur": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "cutout: halo": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "cutout: holes": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "data: blank": {
+     "textures": 48,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "data: blur": {
+     "textures": 48,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "data: colors": {
+     "textures": 48,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "data: edge": {
+     "textures": 48,
+     "found": 0.854,
+     "found_any": 1.0
+    },
+    "data: halo": {
+     "textures": 48,
+     "found": 0.979,
+     "found_any": 0.979
+    },
+    "data: seam": {
+     "textures": 48,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "glass: alpha": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "normal: blank": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "normal: blur": {
+     "textures": 16,
+     "found": 0.938,
+     "found_any": 0.938
+    },
+    "normal: edge": {
+     "textures": 16,
+     "found": 0.625,
+     "found_any": 0.938
+    },
+    "normal: normals": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    },
+    "normal: seam": {
+     "textures": 16,
+     "found": 1.0,
+     "found_any": 1.0
+    }
+   }
+  }
+ },
+ "seconds": 113.5
+}

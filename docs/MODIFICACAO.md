@@ -137,11 +137,22 @@ Os “1.080 shaders” eram **peças**, e quase todas são grupos com vários sh
 | Pergunta | Resposta medida no projeto público AutonomousExcavator (Unreal 5) |
 | --- | --- |
 | Quantos shaders há de verdade? | **12.433**, em 1.076 grupos, para DirectX 11 (SM5) e 12 (SM6) |
-| Quantos grupos estão abertos? | 5. Os outros 1.071 estão compactados em Oodle, que o motor não lê |
+| Quantos grupos estão abertos? | 5. Os outros 1.071 estão compactados em Oodle, no método Mermaid |
 | O que se sabe sem abrir? | A etapa de todos: na maioria pixel, compute e vertex; poucos de geometry, mesh e ray tracing |
 | De quem são? | Os 5.361 da parte do projeto pertencem a 133 materiais, mapas e outros arquivos, todos com nome. Os 7.072 globais são do motor e não têm material |
 
-`pack-shaders` mostra isso. **Continua sem resposta** o que um shader calcula e quais texturas ele lê: isso pede o código, e o código está em Oodle. É a prova de um projeto só; jogos podem usar outra versão do formato, e o comando diz quando não a lê.
+`pack-shaders` mostra isso. Com o `ooz` instalado ([PACOTES.md](PACOTES.md)), `pack-shaders jogo.utoc --take PASTA --find MATERIAL --authorized` escreve os shaders de um material em arquivos, prontos para o `dxc` (SM6) ou o `vkd3d-compiler` (SM5).
+
+**A prova da causa** (`scripts/pilot-shaders.py`, `benchmarks/results/shaders-2.json`), em uma máquina do GitHub:
+
+| Hipótese | O que foi feito | Resultado |
+| --- | --- | --- |
+| A identificação falha | 12 shaders nossos, de DXC, vkd3d 1.19 e glslang, com etapa conhecida | 12 de 12 reconhecidos, com a etapa certa |
+| Os desmontadores falham | Os mesmos 12 | 12 de 12 desmontados |
+| **A compactação esconde o código** | Os grupos do projeto público abertos pelo `ooz` | **1.076 de 1.076 grupos; 12.433 de 12.433 shaders reconhecidos, todos com a etapa que o índice diz** |
+| O código da Unreal é diferente | 240 sorteados, no `dxc` e no `vkd3d-compiler` | 240 desmontados; em 219 aparecem texturas ou buffers |
+
+**Limites:** é um projeto só, para DirectX. Um desmonte mostra em que posição o shader lê uma textura, e não o nome dela. Nenhum shader foi modificado, e nenhuma modernização de shader é prometida.
 
 ## Pelos agentes e pela fila
 Dois tipos de tarefa fechada fazem o mesmo que os comandos, sem texto livre nem comando:
@@ -168,7 +179,8 @@ Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
 | OpenMW e bsatool | GPL-3.0 | **Usadas agora**, como processo separado, só no teste do GitHub | Motor aberto que carrega BSA: é a única prova em execução que não depende do dono |
 | repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Usadas na leitura (os dois) e na gravação de PAK (repak) |
 | WolvenKit | GPL-3.0 | Provedor externo para REDengine | Já extrai e empacota; refazer não traz ganho |
-| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | **Não integrados agora** | Nas amostras públicas, 5 de 1.080 peças de shader estão abertas; as outras estão em Oodle, e nenhum desmontador lê uma peça compactada. O que faltava era ler o índice, e isso já é feito (abaixo) |
+| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | Programas à parte, usados por você | Funcionam: 12 de 12 shaders nossos e 240 de 240 de um projeto público. O que faltava era abrir o Oodle e tirar cada shader do grupo; `pack-shaders --take` faz isso |
+| vkd3d (`vkd3d-compiler`) | LGPL-2.1 ou mais nova | Programa à parte | Lê o DirectX 11 (SM5), que o DXC não lê. Use a versão 1.19 ou perto dela; a do Ubuntu 24.04 é de 2020 e não serve |
 | RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |
 | AssetRipper e UABEA | GPL-3.0 e MIT | Referência para a Unity | Entram com o piloto da Unity |
 | FModel e CUE4Parse | GPL-3.0 e Apache-2.0 | Referência | A lista já foi conferida com os testes do CUE4Parse |
