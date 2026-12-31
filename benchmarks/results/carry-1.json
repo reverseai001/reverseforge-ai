@@ -1,0 +1,281 @@
+{
+ "schema_version": 1,
+ "kind": "carry",
+ "total": {
+  "packages": 32,
+  "files": 928,
+  "both_changes_and_nothing_else": 32,
+  "clash_refused": 32,
+  "not_tried": 11
+ },
+ "rows": [
+  {
+   "package": "Mutagen-Modding__Mutagen/Mutagen.Bethesda.Core.UnitTests/Archives/test.bsa",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_compression_test/normal.ba2",
+   "files": 19,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_compression_test/xbox.ba2",
+   "files": 19,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_exhausted.ba2",
+   "status": "The index of this archive is damaged, or newer than this reader"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_format.ba2",
+   "status": "This kind of .ba2 archive is not read here"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_magic.ba2",
+   "status": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, or BSA and BA2 of Bethesda's engines)"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_sentinel.ba2",
+   "status": "The index of this archive is damaged, or newer than this reader"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_size.ba2",
+   "status": "The index of this archive is damaged, or newer than this reader"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_invalid_test/invalid_version.ba2",
+   "status": "The index of this archive is damaged, or newer than this reader"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_next_gen_test/gnrl_v7.ba2",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/fo4_next_gen_test/gnrl_v8.ba2",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.09
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes3_invalid_test/invalid_exhausted.bsa",
+   "status": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, or BSA and BA2 of Bethesda's engines)"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes3_invalid_test/invalid_magic.bsa",
+   "status": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, or BSA and BA2 of Bethesda's engines)"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes3_read_test/test.bsa",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_compression_mismatch_test/test.bsa",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_compression_test/test_104.bsa",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_compression_test/test_105.bsa",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_data_sharing_name_test/share.bsa",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_magic.bsa",
+   "status": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, or BSA and BA2 of Bethesda's engines)"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_size.bsa",
+   "status": "The index of this archive is damaged, or newer than this reader"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_invalid_test/invalid_version.bsa",
+   "status": "This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, or BSA and BA2 of Bethesda's engines)"
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xbox_read_test/normal.bsa",
+   "files": 6,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xbox_read_test/xbox.bsa",
+   "files": 6,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.08
+  },
+  {
+   "package": "Ryan-rsm-McKenzie__bsa-rs/data/tes4_xbox_write_test/in.bsa",
+   "files": 207,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.13
+  },
+  {
+   "package": "markekraus__ChairHorseSkyrimSEMod/MarkekrausChairHorse.bsa",
+   "files": 76,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.2
+  },
+  {
+   "package": "markekraus__CorpseCannonSkyrimSEMod/MarkekrausCorpseCannon.bsa",
+   "files": 8,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.19
+  },
+  {
+   "package": "markekraus__GreatchairsSkyrimSEMod/MarkekrausGreatchairs.bsa",
+   "files": 10,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.17
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-CreationsSite-3.0.3/Venworks-EncountersOverhaul_-_Main.ba2",
+   "files": 34,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.1
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-CreationsSite-3.0.3/Venworks-EncountersOverhaul_-_Main_xbox.ba2",
+   "files": 34,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-CreationsSite-3.0.3/Venworks-EncountersOverhaul_Main_PS.ba2",
+   "files": 34,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-PC-3.0.3/Venworks-EncountersOverhaul_-_Main.ba2",
+   "files": 34,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-PS5-3.0.3/Venworks-EncountersOverhaul_Main_PS.ba2",
+   "files": 34,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks-EncountersOverhaul-XBox-3.0.3/Venworks-EncountersOverhaul_-_Main_xbox.ba2",
+   "files": 34,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-encounters-overhaul/Venworks.-.Encounters.Overhaul/Venworks-EncountersOverhaul_-_Main.ba2",
+   "files": 38,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.12
+  },
+  {
+   "package": "monster-cookie__starfield-venworks-core/Venworks-Core-CreationsSite-2.1.8/Venworks-Core_-_Main.ba2",
+   "files": 48,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.1
+  },
+  {
+   "package": "monster-cookie__starfield-venworks-core/Venworks-Core-CreationsSite-2.1.8/Venworks-Core_-_Main_XBox.ba2",
+   "files": 48,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-venworks-core/Venworks-Core-CreationsSite-2.1.8/Venworks-Core_Main_PS.ba2",
+   "files": 48,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-venworks-core/Venworks-Core-PC-2.1.8/Venworks-Core_-_Main.ba2",
+   "files": 48,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-venworks-core/Venworks-Core-PS5-2.1.8/Venworks-Core_Main_PS.ba2",
+   "files": 48,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "monster-cookie__starfield-venworks-core/Venworks-Core-XBox-2.1.8/Venworks-Core_-_Main_XBox.ba2",
+   "files": 48,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.02
+  },
+  {
+   "package": "mort65__autorun-console-commands/Source/mrt_ARCC.bsa",
+   "files": 27,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.11
+  },
+  {
+   "package": "osvein__FO4_PlantRandomizer/PlantRandomizer.-.Main.ba2",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.09
+  },
+  {
+   "package": "ramisotti13-eng__pulsar-tool/data/PULSAR - Main.ba2",
+   "files": 2,
+   "both_changes_and_nothing_else": true,
+   "clash_refused_without_a_trace": true,
+   "seconds": 0.09
+  }
+ ]
+}

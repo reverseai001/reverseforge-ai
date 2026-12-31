@@ -65,7 +65,13 @@ def _close(db,rows,sha):
     for other,at,b in db.execute("SELECT sha256,at,rows FROM packs WHERE sha256!=? ORDER BY at DESC LIMIT 200",(sha,)):
         theirs=_loose(b);n=len(mine&{x["key"] for x in theirs if x["key"]})
         if n and (best is None or n>best[0]):best=(n,other,at,theirs)
-    if not best:return None
+    if not best:
+        # Nothing is the same byte by byte, for example because it was packed in another way. The names can still say that it is a kin.
+        names={plain(x["path"]) for x in rows}
+        for other,at,b in db.execute("SELECT sha256,at,rows FROM packs WHERE sha256!=? ORDER BY at DESC LIMIT 200",(sha,)):
+            theirs={plain(x["path"]) for x in _loose(b)};n=len(names&theirs)
+            if n>=max(2,len(names|theirs)//2) and (best is None or n>best[0]):best=(n,other,len(names|theirs))
+        return best and {"sha256":best[1],"same_content":0,"same_names":best[0],"names_of_both":best[2],"by":"names only"}
     a={plain(x["path"]):x["key"] for x in best[3]};b={plain(x["path"]):x["key"] for x in rows};both=a.keys()&b.keys()
     return {"sha256":best[1],"same_content":best[0],"same":sum(a[p]==b[p] for p in both),"changed":sorted(p for p in both if a[p]!=b[p])[:50],"changed_count":sum(a[p]!=b[p] for p in both),"added":len(b.keys()-a.keys()),"gone":len(a.keys()-b.keys())}
 def study(path,*,shared=None,fresh=False,seconds=MOST_SECONDS):

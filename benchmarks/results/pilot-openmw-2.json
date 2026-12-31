@@ -1,0 +1,230 @@
+{
+ "schema_version": 1,
+ "kind": "pilot",
+ "game": {
+  "name": "OpenMW Example Suite",
+  "address": "https://gitlab.com/OpenMW/example-suite.git",
+  "commit": "5cfb3cf53db4e744ef7a2f0b37f59e53719f2ad9",
+  "assets": "CC0-1.0"
+ },
+ "steps": {
+  "the archive before, by bsatool": {
+   "files": 422,
+   "same": true
+  },
+  "1 identify": "BSA",
+  "2 to 4 study, nothing known": {
+   "whole": false,
+   "files": 0,
+   "repeated": 24,
+   "unpacked": 398,
+   "seconds": 0.16
+  },
+  "2 memory, 5 dependencies": {
+   "from_memory": {
+    "whole": true,
+    "files": 422,
+    "unpacked": 0
+   },
+   "used_by": [
+    "the_hub.omwaddon"
+   ],
+   "file": {
+    "format": "BC3",
+    "width": 1024,
+    "height": 1024,
+    "mips": 1
+   },
+   "known": 3
+  },
+  "6 extract": {
+   "sha256": "c1a9fbd9210c8656b9298454e4a9fba9bcc397bb7720a4427ab441d0c9aaa23d",
+   "same_as_the_source": true
+  },
+  "7 and 8 change and pack": {
+   "changed": [
+    {
+     "path": "textures/ground/grass_01.dds",
+     "what": "texture",
+     "before": {
+      "size": 1048704,
+      "sha256": "c1a9fbd9210c8656b9298454e4a9fba9bcc397bb7720a4427ab441d0c9aaa23d"
+     },
+     "after": {
+      "size": 1398256,
+      "sha256": "a4b0558ec7120ccdde4fe372f52b1460be25603923d356a43ff1f7c9aeb1727c"
+     },
+     "differs_in": {
+      "mips": [
+       1,
+       11
+      ]
+     },
+     "texture": {
+      "use": "color",
+      "format": "BC3",
+      "width": 1024,
+      "height": 1024,
+      "mips": 11,
+      "mean_error": 3.04,
+      "encoder": "pillow"
+     },
+     "used_by": []
+    }
+   ],
+   "checks": {
+    "files": 422,
+    "changed": 1,
+    "size": 83295512,
+    "names_agree": true,
+    "original_unchanged": true
+   },
+   "seconds": 0.6
+  },
+  "9 the archive after, by bsatool": {
+   "files": 422,
+   "other_content": [
+    "textures/ground/grass_01.dds"
+   ],
+   "new_content_as_wanted": true
+  },
+  "9 pack-check --witness": {
+   "result": true,
+   "original": true,
+   "witness": {
+    "witness": "bsatool",
+    "program": "bsatool",
+    "scope": "Another program opened the package too. That both agree is a good sign and no proof: only the running game shows what it accepts.",
+    "status": "agrees",
+    "files": 422,
+    "listed_by_both": 422,
+    "compared": 20,
+    "same_content": 20
+   }
+  },
+  "11 again": {
+   "same_archive": {
+    "whole": true,
+    "files": 422,
+    "unpacked": 0,
+    "seconds": 0.055
+   },
+   "changed_archive": {
+    "whole": false,
+    "files": 421,
+    "repeated": 0,
+    "unpacked": 1
+   },
+   "changed_archive_without_memory": {
+    "whole": false,
+    "files": 0,
+    "repeated": 24,
+    "unpacked": 398,
+    "seconds": 0.152
+   }
+  },
+  "9 in the engine": {
+   "loose": {
+    "alive": true,
+    "errors": [
+     "[14:29:21.135 E] Failed to open image: Resource 'textures/menu_small_energy_bar_top.dds' not found",
+     "[14:29:21.135 E] Failed to open image: Resource 'textures/menu_small_energy_bar_bottom.dds' not found",
+     "[14:29:21.135 E] Failed to open image: Resource 'textures/menu_small_energy_bar_vert.dds' not found",
+     "[14:29:21.168 E] Failed to load 'meshes/ashcloud.nif': Resource 'meshes/ashcloud.nif' not found, using marker_error instead",
+     "[14:29:21.168 E] Failed to load 'meshes/blightcloud.nif': Resource 'meshes/blightcloud.nif' not found, using marker_error instead",
+     "[14:29:21.168 E] Failed to load 'meshes/snow.nif': Resource 'meshes/snow.nif' not found, using marker_error instead",
+     "[14:29:21.168 E] Failed to load 'meshes/blizzard.nif': Resource 'meshes/blizzard.nif' not found, using marker_error instead",
+     "[14:29:22.348 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "[14:29:23.877 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "Error: Extra content at the end of the document",
+     "Error: Failed to load XML document from memory",
+     "[14:29:24.214 W] Load failed in COLLADA DOM",
+     "[14:29:24.214 W] Load failed in COLLADA DOM conversion",
+     "[14:29:24.214 E] Failed to load 'meshes\\basicplayerbody.dae': Error loading meshes/basicplayerbody.dae:  code 3",
+     "[14:29:24.214 E] , using marker_error instead"
+    ]
+   },
+   "before": {
+    "alive": true,
+    "errors": [
+     "[14:30:01.860 E] Failed to open image: Resource 'textures/menu_small_energy_bar_top.dds' not found",
+     "[14:30:01.860 E] Failed to open image: Resource 'textures/menu_small_energy_bar_bottom.dds' not found",
+     "[14:30:01.860 E] Failed to open image: Resource 'textures/menu_small_energy_bar_vert.dds' not found",
+     "[14:30:01.890 E] Failed to load 'meshes/ashcloud.nif': Resource 'meshes/ashcloud.nif' not found, using marker_error instead",
+     "[14:30:01.891 E] Failed to load 'meshes/blightcloud.nif': Resource 'meshes/blightcloud.nif' not found, using marker_error instead",
+     "[14:30:01.891 E] Failed to load 'meshes/snow.nif': Resource 'meshes/snow.nif' not found, using marker_error instead",
+     "[14:30:01.891 E] Failed to load 'meshes/blizzard.nif': Resource 'meshes/blizzard.nif' not found, using marker_error instead",
+     "[14:30:03.071 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "[14:30:04.587 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "Error: Extra content at the end of the document",
+     "Error: Failed to load XML document from memory",
+     "[14:30:04.923 W] Load failed in COLLADA DOM",
+     "[14:30:04.923 W] Load failed in COLLADA DOM conversion",
+     "[14:30:04.923 E] Failed to load 'meshes\\basicplayerbody.dae': Error loading meshes/basicplayerbody.dae:  code 3",
+     "[14:30:04.923 E] , using marker_error instead"
+    ]
+   },
+   "after": {
+    "alive": true,
+    "errors": [
+     "[14:30:48.466 E] Failed to open image: Resource 'textures/menu_small_energy_bar_top.dds' not found",
+     "[14:30:48.466 E] Failed to open image: Resource 'textures/menu_small_energy_bar_bottom.dds' not found",
+     "[14:30:48.466 E] Failed to open image: Resource 'textures/menu_small_energy_bar_vert.dds' not found",
+     "[14:30:48.496 E] Failed to load 'meshes/ashcloud.nif': Resource 'meshes/ashcloud.nif' not found, using marker_error instead",
+     "[14:30:48.496 E] Failed to load 'meshes/blightcloud.nif': Resource 'meshes/blightcloud.nif' not found, using marker_error instead",
+     "[14:30:48.497 E] Failed to load 'meshes/snow.nif': Resource 'meshes/snow.nif' not found, using marker_error instead",
+     "[14:30:48.497 E] Failed to load 'meshes/blizzard.nif': Resource 'meshes/blizzard.nif' not found, using marker_error instead",
+     "[14:30:49.671 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "[14:30:51.193 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "[14:30:51.529 W] Error reading file /usr/games/textures/BasicPlayer.dds: file not found",
+     "Error: Extra content at the end of the document",
+     "Error: Failed to load XML document from memory",
+     "[14:30:56.042 W] Load failed in COLLADA DOM",
+     "[14:30:56.042 W] Load failed in COLLADA DOM conversion",
+     "[14:30:56.042 E] Failed to load 'meshes\\containers/hub_chest01.dae': Error loading meshes/containers/hub_chest01.dae:  code 3"
+    ]
+   },
+   "undone": {
+    "alive": true,
+    "errors": [
+     "[14:31:35.429 E] Failed to open image: Resource 'textures/menu_small_energy_bar_top.dds' not found",
+     "[14:31:35.429 E] Failed to open image: Resource 'textures/menu_small_energy_bar_bottom.dds' not found",
+     "[14:31:35.429 E] Failed to open image: Resource 'textures/menu_small_energy_bar_vert.dds' not found",
+     "[14:31:35.460 E] Failed to load 'meshes/ashcloud.nif': Resource 'meshes/ashcloud.nif' not found, using marker_error instead",
+     "[14:31:35.460 E] Failed to load 'meshes/blightcloud.nif': Resource 'meshes/blightcloud.nif' not found, using marker_error instead",
+     "[14:31:35.460 E] Failed to load 'meshes/snow.nif': Resource 'meshes/snow.nif' not found, using marker_error instead",
+     "[14:31:35.460 E] Failed to load 'meshes/blizzard.nif': Resource 'meshes/blizzard.nif' not found, using marker_error instead",
+     "[14:31:36.639 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "[14:31:38.149 W] Error reading file /usr/games/textures/hu_male.dds: file not found",
+     "Error: Extra content at the end of the document",
+     "Error: Failed to load XML document from memory",
+     "[14:31:38.488 W] Load failed in COLLADA DOM",
+     "[14:31:38.488 W] Load failed in COLLADA DOM conversion",
+     "[14:31:38.488 E] Failed to load 'meshes\\basicplayerbody.dae': Error loading meshes/basicplayerbody.dae:  code 3",
+     "[14:31:38.488 E] , using marker_error instead"
+    ]
+   }
+  },
+  "9 pictures": {
+   "no archive against the old one": {
+    "mean": 14.78,
+    "pixels_changed": 0.1869,
+    "warm_before": 0.0,
+    "warm_after": 0.0
+   },
+   "old against new": {
+    "mean": 37.31,
+    "pixels_changed": 0.9132,
+    "warm_before": 0.0,
+    "warm_after": 0.9267
+   },
+   "old against the undone one": {
+    "mean": 12.14,
+    "pixels_changed": 0.1255,
+    "warm_before": 0.0,
+    "warm_after": 0.0
+   }
+  }
+ },
+ "engine": "Crash handler installed OpenMW version 0.48.0"
+}

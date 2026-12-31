@@ -3422,6 +3422,21 @@
       "accept": "repak lists and opens the new PAK for each version written, and the original is untouched"
     },
     {
+      "id": "package-carry",
+      "title": "A change carried into the new version of a package after an update",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "package-rework"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "rework.carry, command pack-carry. The receipt knows what lay under each changed file: the same goes in again, what the update changed is named and stops it. 32 public packages with next versions made here: both changes and nothing else, and 32 clashes refused (pilot-carry.py, carry-1.json). Open: a real update of a game.",
+      "proof": "partial",
+      "accept": "After a real update of a game of the owner, the change is carried over or refused with the right reason"
+    },
+    {
       "id": "unreal-texture",
       "title": "A texture of Unreal Engine 4 and 5 as a picture, and back",
       "area": "mods",
@@ -3447,7 +3462,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "witness.py, pack-check --witness: repak for PAK and bsatool for BSA, the whole list and up to 20 files. A planted difference is named and an absent program changes nothing (tests/test_witness.py); the real repak agrees on the public PAK that it reads. Open: retoc for UTOC, and Windows with the real programs.",
+      "note": "witness.py, pack-check --witness: repak for PAK and bsatool for BSA, the whole list and up to 20 files. A planted difference is named and an absent program changes nothing (tests/test_witness.py); the real repak agrees on the 13 public PAK that it opens, and the real bsatool on 422 files. Open: retoc for UTOC, and Windows with the real programs.",
       "proof": "partial",
       "accept": "A planted difference is named, and an absent tool changes nothing"
     },

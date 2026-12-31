@@ -715,6 +715,15 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 - **Unreal 4:** a forma antiga do registro de cada nível apareceu em uma amostra da 5.x e nos arquivos de teste. Nenhum pacote público da Unreal 4 foi testado.
 - **Nenhum motor da Unreal carregou o resultado.**
 
+**Levar uma mudança para a versão seguinte** (`scripts/pilot-carry.py`, `carry-1.json`), em 32 pacotes públicos com 928 arquivos (os outros 11 são inválidos de propósito):
+
+| A versão seguinte | Resultado |
+| --- | --- |
+| Outro arquivo mudou | 32 de 32 terminam com as duas mudanças e nada mais, conferido arquivo por arquivo |
+| O mesmo arquivo mudou | 32 de 32 são recusadas, sem deixar resultado |
+
+As versões seguintes foram feitas por nós a partir do pacote público. Nenhuma atualização de verdade de um jogo foi testada.
+
 **A memória** (`scripts/bench-memory.py`, `memory-packs-1.json`), nos 104 pacotes públicos que o motor abre, 32 MB, mediana de três:
 
 | Situação | Arquivos abertos | Tempo |

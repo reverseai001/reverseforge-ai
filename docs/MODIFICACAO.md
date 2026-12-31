@@ -73,11 +73,27 @@ O jogo é o [Example Suite](https://gitlab.com/OpenMW/example-suite) do OpenMW, 
 - O motor não abriu parte dos modelos COLLADA **nem sem o nosso pacote**: é o leitor COLLADA dessa versão, e não a gravação.
 - **O que isso não prova:** que o Skyrim aceita o pacote. O OpenMW lê o formato do Skyrim SE com código próprio.
 
+## O jogo atualizou: levar a mudança para a versão nova
+```
+pack-carry MEU_MOD.bsa.receipt.json JOGO_NOVO.bsa
+pack-carry MEU_MOD.bsa.receipt.json JOGO_NOVO.bsa --out MEU_MOD_2.bsa --authorized
+```
+O recibo guarda o SHA-256 de cada arquivo antes da troca. Sem `--out`, o motor só diz o que ainda serve; com ele, refaz a troca na versão nova e deixa outro recibo.
+
+| Na versão nova, o arquivo | O que acontece |
+| --- | --- |
+| É o mesmo de antes da troca | A mudança entra de novo |
+| Foi mudado pela atualização, sumiu ou não pode ser lido | Nada é gravado, e o arquivo é citado: pôr o seu por cima apagaria a correção do jogo. `--leave-changed` segue só com os outros |
+| É parte de uma textura da Unreal cuja outra parte mudou | A textura inteira fica de fora |
+
+O pacote do mod precisa estar ao lado do recibo, porque é dele que sai o conteúdo. Medido em 32 pacotes públicos com versões novas feitas por nós: BENCHMARK 20.
+
 ## Uma segunda testemunha, se você tiver uma
 `pack-check RECIBO --witness` (ou `pack-check PACOTE --witness`) pede a outro programa que abra o mesmo pacote: o `repak` para PAK até a versão 12 e o `bsatool`, do OpenMW, para BSA. Ele compara a lista inteira e o conteúdo de até 20 arquivos, os trocados primeiro. Se o programa estiver fora do PATH, diga onde: `--witness CAMINHO`.
 
 - Sem o programa, nada muda, e a resposta diz que ele não foi achado. O ReverseForge não traz nem baixa nenhum dos dois.
 - Uma diferença aparece com o nome do arquivo. Ela diz que um dos dois está errado, **não qual**.
+- Com o bsatool de verdade, no piloto do GitHub: 422 arquivos nas duas listas e 20 de 20 conteúdos iguais.
 - Com o repak de verdade: os 13 PAKs públicos que ele abre (dois da versão 11 e onze da 12) dão a mesma lista, e os 100 conteúdos comparados são iguais. Os onze da versão 15, que ele não abre, aparecem como “cannot read it”, não como erro nosso.
 
 ## Unreal: o pacote pequeno
@@ -110,7 +126,7 @@ Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado f
 Antes de ler, `studies.py` pergunta o que já se sabe. Cada arquivo é reconhecido pelo SHA-256 do que está **guardado** no pacote; nada é descompactado só para descobrir que é igual.
 
 - O mesmo pacote: nada é aberto. Uma versão nova: só o que mudou. Outro mod com arquivos em comum: só os dele.
-- A resposta diz de onde veio (`from_memory`) e com qual pacote anterior este se parece (`near`).
+- A resposta diz de onde veio (`from_memory`) e com qual pacote anterior este se parece (`near`). Se nenhum byte é igual, por exemplo porque foi comprimido de outro jeito, ele procura pelos nomes e diz que é só por eles (`names only`).
 - Se o motor passa a dizer algo diferente sobre os mesmos bytes, o número `assets.ANALYSIS` sobe e as respostas antigas deixam de valer. Uma leitura que parou no limite nunca é guardada como inteira.
 - **Privado:** `memory/studies.db` guarda nomes de dentro dos pacotes, fica neste computador e não entra em exportação. Para a memória geral vai só o que vale para o tipo de pacote (“pacotes BSA 105 trazem texturas BC7”), como inferência, sem nome nem hash.
 - Cada troca, certa ou recusada, fica registrada com o motivo, e `pack-plan` mostra isso antes da próxima.

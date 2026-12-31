@@ -163,6 +163,25 @@ class Rework(Base):
             with self.assertRaisesRegex(ValueError,"small package"):rework.edit(p,self.new(".pak"),{"Own/Config/a.ini":new},authorized=True)
             with self.assertRaisesRegex(ValueError,"_P"):rework.patch(p,self.new(".pak"),{"Own/Config/a.ini":new},authorized=True)
             self.n+=1;out=self.dir/f"mod{self.n}_P.pak";rework.patch(p,out,{"Own/Config/a.ini":new},authorized=True);d=inside.look(out);self.assertEqual((seen(d),d["about"]["version"],d["about"]["mount"]),(sums([("Own/Config/a.ini",b"[a]\nx=2\n")]),want,inside.look(p)["about"]["mount"]))
+    def test_a_change_goes_into_the_next_version(self):
+        old={"textures/a.dds":texture(8,8,4),"scripts/one.txt":b"first","scripts/two.txt":b"two"};made=lambda files,name:(repack.make(self.dir/name,files,"bsa-105"),self.dir/name)[1]
+        p=made(old,"v1.bsa");new=self.put(b"mine","mine.txt");two=self.put(b"mine too","two.txt");out=self.new(".bsa");note=rework.edit(p,out,{"scripts/one.txt":new,"scripts/two.txt":two},authorized=True)["receipt"]
+        easy=made({**old,"textures/a.dds":texture(8,8,4,b"\x33"),"more/x.txt":b"x"},"v2.bsa");self.assertEqual([x["state"] for x in rework.carry(note,easy)["files"]],["same","same"]);to=self.new(".bsa");r=rework.carry(note,easy,to,authorized=True)
+        self.assertEqual(r["status"],"carried");self.assertEqual(seen(inside.look(to)),sums([("textures/a.dds",texture(8,8,4,b"\x33")),("more/x.txt",b"x"),("scripts/one.txt",b"mine"),("scripts/two.txt",b"mine too")]));self.assertEqual(rework.again(r["result"]["receipt"])["result"],True)
+        hard=made({**old,"scripts/two.txt":b"fixed by the game"},"v3.bsa");to=self.new(".bsa")
+        with self.assertRaisesRegex(ValueError,"scripts/two.txt"):rework.carry(note,hard,to,authorized=True)
+        self.assertFalse(to.exists());r=rework.carry(note,hard,to,leave=True,authorized=True);self.assertEqual((r["fits"],r["left"]),(1,1));got=seen(inside.look(to));self.assertEqual((got["scripts/one.txt"],got["scripts/two.txt"]),tuple(hashlib.sha256(b).hexdigest() for b in (b"mine",b"fixed by the game")))
+        lost=made({"scripts/other.txt":b"o"},"v4.bsa");self.assertEqual({x["state"] for x in rework.carry(note,lost)["files"]},{"gone"})
+        for bad,word in ((lost,"Nothing of the change"),(p,"itself"),(out,"itself")):
+            with self.assertRaisesRegex(ValueError,word):rework.carry(note,bad,self.new(".bsa"),authorized=True)
+    def test_the_parts_of_an_asset_stay_together(self):
+        from tests.test_uetex import asset
+        b,q=asset("DXT5",64,64,7,2);c,_=asset("DXT5",64,64,7,2,seed=9);files={"T.uasset":b"names","T.uexp":b,"T.ubulk":q,"one.txt":b"1"};p=self.dir/"v1.pak";repack.make(p,files,"pak-11");img=self.dir/"n.dds"
+        from reverseforge import uetex
+        img.write_bytes(uetex.dds(*asset("DXT5",64,64,7,2,seed=4)));note=rework.patch(p,self.dir/"Mod_P.pak",{"T.uasset":img},authorized=True)["receipt"];same=self.dir/"v2.pak";repack.make(same,{**files,"one.txt":b"2"},"pak-11");r=rework.carry(note,same,self.dir/"Mod2_P.pak",authorized=True);self.assertEqual((r["fits"],seen(inside.look(self.dir/"Mod2_P.pak"))),(3,seen(inside.look(self.dir/"Mod_P.pak"))))
+        half=self.dir/"v3.pak";repack.make(half,{**files,"T.uexp":c},"pak-11");self.assertEqual({x["path"]:x["state"] for x in rework.carry(note,half)["files"]},{"T.uasset":"same, but another part of it is not","T.ubulk":"same, but another part of it is not","T.uexp":"changed since"})
+    def test_a_kin_is_found_by_its_names(self):
+        files={f"scripts/{i}.txt":b"text %d "%i*50 for i in range(6)};a,b=self.new(".bsa"),self.new(".bsa");repack.make(a,files,"bsa-105");repack.make(b,files,"bsa-105",packed=True);first=studies.study(a);n=studies.study(b)["near"];self.assertEqual((n["sha256"],n["same_names"],n["by"]),(first["sha256"],6,"names only"))
     def test_a_picture_gets_the_format_of_the_old_texture(self):
         try:from PIL import Image;import numpy  # noqa: F401
         except ImportError:self.skipTest("the textures extra is not installed")

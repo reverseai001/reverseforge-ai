@@ -4,6 +4,7 @@
     edit(path,out,{name: file})     a new archive with these files changed. The old one is only read, so going back is using it again
     patch(path,out,{name: file})    a new small archive with only the changed files, for engines that load several
     picture(path,name,folder,form)  a texture as a picture or a .dds, to look at it or to change it
+    carry(receipt,path,out)         the same change in a newer version of the package, where the files under it are still the same
     again(receipt)                  the archives and the changed files held against the receipt that edit and patch leave beside the result
 
 A picture (PNG, TIFF, TGA, BMP) becomes a texture in the format of the one that it replaces. Any other file goes in as it is, after its kind was compared.
@@ -199,6 +200,40 @@ def again(receipt,original=None):
     r={"result":same(out,d["to"]),"original":None if original is None else same(Path(original),d["from"])}
     if r["result"]:r["files"]={x["path"]:hashlib.sha256(_one(out,x["path"])[2]).hexdigest()==x["after"]["sha256"] for x in d["changed"]}
     return r
+def carry(receipt,path,out=None,*,leave=False,authorized=False):
+    """A change made before, in a newer version of the package. Without out it only says what still fits.
+
+    A file is put in again when the new version holds exactly what lay there before the change. Where the game changed it too, our file would take that away,
+    so the change stops there; leave=True goes on without those files. The parts of one asset of Unreal Engine go together or not at all."""
+    receipt=Path(receipt);path=Path(path)
+    if again(receipt)["result"] is not True:raise ValueError("The changed package of this receipt is not there any more, or was changed since")
+    d=load_object(receipt,16*MIB);kind=inside.pack_kind(path);made=receipt.with_name(d["to"]["name"]);rows=[]
+    if kind!=d["from"]["package"]:raise ValueError(f"The receipt is about a package of the kind {d['from']['package']}, and this is {kind}")
+    if stream_hash(path)["sha256"] in (d["from"]["sha256"],d["to"]["sha256"]):raise ValueError("This is the package of the receipt itself, not a newer version")
+    pack=inside.PACKS[kind](path);have={}
+    for r in pack.rows:have.setdefault(studies.plain(r["path"]),[]).append(r)
+    for x in d["changed"]:
+        hits=have.get(studies.plain(x["path"]),[]);now=None
+        if len(hits)==1 and not hits[0]["problem"]:
+            h=hashlib.sha256()
+            for b in pack.pieces(hits[0]):h.update(b)
+            now=h.hexdigest()
+        rows.append({"path":x["path"],"what":x["what"],"state":"gone" if not hits else "cannot be read" if now is None else "same" if now==x["before"]["sha256"] else "already there" if now==x["after"]["sha256"] else "changed since"})
+    whole=lambda p:studies.plain(p).rpartition(".")[0] if p.lower().endswith(_PARTS) else studies.plain(p)
+    bad={whole(x["path"]) for x in rows if x["state"] not in ("same","already there")};fits=[]
+    for x in rows:
+        if x["state"]=="same" and whole(x["path"]) in bad:x["state"]="same, but another part of it is not"
+        elif x["state"]=="same" or x["state"]=="already there" and whole(x["path"]) not in bad and x["path"].lower().endswith(_PARTS):fits.append(x["path"])
+    said={"kind":"rework-carry","from":d["from"],"new_version":{"name":path.name,"size":path.stat().st_size},"files":rows,"fits":len(fits),"left":sum(whole(x["path"]) in bad for x in rows)}
+    if out is None:return {**said,"status":"looked"}
+    if not authorized:raise ValueError("Explicit authorization required")
+    if not fits:raise ValueError("Nothing of the change can be carried over: "+", ".join(sorted({x["state"] for x in rows})))
+    if bad and not leave:raise ValueError("The new version changed, lost or hides files under this change: "+", ".join(x["path"] for x in rows if x["state"] not in ("same","already there"))[:600]+". Look at them first, or leave them out")
+    with tempfile.TemporaryDirectory(prefix="reverseforge-") as t:
+        files={}
+        for i,n in enumerate(fits):p=Path(t)/f"{i}{Path(n).suffix}";p.write_bytes(_one(made,n)[2]);files[n]=p
+        r=(edit if d["job"]=="edit" else patch)(path,out,files,authorized=True)
+    return {**said,"status":"carried","result":{k:r[k] for k in ("path","receipt","to","checks","seconds")},"scope":SCOPE}
 def check(what,original=None,program=None):
     """again() for a receipt, and what another program says about the package when one is asked for: program is a path, or "" to look for it."""
     what=Path(what);receipt=what.suffix.lower()==".json"
