@@ -924,3 +924,49 @@ Arquivos criados para o teste: uma cabeça de instalador MSI, bytes sem formato,
 | UX-019 | A Biblioteca chamava todo pacote de pronto | O motor diz a situação (rascunho, revisado, pronto, danificado) para as duas telas; a integridade é outra marca; filtros e um botão que leva ao preparo | `HowFarAPackageIs` e um teste da janela |
 
 Na VM, com o motor: 1.686 testes em 119 módulos, 48 ignorados, nenhuma falha; depois disso entrou mais um teste do motor, que passou com o seu módulo. Janela: 107 testes e a comparação visual aprovados, sem referência nova. No GitHub: [motor no Linux](https://github.com/reverseai001/reverseforge-ai/actions/runs/52881548107), [motor no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52881543499) e [janela, instalador e visual no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52882749302), instalador de teste até 07/01/2027, SHA-256 `a8d9fc09d4fcf6c9e102ede278e6946aadac4519792752db85b46ad626fa7cb9`. Não testado: a janela instalada no computador do dono, um MSI real completo (só a cabeça do formato) e a retomada de uma decompilação real do Ghidra por estas telas.
+
+## Issue #76, etapa P2 (31/12/2026, branch `claude/qa-520-p2`, sem número de versão novo)
+Só arquivos criados para o teste. Nenhum instalador, mod ou jogo foi executado.
+
+| Achado | Causa | Mudança | Prova |
+| --- | --- | --- | --- |
+| BUG-005 | Cancelar passava pelo mesmo caminho de uma falha e guardava o erro | A tarefa cancelada não tem erro, o registro é informativo e o histórico diz que foi a pessoa; vale também para as antigas | `tests/test_v711.py`, `Stops`, e um teste da janela |
+| UX-009 | A tela só mostrava o número da tentativa, que volta a 1 a cada pedido | Execuções (pedidas pela pessoa) e tentativas (feitas pela fila) separadas, com horários e se continuou de um ponto guardado, também no log | `Stops` e o mesmo teste da janela |
+| INVEST-001 | Um reinício do computador depois do fim era tratado como causa | Última atividade, detecção, reinício e eventos do Windows são fatos; só uma falha daquele mesmo processo é causa. Os relatórios antigos continuam | `Ends`, com um teste que pergunta ao Windows real, e um teste da janela |
+| BUG-007 | O texto prometia um README.md que o modelo de demonstração não criava | O modelo tem README.md próprio: configurar, conferir e desfazer, sem compilar | `Templates` |
+| UX-020 | O ZIP só levava o conteúdo, e as instruções eram sempre as de um mod | Kit completo ao lado do ZIP simples: o ZIP intacto, instruções, manifesto e recibo; relatório não tem instalação | `Packed` e um teste da janela |
+| UX-011 | A lista não olhava o tamanho nem o conteúdo dos resultados | Arquivo útil primeiro, vazio por último e com o motivo, quando o registro ao lado o diz | `Packed` e um teste da janela |
+| UX-013 | O botão aceitava escolhas incompletas sem dizer nada | Botão desligado com quantas escolhas faltam; mudar os mods tira a resposta antiga | Um teste da janela |
+| UX-014 | Comparações e ensaios só existiam na tela | Guardados no projeto com SHA-256, escolhas, ordem, passos e a pasta antes e depois; dizem quando não valem mais, reabrem e são exportados sem caminhos | `Trials` e um teste da janela com o motor reiniciado |
+| UX-017 | Qualquer ZIP ilegível virava o mesmo erro | Nome do arquivo e o motivo comprovado (vazio, não é ZIP, cortado, danificado, com senha, caminho perigoso); tirar ou trocar ali mesmo; nenhuma compatibilidade é calculada | `Trials`, `tests/test_v420.py`, `tests/test_v701.py` e um teste da janela |
+| UX-001 | A inspeção só olhava o começo do arquivo | Processadores do APK pelas pastas `lib/` e pelos cabeçalhos dentro delas, com a origem; nunca um só para vários | `Formats` e um teste da janela |
+| UX-016 | Um ZIP só recebia “identificação manual” | Lista de entradas com caminho, tamanho e SHA-256, com limites ditos | `Formats` e um teste da janela |
+| FEAT-001 | Não existia | `msi.py` lê o CFB e as tabelas do MSI: propriedades, arquivos, componentes e ações; exporta a lista; nada é aberto nem executado | `Formats`; no Windows do GitHub, um MSI escrito pelo próprio `msi.dll` |
+| UX-008 | Origem gravada em inglês e “programa” para toda DLL | Origem e próximos passos em português; DLL pelo cabeçalho; o que só foi importado é hipótese | `Asked` e um teste da janela |
+| UX-005 | Um só tipo para todas as texturas marcadas | Sugestão por arquivo, pelo nome e pelos pixels, que a pessoa muda; aviso de mistura; uma tarefa por tipo | `Kinds` e um teste da janela |
+
+Três testes antigos mudaram de propósito: um arquivo que não é ZIP é recusado pelo nome, em vez de “desconhecido” (v420, v701), e o log diz a execução além da tentativa (v282). No GitHub, no commit `b803695`: [motor no Linux](https://github.com/reverseai001/reverseforge-ai/actions/runs/52894416443) e [motor no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52894418883) aprovados. A janela passou no Linux e falhou em dois testes no Windows ([execução](https://github.com/reverseai001/reverseforge-ai/actions/runs/52894421316)), por isso não há instalador só da P2; as duas causas foram corrigidas na P3.
+
+## Issue #76, etapa P3 (31/12/2026, branch `claude/qa-520-p3`, sem número de versão novo)
+
+| Achado | Causa | Mudança | Prova |
+| --- | --- | --- | --- |
+| UX-002 | Os botões de página ficavam só no fim | Os mesmos controles em cima e embaixo, também na busca, com o total e o filtro mantidos; os de baixo levam ao começo da página nova | Um teste da janela, com 75 itens e um filtro |
+| UX-003 | A lista não recebia as entradas da tarefa | Nome do arquivo, ou quantos e quais; em texturas, tipo, escala, método e formato; também em Limpar fila | `tests/test_v712.py`, `Tasks`, e um teste da janela |
+| UX-004 | O diálogo não recebia uma pasta inicial, então o sistema escolhia. **O comportamento no Windows real não foi visto por nós** | Novo projeto e Abrir pasta começam ao lado do último projeto, se a pasta existir; senão, tudo como antes | Teste em Rust da regra e um teste da janela do que é pedido. O diálogo real só na máquina do dono |
+| UX-006 | Um resultado novo entrava na lista sem aviso | Faixa com os nomes e **Ver resultado** ou **Ver o próximo**, marca “Novo”; a comparação só muda com um clique | Um teste da janela com um worker real |
+| UX-007 | Modelo, escala, reserva e resultado estavam na mesma frase | Escala do modelo e da saída separadas; tamanho previsto do resultado; a reserva dita como reserva; tempo igual vira um só valor, e tarefa com várias texturas diz o total | `Estimates` e um teste da janela |
+| UX-010 | A lista misturava entradas e tudo o que as tarefas criaram | Entradas primeiro, Resultados e Detalhes técnicos a um clique, busca por nome e origem | Um teste da janela, com 40 registros internos |
+| UX-012 | “Ligado” era mostrado como “Trabalhando” | O worker diz quando começa e quando espera, e até que hora; a fila tem a última palavra. Estados: executando, ativo e aguardando, ativo (um motor antigo não diz), parado | `Workers` e um teste da janela com um worker real. O fim dos dez minutos não foi esperado |
+| UX-018 | “Ler uma cópia” não dizia do quê | **Restaurar backup da biblioteca**, com o formato explicado e **Adicionar um mod** ao lado; cada recusa diz o arquivo e o motivo. Achado junto: um backup com um arquivo ruim depois de um bom deixava o bom no projeto; agora tudo é conferido antes | `Backups` e um teste da janela |
+
+Três defeitos fora da lista, achados na máquina lenta do GitHub e repetindo os testes da janela com respostas atrasadas:
+- **Plano parado em “Na fila”** (`c764d8b`): quando a lista da fila chegava atrasada e depois ficava certa com as mesmas palavras, o plano não era relido. Vem da correção do BUG-004; **o instalador da etapa P1 ainda tem isto**.
+- **Conversa vazia** (`32414d2`): abrir de novo a mesma conversa antes da primeira resposta limpava a tela e não escrevia nada. É anterior a este trabalho. As mensagens nunca foram apagadas, só deixavam de aparecer.
+- **Painel parado em “Em pausa”** (`26a81c9`): permitir os testes de uma tarefa da Equipe por outra página e abrir o painel antes de ela recomeçar deixava o painel parado, embora o trabalho seguisse. Também é anterior.
+
+Cada um tem um teste da janela que falha com o código de antes.
+
+Na VM: 1.751 testes do motor em 121 módulos, 50 ignorados, nenhuma falha (o Python não mudou depois de `6fd7a20`); 113 testes da janela em `26a81c9`; visual aprovado, sem referência nova. Um projeto criado pela versão da `main` abre no motor novo, com a textura e a tarefa cancelada no lugar. No GitHub: [motor no Linux](https://github.com/reverseai001/reverseforge-ai/actions/runs/52896165461), [motor no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52896167570) e [janela (113 testes), instalador e visual, no Linux e no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52901352105); artefato `studio-installer-windows`, commit `26a81c9`, até 07/01/2027, SHA-256 `c6f229a6f60e68f597a928e821165d89fa87cf082bec906b28e6b3cc2ffc8c89`. Depois dele só mudaram um teste e estes documentos. Execuções anteriores da janela falharam por testes que liam a tela cedo demais; cada um agora espera o que confere, e nenhum foi pulado.
+
+Não testado: o Studio instalado no computador do dono, um MSI de loja, a pasta inicial do diálogo real do Windows (UX-004), os dez minutos inteiros até o worker parar, uma GPU real e a retomada de uma decompilação real do Ghidra por estas telas.

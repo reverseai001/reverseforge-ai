@@ -24,6 +24,10 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Builds & releases como página completa | Aguarda validação | 3.7.0 |
 | Resultados em grupos por tarefa, origem ou ferramenta, com nomes claros, busca e filtros | Aguarda validação | 5.2.0. Com poucos arquivos, só a lista aparece |
 | Uma linha por computador em Workers, espera e trabalho separados, movimento só para o que acontece | Aguarda validação | 5.2.0; visto no Chromium |
+| Fila: execuções e tentativas separadas, cancelar sem virar falha, arquivos de cada tarefa na lista, worker ativo sem parecer trabalhando | Aguarda validação | Issue #76, branches `claude/qa-520-p2` e `claude/qa-520-p3`; worker real no Linux. O fim dos dez minutos não foi esperado |
+| Conteúdo de um MSI, um ZIP e os processadores de um APK, com exportação da lista | Aguarda validação | Issue #76, branch `claude/qa-520-p2`; arquivos criados para o teste e um MSI escrito pelo Windows. Nenhum instalador de loja foi testado |
+| Comparações e ensaios de mods guardados, com o motivo de um ZIP recusado | Aguarda validação | Issue #76, branch `claude/qa-520-p2`; confere arquivos, não prova que os mods funcionam no jogo |
+| Texturas: tipo sugerido por arquivo, uma tarefa por tipo, aviso de resultado novo | Aguarda validação | Issue #76, branches `claude/qa-520-p2` e `claude/qa-520-p3`; imagens geradas. A sugestão olha nome e pixels e pode errar |
 | Excluir conversas; renomear qualquer conta | Aguarda validação | 3.8.0 |
 | Arrastar arquivos e importar pastas inteiras | Ausente | `studio-intake` |
 

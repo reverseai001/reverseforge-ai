@@ -416,12 +416,24 @@ Este teste usa a sua assinatura. Escolha um pedido pequeno, com limite de 1 roda
 
 ## 6k. Correções da issue #76 (ainda sem instalador novo publicado)
 Use uma cópia de teste. Nada aqui executa um programa nem abre um jogo.
-1. **Engenharia reversa:** adicione um instalador `.msi` seu. O Studio deve dizer que não reconhece o formato, sem a palavra “nativo” e sem oferecer análises.
+1. **Engenharia reversa:** adicione um instalador `.msi` seu. No instalador da etapa P1, o Studio diz que não reconhece o formato, sem a palavra “nativo” e sem oferecer análises. A partir da P2, ele reconhece o MSI (6l, item 1).
 2. No mesmo lugar, um programa que consulta a memória (`GlobalMemoryStatusEx`) aparece em **Memória e sistema**, e não em Gráficos.
 3. Comece uma decompilação, cancele em **Fila de tarefas** e volte. O plano diz “Cancelada por você” e oferece **Continuar**. Repita pela fila: o plano passa a “Na fila” ou “Executando”, sem oferecer outra igual.
 4. **Mods & jogos > Ferramentas de desenvolvimento:** prepare o modelo **Demonstração** e use **Criar trabalho com ele**, com o pedido “Validar o fluxo; sem alterar jogos reais”. O nome vem preenchido, a estrutura aparece como já feita, a proibição aparece no plano, e não há testes de menu ou de save.
 5. Feche e abra o Studio. O trabalho mostra o mesmo.
 6. **Biblioteca de mods:** um pacote que você não revisou aparece como Rascunho. **Preparar** leva a ele em Builds & releases.
+
+## 6l. Issue #76, etapas P2 e P3 (instalador da branch `claude/qa-520-p3`)
+Use uma cópia de teste. Nada aqui executa um instalador nem abre um jogo.
+1. **Engenharia reversa:** abra um `.msi` real, um APK e um ZIP. O MSI mostra propriedades, arquivos e ações; o APK, os processadores e de onde veio essa informação; o ZIP, todas as entradas. Exporte uma lista. O MSI não pode abrir o instalador.
+2. **Fila de tarefas:** cancele uma tarefa e repita. Ela aparece como cancelada por você, sem erro, e em **Execuções** há duas. Duas tarefas do mesmo tipo mostram arquivos diferentes na lista.
+3. **Workers:** com a fila vazia, o worker aparece como ativo e aguardando, com os minutos até parar. Espere os dez minutos: ele deve passar a Parado. Isto nunca foi esperado até o fim num teste.
+4. **Mods & jogos > Testes e compatibilidade:** compare dois ZIPs com o mesmo arquivo dentro. Sem escolher, o botão fica desligado e diz quanto falta. Troque um deles por um arquivo de texto com nome `.zip`: o nome e o motivo aparecem. Feche e abra o Studio: a comparação está em **Comparações e ensaios guardados**.
+5. **Texturas IA:** marque uma textura de cor, uma normal e uma de rugosidade. Cada uma recebe um tipo, com aviso de mistura e uma tarefa por tipo. Com uma comparação aberta, espere outra tarefa: ela aparece na faixa **resultado novo**, sem trocar a comparação.
+6. **Projetos > Novo projeto > Escolher pasta** e **Abrir pasta:** o diálogo do Windows começa na pasta onde está o último projeto. Anote se começar em outro lugar.
+7. **Biblioteca de mods:** em **Restaurar backup da biblioteca**, escolha um mod comum. Ele é recusado com o motivo, e a biblioteca continua igual. Depois faça um backup e restaure em outro projeto.
+8. **Builds & releases:** gere o pacote de uma análise e exporte o **kit completo**. Ele tem o ZIP, as instruções, o manifesto e o recibo, e as instruções não falam em instalar.
+9. **Diagnóstico:** termine o worker pelo Gerenciador de Tarefas e abra o Studio de novo. O relatório diz a última atividade e quando percebeu, e “causa desconhecida” se o Windows nada registrou.
 
 ## 5r. O que dá para modernizar (versão 5.0.0 ou mais nova)
 1. **Mods & jogos → Analisar jogo ou programa**, em um jogo vinculado e indexado: **O que dá para modernizar**.
