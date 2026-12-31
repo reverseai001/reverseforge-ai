@@ -416,12 +416,15 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }} # only to read public files without the limit for strangers
         run: |
           python -m unittest tests.test_unity & tests=$!
-          python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json --witness "$(find "$RUNNER_TEMP/seer" -name AssetStudioModCLI -type f)" --blender blender; wait $tests
+          python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json --witness "$(find "$RUNNER_TEMP/seer" -name AssetStudioModCLI -type f)" --blender blender & pilot=$!
+          python scripts/show-unity-clips.py "$RUNNER_TEMP/clips" unity-clips.json; wait $tests; wait $pilot
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unity
-          path: pilot-unity.json
+          path: |
+            pilot-unity.json
+            unity-clips.json
 
   # Models, skeletons and animations of two public projects of Unreal, by CUE4Parse and against evidence that does not come from it (scripts/pilot-unreal-models.py). Only when asked for.
   # The reader of Oodle (ooz, GPL-3.0) stays on this machine, and the library of Epic is never fetched.
