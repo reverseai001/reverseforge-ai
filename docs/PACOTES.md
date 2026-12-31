@@ -39,6 +39,21 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 - Um mod da Unreal vem sem o `global.utoc`. As classes comuns são conhecidas mesmo assim; para as outras, `--global CAMINHO\global.utoc` do jogo.
 - **Não lido ainda:** o `.uasset` do editor, o conteúdo CR2W do Cyberpunk e, antes da Unreal 5.3, a ligação entre material e textura.
 
+## Modelos da Unreal: opcional, com o CUE4Parse
+Nada disto vem com o ReverseForge. Precisa do [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) e do código deste repositório:
+
+```
+dotnet build tools/unreal-models/unreal-models.csproj -c Release -o %USERPROFILE%\ReverseForge\tools\unreal-models
+python -m pip install "marauder==1.0.0"
+python -m reverseforge.cli pack-take JOGO.utoc CAMINHO.uasset PASTA --as glb --authorized
+```
+
+- O `marauder` vai no mesmo Python do motor.
+- **A lista de nomes:** quase todo jogo da Unreal 5 guarda os recursos sem os nomes das propriedades. O `marauder` os tira do executável do jogo (`Binaries\Win64\*-Shipping.exe`), sem abrir o jogo nem injetar nada. Isso é feito uma vez por versão e fica só neste computador, em `ReverseForge/unreal-names`, sem o nome do jogo. Se você já tem um `.usmap`, use `--names`.
+- **Mod sem o `global.utoc`:** dê o do jogo em `--textures`. Se a versão da Unreal não aparece no executável, diga-a em `--engine 5.1`.
+- **O que está em Oodle** precisa também do `ooz` (abaixo).
+- **Só sai.** O modelo mudado ainda não volta para o pacote. Conteúdo cifrado e executável protegido continuam fechados.
+
 ## Unity: opcional, com o UnityPy
 O [UnityPy](https://github.com/K0lb3/UnityPy) (MIT) não vem com o ReverseForge. Instale no mesmo Python do motor:
 

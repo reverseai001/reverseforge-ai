@@ -773,10 +773,10 @@
    "id": "cue4parse",
    "name": "CUE4Parse",
    "technology": "unreal",
-   "does": "Lê pacotes, texturas, malhas e propriedades de jogos Unreal",
+   "does": "Lê modelos da Unreal; o motor confere e entrega em GLB",
    "mode": "library",
-   "plan": "pilot",
-   "level": "researched",
+   "plan": "optional",
+   "level": "installed",
    "license": "Apache-2.0",
    "source": "https://github.com/FabianFG/CUE4Parse",
    "version": "1.2.2.202612",
@@ -791,10 +791,44 @@
    "needs": [
     ".NET"
    ],
-   "risk": "Jogos com chave própria pedem a chave de quem tem direito; o motor não procura chaves",
-   "criterion": "Ler por inteiro um pak e um utoc de um projeto Unreal próprio, com a mesma lista do UnrealPak",
+   "risk": "Traz o OodleSharp, de origem não declarada, que fica de fora; jogos com chave pedem a chave de quem tem direito, e o motor não procura chaves",
+   "criterion": "Os mesmos triângulos e o mesmo tamanho que a Unreal gravou",
    "stage": "C",
-   "evidence": "samples-1.json: os pacotes de teste publicados por ele (Unreal 5.8 e 6.0) e a lista do que há neles; o programa em si não foi executado"
+   "evidence": "benchmarks/results/unreal-models-1.json: 192 modelos, triângulos e tamanho iguais aos gravados pela Unreal; cinco peças iguais ao STL original",
+   "limits": "Opcional, em um processo à parte; só leitura. Animações e jogos comerciais não testados",
+   "systems": [
+    "Windows",
+    "Linux"
+   ]
+  },
+  {
+   "id": "marauder",
+   "name": "marauder",
+   "technology": "unreal",
+   "does": "Tira do executável de um jogo da Unreal, sem abri-lo, os nomes das propriedades (.usmap)",
+   "mode": "cli",
+   "plan": "optional",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/anantoni/marauder",
+   "version": "1.0.0",
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "reads": [
+    "EXE",
+    "PAK",
+    "UTOC"
+   ],
+   "writes": [
+    "USMAP"
+   ],
+   "evidence": "benchmarks/results/unreal-models-1.json: 0 de 929 pacotes sem ele, 929 de 929 com ele",
+   "limits": "Executável protegido não entrega a lista, e isso não é contornado",
+   "risk": "Sozinho, no Windows, carregaria a biblioteca Oodle da pasta do jogo; o motor desliga isso",
+   "criterion": "Os pacotes de um projeto público abrem, e os modelos conferem com os números da Unreal",
+   "stage": "E"
   },
   {
    "id": "fmodel",
@@ -920,8 +954,8 @@
     "Linux",
     "Windows"
    ],
-   "evidence": "benchmarks/results/samples-oodle-1.json: 940 de 940 arquivos iguais aos de pacotes sem Oodle",
-   "limits": "Só leitura; roda em um processo à parte; não vem com o ReverseForge. Não testado no Windows",
+   "evidence": "benchmarks/results/samples-oodle-1.json: 940 de 940 arquivos iguais aos de pacotes sem Oodle; unreal-models-1.json: também no Windows",
+   "limits": "Só leitura; roda em um processo à parte; não vem com o ReverseForge. No Windows, testado com um projeto",
    "risk": "O formato não guarda soma de verificação: uma cópia estragada pode passar sem aviso",
    "criterion": "O mesmo conteúdo que o pacote feito sem Oodle",
    "stage": "E"

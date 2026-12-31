@@ -865,3 +865,24 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 - **Falha achada e corrigida:** a tolerância do NIF (0,0002) apagava em silêncio um movimento de 0,1 mm em um objeto de 1 mm. A Unity conta em metros. Agora a tolerância segue o tamanho.
 - **Só com os vértices que já existem:** malhas com ossos, formas de rosto, mais de um material ou canais a mais. Nenhuma das 164 tem ossos, então **isso não foi provado em um pacote público**.
 - O esqueleto não vai no GLB. Os pesos ficam no pacote, intactos.
+
+## 29. Modelos da Unreal, sem abrir o jogo
+`scripts/pilot-unreal-models.py`, `benchmarks/results/unreal-models-1.json`, no Linux e no Windows do GitHub (`-f only=unreal`). O [CUE4Parse](https://github.com/FabianFG/CUE4Parse) 1.2.2.202612 (Apache-2.0) lê; o [marauder](https://github.com/anantoni/marauder) 1.0.0 (MIT) tira do executável, **parado**, os nomes das propriedades. Dois projetos públicos: o de teste do CUE4Parse (Unreal 5.8 e 6.0) e um simulador de escavadeira da MathWorks (Unreal 5.1, em Oodle).
+
+| Medida | Resultado |
+| --- | --- |
+| Escavadeira sem a lista de nomes, que é como um jogo é publicado | **0 de 929** pacotes abertos |
+| A mesma, com a lista tirada do executável (45 s, uma vez) | **929 de 929** |
+| Modelos | 192, em 261 arquivos `.glb` com 793.840 triângulos |
+| Triângulos iguais ao número gravado pela Unreal | 261 de 261 |
+| Tamanho igual à caixa gravada pela Unreal | 192 de 192 |
+| Cinco peças contra o STL original do CAD, que nada tem a ver com a Unreal | Área, volume e medidas iguais, com até 0,2% de diferença |
+| O mesmo projeto guardado de seis formas (com e sem nomes; puro, Zlib, Oodle) | Os mesmos `.glb`, byte a byte, na 5.8 e na 6.0 |
+| Blender 4.0.2 | Abre os 60 testados, com os mesmos triângulos |
+| Pelo motor (`pack-take --as glb`) | 13 de 13 iguais ao da ferramenta sozinha. O primeiro leva 42 s; os outros, menos de 1 s |
+| Contêiner cifrado, e textura pedida como modelo | Recusados, com o motivo |
+| Windows | Os mesmos números, com o `ooz` compilado lá |
+
+- **O motor só entrega o que confere:** triângulos e tamanho são comparados com os números da própria Unreal. Se um não bate, não sai arquivo.
+- **O `OodleSharp`, que vem com o CUE4Parse, ficou de fora.** Ele se diz “um port da biblioteca Oodle” e não diz de qual código. No lugar entra uma peça nossa que chama o `ooz`. A biblioteca da Epic não é baixada.
+- **Limites:** uma escavadeira não é um jogo comercial. Só o modelo com ossos do projeto de teste (6 vértices, 3 ossos) foi lido. **Animações não saíram:** o projeto de teste não traz o codec que elas citam, e a escavadeira não tem nenhuma. Um executável protegido não entrega a lista, e isso não é contornado. **Um modelo mudado ainda não volta** para um pacote da Unreal.

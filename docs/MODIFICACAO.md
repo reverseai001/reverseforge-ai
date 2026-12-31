@@ -52,7 +52,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
-| Material e modelo da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
+| Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | **Não** |
+| Material da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
 | Esqueleto e animação | Não | Não | Não | Não |
 
 “Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**

@@ -1,0 +1,2142 @@
+{
+ "run_linux": "https://github.com/reverseai001/reverseforge-ai/actions/runs/53034457242",
+ "run_windows": "https://github.com/reverseai001/reverseforge-ai/actions/runs/53034900304",
+ "tools": {
+  "CUE4Parse": "1.2.2.202612",
+  "marauder": "1.0.0",
+  "ooz": "ff5aeb9e45e362e8d6bb1199aa82406285dd2a18",
+  "Blender": "4.0.2"
+ },
+ "linux": {
+  "list_of_properties": {
+   "ended": 0,
+   "seconds": 40.7
+  },
+  "runs": [
+   {
+    "name": "UE5_8 Tagged Uncompressed",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": [],
+    "checks": [
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SK_Fixture.glb",
+      "vertices": 6,
+      "triangles": 2,
+      "uv": true,
+      "normals": true,
+      "bones": 3,
+      "triangles_agree": true,
+      "unreal_vertices": 6,
+      "faces_to_the_normal": 1.0,
+      "box_off": 2.384185793236071e-08,
+      "bones_of_unreal": 3
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SK_Fixture_LOD1.glb",
+      "vertices": 3,
+      "triangles": 1,
+      "uv": true,
+      "normals": true,
+      "bones": 3,
+      "triangles_agree": true,
+      "unreal_vertices": 3,
+      "faces_to_the_normal": 1.0,
+      "box_off": 0.299999988079071
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Fixture.glb",
+      "vertices": 6,
+      "triangles": 2,
+      "uv": true,
+      "normals": true,
+      "bones": 0,
+      "triangles_agree": true,
+      "unreal_vertices": 6,
+      "faces_to_the_normal": 1.0,
+      "box_off": 2.384185793236071e-08
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Fixture_LOD1.glb",
+      "vertices": 6,
+      "triangles": 2,
+      "uv": true,
+      "normals": true,
+      "bones": 0,
+      "triangles_agree": true,
+      "unreal_vertices": 6,
+      "faces_to_the_normal": 1.0,
+      "box_off": 2.384185793236071e-08
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Nanite.glb",
+      "vertices": 1083,
+      "triangles": 2042,
+      "uv": true,
+      "normals": true,
+      "bones": 0,
+      "triangles_agree": true,
+      "unreal_vertices": 1083,
+      "faces_to_the_normal": 1.0,
+      "box_off": 0.006749542261622668
+     }
+    ],
+    "models": [
+     {
+      "name": "AS_Additive",
+      "kind": "AnimSequence",
+      "about": {
+       "frames": 0,
+       "seconds": 1
+      },
+      "error": "ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')"
+     },
+     {
+      "name": "AS_Fixture",
+      "kind": "AnimSequence",
+      "about": {
+       "frames": 0,
+       "seconds": 1
+      },
+      "error": "ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')"
+     },
+     {
+      "name": "SKEL_Fixture",
+      "kind": "Skeleton",
+      "about": {
+       "bones": [
+        {
+         "name": "Root",
+         "parent": -1
+        },
+        {
+         "name": "Joint_1",
+         "parent": 0
+        },
+        {
+         "name": "Joint_2",
+         "parent": 1
+        }
+       ]
+      },
+      "error": null
+     },
+     {
+      "name": "SK_Fixture",
+      "kind": "SkeletalMesh",
+      "about": {
+       "bounds": {
+        "origin": [
+         0,
+         0,
+         10
+        ],
+        "extent": [
+         50,
+         50,
+         10
+        ]
+       },
+       "materials": [
+        "Primary",
+        "Secondary"
+       ],
+       "bones": [
+        {
+         "name": "Root",
+         "parent": -1
+        },
+        {
+         "name": "Joint_1",
+         "parent": 0
+        },
+        {
+         "name": "Joint_2",
+         "parent": 1
+        }
+       ],
+       "levels": [
+        {
+         "vertices": 6,
+         "triangles": 2,
+         "sections": 2,
+         "kept": true
+        },
+        {
+         "vertices": 3,
+         "triangles": 1,
+         "sections": 1,
+         "kept": true
+        }
+       ]
+      },
+      "error": null
+     },
+     {
+      "name": "SM_Fixture",
+      "kind": "StaticMesh",
+      "about": {
+       "bounds": {
+        "origin": [
+         0,
+         0,
+         10
+        ],
+        "extent": [
+         50,
+         50,
+         10
+        ]
+       },
+       "materials": [
+        "Primary",
+        "Secondary"
+       ],
+       "sockets": 1,
+       "levels": [
+        {
+         "vertices": 6,
+         "triangles": 2,
+         "sections": 2,
+         "kept": true
+        },
+        {
+         "vertices": 6,
+         "triangles": 2,
+         "sections": 2,
+         "kept": true
+        }
+       ]
+      },
+      "error": null
+     },
+     {
+      "name": "SM_Nanite",
+      "kind": "StaticMesh",
+      "about": {
+       "bounds": {
+        "origin": [
+         0.07205963,
+         0.019889832,
+         3.3617866
+        ],
+        "extent": [
+         128.47845,
+         128.89706,
+         4.186246
+        ]
+       },
+       "materials": [
+        "NaniteSurface"
+       ],
+       "sockets": 0,
+       "levels": [
+        {
+         "vertices": 1083,
+         "triangles": 2042,
+         "sections": 1,
+         "kept": true
+        }
+       ]
+      },
+      "error": null
+     }
+    ]
+   },
+   {
+    "name": "UE5_8 Tagged Zlib",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Tagged Oodle",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned Uncompressed",
+    "ended": 0,
+    "seconds": 0.7,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned Zlib",
+    "ended": 0,
+    "seconds": 0.7,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned Oodle",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Tagged Uncompressed",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": [],
+    "checks": [
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SK_Fixture.glb",
+      "vertices": 6,
+      "triangles": 2,
+      "uv": true,
+      "normals": true,
+      "bones": 3,
+      "triangles_agree": true,
+      "unreal_vertices": 6,
+      "faces_to_the_normal": 1.0,
+      "box_off": 2.384185793236071e-08,
+      "bones_of_unreal": 3
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SK_Fixture_LOD1.glb",
+      "vertices": 3,
+      "triangles": 1,
+      "uv": true,
+      "normals": true,
+      "bones": 3,
+      "triangles_agree": true,
+      "unreal_vertices": 3,
+      "faces_to_the_normal": 1.0,
+      "box_off": 0.299999988079071
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Fixture.glb",
+      "vertices": 6,
+      "triangles": 2,
+      "uv": true,
+      "normals": true,
+      "bones": 0,
+      "triangles_agree": true,
+      "unreal_vertices": 6,
+      "faces_to_the_normal": 1.0,
+      "box_off": 2.384185793236071e-08
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Fixture_LOD1.glb",
+      "vertices": 6,
+      "triangles": 2,
+      "uv": true,
+      "normals": true,
+      "bones": 0,
+      "triangles_agree": true,
+      "unreal_vertices": 6,
+      "faces_to_the_normal": 1.0,
+      "box_off": 2.384185793236071e-08
+     },
+     {
+      "file": "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Nanite.glb",
+      "vertices": 1083,
+      "triangles": 2042,
+      "uv": true,
+      "normals": true,
+      "bones": 0,
+      "triangles_agree": true,
+      "unreal_vertices": 1083,
+      "faces_to_the_normal": 1.0,
+      "box_off": 0.006749542261622668
+     }
+    ],
+    "models": [
+     {
+      "name": "AS_Additive",
+      "kind": "AnimSequence",
+      "about": {
+       "frames": 0,
+       "seconds": 1
+      },
+      "error": "ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')"
+     },
+     {
+      "name": "AS_Fixture",
+      "kind": "AnimSequence",
+      "about": {
+       "frames": 0,
+       "seconds": 1
+      },
+      "error": "ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')"
+     },
+     {
+      "name": "SKEL_Fixture",
+      "kind": "Skeleton",
+      "about": {
+       "bones": [
+        {
+         "name": "Root",
+         "parent": -1
+        },
+        {
+         "name": "Joint_1",
+         "parent": 0
+        },
+        {
+         "name": "Joint_2",
+         "parent": 1
+        }
+       ]
+      },
+      "error": null
+     },
+     {
+      "name": "SK_Fixture",
+      "kind": "SkeletalMesh",
+      "about": {
+       "bounds": {
+        "origin": [
+         0,
+         0,
+         10
+        ],
+        "extent": [
+         50,
+         50,
+         10
+        ]
+       },
+       "materials": [
+        "Primary",
+        "Secondary"
+       ],
+       "bones": [
+        {
+         "name": "Root",
+         "parent": -1
+        },
+        {
+         "name": "Joint_1",
+         "parent": 0
+        },
+        {
+         "name": "Joint_2",
+         "parent": 1
+        }
+       ],
+       "levels": [
+        {
+         "vertices": 6,
+         "triangles": 2,
+         "sections": 2,
+         "kept": true
+        },
+        {
+         "vertices": 3,
+         "triangles": 1,
+         "sections": 1,
+         "kept": true
+        }
+       ]
+      },
+      "error": null
+     },
+     {
+      "name": "SM_Fixture",
+      "kind": "StaticMesh",
+      "about": {
+       "bounds": {
+        "origin": [
+         0,
+         0,
+         10
+        ],
+        "extent": [
+         50,
+         50,
+         10
+        ]
+       },
+       "materials": [
+        "Primary",
+        "Secondary"
+       ],
+       "sockets": 1,
+       "levels": [
+        {
+         "vertices": 6,
+         "triangles": 2,
+         "sections": 2,
+         "kept": true
+        },
+        {
+         "vertices": 6,
+         "triangles": 2,
+         "sections": 2,
+         "kept": true
+        }
+       ]
+      },
+      "error": null
+     },
+     {
+      "name": "SM_Nanite",
+      "kind": "StaticMesh",
+      "about": {
+       "bounds": {
+        "origin": [
+         0.07205963,
+         0.019889832,
+         3.3617866
+        ],
+        "extent": [
+         128.47845,
+         128.89706,
+         4.186246
+        ]
+       },
+       "materials": [
+        "NaniteSurface"
+       ],
+       "sockets": 0,
+       "levels": [
+        {
+         "vertices": 1083,
+         "triangles": 2042,
+         "sections": 1,
+         "kept": true
+        }
+       ]
+      },
+      "error": null
+     }
+    ]
+   },
+   {
+    "name": "UE6_0 Tagged Zlib",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Tagged Oodle",
+    "ended": 0,
+    "seconds": 0.6,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Unversioned Uncompressed",
+    "ended": 0,
+    "seconds": 0.7,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Unversioned Zlib",
+    "ended": 0,
+    "seconds": 0.7,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Unversioned Oodle",
+    "ended": 0,
+    "seconds": 0.7,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned without the list of properties",
+    "ended": 0,
+    "seconds": 0.2,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 89,
+    "why": {
+     "MappingException: Package has unversioned properties but mapping file is missing, can't serialize": 89
+    },
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 encrypted, no key",
+    "ended": 0,
+    "seconds": 0.1,
+    "mounted": 0,
+    "files": 0,
+    "closed": 1,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "excavator without ooz",
+    "ended": 0,
+    "seconds": 0.2,
+    "mounted": 2,
+    "files": 2777,
+    "closed": 0,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 18,
+    "why": {
+     "FileLoadException: Failed to decompress Oodle data (Expected: #, Result: #)": 17,
+     "MappingException: Package has unversioned properties but mapping file is missing, can't serialize": 1
+    },
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "excavator",
+    "ended": 0,
+    "seconds": 1.7,
+    "mounted": 2,
+    "files": 2777,
+    "closed": 0,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 929,
+    "why": {
+     "MappingException: Package has unversioned properties but mapping file is missing, can't serialize": 929
+    },
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "excavator with the list out of its program",
+    "ended": 0,
+    "seconds": 6.5,
+    "mounted": 2,
+    "files": 2777,
+    "closed": 0,
+    "opened": 929,
+    "kinds": {
+     "StaticMesh": 192
+    },
+    "written": {
+     "glb": 261
+    },
+    "errors": {},
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 261,
+     "read": 261,
+     "errors": {},
+     "triangles": 793840,
+     "triangles_as_unreal_says": 261,
+     "box_as_unreal_says": 192,
+     "first_levels": 192,
+     "with_uv": 261,
+     "with_normals": 261,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   }
+  ],
+  "stored_in_other_ways": {
+   "UE5_8 Tagged Zlib": "5 of 5 files the same as when stored plain",
+   "UE5_8 Tagged Oodle": "5 of 5 files the same as when stored plain",
+   "UE5_8 Unversioned Uncompressed": "5 of 5 files the same as when stored plain",
+   "UE5_8 Unversioned Zlib": "5 of 5 files the same as when stored plain",
+   "UE5_8 Unversioned Oodle": "5 of 5 files the same as when stored plain",
+   "UE6_0 Tagged Zlib": "5 of 5 files the same as when stored plain",
+   "UE6_0 Tagged Oodle": "5 of 5 files the same as when stored plain",
+   "UE6_0 Unversioned Uncompressed": "5 of 5 files the same as when stored plain",
+   "UE6_0 Unversioned Zlib": "5 of 5 files the same as when stored plain",
+   "UE6_0 Unversioned Oodle": "5 of 5 files the same as when stored plain"
+  },
+  "parts_against_stl": [
+   {
+    "part": "Boom-2_Mesh",
+    "size": [
+     1.08,
+     2.8329,
+     6.7752
+    ],
+    "size_stl": [
+     1.08,
+     2.8305,
+     6.7709
+    ],
+    "area": 22.1804,
+    "area_stl": 22.1661,
+    "volume": 3.01205,
+    "volume_stl": 3.0124
+   },
+   {
+    "part": "Bucket-2_Mesh",
+    "size": [
+     1.148,
+     1.9595,
+     2.2188
+    ],
+    "size_stl": [
+     1.148,
+     1.9585,
+     2.2188
+    ],
+    "area": 17.3072,
+    "area_stl": 17.2957,
+    "volume": 0.78753,
+    "volume_stl": 0.78742
+   },
+   {
+    "part": "Chassis_Primary_v2_PART-1_Mesh",
+    "size": [
+     2.5434,
+     3.9838,
+     7.2866
+    ],
+    "size_stl": [
+     2.5434,
+     3.9837,
+     7.2868
+    ],
+    "area": 704.3348,
+    "area_stl": 704.0212,
+    "volume": 66.92508,
+    "volume_stl": 66.79921
+   },
+   {
+    "part": "ExcavatorBase-1_Mesh",
+    "size": [
+     1.295,
+     4.8,
+     6.4392
+    ],
+    "size_stl": [
+     1.295,
+     4.8,
+     6.4392
+    ],
+    "area": 80.9192,
+    "area_stl": 80.8525,
+    "volume": 19.33745,
+    "volume_stl": 19.30625
+   },
+   {
+    "part": "Stick-1_Mesh",
+    "size": [
+     0.78,
+     1.2101,
+     4.0897
+    ],
+    "size_stl": [
+     0.78,
+     1.2097,
+     4.086
+    ],
+    "area": 9.2723,
+    "area_stl": 9.2605,
+    "volume": 0.75584,
+    "volume_stl": 0.75454
+   }
+  ],
+  "through_the_engine": [
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Boom-2_Mesh.uasset",
+    "seconds": 42.3,
+    "triangles": 1684,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.uasset",
+    "seconds": 0.7,
+    "triangles": 1280,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Chassis_Primary_v2_PART-1_Mesh.uasset",
+    "seconds": 7.5,
+    "triangles": 589942,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/ExcavatorBase-1_Mesh.uasset",
+    "seconds": 0.6,
+    "triangles": 484,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Stick-1_Mesh.uasset",
+    "seconds": 0.7,
+    "triangles": 1866,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_Wall_Ending_LG.uasset",
+    "seconds": 0.6,
+    "triangles": 2,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_column_large_04.uasset",
+    "seconds": 0.7,
+    "triangles": 1032,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_formwork_system_04.uasset",
+    "seconds": 0.6,
+    "triangles": 140,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_wall_large.uasset",
+    "seconds": 0.6,
+    "triangles": 4,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Props/SM_concrate_tank.uasset",
+    "seconds": 0.8,
+    "triangles": 3304,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Props/SM_fence.uasset",
+    "seconds": 0.6,
+    "triangles": 284,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Props/SM_sign_01.uasset",
+    "seconds": 0.6,
+    "triangles": 24,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/RockyDesert/Meshes/SM_Rock_Side-A2.uasset",
+    "seconds": 0.8,
+    "triangles": 12760,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/AutomotiveMaterials/Materials/Exterior/CarPaint/Textures/T_Flakes_D3_Data.uasset",
+    "seconds": 0.5,
+    "refused": "This asset holds no model"
+   }
+  ],
+  "blender": {
+   "version": "4.0.2",
+   "files": 60,
+   "opened": 60,
+   "triangles_agree": 58,
+   "with_bones": 2,
+   "other_count": [
+    {
+     "file": "SK_Fixture.glb",
+     "blender": 82,
+     "glb": 2,
+     "without_empty_and_double": 2,
+     "error": null
+    },
+    {
+     "file": "SK_Fixture_LOD1.glb",
+     "blender": 81,
+     "glb": 1,
+     "without_empty_and_double": 1,
+     "error": null
+    }
+   ]
+  }
+ },
+ "windows": {
+  "list_of_properties": {
+   "ended": 0,
+   "seconds": 45.8
+  },
+  "runs": [
+   {
+    "name": "UE5_8 Tagged Uncompressed",
+    "ended": 0,
+    "seconds": 2.7,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Tagged Zlib",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Tagged Oodle",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned Uncompressed",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned Zlib",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned Oodle",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Tagged Uncompressed",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Tagged Zlib",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Tagged Oodle",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Unversioned Uncompressed",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Unversioned Zlib",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE6_0 Unversioned Oodle",
+    "ended": 0,
+    "seconds": 0.8,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 89,
+    "kinds": {
+     "AnimSequence": 2,
+     "Skeleton": 1,
+     "SkeletalMesh": 1,
+     "StaticMesh": 2
+    },
+    "written": {
+     "glb": 5
+    },
+    "errors": {
+     "AnimSequence: ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'Unsupported compressed data type ')": 2
+    },
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 5,
+     "read": 5,
+     "errors": {},
+     "triangles": 2049,
+     "triangles_as_unreal_says": 5,
+     "box_as_unreal_says": 3,
+     "first_levels": 3,
+     "with_uv": 5,
+     "with_normals": 5,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 2
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 Unversioned without the list of properties",
+    "ended": 0,
+    "seconds": 0.2,
+    "mounted": 1,
+    "files": 111,
+    "closed": 0,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 89,
+    "why": {
+     "MappingException: Package has unversioned properties but mapping file is missing, can't serialize": 89
+    },
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "UE5_8 encrypted, no key",
+    "ended": 0,
+    "seconds": 0.2,
+    "mounted": 0,
+    "files": 0,
+    "closed": 1,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "excavator without ooz",
+    "ended": 0,
+    "seconds": 0.2,
+    "mounted": 2,
+    "files": 2777,
+    "closed": 0,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 18,
+    "why": {
+     "FileLoadException: Failed to decompress Oodle data (Expected: #, Result: #)": 17,
+     "MappingException: Package has unversioned properties but mapping file is missing, can't serialize": 1
+    },
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "excavator",
+    "ended": 0,
+    "seconds": 2.1,
+    "mounted": 2,
+    "files": 2777,
+    "closed": 0,
+    "opened": 0,
+    "kinds": {},
+    "written": {},
+    "errors": {},
+    "packages_not_read": 929,
+    "why": {
+     "MappingException: Package has unversioned properties but mapping file is missing, can't serialize": 929
+    },
+    "glb": {
+     "files": 0,
+     "read": 0,
+     "errors": {},
+     "triangles": 0,
+     "triangles_as_unreal_says": 0,
+     "box_as_unreal_says": 0,
+     "first_levels": 0,
+     "with_uv": 0,
+     "with_normals": 0,
+     "faces_to_the_normal": 0.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   },
+   {
+    "name": "excavator with the list out of its program",
+    "ended": 0,
+    "seconds": 8.0,
+    "mounted": 2,
+    "files": 2777,
+    "closed": 0,
+    "opened": 929,
+    "kinds": {
+     "StaticMesh": 192
+    },
+    "written": {
+     "glb": 261
+    },
+    "errors": {},
+    "packages_not_read": 0,
+    "why": {},
+    "glb": {
+     "files": 261,
+     "read": 261,
+     "errors": {},
+     "triangles": 793840,
+     "triangles_as_unreal_says": 261,
+     "box_as_unreal_says": 192,
+     "first_levels": 192,
+     "with_uv": 261,
+     "with_normals": 261,
+     "faces_to_the_normal": 1.0,
+     "with_bones": 0
+    },
+    "odd": [],
+    "animations": []
+   }
+  ],
+  "stored_in_other_ways": {
+   "UE5_8 Tagged Zlib": "5 of 5 files the same as when stored plain",
+   "UE5_8 Tagged Oodle": "5 of 5 files the same as when stored plain",
+   "UE5_8 Unversioned Uncompressed": "5 of 5 files the same as when stored plain",
+   "UE5_8 Unversioned Zlib": "5 of 5 files the same as when stored plain",
+   "UE5_8 Unversioned Oodle": "5 of 5 files the same as when stored plain",
+   "UE6_0 Tagged Zlib": "5 of 5 files the same as when stored plain",
+   "UE6_0 Tagged Oodle": "5 of 5 files the same as when stored plain",
+   "UE6_0 Unversioned Uncompressed": "5 of 5 files the same as when stored plain",
+   "UE6_0 Unversioned Zlib": "5 of 5 files the same as when stored plain",
+   "UE6_0 Unversioned Oodle": "5 of 5 files the same as when stored plain"
+  },
+  "parts_against_stl": [
+   {
+    "part": "Boom-2_Mesh",
+    "size": [
+     1.08,
+     2.8329,
+     6.7752
+    ],
+    "size_stl": [
+     1.08,
+     2.8305,
+     6.7709
+    ],
+    "area": 22.1804,
+    "area_stl": 22.1661,
+    "volume": 3.01205,
+    "volume_stl": 3.0124
+   },
+   {
+    "part": "Bucket-2_Mesh",
+    "size": [
+     1.148,
+     1.9595,
+     2.2188
+    ],
+    "size_stl": [
+     1.148,
+     1.9585,
+     2.2188
+    ],
+    "area": 17.3072,
+    "area_stl": 17.2957,
+    "volume": 0.78753,
+    "volume_stl": 0.78742
+   },
+   {
+    "part": "Chassis_Primary_v2_PART-1_Mesh",
+    "size": [
+     2.5434,
+     3.9838,
+     7.2866
+    ],
+    "size_stl": [
+     2.5434,
+     3.9837,
+     7.2868
+    ],
+    "area": 704.3348,
+    "area_stl": 704.0212,
+    "volume": 66.92508,
+    "volume_stl": 66.79921
+   },
+   {
+    "part": "ExcavatorBase-1_Mesh",
+    "size": [
+     1.295,
+     4.8,
+     6.4392
+    ],
+    "size_stl": [
+     1.295,
+     4.8,
+     6.4392
+    ],
+    "area": 80.9192,
+    "area_stl": 80.8525,
+    "volume": 19.33745,
+    "volume_stl": 19.30625
+   },
+   {
+    "part": "Stick-1_Mesh",
+    "size": [
+     0.78,
+     1.2101,
+     4.0897
+    ],
+    "size_stl": [
+     0.78,
+     1.2097,
+     4.086
+    ],
+    "area": 9.2723,
+    "area_stl": 9.2605,
+    "volume": 0.75584,
+    "volume_stl": 0.75454
+   }
+  ],
+  "through_the_engine": [
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Boom-2_Mesh.uasset",
+    "seconds": 46.7,
+    "triangles": 1684,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.uasset",
+    "seconds": 1.1,
+    "triangles": 1280,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Chassis_Primary_v2_PART-1_Mesh.uasset",
+    "seconds": 9.4,
+    "triangles": 589942,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/ExcavatorBase-1_Mesh.uasset",
+    "seconds": 1.0,
+    "triangles": 484,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Stick-1_Mesh.uasset",
+    "seconds": 1.1,
+    "triangles": 1866,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_Wall_Ending_LG.uasset",
+    "seconds": 1.0,
+    "triangles": 2,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_column_large_04.uasset",
+    "seconds": 1.1,
+    "triangles": 1032,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_formwork_system_04.uasset",
+    "seconds": 1.0,
+    "triangles": 140,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Meshes_BP/SM_wall_large.uasset",
+    "seconds": 1.0,
+    "triangles": 4,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Props/SM_concrate_tank.uasset",
+    "seconds": 1.2,
+    "triangles": 3304,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Props/SM_fence.uasset",
+    "seconds": 1.0,
+    "triangles": 284,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/Construction_Site/Meshes/Props/SM_sign_01.uasset",
+    "seconds": 1.0,
+    "triangles": 24,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/RockyDesert/Meshes/SM_Rock_Side-A2.uasset",
+    "seconds": 1.4,
+    "triangles": 12760,
+    "engine": "5.1",
+    "names": "from the program file of the game, by marauder",
+    "same_as_alone": true
+   },
+   {
+    "path": "AutonomousExcavator/Content/AutomotiveMaterials/Materials/Exterior/CarPaint/Textures/T_Flakes_D3_Data.uasset",
+    "seconds": 0.8,
+    "refused": "This asset holds no model"
+   }
+  ],
+  "blender": "not there"
+ }
+}

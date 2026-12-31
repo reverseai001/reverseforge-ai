@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim of 2011 is done: read, Blender and back, Nifly agrees in 14 of 14, and the same model in both editions gives the same geometry (BENCHMARK 21). Fallout 4 has 6 public models. Unity goes through UnityPy (unity-provider), Unreal through a tool that exists, such as CUE4Parse. Missing: Unreal, Unity in the open form, REDengine.",
+      "note": "Skyrim of 2011 and Fallout 4 are done (BENCHMARK 21), Unity too (BENCHMARK 28). Unreal comes out: unreal_models.py with CUE4Parse and marauder as optional parts, 192 public models of 5.1 agree with the numbers of Unreal and five with the STL of their makers, on Linux and Windows (BENCHMARK 29). Missing: a changed model back into Unreal, a real model with bones, REDengine.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },
@@ -3807,7 +3807,7 @@
       "status": "todo",
       "owner": null,
       "target": "engine",
-      "note": "Request of 2026-12-31, section 1. The controllers of NIF first. The characters of Skyrim move by files of Havok (.hkx): find out which free tools read them, and under which licence, before anything is written.",
+      "note": "Request of 2026-12-31, section 1. The controllers of NIF first. The characters of Skyrim move by files of Havok (.hkx): find out which free tools read them, and under which licence. Unreal: tools/unreal-models writes them as .usda, but no public sample with its codec was found (BENCHMARK 29).",
       "accept": "One public animation goes to an editor and back, or the reason why not is written down.",
       "proof": "pending"
     },
