@@ -182,7 +182,7 @@ def add(n,g,at):
         if taken[m["name"]]>1:m["name"]+=f" {taken[m['name']]}"
         rows=[(at[i],k,line) for i,t in m["tracks"].items() if i in at for k,line in t["lines"].items()]
         if rows:g.motion(m["name"],[(node,{"at":"translation","turn":"rotation","scale":"scale"}[k],step,[t for t,_ in keys],[v*3 if k=="scale" else v for _,v in keys]) for node,k,(step,keys) in rows])
-        out.append({"name":m["name"],"nodes":len(m["tracks"]),"pictures_a_second":(rate:=_rate([(k=="turn",line) for _,k,line in rows])) or RATES[-1],**({} if rate else {"faster_than_any_editor_shows":True}),**({k:round(m[k],4) if isinstance(m[k],float) else m[k] for k in ("start","stop","cycle","events") if m.get(k) not in (None,[])} if m["sequence"] is not None else {"stop":round(max((k[-1][0] for t in m["tracks"].values() for _,k in t["lines"].values()),default=0),4)})})
+        out.append({"name":m["name"],"nodes":len(m["tracks"]),"frames_each_second":(rate:=_rate([(k=="turn",line) for _,k,line in rows])) or RATES[-1],**({} if rate else {"faster_than_any_editor_shows":True}),**({k:round(m[k],4) if isinstance(m[k],float) else m[k] for k in ("start","stop","cycle","events") if m.get(k) not in (None,[])} if m["sequence"] is not None else {"stop":round(max((k[-1][0] for t in m["tracks"].values() for _,k in t["lines"].values()),default=0),4)})})
     return {**({"movements":out} if out else {}),**({"moves_but_not_read":dict(f.other)} if f.other else {})}
 def _same(old,new,turn):
     """Whether the new curve goes the way of the old one at every moment that it names. An editor writes one value for each of its pictures, so between them it says nothing."""

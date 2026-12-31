@@ -33,7 +33,7 @@ def main():
             g,d=nif.to_glb(b)
         except ValueError as e:no[str(e)[:100]]+=1;continue
         if len(rows)>=a.most:continue
-        i=len(rows);row={"model":str(p.relative_to(a.folder)).replace("\\","/"),"sha256":h,"stream":n.stream,"movements":[[m["name"],m["nodes"]] for m in d["movements"]],"rate":max((m["pictures_a_second"] for m in d["movements"]),default=24),"too_fast":[m["name"] for m in d["movements"] if m.get("faster_than_any_editor_shows")],"same_bytes_at_once":nif.from_glb(b,g)[0]==b};rows.append(row);f=a.work/f"{i}.glb";f.write_bytes(g)
+        i=len(rows);row={"model":str(p.relative_to(a.folder)).replace("\\","/"),"sha256":h,"stream":n.stream,"movements":[[m["name"],m["nodes"]] for m in d["movements"]],"rate":max((m["frames_each_second"] for m in d["movements"]),default=24),"too_fast":[m["name"] for m in d["movements"] if m.get("faster_than_any_editor_shows")],"same_bytes_at_once":nif.from_glb(b,g)[0]==b};rows.append(row);f=a.work/f"{i}.glb";f.write_bytes(g)
         for do in ("nothing","shift","slow"):jobs.append({"in":str(f),"out":str(a.work/f"{i}-{do}.glb"),"do":do,"rate":row["rate"]});kept[jobs[-1]["out"]]=(row,b,do)
     job=a.work/"job.json";job.write_text(json.dumps(jobs));t=time.monotonic();p=subprocess.run([a.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(job)],capture_output=True,text=True,timeout=1500);(a.work/"blender.log").write_text(p.stdout[-200000:]+p.stderr[-200000:])
     r=json.loads(Path(str(job)+".out.json").read_text());total={k:Counter() for k in ("nothing","shift","slow")};far={"at":0,"scale":0,"turn":0};bad=[]

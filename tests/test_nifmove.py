@@ -64,9 +64,9 @@ class Moves(unittest.TestCase):
         b=model([("NiNode",node(0)),("NiNode",node(1,(2,))),("BSTriShape",self._own_shape(3)),("NiTransformController",controller(2,4)),("NiTransformInterpolator",interpolator(5)),("NiTransformData",data(at=[(0,(0,0,0)),(1,(0,0,1))]))],[b"Frame",b"Holder",b"Sheet"])
         g,_=nif.to_glb(b);self.assertEqual(nif.from_glb(b,editor(g))[0],b);r,said=nif.from_glb(b,editor(g,lambda name,who,path,t,v:(v[0]+3,*v[1:])));self.assertEqual(next(x for x in said if "movement" in x)["state"],"changed")
     def _own_shape(self,at):b=bytearray(shape(2));struct.pack_into("<i",b,8,at);return bytes(b)
-    def test_how_many_pictures_a_second_a_movement_needs(self):
+    def test_how_many_frames_each_second_a_movement_needs(self):
         rate=lambda *times:nif.to_glb(door(open=data(at=[(t,(i%2*9,0,0)) for i,t in enumerate(times)])))[1]["movements"][0]
-        self.assertEqual([rate(*t)["pictures_a_second"] for t in ((0,1),(0,.5,1),(0,1/30,1),(0,1/60,1),(0,1/120,1))],[24,24,30,60,120]);self.assertNotIn("faster_than_any_editor_shows",rate(0,1));self.assertTrue(rate(0,.001,.002)["faster_than_any_editor_shows"])
+        self.assertEqual([rate(*t)["frames_each_second"] for t in ((0,1),(0,.5,1),(0,1/30,1),(0,1/60,1),(0,1/120,1))],[24,24,30,60,120]);self.assertNotIn("faster_than_any_editor_shows",rate(0,1));self.assertTrue(rate(0,.001,.002)["faster_than_any_editor_shows"])
     def test_a_track_or_a_movement_that_the_model_has_not_is_said(self):
         b=door();g=nif.to_glb(b)[0];n,=struct.unpack_from("<I",g,12);d=json.loads(g[20:20+n]);new=gltf.Glb({});new.d.update({k:v for k,v in d.items() if k!="asset"});new.b=bytearray(g[28+n:]);at=next(i for i,x in enumerate(d["nodes"]) if x["name"]=="Frame")
         i=len(new.d["animations"]);new.motion("x",[(at,"translation",False,[0,1],[(0,0,0),(5,0,0)])]);x=new.d["animations"].pop(i);a=next(a for a in new.d["animations"] if a["name"]=="Open");a["samplers"].append(x["samplers"][0]);a["channels"].append({"sampler":len(a["samplers"])-1,"target":{"node":at,"path":"translation"}});new.motion("Jump",[(at,"translation",False,[0,1],[(0,0,0),(5,0,0)])])
