@@ -60,7 +60,7 @@ class Editions(unittest.TestCase):
         r=get(ae);self.assertIsNone(r["fits"]);self.assertEqual([(x["of"],x["agrees"],x["named"]) for x in r["rows"] if x["what"]=="edition"],[("words",False,["vr"]),("site",False,["le"])]);self.assertTrue(next(x for x in get(vr)["rows"] if x.get("of")=="words")["agrees"])
         d.update(title="Hud SE");self.assertIsNone(next(x for x in get(ae)["rows"] if x.get("of")=="words")["agrees"])
     def test_damaged_files_say_nothing(self):
-        i=self.game();r,rows=self.look(i,{"A.esp":b"TES4","B.esp":b"TES4"+struct.pack("<IIIIHH",2**31,0,0,0,44,0)+b"HE","C.bsa":b"BS","SKSE/Plugins/x.dll":b"MZ"});self.assertEqual([x for x in rows if x[1]!="form_44"],[]);self.assertEqual(self.look(i,b"PK\3\4broken")[1],[])
+        i=self.game();r,rows=self.look(i,{"A.esp":b"TES4","B.esp":b"TES4"+struct.pack("<IIIIHH",2**31,0,0,0,44,0)+b"HE","C.bsa":b"BS","SKSE/Plugins/x.dll":b"MZ"});self.assertEqual([x for x in rows if x[1]!="form_44"],[]);self.assertRaisesRegex(ValueError,r"\(cut\)",self.look,i,b"PK\3\4broken")  # a file that is no ZIP is refused by name
     def test_the_check_of_a_mod_uses_it(self):
         i=self.game(version=(1,5,97,0));r=modrepair.look(self.root,i,file=self.mod({"A.esp":plugin(header=1.71)}));self.assertEqual([(x["says"],x["level"]) for x in r["rows"] if x["kind"]=="edition"],[("header_171","bad")])
 

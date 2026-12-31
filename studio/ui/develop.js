@@ -121,20 +121,20 @@ Pages.develop = { title: "Desenvolvimento", under: "teams", mount() {
       card("Conversas", null, chats.length ? h("div.pad", {}, chats.map(([r, c, more]) => h("div.store-row", {}, h("div", {}, ROLE[r][0], more && h("small", {}, more)), button("Abrir", "message-square", () => talk(c), "small", { "aria-label": `Abrir conversa: ${ROLE[r][0]} ${more}`.trim(), data: { key: c } })))) : h("p.note.pad", {}, "Nenhuma ainda."))]);
   };
   const draw = () => { if (!v) return; drawHead(); drawLeft(); drawRight(); const k = $("#dev-clock", left); if (k) k.textContent = workClock(v.team); };
-  let looked = 0, wasState = "";
-  const look = async whole => {
-    const mine = ++turn; clearTimeout(timer);
+  let looked = 0, wasState = "", looking = 0;
+  const look = async (whole, quiet) => {
+    const mine = ++turn; clearTimeout(timer); looking++;
     try {
       const r = await rf.call("teams.show", { project: S.current, team: id }); if (mine !== turn) return; v = r; const sig = r.team.state + r.log.length;
       if (whole || sig !== wasState || Date.now() - looked > 15000) {
         wasState = sig; looked = Date.now(); const [k, u, n] = await Promise.all([rf.call("teams.checkpoints", { project: S.current, team: id }).then(x => { bad = null; return x; }, e => { bad = e; return null; }), rf.call("chats.tokens", { project: S.current }).catch(() => null), rf.call("notes.list", { project: S.current }).catch(() => null), ...[...new Set(Object.values(r.team.members))].map(a => rf.call("agents.usage", { profile: a }).then(x => { quotas[a] = x; }, () => { delete quotas[a]; }))]);
         if (mine !== turn) return; marks = k; points = n ? n.notes.filter(x => ofTask(x) && x.source === id) : []; used = u && u.tasks.find(x => x.id === id) || null;
       }
-      draw(); if (r.team.state === "running" && page.el.isConnected) timer = setTimeout(look, 1200);
-    } catch (e) { if (mine !== turn) return; head.replaceChildren(heading("Desenvolvimento", "", button("Equipe de IA", "bot", () => App.go("teams")))); body.replaceChildren(problem(e)); }
+      draw(); if (r.team.state === "running" && page.el.isConnected) timer = setTimeout(() => look(), 1200);
+    } catch (e) { if (mine !== turn || quiet) return; head.replaceChildren(heading("Desenvolvimento", "", button("Equipe de IA", "bot", () => App.go("teams")))); body.replaceChildren(problem(e)); } finally { looking--; }
   };
   const page = { el: all, refresh() {
-    if (!S.projects) return; if (!id || S.current !== pid0) { App.go("teams"); return; } if (was) { if (v) draw(); return; } was = true;
+    if (!S.projects) return; if (!id || S.current !== pid0) { App.go("teams"); return; } if (was) { if (v) draw(); if (v && v.team.state !== "running" && !looking) look(false, true); return; } was = true;  // a task that rests can go on from another page
     head.replaceChildren(heading("Desenvolvimento", "")); left.replaceChildren(waiting(5)); look(true); rf.call("agents.list").then(r => { accounts = r.accounts; draw(); }, oops);
   } }; return page;
 } };

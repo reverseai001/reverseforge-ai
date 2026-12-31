@@ -3,6 +3,8 @@
 class EngineError extends Error {
   constructor(code, message, op) { super(message); this.code = code; this.op = op; }
 }
+// Why a file is no usable ZIP. Each one is what the file itself shows.
+const ZIP_BAD = { empty: "está vazio (0 bytes)", not_zip: "não é um ZIP, apesar do nome", cut: "começa como um ZIP, mas falta o índice do fim: está incompleto ou foi cortado", damaged: "tem uma parte que não pode ser lida: está danificado", password: "está protegido com senha", unsafe: "tem atalhos, nomes repetidos ou caminhos que saem da pasta", unsupported: "usa um tipo de ZIP que o Studio não lê aqui", too_large: "é grande demais para comparar" };
 const MESSAGES = [
   [/^The program does not offer this model/, "A conta não oferece agora o modelo escolhido. Nada foi enviado, e o Studio não troca de modelo sozinho. Escolha outro."],
   [/^The model .+ does not have this effort/, "O modelo escolhido não tem este nível de esforço. Nada foi enviado. Escolha outro nível."],
@@ -168,7 +170,8 @@ const MESSAGES = [
   [/^Invalid file name in this folder/, "Um arquivo da pasta tem um nome que não pode ser copiado."],
   [/^Choose 2 to \d+ mods/, "Escolha de 2 a 20 mods."],
   [/^A mod is not on this computer now/, "Um destes ZIPs não está neste computador agora."],
-  [/cannot be compared: /, "Um destes arquivos não pode ser comparado. Só ZIPs comuns podem."],
+  [/^(.+) cannot be compared \((\w+)\)/, (m, name, why) => `${name}: ${ZIP_BAD[why]}. O arquivo continua no projeto.`],
+  [/^Unknown trial|^The record of this trial/, "Este registro não existe mais ou está danificado."],
   [/^These mods are too large to compare/, "Estes mods são grandes demais para comparar aqui."],
   [/^Decide first which mod wins/, "Escolha antes qual mod vale em cada arquivo."],
   [/^The trial takes mods with up to/, "O ensaio aceita mods com até 256 arquivos, 16 MB por arquivo e 64 MB juntos."],
@@ -191,7 +194,10 @@ const MESSAGES = [
   [/^HTTP \d+ for this file/, "O site recusou este arquivo. Tente mais tarde ou baixe pela página."],
   [/^The site no longer lists this file/, "O site não lista mais este arquivo. Abra os arquivos de novo."],
   [/^Another download or installation is running/, "Outro download ou instalação está em andamento. Espere ou pare o atual."],
-  [/^This is not a copy of a mod library/, "Este arquivo não é uma cópia de biblioteca de mods, ou está danificado. Nada foi adicionado."],
+  [/^(.+) is not a copy of a mod library \(no_list\)/, (_, name) => `${name} é um ZIP comum, não um backup da biblioteca: falta nele o arquivo library.json. Se ele é um mod, use “Adicionar um mod”. Nada foi mudado.`],
+  [/^(.+) is not a copy of a mod library \((\w+)\)/, (_, name, why) => `${name} não é um backup da biblioteca: ${ZIP_BAD[why] || ZIP_BAD.not_zip}. Escolha o arquivo mods-….zip que o Studio criou. Nada foi mudado.`],
+  [/^The copy of the mod library in (.+) is damaged/, (_, name) => `O backup ${name} está danificado ou foi alterado. Use outra cópia. Nada foi mudado.`],
+  [/was made by a newer Studio \(format/, "Este backup foi feito por um Studio mais novo. Atualize o Studio e tente de novo. Nada foi mudado."],
   [/^The library of mods is damaged/, "A lista de mods deste projeto está danificada. Uma cópia da pasta do projeto pode trazê-la de volta."],
   [/^This game has an anti-cheat program/, "Este jogo tem um anti-cheat. O Studio não instala nada nele: isso pode causar punição ou impedir o jogo de abrir."],
   [/^Index the files of this game first/, "Indexe os arquivos do jogo antes, em Analisar jogo ou programa. Sem isso, um anti-cheat poderia passar despercebido."],
@@ -321,10 +327,10 @@ const MESSAGES = [
 const CODES = { offline: "O motor não está respondendo.", needs_confirmation: "Esta ação precisa da sua confirmação.", not_found: "Não encontrado.", no_store: "O cofre de credenciais do sistema não está disponível.", system: "O sistema recusou a operação.", internal: "O motor encontrou um erro interno.", invalid: "O motor recusou o pedido." };
 function explain(e) {
   const raw = String(e && e.message || e), hit = MESSAGES.find(([r]) => r.test(raw));
-  return { text: hit ? hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
+  return { text: hit ? typeof hit[1] === "function" ? hit[1](...raw.match(hit[0])) : hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: (kind, start) => window.__TAURI__.core.invoke("pick", { kind, start: start || null }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -343,5 +349,5 @@ const rf = (() => {
     call("diagnostics.report", { error }).catch(() => shell && shell.fault && shell.fault(error)).catch(() => {});
   }
   addEventListener("error", e => fault("script", e.error || e.message)); addEventListener("unhandledrejection", e => fault("promise", e.reason));
-  return { fault, quit: () => shell && shell.quit ? shell.quit() : Promise.resolve(), zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  return { fault, quit: () => shell && shell.quit ? shell.quit() : Promise.resolve(), zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: (kind, start) => shell ? shell.pick(kind, start) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();

@@ -3,6 +3,7 @@
 The packing itself is releases.package and largefiles.package_parts, the same as the commands mod-package and
 mod-package-parts. A package is one folder in runs/releases of the project. Nothing is sent anywhere.
 """
+import hashlib
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import shutil
 import time
 import unicodedata
 import uuid
+import zipfile
 from pathlib import Path
 from . import filecare,jobs,largefiles,policy,projects,releases
 from .artifacts import _inside,_load
@@ -40,7 +42,7 @@ def _made(root):
 def _shown(j,d,f):return filecare.shown_name(d["spec"],j,f["path"])
 def _row(j,d,f,p):
     s=d["spec"];facts=filecare.picture_facts(f["place"]) if f["here"] else None;use,what=filecare.what(s["type"],f["path"])
-    return {"job":j,"type":s["type"],"path":f["path"],"name":_shown(j,d,f),"title":_shown(j,d,f) if _IMAGE.fullmatch(f["path"]) else re.sub(r"^(A-[0-9a-f]{16}|files|batch)/","",f["path"]),"size":f["size"],"place":f["place"],"here":f["here"],"picture":facts,"made":int(p.stat().st_mtime),"method":s["params"].get("backend"),"model":s["params"].get("model") if s["params"].get("backend")!="lanczos" else None,"use":use,"what":what}
+    return {"job":j,"type":s["type"],"path":f["path"],"name":_shown(j,d,f),"title":_shown(j,d,f) if _IMAGE.fullmatch(f["path"]) else re.sub(r"^(A-[0-9a-f]{16}|files|batch)/","",f["path"]),"size":f["size"],"empty":None if f["size"] else filecare.why_empty(s["type"],f) or "unknown","place":f["place"],"here":f["here"],"picture":facts,"made":int(p.stat().st_mtime),"method":s["params"].get("backend"),"model":s["params"].get("model") if s["params"].get("backend")!="lanczos" else None,"use":use,"what":what}
 def results(root,*,text=None,limit=100,offset=0):
     """Files that finished jobs made, the newest job first."""
     out,bad=_made(root:=_root(root))
@@ -54,7 +56,7 @@ def _parent(d,f):
     v=d["spec"]["inputs"];first=f["path"].split("/",1)[0];return next((x for x in v if x["id"]==first),None) or (v[0] if len(v)==1 else None)
 def groups(root,*,by="job",text=None,type=None,use=None,sort="new",limit=30,offset=0,group=None,few=6):
     """The same files, one group for each job or for each file they were made from. The words of text can be in the name of a file, of its source or in the number of the job.
-    A group brings its most useful files first and at most `few`; group=key gives all files of one."""
+    A group brings its most useful files first, a file without any byte last, and at most `few`; group=key gives all files of one."""
     if by not in ("job","source") or sort not in SORTS:raise ValueError("Unknown order of the results")
     out,bad=_made(root:=_root(root));kinds={};uses={};got={};fold=lambda s:unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().casefold() or s.casefold();words=fold(text or "").split();base=lambda x:x["path"].rsplit("/",1)[-1]
     for x in out:
@@ -64,7 +66,7 @@ def groups(root,*,by="job",text=None,type=None,use=None,sort="new",limit=30,offs
         if type and t!=type or use and u!=use:continue
         k=j if by=="job" else src["id"] if src else j
         if group and k!=group:continue
-        g=got.setdefault(k,{"key":k,"rows":[],"jobs":{},"bytes":0,"made":0,"name":None,"uses":{}});g["rows"].append((_USE[u],x));g["jobs"][j]=d;g["bytes"]+=f["size"];g["made"]=max(g["made"],int(p.stat().st_mtime));g["uses"][u]=g["uses"].get(u,0)+1
+        g=got.setdefault(k,{"key":k,"rows":[],"jobs":{},"bytes":0,"made":0,"name":None,"uses":{}});g["rows"].append(((not f["size"],_USE[u]),x));g["jobs"][j]=d;g["bytes"]+=f["size"];g["made"]=max(g["made"],int(p.stat().st_mtime));g["uses"][u]=g["uses"].get(u,0)+1
         if g["name"] is None:g["name"]=base(src) if src and by=="source" else base(d["spec"]["inputs"][0]) if d["spec"]["inputs"] else None
     v=sorted(got.values(),key=SORTS[sort]);page=[]
     for g in v[offset:offset+limit]:
@@ -98,6 +100,13 @@ def _note(root,name,change):
     with _lock(root):
         d=_state(root);change(d["packages"].setdefault(name,{"checked":None,"exports":[],"declared":[]}),d);p=_inside(root,STATE)[1];_make(root,p.parent);_write(root,p,d)
 
+def stage(p):
+    """How far a package is, apart from whether its bytes are whole: damaged, draft, reviewed (a person read it, something else is missing) or ready.
+
+    Ready takes all of it: reviewed, every test passed, the rights declared. A package that was not checked yet can be ready; one that failed the check cannot."""
+    if p.get("damaged") or (p.get("checked") or {}).get("status")=="damaged" or any(a["size"] is None for a in p.get("archives",[])):return "damaged"
+    if p["status"]=="candidate_for_review" and p["reviewed"] and p["test"]=="passed" and p["rights"]:return "ready"
+    return "reviewed" if p["reviewed"] else "draft"
 def listing(root):
     root=_root(root);base=_inside(root,FOLDER)[1];out=[];known=_state(root)["packages"]
     for p in sorted(base.iterdir(),key=lambda p:p.stat().st_mtime,reverse=True) if base.is_dir() else []:
@@ -109,7 +118,7 @@ def listing(root):
             tests=[t["status"] for t in m.get("tests",[])];row.update(use=m.get("use","game"),reviewed=bool(m.get("human_review")),test="failed" if "failed" in tests else "passed" if tests and all(t=="passed" for t in tests) else "not_tested",evidence=next((t["evidence"] for t in m.get("tests",[]) if t.get("evidence")),""),rights=bool(m.get("files")) and all(f["rights"]!=releases.OPEN for f in m["files"]),right=next((f["rights"] for f in m.get("files",[])),None),said=m.get("distribution_rights"))
             k=known.get(p.name) or {};row.update(checked=k.get("checked"),exported=(k.get("exports") or [None])[-1],exports=len(k.get("exports") or []))
         except (ValueError,OSError,KeyError,TypeError):row["damaged"]=True
-        out.append(row)
+        row["stage"]=stage(row);out.append(row)
     return {"packages":out[:200],"total":len(out)}
 
 def _source(root,x):
@@ -237,29 +246,53 @@ def export_plan(root,name,folder=None):
     if not usable(at):
         if folder:raise ValueError("Choose a folder outside of the project" if Path(folder).is_dir() else "Choose a folder that exists")
         at=None
-    parts,r=_receipt(p);zips=set(_archives(parts,r));rows=[{"name":x.name,"size":x.stat().st_size} for x in _contents(p)[0]];out={"folder":None if at is None else str(at),"why":why,"free":None if at is None else shutil.disk_usage(at).free}
-    for what,files,target in (("all",rows,name),("zip",[x for x in rows if x["name"] in zips],next(iter(zips)) if len(zips)==1 else name)):
+    parts,r=_receipt(p);zips=set(_archives(parts,r));rows=[{"name":x.name,"size":x.stat().st_size} for x in _contents(p)[0]];guide=_guide(p,name).encode();out={"folder":None if at is None else str(at),"why":why,"free":None if at is None else shutil.disk_usage(at).free}
+    for what,files,target in (("all",rows,name),("kit",[{"name":GUIDE,"size":len(guide)},*rows],name+"-kit.zip"),("zip",[x for x in rows if x["name"] in zips],next(iter(zips)) if len(zips)==1 else name)):
         to,taken=_free_name(at,target) if at is not None else (None,0);out[what]={"files":files,"size":sum(x["size"] for x in files),"to":to and str(to),"taken":taken}
     return out
 
+GUIDE="LEIA-ME.txt"
+def _guide(p,name):
+    """What is what in a kit, for who gets it without the Studio."""
+    parts,r=_receipt(p);hashes=[(x["archive"],x["archive_sha256"]) for x in r["parts"]] if parts else [(r["archive"],r["archive_sha256"])];have={x.name for x in _contents(p)[0]};m=load_object(p/MANIFEST,16*MIB) if MANIFEST in have else {}
+    kind={"report":"Relatórios de uma análise. Não há o que instalar.","texture":"Texturas.","mod":"Um mod."}.get(m.get("content"));says={"INSTALL_AND_RELEASE.md":"o que é, como usar ou instalar, como remover, direitos e testes declarados","CHANGELOG.md":"o que mudou",MANIFEST:"os dados do pacote","release-receipt.json":"o tamanho e o SHA-256 de cada arquivo","parts-receipt.json":"o tamanho e o SHA-256 de cada arquivo e de cada ZIP","NEXUS_DRAFT.md":"rascunho para o Nexus Mods; nada foi enviado"}
+    return "\n".join([f"{m.get('title') or name}, versão {m.get('version') or r.get('version')}","",*([kind,""] if kind else []),"Conteúdo:",*[f"- {a}\n  SHA-256 {h}" for a,h in hashes],"","Ao lado do conteúdo:",*[f"- {n}: {t}" for n,t in says.items() if n in have],"","O ZIP do conteúdo é o mesmo que o Studio fez e conferiu, byte por byte.","O recibo mostra se um arquivo mudou. Ele não prova direitos, segurança nem compatibilidade.",""])
+def _kit(p,name,to):
+    """One ZIP with the ZIP of the content as it is and everything that lies beside it. The same package always gives the same bytes."""
+    files=_contents(p)[0]
+    with zipfile.ZipFile(to,"x",allowZip64=True) as z:
+        for n,x in [(GUIDE,None),*((x.name,x) for x in files)]:
+            i=zipfile.ZipInfo(n,date_time=(1980,1,1,0,0,0));i.create_system=3;i.external_attr=0o100644<<16;i.compress_type=zipfile.ZIP_STORED if n.endswith(".zip") else zipfile.ZIP_DEFLATED
+            if x is None:z.writestr(i,_guide(p,name));continue
+            i.file_size=x.stat().st_size
+            with x.open("rb") as f,z.open(i,"w") as g:shutil.copyfileobj(f,g,MIB)
+    with zipfile.ZipFile(to) as z:
+        for x in files:
+            h=hashlib.sha256()
+            with z.open(x.name) as f:
+                while b:=f.read(MIB):h.update(b)
+            if h.hexdigest()!=stream_hash(x)["sha256"]:raise ValueError("The copy differs from the package")
+    return len(files)+1
 def export(root,name,folder,*,what="all",authorized):
-    """Copy a checked package, or only its ZIP, into a folder of the person. Nothing there is replaced."""
+    """Copy a checked package into a folder of the person: all as a folder, the kit as one ZIP, or only the ZIP of the content. Nothing there is replaced."""
     if not authorized:raise ValueError("Explicit authorization required")
-    if what not in ("all","zip"):raise ValueError("Copy the whole package or only the ZIP")
+    if what not in ("all","kit","zip"):raise ValueError("Copy the whole package, the kit or only the ZIP")
     root=_root(root);p=_folder(root,name);folder=Path(folder)
     if not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose a folder that exists")
     if folder.resolve().is_relative_to(root.resolve()):raise ValueError("Choose a folder outside of the project")
     if (v:=verify(root,name))["status"]!="ok":raise ValueError("The package is damaged and was not copied: "+v["problem"])
     parts,r=_receipt(p);zips=set(_archives(parts,r));files=[x for x in _contents(p)[0] if what=="all" or x.name in zips];size=sum(x.stat().st_size for x in files);single=what=="zip" and len(files)==1
     if shutil.disk_usage(folder).free<size+64*MIB:raise ValueError("Not enough free disk space for the copy")
-    tmp=folder/f".{uuid.uuid4().hex}.part";tmp.mkdir()
+    tmp=folder/f".{uuid.uuid4().hex}.part";tmp.mkdir();count=len(files)
     try:
-        for x in files:
-            shutil.copyfile(x,tmp/x.name)
-            if stream_hash(x)!=stream_hash(tmp/x.name):raise ValueError("The copy differs from the package")
-        to,_=_free_name(folder,files[0].name if single else name);os.rename(tmp/files[0].name if single else tmp,to);now=int(time.time())
+        if what=="kit":count=_kit(p,name,tmp/f"{name}-kit.zip");size=(tmp/f"{name}-kit.zip").stat().st_size
+        else:
+          for x in files:
+              shutil.copyfile(x,tmp/x.name)
+              if stream_hash(x)!=stream_hash(tmp/x.name):raise ValueError("The copy differs from the package")
+        one=f"{name}-kit.zip" if what=="kit" else files[0].name if single else None;to,_=_free_name(folder,one or name);os.rename(tmp/one if one else tmp,to);now=int(time.time())
         def keep(row,d):row.update(exports=[*row["exports"],{"at":now,"path":str(to),"what":what,"size":size}][-50:],checked={"at":now,"status":"ok","files":v["files"]});d["folder"]=str(folder)
-        _note(root,name,keep);return {"status":"copied","path":str(to),"size":size,"files":len(files),"what":what}
+        _note(root,name,keep);return {"status":"copied","path":str(to),"size":size,"files":count,"what":what}
     finally:shutil.rmtree(tmp,ignore_errors=True)
 
 def remove_plan(root,name):

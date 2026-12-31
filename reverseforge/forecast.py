@@ -36,8 +36,10 @@ def look(roots,places,params,device,gpus=None,ram=None):
     p=params;sizes=[(f["width"]*f["height"]*p["scale"]**2,[f["width"]*p["scale"],f["height"]*p["scale"]]) for f in map(filecare.picture_facts,places) if f and f.get("width") and f.get("height")]
     largest=max(sizes,default=None);model=MODELS[p["model"]]["name"] if p["backend"]=="realesrgan" else None
     same=[s for r in roots for s in samples(r) if (s["backend"],s["model"],s["device"])==(p["backend"],model,device)]
-    out={"device":device,"largest":largest and largest[1],"unknown":len(places)-len(sizes),"measured":len(same),"ram_bytes":None,"ram_free_bytes":None,"vram":None,"seconds":None,"tight":[]}
+    out={"device":device,"largest":largest and largest[1],"unknown":len(places)-len(sizes),"measured":len(same),"ram_bytes":None,"ram_free_bytes":None,"vram":None,"seconds":None,"output_bytes":None,"tight":[]}
     if largest:
+        from .texture_runs import _out
+        if not out["unknown"]:out["output_bytes"]=sum(_out(x,p["format"]) for x,_ in sizes)  # at most, for all pictures together
         # The part of the picture is taken off each measurement, so a small texture tells something about a large one too.
         base=max((max(0,s["ram"]-s["rate"]*s["largest"]) for s in same),default=BASE[p["backend"],device]);out["ram_bytes"]=int(base+_rate(p)*largest[0])
         total=sum(x for x,_ in sizes);near=[s["seconds"]/s["pixels"]*total for s in same if s["seconds"] and s["format"]==p["format"] and total/4<=s["pixels"]<=total*4]

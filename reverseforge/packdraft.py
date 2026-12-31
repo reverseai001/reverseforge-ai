@@ -15,7 +15,7 @@ from .projects import _root
 
 MOD={".dll",".esp",".esm",".esl",".bsa",".ba2",".pak",".ucas",".utoc",".jar",".lua",".psc",".pex",".archive",".unity3d",".bundle",".cs"}
 PICTURE={".png",".dds",".jpg",".jpeg",".tga",".bmp",".webp",".gif"}
-KEEP=("id","title","version","channel","use","game","game_versions","platforms","summary","installation","dependencies")
+KEEP=("id","title","version","channel","use","game","game_versions","platforms","summary","installation","dependencies","content")
 
 def _by_agents(root,origin):
     """The work behind a file that agents made: its title and who wrote it, as recorded."""
@@ -71,7 +71,7 @@ def draft(root,entries,games=()):
             origins[r["origin"]]+=1;w=_by_agents(root,r["origin"])
             if w and w not in works:works.append(w)
         files.append(row)
-    ends=[Path(f["name"]).suffix.lower() for f in files];kind="texture" if all(e in PICTURE for e in ends) else "mod" if any(e in MOD for e in ends) else "files"
+    ends=[Path(f["name"]).suffix.lower() for f in files];kind="report" if all(x.get("job") and filecare.what(cache[x["job"]][0]["spec"]["type"],x["output"])[0]!="ready" for x in entries) else "texture" if all(e in PICTURE for e in ends) else "mod" if any(e in MOD for e in ends) else "files"
     names={Path(f["name"]).name.casefold() for f in files};old=None;taken=[]
     for p in packages.listing(root)["packages"]:
         taken.append(p["name"])

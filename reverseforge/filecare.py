@@ -87,9 +87,18 @@ def what(type,path):
     """(use, name of the content or None) of one file that a job of this type made."""
     name=path.rsplit("/",1)[-1].lower()
     if type in ANALYSES and name in _REPORT:return "report",_REPORT[name]
+    if type=="outline" and name=="outline-run.json":return "report","facts"  # what was found in a program without classes is only here
     if name in _RECORD:return "record",_RECORD[name]
     if type in ANALYSES:return "report",None
     return ("record",None) if name.endswith((".json",".jsonl",".log")) else ("ready",None)
+def why_empty(type,f):
+    """Why a file of a result has no bytes, if the run beside it says so: no_classes or no_functions. None when that is not known."""
+    if f["size"] or not f["here"] or f["path"].rsplit("/",1)[-1]!="functions.jsonl":return None
+    run={"outline":"outline-run.json","decompile":"ghidra-run.json"}.get(type)
+    try:d=load_object(Path(f["place"]).with_name(run),64*MIB) if run else {}
+    except (ValueError,OSError):return None
+    if type=="outline" and d.get("classes")==0 and not d.get("unread") and not d.get("left_out"):return "no_classes"
+    return "no_functions" if type=="decompile" and d.get("status")=="ok" and d.get("functions_exported")==0 else None
 @functools.lru_cache(4096)
 def _origin(path,stamp):
     d=load_object(Path(path),64*MIB)["spec"];v=d["inputs"];return d["type"],{x["id"]:x["path"].rsplit("/",1)[-1] for x in v}

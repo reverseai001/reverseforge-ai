@@ -124,7 +124,7 @@ class CrashTests(Base):
         finally:os.close(fd)
     def test_a_living_process_is_no_crash_and_a_restart_is_told(self):
         p=self.run_("d.begin('worker');print('on',flush=True);time.sleep(30)",wait=False);self.assertEqual(p.stdout.readline(),"on\n");self.assertEqual(d.notice(),[]);p.kill();p.communicate()
-        with patch.object(d,"_booted",lambda:time.time()+5):self.assertEqual([r["why"] for r in d.notice()],["computer_off"])
+        with patch.object(d,"_booted",lambda:time.time()+5):self.assertEqual([(r["why"],r["restarted"]) for r in d.notice()],[("unknown",True)])  # a restart afterwards is no cause
     def test_a_cut_line_is_left_out(self):
         self.run_("d.begin('worker');d.log('INFO','a');os._exit(1)");p=next(iter(d._files().values()))[0][1]
         with p.open("ab") as f:f.write(b'{"n":9,"t":1,"l":"INFO"')
@@ -137,7 +137,7 @@ class PackageTests(Base):
         ref=self.rows(level="ERROR")[0]["ref"];(d.folder()/"engine-errors.log").write_bytes(b"Traceback api_key=abcdef\n")
         k=d.prepare(ref=ref,system={"Versão":"4.3.0","hardware":{"cpus":8}},config={"limit_mb":50},extra=[("jobs/J-1.log","Log","Bearer abcdefgh12345 ok",False),("empty.log","x","",True)]);self.assertEqual([(f["name"],f["on"]) for f in k["files"]],[("SUMMARY.md",True),("events.jsonl",True),("crashes.json",True),("system.json",True),("engine-errors.log",True),("jobs/J-1.log",False)])
         t=d.look(k["id"],"SUMMARY.md")["text"]
-        for x in ("ZeroDivisionError: division by zero","### Stack trace","### Etapas antes do erro","textures.scale","## Desempenho","worker","terminou sem registrar",'"cpus": 8','"limit_mb": 50',"- Versão: 4.3.0"):self.assertIn(x,t)
+        for x in ("ZeroDivisionError: division by zero","### Stack trace","### Etapas antes do erro","textures.scale","## Desempenho","worker","parou de registrar",'"cpus": 8','"limit_mb": 50',"- Versão: 4.3.0"):self.assertIn(x,t)
         self.assertNotIn("abcdef",d.look(k["id"],"engine-errors.log")["text"]);self.assertEqual(d.look(k["id"],"jobs/J-1.log",limit=6),{"text":"Bearer","chars":18,"next":6});out=self.base/"out";out.mkdir();shown=d.look(k["id"],"events.jsonl",limit=10**7)["text"]
         r=d.save(k["id"],["events.jsonl","jobs/J-1.log"],out)
         with zipfile.ZipFile(r["path"]) as z:self.assertEqual(z.namelist(),["SUMMARY.md","events.jsonl","jobs/J-1.log"]);self.assertEqual(z.read("events.jsonl").decode(),shown);self.assertIn("## Arquivos deste pacote",z.read("SUMMARY.md").decode());self.assertIsNone(z.testzip())

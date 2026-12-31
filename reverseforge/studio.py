@@ -230,7 +230,7 @@ class Service:
     def _summary(self,row):
         try:
             root=self.projects.root(row["id"]);o=flow.overview(root);p=projects.status(root);b=backup.last(root)
-            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":o["stored_bytes"],"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root),"backup":b and {"at":b.get("stored_at"),"failed":b["state"]=="failed"}}
+            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":o["stored_bytes"],"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":(live:=worker_running(root)),"worker_does":worker_state(root,live,bool(o["local_jobs"].get("running"))),"backup":b and {"at":b.get("stored_at"),"failed":b["state"]=="failed"}}
         except (ValueError,OSError,KeyError,TypeError) as e:return {"id":row["id"],"folder":row["root"],"state":"missing" if not Path(row["root"]).is_dir() else "error","title":Path(row["root"]).name,"problem":str(e)[:300]}
     def project_list(self):return {"projects":[self._summary(x) for x in self.projects.rows()]}
     def project_create(self,parent,slug,title):
@@ -284,6 +284,10 @@ class Service:
         o=artifacts.overview(self.projects.root(project));rows=o["artifacts"]
         root=self.projects.root(project)
         return {"files":[{**r,"image":Path(r["path"]).suffix.lower() in IMAGES,"role":filecare.role(r),"made":filecare.origin(root,r["path"]),"place":str(root/r["path"])} for r in rows[-1000:][::-1]],"total":len(rows),"total_bytes":o["total_bytes"],"counts":o["counts"]}
+    def texture_kinds(self,project,files):
+        """A suggestion for each picture. Pixels are read for a small choice only, so that the answer comes at once."""
+        from . import texture_names as t
+        root=self.projects.root(project);rows=[self._artifact(root,f) for f in files];return {"kinds":[{"file":r["id"],**t.guess(p,look=len(rows)<=t.MOST_LOOKED)} for r,p in rows]}
     def file_import(self,project,path):
         with self.write:return artifacts.bring(self.projects.root(project),path,authorized=True)
     def file_remove_plan(self,project,files=None,results=None,textures=None):return filecare.plan(self.projects.root(project),files or [],results or [],textures or [])
@@ -312,6 +316,12 @@ class Service:
     def file_inspect(self,project,file):
         from .identify import identify
         root=self.projects.root(project);return identify(self._artifact(root,file)[1])
+    def file_inside(self,project,file):
+        from . import inside
+        return inside.look(self._artifact(self.projects.root(project),file)[1])
+    def file_inside_export(self,project,file,folder):
+        from . import inside
+        return inside.export(self._artifact(self.projects.root(project),file)[1],folder,authorized=True)
     def apk(self,project,file):
         from .android_apk import intake
         return intake(self._artifact(self.projects.root(project),file)[1],authorized=True)
@@ -409,7 +419,11 @@ class Service:
         return {"needs":spec["needs"],"task":needs.for_job(type,spec["params"],spec["needs"]["tools"]),"params":spec["params"],"limits":spec["limits"],"project_mode":mode,"this_computer":{"fits":not why,"reasons":why},"device":where,"forecast":forecast.look(roots,[root/x["path"] for x in spec["inputs"]],p,where["use"]) if roots else None}
     def job_start(self,project,type,files,params=None,priority=3,approve=None):
         """For cloud workers, the first answer is the list of files that would leave this computer, with a code to approve it."""
-        with self.write:return flow.start(self.projects.root(project),type,files,params=params,priority=priority,approve=approve,authorized=True)
+        with self.write:
+            root=self.projects.root(project);r=flow.start(root,type,files,params=params,priority=priority,approve=approve,authorized=True)
+            # The same job is known and was stopped or failed. Who asks for it again wants it to go on, from its last checkpoint.
+            if r["queue"]=="local" and r["status"]=="unchanged" and r["state"] in ("cancelled","failed"):r={**r,"status":"queued","state":jobs.Queue(root).retry(r["job_id"]),"again":True}
+            return r
     def job_cancel(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).cancel(job)}
     def job_retry(self,project,job):return {"state":jobs.Queue(self.projects.root(project)).retry(job)}
 
@@ -603,6 +617,12 @@ class Service:
     def mod_rehearse(self,project,files,winners=None):
         from . import modcheck
         return modcheck.rehearse(self.projects.root(project),files,winners,authorized=True)
+    def mod_trials(self,project):
+        from . import modcheck
+        return modcheck.trials(self.projects.root(project))
+    def mod_trial_export(self,project,trial,folder):
+        from . import modcheck
+        return modcheck.export(self.projects.root(project),trial,folder,authorized=True)
 
     # -- agents: Claude Code, Codex and Antigravity with the sign-in of the person, see docs/AGENTS_STUDIO.md
     def _account(self,p,again):
@@ -756,7 +776,7 @@ class Service:
         out=[]
         for x in self.projects.rows():
             try:
-                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root);start=last_start(root)
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root);start=last_start(root);does=worker_state(root,running)
                 known=[]
                 # A worker has a new name in each start, so one computer leaves many records. They are one line here, with the newest facts.
                 for w in jobs.Queue(root).workers():
@@ -764,7 +784,7 @@ class Service:
                     same=next((k for k in known if all(k[x]==row[x] for x in ("location","os","cpus","gpus")) and abs((k["ram_bytes"] or 0)-(row["ram_bytes"] or 0))<2**30),None)
                     if same:same["starts"]+=1
                     else:known.append(row)
-                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"history":known,"start":start})
+                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"does":does,"history":known,"start":start})
             except (ValueError,OSError,KeyError) as e:out.append({"project":x["id"],"title":Path(x["root"]).name,"running":False,"history":[],"problem":str(e)[:300]})
         return {"projects":out}
     def worker_forget(self,project):
@@ -1095,6 +1115,19 @@ def last_start(root):
 def _note_start(root,**row):
     p=_inside(root,STARTED)[1];p.parent.mkdir(mode=0o700,exist_ok=True);new=p.with_name(p.name+f".{os.getpid()}.new");new.write_text(json.dumps({"schema_version":1,"at":round(time.time(),3),**row},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");patient(os.replace,new,p)  # the window may just be reading it
 
+def _note_idle(root,until):
+    """What the worker does now: None is a job, a time is when it ends if nothing comes. It is only told; a file that is in use for a moment stops no work."""
+    r=last_start(root)
+    if r and r["state"]=="started":
+        with contextlib.suppress(OSError):_note_start(root,**{k:v for k,v in r.items() if k!="schema_version"}|{"idle_until":until and round(until,3)})
+def worker_state(root,running=None,busy=None):
+    """{state, stops_in}: off, busy (a job runs), idle (it waits and ends in so many seconds) or on (it does not say, as with an older engine). The lock says that it lives, the queue and the worker itself what it does."""
+    if not (worker_running(root) if running is None else running):return {"state":"off","stops_in":None}
+    if busy is None:busy=(root/"private/queue.db").is_file() and bool(jobs.Queue(root).list("running"))
+    s=last_start(root) or {};until=s.get("idle_until",0)
+    if busy or until is None:return {"state":"busy","stops_in":None}
+    left=until-time.time() if isinstance(until,(int,float)) else -1
+    return {"state":"idle","stops_in":-(-left//60)*60} if s["state"]=="started" and 0<=left<=WORKER_IDLE else {"state":"on","stops_in":None}
 def worker_running(root):
     """A worker that the Studio started holds this lock. It is free again even after a crash."""
     p=_inside(root,LOCK)[1]
@@ -1139,7 +1172,7 @@ def run_worker(root):
     _note_start(root,state="started",python=platform.python_version(),executable=sys.executable);print(f"Python {platform.python_version()}: {sys.executable}",flush=True)
     mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine;over=lambda:changed() or updater.leaving()
     # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
-    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=over,log=lambda m:print(m,flush=True))),flush=True)
+    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=over,log=lambda m:print(m,flush=True),tell=lambda until:_note_idle(root,until))),flush=True)
     except Exception as e:
         # It ended later than at its start. The window tells it in the same place, and the lock is free for the next try.
         _note_start(root,state="failed",python=platform.python_version(),executable=sys.executable,code=1,ms=None,why=diagnostics.clean(f"{type(e).__name__}: {e}")[:300],ready=True,log=diagnostics.clean(traceback.format_exc()[-4000:]));raise
@@ -1319,7 +1352,7 @@ METHODS={
     "files.list":Method("files",project=PLACE),"captures.state":Method("capture_state"),"captures.tools":Method("capture_tools",project=PROJECT),"captures.choose":Method("capture_choose",True,path=_path),"captures.start":Method("capture_start",True,project=PROJECT,pid=_whole(5,2**31),name_=_text(120,"name"),seconds=_whole(10,600),delay=_whole(0,60),side=_one(*framecapture.SIDES)),"captures.stop":Method("capture_stop",True),"files.frames-compare":Method("frames_compare",project=PROJECT,before=_some,after=_some),"files.import":Method("file_import",True,project=PLACE,path=_path),"files.remove-plan":Method("file_remove_plan",project=PROJECT,files=_some,results=_results,textures=_pictures),"files.remove":Method("file_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval"),files=_some,results=_results,textures=_pictures),"places.open":Method("place_open",project=PLACE,file=ARTIFACT,job=JOB,output=_text(500,"output"),reveal=_flag),"results.list":Method("result_list",project=PROJECT,text=_text(100,"text"),limit=_whole(1,200),offset=_whole(0,100000)),
     "packages.list":Method("package_list",project=PROJECT),"packages.make":Method("package_make",True,project=PROJECT,manifest=_object,files=_entries),"packages.draft":Method("package_draft",project=PROJECT,files=_entries),"packages.declare":Method("package_declare",True,project=PROJECT,package=PACKAGE,reviewed=_flag,test=_text(20,"test"),evidence=_text(3000,"evidence"),right=_text(20,"right"),why=_text(3000,"reason")),"packages.export-plan":Method("package_export_plan",project=PROJECT,package=PACKAGE,folder=_path),"packages.verify":Method("package_verify",project=PROJECT,package=PACKAGE),"packages.open":Method("package_open",project=PROJECT,package=PACKAGE,file=_text(240,"file"),reveal=_flag),"packages.export":Method("package_export",True,project=PROJECT,package=PACKAGE,folder=_path,what=_text(10,"what")),"packages.remove-plan":Method("package_remove_plan",project=PROJECT,package=PACKAGE),"packages.remove":Method("package_remove",True,project=PROJECT,package=PACKAGE,approve=_match("[0-9a-f]{12}","approval")),
     "results.groups":Method("result_groups",project=PROJECT,by=_one("job","source"),text=_text(200),type=_types,use=_one("ready","report","record"),sort=_one(*packages.SORTS),limit=_whole(1,100),offset=_whole(0,1000000),group=_match("[AJ]-[0-9a-f]{16,24}","group")),
-    "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba"),set=TSET,path=_text(400,"name")),
+    "results.export":Method("result_export",True,project=PROJECT,job=JOB,output=_text(500,"output"),folder=_path),"files.inspect":Method("file_inspect",project=PROJECT,file=ARTIFACT),"textures.kinds":Method("texture_kinds",project=PROJECT,files=_ids),"files.inside":Method("file_inside",project=PROJECT,file=ARTIFACT),"files.inside-export":Method("file_inside_export",True,project=PROJECT,file=ARTIFACT,folder=_path),"files.apk":Method("apk",project=PROJECT,file=ARTIFACT),"files.frames":Method("frames",project=PROJECT,file=ARTIFACT),"images.show":Method("image",project=PROJECT,file=ARTIFACT,job=JOB,output=_text(500,"output"),side=_whole(16,2048),region=_region,channel=_one(*"rgba"),set=TSET,path=_text(400,"name")),
     "jobs.list":Method("job_list",project=PROJECT,state=_state),"jobs.show":Method("job_show",project=PROJECT,job=JOB),"jobs.plan":Method("job_plan",project=PROJECT,type=_types,files=_ids,params=_options),"jobs.start":Method("job_start",True,project=PROJECT,type=_types,files=_ids,params=_options,priority=_whole(1,5),approve=_match("[0-9a-f]{12}","approval")),"jobs.cancel":Method("job_cancel",True,project=PROJECT,job=JOB),"jobs.retry":Method("job_retry",True,project=PROJECT,job=JOB),
     "setup.plan":Method("setup_plan",ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.start":Method("setup_start",True,ghidra=_flag,upscale=_one("none","cpu","gpu")),"setup.status":Method("setup_status"),"setup.stop":Method("setup_stop",True),
     "tools.plan":Method("tools_plan",task=_one(*needs.TASKS),device=_one("gpu","cpu"),parts=_several(_one(*needs.PARTS),len(needs.PARTS)),again=_flag),"tools.areas":Method("tools_areas",goal=_message),"tools.choose":Method("tools_choose",project=PROJECT,goal=_message,files=_some),"tools.check":Method("tools_check",task=_one(*needs.TASKS),device=_one("gpu","cpu")),"tools.registry":Method("tools_registry"),"tools.try":Method("tools_try",True,tool=_one(*registry.ROWS)),"tools.environments":Method("tools_environments"),"tools.use":Method("tools_use",True,folder=_message),"tools.install":Method("tools_install",True,task=_one(*needs.TASKS),device=_one("gpu","cpu"),parts=_several(_one(*needs.PARTS),len(needs.PARTS)),again=_flag,approve=_message),"tools.installed":Method("tools_installed"),"tools.remove-plan":Method("tools_remove_plan",ids=_several(_one(*needs.PARTS,"venv","downloads"),len(needs.PARTS))),"tools.remove":Method("tools_remove",True,ids=_several(_one(*needs.PARTS,"venv","downloads"),len(needs.PARTS)),approve=_message),"tools.place":Method("tools_place",True,tool=_one(*needs.SHOWN),folder=_path),"tools.open":Method("tools_open"),
@@ -1343,7 +1376,7 @@ METHODS={
     "workshop.plan":Method("work_plan",True,project=PROJECT,work=WORK,choice=_one(*workshop.CHOICES),uses=_several(MOD,8),template=_one(*workshop.modding.SCAFFOLDS)),"workshop.outline":Method("work_outline",True,project=PROJECT,work=WORK,sections=_object),"workshop.templates":Method("work_templates",project=PROJECT,game=GAME),"workshop.approve":Method("work_approve",True,project=PROJECT,work=WORK,plan=_match("[0-9a-f]{16}","plan"),steps=_several(_match("s[0-9]{1,3}","step"),100)),
     "workshop.run":Method("work_run",True,project=PROJECT,work=WORK,step=_match("s[0-9]{1,3}","step"),approve=_match("[0-9a-f]{1,64}","approval")),"workshop.carry":Method("work_carry",True,project=PROJECT,work=WORK),"workshop.halt":Method("work_halt",True,project=PROJECT,work=WORK),"workshop.include":Method("work_include",True,project=PROJECT,work=WORK,search=_match("[0-9a-f]{24}","search"),result=_text(300,"result")),"workshop.close":Method("work_close",True,project=PROJECT,work=WORK),
     "mods.build-plan":Method("mod_build_plan",project=PROJECT,files=_ids,game=GAME),"mods.build":Method("mod_build",True,project=PROJECT,files=_ids,game=GAME,title=_match("[A-Za-z_][A-Za-z0-9_.-]{0,63}","name"),approve=_match("[0-9a-f]{12}","approval")),"files.open-package":Method("archive_open",True,project=PROJECT,file=ARTIFACT),
-    "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),
+    "mods.template":Method("mod_template",True,project=PROJECT,template=_one(*workshop.modding.SCAFFOLDS),slug=_match("[a-z][a-z0-9_]{0,39}","name")),"mods.compare":Method("mod_compare",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.rehearse":Method("mod_rehearse",project=PROJECT,files=_several(ARTIFACT,20),winners=_winners),"mods.trials":Method("mod_trials",project=PROJECT),"mods.trial-export":Method("mod_trial_export",True,project=PROJECT,trial=_match("T-[0-9a-f]{16}","trial"),folder=_path),
     "agents.list":Method("agent_list",again=_flag),"agents.setup-plan":Method("agent_setup_plan",provider=_one(*agents.PROVIDERS)),"agents.setup":Method("agent_setup",True,provider=_one(*agents.PROVIDERS),approve=_match("[0-9a-f]{12}","approval")),"agents.add":Method("agent_add",True,provider=_one(*agents.PROVIDERS),title=_text(60,"name")),"agents.rename":Method("agent_rename",True,profile=PROFILE,title=_text(60,"name")),"agents.forget":Method("agent_forget",True,profile=PROFILE),"agents.logout":Method("agent_logout",True,profile=PROFILE),"agents.marks":Method("agent_marks",False),"agents.usage":Method("agent_usage",profile=PROFILE,ask=_flag),
     "agents.options":Method("agent_options",profile=PROFILE),"agents.advise":Method("agent_advise",profile=PROFILE,goal=_message,roles=_roles,files=_whole(0,1000)),"agents.login":Method("agent_login",True,profile=PROFILE),"agents.login-state":Method("agent_login_state",profile=PROFILE),"agents.login-cancel":Method("agent_login_cancel",True,profile=PROFILE),
     "chats.list":Method("chat_list",project=PLACE),"chats.show":Method("chat_show",project=PLACE,chat=CHAT,since=_whole(0,10**9),before=_whole(1,10**9),rev=_whole(0,10**12),wait=_whole(0,20)),"chats.create":Method("chat_create",True,project=PLACE,profile=PROFILE,settings=_settings,before=CHAT),"chats.tokens":Method("chat_tokens",project=PLACE),"chats.tokens-forget":Method("chat_tokens_forget",True,project=PLACE),"chats.tokens-export":Method("chat_tokens_export",True,project=PLACE,folder=_path),

@@ -154,7 +154,7 @@ class FitTests(Base):
         self.assertEqual(self.call("compat.record",project=self.p,game=i,file=f,result="broken")["fits"],False)
     def test_what_does_not_fit(self):
         i=self.ready(self.pc/"GOG/Old");f=self.zip("x64.zip",{"nativo.dll":program(seed=1),"m/manifest.json":b'{"dependencies":["a-BepInExPack-1"]}'});r=self.call("compat.check",project=self.p,game=i,file=f);self.assertEqual((r["fits"],self.rows(r)["architecture"],self.rows(r)["loader"]),(False,("inferred",False),("inferred",False)))
-        (self.base/"bad.zip").write_bytes(b"PK\3\4broken");b=self.call("files.import",project=self.p,path=str(self.base/"bad.zip"))["id"];self.assertEqual(self.call("compat.check",project=self.p,game=i,file=b)["state"],"unknown")
+        (self.base/"bad.zip").write_bytes(b"PK\3\4broken");b=self.call("files.import",project=self.p,path=str(self.base/"bad.zip"))["id"];self.assertRaisesRegex(ValueError,r"bad\.zip cannot be compared \(cut\)",self.call,"compat.check",project=self.p,game=i,file=b)  # named, never judged
         self.assertRaises(ValueError,self.call,"compat.check",project=self.p,game=i)
 
 if __name__=="__main__":unittest.main()

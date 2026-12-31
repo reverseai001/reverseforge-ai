@@ -84,16 +84,19 @@ def _first(r):
 def choose(root,goal,rows,*,areas_=(),names=(),engines=(),loaders=(),anticheat=(),caps=None):
     """rows: files as survey.facts describes them, with id and name. names: everything that lies around them, for clues."""
     said=areas(goal);want=set(areas_)|set(said);out=[];once=lambda v:list(dict.fromkeys(v));rows=[r for r in rows if r.get("problem")!="not here"]
-    known=_known(root);queue=_queue(root)
+    known=_known(root);queue,active=_queue(root)
     def add(job,files,params,why,*,on=True,left=0,**more):
         if not files:return
         ids=once(f["id"] for f in files);row={"job":job,"files":ids,"names":once(f["name"] for f in files)[:20],"count":len(ids),"params":params,"why":why,"on":on,"left_out":left,"status":"unknown","reasons":[],**more}
         try:spec=jobs.describe(root,job,ids,params=params,mode="local")
         except ValueError as e:row.update(status="not_possible",reasons=[str(e)[:200]],on=False);out.append(row);return
         row.update(params=spec["params"] if caps is None else params,task=needs.for_job(job,spec["params"],spec["needs"]["tools"]))
-        if queue.get(spec["job_id"]) in ("done","running","queued"):row.update(status=queue[spec["job_id"]],task_id=spec["job_id"])
+        own=queue.get(spec["job_id"]);now=[j for j in active if j["job_id"]==spec["job_id"] or job in _READS and j["type"]==job and set(ids)<=j["files"]]
+        if now:row.update(status=now[0]["state"],task_id=now[0]["job_id"])  # the same reading with another mode or limit would be done twice
+        elif own=="done":row.update(status=own,task_id=spec["job_id"])
         elif job in _MAKES and all(known.get(i,set())&_MAKES[job] for i in ids):row.update(status="done")
         elif caps is not None:reasons=jobs.why_not(spec,caps,"local");row.update(status="missing" if reasons else "ready",reasons=reasons)
+        if row["status"] in ("ready","missing") and own in ("cancelled","failed"):row.update(last=own,task_id=spec["job_id"])
         if row["status"]=="done":row["on"]=False
         out.append(row)
     area=lambda of:[{"what":"area","area":a,**({"word":said[a]} if a in said else {})} for a in WORDS if a in want&of][:3]
@@ -118,6 +121,7 @@ def choose(root,goal,rows,*,areas_=(),names=(),engines=(),loaders=(),anticheat=(
             add("texture-upscale",v[:200],ai if fits else params,[{"what":"textures","count":len(v),"kind":k},*area({"textures","graphics"}),*([{"what":"gpu"}] if fits else [])],on="textures" in want,left=max(0,len(v)-200),guess="names")
     return {"areas":[{"area":a,**({"word":said[a]} if a in said else {})} for a in WORDS if a in want],"tools":out,"others":_others([*names,*(r["name"] for r in rows)],set(engines),loaders,want),"notes":["anticheat"] if anticheat else [],"scope":"Rules over names, headers and the words of the wish. Nothing was started."}
 
+_READS=("inspect","outline","source","decompile")  # these only read a program: one at a time is enough for a file
 _MAKES={"outline":{"outline","code"},"source":{"code"},"decompile":{"ghidra"}}
 def _known(root):
     """What the index holds for each recorded file already."""
@@ -128,8 +132,9 @@ def _known(root):
     for r in runs:have.setdefault(r["binary"],set()).add(r["kind"])
     return {x["id"]:have[x["sha256"]] for x in _load(root)["items"] if x["sha256"] in have}
 def _queue(root):
-    try:return {r["job_id"]:r["state"] for r in jobs.Queue(root).list()}
-    except (ValueError,OSError):return {}
+    """(the state of every job, those that wait or work with their files)"""
+    try:q=jobs.Queue(root);return {r["job_id"]:r["state"] for r in q.list()},q.reading()
+    except (ValueError,OSError):return {},[]
 
 _FACTS={}  # a recorded file never changes: its SHA-256 stands for what is in it
 def rows(root,ids=None):

@@ -27,7 +27,8 @@ THEMES={
     "registry":("Registro do Windows",None,_C(r"^(reg(open|create|query|set|delete|enum|get|close)\w+|sh(get|set)value\w*)$|^microsoft\.win32\.registry"),"consulta ou grava configurações no Registro do Windows"),
     "process":("Abrir outros programas",None,_C(r"^(createprocess\w*|shellexecute\w*|winexec|_?w?system|_?popen|exec[lv]p?e?|posix_spawnp?|fork)$|^(system\.diagnostics\.process\.start|java\.lang\.(runtime\.exec|processbuilder))"),"pode iniciar outros programas. Vale ler quais e com que condição"),
     "crypto":("Criptografia",_C(r"^(bcrypt|ncrypt|libcrypto.*)(\.|$|-)"),_C(r"^(b?crypt(open|acquire|encrypt|decrypt|hash|create|gen|derive|import)\w*|evp_\w+|aes_\w+|sha\d+_\w+|md5_\w+)$|^(system\.security\.cryptography|javax\.crypto|java\.security)"),"usa funções de cifra ou de resumo. Isso é comum e não prova que esconde algo"),
-    "graphics":("Gráficos",_C(r"^(d3d\w+|dxgi|ddraw|d2d1|opengl32|vulkan-1|libgl\w*|libvulkan.*)(\.|$|-)"),_C(r"^(d3d\w*create\w+|createdxgi\w+|direct3dcreate\w+|vk[A-Z]\w+|gl[A-Z]\w+|wgl\w+)$|^unityengine\.(graphics|material|shader|mesh|camera)"),"desenha com a placa de vídeo"),
+    "graphics":("Gráficos",_C(r"^(d3d\w+|dxgi|ddraw|d2d1|opengl32|vulkan-1|lib(gl|glx|glesv\w*|gldispatch|opengl|glu|glew|glfw|egl)|libvulkan.*)(\.|$|-)"),_C(r"^(d3d\w*create\w+|createdxgi\w+|direct3dcreate\w+|(?-i:(vk|gl|wgl|glX|egl)[A-Z]\w+))$|^unityengine\.(graphics(buffer|fence)?|material(propertyblock)?|shader|mesh(renderer|filter)?|camera)\b"),"tem código para desenhar imagens. Se a placa de vídeo faz esse trabalho, só o programa em uso mostra"),
+    "system":("Memória e sistema",None,_C(r"^(k32)?(globalmemorystatus(ex)?|getphysicallyinstalledsystemmemory|getperformanceinfo|getprocessmemoryinfo|getsysteminfo|getnativesysteminfo|getlogicalprocessorinformation(ex)?|getversion(ex[aw]?)?|rtlgetversion|sysinfo|sysconf|uname)$"),"consulta dados do computador, como a memória, o processador ou a versão do sistema"),
     "audio":("Som",_C(r"^(xaudio2.*|dsound|openal32|x3daudio.*|fmod.*|libopenal.*)(\.|$|-)"),_C(r"^(playsound\w*|waveout\w+|directsoundcreate\w*|al(source|buffer)\w+)$|^unityengine\.audio"),"toca ou mistura som"),
     "input":("Teclado, mouse e controle",_C(r"^(xinput.*|dinput8?)(\.|$|-)"),_C(r"^(getasynckeystate|getkeystate|getkeyboardstate|registerrawinputdevices|getrawinputdata|xinput\w+|directinput\w*create\w*|setwindowshookex\w*)$|^unityengine\.input"),"lê teclas, mouse ou controle. Todo programa com janela faz isso"),
     "window":("Janelas e mensagens",None,_C(r"^(createwindowex\w*|dialogbox\w*|createdialog\w*|messagebox\w*|registerclass\w*)$|^(system\.windows\.forms|javax\.swing|android\.app\.(activity|dialog))"),"mostra janelas ou mensagens próprias"),
@@ -43,7 +44,7 @@ LIBS=[(_C(p),t,w) for p,t,w in (
 
 # Words of the person → words that programs use. The left side is the start of a word, without accents.
 _SAID={k:v.split() for k,v in {"prec":"price cost","descont":"discount","salv":"save","grav":"save write record","carreg":"load","abr":"open","fech":"close","apag":"delete remove erase","envi":"send upload post","receb":"receive recv get","baix":"download fetch","conect":"connect","conex":"connect connection","servidor":"server host","rede":"network net socket","internet":"http internet","senh":"password pass","usuari":"user","entrar":"login signin","licenc":"license licence","chave":"key","volume":"volume","som":"sound audio","sons":"sound audio","music":"music","idiom":"language lang locale","lingu":"language lang","traduc":"translate language","mapa":"map level","fase":"level stage","nivel":"level","vida":"health hp life","saude":"health hp","dano":"damage hit","ataque":"attack","arma":"weapon gun","inimig":"enemy","jogador":"player","personag":"character player","pul":"jump","veloc":"speed velocity","dinheir":"money gold coin cash","moeda":"coin currency gold","ouro":"gold","compr":"buy purchase","vend":"sell","loja":"shop store","item":"item","itens":"item","inventari":"inventory","mochil":"inventory bag","missa":"quest mission","misso":"quest mission","pont":"score points","tempo":"time timer","hora":"time clock","dat":"date","err":"error fail","falh":"error fail","janel":"window","tela":"screen display","resoluc":"resolution width","botao":"button","tecl":"key keyboard","mouse":"mouse cursor","controle":"gamepad controller","camera":"camera","luz":"light","sombr":"shadow","imag":"image picture","textur":"texture","model":"model mesh","fonte":"font","text":"text string","config":"config settings option","opc":"option settings","ajust":"settings option","atualiz":"update version","versa":"version","registr":"registry reg log","imprim":"print","calcul":"calc compute","sort":"random rand","aleat":"random rand","comec":"start init begin","inici":"start init begin","termin":"end finish exit","sair":"exit quit","comprim":"compress","descomprim":"decompress inflate","criptog":"encrypt crypt cipher","cifr":"encrypt cipher","protoc":"protocol packet","mensag":"message","menu":"menu","legend":"subtitle","dialog":"dialog"}.items()}
-_THEME_SAID={k:choice._matcher(v) for k,v in {"net":"rede internet servidor* conexao conect* online http* site download* baixa* network server*","files":"arquivo* salva* grava* save* file* pasta*","registry":"registro registry configura* settings preferenc*","process":"abrir-programa* processo* process* executa*","crypto":"criptogra* cifra* senha* encrypt* crypt* password*","graphics":"grafic* desenh* render* tela shader* graphic*","audio":"som sons musica* audio volume sound*","input":"tecla* teclado mouse controle gamepad keyboard input atalho*","window":"janela* mensag* menu* dialogo* window*","database":"banco-de-dados sqlite database"}.items()}
+_THEME_SAID={k:choice._matcher(v) for k,v in {"net":"rede internet servidor* conexao conect* online http* site download* baixa* network server*","files":"arquivo* salva* grava* save* file* pasta*","registry":"registro registry configura* settings preferenc*","process":"abrir-programa* processo* process* executa*","crypto":"criptogra* cifra* senha* encrypt* crypt* password*","graphics":"grafic* desenh* render* tela shader* graphic*","system":"memoria memory ram processador cpu","audio":"som sons musica* audio volume sound*","input":"tecla* teclado mouse controle gamepad keyboard input atalho*","window":"janela* mensag* menu* dialogo* window*","database":"banco-de-dados sqlite database"}.items()}
 _SMALL=set("a o os as um uma uns umas de do da dos das em no na nos nas por para pra com sem que quem qual quais como onde quando quanto se e ou ao aos pelo pela esse essa este esta isso isto ele ela eles elas seu sua meu minha the of to in for and or with how where what which is are an on".split())
 _ASIDE=set("funcao funcoes logica codigo programa jogo parte trecho encontrar achar procurar descobrir entender investigar saber quero ver mostra mostrar faz fazer feito usa usado usar function code program logic find recurso".split())
 
@@ -88,9 +89,28 @@ def _low(t):return t[:1].lower()+t[1:]
 def _many(n,one,many):return f"{n:,}".replace(",",".")+" "+(one if n==1 else many)
 
 FORMAT={"PE":"Windows (PE)","ELF":"Linux ou Android (ELF)","Mach-O":"macOS (Mach-O)","JAR":"Java (JAR)","APK":"Android (APK)","DEX":"Android (DEX)"}
+_CUT={"MZ signature found but no complete PE header":"O arquivo começa como um programa do Windows ou do DOS, mas não tem um cabeçalho PE completo. Pode estar incompleto, danificado ou ser de outro tipo","Compound file signature found but its structure could not be read":"O Studio não reconhece o formato deste arquivo. Ele começa como um arquivo composto do Windows (CFB/OLE), o tipo de um instalador MSI, mas a estrutura não pôde ser lida: pode estar incompleto ou danificado","ELF signature found but the header is not valid":"O arquivo começa como um programa ELF, mas o cabeçalho não é válido. Pode estar incompleto ou danificado"}
+_RUNS=("PE","ELF","JAR","DEX","APK")  # what an analysis reads
+def _nothing(f):
+    """Why no analysis is offered for this file."""
+    if "apk" not in f and f["format"]=="unknown":return "O Studio não reconhece este formato, então não há uma análise pronta para ele."
+    if "apk" not in f and f["format"] in _RUNS:return "O conteúdo é de um programa, mas o nome do arquivo não termina como o de um. Adicione uma cópia com o nome certo, como .exe ou .dll, para analisar."
+    if f.get("format") in ("ZIP","MSI") and not f.get("warning"):return "Um pacote não é um programa para analisar. Veja o que há dentro e adicione ao projeto só o arquivo que interessa."
+    return "O Studio não tem uma análise pronta para este formato."
 def _what(f):
-    if "apk" in f:return "É um pacote do Android"+(f", {f['apk']['manifest']['package']}" if (f["apk"].get("manifest") or {}).get("package") else "")
-    kind="feito em .NET, com nomes de classes" if f["format"]=="PE" and f.get("managed") else "feito em Java, com nomes de classes" if f["format"] in ("JAR","DEX") else "nativo: os nomes das funções em geral não estão no arquivo"
+    """What the header proves. A name or an ending proves nothing, so it is never the reason for a word here."""
+    if "apk" in f:
+        if f["apk"].get("status")=="not_an_android_package":return "É um pacote ZIP sem o manifesto do Android. O nome termina como o de um aplicativo, mas o conteúdo não mostra um"
+        return "É um pacote do Android"+(f", {f['apk']['manifest']['package']}" if (f["apk"].get("manifest") or {}).get("package") else "")
+    if f["format"]=="unknown":return _CUT.get(f.get("warning"),"O Studio não reconhece o formato deste arquivo")
+    if f["format"] in ("ZIP","7Z","RAR"):return f"É um pacote compactado ({f['format']}), e não um programa"+(". O índice dele não pôde ser lido: pode estar incompleto" if f.get("warning") else "")
+    if f["format"]=="MSI":return "É um instalador do Windows (MSI). O Studio só lê as tabelas dele: nada é instalado nem executado"
+    if f["format"] in ("MSP","MST"):return "É um arquivo do Windows Installer que muda outro instalador"+(" (correção, MSP)" if f["format"]=="MSP" else " (transformação, MST)")
+    if f["format"]=="CFB":return "É um arquivo composto do Windows (CFB/OLE), e não um instalador: não tem as tabelas de um MSI"
+    if f["format"]=="WebAssembly":return "É um módulo WebAssembly"
+    if f["format"]=="Mach-O-or-Java-class":return "Pode ser um programa do macOS ou uma classe Java: os dois começam com os mesmos bytes"
+    kind="feito em .NET, com nomes de classes" if f["format"]=="PE" and f.get("managed") else "feito em Java, com nomes de classes" if f["format"] in ("JAR","DEX","APK") else "sem dizer se é nativo ou .NET" if f["format"]=="PE" and f.get("managed") is None else "nativo: os nomes das funções em geral não estão no arquivo"
+    if f.get("library"):return "É uma biblioteca do Windows (DLL), pelo cabeçalho PE"+(f", {f['bits']} bits" if f.get("bits") else "")+f", {kind}"
     return f"É um programa de {FORMAT.get(f['format'],f['format'])}"+(f", {f['bits']} bits" if f.get("bits") else "")+f", {kind}"
 
 def _uses(seen,only=None):
@@ -101,7 +121,7 @@ def _uses(seen,only=None):
         if not names:continue
         name,_,_,means=THEMES[t];who=sorted(who.items(),key=lambda x:(-len(x[1]),x[0][0]));say=lambda v:f"Chama {_list(v)} ({_low(name)})."
         refs=[seen.ref(i,f,why="chama "+_list(v),say=say(v)) for (i,f),v in who if f not in names][:MOST_ROWS] or [seen.ref(i,"Importações de "+of,seen.map) for of,i in places]
-        out.append({"theme":t,"title":name,"text":f"{'Chama' if who else 'Pede ao sistema'} {_list(names)}"+(f", de {_list([p[0] for p in places],3)}" if places else ""),"certainty":"observed","refs":refs[:MOST_ROWS],"means":f"O programa {means}.","functions":len(refs) if who else 0})
+        out.append({"theme":t,"title":name,"text":f"{'Chama' if who else 'Importa'} {_list(names)}"+(f", de {_list([p[0] for p in places],3)}" if places else ""),"certainty":"observed","refs":refs[:MOST_ROWS],"means":f"O programa {means}." if who else f"Talvez: o programa {means}. É o que as importações sugerem, e importar não prova usar: nenhuma análise mostrou ainda um trecho que as use.","sure":"inferred" if who else "hypothesis","functions":len(refs) if who else 0})
     return out
 def uses(root,sha):
     """The same for the report."""
@@ -170,6 +190,10 @@ def coverage(root,binary=None,run=None):
         file=next((x["id"] for x in artifacts._load(root)["items"] if str(x.get("sha256","")).startswith(c["binary"])),None);more={"file":file,"functions":n["functions"],"to":min(MAX_FUNCTIONS,max(6000,3*n["functions"]))} if file else None
     return {**c,"lines":lines,"more":more}
 
+def _brief(v,most=100):
+    """The start of a list of what is inside, for the window. The whole one is in the report."""
+    if not isinstance(v,dict):return None
+    return {k:x[:most] if isinstance(x,list) else x for k,x in v.items() if k!="input"}
 def result(root,job,outputs):
     """What a finished job wrote about itself, to read here instead of in a folder: [{path, about, input, lines, raw}]. A broken or missing report says so."""
     out=[]
@@ -177,11 +201,11 @@ def result(root,job,outputs):
         row={"path":f["path"],"about":"inspect" if f["path"].endswith("report.json") else "run","input":None,"lines":[],"raw":None};out.append(row)
         if not f["here"]:row["problem"]="missing";continue
         try:
-            d=load_object(Path(f["place"]),4*MIB);v=d.get("input");row["input"]={k:v.get(k) for k in ("name","size","sha256","format","architecture","bits","managed")} if isinstance(v,dict) else None
+            d=load_object(Path(f["place"]),4*MIB);v=d.get("input");row["input"]={k:v.get(k) for k in ("name","size","sha256","format","architecture","bits","managed","library","abis")} if isinstance(v,dict) else None
             for k in ("stdout","stderr"):
                 if isinstance(d.get(k),str) and len(d[k])>2000:d[k]=d[k][:2000]+"…"
             row["raw"]=json.dumps(d,ensure_ascii=False,indent=2)[:60000];row["tool"]=[d.get("tool") and str(d["tool"]).rsplit("/",1)[-1],d.get("tool_version")]
-            if row["about"]=="inspect":row["next"]=str(d.get("next_step") or "")[:200];row["tools"]=[{k:t.get(k) for k in ("tool","tool_version","status")} for t in d.get("tools") or [] if isinstance(t,dict)][:10]
+            if row["about"]=="inspect":row["next"]=str(d.get("next_step") or "")[:200];row["inside"]=_brief(d.get("inventory"));row["tools"]=[{k:t.get(k) for k in ("tool","tool_version","status")} for t in d.get("tools") or [] if isinstance(t,dict)][:10]
         except (ValueError,OSError,TypeError):row["problem"]="unreadable";continue
         if row["about"]=="run":
             place="/".join(["runs/jobs",job,"out",*f["path"].split("/")[:-1]])
@@ -196,13 +220,13 @@ _GIVES={"outline":("Mapa do programa","Diz de que ele depende e que textos traz.
 _LIMIT={"outline":"Não mostra o que cada função faz.","source":"É uma reconstrução: comentários e alguns nomes não voltam.","decompile":"É uma aproximação do original, e os nomes em geral são números."}
 _KIND={"outline":"outline","source":"code","decompile":"ghidra"}
 def _steps(goal,s):
-    want=("outline",) if goal=="depend" else ("outline","source","decompile");return [{**{k:t[k] for k in ("job","status","reasons","params","task","task_id","tool")},"title":_GIVES[t["job"]][0],"gives":_GIVES[t["job"]][1],"limit":_LIMIT[t["job"]]} for w in want for t in s["analyses"] if t["job"]==w and t["status"]!="not_possible"]
+    want=("outline",) if goal=="depend" else ("outline","source","decompile");return [{**{k:t[k] for k in ("job","status","reasons","params","task","task_id","last","tool")},"title":_GIVES[t["job"]][0],"gives":_GIVES[t["job"]][1],"limit":_LIMIT[t["job"]]} for w in want for t in s["analyses"] if t["job"]==w and t["status"]!="not_possible"]
 
 def look(root,file,goal,subject="",caps=None):
     """Everything the guided page shows for one file and one goal. Nothing is started."""
     if goal not in GOALS:raise ValueError("Unknown goal; use one of: "+", ".join(GOALS))
     if not isinstance(subject,str) or len(subject)>200 or "\0" in subject:raise ValueError("Describe what to look for in at most 200 characters")
-    s=guide.steps(root,file,caps or capabilities.discover());r,_=guide._item(root,file);sha=r["sha256"];steps=_steps(goal,s);left=[t for t in steps if t["status"] in ("ready","missing")];busy=[t for t in steps if t["status"] in ("queued","running")];subject=" ".join(subject.split());seen=Seen(root,sha);late=[t for t in steps if t["status"]=="done" and _KIND[t["job"]] not in {x["kind"] for x in seen.runs}];out={"found":[],"means":[],"gaps":[]}
+    s=guide.steps(root,file,caps or capabilities.discover());r,_=guide._item(root,file);sha=r["sha256"];steps=_steps(goal,s);left=[t for t in steps if t["status"] in ("ready","missing")];busy=[t for t in steps if t["status"] in ("queued","running","cancelling")];subject=" ".join(subject.split());seen=Seen(root,sha);late=[t for t in steps if t["status"]=="done" and _KIND[t["job"]] not in {x["kind"] for x in seen.runs}];out={"found":[],"means":[],"gaps":[]}
     tell=lambda where,text,certainty,refs=(),**more:out[where].append({"text":text,"certainty":certainty,"refs":list(refs),**more});best=None
     tell("found",_what(s["facts"])+".","observed")
     if seen.runs:
@@ -217,7 +241,7 @@ def look(root,file,goal,subject="",caps=None):
         else:
             uses=_uses(seen)
             if goal=="understand":
-                for u in uses:tell("found",f"{u['title']}: {u['text'][0].lower()}{u['text'][1:]}.","observed",u["refs"],theme=u["theme"]);tell("means",u["means"],"inferred",theme=u["theme"])
+                for u in uses:tell("found",f"{u['title']}: {u['text'][0].lower()}{u['text'][1:]}.","observed",u["refs"],theme=u["theme"]);tell("means",u["means"],u["sure"],theme=u["theme"])
                 starts=_starts(seen,uses)
                 if starts:tell("means","Bons lugares para começar a ler, porque são os que mais usam o que vem de fora:","inferred",starts);best=starts[0]
                 native="apk" not in s["facts"] and s["facts"]["format"] in ("PE","ELF") and not s["facts"].get("managed");names=[x for _,_,v in seen.imports for x in v]
@@ -242,8 +266,9 @@ def look(root,file,goal,subject="",caps=None):
                 if x["run"]==seen.map!=seen.code and seen.code:continue  # what the map cannot do, the code already did
                 for l in coverage(root,sha,x["run"])["lines"]:
                     if l["tone"]!="ok" and not (goal=="depend" and l["what"]=="whole"):tell("gaps",l["text"],"observed")
+    if not seen.runs and "apk" not in s["facts"] and s["facts"]["format"]=="unknown":tell("gaps","Não se sabe o tipo do arquivo, nem para que sistema ou processador ele é. O nome e a extensão não provam isso. O tamanho e o SHA-256 estão em Detalhes do arquivo.","observed")
     for t in left:tell("gaps",{"outline":"Ainda não se sabe de que ele depende: falta o mapa.","source":"Ainda não se vê o código das classes: falta o código-fonte aproximado.","decompile":"Ainda não se sabe que função faz cada coisa: falta a decompilação."}[t["job"]],"observed")
     if seen.runs:tell("gaps","O programa não foi executado. O que só acontece com ele em uso não aparece aqui.","observed")
     said=[n for n in guide.notes.show(root,"accepted")["notes"] if guide._about(n,sha)];ready=[t for t in left if t["status"]=="ready"]
-    step=("say","Escreva o que você procura, com as suas palavras.") if goal in WORDY and not subject else ("read","Ler "+best["name"]) if goal in WORDY and best and not said else ("run","Fazer "+(_many(len(ready),"análise","análises"))) if ready else ("wait","As análises estão em andamento. O resultado aparece aqui sozinho.") if busy else ("gather","Levar o resultado ao índice") if late else ("prepare","Preparar o que falta") if left else ("unknown","O Studio não reconhece este formato, então não há uma análise pronta para ele.") if not steps else ("report","Gerar o relatório com o que você guardou") if said else ("read",f"Ler {best['name']}") if best else ("reword","Tentar outra palavra") if goal in WORDY else ("report","Gerar o relatório")
-    return {"file":file,"name":s["name"],"binary":sha[:16],"goal":goal,"subject":subject,"facts":s["facts"],"others":s["others"],"steps":steps,**out,"evidence":len(said),"next":{"do":step[0],"text":step[1],**({"ref":best} if step[0] in ("read","report") and best else {}),**({"task":next(t["task"] for t in left)} if step[0]=="prepare" else {})},"scope":"Regras sobre o que as análises leram, sem IA. Nada foi iniciado nem enviado."}
+    step=("inside",_nothing(s["facts"])) if not steps and not seen.runs and s["facts"].get("format") in ("ZIP","MSI") and not s["facts"].get("warning") else ("unknown",_nothing(s["facts"])) if not steps and not seen.runs else ("say","Escreva o que você procura, com as suas palavras.") if goal in WORDY and not subject else ("read","Ler "+best["name"]) if goal in WORDY and best and not said else ("run",("Continuar " if all(t.get("last") for t in ready) else "Fazer ")+(_many(len(ready),"análise","análises"))) if ready else ("wait","As análises estão em andamento. O resultado aparece aqui sozinho.") if busy else ("gather","Levar o resultado ao índice") if late else ("prepare","Preparar o que falta") if left else ("report","Gerar o relatório com o que você guardou") if said else ("read",f"Ler {best['name']}") if best else ("reword","Tentar outra palavra") if goal in WORDY else ("report","Gerar o relatório")
+    return {"file":file,"name":s["name"],"binary":sha[:16],"goal":goal,"subject":subject,"facts":s["facts"],"others":s["others"],"steps":steps,**out,"evidence":len(said),"next":{"do":step[0],"text":step[1],**({"ref":best} if step[0] in ("read","report") and best else {}),**({"task":next(t["task"] for t in left)} if step[0]=="prepare" else {})},"scope":"Regras sobre o que as análises leram, sem IA. O programa nunca é executado."}
