@@ -403,12 +403,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: 'python -m pip install -q --only-binary=:all: UnityPy==1.25.0 numpy==2.3.5 Pillow==13.0.0'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          python -m pip install -q --only-binary=':all:' UnityPy==1.25.0 numpy==2.3.5 Pillow==13.0.0
+          curl -sSfL -o "$RUNNER_TEMP/seer.zip" https://github.com/aelurum/AssetStudio/releases/download/v0.20.0/AssetStudioModCLI_net10_linux64.zip
+          echo "76aa84569b3040ec9c5b736bfb2eaa968c9722527ad978acef3d765fae92a7d2  $RUNNER_TEMP/seer.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/seer.zip" -d "$RUNNER_TEMP/seer"; ls "$RUNNER_TEMP/seer"; find "$RUNNER_TEMP/seer" -name AssetStudioModCLI -exec chmod +x {} +
       - env:
           GITHUB_TOKEN: ${{ github.token }} # only to read public files without the limit for strangers
         run: |
           python -m unittest tests.test_unity & tests=$!
-          python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json; wait $tests
+          python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json --witness "$(find "$RUNNER_TEMP/seer" -name AssetStudioModCLI -type f)"; wait $tests
       - if: always()
         uses: actions/upload-artifact@v4
         with:

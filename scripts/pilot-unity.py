@@ -1,8 +1,9 @@
 """Pilot: bundles of Unity from public mods through UnityPy (MIT), a program of others: what lies in them, a texture changed, and what else changed with it.
 
-    python scripts/pilot-unity.py FOLDER [--out RESULT.json] [--tool]     needs: pip install UnityPy==1.25.0 numpy Pillow
+    python scripts/pilot-unity.py FOLDER [--out RESULT.json] [--tool] [--witness AssetStudioModCLI]     needs: pip install UnityPy==1.25.0 numpy Pillow
 
-Without --tool the bundles go through the engine (reverseforge/unity.py), and UnityPy with its own decoder looks at what came out. With --tool it is UnityPy alone:
+Without --tool the bundles go through the engine (reverseforge/unity.py), and UnityPy with its own decoder looks at what came out. The witness, AssetStudio (MIT), opens the
+written bundles as a program that has no part in the writing: every picture that it takes out is held against the one that the engine sees. With --tool it is UnityPy alone:
 
 The bundles are fetched into FOLDER by the hash of their bytes (benchmarks/unity.json). For each one: every object is counted by its kind, textures become pictures, meshes
 become .obj. Then one texture gets a known mark, the bundle is written again and opened again. The bytes of every other object have to be the same, and the mark has to be there.
@@ -48,7 +49,17 @@ def one(s,p):
         env=UnityPy.load(new);after=raw(env);d=next(o for o in env.objects if (o.assets_file.name,o.path_id)==(name,ident)).read();got=d.image.convert("RGB");x=got.getpixel(((box[0]+box[2])//2,(box[1]+box[3])//2));c.update({"new_bytes":len(new),"format_after":str(d.m_TextureFormat).split(".")[-1],"levels_after":d.m_MipCount,"size_after":list(got.size),"mark_there":x[0]>200 and max(x[1:])<60,"other_objects_changed":sum(after.get(k)!=v for k,v in before.items() if k!=(name,ident)),"objects_lost":len(before.keys()-after.keys()),"objects_new":len(after.keys()-before.keys())})
         old=im.convert("RGB");c["mean_difference_outside_the_mark"]=round(sum(abs(p-q) for y in range(0,h,7) for z in range(0,w,7) if not (box[0]-4<=z<box[2]+4 and box[1]-4<=y<box[3]+4) for p,q in zip(old.getpixel((z,y)),got.getpixel((z,y))))/max(1,sum(3 for y in range(0,h,7) for z in range(0,w,7) if not (box[0]-4<=z<box[2]+4 and box[1]-4<=y<box[3]+4))),2)
     row["seconds"]=round(time.monotonic()-t,2);return row
-def ours(s,p,work):
+def witness(program,out,work,texture):
+    """(pictures that the other program took out of a written bundle, how far the farthest one is from the engine's, the same for the changed one)"""
+    import re,subprocess
+    import numpy as np
+    from PIL import Image
+    from reverseforge import dds,unity
+    to=work/(out.name+"-seen");r=subprocess.run([program,str(out),"-t","tex2d","-g","none","-f","assetName_pathID","-o",str(to),"--log-level","warning"],capture_output=True,text=True,timeout=300);k=unity.Pack(out);far=[];own=None;ids={o.path_id:n for n,o in k.objects.items()};rows={x["path"]:x for x in k.rows}
+    for f in to.rglob("*.png"):
+        n=ids[int(re.search(r"@(-?\d+)\.png$",f.name)[1])];x=rows[n];a=dds.decode(dds.parse(b"".join(k.pieces(x))))[::-1].astype(int);b=np.asarray(Image.open(f).convert("RGBA")).astype(int);c={26:slice(1),63:slice(1),27:slice(2),3:slice(3),1:slice(3,4)}.get(x["form"],slice(4));d=int(abs(a[...,c]-b[...,c]).max()) if a.shape==b.shape else 999;far.append(d);own=d if n==texture else own
+    return {"pictures":len(far),"of":sum(not x["problem"] for x in k.rows if x["path"].startswith("Texture2D/")),"farthest":max(far,default=None),"the_changed_one":own,**({"said":(r.stdout+r.stderr)[-300:]} if not far else {})}
+def ours(s,p,work,program=None):
     """Every texture as the engine gives it against what UnityPy shows; then one with a mark and one twice as large put in by the engine, looked at by UnityPy."""
     import UnityPy
     import numpy as np
@@ -72,16 +83,17 @@ def ours(s,p,work):
             if what=="marked":ImageDraw.Draw(im).rectangle((0,0,w-1,h//4//4*4-1),fill=(255,0,0,255));im.save(png);use="data"
             else:im=im.resize((2*w,2*h));im.save(png);use="data"
             d=rework.edit(p,out,{r["path"]:png},use=use,authorized=True);x,c=look(out,r,what);got=np.asarray(x.image.convert("RGBA")).astype(int);want=np.asarray(im).astype(int);c.update({"levels_before":o.m_MipCount,"checked_by_the_engine":d["checks"]["files"],"mean_difference":round(float(abs(got[...,:3]-want[...,:3]).mean()),2)})
+            if program:c["assetstudio"]=witness(program,out,work,r["path"])
             if what=="marked":c["mark_on_top"]=bool(got[h//8,w//2,0]>240 and got[h//8,w//2,1:3].max()<16)
         except ValueError as e:c={"what":what,"refused":str(e)[:300]}
         row["changes"].append(c)
     row["seconds"]=round(time.monotonic()-t,2);return row
-def safely(s,p,tool,work):
-    try:return one(s,p) if tool else ours(s,p,Path(work))
+def safely(s,p,tool,work,program):
+    try:return one(s,p) if tool else ours(s,p,Path(work),program)
     except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
     with ProcessPoolExecutor(os.cpu_count()) as pool:
-        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name) for s,p in get(a.folder)])):rows.append(r);print(json.dumps(r),flush=True)
+        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name,a.witness) for s,p in get(a.folder)])):rows.append(r);print(json.dumps(r),flush=True)
     if a.out:a.out.write_text(json.dumps({"schema_version":1,"kind":"unity" if a.tool else "unity-engine","tool":"UnityPy "+UnityPy.__version__,"rows":rows},indent=1)+"\n",encoding="utf-8",newline="\n")
 if __name__=="__main__":sys.exit(main())
