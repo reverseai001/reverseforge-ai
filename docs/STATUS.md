@@ -970,3 +970,20 @@ Cada um tem um teste da janela que falha com o código de antes.
 Na VM: 1.751 testes do motor em 121 módulos, 50 ignorados, nenhuma falha (o Python não mudou depois de `6fd7a20`); 113 testes da janela em `26a81c9`; visual aprovado, sem referência nova. Um projeto criado pela versão da `main` abre no motor novo, com a textura e a tarefa cancelada no lugar. No GitHub: [motor no Linux](https://github.com/reverseai001/reverseforge-ai/actions/runs/52896165461), [motor no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52896167570) e [janela (113 testes), instalador e visual, no Linux e no Windows](https://github.com/reverseai001/reverseforge-ai/actions/runs/52901352105); artefato `studio-installer-windows`, commit `26a81c9`, até 07/01/2027, SHA-256 `c6f229a6f60e68f597a928e821165d89fa87cf082bec906b28e6b3cc2ffc8c89`. Depois dele só mudaram um teste e estes documentos. Execuções anteriores da janela falharam por testes que liam a tela cedo demais; cada um agora espera o que confere, e nenhum foi pulado.
 
 Não testado: o Studio instalado no computador do dono, um MSI de loja, a pasta inicial do diálogo real do Windows (UX-004), os dez minutos inteiros até o worker parar, uma GPU real e a retomada de uma decompilação real do Ghidra por estas telas.
+
+## Motor avançado, Etapas A e B, primeiro piloto (31/12/2026, branch `claude/advanced-engine-a`, sem número de versão novo)
+
+| Entrega | O que é | Prova |
+| --- | --- | --- |
+| Auditoria e arquitetura | [ARQUITETURA.md](ARQUITETURA.md): camadas, conhecimento por tecnologia, nuvem e computador do dono, o que existe e o que falta | Leitura do código e das páginas oficiais |
+| Matriz de 79 ferramentas | [INTEGRACOES.md](INTEGRACOES.md), feita de `docs/integrations.json`. O código recusa um estado sem prova | `tests/test_v713.py`, `Integrations`. 63 estão **só pesquisadas** |
+| Mapa rápido | `quickmap.py`, tarefa `map`: funções, chamadas e textos de um programa nativo, em segundos, com o Capstone 5.0.9 | [BENCHMARK.md](BENCHMARK.md), seção 13; `tests/test_v713.py` |
+| Pacote de evidências para agentes | Medido e **não** oferecido: não traz mais evidência pelos mesmos bytes | BENCHMARK, seção 14 |
+| Visão | Itens 13 a 17, pedidos pelo dono | [VISION.md](VISION.md) |
+
+- **Caminho completo, sem a janela:** um pedido pelo MCP, um worker real, o índice e uma busca, com o `python3.12` da VM (8 MB): 9 s da tarefa à resposta, e 834 bytes de busca.
+- **Defeito antigo achado nesse caminho:** um texto como `-0x%x` dentro de um programa impedia o programa inteiro de entrar no índice, também depois de uma análise do Ghidra. Corrigido em `knowledge._terms`, com um teste que falha sem a correção.
+- **Mudou no ambiente:** o Capstone entra na preparação dos workers (`setup-worker.py`) e nos testes do GitHub. **Não** entra ainda no instalador do Studio para Windows: lá a tarefa diz que ele falta.
+- **Na janela:** só os nomes da tarefa e da ferramenta nova. Os testes da janela rodaram em três partes; um falhou porque contava 26 ferramentas, agora são 27, e passou depois de atualizado. O visual foi aprovado, sem referência nova.
+
+Não testado: programas do Visual C++, chamadas em programas do Windows, um programa ou jogo do dono, e um agente real usando o mapa.

@@ -48,7 +48,7 @@ CREATE TABLE terms(run INTEGER NOT NULL,term TEXT NOT NULL,id TEXT NOT NULL,name
 def _terms(w,minus):
     """The search terms of one word of a text. The same words come again and again, in every function."""
     whole=w.casefold()[:64];out=[whole]
-    if whole.startswith("0x"):
+    if re.fullmatch("0x[0-9a-f]+",whole):  # a text of a program can hold 0x alone, as in "-0x%x"
         # Ghidra can print 0xedb88320 as -0x12477ce0. Index the unsigned forms too.
         if minus and len(whole)<=18:out+=[hex((1<<bits)-int(whole,16)) for bits in (32,64) if 0<int(whole,16)<=1<<bits-1]
         # Decompilers switch between 540 and 0x21c, so both find each other.

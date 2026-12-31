@@ -95,6 +95,9 @@ class Index(test_v450.Index):
         hit=self.search("shadow quality")["results"][0];self.assertEqual((hit["kind"],hit["name"]),("function","entry"));e=knowledge.show(self.p,hit["id"],binary=sha);self.assertIn("no code was written",e["text"])
         n=knowledge.neighbors(self.p,hit["id"],binary=sha);self.assertIn("sub_140001040",json.dumps(n));self.assertEqual(knowledge.coverage(self.p,sha)["counts"]["functions"],4)
         with self.assertRaisesRegex(ValueError,"analyzed with Ghidra"):knowledge.show(self.p,hit["id"],binary=sha,part="asm")
+    def test_a_text_that_only_looks_like_a_number_costs_nothing(self):
+        # Texts of real programs hold forms such as these. They once kept a whole program out of the index.
+        text=b"bad -0x%x or 0xzz -0x";b=bytearray(windows());b[0x800:0x800+len(text)+1]=text+b"\0";self.job("map",self.file(self.pid,"b.exe",bytes(b)));self.assertEqual([r["kind"] for r in knowledge.overview(self.p)["runs"]],["map"]);self.assertEqual(self.search("0xzz")["results"][0]["name"],"entry")
     def test_it_does_not_hide_a_decompilation(self):
         # The names and dependencies of an outline show less than the functions, and code shows more than a map.
         self.job("map",self.exe);self.job("outline",self.exe);sha=next(r["binary"] for r in knowledge.overview(self.p)["runs"] if r["kind"]=="map");self.assertEqual(knowledge.coverage(self.p,sha)["kind"],"map")

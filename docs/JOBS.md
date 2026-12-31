@@ -17,6 +17,7 @@ To let the mode of the project decide where a job runs, use `job-start` and `wor
 | Type | Work | After an interruption |
 | --- | --- | --- |
 | `inspect` | Format, headers and next step | continues with the next file |
+| `map` | functions, calls and used texts of native programs in seconds, without code; needs Capstone | goes on with the next file |
 | `decompile` | Ghidra export, ready for `knowledge-import` | starts over |
 | `texture-2x` | Color textures at twice the size with Lanczos, on the CPU | continues with the next image |
 | `texture-upscale` | Textures of one kind at 2 or 4 times the size, on the GPU or CPU ([TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md)), as PNG or DDS ([DDS.md](DDS.md)) | continues inside the image |

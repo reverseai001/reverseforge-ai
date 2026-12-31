@@ -2,13 +2,23 @@
 
 Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atualize e envie ao GitHub em cada etapa importante; uma sessão pode acabar sem aviso.
 
-## Agora (31/12/2026): issue #76, P1, P2 e P3 escritas
+## Agora (31/12/2026): motor avançado, primeiro checkpoint entregue
+- **Pedido do dono:** fase "Advanced Engine, Universal Modding & Cloud Agents". Etapa A (auditoria) e um piloto da Etapa B. **A Etapa C, com jogos, só começa depois que ele aprovar.** Nada de merge, PR, versão publicada, mais recursos na VM nem API paga sem autorização.
+- **Branch mais nova:** `claude/advanced-engine-a`, criada da `main` em `acb8e46`, que já contém a issue #76 (PR #77).
+- **Leia:** [ARQUITETURA.md](ARQUITETURA.md), depois [INTEGRACOES.md](INTEGRACOES.md) e BENCHMARK, seções 13 e 14. O resumo está na última seção de [STATUS.md](STATUS.md).
+- **Pronto:** tarefa `map` (`quickmap.py`), lista de integrações (`integrations.py`), medição do pacote de evidências, visão e roadmap.
+- **Decisões, com medida:** Capstone como biblioteca; Rizin, REA e GhidrAssistMCP só como opção de fora; `knowledge-pack` não vai ao MCP.
+- **Próximos passos, se o dono aprovar a Etapa C:** `pilot-ffx`, `pilot-unreal` e `pilot-redengine`, na tabela do fim de ARQUITETURA.md. Eles pedem arquivos do computador dele. **Sem essa aprovação, ainda dá para fazer:** `tech-knowledge`, `hybrid-handoff`, medir o mapa com o Visual C++ no GitHub Actions, e pôr o Capstone no instalador.
+- **Não ajuste o mapa ao lz4 nem ao pugixml:** eles são a prova independente.
+- **Na VM:** o Capstone 5.0.9 foi instalado em `~/ReverseForge/venv`. Rizin, compiladores cruzados e as compilações do benchmark estavam em uma pasta temporária e somem com ela; tudo se refaz com BENCHMARK.md.
+
+## Issue #76: P1, P2 e P3 escritas, à espera do teste do dono
 - **Pedido do dono:** a [issue #76](https://github.com/reverseai001/reverseforge-ai/issues/76), com 29 achados do teste da 5.2.0. O dono pausou depois da P1 e, no mesmo dia, mandou continuar. **Nada de merge, PR nem versão publicada sem autorização.** O número da versão continua 5.2.0.
-- **Branch mais nova:** `claude/qa-520-p3`, que contém `claude/qa-520-p2`, que contém `claude/qa-520-p1`. Não mude a da P1 (`7987f9d`): o dono valida o instalador dela.
+- **Já está na `main`** pelo PR #77. Branch de origem: `claude/qa-520-p3`, que contém `claude/qa-520-p2`, que contém `claude/qa-520-p1`. Não mude a da P1 (`7987f9d`): o dono valida o instalador dela.
 - **Estado:** os 29 itens estão escritos e testados com arquivos próprios. Causa, mudança e provas: últimas três seções de [STATUS.md](STATUS.md) e os comentários da issue. Nenhuma caixa da issue foi marcada: isso só depois do teste do dono no Windows.
 - **Instalador com tudo:** [execução 52901352105](https://github.com/reverseai001/reverseforge-ai/actions/runs/52901352105), artefato `studio-installer-windows`, commit `26a81c9`, até 07/01/2027, SHA-256 `c6f229a6f60e68f597a928e821165d89fa87cf082bec906b28e6b3cc2ffc8c89`. Janela, visual e instalador aprovados no Linux e no Windows. Depois dele só mudaram um teste e os documentos.
 - **Instalador só da P1:** [execução 52882749302](https://github.com/reverseai001/reverseforge-ai/actions/runs/52882749302), até 07/01/2027, SHA-256 `a8d9fc09d4fcf6c9e102ede278e6946aadac4519792752db85b46ad626fa7cb9`. Ele tem um defeito que só a P3 corrige: o plano pode ficar em “Na fila” depois de um cancelamento, se a lista da fila chegar atrasada.
-- **Próximo passo:** o teste do dono, [TESTES_REAIS.md](TESTES_REAIS.md), etapas 6k e 6l. Se ele trouxer problemas, corrija-os antes de qualquer trabalho novo.
+- **Próximo passo:** o teste do dono, [TESTES_REAIS.md](TESTES_REAIS.md), etapas 6k e 6l. Se ele trouxer problemas, corrija-os primeiro.
 - **Na VM:** rode os testes com `~/ReverseForge/venv/bin/python`; o Python do sistema não tem Pillow e dá falhas falsas. O navegador dos testes não está instalado: uma pasta temporária com Node 22, Playwright 1.56.1 e o Chromium dele basta, e ela some quando a VM reinicia.
 
 ## Situação da 5.2.0 (30/12/2026)
