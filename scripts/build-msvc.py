@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1];PLAN=json.loads((ROOT/"benchmarks/programs.json").read_text(encoding="utf-8"))["programs"];DRIVERS=ROOT/"benchmarks/drivers"
+# Programs that never guided the map. zlib comes with its own example, because our driver uses a function that Windows does not have.
+PLAN["jsoncpp"]={"url":"https://github.com/open-source-parsers/jsoncpp","tag":"1.9.6","commit":"89e2973c754a9c02a49974d839779b151e95afd6","sources":["src/lib_json/json_reader.cpp","src/lib_json/json_value.cpp","src/lib_json/json_writer.cpp","src/jsontestrunner/main.cpp"],"include":["include"],"flags":[],"driver":None}
+PLAN["zlib"]={**PLAN["zlib"],"sources":[*PLAN["zlib"]["sources"],"test/example.c"],"driver":None}
 SKIP={"zlib":("-DHAVE_UNISTD_H","-DHAVE_STDARG_H")}
 def sh(a,**k):
     r=subprocess.run(a,capture_output=True,text=True,errors="replace",**k)
