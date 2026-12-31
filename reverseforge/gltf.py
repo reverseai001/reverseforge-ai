@@ -14,6 +14,20 @@ def turned(m):
     elif e>i:s=math.sqrt(1+e-a-i)*2;q=((b+d)/s,s/4,(f+h)/s,(c-g)/s)
     else:s=math.sqrt(1+i-a-e)*2;q=((c+g)/s,(f+h)/s,s/4,(d-b)/s)
     n=math.sqrt(sum(x*x for x in q)) or 1;return [x/n for x in q]
+def times(a,b):return [sum(a[r+4*k]*b[k+4*c] for k in range(4)) for c in range(4) for r in range(4)]
+SAME=[1.0,0,0,0,0,1.0,0,0,0,0,1.0,0,0,0,0,1.0]
+def back(m):
+    """The opposite of a matrix (16 numbers by columns, as in glTF) that turns, scales and moves; None when it has none."""
+    a,b,c,d,e,f,g,h,i=m[0],m[4],m[8],m[1],m[5],m[9],m[2],m[6],m[10];det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g)
+    if not math.isfinite(det) or abs(det)<1e-12:return None
+    n=[[(e*i-f*h)/det,(c*h-b*i)/det,(b*f-c*e)/det],[(f*g-d*i)/det,(a*i-c*g)/det,(c*d-a*f)/det],[(d*h-e*g)/det,(b*g-a*h)/det,(a*e-b*d)/det]];t=m[12:15]
+    return [n[0][0],n[1][0],n[2][0],0,n[0][1],n[1][1],n[2][1],0,n[0][2],n[1][2],n[2][2],0,*(-sum(n[r][k]*t[k] for k in range(3)) for r in range(3)),1]
+def dot3(m):return m[0]*(m[5]*m[10]-m[9]*m[6])-m[4]*(m[1]*m[10]-m[9]*m[2])+m[8]*(m[1]*m[6]-m[5]*m[2])
+def at(m,p):return tuple(m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r] for r in range(3))
+def _own(node):
+    if "matrix" in node:return [float(x) for x in node["matrix"]]
+    x,y,z,w=node.get("rotation",(0,0,0,1));s=node.get("scale",(1,1,1));t=node.get("translation",(0,0,0))
+    return [(1-2*(y*y+z*z))*s[0],2*(x*y+z*w)*s[0],2*(x*z-y*w)*s[0],0,2*(x*y-z*w)*s[1],(1-2*(x*x+z*z))*s[1],2*(y*z+x*w)*s[1],0,2*(x*z+y*w)*s[2],2*(y*z-x*w)*s[2],(1-2*(x*x+y*y))*s[2],0,*t,1]
 class Glb:
     def __init__(self,about):self.d={"asset":{"version":"2.0","generator":"ReverseForge AI"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[],"skins":[],"images":[],"textures":[],"samplers":[]};self.b=bytearray();self.d["asset"]["extras"]=about
     def _view(self,b,target=None):
@@ -40,7 +54,8 @@ class Glb:
         return struct.pack("<4sII",b"glTF",2,28+len(j)+len(self.b))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(self.b),b"BIN\0")+bytes(self.b)
 def _unit(v):n=math.sqrt(sum(x*x for x in v));return [x/n for x in v] if n>1e-6 else [0.0,0.0,1.0]
 def read(b):
-    """[{name, node, at, faces, uv, normals, colors, numbers, place}] of the meshes in a .glb. numbers: which vertex each one was before an editor had it, when the editor kept that."""
+    """[{name, node, at, faces, uv, normals, colors, numbers, where}] of the meshes in a .glb. numbers: which vertex each one was before an editor had it, when the editor kept that. where: {name of a bone, or "" for a mesh without a skin: the
+    matrix that brings its points into the scene}."""
     try:return _read(b)
     except (struct.error,KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
 def _read(b):
@@ -59,10 +74,19 @@ def _read(b):
         if count<0 or count>10_000_000 or count and (v.get("byteOffset",0)+v["byteLength"]>len(data) or off+step*(count-1)+one>v.get("byteOffset",0)+v["byteLength"]):raise ValueError("This .glb is damaged")
         rows=[struct.unpack_from(f"<{w}{c}",data,off+step*i) for i in range(count)]
         return [tuple(x/top for x in r) for r in rows] if a.get("normalized") and top else rows
+    nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};placed={}
+    def world(i):
+        way=[]
+        while i is not None and i not in placed:
+            if len(way)>len(nodes):raise ValueError("This .glb is damaged")
+            way.append(i);i=up.get(i)
+        m=placed[i] if i is not None else SAME
+        for i in reversed(way):m=placed[i]=times(m,_own(nodes[i]))
+        return m
     out=[]
-    for node in d.get("nodes",[]):
+    for number,node in enumerate(nodes):
         if "mesh" not in node:continue
-        m=d["meshes"][node["mesh"]];r={"name":str(m.get("name","")),"node":str(node.get("name","")),"at":[],"faces":[],"uv":[],"normals":[],"colors":[],"numbers":[],"place":{k:node[k] for k in ("translation","rotation","scale","matrix") if k in node}};parts=m["primitives"]
+        m=d["meshes"][node["mesh"]];r={"name":str(m.get("name","")),"node":str(node.get("name","")),"at":[],"faces":[],"uv":[],"normals":[],"colors":[],"numbers":[]};parts=m["primitives"]
         for p in parts:
             if p.get("mode",4)!=4:raise ValueError("Only triangles are read here")
             a=p["attributes"];base=len(r["at"]);r["at"]+=column(a["POSITION"]);n=len(r["at"])-base
@@ -76,6 +100,9 @@ def _read(b):
             r["faces"]+=[(i[j]+base,i[j+1]+base,i[j+2]+base) for j in range(0,len(i),3)]
         for key in ("normals","uv","colors","numbers"):
             if r[key] and len(r[key])!=len(r["at"]):r[key]=[]
+        if "skin" in node:
+            k=d["skins"][node["skin"]];rest=column(k["inverseBindMatrices"]) if "inverseBindMatrices" in k else [SAME]*len(k["joints"]);r["where"]={str(nodes[j].get("name","")):times(world(j),m) for j,m in zip(k["joints"],rest)}
+        else:r["where"]={"":world(number)}
         if any(not math.isfinite(v) for k in ("at","uv","normals","colors","numbers") for x in r[k] for v in x):raise ValueError("This .glb holds numbers that are none")
         out.append(r)
     return out

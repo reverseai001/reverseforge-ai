@@ -3,7 +3,7 @@
     python scripts/pilot-models.py FOLDER_OF_samples.py --work FOLDER [--blender PROGRAM] [--witness PROGRAM] [--out RESULT.json]
 
 Three ways for each model: nothing done to it, points moved, and (without a skin) every face parted into four. What is held against what: the bytes when nothing was done;
-the places that Blender wrote against the ones that the new .nif holds; and what a second reader of .nif (scripts/nif-witness.cpp with Nifly) finds in the new file."""
+the places that the known change should give against the ones that the new .nif holds; and what a second reader of .nif (scripts/nif-witness.cpp with Nifly) finds in the new file."""
 import argparse,hashlib,json,math,subprocess,sys,time
 from collections import Counter
 from pathlib import Path
@@ -54,7 +54,16 @@ def main():
         if x.get("error"):continue
         try:new,said=nif.from_glb(b,Path(j["out"]).read_bytes())
         except ValueError as err:e["back"]=str(err);continue
-        q=Path(f"{f}-{do}.nif");q.write_bytes(new);e["back"]=dict(Counter(s["state"] for s in said));e["changed_parts"]=sum(m!=n for m,n in zip(nif.Nif(b).blocks,nif.Nif(new).blocks));e["same_bytes"]=new==b;theirs={m["node"]:m for m in gltf.read(Path(j["out"]).read_bytes())};ours={nif._key(s):s for s in nif.shapes(nif.Nif(new))[0]};e["farthest_place"]=max((far(m["at"],ours[k].at) for k,m in theirs.items() if k in ours),default=None)
+        q=Path(f"{f}-{do}.nif");q.write_bytes(new);e["back"]=dict(Counter(s["state"] for s in said));e["changed_parts"]=sum(m!=n for m,n in zip(nif.Nif(b).blocks,nif.Nif(new).blocks));e["same_bytes"]=new==b;ours={nif._key(s):s for s in nif.shapes(nif.Nif(new))[0]};old={nif._key(s):s for s in nif.shapes(nif.Nif(b))[0]};e["changed"]={k:sum(s.get(k,0) for s in said) for k in ("moved","uv","normals","colors") if any(s.get(k) for s in said)}
+        if do=="more":
+            # Every old point has to be there still, and the new ones lie inside the old box.
+            e["old_points_farthest"]=max(far(s.at,ours[k].at) for k,s in old.items());box=lambda s:[f(p[i] for p in s.at) for f in (min,max) for i in range(3)];e["box_differs"]=max(abs(x-y) for k,s in old.items() for x,y in zip(box(s),box(ours[k])))
+        else:
+            # What Blender was told is known: the upper half of each mesh goes up by a tenth. So the right answer does not come from our own reader of the .glb.
+            wrong=0
+            for k,s in old.items():
+                z=[p[2] for p in s.at];lo,hi=min(z),max(z);up=((hi-lo)/10 or 1) if do=="move" else 0;wrong=max(wrong,max(math.dist(q,(p[0],p[1],p[2]+(up if p[2]>(lo+hi)/2 else 0))) for p,q in zip(s.at,ours[k].at)))
+            e["farthest_from_the_right_place"]=wrong
         if a.witness:
             z=witness(a.witness,q);mine=[(s.name,len(s.at),len(s.faces)) for s in ours.values()];e["witness"]=None if z is None else {"same_shapes":sorted((s["name"],s["vertices"],s["faces"]) for s in z["shapes"])==sorted(mine),"farthest_place":max((far(s["at"],next(o for o in ours.values() if o.name==s["name"] and len(o.at)==s["vertices"]).at) for s in z["shapes"] if any(o.name==s["name"] and len(o.at)==s["vertices"] for o in ours.values())),default=None)}
         if do=="nothing":g2,_=nif.to_glb(new,look);(w/f"{f.name}-again.glb").write_bytes(g2);again.append({"in":str(w/f"{f.name}-again.glb"),"do":"nothing","picture":f"{f}-again.png"})

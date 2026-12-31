@@ -9,7 +9,7 @@ import struct
 from . import gltf
 
 SHAPES=("BSTriShape","BSDynamicTriShape","BSSubIndexTriShape","BSMeshLODTriShape");NODES=("NiNode","BSFadeNode","BSLeafAnimNode","BSTreeNode","BSMultiBoundNode","NiSwitchNode","BSOrderedNode","BSValueNode","BSBlastNode","BSDamageStage","NiBillboardNode","NiLODNode")
-STREAMS={83:"Skyrim of 2011",100:"Skyrim Special Edition",130:"Fallout 4"}
+STREAMS={83:"Skyrim of 2011",100:"Skyrim Special Edition",130:"Fallout 4",132:"Fallout 4",139:"Fallout 4"}
 # What each place in a set of textures is for, by the kind of the material. The place says it, not the name of the file.
 SLOTS=("color","normal","glow","height","environment","environment mask","tint or subsurface","backlight or specular")
 UV,UV2,NORMAL,TANGENT,COLOR,SKIN,EYE,FULL=2,4,8,16,32,64,256,1024
@@ -34,7 +34,9 @@ class Nif:
         r=R(b,end+1);version,little,self.user,n,self.stream=r("IBIII")
         if version!=0x14020007 or little!=1 or n>200_000:raise ValueError("Only models of the version 20.2.0.7 are taken apart here")
         if self.stream not in STREAMS:raise ValueError(f"Models of the stream {self.stream} are not taken apart here")
-        for _ in range(4 if self.stream==130 else 3):r.raw(r.one("B"))
+        for i in range(4 if self.stream==130 else 3):
+            r.raw(r.one("B"))
+            if not i and self.stream>130:r.one("I")
         types=[r.raw(r.one("I")).decode("latin-1") for _ in range(r.one("H"))];self.kinds=[types[x&0x7fff] for x in r.many("H",n)];self._sizes=r.at;sizes=r.many("I",n);after=r.at
         count,_=r("II");self.strings=[r.raw(r.one("I")).decode("latin-1") for _ in range(count)];r.raw(4*r.one("I"));self._front=b[:self._sizes];self._middle=b[after:r.at];self.blocks=[r.raw(x) for x in sizes];self._end=b[r.at:];self.roots=r.many("i",r.one("I"))
         if r.at!=len(b):raise ValueError("Something lies behind the end of this model")
@@ -127,6 +129,7 @@ class Shape:
         self.name=d["name"];self.bones=[];self.skin=n.part(d["skin"]);self.split=self.skin and n.part(self.skin["partition"]);self.bind=self.skin and n.part(self.skin["bind"]);self.in_split=not d["data"] and bool(self.split and self.split["data"])
         if d["skin"]>=0 and not (self.skin and self.split and self.bind) and n.stream==100:raise ValueError("The skin of this shape is not read here")
         desc,data=(self.split["desc"],self.split["data"]) if self.in_split else (d["desc"],d["data"]);self.places,self.step=_places(desc,n.stream);self.raw=data;self.desc=desc
+        if self.in_split and not d["vertices"] and self.step:d["vertices"]=len(data)//self.step  # some makers leave the count only in the skin
         if d["vertices"] and (not self.step or len(data)!=d["vertices"]*self.step):raise ValueError("The geometry of this shape is not where it is expected")
         if any(o+struct.calcsize("<"+f)>self.step for o,f in self.places.values()):raise ValueError("The table of the vertices is damaged")
         if self.in_split:
@@ -189,7 +192,7 @@ def to_glb(b,picture=lambda name:None):
             if name not in shown:png=picture(name);shown[name]=None if png is None else g.picture(png,name.replace("\\","/").rsplit("/",1)[-1])
             if shown[name] is not None:(mat["pbrMetallicRoughness"] if use=="color" else mat)[where]={"index":shown[name]}
         if a:=m.get("alpha"):mat.update({"alphaMode":"MASK","alphaCutoff":a["threshold"]/255} if a["test"] and not a["blend"] else {"alphaMode":"BLEND"} if a["blend"] else {})
-        skin=bool(s.bones) and all(b in at for b in s.skin["bones"]);k=g.mesh(_key(s),at=_clean(s.at),faces=s.faces,uv=_clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints if skin else (),weights=_clean(s.weights) if skin else (),material=mat);node=d["nodes"][at[s.i]];node["mesh"]=k
+        skin=bool(s.bones) and all(b in at for b in s.skin["bones"]);k=g.mesh(_key(s),at=_clean(s.at),faces=s.faces,uv=_clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints if skin else (),weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in _clean(s.weights)] if skin else (),material=mat);node=d["nodes"][at[s.i]];node["mesh"]=k
         if skin:
             rows=[]
             for q in s.bind["bones"]:
@@ -228,7 +231,7 @@ def from_glb(b,new):
     An editor may number the vertices anew, or part one into several. As long as the faces are the same ones, each vertex finds its old place, and
     only what differs is written. With other faces, a mesh without a skin is built anew; one with a skin is refused,
     because its weights and its parts would no longer fit."""
-    n=Nif(b);good,_=shapes(n);by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks)
+    n=Nif(b);good,_=shapes(n);by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);before={x["node"]:x["where"] for x in gltf.read(to_glb(b)[0])} if good else {}
     for m in gltf.read(new):
         k=next((k for x in (m["node"],m["name"]) for k in by if x==k or x.rpartition(".")[0]==k and x.rpartition(".")[2].isdigit()),None)
         if k is None:said.append({"shape":m["node"] or m["name"],"state":"not in this model, left out"});continue
@@ -239,11 +242,30 @@ def from_glb(b,new):
         if k not in come:said.append({"shape":k,"state":"not in the .glb, kept as it was"});continue
         m=come[k]
         if not m["at"] or not m["faces"]:raise ValueError(f"The shape {k} is empty")
-        back=_back(s,m);r=_anew(n,s,m,blocks) if back is None else _same(n,s,back,blocks)
-        said.append({"shape":k,**r})
+        whole=_home(k,m,before[k]);back=_back(s,m);r=_anew(n,s,m,blocks) if back is None else _same(n,s,back,blocks)
+        said.append({"shape":k,**r,**({"moved_as_a_whole":True} if whole and not s.bones else {})})
     n.blocks=blocks;out=bytes(n);again=Nif(out)
     if again.blocks!=blocks or len(shapes(again)[0])!=len(good):raise ValueError("The new model does not read back as it was written")
     return out,said
+def _home(k,m,before):
+    """Brings the points of m back into the space of the old shape, and says if they were in another one.
+
+    An editor may write a mesh in the space of its bones, and a person may move the whole object and not its points. Both show in the matrices: a point that
+    nobody touched lands at the same place of the scene, by the old matrix and by the new one."""
+    way=None
+    for name,old in before.items():
+        new=m["where"].get(name)
+        if new is None or (i:=gltf.back(old)) is None:continue
+        w=gltf.times(i,new)
+        if way is None:way=w
+        elif max(abs(a-b) for a,b in zip(way,w))>1e-3*max(1,*map(abs,w)):raise ValueError(f"The bones of {k} stand in another pose than before. Export the model in its rest pose")
+    if way is None:
+        if m["where"].keys()=={""}:return False  # the skin was left out: the places are taken as they are
+        raise ValueError(f"The bones of {k} have other names than before")
+    if max(abs(a-b) for a,b in zip(way,gltf.SAME))<1e-5:return False
+    i=gltf.back(way)
+    if i is None or gltf.dot3(way)<0:raise ValueError(f"The shape {k} was mirrored or made flat as an object. Apply its scale in the editor first")
+    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6;return True
 def _back(s,m):
     """The new geometry in the order of the old vertices, or None when it has other faces."""
     n=len(s.at)
@@ -257,7 +279,7 @@ def _back(s,m):
         a={};fits=all(a.setdefault(i,k)==k for f,g in zip(m["faces"],s.faces) for i,k in zip(f,g));old_at,old_uv=_clean(s.at),_clean(s.uv)
         if fits and a and (all(math.dist(m["at"][i],old_at[k])<1e-3 for i,k in a.items()) or m["uv"] and old_uv and all(math.dist(m["uv"][i],old_uv[k])<1e-4 for i,k in a.items())):to=a
     if to is None:return None
-    pairs=list(to.items()) if isinstance(to,dict) else list(enumerate(to));out={"at":_clean(s.at),"uv":_clean(s.uv) if m["uv"] else [],"normals":[gltf._unit(x) for x in s.normals] if m["normals"] else [],"colors":[tuple(c/255 for c in x) for x in s.colors] if m["colors"] else [],"faces":s.faces};sums={};seen={}
+    pairs=list(to.items()) if isinstance(to,dict) else list(enumerate(to));out={"at":_clean(s.at),"uv":_clean(s.uv) if m["uv"] else [],"normals":[gltf._unit(x) for x in s.normals] if m["normals"] else [],"colors":[tuple(c/255 for c in x) for x in s.colors] if m["colors"] else [],"faces":s.faces,"loose":m.get("loose",0)};sums={};seen={}
     for i,k in pairs:
         if k in seen:
             j=seen[k]
@@ -276,7 +298,7 @@ def _same(n,s,m,blocks):
     # Editors compute: what comes back differs in the last places. Less than the format itself can tell apart is no change.
     far=lambda a,b,by:any(abs(x-y)>by*max(1,abs(y)) for x,y in zip(a,b))
     small="place" in s.places and s.places["place"][1]=="3e";place=(lambda v:struct.unpack("<3e",struct.pack("<3e",*v))) if small else f32
-    try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and half(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
+    try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and math.dist(m["at"][i],old_at[i])>m.get("loose",0) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and half(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
     except (OverflowError,struct.error) as e:raise ValueError("A number of the new geometry is too large for this format") from e
     bent=[i for i in range(count) if max(abs(a-b) for a,b in zip(gltf._unit(m["normals"][i]),gltf._unit(s.normals[i])))>4e-3] if s.normals and m["normals"] else [];paint=[i for i in range(count) if any(abs(a*255-b)>.6 for a,b in zip(m["colors"][i],s.colors[i]))] if s.colors and m["colors"] else []
     out={"vertices":count,"moved":len(moved),"uv":len(mapped),"normals":len(bent),"colors":len(paint)};out={k:v for k,v in out.items() if v}

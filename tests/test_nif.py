@@ -36,13 +36,18 @@ def skinned(moving=False):
     bind=IDLE+struct.pack("<4f",0,0,0,1)+struct.pack("<IB",2,0)+b"".join(IDLE+struct.pack("<4f4fH",0,0,-z,1,0,0,0,1,0) for z in (0.0,2.0))
     tail=struct.pack("<I",0)+(struct.pack("<I",9*16)+b"".join(struct.pack("<4f",*a,7.0) for a in AT) if moving else b"")
     return model([("NiNode",node(0,(1,2,3))),("NiNode",node(1)),("NiNode",node(2,at=(0,0,2))),(kind,shape(3,b"",b"",skin=4,desc=d,tail=tail)),("NiSkinInstance",struct.pack("<3iI2i",5,6,0,2,1,2)),("NiSkinData",bind),("NiSkinPartition",part)],[b"Root",b"Hip",b"Head",b"Body"])
-def glb(shapes,**k):
-    g=gltf.Glb({})
-    g.d["nodes"].append({"children":list(range(1,len(shapes)+1))})
+def glb(shapes,base=None,by=None):
+    """A .glb as an editor would write it. The meshes stand where to_glb puts them, unless by (a matrix) moves them in space."""
+    where={x["node"]:x["where"] for x in gltf.read(nif.to_glb(base)[0])} if base else {};g=gltf.Glb({});g.d["nodes"].append({"children":list(range(1,len(shapes)+1))})
     for name,m in shapes:
         numbers=m.pop("ids",None);i=g.mesh(name,**{"uv":UV,"normals":[(0,0,1)]*len(m["at"]),**m},numbers=numbers is not None)
         if numbers is not None:a=g.d["accessors"][g.d["meshes"][i]["primitives"][0]["attributes"]["_RF_VERTEX"]];struct.pack_into(f"<{len(numbers)}f",g.b,g.d["bufferViews"][a["bufferView"]]["byteOffset"],*numbers)
-        g.d["nodes"].append({"name":name,"mesh":i})
+        at=where.get(name.split(".")[0],{});g.d["nodes"].append({"name":name,"mesh":i,**({"matrix":gltf.times(at[""],by) if by else at[""]} if "" in at else {})})
+    for i,(name,m) in enumerate(shapes):
+        at=where.get(name.split(".")[0],{})
+        if at and "" not in at:
+            # The bones stand in the scene itself, and the rest is in the matrices of the skin.
+            n=len(g.d["nodes"]);g.d["nodes"]+=[{"name":k} for k in at];g.d["skins"].append({"joints":list(range(n,n+len(at))),"inverseBindMatrices":g.column([gltf.times(v,by) if by else v for v in at.values()],"MAT4",5126,target=None)});g.d["nodes"][i+1]["skin"]=len(g.d["skins"])-1
     return bytes(g)
 class Read(unittest.TestCase):
     def test_what_a_model_holds(self):
@@ -52,7 +57,7 @@ class Read(unittest.TestCase):
             n=nif.Nif(x);self.assertEqual(bytes(n),x);(s,),no=nif.shapes(n);self.assertEqual((s.at,s.faces,s.bones,no),(AT,FACES,["Hip","Head"],[]));self.assertEqual(s.weights[8],(.5,.5,0,0))
     def test_fallout_4_has_half_places(self):
         d=6|2<<8|3<<16|4<<20|5<<24|(1|2|8|16|32)<<44;h=b"".join(struct.pack("<4e2e",*a,1,*u)+bytes(8)+bytes((9,9,9,9)) for a,u in zip(AT,UV));b=model([("NiNode",node(0,(1,),stream=130)),("BSTriShape",shape(1,h,desc=d,stream=130))],[b"R",b"S"],stream=130);(s,),_=nif.shapes(nif.Nif(b));self.assertEqual((s.at,s.uv,s.faces),(AT,UV,FACES))
-        r,said=nif.from_glb(b,glb([("S#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES,"normals":[(-1,-1,-1)]*9})]));self.assertEqual(said[0]["moved"],9);self.assertEqual(nif.shapes(nif.Nif(r))[0][0].at[0],(0,0,1))
+        r,said=nif.from_glb(b,glb([("S#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES,"normals":[(-1,-1,-1)]*9})],b));self.assertEqual(said[0]["moved"],9);self.assertEqual(nif.shapes(nif.Nif(r))[0][0].at[0],(0,0,1))
     def test_what_is_damaged_or_foreign_is_said(self):
         b=plain()
         for bad in (b"",b"no",b[:60],b[:-3],b+b"x",b.replace(b"20.2.0.7",b"20.0.0.5",1)):
@@ -78,21 +83,33 @@ class Exchange(unittest.TestCase):
     def test_moved_points_touch_only_what_they_must(self):
         up=[(x,y,z+(3 if i==0 else 0)) for i,(x,y,z) in enumerate(AT)]
         for b,name,touched in ((plain(),"Sheet#1",{1}),(skinned(),"Body#3",{3,6}),(skinned(True),"Body#3",{3,6})):
-            r,said=nif.from_glb(b,glb([(name,{"at":up,"faces":FACES})]));old,new=nif.Nif(b),nif.Nif(r);self.assertEqual(said[0]["moved"],1);self.assertEqual({i for i,(x,y) in enumerate(zip(old.blocks,new.blocks)) if x!=y},touched);s=nif.shapes(new)[0][0];o=nif.shapes(old)[0][0];self.assertEqual(s.at,up);self.assertEqual((s.colors,s.weights,s.joints,s.uv,s.faces),(o.colors,o.weights,o.joints,o.uv,o.faces));self.assertEqual(s.tangents[8],o.tangents[8]);self.assertAlmostEqual(s.part["ball"][3],max(math.dist(p,s.part["ball"][:3]) for p in up),5)
+            r,said=nif.from_glb(b,glb([(name,{"at":up,"faces":FACES})],b));old,new=nif.Nif(b),nif.Nif(r);self.assertEqual(said[0]["moved"],1);self.assertEqual({i for i,(x,y) in enumerate(zip(old.blocks,new.blocks)) if x!=y},touched);s=nif.shapes(new)[0][0];o=nif.shapes(old)[0][0];self.assertEqual(s.at,up);self.assertEqual((s.colors,s.weights,s.joints,s.uv,s.faces),(o.colors,o.weights,o.joints,o.uv,o.faces));self.assertEqual(s.tangents[8],o.tangents[8]);self.assertAlmostEqual(s.part["ball"][3],max(math.dist(p,s.part["ball"][:3]) for p in up),5)
         self.assertEqual(struct.unpack_from("<f",new.blocks[3],new.part(3)["moving_at"]+12)[0],7.0)
     def test_an_editor_that_numbers_anew(self):
         # Order turned around, and vertex 4 parted into two with other normals.
         order=[8,7,6,5,4,3,2,1,0,4];of={k:i for i,k in reversed(list(enumerate(order)))};faces=[tuple(of[i] for i in f) for f in FACES];faces[0],faces[5]=faces[5],faces[0];faces=[tuple(9 if i==4 else i for i in f) if n==1 else f for n,f in enumerate(faces)]
         up=[(x,y,z+(1 if i==4 else 0)) for i,(x,y,z) in enumerate(AT)];m={"at":[up[i] for i in order],"uv":[UV[i] for i in order],"faces":faces,"ids":order}
-        for b,name in ((plain(),"Sheet#1"),(skinned(),"Body#3")):r,said=nif.from_glb(b,glb([(name,dict(m))]));self.assertEqual((said[0]["state"],said[0]["moved"]),("changed in place",1));s=nif.shapes(nif.Nif(r))[0][0];self.assertEqual((s.at,s.faces),(up,FACES))
+        for b,name in ((plain(),"Sheet#1"),(skinned(),"Body#3")):r,said=nif.from_glb(b,glb([(name,dict(m))],b));self.assertEqual((said[0]["state"],said[0]["moved"]),("changed in place",1));s=nif.shapes(nif.Nif(r))[0][0];self.assertEqual((s.at,s.faces),(up,FACES))
         # Without numbers, by the order of the faces.
-        r,said=nif.from_glb(skinned(),glb([("Body#3.001",{"at":[up[i] for i in order[:9]],"uv":[UV[i] for i in order[:9]],"faces":[tuple(of[i] for i in f) for f in FACES]})]));self.assertEqual(said[0]["state"],"changed in place");self.assertEqual(nif.shapes(nif.Nif(r))[0][0].at,up)
+        r,said=nif.from_glb(skinned(),glb([("Body#3.001",{"at":[up[i] for i in order[:9]],"uv":[UV[i] for i in order[:9]],"faces":[tuple(of[i] for i in f) for f in FACES]})],skinned()));self.assertEqual(said[0]["state"],"changed in place");self.assertEqual(nif.shapes(nif.Nif(r))[0][0].at,up)
+    def test_a_mesh_in_another_space(self):
+        # Turned by 90 degrees about x, twice as large, and moved: how an editor may write a skin, and what a person does to an object.
+        by=[2,0,0,0,0,0,2,0,0,-2,0,0,5,6,7,1];self.assertEqual([round(x,6) for x in gltf.times(gltf.back(by),by)],gltf.SAME);inner=[gltf.at(gltf.back(by),p) for p in AT]
+        for b in (skinned(),skinned(True)):
+            r,said=nif.from_glb(b,glb([("Body#3",{"at":inner,"faces":FACES,"normals":[(0,1,0)]*9})],b,by));self.assertEqual((r,said[0]["state"]),(b,"the same"))
+        r,said=nif.from_glb(plain(),glb([("Sheet#1",{"at":AT,"faces":FACES})],plain(),by));s=nif.shapes(nif.Nif(r))[0][0];self.assertTrue(said[0]["moved_as_a_whole"])
+        for p,q,n in zip(s.at,AT,s.normals):[self.assertAlmostEqual(x,y,5) for x,y in zip(p,gltf.at(by,q))];self.assertLess(n[1],-.99)
+        mirror=[-1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+        with self.assertRaisesRegex(ValueError,"mirrored"):nif.from_glb(plain(),glb([("Sheet#1",{"at":AT,"faces":FACES})],plain(),mirror))
+        self.assertEqual(nif.from_glb(skinned(),glb([("Body#3",{"at":AT,"faces":FACES})]))[1][0]["state"],"the same")  # the skin was left out
+    def test_another_pose_is_refused(self):
+        with self.assertRaisesRegex(ValueError,"another pose"):nif.from_glb(skinned(),nif.to_glb(skinned().replace(node(2,at=(0,0,2)),node(2,at=(0,0,3))))[0])
     def test_other_faces(self):
-        at=AT+[(1.0,1.0,4.0)];uv=UV+[(.5,.5)];faces=FACES+[(0,1,9)];new=glb([("Sheet#1",{"at":at,"uv":uv,"faces":faces})]);b=plain();r,said=nif.from_glb(b,new);self.assertEqual((said[0]["state"],said[0]["vertices"],said[0]["white"]),("built anew",10,1));n=nif.Nif(r);s=nif.shapes(n)[0][0];self.assertEqual((s.at,s.faces,s.colors[3],s.colors[9]),(at,faces,(3,3,3,255),(255,)*4));self.assertEqual([x for i,x in enumerate(n.blocks) if i!=1],[x for i,x in enumerate(nif.Nif(b).blocks) if i!=1])
+        at=AT+[(1.0,1.0,4.0)];uv=UV+[(.5,.5)];faces=FACES+[(0,1,9)];b=plain();new=glb([("Sheet#1",{"at":at,"uv":uv,"faces":faces})],b);r,said=nif.from_glb(b,new);self.assertEqual((said[0]["state"],said[0]["vertices"],said[0]["white"]),("built anew",10,1));n=nif.Nif(r);s=nif.shapes(n)[0][0];self.assertEqual((s.at,s.faces,s.colors[3],s.colors[9]),(at,faces,(3,3,3,255),(255,)*4));self.assertEqual([x for i,x in enumerate(n.blocks) if i!=1],[x for i,x in enumerate(nif.Nif(b).blocks) if i!=1])
         for t in s.tangents:self.assertAlmostEqual(math.hypot(*t),1,1)
-        with self.assertRaisesRegex(ValueError,"has a skin"):nif.from_glb(skinned(),glb([("Body#3",{"at":at,"uv":uv,"faces":faces})]))
-        with self.assertRaisesRegex(ValueError,"65535"):nif.from_glb(b,glb([("Sheet#1",{"at":[(0,0,0)]*65536,"uv":[(0,0)]*65536,"faces":FACES[:1]})]))
-        with self.assertRaisesRegex(ValueError,"no uv"):nif.from_glb(b,glb([("Sheet#1",{"at":at,"uv":(),"faces":faces})]))
+        with self.assertRaisesRegex(ValueError,"has a skin"):nif.from_glb(skinned(),glb([("Body#3",{"at":at,"uv":uv,"faces":faces})],skinned()))
+        with self.assertRaisesRegex(ValueError,"65535"):nif.from_glb(b,glb([("Sheet#1",{"at":[(0,0,0)]*65536,"uv":[(0,0)]*65536,"faces":FACES[:1]})],b))
+        with self.assertRaisesRegex(ValueError,"no uv"):nif.from_glb(b,glb([("Sheet#1",{"at":at,"uv":(),"faces":faces})],b))
     def test_what_is_refused(self):
         b=plain();m={"at":AT,"faces":FACES}
         for new,why in ((glb([("Other",m)]),"Keep the names"),(glb([("Sheet#1",m),("Sheet#1.001",m)]),"twice"),(b"glTF",".glb"),(glb([("Sheet#1",{"at":[(math.nan,0,0)]*9,"faces":FACES})]),"none")):
@@ -111,7 +128,7 @@ class InAPackage(Base):
         p=self.put(bsa([("meshes\\own\\sheet.nif",plain()),("textures\\own\\a.dds",texture(8,8,4))],105),"own.bsa");q=self.put(bsa([("textures\\own\\a_n.dds",texture(8,8,4))],105),"more.bsa")
         with contextlib.redirect_stdout(io.StringIO()) as o:self.assertEqual(cli.main(["pack-take",str(p),"meshes/own/sheet.nif",str(self.dir),"--as","glb","--textures",str(q),"--authorized"]),0)
         d=json.loads(o.getvalue());self.assertEqual((d["pictures"],d["textures_missing"],d["shapes"][0]["name"]),(2,[],"Sheet#1"));at=rework.Path(d["path"]);out=self.dir/"new.bsa"
-        g=self.put(glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})]),"moved.glb");r=rework.edit(p,out,{"meshes/own/sheet.nif":g},authorized=True);self.assertEqual(r["changed"][0]["model"][0]["moved"],9)
+        g=self.put(glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})],plain()),"moved.glb");r=rework.edit(p,out,{"meshes/own/sheet.nif":g},authorized=True);self.assertEqual(r["changed"][0]["model"][0]["moved"],9)
         pack=inside.PACKS["BSA"](out) if "BSA" in inside.PACKS else inside.PACKS[inside.pack_kind(out)](out);b=b"".join(pack.pieces(next(x for x in pack.rows if x["path"].endswith("nif"))));self.assertEqual(nif.shapes(nif.Nif(b))[0][0].at[0],(0,0,1))
         with self.assertRaisesRegex(ValueError,"no model"):rework.picture(p,"textures/own/a.dds",self.dir,"glb",authorized=True)
         with self.assertRaisesRegex(ValueError,"already"):rework.picture(p,"meshes/own/sheet.nif",self.dir,"glb",authorized=True)
