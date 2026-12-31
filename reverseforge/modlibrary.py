@@ -11,6 +11,7 @@ import shutil
 import time
 import uuid
 import zipfile
+import zlib
 from pathlib import Path
 from urllib.error import HTTPError,URLError
 from urllib.parse import quote,urljoin,urlsplit
@@ -178,7 +179,7 @@ class Downloads(Runner):
     def export(self,root,project,folder,with_files):
         return self._start("export",lambda tell:export(root,folder,authorized=True,with_files=with_files,stop=self.end.is_set),project=project,bytes_total=None,bytes_done=0)
     def bring_in(self,root,project,path):
-        ms.members(path);return self._start("import",lambda tell:bring_in(root,path,authorized=True,stop=self.end.is_set),project=project,bytes_total=None,bytes_done=0)
+        _copy(Path(path));return self._start("import",lambda tell:bring_in(root,path,authorized=True,stop=self.end.is_set),project=project,bytes_total=None,bytes_done=0)
 
 # ---- the library of a project
 
@@ -277,15 +278,24 @@ def export(root,folder,*,authorized,with_files=True,stop=lambda:False):
         tmp.rename(folder/name)
     finally:tmp.unlink(missing_ok=True)
     _change(root,lambda d:(d["history"].append({"at":int(time.time()),"what":"exported","mod":None,"title":name,"detail":None}),d)[1]);return {"path":str(folder/name),"mods":len(sheet["mods"]),"files":len(want),"bytes":(folder/name).stat().st_size}
+def _copy(path):
+    """The files of such a copy and their size. Any other file is refused with its name and the reason, before anything is read out of it."""
+    from . import modcheck
+    name=path.name[-200:]
+    if b:=modcheck.broken(path):raise ValueError(f"{name} is not a copy of a mod library ({b['reason']}): {modcheck.WHY[b['reason']]}. Nothing was added")
+    rows,total=ms.members(path);names={r["name"]:r["declared_bytes"] for r in rows}
+    if "library.json" not in names:raise ValueError(f"{name} is not a copy of a mod library (no_list): it is a ZIP, but the file library.json is not in it. Nothing was added")
+    return names,total
 def bring_in(root,path,*,authorized,stop=lambda:False):
     """Read such a copy into this project. What is already here stays as it is. Every file must have the hash that the list names."""
     if not authorized:raise ValueError("Explicit authorization required")
-    root=_root(root);path=Path(path);bad=ValueError("This is not a copy of a mod library, or it is damaged. Nothing was added");rows,total=ms.members(path);names={r["name"]:r["declared_bytes"] for r in rows}
-    if names.get("library.json",32*MIB)>16*MIB or any(n!="library.json" and not re.fullmatch("files/[0-9a-f]{64}",n) for n in names):raise bad
+    root=_root(root);path=Path(path);names,total=_copy(path);bad=ValueError(f"The copy of the mod library in {path.name[-200:]} is damaged or was changed. Nothing was added")
+    if names["library.json"]>16*MIB or any(n!="library.json" and not re.fullmatch("files/[0-9a-f]{64}",n) for n in names):raise bad
     if shutil.disk_usage(root).free<total+SPARE:raise ValueError("Not enough free disk space for the copy")
     with zipfile.ZipFile(path) as z:
         try:
             sheet=json.loads(z.read("library.json"))
+            if sheet["kind"]=="mod-library" and type(sheet["schema_version"]) is int and sheet["schema_version"]>1:raise ValueError(f"{path.name[-200:]} was made by a newer Studio (format {sheet['schema_version']}, this one reads 1). Nothing was added")
             if sheet["kind"]!="mod-library" or sheet["schema_version"]!=1 or len(sheet["mods"])>MOST_MODS:raise bad
             mods=[]
             for m in sheet["mods"]:
@@ -295,6 +305,13 @@ def bring_in(root,path,*,authorized,stop=lambda:False):
                 if any(h is not None and not re.fullmatch("[0-9a-f]{64}",h) for _,h,_ in fs):raise bad
                 mods.append((who,n,m["note"][:2000],fs))
         except (KeyError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError,zipfile.BadZipFile):raise bad from None
+        # Every file is read before the first one goes in, so that a damaged copy leaves the project as it was.
+        for h in dict.fromkeys(h for _,_,_,fs in mods for _,h,_ in fs if h and "files/"+h in names):
+            if stop():return {"state":"stopped"}
+            try:
+                with z.open("files/"+h) as s:
+                    if hashlib.file_digest(s,"sha256").hexdigest()!=h:raise bad
+            except (zipfile.BadZipFile,zlib.error,EOFError):raise bad from None
         have={r["sha256"]:r for r in _load(root)["items"]};got={};added=0
         for _,_,_,fs in mods:
             for f,h,_ in fs:

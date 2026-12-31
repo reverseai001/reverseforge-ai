@@ -496,12 +496,14 @@ def _follow():
         closed.set();_thread.interrupt_main()
     threading.Thread(target=watch,daemon=True).start();return closed
 
-def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False,until=None):
-    """Run jobs until the queue has none that fit, or until() is true between two jobs. There is no service: the worker ends by itself."""
+def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,keep_free=5*GIB,log=print,queue=None,follow_stdin=False,until=None,tell=lambda idle_until:None):
+    """Run jobs until the queue has none that fit, or until() is true between two jobs. There is no service: the worker ends by itself.
+
+    tell() hears None when a job begins, and the time at which the worker will end when it begins to wait."""
     if not authorized:raise ValueError("Explicit authorization required")
     if location not in jobs.LOCATIONS:raise ValueError("Say where this worker runs: local or cloud")
     if max_jobs is not None and (type(max_jobs) is not int or max_jobs<1) or type(idle_seconds) is not int or not 0<=idle_seconds<=86400 or type(keep_free) is not int or keep_free<0:raise ValueError("Invalid worker limits")
-    q=queue or jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";q.seen(me,location,caps)
+    q=queue or jobs.Queue(root);caps=capabilities.discover(q.root,probe=probe);me=uuid.uuid4().hex[:12];done=[];idle=time.monotonic();ended="queue_empty";waits=False;q.seen(me,location,caps)
     def stop(*_):raise KeyboardInterrupt
     old=signal.signal(signal.SIGTERM,stop) if threading.current_thread() is threading.main_thread() else None
     closed=_follow() if follow_stdin else threading.Event()
@@ -513,10 +515,11 @@ def work(root,*,location,authorized,max_jobs=None,idle_seconds=0,probe=False,kee
             if claimed is None:
                 if getattr(q,"pause",None):ended="paused";break
                 if time.monotonic()-idle>=idle_seconds:break
+                if not waits:waits=True;tell(time.time()+idle_seconds-(time.monotonic()-idle))
                 wake=time.monotonic()+min(q.poll,max(0.1,idle_seconds/10))
                 while not closed.is_set() and (left:=wake-time.monotonic())>0:time.sleep(min(0.5,left))  # short steps, so that a stop is noticed
                 continue
-            done.append({"job_id":claimed["spec"]["job_id"],"state":_run(q,claimed,location,log)});idle=time.monotonic()
+            waits=False;tell(None);done.append({"job_id":claimed["spec"]["job_id"],"state":_run(q,claimed,location,log)});idle=time.monotonic()
         else:ended="job_limit"
     except KeyboardInterrupt:ended="stopped"
     finally:

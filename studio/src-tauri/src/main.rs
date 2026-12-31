@@ -163,10 +163,18 @@ fn rescue_package(app: AppHandle) -> Result<Option<String>, String> {
     rescue::package(env!("CARGO_PKG_VERSION"), &folder).map(|p| Some(p.display().to_string())).map_err(|e| e.to_string())
 }
 
+/// Where a dialog begins: only a folder that is there now. For anything else the system decides, as before.
+fn begins_at(start: Option<String>) -> Option<PathBuf> {
+    start.map(PathBuf::from).filter(|p| p.is_absolute() && p.is_dir())
+}
+
 /// The dialog of the system. The window gets only the paths that the person chose.
 #[tauri::command(async)]
-fn pick(app: AppHandle, kind: String) -> Vec<String> {
-    let dialog = app.dialog().file();
+fn pick(app: AppHandle, kind: String, start: Option<String>) -> Vec<String> {
+    let mut dialog = app.dialog().file();
+    if let Some(folder) = begins_at(start) {
+        dialog = dialog.set_directory(folder);
+    }
     let chosen = match kind.as_str() {
         "folder" => dialog.blocking_pick_folder().map(|p| vec![p]),
         "files" => dialog.blocking_pick_files(),
@@ -204,6 +212,16 @@ fn open_page(url: String) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_dialog_begins_only_in_a_real_folder() {
+        let here = std::env::temp_dir();
+        assert_eq!(super::begins_at(here.to_str().map(String::from)), Some(here.clone()));
+        for bad in [String::new(), String::from("relative"), here.join("not-there-rf").to_string_lossy().into_owned(), String::from("search-ms:query=x")] {
+            assert_eq!(super::begins_at(Some(bad)), None);
+        }
+        assert_eq!(super::begins_at(None), None);
+    }
+
     #[test]
     fn only_sizes_that_can_be_read() {
         assert!([0.5, 0.9, 1.0, 1.5, 2.0].into_iter().all(super::zoom_allowed));

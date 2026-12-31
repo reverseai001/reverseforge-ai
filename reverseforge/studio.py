@@ -230,7 +230,7 @@ class Service:
     def _summary(self,row):
         try:
             root=self.projects.root(row["id"]);o=flow.overview(root);p=projects.status(root);b=backup.last(root)
-            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":o["stored_bytes"],"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":worker_running(root),"backup":b and {"at":b.get("stored_at"),"failed":b["state"]=="failed"}}
+            return {"id":row["id"],"folder":str(root),"state":"ok","title":o["title"],"slug":o["slug"],"mode":o["settings"]["mode"],"storage":o["settings"]["storage"],"store":None if o["settings"]["store"] is None else "drive" if o["settings"]["store"]=="gdrive:" else "folder","notice":bool(o["notice"]),"files":o["files"],"bytes":o["bytes"],"stored_bytes":o["stored_bytes"],"cache_bytes":o["cache_bytes"],"cache_limit":o["settings"]["cache_bytes"],"jobs":o["local_jobs"],"results":o["results"],"tasks":p["counts"],"worker":(live:=worker_running(root)),"worker_does":worker_state(root,live,bool(o["local_jobs"].get("running"))),"backup":b and {"at":b.get("stored_at"),"failed":b["state"]=="failed"}}
         except (ValueError,OSError,KeyError,TypeError) as e:return {"id":row["id"],"folder":row["root"],"state":"missing" if not Path(row["root"]).is_dir() else "error","title":Path(row["root"]).name,"problem":str(e)[:300]}
     def project_list(self):return {"projects":[self._summary(x) for x in self.projects.rows()]}
     def project_create(self,parent,slug,title):
@@ -776,7 +776,7 @@ class Service:
         out=[]
         for x in self.projects.rows():
             try:
-                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root);start=last_start(root)
+                root=self.projects.root(x["id"]);title=projects.status(root)["title"];running=worker_running(root);start=last_start(root);does=worker_state(root,running)
                 known=[]
                 # A worker has a new name in each start, so one computer leaves many records. They are one line here, with the newest facts.
                 for w in jobs.Queue(root).workers():
@@ -784,7 +784,7 @@ class Service:
                     same=next((k for k in known if all(k[x]==row[x] for x in ("location","os","cpus","gpus")) and abs((k["ram_bytes"] or 0)-(row["ram_bytes"] or 0))<2**30),None)
                     if same:same["starts"]+=1
                     else:known.append(row)
-                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"history":known,"start":start})
+                out.append({"project":x["id"],"title":title,"mode":flow.settings(root)["mode"],"running":running,"does":does,"history":known,"start":start})
             except (ValueError,OSError,KeyError) as e:out.append({"project":x["id"],"title":Path(x["root"]).name,"running":False,"history":[],"problem":str(e)[:300]})
         return {"projects":out}
     def worker_forget(self,project):
@@ -1115,6 +1115,19 @@ def last_start(root):
 def _note_start(root,**row):
     p=_inside(root,STARTED)[1];p.parent.mkdir(mode=0o700,exist_ok=True);new=p.with_name(p.name+f".{os.getpid()}.new");new.write_text(json.dumps({"schema_version":1,"at":round(time.time(),3),**row},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");patient(os.replace,new,p)  # the window may just be reading it
 
+def _note_idle(root,until):
+    """What the worker does now: None is a job, a time is when it ends if nothing comes. It is only told; a file that is in use for a moment stops no work."""
+    r=last_start(root)
+    if r and r["state"]=="started":
+        with contextlib.suppress(OSError):_note_start(root,**{k:v for k,v in r.items() if k!="schema_version"}|{"idle_until":until and round(until,3)})
+def worker_state(root,running=None,busy=None):
+    """{state, stops_in}: off, busy (a job runs), idle (it waits and ends in so many seconds) or on (it does not say, as with an older engine). The lock says that it lives, the queue and the worker itself what it does."""
+    if not (worker_running(root) if running is None else running):return {"state":"off","stops_in":None}
+    if busy is None:busy=(root/"private/queue.db").is_file() and bool(jobs.Queue(root).list("running"))
+    s=last_start(root) or {};until=s.get("idle_until",0)
+    if busy or until is None:return {"state":"busy","stops_in":None}
+    left=until-time.time() if isinstance(until,(int,float)) else -1
+    return {"state":"idle","stops_in":-(-left//60)*60} if s["state"]=="started" and 0<=left<=WORKER_IDLE else {"state":"on","stops_in":None}
 def worker_running(root):
     """A worker that the Studio started holds this lock. It is free again even after a crash."""
     p=_inside(root,LOCK)[1]
@@ -1159,7 +1172,7 @@ def run_worker(root):
     _note_start(root,state="started",python=platform.python_version(),executable=sys.executable);print(f"Python {platform.python_version()}: {sys.executable}",flush=True)
     mine=needs.worker_python();changed=lambda:needs.worker_python()!=mine;over=lambda:changed() or updater.leaving()
     # A card counts only after a calculation, and without PyTorch there is nothing to calculate with.
-    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=over,log=lambda m:print(m,flush=True))),flush=True)
+    try:print(json.dumps(flow.here(root,authorized=True,idle_seconds=WORKER_IDLE,probe=importlib.util.find_spec("torch") is not None,until=over,log=lambda m:print(m,flush=True),tell=lambda until:_note_idle(root,until))),flush=True)
     except Exception as e:
         # It ended later than at its start. The window tells it in the same place, and the lock is free for the next try.
         _note_start(root,state="failed",python=platform.python_version(),executable=sys.executable,code=1,ms=None,why=diagnostics.clean(f"{type(e).__name__}: {e}")[:300],ready=True,log=diagnostics.clean(traceback.format_exc()[-4000:]));raise

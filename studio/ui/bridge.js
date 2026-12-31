@@ -194,7 +194,10 @@ const MESSAGES = [
   [/^HTTP \d+ for this file/, "O site recusou este arquivo. Tente mais tarde ou baixe pela página."],
   [/^The site no longer lists this file/, "O site não lista mais este arquivo. Abra os arquivos de novo."],
   [/^Another download or installation is running/, "Outro download ou instalação está em andamento. Espere ou pare o atual."],
-  [/^This is not a copy of a mod library/, "Este arquivo não é uma cópia de biblioteca de mods, ou está danificado. Nada foi adicionado."],
+  [/^(.+) is not a copy of a mod library \(no_list\)/, (_, name) => `${name} é um ZIP comum, não um backup da biblioteca: falta nele o arquivo library.json. Se ele é um mod, use “Adicionar um mod”. Nada foi mudado.`],
+  [/^(.+) is not a copy of a mod library \((\w+)\)/, (_, name, why) => `${name} não é um backup da biblioteca: ${ZIP_BAD[why] || ZIP_BAD.not_zip}. Escolha o arquivo mods-….zip que o Studio criou. Nada foi mudado.`],
+  [/^The copy of the mod library in (.+) is damaged/, (_, name) => `O backup ${name} está danificado ou foi alterado. Use outra cópia. Nada foi mudado.`],
+  [/was made by a newer Studio \(format/, "Este backup foi feito por um Studio mais novo. Atualize o Studio e tente de novo. Nada foi mudado."],
   [/^The library of mods is damaged/, "A lista de mods deste projeto está danificada. Uma cópia da pasta do projeto pode trazê-la de volta."],
   [/^This game has an anti-cheat program/, "Este jogo tem um anti-cheat. O Studio não instala nada nele: isso pode causar punição ou impedir o jogo de abrir."],
   [/^Index the files of this game first/, "Indexe os arquivos do jogo antes, em Analisar jogo ou programa. Sem isso, um anti-cheat poderia passar despercebido."],
@@ -327,7 +330,7 @@ function explain(e) {
   return { text: hit ? typeof hit[1] === "function" ? hit[1](...raw.match(hit[0])) : hit[1] : CODES[e && e.code] || CODES.internal, detail: raw === CODES.offline ? "" : raw };
 }
 const rf = (() => {
-  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: kind => window.__TAURI__.core.invoke("pick", { kind }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
+  const shell = window.__rfShell || (window.__TAURI__ && { call: (method, params) => window.__TAURI__.core.invoke("engine_call", { method, params }), pick: (kind, start) => window.__TAURI__.core.invoke("pick", { kind, start: start || null }), restart: () => window.__TAURI__.core.invoke("engine_restart"), quit: () => window.__TAURI__.core.invoke("quit"), open: url => window.__TAURI__.core.invoke("open_page", { url }), fault: error => window.__TAURI__.core.invoke("page_fault", { error }), rescue: () => window.__TAURI__.core.invoke("rescue_package"), zoom: factor => window.__TAURI__.core.invoke("zoom", { factor }) });
   let online = null; const listeners = [];
   const set = v => { if (v !== online) { online = v; listeners.forEach(f => f(v)); } };
   async function call(method, params = {}) {
@@ -346,5 +349,5 @@ const rf = (() => {
     call("diagnostics.report", { error }).catch(() => shell && shell.fault && shell.fault(error)).catch(() => {});
   }
   addEventListener("error", e => fault("script", e.error || e.message)); addEventListener("unhandledrejection", e => fault("promise", e.reason));
-  return { fault, quit: () => shell && shell.quit ? shell.quit() : Promise.resolve(), zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: kind => shell ? shell.pick(kind) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
+  return { fault, quit: () => shell && shell.quit ? shell.quit() : Promise.resolve(), zoom: factor => shell && shell.zoom ? shell.zoom(factor) : Promise.resolve(false), rescue: () => shell && shell.rescue ? shell.rescue() : Promise.reject(new EngineError("offline", CODES.offline)), open: url => shell && shell.open ? shell.open(url) : Promise.resolve(false), call, change: (method, params = {}) => call(method, { ...params, confirmed: true }), pick: (kind, start) => shell ? shell.pick(kind, start) : Promise.resolve([]), restart: () => shell && shell.restart ? shell.restart() : Promise.resolve(), onOnline: f => listeners.push(f), get online() { return online; } };
 })();
