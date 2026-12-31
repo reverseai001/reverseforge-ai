@@ -26,7 +26,7 @@ def tree(s,folder):
     """The hashes that Git keeps of the loose files of a repository, for the makers who publish what they packed."""
     p=folder/"trees"/(s["repo"].replace("/","__")+".json")
     if p.is_file():return
-    p.parent.mkdir(exist_ok=True);q=urllib.request.Request(f"https://api.github.com/repos/{s['repo']}/git/trees/{s['ref']}?recursive=1",headers={"Accept":"application/vnd.github+json"})
+    p.parent.mkdir(exist_ok=True);q=urllib.request.Request(f"https://api.github.com/repos/{s['repo']}/git/trees/{s['ref']}?recursive=1",headers={"Accept":"application/vnd.github+json",**({"Authorization":"Bearer "+t} if (t:=os.environ.get("GITHUB_TOKEN")) else {})})
     with urllib.request.urlopen(q,timeout=60) as r:p.write_text(json.dumps({x["sha"]:x["path"] for x in json.load(r)["tree"] if x["type"]=="blob"}),encoding="utf-8")
 def blob(pack,row,size):
     """(hash that Git would give to this content, the same with the line ends of Linux)."""

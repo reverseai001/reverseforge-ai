@@ -8,7 +8,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from . import tiles
+from . import defects,tiles
 from .evidence import is_link
 from .largefiles import stream_hash
 
@@ -250,6 +250,8 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
             facts["covered_area"]={"before":round(share,4),"after":round(float((_bytes(b)>=128).mean()),4)}
         elif alpha.min()!=alpha.max():facts["alpha_difference_after_shrinking"]=round(float(abs(_shrink(_bytes(b).astype(np.float32),k)-alpha).mean()),3)
         out=np.dstack([out,_bytes(b)])
+    # Without a model the rules above were measured to leave no defect, except where holes cannot be kept (docs/BENCHMARK.md).
+    if model or kind=="cutout":facts["defects"]=defects.look(a,out,kind)
     return Image.fromarray(out),facts
 
 def _with_model(source,model,limit,edges,parts,tick):

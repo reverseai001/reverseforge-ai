@@ -324,7 +324,9 @@ jobs:
       - run: |
           python3 scripts/samples.py get "$RUNNER_TEMP/samples" --only excavator
           python3 scripts/pilot-shaders.py "$RUNNER_TEMP/work" --container "$(find "$RUNNER_TEMP/samples" -name AutonomousExcavator-Windows.utoc)" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --out pilot-shaders.json
-      - run: | # every public package again, now with the content that is packed with Oodle, and damaged copies of them
+      - env:
+          GITHUB_TOKEN: ${{ github.token }} # only to read public lists of files without the limit for strangers
+        run: | # every public package again, now with the content that is packed with Oodle, and damaged copies of them
           python3 scripts/samples.py get "$RUNNER_TEMP/samples"
           export REVERSEFORGE_OODLE="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
           python3 scripts/samples.py check "$RUNNER_TEMP/samples" --out samples-oodle.json

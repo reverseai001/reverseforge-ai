@@ -34,12 +34,38 @@ def _line(extra,plain,k):
     for axis in (0,1):
         d=np.diff(extra.mean(axis=1-axis),axis=0).reshape(extra.shape[axis]-1,-1);off=np.median(np.abs(d-np.median(d,0)),0)+.06;own=np.abs(np.diff(plain.mean(axis=1-axis),axis=0)).reshape(d.shape);own=np.lib.stride_tricks.sliding_window_view(np.pad(own,((2*k,2*k),(0,0)),"edge"),4*k+1,axis=0).max(-1);z=np.maximum(np.abs(d)-own,0);z[z<1]=0;z=z/off;worst=max(worst,float(z.max()))
     return worst
-def look(source,result,kind="color"):
-    """source and result are Pillow images or arrays of bytes with the same channels; result is 2 or 4 times as large."""
+def _edge(s,b,k):
+    """How much stronger the step over a border is than in a plain enlargement that knows that the texture repeats. None where the source does not repeat."""
     import numpy as np
     from PIL import Image
-    s,b=(np.asarray(x) for x in (source,result));s,b=(x[...,None] if x.ndim==2 else x for x in (s,b));k=b.shape[0]//s.shape[0]
-    if k not in (2,4) or b.shape!=(s.shape[0]*k,s.shape[1]*k,s.shape[2]) or s.dtype!=np.uint8 or b.dtype!=np.uint8:raise ValueError("The result is no enlargement of this texture")
+    worst=None
+    for axis in (0,1):
+        x,y=(np.moveaxis(a,axis,0) for a in (s,b));n=8;around=np.concatenate([x[-n:],x[:n]]);step=lambda a,i:float(np.abs(a[i].astype(np.float32)-a[i-1].astype(np.float32)).mean())
+        if step(around,n)>1.3*float(np.abs(np.diff(around.astype(np.float32),axis=0)).mean())+.5:continue
+        plain=np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(around[...,c])).resize((x.shape[1]*k,2*n*k),Image.Resampling.BICUBIC)) for c in range(s.shape[2])]);v=step(np.stack([y[-1],y[0]]),1)
+        if v>2 and (v:=v/(step(plain,n*k)+.5))>(worst or 0):worst=v
+    return worst
+MOST=640
+def look(source,result,kind="color"):
+    """source and result are Pillow images or arrays of bytes with the same channels; result is 2 or 4 times as large.
+
+    Of a large texture four parts are looked at, because the whole one would need gigabytes. The border is always looked at."""
+    import numpy as np
+    s,b=(np.asarray(x) for x in (source,result));s,b=(x[...,None] if x.ndim==2 else x for x in (s,b));h,w=s.shape[:2];k=b.shape[0]//h
+    if k not in (2,4) or b.shape!=(h*k,w*k,s.shape[2]) or s.dtype!=np.uint8 or b.dtype!=np.uint8:raise ValueError("The result is no enlargement of this texture")
+    if h*w<=MOST*MOST:found=_part(s,b,kind,k)
+    else:
+        n=min(h,512);m=min(w,512);best={}
+        for y,x in dict.fromkeys(((0,0),(0,w-m),((h-n)//2//8*8,(w-m)//2//8*8),(h-n,w-m))):
+            for d in _part(s[y:y+n,x:x+m],b[y*k:(y+n)*k,x*k:(x+m)*k],kind,k):
+                old=best.get(d["defect"])
+                if old is None or abs(d["measured"]-d["limit"])>abs(old["measured"]-d["limit"]):best[d["defect"]]=d
+        found=list(best.values())
+    if kind!="cutout" and min(h,w)>=16 and (v:=_edge(s[...,:3],b[...,:3],k)) and v>LIMIT["edge"]:found.append({"defect":"edge","measured":round(v,3),"limit":LIMIT["edge"],"why":WHY["edge"]})
+    return found
+def _part(s,b,kind,k):
+    import numpy as np
+    from PIL import Image
     found=[];add=lambda name,value:found.append({"defect":name,"measured":round(float(value),3),"limit":LIMIT[name],"why":WHY[name]});seen=None
     if s.shape[2]==4:
         x,y=s[...,3],b[...,3];s,b=s[...,:3],b[...,:3]
@@ -49,7 +75,7 @@ def look(source,result,kind="color"):
             seen=x>=128
             if not seen.any():return found
         elif (v:=abs(float(x.mean())-float(y.mean())))>LIMIT["alpha"]:add("alpha",v)
-    border=4;p=np.pad(s,((border,border),(border,border),(0,0)),"wrap");plain=np.dstack([np.asarray(Image.fromarray(p[...,c]).resize((p.shape[1]*k,p.shape[0]*k),Image.Resampling.BICUBIC))[border*k:-border*k,border*k:-border*k] for c in range(s.shape[2])]).astype(np.float32)
+    border=4;p=np.pad(s,((border,border),(border,border),(0,0)),"edge");plain=np.dstack([np.asarray(Image.fromarray(p[...,c]).resize((p.shape[1]*k,p.shape[0]*k),Image.Resampling.BICUBIC))[border*k:-border*k,border*k:-border*k] for c in range(s.shape[2])]).astype(np.float32)
     s,b=s.astype(np.float32),b.astype(np.float32)
     if normal:=kind.startswith("normal"):
         # Only the direction counts. The length differs between makers, and an enlargement may set it right.
@@ -78,12 +104,8 @@ def look(source,result,kind="color"):
         if (v:=float(rough[_large(flat,k)].mean()))>LIMIT["invented"]:add("invented",v)
     room=6+.35*spread[...,None];up,down=_large(most+room,k),_large(least-room,k);out=lambda a:((a>up)|(a<down)).any(2);where=every if seen is None else _large(seen,k)
     if (v:=float(out(b)[where].mean())-float(out(plain)[where].mean()))>LIMIT["halo"]:add("halo",v)
-    if seen is None and min(b.shape[:2])>=64 and (v:=_line(b-plain,plain,k))>LIMIT["seam"]:add("seam",v)
-    if seen is None:
-        # Does the source repeat? Then the step over its border is like the steps inside.
-        for axis in (0,1):
-            wrap=lambda a:float(np.abs(np.take(a,0,axis)-np.take(a,-1,axis)).mean())
-            if wrap(s)<=1.3*float(np.abs(np.diff(s,axis=axis)).mean())+.5 and (v:=wrap(b)/(wrap(plain)+.5))>LIMIT["edge"] and wrap(b)>2:add("edge",v);break
+    n=8*k  # near the border the plain enlargement does not know what follows
+    if seen is None and min(b.shape[:2])>=64+2*n and (v:=_line((b-plain)[n:-n,n:-n],plain[n:-n,n:-n],k))>LIMIT["seam"]:add("seam",v)
     n=8*k;H,W=b.shape[0]//n,b.shape[1]//n
     if H and W:
         cut=lambda a:a[:H*n,:W*n].reshape(H,n,W,n,-1)
