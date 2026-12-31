@@ -185,6 +185,18 @@ class TextureSet:
         from .texture_runs import run
         run(ctx)
 
+def _each(ctx,write):
+    """One result for each file. A file that cannot be read does not cost the others; with a single file it is the result of the job."""
+    done=(ctx.checkpoint or {}).get("done",0);bad=(ctx.checkpoint or {}).get("bad",0);n=len(ctx.inputs)
+    for i,(path,row) in enumerate(ctx.inputs):
+        if i<done:continue
+        try:print(row["id"],json.dumps(write(path,ctx.out if n==1 else ctx.out/row["id"])),flush=True)
+        except ValueError as e:
+            if n==1:raise
+            bad+=1;print(row["id"],"not read:",e,flush=True)
+        ctx.save({"done":i+1,"bad":bad},i+1,n)
+    if bad==n:raise ValueError("None of these files could be read")
+
 class Outline:
     """Classes, members, calls, texts and dependencies of programs, read by this engine. No other tool is needed."""
     may_be_empty=False
@@ -195,16 +207,19 @@ class Outline:
     @staticmethod
     def run(ctx):
         from .outline import write
-        done=(ctx.checkpoint or {}).get("done",0);bad=(ctx.checkpoint or {}).get("bad",0);n=len(ctx.inputs)
-        for i,(path,row) in enumerate(ctx.inputs):
-            if i<done:continue
-            # One file that cannot be read does not cost the others. With a single file it is the result of the job.
-            try:print(row["id"],json.dumps(write(path,ctx.out if n==1 else ctx.out/row["id"])),flush=True)
-            except ValueError as e:
-                if n==1:raise
-                bad+=1;print(row["id"],"not read:",e,flush=True)
-            ctx.save({"done":i+1,"bad":bad},i+1,n)
-        if bad==n:raise ValueError("None of these files could be read")
+        _each(ctx,write)
+
+class Map:
+    """Functions, calls and used texts of native programs in seconds, from their own tables and instructions. No code is written; decompile does that."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):return _options(params,{})
+    @staticmethod
+    def needs(params,inputs):return _needs(packages=("capstone",),ram=GIB,disk=256*MIB+8*sum(r["size"] for r in inputs))
+    @staticmethod
+    def run(ctx):
+        from .quickmap import write
+        _each(ctx,lambda path,out:write(path,out,seconds=max(30,ctx.seconds-60)))
 
 class Source:
     """Source code of a .NET, Java or Android program, written by ILSpy or JADX."""
@@ -263,7 +278,7 @@ class AndroidBuild:
         if ctx.out.exists():shutil.rmtree(ctx.out)
         ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
 
-TYPES={"inspect":Inspect,"outline":Outline,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
+TYPES={"inspect":Inspect,"outline":Outline,"map":Map,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
 
 # ---- job process
 

@@ -173,7 +173,7 @@ def _texts_with(seen,asked):
 def coverage(root,binary=None,run=None):
     """Three answers apart: did the job end well, was a limit reached, and what is not whole. A connection that is not known is no failure.
     more: the file and the number of functions for a job that reads further, when a limit was reached and the program is still in the project."""
-    c=knowledge.coverage(root,binary,run);n=c["counts"];kind=c["kind"];lines=[];add=lambda what,tone,text:lines.append({"what":what,"tone":tone,"text":text});unit=("função","funções") if kind=="ghidra" else ("classe","classes")
+    c=knowledge.coverage(root,binary,run);n=c["counts"];kind=c["kind"];lines=[];add=lambda what,tone,text:lines.append({"what":what,"tone":tone,"text":text});unit=("função","funções") if kind in ("ghidra","map") else ("classe","classes")
     if c["status"]=="ok":add("job","ok",f"A tarefa terminou sem falha. {_many(n['functions'],*unit)} no índice"+(f", {_many(c['types'],'estrutura','estruturas')}" if c["types"] else "")+(f" e {_many(c['facts'],'fato','fatos')}" if c["facts"] else "")+".")
     elif kind=="ghidra":add("job","warn","A análise parou antes do fim. O que foi lido até ali está no índice.")
     else:add("job","warn",f"A tarefa terminou, mas parte dos arquivos não pôde ser lida ou ficou de fora. {_many(n['functions'],*unit)} no índice.")

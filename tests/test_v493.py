@@ -42,7 +42,7 @@ class Ready(test_v320.Cloud):
         r=cloud.ready(self.p);self.assertEqual(len(r["prices"]),24)
         for x in r["prices"]:self.assertEqual(x["usd"],self.plan(machine=x["machine"],hours=x["hours"])["estimate_usd"])
     def test_the_tools_are_those_of_the_setup(self):
-        text=(HERE.parents[0]/"scripts/setup-worker.py").read_text(encoding="utf-8");self.assertIn("[textures,bc7]",text);self.assertIn("GHIDRA=",text);extras=(HERE.parents[0]/"pyproject.toml").read_text(encoding="utf-8")
-        named={n.lower() for k in ("textures","bc7") for n in re.findall(r'"([A-Za-z]+)==',re.search(rf"^{k} = \[(.*)\]$",extras,re.M)[1])};self.assertEqual(named,set(cloud.CAN["packages"]));self.assertNotIn("--upscale",(HERE.parents[0]/"scripts/gcp-startup.sh").read_text(encoding="utf-8"))
+        text=(HERE.parents[0]/"scripts/setup-worker.py").read_text(encoding="utf-8");self.assertIn("[textures,bc7,map]",text);self.assertIn("GHIDRA=",text);extras=(HERE.parents[0]/"pyproject.toml").read_text(encoding="utf-8")
+        named={n.lower() for k in ("textures","bc7","map") for n in re.findall(r'"([A-Za-z]+)==',re.search(rf"^{k} = \[(.*)\]$",extras,re.M)[1])};self.assertEqual(named,set(cloud.CAN["packages"]));self.assertNotIn("--upscale",(HERE.parents[0]/"scripts/gcp-startup.sh").read_text(encoding="utf-8"))
 
 if __name__=="__main__":unittest.main()

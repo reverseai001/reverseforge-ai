@@ -35,6 +35,7 @@ PARTS={
     "pillow":{"name":"Pillow","how":"python","package":"pillow","pin":"Pillow==13.0.0","download":7*MB,"disk":25*MB,"source":"https://pypi.org/project/pillow/"},
     "numpy":{"name":"NumPy","how":"python","package":"numpy","pin":"numpy==2.3.5","download":13*MB,"disk":70*MB,"source":"https://pypi.org/project/numpy/"},
     "etcpak":{"name":"etcpak","how":"python","package":"etcpak","pin":"etcpak==0.9.15","download":3*MB,"disk":3*MB,"source":"https://pypi.org/project/etcpak/"},
+    "capstone":{"name":"Capstone","how":"python","package":"capstone","pin":"capstone==5.0.9","download":2*MB,"disk":11*MB,"source":"https://pypi.org/project/capstone/"},
     "torch":{"name":"PyTorch","how":"torch","package":"torch","pin":"torch==2.8.0 torchvision==0.23.0","download":{"gpu":3461*MB,"cpu":619*MB},"disk":{"gpu":7*GIB,"cpu":2*GIB},"source":"https://pytorch.org/"},
     "spandrel":{"name":"Spandrel","how":"torch","package":"spandrel","pin":"spandrel==0.4.1","download":MB,"disk":2*MB,"source":"https://pypi.org/project/spandrel/"},
     "x4plus":{"name":"RealESRGAN_x4plus","how":"models","download":64*MB,"disk":64*MB,"source":"https://github.com/xinntao/Real-ESRGAN"},
@@ -56,6 +57,7 @@ PARTS={
 # need: every row is met by one of its parts. extra: useful, not needed. without: often recommended, but not used by this program.
 TASKS={
     "inspect":{"title":"Inventory and inspection of files","need":[],"extra":[]},
+    "map":{"title":"Map functions and calls of native programs","need":[["capstone"]],"extra":[],"lighter":"inspect"},
     "decompile":{"title":"Decompile programs with Ghidra","need":[["java"],["ghidra"]],"extra":[],"lighter":"inspect"},
     "texture":{"title":"Check and convert textures, enlarge without AI","need":[["pillow"],["numpy"]],"extra":[]},
     "texture-bc7":{"title":"Write DDS textures in BC7","need":[["pillow"],["numpy"],["etcpak","texconv"]],"extra":["texconv"]},
@@ -271,7 +273,7 @@ def for_job(type,params=None,tools=()):
     p=params or {}
     if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
     if type=="texture-set":return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("bc7") else "texture"
-    if type!="texture-upscale":return {"decompile":"decompile","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build"}.get(type,"inspect")
+    if type!="texture-upscale":return {"decompile":"decompile","map":"map","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build"}.get(type,"inspect")
     return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
 
 def plan(task,caps,*,device=None,found=None,environments_here=None,parts=None,again=False):

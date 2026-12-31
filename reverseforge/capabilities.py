@@ -12,7 +12,7 @@ from pathlib import Path
 
 MIB=1024*1024
 TOOLS={"java":"java","docker":"docker","jadx":"jadx","apktool":"apktool","ilspycmd":"ilspycmd","gcc":"gcc","cl":"cl","cmake":"cmake","gradle":"gradle","dotnet":"dotnet","node":"node","git":"git"}
-PACKAGES={"pillow":"PIL","numpy":"numpy","torch":"torch","spandrel":"spandrel","pyelftools":"elftools","angr":"angr","z3":"z3","etcpak":"etcpak"}
+PACKAGES={"pillow":"PIL","numpy":"numpy","torch":"torch","spandrel":"spandrel","pyelftools":"elftools","angr":"angr","z3":"z3","etcpak":"etcpak","capstone":"capstone"}
 FAMILIES={5:"Maxwell",6:"Pascal",7:"Volta or Turing",8:"Ampere",9:"Hopper",10:"Blackwell (data center)",12:"Blackwell (GeForce RTX 50 and similar)"}
 
 def ghidra_home():

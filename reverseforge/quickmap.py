@@ -7,6 +7,7 @@ else is read here. Nothing of the program is run. Addresses are the ones that Gh
 Measured for PE x86 and x86_64, and ELF x86_64 and AArch64: docs/BENCHMARK.md, section 13. Other programs are refused.
 """
 import bisect
+import importlib.metadata
 import json
 import re
 import struct
@@ -124,13 +125,13 @@ def _elf(raw):
             name=m.word(label+n,64);(m.stubs if name.startswith(".plt") or name==".iplt" else m.code).append((at,at+size))
     if not m.code:m.stubs=[];m.code=[(a,a+s) for a,s,_,f in loads if f&1 and s]
     m.done();arm=u("H",18)[0]==183
-    if entry:m.start(entry,"entry","_start")
     for _,t,_,_,where,size,link,_ in rows:
         if t not in (2,11) or link>=len(rows):continue
         words=rows[link][4]
         for p in range(where,where+min(size,24*2_000_000),24):
             n,info,_,sec,value,length=u("IBBHQQ",p)
             if info&15 in (2,10) and sec and value:m.start(value,"symbol",m.word(words+n),value+length)
+    if entry:m.start(entry,"entry","_start")  # after the symbols, which can name it better
     for _,t,_,_,where,size,link,_ in rows:
         if t!=4:continue
         for p in range(where,where+size,24):
@@ -217,6 +218,8 @@ def _text(m,address):
             if len(t)>3 and sum(c.isalnum() or c==" " for c in t)*2>=len(t):return t[:TEXT]
     return None
 
+def _big(path):
+    with path.open("rb") as f:return f.read(6)[5:]!=b"\1"
 def read(path,*,seconds=600):
     """{input, rows, found, left_out, full}. Rows have the shape of an export of functions, without code."""
     path=Path(path)
@@ -224,7 +227,7 @@ def read(path,*,seconds=600):
     if path.stat().st_size>BIGGEST:raise ValueError("Programs over 512 MB are not read here")
     e=identify(path);kind=(e["format"],e["architecture"])
     if e.get("managed"):raise ValueError("This is a .NET program. Its outline and source show more")
-    if kind not in KNOWN or e["format"]=="ELF" and (e["bits"]!=64 or path.open("rb").read(6)[5:]!=b"\1"):raise ValueError(f"The quick map was not measured for {e['format']} {e['architecture']}. Use decompile")
+    if kind not in KNOWN or e["format"]=="ELF" and (e["bits"]!=64 or _big(path)):raise ValueError(f"The quick map was not measured for {e['format']} {e['architecture']}. Use decompile")
     try:import capstone
     except ImportError:raise ValueError("The quick map needs Capstone: install the map extra") from None
     until=time.monotonic()+seconds;raw=path.read_bytes();arm=e["architecture"]=="AArch64";wide=e["bits"]==64
@@ -290,7 +293,7 @@ def read(path,*,seconds=600):
     if stream_hash(path)["sha256"]!=e["sha256"]:raise ValueError("The file changed while it was read")
     found={}
     for r in rows:found[r["found_by"]]=found.get(r["found_by"],0)+1
-    return {"input":{k:e[k] for k in ("size","sha256","format","architecture")},"rows":rows,"found":found,"left_out":left,"full":full,"decoder":"Capstone "+capstone.__version__}
+    return {"input":{k:e[k] for k in ("size","sha256","format","architecture")},"rows":rows,"found":found,"left_out":left,"full":full,"decoder":"Capstone "+importlib.metadata.version("capstone")}
 
 def write(path,out,*,seconds=600):
     from . import __version__

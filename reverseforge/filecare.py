@@ -81,8 +81,8 @@ def role(row):
 # What a file of a result is, from the kind of the job and its name: ready (the thing that was made), report (what an analysis found)
 # or record (what the engine wrote about its own work). It only sorts a list; every file stays visible.
 _REPORT={"functions.jsonl":"functions","types.jsonl":"types","signatures.jsonl":"signatures","report.json":"report"}
-_RECORD={"job.json":"job","ghidra-run.json":"run","outline-run.json":"run","code-run.json":"run","build.json":"build","build-report.json":"build","receipt.json":"receipt","summary.json":"summary","results.jsonl":"rows","batch.json":"batch","checkpoint.json":"batch"}
-ANALYSES=("inspect","outline","source","decompile")
+_RECORD={"job.json":"job","ghidra-run.json":"run","outline-run.json":"run","code-run.json":"run","map-run.json":"run","build.json":"build","build-report.json":"build","receipt.json":"receipt","summary.json":"summary","results.jsonl":"rows","batch.json":"batch","checkpoint.json":"batch"}
+ANALYSES=("inspect","outline","map","source","decompile")
 def what(type,path):
     """(use, name of the content or None) of one file that a job of this type made."""
     name=path.rsplit("/",1)[-1].lower()

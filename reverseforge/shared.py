@@ -27,7 +27,7 @@ from .largefiles import MIB
 LEASE=600
 BEAT=60
 MARGIN=120  # without any answer from Google, a worker gives up this long before its lease ends
-HAS=("ghidra","java","jdk17","jadx","apktool","ilspycmd","texconv","gcc","cmake","dotnet","pillow","torch","spandrel","numpy","x2plus","x4plus","etcpak")  # what a worker tells about itself
+HAS=("ghidra","java","jdk17","jadx","apktool","ilspycmd","texconv","gcc","cmake","dotnet","pillow","torch","spandrel","numpy","x2plus","x4plus","etcpak","capstone")  # what a worker tells about itself
 SEEN=300
 SPARE=10    # attempts that were given back do not count, but use an ID
 POLL=30
@@ -54,7 +54,7 @@ def _number(v):return int(v) if isinstance(v,str) and re.fullmatch(r"[0-9]{1,12}
 
 # ---- the page for people
 
-_TYPES={"inspect":"Inspecionar","outline":"Mapear classes e dependências","source":"Gerar código-fonte","decompile":"Descompilar","compile":"Compilar mod em C#","android-build":"Compilar app Android","texture-2x":"Ampliar texturas 2x","texture-upscale":"Ampliar texturas","texture-set":"Processar pasta de texturas"}
+_TYPES={"inspect":"Inspecionar","outline":"Mapear classes e dependências","map":"Mapear funções e chamadas","source":"Gerar código-fonte","decompile":"Descompilar","compile":"Compilar mod em C#","android-build":"Compilar app Android","texture-2x":"Ampliar texturas 2x","texture-upscale":"Ampliar texturas","texture-set":"Processar pasta de texturas"}
 _STATES={"queued":"na fila","running":"em execução","done":"concluída","failed":"falhou","cancelled":"cancelada"}
 def progress_text(title,rows,workers,now):
     """Plain text in Portuguese. It names no file of the project, unless the reason of a failure does."""

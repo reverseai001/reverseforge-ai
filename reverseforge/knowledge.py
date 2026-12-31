@@ -25,9 +25,9 @@ PACK_FORMAT=4
 MAX_SEEDS=4  # functions that match equally well and start one pack together
 FOLDER="private/knowledge"
 PACKS="runs/packs"
-RUNS={"ghidra-run.json":"ghidra","android-run.json":"android","outline-run.json":"outline","code-run.json":"code"}
+RUNS={"ghidra-run.json":"ghidra","android-run.json":"android","outline-run.json":"outline","code-run.json":"code","map-run.json":"map"}
 CLASSES=("android","outline","code")  # their entries are classes, not functions
-RANK={"outline":0}  # what shows less is the default only while nothing else is indexed for a program
+RANK={"outline":0,"map":.5}  # what shows less is the default only while nothing else is indexed for a program
 MAX_EXPORT=64*1024*1024
 MAX_CLASSES=20000
 _SHA=re.compile(r"[0-9a-f]{64}")
@@ -198,7 +198,7 @@ def _store(db,rel,run_id,config,rows,types,facts,terms_too=True):
     entries=[];edges=set();terms={};at={}
     for i,r in enumerate(rows,1):
         ident=f"F{i:04d}";address=r["address"][:128]
-        if config["kind"]=="ghidra":
+        if config["kind"] in ("ghidra","map"):
             if address in at:raise ValueError("Duplicate entry address")
             at[address]=ident
         elif config["kind"]!="android":

@@ -29,6 +29,7 @@ KEPT="tools-checked.json"
 def _row(name,group,does,use,jobs=(),files=(),license=None,touches="reads",check=None,source=None):return {"name":name,"group":group,"does":does,"use":use,"jobs":list(jobs),"files":list(files),"license":license,"touches":touches,"check":check,"source":source}
 ROWS={
     "ghidra":_row("Ghidra","reverse","functions, calls and C-like code of native programs","job",["decompile"],["PE","ELF","Mach-O"],"Apache-2.0"),
+    "capstone":_row("Capstone","reverse","turns bytes into instructions for the quick map","job",["map"],["PE","ELF"],"BSD-3-Clause",check="import"),
     "jadx":_row("JADX","reverse","Java-like source of Java and Android programs","job",["source"],["JAR","APK","DEX"],"Apache-2.0",check="run"),
     "ilspycmd":_row("ILSpy","reverse","C# source of .NET programs","job",["source"],[".NET"],"MIT",check="run"),
     "java":_row("Java","reverse","runs Ghidra and JADX","job",["decompile","source"],license="GPL-2.0 with Classpath Exception",check="version"),
@@ -161,7 +162,7 @@ def _probe(ident):
         from .upscale import weights
         weights(ident);return None,"the file is the published one"
     if how=="import":
-        m=__import__({"pillow":"PIL.Image"}.get(ident,ident));return str(getattr(m,"__version__",None) or "") or None,"loaded in the Python of the worker"
+        m=__import__({"pillow":"PIL.Image"}.get(ident,ident));return needs.importlib.metadata.version(ident) if ident=="capstone" else str(getattr(m,"__version__",None) or "") or None,"loaded in the Python of the worker"
     exe=_exe(ident)
     if not exe:raise ValueError("It was not found")
     p=subprocess.run([exe,*_VERSION[ident]],stdin=subprocess.DEVNULL,capture_output=True,timeout=60);lines=[x.strip() for x in (p.stdout+b"\n"+p.stderr).decode(errors="replace").splitlines() if x.strip(" -\t")]

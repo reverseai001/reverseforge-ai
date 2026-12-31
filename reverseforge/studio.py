@@ -399,7 +399,7 @@ class Service:
                 if not load_object(_inside(root,out+"ghidra-run.json")[1],MIB).get("limit_reached"):return None
                 return f"part {n['done']} {n['total']}" if n.get("total") and n["done"]<n["total"] else "limit"
             if r["type"]=="texture-set":bad=load_object(_inside(root,out+"summary.json")[1],MIB)["failed"];return f"failed {bad}" if bad else None
-            if r["type"]=="outline" and len(r["files"])>1:
+            if r["type"] in ("outline","map") and len(r["files"])>1:
                 bad=len(r["files"])-len({f["path"].split("/")[0] for f in filecare.outputs(root,r["job_id"])});return f"failed {bad}" if bad>0 else None
         return None
     def job_show(self,project,job):

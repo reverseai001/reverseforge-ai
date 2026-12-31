@@ -121,8 +121,8 @@ def choose(root,goal,rows,*,areas_=(),names=(),engines=(),loaders=(),anticheat=(
             add("texture-upscale",v[:200],ai if fits else params,[{"what":"textures","count":len(v),"kind":k},*area({"textures","graphics"}),*([{"what":"gpu"}] if fits else [])],on="textures" in want,left=max(0,len(v)-200),guess="names")
     return {"areas":[{"area":a,**({"word":said[a]} if a in said else {})} for a in WORDS if a in want],"tools":out,"others":_others([*names,*(r["name"] for r in rows)],set(engines),loaders,want),"notes":["anticheat"] if anticheat else [],"scope":"Rules over names, headers and the words of the wish. Nothing was started."}
 
-_READS=("inspect","outline","source","decompile")  # these only read a program: one at a time is enough for a file
-_MAKES={"outline":{"outline","code"},"source":{"code"},"decompile":{"ghidra"}}
+_READS=("inspect","outline","map","source","decompile")  # these only read a program: one at a time is enough for a file
+_MAKES={"outline":{"outline","code"},"map":{"map"},"source":{"code"},"decompile":{"ghidra"}}
 def _known(root):
     """What the index holds for each recorded file already."""
     from . import knowledge

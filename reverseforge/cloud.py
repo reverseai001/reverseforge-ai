@@ -170,7 +170,7 @@ def newest():
 
 GIB=1024**3
 RAM={"e2-standard-2":8*GIB,"e2-standard-4":16*GIB}
-CAN={"tools":["ghidra"],"packages":["pillow","numpy","etcpak"]}  # what scripts/setup-worker.py puts there; a test compares it
+CAN={"tools":["ghidra"],"packages":["pillow","numpy","etcpak","capstone"]}  # what scripts/setup-worker.py puts there; a test compares it
 FREE=20*GIB  # of the disk of 30 GB, after Debian and the tools. An assumption
 
 def fitting(root,machine="e2-standard-2"):

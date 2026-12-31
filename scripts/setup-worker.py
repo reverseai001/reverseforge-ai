@@ -71,7 +71,7 @@ def main():
         print(f"Folder: {folder}")
         for name,url,sha,size in specs:print(f"  {name}, about {size//10**6} MB, {url}, SHA-256 {sha}")
         if a.no_python and (a.no_ghidra or a.upscale):raise ValueError("--no-python is only for JDK and Ghidra")
-        if not a.no_python:print("  Python environment with this repository, Pillow, NumPy and etcpak, from pypi.org")
+        if not a.no_python:print("  Python environment with this repository, Pillow, NumPy, etcpak and Capstone, from pypi.org")
         if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models, 64 MB each, and on Windows texconv, from github.com with pinned SHA-256")
         if not a.authorized:print("Nothing was changed. Run again with --authorized.");return
         folder.mkdir(parents=True,exist_ok=True)
@@ -86,10 +86,10 @@ def main():
         if not python.is_file():
             try:venv.create(folder/"venv",with_pip=True)
             except subprocess.CalledProcessError:shutil.rmtree(folder/"venv",ignore_errors=True);raise ValueError("Python cannot create environments here. On Debian and Ubuntu, install python3-venv") from None
-        step("python","Pillow, NumPy, etcpak","packages");subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures,bc7]"],check=True);step("python","Pillow, NumPy, etcpak","done");rf=start_command(folder,all((folder/"tools"/s[0]).is_dir() for s in (JDK,GHIDRA)))
+        step("python","Pillow, NumPy, etcpak, Capstone","packages");subprocess.run([python,"-m","pip","install","--disable-pip-version-check","-q","-e",f"{REPO}[textures,bc7,map]"],check=True);step("python","Pillow, NumPy, etcpak, Capstone","done");rf=start_command(folder,all((folder/"tools"/s[0]).is_dir() for s in (JDK,GHIDRA)))
         if a.upscale:
             pip=[python,"-m","pip","install","--disable-pip-version-check","--no-cache-dir","-q"];wanted=tomllib.loads((REPO/"pyproject.toml").read_text(encoding="utf-8"))["project"]["optional-dependencies"]["upscale"]
-            step("torch","PyTorch","packages");subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,bc7,upscale]"],check=True);step("torch","PyTorch","done");subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
+            step("torch","PyTorch","packages");subprocess.run([*pip,"--index-url",TORCH[a.upscale][0],*(w for w in wanted if w.startswith("torch"))],check=True);subprocess.run([*pip,"-e",f"{REPO}[textures,bc7,map,upscale]"],check=True);step("torch","PyTorch","done");subprocess.run([rf,"texture-models","--download","--authorized"],check=True,stdout=subprocess.DEVNULL)
         import json
         caps=json.loads(subprocess.run([rf,"capabilities"],stdout=subprocess.PIPE,check=True).stdout)
         if specs and "ghidra" not in caps["tools"] or "pillow" not in caps["packages"]:raise ValueError("The check after the setup failed")
