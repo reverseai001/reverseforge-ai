@@ -59,12 +59,12 @@ def ours(s,p,work):
     flat=lambda b:dds.decode(dds.parse(b))[::-1];worst=[]
     for r in tex:
         if r["problem"]:continue
-        a=flat(b"".join(k.pieces(r)));b=np.asarray(k.objects[r["path"]].read().image.convert("RGBA"));n={26:1,63:1,27:2,3:3}.get(r["form"],4);worst.append(int(abs(a[...,:n].astype(int)-b[...,:n]).max()) if a.shape==b.shape else 999)
+        a=flat(b"".join(k.pieces(r)));b=np.asarray(k.objects[r["path"]].read().image.convert("RGBA"));n={26:slice(1),63:slice(1),27:slice(2),3:slice(3),1:slice(3,4)}.get(r["form"],slice(4));worst.append(int(abs(a[...,n].astype(int)-b[...,n]).max()) if a.shape==b.shape else 999)
     row["farthest_from_the_picture_of_unitypy"]=max(worst,default=None);row["textures_equal"]=sum(x==0 for x in worst);row["textures_compared"]=len(worst);can=[r for r in tex if not r["problem"] and not r.get("fixed") and r["form"] not in (1,63) and r["size"]>1000];row["changes"]=[]
     def look(out,r,what):
         env=UnityPy.load(out.read_bytes());o=k.objects[r["path"]];d=next(x for x in env.objects if (x.assets_file.name,x.path_id)==(o.assets_file.name,o.path_id)).read();return d,{"what":what,"format":str(getattr(d.m_TextureFormat,"name",d.m_TextureFormat)),"size":[d.m_Width,d.m_Height],"levels":d.m_MipCount}
     for what in ("marked","larger"):
-        some=[r for r in can if what=="marked" or not r.get("same_size") and r["size"]<3_000_000]
+        some=[r for r in can if what=="marked" or not r.get("same_size") and r["size"]<800_000]
         if not some:continue
         r=max(some,key=lambda r:r["size"]);o=k.objects[r["path"]].read();im=o.image.convert("RGBA");w,h=im.size;out=work/(s["git_blob"][:10]+"-"+what);png=out.with_suffix(".png")
         if w%4 or h%4:row["changes"].append({"what":what,"left_out":"its size is no multiple of 4"});continue

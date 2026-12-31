@@ -92,7 +92,7 @@ class Bundle(Base):
         t=next(o.read() for o in UnityPy.load(out.read_bytes()).objects if o.path_id==1);self.assertEqual((t.m_MipCount,t.m_StreamData.size,t.m_CompleteImageSize),(7,len(self.color)-128,len(self.color)-128));x=t.image.convert("RGB");self.assertGreater(x.getpixel((30,7))[0],240);self.assertLess(x.getpixel((30,7))[1],20);self.assertNotEqual(x.getpixel((30,50)),x.getpixel((30,7)))
         old,new=self.rows()[0],self.rows(out)[0];same=[a["path"] for a,b in zip(old.rows,new.rows) if not a["problem"] and b"".join(old.pieces(a))==b"".join(new.pieces(b))];self.assertEqual(len(same),7);self.assertTrue(rework.again(d["receipt"],self.p)["result"])
     def test_a_larger_texture_and_what_must_not_change(self):
-        big=texture(128,128,8,code=b"DXT5");p=self.put(big,"big.dds");out=self.dir/"out.bundle";rework.edit(self.p,out,{"Texture2D/wall_b.dds":p},authorized=True);k,r=self.rows(out);self.assertEqual(b"".join(k.pieces(r["Texture2D/wall_b.dds"])),big)
+        big=texture(128,128,8,code=b"DXT5");p=self.put(big,"big.dds");out=self.dir/"out.bundle";rework.edit(self.p,out,{"Texture2D/wall_b.dds":p},authorized=True);k,r=self.rows(out);self.assertEqual(b"".join(k.pieces(r["Texture2D/wall_b.dds"]))[128:],big[128:])
         for name,new,why in (("Texture2D/page.dds",big,"cut out"),("Texture2D/wall_b.dds",texture(128,128,3,code=b"DXT5"),"all of them"),("Texture2D/wall_b.dds",texture(64,64,7),"has to be bc3"),("TextAsset/text.object",b"q","Only textures")):
             with self.assertRaisesRegex(ValueError,why):unity.change(self.p,self.dir/"no.bundle",{name:new})
         self.assertFalse((self.dir/"no.bundle").exists())

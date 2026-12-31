@@ -16,6 +16,7 @@ symbolic = ["z3-solver==4.15.4.0"]
 textures = ["Pillow==13.0.0; python_version >= '3.11'", "numpy==2.3.5; python_version >= '3.11'"]
 bc7 = ["etcpak==0.9.15"]
 map = ["capstone==5.0.9"]
+unity = ["UnityPy==1.25.0"]
 upscale = ["torch==2.8.0", "torchvision==0.23.0", "spandrel==0.4.1"]
 
 [project.scripts]
