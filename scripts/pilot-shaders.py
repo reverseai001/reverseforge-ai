@@ -87,9 +87,9 @@ def public(path,oodle,work,each=60):
                 r["recognised"]+=1;want=SAME[shaders.STAGES[lib["shaders"][i][0]]];r["models"][got.get("model")]+=1
                 if got.get("stage")==want:r["stage_agrees"]+=1
                 else:r["stage_differs"][f"{want} read as {got.get('stage')}"]+=1
-                sample.append(code[code.find(b"DXBC"):])
-        for k,code in enumerate(random.Random(3).sample(sample,min(each,len(sample)))):
-            f=work/"one.bin";f.write_bytes(code);new=b"DXIL" in code[:200];tool=("dxc","-dumpbin",f) if new else ("vkd3d-compiler","-x","dxbc-tpf","-b","d3d-asm",f);bad,said=run(*tool);ok=not bad and len(said)>200
+                at=code.find(b"DXBC");sample.append((got["model"]>="6",code[at:at+struct.unpack_from("<I",code,at+24)[0]]))  # what the engine writes behind the shader is not part of it
+        for new,code in random.Random(3).sample(sample,min(each,len(sample))):
+            f=work/"one.bin";f.write_bytes(code);tool=("dxc","-dumpbin",f) if new else ("vkd3d-compiler","-x","dxbc-tpf","-b","d3d-asm",f);bad,said=run(*tool);ok=not bad and len(said)>200
             r["taken_apart"][tool[0]+(": yes" if ok else ": no")]+=1
             if ok and re.search(rb"dcl_resource|= !\{i32 \d+, %\"?(?:class|struct)\.(?:Texture|RWTexture|Buffer)|texture\s+[fsu]\d+",said,re.I):r["textures_named_by_slot"]+=1
             if not ok:r.setdefault("said",said.decode("utf-8","replace")[:200])
