@@ -3244,11 +3244,11 @@
       "depends": [
         "engine-audit"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Section 4 of docs/ARQUITETURA.md. Named games are examples, never the limit.",
-      "proof": "pending"
+      "note": "Section 4 of docs/ARQUITETURA.md. Named games are examples, never the limit. The sheet is the facts of a technology in the memory of the engine (memory-look unreal), with proof and state, and not one more store. There are sheets for VBF, PAK, UTOC, ARCHIVE, DDS and Unity IL2CPP. Open: loaders, graphics interfaces and shaders.",
+      "proof": "partial"
     },
     {
       "id": "hybrid-handoff",
@@ -3548,12 +3548,12 @@
         "engine-memory",
         "hybrid-handoff"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, sections 3 and 6. Private facts stay out unless the owner says otherwise.",
+      "note": "Issue #78, sections 3 and 6. Private facts stay out unless the owner says otherwise. memory-export and memory-import join two computers: evidence of both sides stays, and what differs is told (tests/test_memory.py); handover.py brings a step there and back. Open: the owner's computer.",
       "accept": "An export of one computer is read on another one, and a conflict is shown and never overwritten.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "msvc-benchmark",

@@ -168,6 +168,52 @@
      "tool_version": "9.1.1"
     }
    ]
+  },
+  {
+   "level": "engine",
+   "topic": "starts given to Ghidra",
+   "text": "Function starts given to Ghidra before it knows which imported functions never return make it repair every call to them: SQLite took 347 seconds in place of 182. Its own analyzer for such functions has to run first, and the PLT stubs have to be functions by then: 84 seconds, with calls and variables better than from Ghidra alone.",
+   "applies": {
+    "architecture": "x86_64",
+    "format": "ELF",
+    "tool": "ghidra"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 16",
+     "tool": "ghidra",
+     "tool_version": "12.2"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "DDS",
+   "text": "The sides of a block-compressed DDS texture have to be a multiple of 4. BC7 needs DirectX 11. A BC5 normal map holds only X and Y, so the shader has to calculate Z.",
+   "applies": {
+    "format": "DDS"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "docs/DDS.md"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "Unity IL2CPP",
+   "text": "A Unity game built with IL2CPP has its own code in a native library, so ILSpy does not show it: read GameAssembly with the map or Ghidra, and the names lie in global-metadata.dat. Loaders and plugins for Mono do not fit it.",
+   "applies": {
+    "technology": "unity"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "docs/ENGINE_PROFILES.md and docs/INTEGRACOES.md"
+    }
+   ]
   }
  ]
 }
