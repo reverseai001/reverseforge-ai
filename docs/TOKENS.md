@@ -132,3 +132,16 @@ A team that carries out a plan of the workshop reads the plan once, inside its t
 - **The job type `map` adds no tool.** Its functions enter the index that `search`, `show` and `neighbors` already read. The description of `job_submit` got 85 characters, only in projects that allow jobs. **Reason:** the name alone does not say that it takes seconds and that `decompile` is the one that writes code.
 - **Choosing functions and going deeper add no tool** either. They are two parameters of `job_submit`, whose descriptions got about 150 characters more, only in projects that allow jobs. **Reason:** without them an agent cannot know that Ghidra can read a few functions of a program that is too large for a whole analysis. `show` of a function names the other tool only when the two differ.
 - **Evidence packets are not offered.** A packet brings no more of what a question needs than `search` and `show` do with the same bytes, and an average one is over the limit of the balanced profile: [BENCHMARK.md](BENCHMARK.md), section 14. No model took part in that measurement.
+
+## Depths, versions and the memory of the engine
+No new tool. The description of `job_submit` grew by about 230 characters: the four depths and `since`. The reason: one word replaces a choice of job and settings that the agent would have to read about, and `since` keeps it from asking for a whole second analysis. `job_submit` answers `known` without a job when the program was read whole by the same tool already. What else it adds, and only when there is something: the expected seconds and memory, and at most three facts of the memory. `state` tells for at most five programs how far each one was read; with a wish it adds at most three facts. `show` adds one line when an older version has the same function, so its notes and code need not be worked out again.
+
+### Measured: the same questions with the memory and without
+`scripts/measure-memory.py OLD NEW` asks the real tools of the MCP server by fixed rules, without a model, and counts calls and bytes of the answers. Measured on 2026-12-31 with two versions of lz4 (`benchmarks/results/memory-1.json`):
+
+| Question | Without | With the memory |
+| --- | --- | --- |
+| Read a program that was read already | 2 calls, 697 bytes, and the whole analysis again | 1 call, 333 bytes, no analysis |
+| Which findings about 30 functions are still right in a new version | 60 calls, 196,319 bytes | 50 calls, 95,738 bytes (−51%); 20 of the 30 were the same |
+
+What this does not say: it is one pair of programs, and the gain depends on how much changed. The script tells the agent without the memory for nothing which function is which, so that side is too cheap. Nearly all bytes that are left are the code of the 10 changed functions, read in both versions. `show` with `since` answers those with the changed lines alone; that was not counted here. How well a model works with either was not measured.

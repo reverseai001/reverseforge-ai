@@ -62,7 +62,15 @@ Diretriz do dono, 31/12/2026: juntar qualidade, profundidade, precisão, velocid
 | Programa grande com mapa firme | Ghidra só nas funções duvidosas e centrais, até 40, com os inícios vindos do mapa |
 | O mapa não lê este processador | Ghidra no programa inteiro |
 
+**Quando uma ferramenta falha:** se o Ghidra não terminar o programa inteiro, a mesma tarefa pede só as funções escolhidas; se isso também falhar, o mapa é o resultado, e `escalation.json` guarda cada falha com o motivo. Nada disso aparece como leitura completa. Se duas análises parecidas neste computador já falharam, ou pedem mais tempo do que resta, a tarefa começa direto pelas funções escolhidas e diz por quê. Um programa que só o Ghidra lê não tem substituto: a tarefa falha e diz isso.
+
 A decisão e os motivos ficam em `escalation.json`. Depois, qualquer função pode ser pedida pelo endereço (`decompile` com `functions`).
+
+**Quatro profundidades, em uma palavra:** `quick` (mapa), `targeted` (mapa e o Ghidra onde importa), `deep` (Ghidra) e `complete` (Ghidra em até 20.000 funções). `state` diz, por programa, até onde ele foi lido, quantas funções estão sem código e por que não está completo. Leitura cortada pelo tempo nunca conta como completa.
+
+**O mapa ajuda o Ghidra:** antes da análise, os inícios firmes e as tabelas de saltos lidas pelo mapa entram no projeto do Ghidra (`RFOptions.java`). Isso ataca a causa da demora em programas grandes (BENCHMARK, seção 16) sem desligar nenhum analisador.
+
+**Versão nova:** `versions.py` acha o que não mudou só pelos dois arquivos, e o Ghidra lê o resto ([MEMORIA.md](MEMORIA.md)).
 
 **Validação cruzada** (`crosscheck.py`): toda leitura fica guardada, com ferramenta, versão e certeza. `show` de uma função avisa quando a outra ferramenta diz algo diferente, e `show differences` lista as divergências com os dois lados. Nada é corrigido em silêncio.
 
@@ -91,6 +99,8 @@ Os jogos citados pelo dono são exemplos. O que se aprende em um só ajuda outro
 | Modelos e animação | glTF, FBX, formatos próprios | Nada | Blender sem janela, como piloto |
 | Shaders e API gráfica | DXBC, DXIL, SPIR-V | Só a detecção da API | Compilar, desmontar e traduzir |
 | Carregadores e scripts | BepInEx, UE4SS, Reloaded-II, redscript | Modelos e revisão de alguns | Prova dentro de um jogo |
+
+**Memória técnica:** onde cada tipo de conhecimento fica, o que o confirma e quando ele é consultado está em [MEMORIA.md](MEMORIA.md). O que foi pesquisado e decidido sobre cada motor está em [PESQUISA_MOTORES.md](PESQUISA_MOTORES.md).
 
 **Ficha de tecnologia** (próximo passo, tarefa `tech-knowledge`): um arquivo por tecnologia, com o que se sabe, a fonte, a certeza (observado, inferido, declarado) e em quais projetos foi confirmado. Dados de um jogo do dono ficam no projeto privado; só o conhecimento geral, com fonte pública ou experiência própria, vai ao repositório.
 

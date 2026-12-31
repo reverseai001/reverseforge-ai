@@ -527,3 +527,95 @@ A regra que escolhe o leitor está em `readers.py` e em [ARQUITETURA.md](ARQUITE
 - Em programa grande, é a diferença entre ter código em três minutos e não ter. O limite de 3.000 é uma escolha entre as medidas de 700 e 11.423, não um ponto medido.
 - A leitura escolhida nunca substitui uma análise inteira no índice: é guardada como outro tipo de leitura.
 - **Limites desta seção:** programas em C de código aberto, GCC, x64 (fora a tabela de processadores), uma rodada por tempo. Nada aqui diz que uma ferramenta é melhor em geral.
+
+## 16. Por que o Ghidra demorava em programas grandes, e o que mudou
+**Programa:** Python 3.12.8 compilado aqui (GCC, `-O3`, x64), 7,2 MB sem símbolos; a verdade vem do ligador (5.766 funções, 26.063 chamadas). `scripts/bench-large.py`, `benchmarks/results/large-1.json`. O Python do sistema (8 MB), analisado como antes, não terminou em 30 minutos.
+
+**Causa.** Um analisador, `Decompiler Switch Analysis`, descompila de novo cada função inteira que tem um salto por tabela ainda sem destino, toda vez que aparece código novo. O laço principal do Python tem 191 desses saltos e estoura o tempo em cada tentativa. Com o limite usual de 60 s por função isso nunca acaba.
+
+**O que foi testado**, sempre com 10 s por função na análise e o mesmo programa:
+
+| Variante | Análise | Só os saltos | Funções achadas | Chamadas achadas | Variáveis achadas |
+| --- | --- | --- | --- | --- | --- |
+| Ghidra sozinho | 464 s | 320 s | 52,1% | 54,4% | 58,1% |
+| Inícios vindos do mapa | 364 s | 310 s | 100% | 40,2% | 55,7% |
+| Inícios e tabelas de saltos | 155 s | 26 s | 100% | 99,5% | 99,1% |
+| **O mesmo, com o laço do interpretador** | **128 s** | **6 s** | **100%** | **99,98%** | **99,5%** |
+
+- Precisão das funções e das chamadas: 99,7% ou mais em todas. A das **variáveis** é de 79% no Ghidra sozinho e 76% na escolhida: acha quase todas, e uma em quatro que aponta não é uma variável de verdade.
+- As tabelas são lidas do próprio arquivo: 2.847 de 2.852 destinos, nenhum errado, em 2 s.
+- **Nenhum analisador foi desligado.** No Python do sistema, desligar o de saltos dava 220 s; foi descartado porque deixa sem casos os `switch` que o mapa não lê.
+- Um interpretador repete o mesmo salto em cada instrução. Dar ao Ghidra os 191 saltos com 194 destinos cada encheu 2 GB de memória. Agora o primeiro leva a tabela inteira, e cada repetido, um destino só. **Perda conhecida:** o código dessas funções mostra os saltos repetidos com um caminho.
+- O laço do Python continua sem código: o descompilador não o termina em 15 s.
+- **SQLite mostrou um defeito, já corrigido.** Em 1,3 MB (`large-2.json`), a primeira forma do mapa piorou a análise. O Ghidra lia o programa inteiro antes de saber que `__stack_chk_fail` nunca retorna, e depois consertava chamada por chamada. O Python não usa essa proteção e escondia o problema. Agora os trampolins das funções externas e a lista do próprio Ghidra vêm antes de tudo:
+
+| SQLite 3.49.1, 1,3 MB | Análise | Conserto de chamadas | Funções | Chamadas achadas | Variáveis achadas | Parâmetros certos |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ghidra sozinho | 182 s | 59 s | 100% | 98,0% | 93,7% | 89,8% |
+| Mapa, primeira forma | 347 s | 263 s | 100% | 99,2% | 96,1% | 89,8% |
+| **Mapa, com os trampolins antes** | **84 s** | **0,05 s** | **100%** | **99,2%** | **96,1%** | **90,5%** |
+
+  As análises rodaram com outras tarefas ao lado; os tempos valem para comparar, não como medida limpa. A precisão das chamadas não aparece porque o ligador só guarda parte delas neste programa.
+- **Computador ocupado perdia funções.** O limite de 15 s por função é de relógio: com a máquina cheia, 9 funções do SQLite ficaram sem código, e não 2. Quem estoura o limite agora ganha uma segunda tentativa, de 60 s.
+- **Só em x64.** Em ARM64 e 32 bits o mapa dá os inícios, e o Ghidra procura os saltos sozinho.
+
+### O caminho real, pela fila de tarefas
+O mesmo programa, pedido como um agente pede (`large-job-1.json`). Outras tarefas rodavam junto; os tempos são um teto.
+
+| Pedido | Tempo | Resultado |
+| --- | --- | --- |
+| `deep` | 15 min 28 s; as primeiras 1.000 funções em 4 min 35 s | 6.000 funções, 5.999 com código |
+| `complete`, depois | 3 min 11 s | As 529 que faltavam. Continuou do projeto guardado, sem analisar de novo |
+| `complete`, de novo | 0,13 s | “Já conhecido”, em 344 bytes. Nenhuma tarefa criada |
+
+### Outro descompilador: angr
+O mesmo programa e os mesmos inícios (`scripts/bench-decompile.py --angr`, `decompile-2.json`), angr 10.0.10 contra Ghidra 12.2:
+
+| Programa (O2, com nomes) | Mesmo comportamento | Compilam | Tempo | Memória |
+| --- | --- | --- | --- | --- |
+| cJSON | 26 e **31** de 31 | 44 e 45 de 110 | 59 e 38 s | 251 e 641 MB |
+| Lua | 36 de 49 e **49** de 59 | 81 e 99 de 134 | 414 e 134 s | 489 e 1.568 MB |
+| lz4 | 11 de 16 e **20** de 21 | 81 e 106 de 151 | 250 e 82 s | 615 e 746 MB |
+| zlib | 36 de 46 e **38** de 48 | 76 e 78 de 127 | 130 e 68 s | 388 e 532 MB |
+
+Em cada par, primeiro o angr. Só ele acertou 13 funções. Fica como candidato a segunda opinião em funções escolhidas; não foi integrado. O tempo é um teto: outras análises rodavam junto.
+
+## 17. Versão nova: o que não mudou, só pelos dois arquivos
+`versions.py` diz em segundos quais funções são as mesmas, **antes** de qualquer análise. A seção 8 responde outra pergunta, com os dois programas já analisados. Verdade do ligador; o motor vê só o programa sem símbolos. `scripts/bench-versions.py`, `benchmarks/results/versions-1.json`.
+
+| De → para (sem símbolos) | Iguais achadas | Ditas iguais sem ser | Em aberto | Funções a ler | Tempo |
+| --- | --- | --- | --- | --- | --- |
+| zlib 1.2.11 → 1.3.1 | 55 de 57 | 0 | 0 | 80 de 137 | 0,5 s |
+| **lz4 1.9.2 → 1.9.4** | 62 de 68 | 0 | 0 | 98 de 161 | 0,6 s |
+| **pugixml 1.11 → 1.14** | 316 de 362 | 0 | 11 | 183 de 512 | 1,4 s |
+| Lua O2 → a mesma, sem símbolos | 696 de 696 | 0 | 0 | 2 de 700 | 2,1 s |
+| Lua O2 → a mesma, sem símbolos nem tabelas | 652 de 681 | 0 | 0 | 33 de 686 | 1,9 s |
+| zlib O2 → O3 | 72 de 73 | 0 | 1 | 57 de 131 | 0,5 s |
+| cJSON O2 → O3 | 51 de 51 | 0 | 0 | 62 de 114 | 0,3 s |
+
+- Em **negrito**, programas que não foram usados para ajustar as regras.
+- Um erro apareceu no ajuste (zlib, `inflate_table`: uma tabela que só difere depois de 16 bytes) e mudou a regra: os dados são comparados até o próximo lugar usado, no máximo 4 KB.
+- **Em aberto:** a verdade do ligador não diz se a diferença pertence à função.
+- **Limites:** ELF x64, C e C++ de código aberto, GCC, programas pequenos. Nenhum programa do Windows e nenhum jogo foi comparado aqui.
+
+## 18. Programas do compilador da Microsoft
+Até aqui todos os programas de Windows vinham do GCC. A maioria dos jogos vem do Visual C++. O GitHub Actions compila os programas de código aberto (`cl` 19.52, `/O2 /MT /GR`, x64 e x86; `scripts/build-msvc.py`), e a verdade é o arquivo `.map` do ligador da Microsoft. A medida é feita aqui por `scripts/bench-msvc.py`.
+
+**Mapa rápido, antes e depois de aprender três formas da Microsoft** (`msvc-map-1.json`, o mesmo medidor nos dois lados):
+
+| Programa | Funções achadas, x64 / x86 | Precisão em x86, antes → agora | Chamadas achadas, x64 / x86 | Saltos por tabela lidos (x64) |
+| --- | --- | --- | --- | --- |
+| cJSON | 124 de 125 / 131 de 132 | 97,0 → 99,2% | 296 de 296 / 262 de 262 | 20 |
+| Lua | 727 de 730 / 763 de 766 | 96,5 → 99,7% | 2.990 de 2.994 / 3.086 de 3.095 | 65 |
+| lz4 | 60 de 61 / 66 de 67 | 80,5 → 100% | 146 de 146 / 154 de 154 | 14 |
+| tinyxml2 (C++) | 152 de 157 / 152 de 156 | 100 → 100% | 398 de 399 / 371 de 373 | 12 |
+| pugixml (C++) | 267 de 277 / 288 de 300 | 95,7 → 100% | 692 de 694 / 714 de 721 | 31 |
+| **zlib** | 88 de 89 / 89 de 90 | 96,7 → 100% | 256 de 258 / 248 de 250 | 13 |
+| **JsonCpp** (C++) | 350 de 370 / 378 de 401 | 98,9 → 100% | 1.416 de 1.425 / 1.366 de 1.396 | 29 |
+
+- Em **negrito**, os que nunca guiaram o ajuste. Em x64 a precisão das funções já era e continua 100% nos sete.
+- **O que mudou:** as tabelas de `switch` dentro do código de 32 bits deixaram de virar funções; uma função que só aparece em uma tabela de classe é aceita em x64; os saltos por tabela da Microsoft são lidos. Antes nenhum era. Nos cinco primeiros, nenhum dos 1.613 destinos sai da sua função.
+- **O que falta achar** é quase tudo função que ninguém chama nem cita, como destruidores que o compilador já copiou para dentro de quem os usa.
+- **Contados à parte:** a biblioteca da Microsoft e os pedaços que o compilador separa para o caso de erro (`dtor$`, `__unwindfunclet`), que não são funções.
+- **Custo:** nos dois programas x64 do GCC para Windows, um início falso a mais em cada um (99,8 → 99,7% e 99,3 → 98,9%).
+- **Limites:** programas pequenos e de código aberto, uma versão do compilador, sem otimização do programa inteiro (`/GL`). Nenhum jogo.

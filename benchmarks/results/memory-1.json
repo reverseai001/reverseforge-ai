@@ -1,0 +1,6 @@
+{
+ "schema_version": 1,
+ "programs": "lz4 1.9.2 O2 and the newer lz4 of the benchmark, O2, both stripped",
+ "the same program again": {"without": {"calls": 2, "bytes": 697}, "with": {"calls": 1, "bytes": 333}},
+ "a new version": {"functions": 30, "still_right": 20, "without": {"calls": 60, "bytes": 196319}, "with": {"calls": 50, "bytes": 95738}}
+}

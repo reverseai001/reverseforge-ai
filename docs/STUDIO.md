@@ -64,4 +64,4 @@ node studio/tests/visual.test.js                 # the look, see above
 cd studio/src-tauri && cargo run                 # the window, with the engine of this checkout
 python studio/build-engine.py && cd studio && npx @tauri-apps/cli@2 build    # installer, on Windows
 ```
-The installer brings its own Python 3.13 with Pillow, NumPy and etcpak, all pinned by SHA-256. It is not signed, so Windows SmartScreen warns. It is made in the hosted job `studio` and is not published.
+The installer brings its own Python 3.13 with Pillow, NumPy, etcpak and Capstone (for the quick map of programs), all pinned by SHA-256. It is not signed, so Windows SmartScreen warns. It is made in the hosted job `studio` and is not published.

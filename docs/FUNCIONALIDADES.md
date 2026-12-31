@@ -26,6 +26,7 @@ O dono testou o **motor 3.1.2 com o Studio 3.0.0** e, em 29/12/2026, a **4.4.0 i
 | Uma linha por computador em Workers, espera e trabalho separados, movimento só para o que acontece | Aguarda validação | 5.2.0; visto no Chromium |
 | Fila: execuções e tentativas separadas, cancelar sem virar falha, arquivos de cada tarefa na lista, worker ativo sem parecer trabalhando | Aguarda validação | Issue #76, branches `claude/qa-520-p2` e `claude/qa-520-p3`; worker real no Linux. O fim dos dez minutos não foi esperado |
 | Conteúdo de um MSI, um ZIP e os processadores de um APK, com exportação da lista | Aguarda validação | Issue #76, branch `claude/qa-520-p2`; arquivos criados para o teste e um MSI escrito pelo Windows. Nenhum instalador de loja foi testado |
+| Conteúdo de pacotes de jogos (VBF, PAK, UTOC e ARCHIVE), com cópia de um arquivo por vez | Aguarda validação | Branch `claude/advanced-engine-a`, [PACOTES.md](PACOTES.md); só arquivos nossos, conferidos com repak, retoc e WolvenKit. Nenhum jogo foi aberto |
 | Comparações e ensaios de mods guardados, com o motivo de um ZIP recusado | Aguarda validação | Issue #76, branch `claude/qa-520-p2`; confere arquivos, não prova que os mods funcionam no jogo |
 | Texturas: tipo sugerido por arquivo, uma tarefa por tipo, aviso de resultado novo | Aguarda validação | Issue #76, branches `claude/qa-520-p2` e `claude/qa-520-p3`; imagens geradas. A sugestão olha nome e pixels e pode errar |
 | Excluir conversas; renomear qualquer conta | Aguarda validação | 3.8.0 |
@@ -177,6 +178,9 @@ Pedidos do dono em 28/12/2026; o texto completo está na [visão](VISION.md). S�
 | Registro com capacidade, licença, permissões e teste | Parcial | `tools-needs` e `capabilities` cobrem parte; `tool-registry` |
 | BepInEx, SKSE, UE4SS, Fabric, Forge | Só por comando | Leitura por comando; os modelos estão na janela. Não rodam em um jogo |
 | Do mapa rápido ao Ghidra, sozinho (`map` com `deepen`) e só funções escolhidas (`decompile` com `functions`) | Aguarda validação | Branch `claude/advanced-engine-a`. O motor escolhe entre o programa inteiro e até 40 funções, e guarda o motivo ([JOBS.md](JOBS.md)). O código das funções escolhidas é um pouco menos exato que o da análise inteira ([BENCHMARK.md](BENCHMARK.md), seção 15) |
+| Nova versão de um programa: achar em segundos o que não mudou e mandar ao Ghidra só o resto (`map` com `since`) | Aguarda validação | Branch `claude/advanced-engine-a`. Conferido contra o ligador em programas de código aberto ([BENCHMARK.md](BENCHMARK.md), seção 17); nenhum jogo real ainda. A janela não o oferece |
+| Quatro profundidades (rápida, direcionada, profunda, completa) e quanto falta de cada programa | Aguarda validação | Branch `claude/advanced-engine-a`. Por comando e para os agentes ([JOBS.md](JOBS.md)) |
+| Memória técnica permanente, consultada antes de cada leitura | Aguarda validação | Branch `claude/advanced-engine-a`. Por comando e para os agentes; sem tela ([MEMORIA.md](MEMORIA.md)) |
 | Divergências entre o Ghidra e o mapa rápido | Aguarda validação | Branch `claude/advanced-engine-a`. `show` avisa na função e `show differences` lista todas, com os dois lados |
 | Rizin e rz-ghidra | Ausente | Medidos, não integrados. O Rizin ajuda em ARM de 32 bits e continua candidato; o rz-ghidra usa o descompilador do próprio Ghidra ([ARQUITETURA.md](ARQUITETURA.md), seção 3b) |
 | x64dbg, Cutter, AssetRipper, UABEA, FModel, UnrealPak, Blender | Ausente | Uma por vez, depois do registro |

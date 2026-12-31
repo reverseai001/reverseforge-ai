@@ -254,17 +254,18 @@
    "id": "angr",
    "name": "angr",
    "technology": "native",
-   "does": "Execução simbólica para gerar casos de teste",
+   "does": "Descompilador próprio, independente do Ghidra; execução simbólica para gerar casos de teste",
    "mode": "library",
    "plan": "optional",
    "level": "installed",
    "license": "BSD-2-Clause",
    "source": "https://github.com/angr/angr",
    "commit": "9d9e87bb49f8cbf1f2fa3748ae92b95421190c62",
-   "evidence": "scripts/verify-angr.py; extra binary do projeto, ainda fora do registro de ferramentas",
-   "risk": "Pesado, e explode em funções com muitos caminhos",
-   "criterion": "Casos que revelam uma diferença que os testes atuais não veem",
-   "stage": "D"
+   "evidence": "docs/BENCHMARK.md, seção 16; benchmarks/results/decompile-2.json; scripts/verify-angr.py",
+   "risk": "Nas nossas medidas perde do Ghidra em parâmetros, em código que compila e em comportamento, e leva de 2 a 3 vezes mais tempo. 530 MB instalado. A execução simbólica explode em funções com muitos caminhos",
+   "criterion": "Segunda opinião para uma função escolhida que o Ghidra não leu ou leu com dúvida; ou casos que revelam uma diferença que os testes atuais não veem",
+   "stage": "D",
+   "version": "10.0.10"
   },
   {
    "id": "z3",
@@ -470,7 +471,7 @@
    "does": "Lista e extrai os pacotes VBF de FFX/X-2 HD e FFXII TZA",
    "mode": "reference",
    "plan": "reference",
-   "level": "researched",
+   "level": "installed",
    "license": "BSD-3-Clause",
    "source": "https://github.com/michivi/vbf-fs",
    "version": "v1.0.0-alpha",
@@ -481,7 +482,8 @@
    ],
    "risk": "vbf-fs está parado desde 2020 e pede Haskell; um leitor próprio, só de leitura, é pequeno",
    "criterion": "Um VBF escrito por nós é lido por inteiro; depois a lista da cópia do dono confere com o tamanho do arquivo",
-   "stage": "C"
+   "stage": "C",
+   "evidence": "Leitor próprio em reverseforge/vbf.py, testado com pacotes escritos pelo teste (tests/test_packs.py). O vbf-fs foi só a referência do formato"
   },
   {
    "id": "farplane",
@@ -848,7 +850,7 @@
    "does": "Lista, extrai e cria arquivos pak",
    "mode": "cli",
    "plan": "pilot",
-   "level": "researched",
+   "level": "installed",
    "license": "Apache-2.0 ou MIT",
    "source": "https://github.com/trumank/repak",
    "version": "v0.2.3",
@@ -866,6 +868,39 @@
    ],
    "risk": "Não lê utoc/ucas",
    "criterion": "Criar um pak que o UnrealPak lê, e o contrário",
+   "stage": "C",
+   "evidence": "benchmarks/results/packs-1.json: 12 versões escritas por ele e lidas pelo nosso leitor, lista e conteúdo iguais",
+   "limits": "Quebra o índice quando comprime um arquivo vazio"
+  },
+  {
+   "id": "retoc",
+   "name": "retoc",
+   "technology": "unreal",
+   "does": "Lista, extrai, converte e cria containers utoc/ucas",
+   "mode": "cli",
+   "plan": "pilot",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/trumank/retoc",
+   "version": "v0.1.5",
+   "released": "2026-01-02",
+   "commit": "d034ade1ae8117d4786eaf6b0418d4cf48474d7f",
+   "reads": [
+    "UTOC",
+    "UCAS"
+   ],
+   "writes": [
+    "UTOC",
+    "UCAS"
+   ],
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "risk": "Converter de volta para uasset pede arquivos do próprio jogo",
+   "criterion": "Criar um utoc que o nosso leitor lê igual, e o contrário",
+   "evidence": "benchmarks/results/containers-1.json: 8 versões escritas por ele e lidas pelo nosso leitor, nomes e conteúdo iguais",
+   "limits": "Grava só sem compressão",
    "stage": "C"
   },
   {
@@ -915,7 +950,7 @@
    "does": "Extrai, converte e empacota recursos do Cyberpunk 2077",
    "mode": "cli",
    "plan": "pilot",
-   "level": "researched",
+   "level": "installed",
    "license": "GPL-3.0",
    "source": "https://github.com/WolvenKit/WolvenKit",
    "version": "9.1.1",
@@ -933,7 +968,9 @@
    ],
    "risk": "Só como processo separado, sem copiar código nem distribuir junto",
    "criterion": "Um archive próprio é criado e lido de volta igual",
-   "stage": "C"
+   "stage": "C",
+   "evidence": "docs/PACOTES.md: archive de dois CR2W nossos criado e lido de volta igual, byte a byte, no Linux",
+   "limits": "No Linux não importou textura PNG"
   },
   {
    "id": "redmod",

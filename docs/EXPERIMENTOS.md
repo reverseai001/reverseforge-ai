@@ -4,6 +4,14 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 
 | Data | Experimento | Resultado | Decisão |
 | --- | --- | --- | --- |
+| 31/12/2026 | Dar os inícios ao Ghidra sem antes dizer quais funções externas nunca retornam | No SQLite a análise foi de 182 para 347 s, com o conserto de cada chamada a `__stack_chk_fail` | Trampolins e lista de funções sem retorno vêm primeiro: 84 s (seção 16) |
+| 31/12/2026 | Só rodar antes o analisador de funções sem retorno do Ghidra | Não mudou nada (338 s): nessa hora os trampolins ainda não são funções | Os trampolins viram funções antes |
+| 31/12/2026 | Importar textura PNG com o WolvenKit 9.1.1 no Linux | Recusa a imagem | Fica para o Windows; CR2W feito de JSON funciona |
+| 31/12/2026 | Dar ao Ghidra só os inícios das funções, sem as tabelas de saltos | Todas as funções achadas, mas a análise de saltos continuou em 310 s e as chamadas achadas caíram de 54 para 40% | Só vale junto com as tabelas (seção 16) |
+| 31/12/2026 | Rodar a análise de saltos uma vez só, no fim | Não terminou em 430 s | Abandonado |
+| 31/12/2026 | Dar ao Ghidra todos os destinos de todos os saltos de um interpretador (191 × 194) | Encheu 2 GB de memória do Java e parou | O primeiro salto leva a tabela, os repetidos levam um destino |
+| 31/12/2026 | Criar funções a partir de toda tabela de endereços de código | 192 “funções” falsas dentro do laço do Python, e cada leitura até estourar o tempo | Endereços dentro de uma função com saltos sem destino não viram função |
+| 31/12/2026 | angr 10.0.10 no lugar do Ghidra | Pior em 4 programas e de 1,5 a 3 vezes mais lento; só ele acertou 13 funções | Não integrado; candidato a segunda opinião (seção 16) |
 | 31/12/2026 | Ler funções escolhidas no Ghidra sem nenhuma análise em volta | Pior: 18 de 31 funções do cJSON com o mesmo comportamento, contra 32 de 36 | Trocado por uma análise só em volta das escolhidas (28 de 35) |
 | 31/12/2026 | rz-ghidra 0.9.0 no lugar do Ghidra | Mais leve, menos exato; caiu em 50 de 80 funções com DWARF | Não integrado (seção 15) |
 | 31/12/2026 | Rizin 0.9.1 `aaa` como segunda opinião | Ajuda em ARM de 32 bits; em MIPS e PowerPC não. No PowerPC os dois concordaram em 137 inícios errados | Candidato, `second-reader-arm`. Concordância não é prova |

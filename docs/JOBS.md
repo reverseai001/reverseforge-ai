@@ -25,9 +25,15 @@ To let the mode of the project decide where a job runs, use `job-start` and `wor
 ## From the map to the code
 ```
 $rf job-submit $P map --id A-0123456789abcdef --param deepen=auto --authorized                       # the map, then Ghidra where it is worth it
+$rf job-submit $P map --id A-NEW --id A-OLD --param since=A-OLD --param deepen=auto --authorized          # a new version: only what changed is read
+$rf job-submit $P targeted --id A-0123456789abcdef --authorized                                    # how deep, in one word
 $rf job-submit $P decompile --id A-0123456789abcdef --param functions=0x140001000,0x140002340 --authorized  # 1 to 300 addresses
 ```
 - **`deepen`:** up to 3,000 functions, an unfinished map, more than a quarter of guessed starts, or a processor the map was not measured with: Ghidra reads the whole program. A larger program with a firm map: Ghidra reads up to 40 doubtful and central functions. `escalation.json` keeps the decision and its reasons.
+- **`since`:** the new version comes first, the old one second. `versions.json` says which functions are the same, changed, new or gone ([MEMORIA.md](MEMORIA.md)); with `deepen`, Ghidra reads only the changed and new ones, up to 300, and `escalation.json` says how many are left.
+- **Depths:** `quick` is `map`, `targeted` is `map` with `deepen`, `deep` is `decompile`, `complete` is `decompile` up to 20,000 functions. .NET, Java and Android programs get `outline` or `source`. `state` tells for each program how deep it was read, how many functions have no code, and why it is not complete.
+- **Going on later:** a `decompile` that did not read every function leaves the analyzed program in `private/ghidra/` (the last three programs, not part of a backup). A later job for more functions of the same file goes on from there and analyzes nothing again. If the project does not fit, for example after an update, it begins from the start.
+- **When the time ends:** Ghidra stops searching at 65% and reading at 85% of its time, so that what it has is written. Such a result carries `cut_by_time` and always counts as partial.
 - **`functions`:** Ghidra gets the starts from the map and does not analyze the rest. On a program of 8 MB that took 160 seconds; the whole analysis had not finished after 30 minutes. The code is a little less exact than after a whole analysis: [BENCHMARK.md](BENCHMARK.md), section 15.
 - The index keeps both readings. `show` of a function says when the other tool differs, and `show differences` lists all differences.
 

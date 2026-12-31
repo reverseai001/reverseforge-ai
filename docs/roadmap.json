@@ -3290,11 +3290,11 @@
         "provider-research",
         "engine-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. FFXII uses the same family of container and comes later. No DRM or encryption is worked around.",
-      "proof": "pending"
+      "note": "Approved by the owner on 2026-12-31, after this round. FFXII uses the same family of container and comes later. No DRM or encryption is worked around. vbf.py lists and takes files (447880e). Checked only against own fixtures (tests/test_packs.py). Open: a real VBF of the owner, and the check in the Studio on Windows.",
+      "proof": "partial"
     },
     {
       "id": "pilot-unreal",
@@ -3307,11 +3307,11 @@
         "provider-research",
         "engine-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. Only Unreal Engine 4 and 5; older ones wait for a real need. No DRM or encryption is worked around.",
-      "proof": "pending"
+      "note": "Approved by the owner on 2026-12-31, after this round. Only Unreal Engine 4 and 5; older ones wait for a real need. No DRM or encryption is worked around. uepak.py and uestore.py (447880e): PAK in 12 versions gives the same list as repak, UTOC in 8 versions 1,504 of 1,504 entries as retoc; benchmarks/results/packs-1.json and containers-1.json. Open: a real UE4 and UE5 game of the owner, a package of UnrealPak itself, the check in the Studio on Windows.",
+      "proof": "partial"
     },
     {
       "id": "pilot-redengine",
@@ -3324,11 +3324,11 @@
         "provider-research",
         "engine-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. No DRM or encryption is worked around.",
-      "proof": "pending"
+      "note": "Approved by the owner on 2026-12-31, after this round. No DRM or encryption is worked around. redarchive.py lists the archive that WolvenKit 9.1.1 made (447880e); WolvenKit packs and unpacks it byte for byte on Linux, except import of textures. Open: a real archive of the owner, and the check in the Studio on Windows.",
+      "proof": "partial"
     },
     {
       "id": "engine-expansion",
@@ -3396,12 +3396,12 @@
       "depends": [
         "multi-reader"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 1. Python 3.12 of 8 MB did not finish in 30 minutes.",
+      "note": "Issue #78, section 1. The cause is the switch analysis, which decompiles hard functions again after each find (BENCHMARK 16). Open: a check by the owner.",
       "accept": "Seconds and memory of each phase for a small and a large program, and the cause of the timeout, in BENCHMARK.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "ghidra-selective",
@@ -3411,12 +3411,12 @@
       "depends": [
         "ghidra-profile"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 1. No analyzer is turned off without a measurement.",
+      "note": "Issue #78, section 1. No analyzer was turned off: the map gives Ghidra starts and jump tables first (BENCHMARK 16).",
       "accept": "The large program ends inside a normal job, and starts, calls, parameters and behaviour of the benchmark programs are not worse, or the loss is told.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "ghidra-recovery",
@@ -3426,12 +3426,12 @@
       "depends": [
         "ghidra-profile"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 1.",
+      "note": "Issue #78, section 1. A stopped analysis leaves a partial result, and a later job goes on from private/ghidra: 529 functions in 191 s after 6,000, with the real Ghidra (BENCHMARK 16); tests v630 and test_ghidra_time. An analysis that itself was cut is done again.",
       "accept": "A stopped analysis leaves a result marked as partial, and the next job goes on from its project.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "analysis-profiles",
@@ -3441,12 +3441,12 @@
       "depends": [
         "ghidra-selective"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 1. Built on map, deepen, functions and the steps of decompile, not beside them.",
+      "note": "Issue #78, section 1. readers.DEPTHS, plan and standing; quick, targeted, deep and complete in job-submit and for agents; tests test_depths. Open: the Studio.",
       "accept": "Each depth is one parameter, says why it was chosen, and a partial result never looks complete.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "provider-research",
@@ -3456,12 +3456,12 @@
       "depends": [
         "multi-reader"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 2.",
+      "note": "Issue #78, section 2. docs/PESQUISA_MOTORES.md: sources, versions and a decision for each tool. Open: a check by the owner.",
       "accept": "One page with sources, versions and a decision for each tool named in the issue.",
-      "proof": "researched"
+      "proof": "partial"
     },
     {
       "id": "provider-pilots",
@@ -3471,12 +3471,12 @@
       "depends": [
         "provider-research"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 2.",
+      "note": "Issue #78, section 2. rz-ghidra, Rizin and angr measured on the same programs and tasks as Ghidra (BENCHMARK 15 and 16); none entered, angr stays a candidate for chosen functions.",
       "accept": "The same input and the same task for each tool, and a tool enters only with a measured gain.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "engine-memory",
@@ -3486,12 +3486,12 @@
       "depends": [
         "multi-reader"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 3, levels 2 and 3. Level 1 is the index and the notes of a project. No private code or path leaves a project.",
+      "note": "Issue #78, section 3, levels 2 and 3. memory.py, docs/MEMORIA.md, tests test_memory. Open: a page in the Studio, a check by the owner.",
       "accept": "Facts have origin, evidence, validity and history, survive an update, and a later analysis uses them.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "provider-routing",
@@ -3502,12 +3502,12 @@
         "provider-pilots",
         "engine-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, sections 2 and 3. Extends readers.py and worker.py.",
+      "note": "Issue #78, sections 2 and 3. From the whole analysis to chosen functions and to the map, with each failure and the evidence in escalation.json; tests v714. Open: a check by the owner.",
       "accept": "A failing reader leads to the next one with the reason kept, and the choice names the evidence it used.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "memory-first",
@@ -3517,12 +3517,12 @@
       "depends": [
         "engine-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 3. Same hash and settings: no second analysis. Known library: its names are proposed.",
+      "note": "Issue #78, section 3. The same request again: 0.13 s and 344 bytes in place of 19 minutes, and no job (BENCHMARK 16). Names of known libraries: libraries.py. Open: a check by the owner.",
       "accept": "A second request for the same program takes no analysis, and the saved time is measured cold and warm.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "version-reuse",
@@ -3532,12 +3532,12 @@
       "depends": [
         "memory-first"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 3. Built on match.py, changes.py and notes.carry.",
+      "note": "Issue #78, section 3. versions.py, map with since, docs/BENCHMARK.md 17: seven pairs, none called the same wrongly. Open: Windows programs, a real game.",
       "accept": "Two versions of an open-source program: kept, changed and new functions are right against the source, and only the rest is read again.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "memory-share",
@@ -3563,12 +3563,12 @@
       "depends": [
         "quick-map"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "in_progress",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 4. C++ classes, virtual functions and indirect calls, x64 and x86.",
+      "note": "Issue #78, section 4. scripts/build-msvc.py in GitHub Actions and scripts/bench-msvc.py; the map is measured on seven programs, two of them unseen (BENCHMARK 18). Open: Ghidra and classes.",
       "accept": "Starts, calls and classes against the PDB for map and Ghidra, with one program that never guides the tuning.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "memory-economy",
@@ -3578,12 +3578,12 @@
       "depends": [
         "memory-first"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Issue #78, section 3. Rules first, no model takes part in the measurement. The work before it: context-economy.",
+      "note": "Issue #78, section 3. Rules first, no model takes part in the measurement. The work before it: context-economy. Measured with two versions of lz4: a new version costs 95,738 bytes with the memory and 196,319 without (scripts/measure-memory.py, benchmarks/results/memory-1.json).",
       "accept": "Bytes and calls for the same questions, cold and warm, in TOKENS.",
-      "proof": "pending"
+      "proof": "partial"
     }
   ]
 }

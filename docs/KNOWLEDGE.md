@@ -25,6 +25,8 @@ $rf knowledge-pack $P --search "event check" --max-bytes 32000 --authorized
 | `source` | the same with source code | ILSpy or JADX |
 | `decompile` | functions of native programs; with `functions`, only the chosen ones, kept as an own kind of reading that never replaces a whole one | Ghidra |
 
+With `since`, `map` also compares the new version with an older file ([MEMORIA.md](MEMORIA.md)). `knowledge-show` then says of a function that it is the same in the older version, and where its code and notes are.
+
 A search without `--binary` looks through every program of the project.
 
 The run must be inside the project's `runs/` folder. Ghidra runs and Android runs from `apk-evidence` can be imported. When several binaries are indexed, choose one with `--binary` and the first characters of its hash.
