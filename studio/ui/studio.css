@@ -406,3 +406,4 @@ button.went{animation:went 1.2s ease-out}button.fell{animation:fell 1.2s ease-ou
 @keyframes fell{0%,40%{border-color:var(--danger);box-shadow:0 0 0 2px #e0607533}}
 .talk-in{display:flex;flex-direction:column;height:100%;padding:0}.talk-in .feed{min-height:0;padding:14px 2px}.talk-in .card-row{margin:10px 0 0}.develop>div:first-child{position:sticky;top:0;z-index:4;background:var(--bg);padding:10px 0;margin:-10px 0 14px}.develop>div:first-child .heading{margin-bottom:0}
 details.bubble>summary{cursor:pointer}details.bubble[open]>summary{margin-bottom:10px}
+.kind-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}.controls .kind-row label{margin:0;color:var(--ink);overflow-wrap:anywhere}.kind-row small{display:block;color:var(--muted)}.controls h4{margin:12px 0 4px;font-size:12px;color:var(--muted)}

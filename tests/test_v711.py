@@ -18,6 +18,7 @@ from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v27
+import test_v360
 import test_v370
 import test_v400
 import test_v430
@@ -25,7 +26,7 @@ import test_v450
 import msi_maker
 from test_v27 import CAPS
 from test_v450 import native
-from reverseforge import analysis,artifacts,diagnostics as d,explore,filecare,guide,inside,jobs,modcheck,modding,msi,packages,releases,worker,workshop
+from reverseforge import analysis,artifacts,diagnostics as d,explore,filecare,guide,inside,jobs,modcheck,modding,msi,packages,releases,texture_names,worker,workshop
 from reverseforge.identify import identify
 
 class Stops(test_v27.Jobs):
@@ -221,5 +222,21 @@ class Asked(test_v450.Index):
             j=self.job("inspect",f);shown=self.ok("jobs.show",project=self.pid,job=j)["reports"][0];self.assertIn("files",shown["inside"]);self.assertIn("list of what is inside",shown["next"])
     def test_what_is_only_imported_is_a_guess(self):
         self.job("outline",self.exe);x=next(x for x in self.look(self.exe)["means"] if x.get("theme")=="graphics");self.assertEqual(x["certainty"],"hypothesis");self.assertTrue(x["text"].startswith("Talvez: "));self.assertIn("importar não prova usar",x["text"])
+
+class Kinds(unittest.TestCase):
+    """UX-005"""
+    def test_names(self):
+        for name,kind,role,why in (("wood_albedo.png","color","color","name"),("wood_normal.dds","normal","normal","name"),("Wood_Roughness.png","data","roughness","name"),("wood-metallic.tga","data","metallic","name"),("wood_n.png","normal","normal","name"),("WoodBaseColor.png","color","color","name"),("wood_AO.png","data","ao","name"),("wood_ORM.png","data","packed","name"),
+            ("metal_albedo.png","color","color","last"),("metal_plate_normal.png","normal","normal","last"),("rough_metal.png","data","metallic","last"),("normal_metal_plate.png",None,None,"several"),("tijolo_parede.png",None,None,"nothing"),("n_wood.png",None,None,"nothing"),("001.png",None,None,"nothing"),("abnormal.png",None,None,"nothing")):
+            with self.subTest(name):r=texture_names.by_name(name);self.assertEqual((r["class"],r["role"],r["why"]),(kind,role,why))
+    def test_without_pixels_nothing_is_sure(self):
+        self.assertEqual(texture_names.guess(Path("x_normal.png"),look=False)["trust"],"likely");self.assertEqual(texture_names.guess(Path("x.png"),look=False)["trust"],"unknown")
+    @unittest.skipUnless(test_v360.PICTURES,"needs Pillow and NumPy")
+    def test_the_picture_can_say_no(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            at=Path(t)
+            def put(name,color):Image.new("RGB",(16,16),color).save(at/name);return texture_names.guess(at/name)
+            self.assertEqual((lambda r:(r["class"],r["trust"]))(put("a_normal.png",(128,128,255))),("normal","sure"));self.assertEqual((lambda r:(r["class"],r["why"]))(put("b_normal.png",(200,30,30))),(None,"no_vectors"));self.assertEqual((lambda r:(r["class"],r["why"]))(put("c_albedo.png",(128,128,255))),(None,"looks_normal"));self.assertEqual(put("d_albedo.png",(120,90,60))["class"],"color");(at/"e_albedo.png").write_bytes(b"x");self.assertEqual(texture_names.guess(at/"e_albedo.png")["class"],"color")
 
 if __name__=="__main__":unittest.main()
