@@ -22,6 +22,7 @@
  "builds": {
   "O0": {"flags": ["-O0"], "strip": false},
   "O2": {"flags": ["-O2"], "strip": false},
+  "O2-named": {"flags": ["-O2"], "strip": "debug", "languages": ["c"], "note": "Names of functions, but no DWARF: what two decompilers get when their code is compared. Only for scripts/bench-decompile.py."},
   "O2-stripped": {"flags": ["-O2"], "strip": true},
   "O2-bare": {"flags": ["-O2","-fno-asynchronous-unwind-tables","-fno-unwind-tables"], "strip": true, "languages": ["c"], "note": "No symbols and no unwind tables, which otherwise tell where functions start."},
   "O3-stripped": {"flags": ["-O3"], "strip": true},

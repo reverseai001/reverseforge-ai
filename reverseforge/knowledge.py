@@ -499,6 +499,9 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
         if since is not None:
             if part!="code" or at is not None or find is not None:raise ValueError("since goes with changes or with a function, and without part, at or find")
             return {"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16],"since":since[:16],**_changed(root,db,r,sha,ident,since,max_chars,offset)}
+        if ident=="differences":
+            from . import crosscheck
+            return {"status":"found","basis":"index","binary":sha[:16],"id":ident,**crosscheck.listing(root,sha,offset)}
         known=db.execute("SELECT kind,address FROM entries WHERE run=? AND id=?",(r["run"],str(ident))).fetchone();head={"status":"found","basis":"index","binary":sha[:16],"run":r["run_id"][:16]}
         if known is None and r["kind"]=="ghidra" and isinstance(ident,str):
             try:
@@ -532,6 +535,9 @@ def show(root,ident,*,max_chars=6000,offset=0,part="code",at=None,find=None,sinc
                     if s:=of_function(_structures(root,db,r),e["address"]):out["parameter_structures"]=s
             near=lambda sql:[{"id":i,"name":n} for i,n in db.execute(sql,(r["run"],e["id"]))]
             calls=near("SELECT DISTINCT target,target_name FROM edges WHERE run=? AND source=? ORDER BY target IS NULL,target,target_name");callers=near("SELECT DISTINCT e.source,n.name FROM edges e JOIN entries n ON n.run=e.run AND n.id=e.source WHERE e.run=? AND e.target=? ORDER BY n.seq")
+            if offset==0 and r["kind"] in ("ghidra","map"):
+                from .crosscheck import of_function as others
+                if x:=others(db,r["run"],r["kind"],e["address"]):out["other_tool"]=x
             out.update(references=e["refs"],calls=calls[:40],callers=callers[:40],**({"more_calls":len(calls)-40} if len(calls)>40 else {}),**({"more_callers":len(callers)-40} if len(callers)>40 else {}))
     return out
 

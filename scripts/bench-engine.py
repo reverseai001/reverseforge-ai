@@ -51,7 +51,7 @@ def build(work,name,b,tag=None):
     if "mingw" in pre:sh(*link,"-static","-o",str(full)+".exe");Path(str(full)+".exe").rename(full);sh(pre+"strip","-o",target,full)
     else:
         sh(*link,"-Wl,--emit-relocs","-o",full);sh(*link,"-o",to/"plain")
-        if q["strip"]:sh(pre+"strip","-o",target,to/"plain")
+        if q["strip"]:sh(pre+"strip",*(["-g"] if q["strip"]=="debug" else []),"-o",target,to/"plain")
         else:shutil.copy(to/"plain",target)
         if text(full)!=text(target):raise SystemExit(f"{name} {b}: the code of both builds differs")
     return target,full
