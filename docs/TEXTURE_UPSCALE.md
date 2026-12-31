@@ -68,6 +68,20 @@ Look at it before you use it. The model draws plausible details, not recovered o
 
 So `x4plus` is the default for scale 2 as well. These are smooth, computed textures, where exact resampling has an advantage; photographs and compressed game textures were not compared. Fine regular stripes, as in the metal, are a bad case for the model.
 
+On 16 public materials, also stored as BC1 first as games do, no model came closer to the original on average than Lanczos ([BENCHMARK.md](BENCHMARK.md), section 26). A model is worth it only when your eyes prefer the result.
+
+**Defects.** When a model was used, or the texture has holes, the receipt lists what is wrong under `defects`: changed colors, blur, invented detail on flat areas, halos, seams, borders that no longer repeat, blank blocks, turned normals. An empty list is no proof of a good picture.
+
+**The same comparison on your card** (public CC0 textures, about 1 GB of models and textures; nothing of a game):
+```bash
+python scripts/textures.py get textures-cc0
+python scripts/bench-upscale.py methods textures-cc0 --device gpu --side 1024 --out methods-gpu.json
+python scripts/bench-upscale.py methods textures-cc0 --device gpu --side 1024 --what color --stored --out methods-gpu-bc1.json
+```
+Expected: the same order as in section 26, much faster. Another order, or defects that the processor did not have, means that the card calculates something else; keep both files. To undo it, delete the folder `textures-cc0` and `.cache/reverseforge-bench` in your home folder.
+
+**Other tools.** ONNX Runtime and TensorRT only make the same model faster, and need it converted for each size; that is worth a look once the card shows that time is the problem. chaiNNer (GPL-3.0) is a program for doing this by hand and uses the same Spandrel. ESRGAN is the older form of Real-ESRGAN.
+
 ## Memory
 - One small patch is measured first. Tile and batch size start from that and from the free memory of the card.
 - After an out-of-memory error the batch is halved, then the tile gets smaller, down to 32 pixels. The lower values stay for the rest of the job, also after a restart.

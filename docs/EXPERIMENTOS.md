@@ -6,6 +6,11 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | --- | --- | --- | --- |
 | 31/12/2026 | Quantos shaders das amostras públicas um desmontador (SPIRV-Cross, SPIRV-Tools, DXC) teria para ler | 5 de 1.080, todos DirectX, de um projeto só; 1.069 em Oodle, 6 sem forma conhecida e nenhum SPIR-V | Nenhum integrado. **Corrigido no mesmo dia:** os 1.080 são peças, não shaders; ver a linha seguinte |
 | 31/12/2026 | Causa dos 5 de 1.080: identificação, desmontador ou compactação | Compactação. O índice, que não é compactado, descreve 12.433 shaders em 1.076 grupos, 1.071 em Oodle | `pack-shaders` lê o índice: etapa, variantes e material (seção 23) |
+| 31/12/2026 | Abrir o Oodle com o `kraken-decompressor` (PyPI) | Só lê um dos métodos; os 1.071 grupos de shaders usam outro, o Mermaid | Não usado. O `ooz` lê todos (seção 24) |
+| 31/12/2026 | `oozextract`, que se declara MIT | É uma tradução do `ooz`, que é GPL-3.0; a licença é duvidosa | Não usado |
+| 31/12/2026 | vkd3d do Ubuntu 24.04 para desmontar shaders SM5 | É de 2020 e não serve | Versão 1.19, compilada na máquina do teste |
+| 31/12/2026 | Achar defeitos comparando a ampliação só com a textura original | 36 alarmes falsos em 116 | Comparar com uma ampliação comum: 2 em 116, e 0 em 128 de outro autor (seção 25) |
+| 31/12/2026 | SwinIR (Apache-2.0) no lugar do Real-ESRGAN | Melhor que ele, e perto das regras, em texturas sem compressão. Em texturas já em BC1, como nos jogos, pior que as regras nos dois conjuntos | Não integrado (seção 26). Repetir só com texturas reais de um jogo ou com a placa de vídeo |
 | 31/12/2026 | Classificador leve (floresta pequena) para o uso de uma textura | 84% contra 86% das regras, em texturas reais | Não integrado |
 | 31/12/2026 | Modelo do Skyrim pelo Blender, só com números para conferir | Os números fechavam com malhas giradas; só as imagens mostraram | Todo piloto de modelo compara imagens também (seção 21) |
 | 31/12/2026 | Dar os inícios ao Ghidra sem antes dizer quais funções externas nunca retornam | No SQLite a análise foi de 182 para 347 s, com o conserto de cada chamada a `__stack_chk_fail` | Trampolins e lista de funções sem retorno vêm primeiro: 84 s (seção 16) |

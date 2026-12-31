@@ -30,9 +30,9 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | BSA do Morrowind | Sim | Sim | Sim | Sim | Um arquivo do bsa-rs refeito byte a byte | Não | Não |
 | BA2 1, 7, 8, 2 e 3 | Sim | Sim (menos PlayStation) | Sim | Só a versão 1 | Volta aos mesmos bytes quando não há compressão; divisão das texturas igual à dos pacotes públicos | Não | Não |
 | VBF (FFX/X-2 e FFXII) | Sim | Sim | Sim | Não | **Nenhuma:** só arquivos nossos | Não | Não |
-| PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim, sem Oodle | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
-| PAK de outras versões e UTOC (Unreal) | Sim | Sim, sem Oodle | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10 e UTOC: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
-| ARCHIVE (REDengine 4) | Sim | Só o que não está em Oodle | **Não** (o WolvenKit faz) | Não | — | Não | Não |
+| PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
+| PAK de outras versões e UTOC (Unreal) | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10 e UTOC: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
+| ARCHIVE (REDengine 4) | Sim | Sim; Oodle só com o `ooz` | **Não** (o WolvenKit faz) | Não | — | Não | Não |
 
 | Recurso | Reconhece | Interpreta | Converte para editar | Volta ao formato |
 | --- | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ A imagem nova precisa ter a mesma largura e altura. O motor grava os pontos novo
 
 - **Como ele sabe onde estão os pontos:** a sequência dos níveis precisa fechar do primeiro ao último de um só jeito, com cada medida no lugar e o `.ubulk` usado até o último byte. Se não fecha, a textura é recusada.
 - **Medido** (`scripts/pilot-unreal-textures.py`, BENCHMARK 20): 394 das 514 texturas legíveis das amostras públicas, entre elas as 284 de um mod do Oblivion Remastered. As outras são recusadas com o motivo.
-- **Falta:** nenhum jogo mostrou uma textura trocada assim. Jogos novos guardam as texturas em UTOC, quase sempre em Oodle: dali o motor só tira o que não está em Oodle, e não regrava.
+- **Falta:** nenhum jogo mostrou uma textura trocada assim. Jogos novos guardam as texturas em UTOC, quase sempre em Oodle: dali o motor tira a textura, com o `ooz` se estiver em Oodle, e não regrava.
 
 ## Modelos: do pacote ao Blender e de volta
 ```
@@ -154,11 +154,29 @@ Os “1.080 shaders” eram **peças**, e quase todas são grupos com vários sh
 
 **Limites:** é um projeto só, para DirectX. Um desmonte mostra em que posição o shader lê uma textura, e não o nome dela. Nenhum shader foi modificado, e nenhuma modernização de shader é prometida.
 
+## De um pedido em palavras a um pacote conferido
+```bash
+$rf graphics-plan mod.bsa "deixe as texturas de parede 2x com ia" trabalho --authorized   # só planeja; trabalho é uma pasta nova
+$rf graphics-run trabalho --authorized                                                    # faz, confere e registra; retoma se parou
+$rf graphics-show trabalho                                                                # em que passo está
+```
+São 13 passos, e o plano mostra qual parte do motor faz cada um: identificar a tecnologia; consultar a memória; ver os recursos; achar quem usa quem; decidir o que é possível; escolher o método; planejar; tirar as texturas; ampliar; regravar; conferir; preparar a instalação e a volta; guardar o que se aprendeu.
+
+- **O que faz hoje:** texturas 2 ou 4 vezes maiores, em BSA, BA2 e VBF, no mesmo formato e com mipmaps. O uso de cada textura vem do modelo que a cita. Modelos em outro pacote entram com `--beside`.
+- **O que não faz, e diz:** iluminação, sombras, shaders, modelos melhores, animações, DLSS, FSR ou XeSS e mudança de motor. Para cada um, o plano dá o motivo e outro caminho.
+- **O pedido é lido por palavras fixas**, sem IA e sem tokens. Se nada for entendido, ele diz.
+- **Fica de fora, com o motivo:** interface, cube maps, formatos que o motor não grava e o que passaria do tamanho máximo.
+- **Nada vai para o jogo.** O pacote novo fica na pasta, com o recibo, os passos para instalar e os passos para voltar.
+
+**Provado:** um mod público do Skyrim SE com quatro texturas, do pedido ao pacote conferido, pelas regras e sem o modelo de IA. **Não provado:** nenhum jogo mostrou o resultado, e o caminho com IA dentro deste fluxo só foi testado por partes.
+
 ## Pelos agentes e pela fila
-Dois tipos de tarefa fechada fazem o mesmo que os comandos, sem texto livre nem comando:
+Três tipos de tarefa fechada fazem o mesmo que os comandos. Nenhum executa texto nem comando:
 
 - **`package-study`**: um pacote importado e, se houver, os plugins que o citam. Dá `study.json` e, com `take`, cópias de até 20 arquivos de dentro dele.
 - **`package-change`**: o pacote e os arquivos novos. `put` diz qual arquivo vai para qual caminho; `only_changed` faz o pacote pequeno. Dá o pacote novo e o recibo.
+
+- **`package-graphics`**: o fluxo acima. `wish` é o pedido; sem `change`, sai só o plano, em `graphics.json`. Com mais de um pacote, `package` diz qual muda.
 
 Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado fica na pasta da tarefa: **colocar no jogo continua sendo um passo do dono**, com cópia de segurança e volta. UTOC não entra como tarefa, porque precisa dos arquivos ao lado dele.
 

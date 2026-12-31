@@ -3474,11 +3474,11 @@
       "depends": [
         "package-assets"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Measured on 2026-12-31: in the public samples 5 of 1,080 pieces with shaders lie open, all of DirectX; the others are packed with Oodle and none is SPIR-V. So nothing is integrated now (docs/EXPERIMENTOS.md). shader-coverage tries the tools with shaders of our own. Then as separate programs with a fixed version.",
-      "proof": "pending"
+      "note": "DXC 1.10 (SM6) and vkd3d 1.19 (SM5) work as programs of their own on what pack-shaders --take writes: 12 of 12 own shaders and 240 of 240 public ones (docs/MODIFICACAO.md). SPIRV-Tools and SPIRV-Cross read our own SPIR-V; no public sample holds any. They are described and not bundled, because the engine changes no shader.",
+      "proof": "partial"
     },
     {
       "id": "package-jobs",
@@ -3821,12 +3821,12 @@
         "texture-purpose",
         "texture-model-benchmark"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 3. Extends upscale.py and texture_runs.py. Spandrel, ONNX Runtime, SwinIR and TensorRT are looked at before anything new. The computer may have no graphics card; measures with the RTX 5070 wait for the owner, ready to run.",
+      "note": "Measured with 16 public materials (BENCHMARK 25 and 26): the rules stay the default; Real-ESRGAN only for colors, when wished; SwinIR is not taken in, because its gain is gone on textures stored as BC1. Defects are named in the receipt (defects.py). Missing: the RTX 5070 of the owner (command in TEXTURE_UPSCALE.md), textures of a real game, and defects shown in the Studio.",
       "accept": "A repeatable benchmark for each kind, channels and alpha kept, defects named, and what worked best remembered.",
-      "proof": "pending"
+      "proof": "partial"
     },
     {
       "id": "shader-coverage",
@@ -3836,10 +3836,10 @@
       "depends": [
         "shader-provider"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Cause measured: packing. The 1,080 were pieces, mostly groups: 12,433 shaders in 1,076 groups, 1,071 in Oodle. shaders.py and pack-shaders read the index: stage, variants, material (BENCHMARK 23). Missing: DXC, SPIRV-Tools, SPIRV-Cross and vkd3d-shader tried with shaders of our own on the hosted machine; the licence of open readers of Oodle. No protection is broken.",
+      "note": "Cause shown: packing with Oodle. With ooz, a program that the owner may install, 12,433 of 12,433 shaders of a public project are recognised with the stage that the index says (5 pieces before), and 240 of 240 chosen ones are taken apart by DXC and vkd3d. pack-shaders --take writes the ones of a material as files. benchmarks/results/shaders-2.json. One project, DirectX only. No shader is changed; no protection is broken.",
       "accept": "The cause is shown with files whose shaders are known, and coverage is measured again.",
       "proof": "partial"
     },
@@ -3869,12 +3869,12 @@
         "model-nif",
         "texture-request"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Request of 2026-12-31, section 6. Joins what exists: texture_sets.wish, modernize, rework. Each of the 13 steps names the real function behind it, and says what is not possible and what else is.",
+      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics. 13 steps, each names the function behind it; goes on after a stop. Shown with a public mod of Skyrim SE, by the rules and without the AI model. Only larger textures in BSA, BA2 and VBF; what is not possible is said with another way. Missing: a game that shows it, models in the flow, a page in the Studio.",
       "accept": "One sentence leads to a changed package of an open project with a receipt, and an agent can follow and resume it.",
-      "proof": "pending"
+      "proof": "partial"
     }
   ]
 }

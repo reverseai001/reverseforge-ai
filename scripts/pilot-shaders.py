@@ -70,10 +70,8 @@ def public(path,oodle,work,each=60):
     for row in pack.rows:
         if not row["path"].endswith(".ushaderbytecode"):continue
         b=b"".join(pack.pieces(row));lib=shaders.library(b);n=len(lib["shaders"]);start=time.monotonic();count=[struct.unpack_from("<I",b,4)[0]]
-        # The place of each shader in its group: the upper 30 bits of its entry.
-        at=8+20*len(lib["maps"]);at+=4+20*n;at+=4+12*len(lib["groups"]);at+=4+8*len(lib["maps"]);at+=4;place=[x>>34 for x, in struct.iter_unpack("<Q",b[at:at+8*n])]
-        group={}
-        for i,(s,g) in enumerate(lib["shaders"]):group.setdefault(g,[]).append(i)
+        place=[x[2] for x in lib["shaders"]];group={}
+        for i,(_,g,_) in enumerate(lib["shaders"]):group.setdefault(g,[]).append(i)
         r={"library":row["path"].rsplit("/",1)[-1],"shaders":n,"groups":len(lib["groups"]),"groups_opened":0,"recognised":0,"stage_agrees":0,"stage_differs":Counter(),"not_recognised":Counter(),"models":Counter(),"taken_apart":Counter(),"textures_named_by_slot":0};sample=[]
         for g,(ident,_,plain,packed) in enumerate(lib["groups"]):
             if ident not in by or by[ident]["problem"]:continue

@@ -458,6 +458,36 @@
      "tool": "OpenMW 0.48"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "enlarging textures",
+   "text": "On 16 public materials the rules (Lanczos and vectors) came closer to the original than Real-ESRGAN and SwinIR once the texture was stored as BC1, as in games. A model adds detail that looks real, and in normal maps and masks it adds errors. So a model is for colors, and only when eyes prefer it.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 26, benchmarks/results/methods-*.json",
+     "tool": "scripts/bench-upscale.py"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "Oodle",
+   "text": "Oodle in Unreal 5 and REDengine is packing and no protection. ooz (GPL-3.0), installed by the person, opens it in a process of its own; 940 of 940 files are equal to the ones of packages made without Oodle. Writing is not possible.",
+   "applies": {
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 24, benchmarks/results/samples-oodle-1.json",
+     "tool": "ooz ff5aeb9e"
+    }
+   ]
   }
  ]
 }

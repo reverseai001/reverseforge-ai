@@ -13,7 +13,7 @@ from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
 PLAN="plan.json";MOST_SIDE=4096;MOST_MODELS=5000;MOST_NEW=1536*MIB;WRITTEN={"BC1","BC3","BC4","BC5","BC7"}
-STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.look, memory.expect, studies.recall"),("resources","studies.study"),("dependencies","studies.links, nif.shapes"),("feasible","graphics.plan"),("methods","purpose.tell, upscale.CLASSES"),("plan","graphics.plan"),
+STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.look, memory.expect, studies.recall"),("resources","studies.study"),("dependencies","studies.links, nif.shapes"),("feasible","graphics.plan"),("methods","purpose.tell, upscale.CLASSES, memory.look"),("plan","graphics.plan"),
     ("extract","rework._one"),("change","upscale.enlarge, rework.texture"),("rebuild","rework.edit"),("check","rework.again, defects.look"),("install","graphics.run"),("learn","memory.ran"))
 # what a wish may ask for and is not done here: (name, words, why, what can be done instead)
 UNABLE=(("light",r"ilumina\w*|sombras?\b|reflexos?|ray ?trac\w*|lighting|shadows?|reflections?|\bhdr\b|global illumination","Light, shadows and reflections come from the shaders and the renderer of the game. Shaders can be looked at here (pack-shaders), and none is changed",["A tool over the picture, such as ReShade","A mod of the engine itself, if its makers allow one"]),
@@ -108,7 +108,7 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
     else:
         count={}
         for t in todo:k=f"{t['class']}, {t['method']}";count[k]=count.get(k,0)+1
-        _step(d,6,"done",**count);_step(d,7,"done",pixels=sum(t["to"][0]*t["to"][1] for t in todo),needs="authorization, then graphics-run")
+        _step(d,6,"done",**count,known=[{k:f[k] for k in ("id","state","text")} for f in memory.look("enlarging",topics=True,limit=2)["facts"]]);_step(d,7,"done",pixels=sum(t["to"][0]*t["to"][1] for t in todo),needs="authorization, then graphics-run")
     folder.mkdir();_save(folder,d);return brief(d)
 def brief(d):
     """The plan for a person or an agent: counts, reasons and a few examples."""

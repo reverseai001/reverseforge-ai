@@ -1,0 +1,866 @@
+{
+ "schema_version": 1,
+ "kind": "upscale-methods",
+ "device": "cpu",
+ "torch": "2.8.0+cpu",
+ "side": 512,
+ "source": "stored as BC1 first",
+ "seconds": 263.4,
+ "seconds_for_a_megapixel": {
+  "rules x2": 0.07,
+  "rules x4": 0.06,
+  "x2plus x2": 12.35,
+  "x4plus x2": 58.19,
+  "x4plus x4": 13.53,
+  "general-x4v3 x4": 0.82,
+  "swinir-s-x2 x2": 28.19,
+  "swinir-s-x4 x4": 8.26
+ },
+ "table": [
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "textures": 8,
+   "error": 4.918,
+   "closer_than_rules": 0.0,
+   "detail": 0.53,
+   "defects": {
+    "invented": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "textures": 8,
+   "error": 5.802,
+   "closer_than_rules": 0.0,
+   "detail": 0.72,
+   "defects": {
+    "seam": 2,
+    "blur": 3,
+    "colors": 2,
+    "invented": 1,
+    "halo": 2
+   }
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 5.107,
+   "closer_than_rules": 0.25,
+   "detail": 0.49,
+   "defects": {
+    "seam": 2,
+    "halo": 2,
+    "blur": 3,
+    "invented": 1,
+    "colors": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "textures": 8,
+   "error": 5.368,
+   "closer_than_rules": 0.25,
+   "detail": 0.75,
+   "defects": {
+    "seam": 2,
+    "halo": 2,
+    "invented": 1,
+    "colors": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "textures": 8,
+   "error": 6.12,
+   "closer_than_rules": 0.0,
+   "detail": 0.27,
+   "defects": {}
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "textures": 8,
+   "error": 7.033,
+   "closer_than_rules": 0.12,
+   "detail": 0.47,
+   "defects": {
+    "seam": 2,
+    "halo": 2,
+    "edge": 2,
+    "blur": 2,
+    "invented": 1,
+    "colors": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "textures": 8,
+   "error": 6.186,
+   "closer_than_rules": 0.5,
+   "detail": 0.3,
+   "defects": {
+    "halo": 2,
+    "seam": 3,
+    "blur": 2,
+    "colors": 1
+   }
+  },
+  {
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "textures": 8,
+   "error": 6.512,
+   "closer_than_rules": 0.25,
+   "detail": 0.41,
+   "defects": {
+    "seam": 3,
+    "halo": 3,
+    "edge": 1,
+    "invented": 1
+   }
+  }
+ ],
+ "rows": [
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 3.2392,
+   "detail": 0.006,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 3.2371,
+   "detail": 0.001,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 1.2904,
+   "detail": 0.722,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 1.8583,
+   "detail": 0.617,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 9.1654,
+   "detail": 0.662,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 12.9842,
+   "detail": 0.327,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 2.7676,
+   "detail": 0.499,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 3.0352,
+   "detail": 0.247,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 6.026,
+   "detail": 0.383,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 6.6319,
+   "detail": 0.186,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 6.0665,
+   "detail": 0.557,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 7.6742,
+   "detail": 0.292,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 4.2016,
+   "detail": 0.679,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 5.9092,
+   "detail": 0.495,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 2,
+   "method": "rules",
+   "error": 6.5843,
+   "detail": 0.362,
+   "defects": [
+    "invented"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 4,
+   "method": "rules",
+   "error": 7.63,
+   "detail": 0.192,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 3.2879,
+   "detail": 0.718,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 1.3354,
+   "detail": 0.954,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 10.0118,
+   "detail": 0.585,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 2.9868,
+   "detail": 0.537,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 8.6852,
+   "detail": 0.877,
+   "defects": [
+    "colors",
+    "invented",
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 8.8487,
+   "detail": 1.001,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 4.6138,
+   "detail": 0.724,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 2,
+   "method": "x2plus",
+   "error": 6.6441,
+   "detail": 0.319,
+   "defects": [
+    "colors",
+    "blur",
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 3.2428,
+   "detail": 0.361,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 3.2525,
+   "detail": 0.37,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 1.4978,
+   "detail": 0.755,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 2.049,
+   "detail": 0.897,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 8.741,
+   "detail": 0.844,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 17.6366,
+   "detail": 1.207,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 2.9835,
+   "detail": 0.338,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 3.0735,
+   "detail": 0.435,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 6.1251,
+   "detail": 0.345,
+   "defects": [
+    "blur",
+    "invented"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 6.8415,
+   "detail": 0.284,
+   "defects": [
+    "blur",
+    "invented"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 7.4014,
+   "detail": 0.883,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 9.9926,
+   "detail": 0.8,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 4.3369,
+   "detail": 0.62,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 6.0556,
+   "detail": 0.505,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 2,
+   "method": "x4plus",
+   "error": 6.5294,
+   "detail": 0.282,
+   "defects": [
+    "colors",
+    "blur",
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 4,
+   "method": "x4plus",
+   "error": 7.363,
+   "detail": 0.268,
+   "defects": [
+    "colors",
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 3.2367,
+   "detail": 0.08,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 2.3632,
+   "detail": 0.846,
+   "defects": [
+    "halo",
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 12.4203,
+   "detail": 0.457,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 3.0023,
+   "detail": 0.279,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 6.5857,
+   "detail": 0.14,
+   "defects": [
+    "blur"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 8.06,
+   "detail": 0.321,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 6.161,
+   "detail": 0.517,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 4,
+   "method": "general-x4v3",
+   "error": 7.6594,
+   "detail": 0.226,
+   "defects": [
+    "colors",
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 3.2391,
+   "detail": 0.006,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 1.2419,
+   "detail": 0.817,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 10.3858,
+   "detail": 1.282,
+   "defects": [
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 2.9914,
+   "detail": 0.694,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 6.4047,
+   "detail": 0.57,
+   "defects": [
+    "invented"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 6.7175,
+   "detail": 0.801,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 4.8804,
+   "detail": 1.082,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 2,
+   "method": "swinir-s-x2",
+   "error": 7.0814,
+   "detail": 0.621,
+   "defects": [
+    "colors",
+    "halo",
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "AcousticFoam001",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 3.2368,
+   "detail": 0.001,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "ChristmasTreeOrnament003",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 1.7744,
+   "detail": 0.766,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Fence006",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 14.0514,
+   "detail": 0.768,
+   "defects": [
+    "halo",
+    "edge"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Leather006",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 3.2464,
+   "detail": 0.403,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "PaintedPlaster001",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 7.1666,
+   "detail": 0.362,
+   "defects": [
+    "invented",
+    "halo"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Planks027B",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 8.1977,
+   "detail": 0.423,
+   "defects": []
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Sign023",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 6.6767,
+   "detail": 0.759,
+   "defects": [
+    "seam"
+   ]
+  },
+  {
+   "maker": "ambientcg",
+   "material": "Tiles131",
+   "what": "color",
+   "scale": 4,
+   "method": "swinir-s-x4",
+   "error": 7.7494,
+   "detail": 0.3,
+   "defects": [
+    "halo",
+    "seam"
+   ]
+  }
+ ],
+ "scope": "error: mean difference to the original, 0 to 255, or degrees for normal maps; lower is closer. detail: steps between neighbours, 1 is as much as the original. No number here says what looks better."
+}

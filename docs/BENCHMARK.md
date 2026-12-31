@@ -770,3 +770,47 @@ Em 1.430 texturas de cinco desses projetos há também os pixels: 92,1% de trata
 
 ## 23. O índice dos shaders da Unreal 5
 `pack-shaders` no projeto público AutonomousExcavator, resultado em `benchmarks/results/shaders-1.json`: 0,6 s para 12.433 shaders em quatro bibliotecas. Cada tabela termina onde o arquivo termina, e os 5.361 shaders do projeto têm todos um dono com nome. Nenhum leitor de fora conferiu a lista. As outras amostras não têm biblioteca de shaders.
+
+**A causa e a cobertura com o leitor de Oodle** estão em [MODIFICACAO.md](MODIFICACAO.md), "Shaders: por que quase nenhum se abria", e em `benchmarks/results/shaders-2.json`: 12.433 de 12.433 shaders reconhecidos, contra 5 peças antes.
+
+## 24. Conteúdo em Oodle, com o `ooz` instalado por você
+`scripts/samples.py`, em uma máquina Linux do GitHub, `benchmarks/results/samples-oodle-1.json`. São 24 pacotes públicos com Oodle.
+
+| Arquivos com conteúdo | Sem o `ooz` | Com o `ooz` |
+| --- | --- | --- |
+| PAK | 1.186 de 1.527 | 1.527 |
+| UTOC | 1.435 de 3.273 | 3.270 |
+| ARCHIVE (mods de Cyberpunk) | 5 de 461 | 461 |
+
+- **Prova:** 14 pacotes existem também sem Oodle, feitos pela mesma pessoa. O conteúdo é igual em 940 de 940 arquivos. Os arquivos do Cyberpunk não têm essa segunda versão: só se sabe que abrem.
+- **Cópias estragadas de propósito:** 1.980. O motor recusou 582 e nunca caiu; em 198 mostrou outro conteúdo sem perceber, porque o formato não guarda uma soma de verificação. As outras não mudaram o que se lê.
+- **Não testado:** Windows e jogos comerciais.
+
+## 25. Defeitos de uma ampliação
+`scripts/bench-upscale.py defects`, resultado em `benchmarks/results/defects-1.json`. Defeitos colocados de propósito em texturas CC0 de dois autores. Os limites foram escolhidos só com o ambientCG; o Poly Haven é a prova.
+
+| Texturas | Ampliações limpas | Alarmes falsos | Defeitos achados pelo nome certo | Defeitos achados com qualquer nome |
+| --- | --- | --- | --- | --- |
+| ambientCG | 116 | 2 | 85% de 472 | 93% |
+| **Poly Haven** | 128 | **0** | **97%** de 544 | 99% |
+
+Os dois alarmes falsos são de texturas com recorte. Nenhum número diz se o resultado é bonito. Uma textura já gravada em blocos perde variações pequenas pelo formato; `packed=True` desconta isso, para não culpar a ampliação.
+
+## 26. Qual método de ampliação, para cada tipo de textura
+`scripts/bench-upscale.py methods`, resultados em `benchmarks/results/methods-*.json`. Oito materiais CC0 do ambientCG e oito do Poly Haven são reduzidos, ampliados de novo e comparados com o original. Processador, sem placa de vídeo.
+
+**Cores em 512 pixels, como vieram e guardadas antes em BC1, como nos jogos.** Erro médio de 0 a 255; menor é melhor. ambientCG / Poly Haven:
+
+| Método | 2×, original | 2×, **de BC1** | 4×, original | 4×, **de BC1** | Segundos por megapixel em 4× |
+| --- | --- | --- | --- | --- | --- |
+| Regras (Lanczos) | 3,37 / **5,68** | **4,92 / 6,96** | 4,76 / 7,94 | **6,12 / 8,88** | 0,05 |
+| SwinIR-S | **3,24** / 5,72 | 5,37 / 7,97 | **4,42 / 7,86** | 6,51 / 9,64 | 6 a 8 |
+| Real-ESRGAN x4plus | 4,32 / 7,59 | 5,11 / 8,10 | 6,27 / 9,35 | 7,03 / 10,04 | 11 a 14 |
+| Real-ESRGAN x2plus | 5,04 / 7,80 | 5,80 / 8,11 | — | — | — |
+| Real-ESRGAN general-x4v3 | — | — | 5,27 / 8,84 | 6,19 / 9,31 | 0,7 a 0,8 |
+
+- **De uma textura já em BC1, nenhum modelo chega mais perto do original que as regras** na média dos dois autores. A vantagem do SwinIR some: ele reforça também as marcas da compressão.
+- **Normais, rugosidade e altura** (`methods-ambientcg.json`, `methods-polyhaven.json`, 256 pixels): o Real-ESRGAN erra sempre mais que as regras e tem de 6 a 21 defeitos em 8 texturas; as regras têm no máximo 1. O motor já o recusa nesses tipos, e a medida confirma. O SwinIR empata ou ganha por pouco em erro, mas com defeitos.
+- **O que o número não vê:** um modelo inventa detalhe que pode parecer melhor. Isso só se decide olhando, e o motor não diz que ficou melhor.
+- **Decisão:** as regras continuam o padrão; o Real-ESRGAN continua opcional, só para cores; o SwinIR **não** entra. A memória do motor guarda isso, e o plano de `graphics-plan` mostra.
+- **Falta:** a RTX 5070 (o comando está em [TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md)) e texturas de um jogo de verdade.
