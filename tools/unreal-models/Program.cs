@@ -1,10 +1,11 @@
 // Models, skeletons and animations out of a cooked game of Unreal, by CUE4Parse (Apache-2.0). A program of its own: the engine of ReverseForge starts it and reads what it wrote.
 //
-//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--only TEXT] [--list] [--global FILE.utoc]
+//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--global FILE.utoc] [--container FILE] [--only TEXT] [--exact PATH] [--first] [--list]
 //
 // FOLDER/models.json says what every asset holds and which files were written: .glb for meshes, .usda for animations. It opens no encrypted container and fetches nothing.
 using System.Text.Json;
 using CUE4Parse.FileProvider;
+using CUE4Parse.FileProvider.Objects;
 using CUE4Parse.MappingsProvider.Usmap;
 using CUE4Parse.UE4.Assets.Exports;
 using CUE4Parse.UE4.Assets.Exports.Animation;
@@ -24,14 +25,19 @@ if (args.Length < 1 || output is null || !Enum.TryParse<EGame>(Told("--game"), o
 }
 var only = Told("--only") ?? "";
 var list = args.Contains("--list");
+var exact = Told("--exact");
+var container = Told("--container");
+var quality = args.Contains("--first") ? EMeshQuality.Highest : EMeshQuality.All;
 Directory.CreateDirectory(output);
-using var provider = new DefaultFileProvider(args[0], SearchOption.TopDirectoryOnly, new VersionContainer(game), StringComparer.OrdinalIgnoreCase);
+using var provider = new DefaultFileProvider(args[0], SearchOption.AllDirectories, new VersionContainer(game), StringComparer.OrdinalIgnoreCase);
 if (Told("--mappings") is { } mappings) provider.MappingsContainer = new FileUsmapTypeMappingsProvider(mappings);
 provider.Initialize();
 if (Told("--global") is { } shared) provider.RegisterVfs(shared);
 var mounted = provider.Mount();
 provider.PostMount();
 
+bool Same(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+string Plain(string path) => path.Replace('\\', '/').ToLowerInvariant();
 object? Box(FBoxSphereBounds? b) => b is null ? null : new { origin = Three(b.Origin), extent = Three(b.BoxExtent) };
 float[] Three(FVector v) => [v.X, v.Y, v.Z];
 string Short(Exception e)
@@ -65,7 +71,15 @@ var rows = new List<object>();
 var bad = new List<object>();
 int opened = 0;
 var classes = new SortedDictionary<string, int>();
-foreach (var file in provider.Files.Values.Where(f => f.Extension is "uasset" && f.Path.Contains(only, StringComparison.OrdinalIgnoreCase)).DistinctBy(f => f.Path).OrderBy(f => f.Path, StringComparer.Ordinal).ToArray())
+// a mod may hold a file that the game has too: with --container it is the one of that container
+IEnumerable<GameFile> all = provider.Files.Values;
+if (container is not null)
+{
+    var from = provider.MountedVfs.Where(v => Same(v.Path, container)).ToArray();
+    if (from.Length == 0) { Console.Error.WriteLine("this container could not be opened; it may be encrypted"); return 3; }
+    all = from.SelectMany(v => v.Files.Values);
+}
+foreach (var file in all.Where(f => f.Extension is "uasset" && (exact is null || Plain(f.Path) == Plain(exact)) && f.Path.Contains(only, StringComparison.OrdinalIgnoreCase)).DistinctBy(f => f.Path).OrderBy(f => f.Path, StringComparer.Ordinal).ToArray())
 {
     CUE4Parse.UE4.Assets.IPackage package;
     try { package = provider.LoadPackage(file); opened++; }
@@ -89,7 +103,7 @@ foreach (var file in provider.Files.Values.Where(f => f.Extension is "uasset" &&
                 session.Add(one);
                 // glTF for meshes; this program writes animations only in its other forms
                 var form = one is UAnimSequence ? EMeshFormat.USD : EMeshFormat.Gltf2;
-                var done = await session.RunAsync(output, new ExportOptions(meshFormat: form, meshQuality: EMeshQuality.All, exportMaterials: false, socketFormat: ESocketFormat.None));
+                var done = await session.RunAsync(output, new ExportOptions(meshFormat: form, meshQuality: quality, exportMaterials: false, socketFormat: ESocketFormat.None));
                 files = done.SelectMany(r => r.DiskFilePaths ?? []).Select(f => Path.GetRelativePath(output, f).Replace('\\', '/')).Order(StringComparer.Ordinal).ToArray();
                 if (done.FirstOrDefault(r => !r.Success)?.Error is { } wrong) error = Short(wrong);
             }

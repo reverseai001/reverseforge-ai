@@ -94,6 +94,18 @@ def main():
     for n,t in shapes.items():
         s=solid(t);q=solid(stl(o.folder/(PARTS[n]+".STL")));parts.append({"part":n,"size":s[0],"size_stl":q[0],"area":round(s[1],4),"area_stl":round(q[1],4),"volume":round(s[2],5),"volume_stl":round(q[2],5)})
     end={"list_of_properties":found,"runs":result,"stored_in_other_ways":same,"parts_against_stl":parts}
+    if o.marauder:
+        # the same through the engine, from a folder that lies as the game was installed: it finds the program file and the list by itself
+        from reverseforge import inside,rework
+        there=o.folder/"game/AutonomousExcavator/Content/Paks";there.mkdir(parents=True,exist_ok=True)
+        for f in dig.iterdir():
+            if not (there/f.name).exists():os.link(f,there/f.name)
+        os.environ.update(REVERSEFORGE_HOME=str((o.folder/"home").resolve()),REVERSEFORGE_UNREAL_MODELS=str(o.tool.resolve()),**({"REVERSEFORGE_OODLE":str(o.oodle.resolve())} if o.oodle else {}));box=there.absolute()/"AutonomousExcavator-Windows.utoc";names=sorted(r["path"] for r in inside.PACKS["UTOC"](box).rows if r["path"].endswith(".uasset"));picked=[n for n in names if n.rsplit("/",1)[-1][:-7] in PARTS]+[n for n in names if "/SM_" in n][::15];mine=[];to=(o.folder/"taken").resolve();to.mkdir(exist_ok=True);want={Path(f).name:h for f,h in seen.get("excavator with the list out of its program",{}).items()}
+        for n in [*picked,next(n for n in names if "/T_" in n)]:
+            t=time.monotonic()
+            try:r=rework.picture(box,n,to,"glb",authorized=True);mine.append({"path":n,"seconds":round(time.monotonic()-t,1),"triangles":r["triangles"],"engine":r["engine"],"names":r["names_of_properties"],"same_as_alone":want.get(n.rsplit("/",1)[-1][:-7]+".glb")==r["sha256"]})
+            except ValueError as e:mine.append({"path":n,"seconds":round(time.monotonic()-t,1),"refused":str(e)})
+        end["through_the_engine"]=mine
     end["blender"]="not there"
     if o.blender:
         files=[p for n in ("UE5_8 Tagged Uncompressed","excavator with the list out of its program") for p in sorted((o.folder/"out"/n.replace(" ","_")).rglob("*.glb"))][:60];job=o.folder/"blender.json";job.write_text(json.dumps([{"in":str(p),"do":"nothing"} for p in files]));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=600);said=Path(str(job)+".out.json")

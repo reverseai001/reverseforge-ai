@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,inside,memory,nif,purpose,repack,studies,uetex,unity_mesh
+from . import assets,dds,inside,memory,nif,purpose,repack,studies,uetex,unity_mesh,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -59,8 +59,8 @@ def _png(b,flip=False):
         with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();i=i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA");(i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i).save(out,"PNG")
     except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
     return out.getvalue()
-def _model(path,name,folder,beside):
-    """A model (.nif) as a new .glb with its textures, for an editor. pack-edit takes the changed .glb back."""
+def _model(path,name,folder,beside,**unreal):
+    """A model as a new .glb for an editor. pack-edit takes a changed .glb back into a .nif and a bundle of Unity; one of Unreal only comes out."""
     kind,row,b=_one(path,name);packs=[]
     if kind=="UNITYFS" and row["path"].startswith(unity_mesh.NAME):
         pack=inside.PACKS[kind](Path(path));rows={r["path"]:r for r in pack.rows};missing=[]
@@ -68,6 +68,9 @@ def _model(path,name,folder,beside):
             try:return _png(b"".join(pack.pieces(rows[texture])),True)
             except ValueError:missing.append(texture);return None
         out,facts=unity_mesh.to_glb(pack,row,own);return row,out,{**facts,"textures_missing":missing}
+    if kind in ("UTOC","PAK") and row["path"].lower().endswith(".uasset"):
+        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);out,facts=unreal_models.to_glb(path,row["path"],shared=shared,**unreal);return row,out,facts
+    if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
     if not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
     missing=[]
@@ -85,11 +88,11 @@ def _place(folder,row,form,b):
         with to.open("xb") as f:f.write(b)
     except FileExistsError as e:raise ValueError("This folder already has a file with this name") from e
     return {"status":"copied","path":str(to),"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),"from":row["path"]}
-def picture(path,name,folder,form="png",*,authorized,beside=()):
+def picture(path,name,folder,form="png",*,authorized,beside=(),engine=None,names=None):
     """One texture of a package as a new .png (its largest level) or .dds (all levels), or a model as a .glb, in a folder of the person."""
     if not authorized:raise ValueError("Explicit authorization required")
     folder=Path(folder)
-    if form=="glb" and folder.is_absolute() and folder.is_dir():row,b,facts=_model(path,name,folder,beside);return {**_place(folder,row,form,b),**facts}
+    if form=="glb" and folder.is_absolute() and folder.is_dir():row,b,facts=_model(path,name,folder,beside,engine=engine,mappings=names);return {**_place(folder,row,form,b),**facts}
     if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png, dds or glb, and a folder that exists")
     _,row,b=_one(path,name)
     if b[:4]!=b"DDS ":
