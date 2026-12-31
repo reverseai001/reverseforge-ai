@@ -25,6 +25,7 @@ GIB=1024**3
 LIMITS={"seconds":(10,86400,1800),"output_bytes":(1,1024*GIB,5*GIB),"attempts":(1,10,3)}
 _KEYS={"schema_version","kind","project_id","engine","type","params","inputs","mode","share_private","needs","limits","job_id"}
 
+STOPPED="Cancelled"  # what a worker says when the person stopped the job
 class LostLease(Exception):
     """Another worker owns this job now, or it was closed."""
 
@@ -38,6 +39,19 @@ def _times(events,state):
         elif e["event"] in ("done","failed","cancelled"):ended=e["at"]
     now=_now();wait=None if into is None else (began or ended or (now if state=="queued" else None));work=None if began is None else ended or (now if state=="running" else None)
     return {"waited":None if wait is None else round(max(0,wait-into),3),"worked":None if work is None else round(max(0,work-began),3)}
+
+def _runs(events):
+    """The times that a person asked for the job, each with the attempts that the queue made by itself: [{number, asked, attempts:[{number, began, ended, end, where, resumed, detail}]}]."""
+    out=[]
+    for e in events:
+        what,detail=e["event"],e["detail"]
+        if what in ("submitted","queued again") or not out:out.append({"number":len(out)+1,"asked":e["at"],"attempts":[]})
+        tries=out[-1]["attempts"]
+        if what=="started":
+            m=re.match(r"attempt (\d+), (\w+) worker",detail);tries.append({"number":int(m[1]) if m else len(tries)+1,"began":e["at"],"ended":None,"end":None,"where":m[2] if m else None,"resumed":RESUMED in detail,"detail":""})
+        elif what in ("done","failed","cancelled","requeued","released") and tries and tries[-1]["ended"] is None:tries[-1].update(ended=e["at"],end=what,detail=detail)
+    return out
+RESUMED="from its last checkpoint"
 
 # ---- description
 
@@ -214,9 +228,12 @@ class Queue:
                     self._set(c,r["id"],"failed",str(e),state="failed",error=str(e)[:500]);continue
                 if bad:self._set(c,r["id"],"failed","wrong ID",state="failed",error="The stored job has another ID");continue
                 if why_not(does,self._as(does,caps),location,disk_free=disk_free,reserve=reserve):continue
-                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}"+("" if spec["engine"]==__version__ else f", made by engine {spec['engine']}, done by {__version__}"),state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
-                return {"spec":spec,"lease":lease,"attempt":r["attempt"]+1}
+                lease=uuid.uuid4().hex;self._set(c,r["id"],"started",f"attempt {r['attempt']+1}, {location} worker {worker}"+(", "+RESUMED if self._resumes(r["id"]) else "")+("" if spec["engine"]==__version__ else f", made by engine {spec['engine']}, done by {__version__}"),state="running",attempt=r["attempt"]+1,lease=lease,worker=worker,expires=_now()+LEASE,error=None)
+                return {"spec":spec,"lease":lease,"attempt":r["attempt"]+1,"run":1+c.execute("SELECT COUNT(*) FROM events WHERE job=? AND event='queued again'",(r["id"],)).fetchone()[0]}
         return None
+    def _resumes(self,job):
+        try:return (folder(self.root,job)/"checkpoint.json").is_file()
+        except (ValueError,OSError):return False  # the attempt itself says what is wrong with the folder
     def _held(self,c,job,lease):
         r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
         # An expired lease is over even if nobody else has claimed the job yet.
@@ -245,7 +262,8 @@ class Queue:
         """End an attempt. It is repeated only if that can help and attempts are left."""
         with self._tx() as c:
             r=self._held(c,job,lease);left=again and r["attempt"]<json.loads(r["spec"])["limits"]["attempts"];state="cancelled" if r["cancel"] else "queued" if left else "failed"
-            self._set(c,job,"cancelled" if r["cancel"] else "requeued" if left else "failed",error,state=state,error=error[:500],lease=None,worker=None,expires=None);return state
+            # A stop that was asked for is no error. What else went wrong at that moment stays in the history.
+            self._set(c,job,"cancelled" if r["cancel"] else "requeued" if left else "failed","by the person" if r["cancel"] and error==STOPPED else error,state=state,error=None if r["cancel"] else error[:500],lease=None,worker=None,expires=None);return state
     def release(self,job,lease):
         """Give a job back, for example because the computer shuts down. The attempt does not count."""
         with self._tx() as c:
@@ -255,8 +273,8 @@ class Queue:
             self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None:raise ValueError("Unknown job")
-            if r["state"]=="queued":self._set(c,job,"cancelled",state="cancelled");return "cancelled"
-            if r["state"]=="running":self._set(c,job,"cancel requested",cancel=1);return "cancelling"
+            if r["state"]=="queued":self._set(c,job,"cancelled","by the person",state="cancelled");return "cancelled"
+            if r["state"]=="running":self._set(c,job,"cancel requested","by the person",cancel=1);return "cancelling"
             return r["state"]
     def retry(self,job):
         """Queue a failed or cancelled job again. It continues from its last checkpoint."""
@@ -268,7 +286,7 @@ class Queue:
             self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None,**({"progress":None} if r["state"]=="removed" else {}))
         return "queued"
     def _row(self,r):
-        spec=json.loads(r["spec"]);return {"job_id":r["id"],"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":r["error"]}
+        spec=json.loads(r["spec"]);return {"job_id":r["id"],"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":None if r["state"]=="cancelled" else r["error"]}  # an older engine wrote the stop of the person as an error
     @staticmethod
     def _away(c):c.execute("CREATE TABLE IF NOT EXISTS away(job TEXT PRIMARY KEY)")
     def put_away(self,ids):
@@ -290,8 +308,8 @@ class Queue:
         if state is not None and state not in STATES:raise ValueError("Unknown state")
         with self._tx() as c:
             self._expire(c);self._away(c);rows=c.execute("SELECT * FROM jobs "+("" if away else "WHERE id NOT IN (SELECT job FROM away) ")+"ORDER BY created DESC,id LIMIT 1000").fetchall()
-            begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
-            return [{**self._row(r),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
+            again={r["job"]:r["n"] for r in c.execute("SELECT job,COUNT(*) AS n FROM events WHERE event='queued again' GROUP BY job")};begun={r["job"]:r["at"] for r in c.execute("SELECT job,MAX(at) AS at FROM events WHERE event='started' GROUP BY job")}
+            return [{**self._row(r),"run":1+again.get(r["id"],0),"started":begun.get(r["id"]) if r["state"]=="running" else None} for r in rows if state in (None,r["state"])]
     def reading(self):
         """The jobs that wait or work now, those that work first: [{job_id, type, state, files}]. More than one can read the same file."""
         with self._tx() as c:
@@ -311,8 +329,8 @@ class Queue:
             self._expire(c)
             r=c.execute("SELECT * FROM jobs WHERE id=?",(job,)).fetchone()
             if r is None:raise ValueError("Unknown job")
-            past=c.execute("SELECT at,event FROM events WHERE job=? ORDER BY n",(job,)).fetchall()
-            return {**self._row(r),"spec":json.loads(r["spec"]),"times":_times(past,r["state"]),"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
+            past=c.execute("SELECT at,event,detail FROM events WHERE job=? ORDER BY n",(job,)).fetchall()
+            return {**self._row(r),"spec":json.loads(r["spec"]),"times":_times(past,r["state"]),"runs":(runs:=_runs(past))[-20:],"run":len(runs) or 1,"events":[{"at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(e["at"])),"event":e["event"],"detail":e["detail"]} for e in c.execute("SELECT * FROM events WHERE job=? ORDER BY n DESC LIMIT 50",(job,))][::-1]}
 
 def folder(root,job):
     if not isinstance(job,str) or not re.fullmatch(r"J-[0-9a-f]{24}",job):raise ValueError("Invalid job ID")

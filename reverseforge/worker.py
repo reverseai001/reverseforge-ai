@@ -393,13 +393,13 @@ def _run(q,claimed,location,log=print):
         except BaseException as e:diagnostics.failure("job.end",e,level="WARNING" if isinstance(e,KeyboardInterrupt) else "ERROR",stack=isinstance(e,Exception),ms=1000*(time.monotonic()-start),**who);raise
     # What a failed job said, and its last lines when the fault was in the engine itself.
     why=None
-    if state!="done":
+    if state not in ("done","cancelled"):
         e={};end=""
         with contextlib.suppress(ValueError,OSError):base=jobs.folder(q.root,job);e=_get(base/"error.json") or {};end=diagnostics.tail(base/"log.txt")
         why={"type":"job","text":e.get("error") or str(state),**({"stack":end[end.rfind("Traceback (most"):]} if "Traceback (most" in end else {})}
     used={}
     with contextlib.suppress(ValueError,OSError):used={k:v for k,v in (usage.of(q.root,job) or {}).items() if k in usage.NUMBERS and v is not None}
-    diagnostics.log("INFO" if state=="done" else "WARNING" if state in (None,"cancelled","queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state,**used},**who)
+    diagnostics.log("INFO" if state in ("done","cancelled") else "WARNING" if state in (None,"queued") else "ERROR","job.end",ms=1000*(time.monotonic()-start),error=why,data={"type":spec["type"],"state":state,**used},**who)
     if state=="done" and location=="local":_remember(q.root,job,who)
     return state
 def _remember(root,job,who):
@@ -430,7 +430,7 @@ def _attempt(q,claimed,location,log=print):
         q.prepare(spec,alive)
         for n in ("error.json","progress.json",usage.FILE,usage.OWN):(base/n).unlink(missing_ok=True)
         _put(base/"spec.json",spec);env={k:v for k,v in os.environ.items() if k.upper() in _ENV};env.update(PYTHONPATH=os.pathsep.join(x for x in sys.path if x),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1")
-        with (base/"log.txt").open("ab") as f:f.write(f"--- attempt {claimed['attempt']}, {location}\n".encode())
+        with (base/"log.txt").open("ab") as f:f.write(f"--- run {claimed.get('run',1)}, attempt {claimed['attempt']}, {location}, {time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}\n".encode())
         extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=="nt" else {"start_new_session":True}
         args=[sys.executable,*ENTRY,str(root),job];extra.update(cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT);card=spec["params"].get("backend")=="realesrgan" and spec["params"].get("device")!="cpu";before=monitor.gpus() if card else None
         if os.name=="nt":
@@ -444,8 +444,8 @@ def _attempt(q,claimed,location,log=print):
             time.sleep(POLL);now=time.monotonic();gauge.look()
             if now-beat>=BEAT or beat==0:
                 beat=now
-                if q.heartbeat(job,lease,_get(base/"progress.json")):stop=("Cancelled",False)
-            elif now-asked>=1 and (asked:=now) and q.cancelled(job):stop=("Cancelled",False)
+                if q.heartbeat(job,lease,_get(base/"progress.json")):stop=(jobs.STOPPED,False)
+            elif now-asked>=1 and (asked:=now) and q.cancelled(job):stop=(jobs.STOPPED,False)
             if now-start>limit["seconds"]:stop=(f"Time limit of {limit['seconds']} seconds reached",False)
             if now-measured>=2:
                 measured=now
@@ -467,7 +467,7 @@ def _attempt(q,claimed,location,log=print):
         if state=="done":(base/"checkpoint.json").unlink(missing_ok=True)
         return state
     except _Cancelled:
-        try:return q.fail(job,lease,"Cancelled",again=False)
+        try:return q.fail(job,lease,jobs.STOPPED,again=False)
         except jobs.LostLease:return None
     except jobs.LostLease:
         log(f"{job}: the lease has ended or the job was closed");return None

@@ -20,6 +20,7 @@ import math
 import os
 import platform
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -27,6 +28,7 @@ import traceback
 import uuid
 from collections import Counter,deque
 from pathlib import Path
+from xml.etree import ElementTree
 from .evidence import bytes_of,patient
 
 LEVELS=("TRACE","DEBUG","INFO","WARNING","ERROR");RANK={k:i for i,k in enumerate(LEVELS)}
@@ -285,6 +287,34 @@ def _booted():
             f=ctypes.windll.kernel32.GetTickCount64;f.restype=ctypes.c_ulonglong;return time.time()-f()/1000
         return time.time()-float(Path("/proc/uptime").read_text().split()[0])
     except (OSError,ValueError,AttributeError):return None
+_ASKS={"System":(41,1074,6006,6008),"Application":(1000,)}
+_SAYS={41:"power",6008:"unexpected",1074:"asked",6006:"stopped",1000:"program"}
+def _windows(log,since,until):
+    """The few events of Windows about a stop, as XML. Only their number, time and process are kept: the texts can name the person."""
+    when=lambda t:time.strftime("%Y-%m-%dT%H:%M:%S.000Z",time.gmtime(t));ids=" or ".join(f"EventID={i}" for i in _ASKS[log])
+    p=subprocess.run(["wevtutil","qe",log,"/f:xml","/c:40","/rd:true",f"/q:*[System[({ids}) and TimeCreated[@SystemTime>='{when(since)}' and @SystemTime<='{when(until)}']]]"],capture_output=True,timeout=10,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+    if p.returncode:raise OSError("wevtutil "+str(p.returncode))
+    return p.stdout.decode("utf-8","replace")
+def _told_by_system(since,until,pid,read=None):
+    """What the system wrote between the last activity and now: [{at, id, what, same_process}], or None when it cannot be asked. Being there is no proof of a cause, except for a program with this very process number."""
+    import calendar
+    if read is None:
+        if os.name!="nt":return None
+        read=_windows
+    out=[]
+    try:
+        for log in _ASKS:
+            for e in ElementTree.fromstring("<all>"+re.sub(r"<\?xml.*?\?>","",read(log,since,until))+"</all>"):
+                x={i.tag.rpartition("}")[2]:i for i in e.iter() if i.tag.rpartition("}")[2] in ("EventID","TimeCreated")};n=int(x["EventID"].text);data=[i for i in e.iter() if i.tag.endswith("}Data") or i.tag=="Data"]
+                if n not in _ASKS[log]:continue
+                same=False
+                if n==1000:
+                    v=next((i.text for i in data if i.get("Name")=="ProcessId"),data[8].text if len(data)>8 else None)
+                    with contextlib.suppress(ValueError,TypeError):same=pid is not None and int(v,16)==pid
+                    if not same:continue  # another program
+                out.append({"at":calendar.timegm(time.strptime(x["TimeCreated"].get("SystemTime")[:19],"%Y-%m-%dT%H:%M:%S")),"id":n,"what":_SAYS[n],"same_process":same})
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,ElementTree.ParseError,subprocess.SubprocessError):return None
+    return sorted(out,key=lambda x:x["at"])[-20:]
 def notice():
     """Find processes that ended without saying so, and keep a report of each. Called when the engine starts."""
     new=[];boot=_booted();put_away=set(_cleared()["reports"])
@@ -296,7 +326,9 @@ def notice():
         fault=d/(name+".fault");text=""
         with contextlib.suppress(OSError):text=clean(fault.read_bytes()[-MOST_STACK:].decode("utf-8","replace"))
         errors=engine_errors() if m[2]=="engine" else "";first=next(iter(_rows(pieces[0][1])),last[0]);off=boot is not None and last[-1]["t"]<boot
-        report={"schema_version":1,"id":name,"part":m[2],"started":first["t"],"last":last[-1]["t"],"why":"computer_off" if off else "fault" if text or any(r["e"]=="fault" for r in last) else "unknown","fault":text,"stderr":errors[-MOST_STACK:],"rows":list(last),"seen":False}
+        pid=(first.get("data") or {}).get("pid");now=time.time();events=_told_by_system(last[-1]["t"]-5,now,pid if type(pid) is int else None)
+        # A cause needs evidence of this very process. A restart of the computer afterwards is only a fact beside it.
+        report={"schema_version":1,"id":name,"part":m[2],"started":first["t"],"last":last[-1]["t"],"noticed":now,"pid":pid,"restarted":off,"system":events,"why":"fault" if text or any(r["e"]=="fault" for r in last) else "program_error" if any(x["same_process"] for x in events or ()) else "unknown","fault":text,"stderr":errors[-MOST_STACK:],"rows":list(last),"seen":False}
         try:t=to.with_suffix(".tmp");t.write_text(json.dumps(report,ensure_ascii=False),encoding="utf-8",newline="\n");patient(os.replace,t,to)
         except OSError:continue
         for x in (fault,d/(name+".lock")):
@@ -312,7 +344,9 @@ def crashes(full=False):
     out=[];d=folder()
     for p in d.glob("crash-S-*.json") if d.is_dir() else []:
         with contextlib.suppress(OSError,ValueError):
-            r=json.loads(p.read_text(encoding="utf-8"));out.append(r if full else {**{k:r[k] for k in ("id","part","started","last","why","seen")},"step":next((x["e"]+(": "+x["text"] if x.get("text") else "") for x in reversed(r["rows"])),None)})
+            r=json.loads(p.read_text(encoding="utf-8"))
+            if r["why"]=="computer_off":r.update(why="unknown",restarted=True)  # an older engine took the restart for the cause
+            out.append(r if full else {**{k:r[k] for k in ("id","part","started","last","why","seen")},"noticed":r.get("noticed"),"restarted":r.get("restarted"),"step":next((x["e"]+(": "+x["text"] if x.get("text") else "") for x in reversed(r["rows"])),None)})
     return sorted(out,key=lambda r:-r["last"])
 def seen():
     """The person has looked at the reports. They stay."""
@@ -478,7 +512,7 @@ def clear(*,until,**filters):
 
 PACK=re.compile("pack-[0-9a-f]{12}");MOST_EVENTS=20000;MOST_PART=8*MIB
 _LEVEL={"ERROR":"ERRO","WARNING":"AVISO","INFO":"INFO","DEBUG":"DEBUG","TRACE":"TRACE"}
-_WHY={"computer_off":"o computador foi desligado ou reiniciado durante a execução","fault":"o programa terminou por uma falha","unknown":"o processo terminou sem registrar o motivo"}
+_WHY={"fault":"o próprio programa registrou uma falha","program_error":"o Windows registrou uma falha deste processo","unknown":"não se sabe; o processo parou de registrar"}
 def _at(t):return time.strftime("%Y-%m-%d %H:%M:%S",time.localtime(t))
 def _line(r):
     e=r.get("error") or {};return " ".join(x for x in (_at(r["t"]),_LEVEL[r["l"]],f"{r['p']}/{r['e']}",r.get("text") or "",f"[{e['type']}: {e['text'][:300]}]" if e else "",f"(código {r['data']['code']})" if isinstance((r.get("data") or {}).get("code"),int) else "",f"{r['ms']} ms" if "ms" in r else "",f"op={r['op']}" if r.get("op") else "",f"tarefa={r['task']}" if r.get("task") else "") if x)
@@ -494,7 +528,7 @@ def _write_summary(chosen,data,dead,system,config,since,project):
         if e.get("stack"):out+=["","### Stack trace","",*_block(e["stack"])]
         out+=["","### Etapas antes do erro","",*_block("\n".join(map(_line,chosen["before"][-40:])))]
     out+=["","## Erros e avisos","",_table(("Nível","Parte","Evento","Erro","Vezes","Último"),[(_LEVEL[x["level"]],x["part"],x["event"],": ".join(v for v in (x["type"],x["text"]) if v),x["count"],_at(x["last"])) for x in data["errors"][:30]])]
-    out+=["","## Encerramentos inesperados","",_table(("Parte","Início","Último registro","Causa","Última etapa"),[(r["part"],_at(r["started"]),_at(r["last"]),_WHY[r["why"]],_line(r["rows"][-1])[20:] if r["rows"] else "") for r in dead[:10]])]
+    out+=["","## Encerramentos inesperados","",_table(("Parte","Início","Última atividade","Percebido","Causa","O computador reiniciou depois","O que fazia por último, sem ser a causa"),[(r["part"],_at(r["started"]),_at(r["last"]),_at(r["noticed"]) if r.get("noticed") else "não registrado",_WHY[r["why"]],{True:"sim",False:"não"}.get(r.get("restarted"),"não se sabe"),_line(r["rows"][-1])[20:] if r["rows"] else "") for r in dead[:10]])]
     if dead and (dead[0]["fault"] or dead[0]["stderr"]):out+=["","### O que o último escreveu ao terminar","",*_block((dead[0]["fault"] or dead[0]["stderr"])[-4000:])]
     out+=["","## Desempenho","",_table(("Parte","Operação","Vezes","Média (ms)","Máximo (ms)"),[(x["part"],x["event"],x["count"],x["mean_ms"],x["max_ms"]) for x in data["slow"][:15]])]
     out+=["","## Computador e dependências","",*_block(json.dumps({k:v for k,v in system.items() if isinstance(v,(dict,list))},ensure_ascii=False,indent=1)[:12000],"json"),"","## Configurações relevantes","",*_block(json.dumps(config,ensure_ascii=False,indent=1)[:4000],"json")]

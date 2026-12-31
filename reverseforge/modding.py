@@ -35,6 +35,29 @@ Teste primeiro em uma cópia do projeto. Ainda não foi testada no seu projeto.
     (output/"mod-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8",newline="\n")
     return manifest
 
+DEMO_TEXT='''# Demonstração: regras de pontuação
+
+Um arquivo de regras para o jogo de teste do ReverseForge. Não é um mod para um jogo real, e não há o que compilar nem instalar.
+
+## Configurar
+Mude os números em `rules.json`, de 0 a 10000:
+- `coin_points`: pontos por moeda. O original é 10.
+- `enemy_points`: pontos por inimigo. O original é 50.
+- `finish_bonus`: pontos por terminar a fase. O original é 100.
+
+Não mude `schema_version` nem `target`: eles dizem para que o arquivo serve.
+
+## Conferir
+O Studio confere o arquivo quando o cria. Para calcular uma partida, na pasta deste arquivo:
+
+    reverseforge mod-demo --rules rules.json --coins 3 --enemies 2 --finished
+
+O resultado é moedas × `coin_points` + inimigos × `enemy_points`, mais `finish_bonus` se a fase terminou.
+
+## Desfazer
+Sem `--rules rules.json`, a pontuação volta à original. Para descartar tudo, apague esta pasta.
+'''
+
 def rules_scaffold(output, slug, *, authorized):
     """A data-only mod for the original ReverseForge scoring demo."""
     if not authorized:
@@ -44,6 +67,7 @@ def rules_scaffold(output, slug, *, authorized):
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     data={"schema_version":1,"target":"reverseforge-original-score-demo","id":slug,
           "coin_points":20,"enemy_points":75,"finish_bonus":120}
+    (output/"README.md").write_text(DEMO_TEXT,encoding="utf-8",newline="\n")
     (output/"rules.json").write_text(json.dumps(data,indent=2)+"\n",encoding="utf-8",newline="\n")
     return data
 
