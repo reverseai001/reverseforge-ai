@@ -1,6 +1,6 @@
 """Pilot: bundles of Unity from public mods through UnityPy (MIT), a program of others: what lies in them, a texture changed, and what else changed with it.
 
-    python scripts/pilot-unity.py FOLDER [--out RESULT.json]      needs: pip install UnityPy==1.26.2
+    python scripts/pilot-unity.py FOLDER [--out RESULT.json]      needs: pip install UnityPy==1.25.0
 
 The bundles are fetched into FOLDER by the hash of their bytes (benchmarks/unity.json). For each one: every object is counted by its kind, textures become pictures, meshes
 become .obj. Then one texture gets a known mark, the bundle is written again and opened again. The bytes of every other object have to be the same, and the mark has to be there.

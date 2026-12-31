@@ -755,6 +755,8 @@ As versões seguintes foram feitas por nós a partir do pacote público. Nenhuma
 
 **O que as imagens mostraram e os números não:** malhas com esqueleto voltavam giradas. Corrigido, e a tabela é de depois. **Não provado:** nenhum jogo nem motor abriu um modelo mudado. Não há animações.
 
+**Skyrim de 2011, na segunda medida** (`benchmarks/results/models-2.json`, mesmo piloto): os 6 modelos dessa edição agora são lidos e regravados. São 14 idas e voltas pelo Blender: o Nifly vê o mesmo que nós nas 14, e o ponto mais distante do lugar certo ficou a 0,000005 unidade. Prova independente: o mesmo modelo, publicado nas duas edições, dá os mesmos pontos, UV, faces e pesos. São poucos modelos, todos dos testes do Nifly. Lidos no total: 54.
+
 ## 22. Para que serve uma textura, com o que outros projetos ensinaram
 `scripts/bench-purpose.py`, resultado em `benchmarks/results/purpose-1.json`. São 2.810 texturas de nove projetos públicos. A resposta certa vem do material e fica escondida; cada projeto é julgado só com os hábitos dos outros oito.
 

@@ -1,0 +1,4885 @@
+{
+ "schema_version": 1,
+ "kind": "models",
+ "blender": "4.0.2",
+ "seconds_in_blender": 139.0,
+ "witness": true,
+ "rows": [
+  {
+   "model": "00000a91",
+   "sha256": "2f7fb91cf3abe5bcfdeb9cc85327982babfad2b0ddd872bb0ec463c960361f3e",
+   "bytes": 190271,
+   "status": "read",
+   "stream": 100,
+   "parts": 47,
+   "unknown_parts": [],
+   "shapes": 6,
+   "vertices": 2065,
+   "skins": 6,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.1,
+   "blender": {
+    "nothing": {
+     "bones": 4,
+     "vertices": 2107,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1,
+      "the same": 5
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "normals": 1
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.974491129932114e-08
+     }
+    },
+    "move": {
+     "moved": [
+      112,
+      707,
+      70,
+      154,
+      138,
+      312,
+      16
+     ],
+     "bones": 4,
+     "vertices": 2107,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 6
+     },
+     "changed_parts": 11,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1493,
+      "normals": 311
+     },
+     "farthest_from_the_right_place": 1.1720649831349204e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.977542192664741e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00459,
+    "spread_of_the_original": 14.05
+   }
+  },
+  {
+   "model": "1stpersondaedricgreatchair",
+   "sha256": "30a7dc1bea75e1b5ddacaac6952b009b08d745209d3697db5a5a8cc9cbf777aa",
+   "bytes": 743801,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 20079,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.67,
+   "blender": {
+    "nothing": {
+     "vertices": 20079,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "normals": 12,
+      "colors": 15
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.955080501041871e-07
+     }
+    },
+    "move": {
+     "moved": [
+      4437,
+      4437,
+      4437
+     ],
+     "vertices": 20079,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 13311,
+      "normals": 663,
+      "colors": 15
+     },
+     "farthest_from_the_right_place": 0.00011606033256358605,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.955080501041871e-07
+     }
+    },
+    "more": {
+     "vertices": 20079,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.00011588222155135483,
+     "box_differs": 0.00011444091796875,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.02467786947885e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.00054,
+    "original_and_moved": 0.00857,
+    "spread_of_the_original": 9.63
+   }
+  },
+  {
+   "model": "1stpersondwarvengreatchair",
+   "sha256": "daad952899af1832de55cedb7ae943992ddd6d8bc559decccfc79624e88bbe6b",
+   "bytes": 538094,
+   "status": "read",
+   "stream": 100,
+   "parts": 25,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 4,
+   "vertices": 14953,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.47,
+   "blender": {
+    "nothing": {
+     "vertices": 14953,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 4
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "normals": 22,
+      "colors": 532
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.345753686322886e-08
+     }
+    },
+    "move": {
+     "moved": [
+      882,
+      882,
+      882,
+      1659
+     ],
+     "vertices": 14953,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 4
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 4305,
+      "normals": 243,
+      "colors": 532
+     },
+     "farthest_from_the_right_place": 0.00011039121099351904,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.345753686322886e-08
+     }
+    },
+    "more": {
+     "vertices": 14953,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 4
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.00011539065141490306,
+     "box_differs": 0.0001068115234375,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.35969612454899e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00266,
+    "spread_of_the_original": 6.77
+   }
+  },
+  {
+   "model": "1stpersonebonygreatchair",
+   "sha256": "39ff220fcda59343790952d0dfbb0ea5c85a96b69eb458fd326f08f0f319f2b2",
+   "bytes": 743804,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 20079,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.65,
+   "blender": {
+    "nothing": {
+     "vertices": 20079,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "normals": 12,
+      "colors": 15
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.955080501041871e-07
+     }
+    },
+    "move": {
+     "moved": [
+      4437,
+      4437,
+      4437
+     ],
+     "vertices": 20079,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 13311,
+      "normals": 663,
+      "colors": 15
+     },
+     "farthest_from_the_right_place": 0.00011606033256358605,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.955080501041871e-07
+     }
+    },
+    "more": {
+     "vertices": 20079,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.00011588222155135483,
+     "box_differs": 0.00011444091796875,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.02467786947885e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.00054,
+    "original_and_moved": 0.00857,
+    "spread_of_the_original": 9.63
+   }
+  },
+  {
+   "model": "1stpersonelvengreatchair",
+   "sha256": "fe9b676013abee8be2f0ac9924523cba50f95c6f9ea9de28d3e00edfcd38c20f",
+   "bytes": 150596,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 4176,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.13,
+   "blender": {
+    "nothing": {
+     "vertices": 4176,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "colors": 1536
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.377493855032098e-08
+     }
+    },
+    "move": {
+     "moved": [
+      560,
+      560,
+      560
+     ],
+     "vertices": 4176,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1680,
+      "normals": 258,
+      "colors": 1536
+     },
+     "farthest_from_the_right_place": 7.86873205193925e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.12873236115177e-08
+     }
+    },
+    "more": {
+     "vertices": 4176,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 7.785160687240047e-05,
+     "box_differs": 7.43865966796875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.106639316501402e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00423,
+    "spread_of_the_original": 6.36
+   }
+  },
+  {
+   "model": "1stpersonglassgreatchair",
+   "sha256": "2035c795f05bc4748569317639a1298f4938a656a95b78bbde39285d5a4d37fb",
+   "bytes": 405716,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 11274,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.35,
+   "blender": {
+    "nothing": {
+     "vertices": 11274,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 3
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.002881132330646e-07
+     }
+    },
+    "move": {
+     "moved": [
+      1730,
+      1730,
+      1730
+     ],
+     "vertices": 11274,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 5190,
+      "normals": 252
+     },
+     "farthest_from_the_right_place": 0.00012418534842336963,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.002881132330646e-07
+     }
+    },
+    "more": {
+     "vertices": 11274,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.00012410930105804076,
+     "box_differs": 8.7738037109375e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.011853878153944e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00756,
+    "spread_of_the_original": 8.68
+   }
+  },
+  {
+   "model": "1stpersonirongreatchair",
+   "sha256": "e11b86726380802e8cc1ff39382850dbbdcc99ec06349caf23a7251d07119465",
+   "bytes": 84796,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 2223,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.07,
+   "blender": {
+    "nothing": {
+     "vertices": 2223,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "colors": 504
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.973154636347919e-08
+     }
+    },
+    "move": {
+     "moved": [
+      223,
+      223,
+      223
+     ],
+     "vertices": 2223,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 669,
+      "normals": 18,
+      "colors": 504
+     },
+     "farthest_from_the_right_place": 6.058200200181418e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.599025098078846e-08
+     }
+    },
+    "more": {
+     "vertices": 2223,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 6.151753186949739e-05,
+     "box_differs": 3.949565871153027e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.308550751536951e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00891,
+    "spread_of_the_original": 9.67
+   }
+  },
+  {
+   "model": "1stpersonorcishgreatchair",
+   "sha256": "b2f32881359df91702ef7bf0943842518cf47f8560eb09ceaf863e336cabe5a2",
+   "bytes": 103990,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 2730,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.08,
+   "blender": {
+    "nothing": {
+     "vertices": 2730,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 3
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.892728040020487e-08
+     }
+    },
+    "move": {
+     "moved": [
+      363,
+      363,
+      363
+     ],
+     "vertices": 2730,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1089
+     },
+     "farthest_from_the_right_place": 6.613000789519462e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.892728040020487e-08
+     }
+    },
+    "more": {
+     "vertices": 2730,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 6.678444442753448e-05,
+     "box_differs": 4.00543212890625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.213000704570774e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00998,
+    "spread_of_the_original": 10.6
+   }
+  },
+  {
+   "model": "1stpersonsteelgreatchair",
+   "sha256": "38057d62aea9ead81056ee4d44ded189d630b20f82c6db4dfaf98b6ee24dae89",
+   "bytes": 87662,
+   "status": "read",
+   "stream": 100,
+   "parts": 21,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkConvexTransformShape",
+     2
+    ],
+    [
+     "bhkListShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 2277,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.07,
+   "blender": {
+    "nothing": {
+     "vertices": 2277,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 1,
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "colors": 32
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.109077522073262e-08
+     }
+    },
+    "move": {
+     "moved": [
+      325,
+      325,
+      325
+     ],
+     "vertices": 2277,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 975,
+      "normals": 30,
+      "colors": 32
+     },
+     "farthest_from_the_right_place": 6.49664335856341e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.267728013877919e-08
+     }
+    },
+    "more": {
+     "vertices": 2277,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 6.49619536053711e-05,
+     "box_differs": 4.1961669921875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.316116078432822e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00952,
+    "spread_of_the_original": 10.63
+   }
+  },
+  {
+   "model": "TestNifFile_Animated_LE",
+   "sha256": "0b1fba717ac35568ac43c8562c39ca8231199e95ec5c17e7715d11b382ffb1a5",
+   "bytes": 14945,
+   "status": "read",
+   "stream": 83,
+   "parts": 91,
+   "unknown_parts": [
+    [
+     "BSBehaviorGraphExtraData",
+     1
+    ],
+    [
+     "BSEffectShaderPropertyFloatController",
+     2
+    ],
+    [
+     "BSPSysLODModifier",
+     1
+    ],
+    [
+     "BSPSysScaleModifier",
+     1
+    ],
+    [
+     "BSPSysSimpleColorModifier",
+     1
+    ],
+    [
+     "BSPSysSubTexModifier",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiBlendBoolInterpolator",
+     1
+    ],
+    [
+     "NiBlendFloatInterpolator",
+     3
+    ],
+    [
+     "NiBoolData",
+     1
+    ],
+    [
+     "NiBoolInterpolator",
+     3
+    ],
+    [
+     "NiControllerManager",
+     1
+    ],
+    [
+     "NiControllerSequence",
+     3
+    ],
+    [
+     "NiDefaultAVObjectPalette",
+     1
+    ],
+    [
+     "NiFloatData",
+     9
+    ],
+    [
+     "NiFloatInterpolator",
+     9
+    ],
+    [
+     "NiMultiTargetTransformController",
+     1
+    ],
+    [
+     "NiPSysAgeDeathModifier",
+     1
+    ],
+    [
+     "NiPSysBoundUpdateModifier",
+     1
+    ],
+    [
+     "NiPSysCylinderEmitter",
+     1
+    ],
+    [
+     "NiPSysData",
+     1
+    ],
+    [
+     "NiPSysEmitterCtlr",
+     1
+    ],
+    [
+     "NiPSysGravityModifier",
+     1
+    ],
+    [
+     "NiPSysPositionModifier",
+     1
+    ],
+    [
+     "NiPSysRotationModifier",
+     1
+    ],
+    [
+     "NiPSysSpawnModifier",
+     1
+    ],
+    [
+     "NiPSysUpdateCtlr",
+     1
+    ],
+    [
+     "NiParticleSystem",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "NiTextKeyExtraData",
+     3
+    ],
+    [
+     "NiTransformData",
+     3
+    ],
+    [
+     "NiTransformInterpolator",
+     3
+    ]
+   ],
+   "shapes": 5,
+   "vertices": 87,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 87,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 4,
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "colors": 1
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.003648520037713e-08
+     }
+    },
+    "move": {
+     "moved": [
+      25,
+      8,
+      4,
+      4,
+      4
+     ],
+     "vertices": 87,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 5
+     },
+     "changed_parts": 5,
+     "same_bytes": false,
+     "changed": {
+      "moved": 45,
+      "normals": 31,
+      "colors": 1
+     },
+     "farthest_from_the_right_place": 1.5258789076710855e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.5684573510748266e-08
+     }
+    },
+    "more": {
+     "vertices": 87,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 5
+     },
+     "changed_parts": 5,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.412694023413076e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00194,
+    "spread_of_the_original": 9.14
+   }
+  },
+  {
+   "model": "TestNifFile_Animated_LE",
+   "sha256": "fe1734f17986c4f648b3693f13311f630a750fb9ab44a85f7cbd13fa4bba2f52",
+   "bytes": 14945,
+   "status": "read",
+   "stream": 83,
+   "parts": 91,
+   "unknown_parts": [
+    [
+     "BSBehaviorGraphExtraData",
+     1
+    ],
+    [
+     "BSEffectShaderPropertyFloatController",
+     2
+    ],
+    [
+     "BSPSysLODModifier",
+     1
+    ],
+    [
+     "BSPSysScaleModifier",
+     1
+    ],
+    [
+     "BSPSysSimpleColorModifier",
+     1
+    ],
+    [
+     "BSPSysSubTexModifier",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiBlendBoolInterpolator",
+     1
+    ],
+    [
+     "NiBlendFloatInterpolator",
+     3
+    ],
+    [
+     "NiBoolData",
+     1
+    ],
+    [
+     "NiBoolInterpolator",
+     3
+    ],
+    [
+     "NiControllerManager",
+     1
+    ],
+    [
+     "NiControllerSequence",
+     3
+    ],
+    [
+     "NiDefaultAVObjectPalette",
+     1
+    ],
+    [
+     "NiFloatData",
+     9
+    ],
+    [
+     "NiFloatInterpolator",
+     9
+    ],
+    [
+     "NiMultiTargetTransformController",
+     1
+    ],
+    [
+     "NiPSysAgeDeathModifier",
+     1
+    ],
+    [
+     "NiPSysBoundUpdateModifier",
+     1
+    ],
+    [
+     "NiPSysCylinderEmitter",
+     1
+    ],
+    [
+     "NiPSysData",
+     1
+    ],
+    [
+     "NiPSysEmitterCtlr",
+     1
+    ],
+    [
+     "NiPSysGravityModifier",
+     1
+    ],
+    [
+     "NiPSysPositionModifier",
+     1
+    ],
+    [
+     "NiPSysRotationModifier",
+     1
+    ],
+    [
+     "NiPSysSpawnModifier",
+     1
+    ],
+    [
+     "NiPSysUpdateCtlr",
+     1
+    ],
+    [
+     "NiParticleSystem",
+     1
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "NiTextKeyExtraData",
+     3
+    ],
+    [
+     "NiTransformData",
+     3
+    ],
+    [
+     "NiTransformInterpolator",
+     3
+    ]
+   ],
+   "shapes": 5,
+   "vertices": 87,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 87,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 4,
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "colors": 1
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.003648520037713e-08
+     }
+    },
+    "move": {
+     "moved": [
+      4,
+      4,
+      4,
+      25,
+      8
+     ],
+     "vertices": 87,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 5
+     },
+     "changed_parts": 5,
+     "same_bytes": false,
+     "changed": {
+      "moved": 45,
+      "normals": 31,
+      "colors": 1
+     },
+     "farthest_from_the_right_place": 1.5258789076710855e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.5684573510748266e-08
+     }
+    },
+    "more": {
+     "vertices": 87,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 5
+     },
+     "changed_parts": 5,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.412694023413076e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00194,
+    "spread_of_the_original": 9.14
+   }
+  },
+  {
+   "model": "TestNifFile_Billboard_MW",
+   "sha256": "be86cc13ae0bb12299822cb9e329572f245c17c276083eec36a5253eb96eb341",
+   "bytes": 823,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Corrupted",
+   "sha256": "181489cc8e73cab0b931ba0f8ce8cafcce1e468e25a731bcf3a4563f3c93933b",
+   "bytes": 9317,
+   "status": "read",
+   "stream": 100,
+   "parts": 7,
+   "unknown_parts": [
+    [
+     "BSLightingShaderProperty",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": null
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": null
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": null
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_DeepGraph_SE",
+   "sha256": "a904fdf8062f44c0121d767715135763a2b8a11a51fb9d9978b139a0baeb2ff6",
+   "bytes": 137114,
+   "status": "read",
+   "stream": 100,
+   "parts": 185,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkBallSocketConstraintChain",
+     1
+    ],
+    [
+     "bhkCapsuleShape",
+     24
+    ],
+    [
+     "bhkCollisionObject",
+     25
+    ],
+    [
+     "bhkConvexVerticesShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     25
+    ]
+   ],
+   "shapes": 27,
+   "vertices": 3072,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.11,
+   "blender": {
+    "nothing": {
+     "vertices": 3072,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 1,
+      "the same": 26
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 24
+     },
+     "farthest_from_the_right_place": 0.0002825871735385127,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.195064450888147e-07
+     }
+    },
+    "move": {
+     "moved": [
+      16,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      126,
+      375,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      67,
+      56
+     ],
+     "vertices": 3072,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 27
+     },
+     "changed_parts": 27,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1374,
+      "normals": 345
+     },
+     "farthest_from_the_right_place": 0.0002827978458675964,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.290898987977526e-07
+     }
+    },
+    "more": {
+     "vertices": 3072,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 27
+     },
+     "changed_parts": 27,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.0002825871735385127,
+     "box_differs": 0.00024271011352539062,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.560706245780463e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00157,
+    "spread_of_the_original": 5.41
+   }
+  },
+  {
+   "model": "TestNifFile_DeepGraph_SE",
+   "sha256": "5f7b36ebd923b59fe6b93d958356bf9361a6632c82a0be18b973153075736912",
+   "bytes": 137114,
+   "status": "read",
+   "stream": 100,
+   "parts": 185,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkBallSocketConstraintChain",
+     1
+    ],
+    [
+     "bhkCapsuleShape",
+     24
+    ],
+    [
+     "bhkCollisionObject",
+     25
+    ],
+    [
+     "bhkConvexVerticesShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     25
+    ]
+   ],
+   "shapes": 27,
+   "vertices": 3072,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.11,
+   "blender": {
+    "nothing": {
+     "vertices": 3072,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 1,
+      "the same": 26
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 24
+     },
+     "farthest_from_the_right_place": 0.0002825871735385127,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.195064450888147e-07
+     }
+    },
+    "move": {
+     "moved": [
+      16,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      126,
+      375,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      33,
+      67,
+      56
+     ],
+     "vertices": 3072,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 27
+     },
+     "changed_parts": 27,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1374,
+      "normals": 345
+     },
+     "farthest_from_the_right_place": 0.0002827978458675964,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.290898987977526e-07
+     }
+    },
+    "more": {
+     "vertices": 3072,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 27
+     },
+     "changed_parts": 27,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.0002825871735385127,
+     "box_differs": 0.00024271011352539062,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.560706245780463e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00157,
+    "spread_of_the_original": 5.41
+   }
+  },
+  {
+   "model": "TestNifFile_FO76",
+   "sha256": "a4fc55f45886af132ed7a46ba44d302f5fdc341cc3ad80957d03e7fe3f5e9bdb",
+   "bytes": 158713,
+   "status": "Models of the stream 155 are not taken apart here"
+  },
+  {
+   "model": "TestNifFile_FO76",
+   "sha256": "532ba98828b11e08cd803f6a8e02792e8bb60d70c50ead7afc97722afca93764",
+   "bytes": 159084,
+   "status": "Models of the stream 155 are not taken apart here"
+  },
+  {
+   "model": "TestNifFile_FixBSXFlags_AddExtEmit",
+   "sha256": "8f08443c063d41f0b699f98ec79d4cf470eb48ead69a73e2884cdb7f6a29ad73",
+   "bytes": 9354,
+   "status": "read",
+   "stream": 100,
+   "parts": 8,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixBSXFlags_AddExtEmit",
+   "sha256": "d03f1b940d7631666290fb7e8db493032214060f7e0693661b70076170844ab5",
+   "bytes": 9354,
+   "status": "read",
+   "stream": 100,
+   "parts": 8,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixBSXFlags_RemoveExtEmit",
+   "sha256": "42cd2e0e4cdc813554740e75c99bcd8814c30df71a5b6cd4e7e7a162fbfd51f4",
+   "bytes": 9354,
+   "status": "read",
+   "stream": 100,
+   "parts": 8,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixBSXFlags_RemoveExtEmit",
+   "sha256": "b0621ca295c1b5d523004282283d258810ad2e7ffa05087813bb534beded82e3",
+   "bytes": 9354,
+   "status": "read",
+   "stream": 100,
+   "parts": 8,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixShaderFlags_AddEnvMap",
+   "sha256": "9c361808a960cb62dfbf04273e4f4fcd6e2a3fe146bd07cc6349e9743c1b20c9",
+   "bytes": 9321,
+   "status": "read",
+   "stream": 100,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixShaderFlags_AddEnvMap",
+   "sha256": "ae5b55e4bf5f40bffbff6b6d9c252295ecdc7e2998612c436833cd1cdad617f6",
+   "bytes": 9325,
+   "status": "read",
+   "stream": 100,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixShaderFlags_RemoveEnvMap",
+   "sha256": "8d883259f085b643c75919f7e86348d7eb8647ae5a8f327e95a8a43cbe1afb9b",
+   "bytes": 9317,
+   "status": "read",
+   "stream": 100,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_FixShaderFlags_RemoveEnvMap",
+   "sha256": "275c04733a0930c3cff62819d6c1e0afefbd771f40f5bbee551652fd4e94f6f9",
+   "bytes": 9321,
+   "status": "read",
+   "stream": 100,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Furniture_Col_SE",
+   "sha256": "6970030c383d269deeec9f12c61756cde2fec73232fb47393b557088abda3bf5",
+   "bytes": 12150,
+   "status": "read",
+   "stream": 100,
+   "parts": 20,
+   "unknown_parts": [
+    [
+     "BSFurnitureMarkerNode",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkBreakableConstraint",
+     1
+    ],
+    [
+     "bhkCollisionObject",
+     2
+    ],
+    [
+     "bhkCompressedMeshShape",
+     1
+    ],
+    [
+     "bhkCompressedMeshShapeData",
+     1
+    ],
+    [
+     "bhkConvexVerticesShape",
+     1
+    ],
+    [
+     "bhkMoppBvTreeShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ],
+    [
+     "bhkRigidBodyT",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 3.053247564999031e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.378829788132721e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 3.053247564999031e-05,
+     "box_differs": 2.86102294921875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.141458309784945e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Furniture_Col_SE",
+   "sha256": "360497dba886f3029a6c753154dcbe66124bb1f3153614a8a7c7276af6c68884",
+   "bytes": 12150,
+   "status": "read",
+   "stream": 100,
+   "parts": 20,
+   "unknown_parts": [
+    [
+     "BSFurnitureMarkerNode",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkBreakableConstraint",
+     1
+    ],
+    [
+     "bhkCollisionObject",
+     2
+    ],
+    [
+     "bhkCompressedMeshShape",
+     1
+    ],
+    [
+     "bhkCompressedMeshShapeData",
+     1
+    ],
+    [
+     "bhkConvexVerticesShape",
+     1
+    ],
+    [
+     "bhkMoppBvTreeShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ],
+    [
+     "bhkRigidBodyT",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 3.053247564999031e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.378829788132721e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 3.053247564999031e-05,
+     "box_differs": 2.86102294921875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.141458309784945e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_LooseBlocks_SE",
+   "sha256": "e791d2641eab0927780e965a1fc84d858fe2f5d06d617b71b86b27525c4f519d",
+   "bytes": 316335,
+   "status": "read",
+   "stream": 100,
+   "parts": 29,
+   "unknown_parts": [
+    [
+     "BSEffectShaderPropertyFloatController",
+     1
+    ],
+    [
+     "NiFloatData",
+     1
+    ],
+    [
+     "NiFloatInterpolator",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 3210,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.15,
+   "blender": {
+    "nothing": {
+     "bones": 13,
+     "vertices": 3252,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1,
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "normals": 2
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.007494452676226e-07
+     }
+    },
+    "move": {
+     "moved": [
+      216,
+      1741,
+      16
+     ],
+     "bones": 13,
+     "vertices": 3252,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1957,
+      "normals": 284
+     },
+     "farthest_from_the_right_place": 4.4040990731642225e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.007494452676226e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00044,
+    "spread_of_the_original": 7.29
+   }
+  },
+  {
+   "model": "TestNifFile_LooseBlocks_SE",
+   "sha256": "a0b5a0c09f592e3f2793e116b7fccc2fb13e53ecedab75fb7ebfadc0cd803b5a",
+   "bytes": 316839,
+   "status": "read",
+   "stream": 100,
+   "parts": 37,
+   "unknown_parts": [
+    [
+     "BSEffectShaderPropertyFloatController",
+     3
+    ],
+    [
+     "NiFloatData",
+     3
+    ],
+    [
+     "NiFloatInterpolator",
+     3
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 3210,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.15,
+   "blender": {
+    "nothing": {
+     "bones": 13,
+     "vertices": 3252,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1,
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "normals": 2
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.007494452676226e-07
+     }
+    },
+    "move": {
+     "moved": [
+      216,
+      1741,
+      16
+     ],
+     "bones": 13,
+     "vertices": 3252,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1957,
+      "normals": 284
+     },
+     "farthest_from_the_right_place": 4.4040990731642225e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.007494452676226e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00044,
+    "spread_of_the_original": 7.29
+   }
+  },
+  {
+   "model": "TestNifFile_Morph_MW",
+   "sha256": "4f2ff4f8d54d397054bbd9ffb7c471957f3942b5ebecfafe72262d80456b323c",
+   "bytes": 12620,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Morph_MW",
+   "sha256": "ae3970bb2029aee6a94e957bd1456a2b25ba3efe3277fac380c8f812b39ea82b",
+   "bytes": 12620,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_MultiBound_SE",
+   "sha256": "d461f54e09e759e3a48ada0c046f6258af7b5c7169077b11f14141ba04e5fbb6",
+   "bytes": 114439,
+   "status": "read",
+   "stream": 100,
+   "parts": 46,
+   "unknown_parts": [
+    [
+     "BSMultiBound",
+     1
+    ],
+    [
+     "BSMultiBoundOBB",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkCompressedMeshShape",
+     1
+    ],
+    [
+     "bhkCompressedMeshShapeData",
+     1
+    ],
+    [
+     "bhkMoppBvTreeShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 12,
+   "vertices": 2448,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.08,
+   "blender": {
+    "nothing": {
+     "vertices": 2448,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 3,
+      "changed in place": 9
+     },
+     "changed_parts": 9,
+     "same_bytes": false,
+     "changed": {
+      "normals": 4,
+      "colors": 262
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.560385068465627e-07
+     }
+    },
+    "move": {
+     "moved": [
+      17,
+      8,
+      73,
+      74,
+      3,
+      274,
+      31,
+      111,
+      22,
+      24,
+      67,
+      8
+     ],
+     "vertices": 2448,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 12
+     },
+     "changed_parts": 12,
+     "same_bytes": false,
+     "changed": {
+      "moved": 712,
+      "normals": 236,
+      "colors": 262
+     },
+     "farthest_from_the_right_place": 2.4414062522737368e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.639515595841366e-07
+     }
+    },
+    "more": {
+     "vertices": 2448,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 12
+     },
+     "changed_parts": 12,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.377335785474448e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00305,
+    "spread_of_the_original": 11.78
+   }
+  },
+  {
+   "model": "TestNifFile_MultiBound_SE",
+   "sha256": "ca004e638973c89a85279bde823a507577a0b355556d59f7c8c7095fb9fc9348",
+   "bytes": 114439,
+   "status": "read",
+   "stream": 100,
+   "parts": 46,
+   "unknown_parts": [
+    [
+     "BSMultiBound",
+     1
+    ],
+    [
+     "BSMultiBoundOBB",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkCompressedMeshShape",
+     1
+    ],
+    [
+     "bhkCompressedMeshShapeData",
+     1
+    ],
+    [
+     "bhkMoppBvTreeShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 12,
+   "vertices": 2448,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.1,
+   "blender": {
+    "nothing": {
+     "vertices": 2448,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 3,
+      "changed in place": 9
+     },
+     "changed_parts": 9,
+     "same_bytes": false,
+     "changed": {
+      "normals": 4,
+      "colors": 262
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.560385068465627e-07
+     }
+    },
+    "move": {
+     "moved": [
+      17,
+      8,
+      73,
+      74,
+      3,
+      274,
+      31,
+      111,
+      22,
+      24,
+      67,
+      8
+     ],
+     "vertices": 2448,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 12
+     },
+     "changed_parts": 12,
+     "same_bytes": false,
+     "changed": {
+      "moved": 712,
+      "normals": 236,
+      "colors": 262
+     },
+     "farthest_from_the_right_place": 2.4414062522737368e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.639515595841366e-07
+     }
+    },
+    "more": {
+     "vertices": 2448,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 12
+     },
+     "changed_parts": 12,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.377335785474448e-07
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00305,
+    "spread_of_the_original": 11.78
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_Dynamic_LE_to_SE",
+   "sha256": "9c06473896b941d7ad21b224bfacd5c23e143169b891adc1989d82d348a3fd67",
+   "bytes": 21876,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_Dynamic_LE_to_SE",
+   "sha256": "0b7ee70cb6517a541368d982b4978ef13c30bacb9cea30b975cd5445e78cfc47",
+   "bytes": 26245,
+   "status": "read",
+   "stream": 83,
+   "parts": 17,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_Dynamic_SE_to_LE",
+   "sha256": "54148927dc344f094e1859d52f12c465b6de9882f131e3088c533086e3d15c3f",
+   "bytes": 26245,
+   "status": "read",
+   "stream": 83,
+   "parts": 17,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_Dynamic_SE_to_LE",
+   "sha256": "2d6e7f34b892e38fa2733d708e63c98e883156605ae15744de48d88b75a63900",
+   "bytes": 21876,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_LE_to_SE",
+   "sha256": "fb5da50c1f564b02064942897fa6d8a0464ccad0fe22bf008fa0517b412db0d7",
+   "bytes": 21861,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_LE_to_SE",
+   "sha256": "8d0867db46fcf258884c092fede86b88dbf9828d1e869eb758021dcf3ea14533",
+   "bytes": 26245,
+   "status": "read",
+   "stream": 83,
+   "parts": 17,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_SE_to_LE",
+   "sha256": "bce58373d02b79ea667e19bed06116870a448909caa222af90962dbcf178369c",
+   "bytes": 26245,
+   "status": "read",
+   "stream": 83,
+   "parts": 17,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Optimize_SE_to_LE",
+   "sha256": "e056fae862e7f637e187ebeb719a5a80bf68e3050cab0a7cb2031b77aa793351",
+   "bytes": 27029,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_OrderedNode_SE",
+   "sha256": "da9901012140ed06ba09a2cfd89d8e9cb918afb5d02737721e9d00667531580b",
+   "bytes": 42889,
+   "status": "read",
+   "stream": 100,
+   "parts": 52,
+   "unknown_parts": [
+    [
+     "BSEffectShaderPropertyFloatController",
+     9
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiFloatData",
+     9
+    ],
+    [
+     "NiFloatInterpolator",
+     9
+    ]
+   ],
+   "shapes": 8,
+   "vertices": 1110,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "vertices": 1110,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 7,
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "colors": 236
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.9049740417484175e-06
+     }
+    },
+    "move": {
+     "moved": [
+      97,
+      181,
+      66,
+      55,
+      55,
+      66,
+      66,
+      76
+     ],
+     "vertices": 1110,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 8
+     },
+     "changed_parts": 8,
+     "same_bytes": false,
+     "changed": {
+      "moved": 662,
+      "normals": 211,
+      "colors": 236
+     },
+     "farthest_from_the_right_place": 0.00019947037046928723,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.9049740417484175e-06
+     }
+    },
+    "more": {
+     "vertices": 1110,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 8
+     },
+     "changed_parts": 8,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.00033430331878977424,
+     "box_differs": 0.00030517578125,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.475073350180278e-06
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00448,
+    "spread_of_the_original": 15.08
+   }
+  },
+  {
+   "model": "TestNifFile_OrderedNode_SE",
+   "sha256": "b4cf25028abb1ce8c8b7bea2a529fd348120df70429d07947d75a6b716af7765",
+   "bytes": 42889,
+   "status": "read",
+   "stream": 100,
+   "parts": 52,
+   "unknown_parts": [
+    [
+     "BSEffectShaderPropertyFloatController",
+     9
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiFloatData",
+     9
+    ],
+    [
+     "NiFloatInterpolator",
+     9
+    ]
+   ],
+   "shapes": 8,
+   "vertices": 1110,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "vertices": 1110,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 7,
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "colors": 236
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.9049740417484175e-06
+     }
+    },
+    "move": {
+     "moved": [
+      97,
+      181,
+      66,
+      55,
+      55,
+      66,
+      66,
+      76
+     ],
+     "vertices": 1110,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 8
+     },
+     "changed_parts": 8,
+     "same_bytes": false,
+     "changed": {
+      "moved": 662,
+      "normals": 211,
+      "colors": 236
+     },
+     "farthest_from_the_right_place": 0.00019947037046928723,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.9049740417484175e-06
+     }
+    },
+    "more": {
+     "vertices": 1110,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 8
+     },
+     "changed_parts": 8,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.00033430331878977424,
+     "box_differs": 0.00030517578125,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.475073350180278e-06
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00448,
+    "spread_of_the_original": 15.08
+   }
+  },
+  {
+   "model": "TestNifFile_Particles_MW",
+   "sha256": "14924cab8f833dc68daea3ea2c0314fd0845837c4cfeef3b07877610101d62b4",
+   "bytes": 3416,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Particles_MW",
+   "sha256": "326cff2ab87142dc5791c7817fee79ff9a898b9f1b61bf219336db39183d555b",
+   "bytes": 3416,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_PathController_MW",
+   "sha256": "65ad4742318a8374c00a8f9cb803d9ccce174468dabcdcfed867ed8a239e6703",
+   "bytes": 20112,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_PathController_MW",
+   "sha256": "c0ffda17a293ec1c5fb2c493d0cd15cde622436173301d8db1056ec5b1bb6d5f",
+   "bytes": 20112,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_RootNonZero",
+   "sha256": "4aeb39492f39f4044f505f05bab04779de4babe4dbb3e3f9ed1766f93f3715ec",
+   "bytes": 60770,
+   "status": "read",
+   "stream": 83,
+   "parts": 7,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkCompressedMeshShape",
+     1
+    ],
+    [
+     "bhkCompressedMeshShapeData",
+     1
+    ],
+    [
+     "bhkMoppBvTreeShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 0,
+   "vertices": 0,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.0
+  },
+  {
+   "model": "TestNifFile_RootNonZero",
+   "sha256": "baf277e409731098900992fc87a505a48563e902d0542f35ca92969bcb7ebf3e",
+   "bytes": 60774,
+   "status": "read",
+   "stream": 83,
+   "parts": 7,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkCompressedMeshShape",
+     1
+    ],
+    [
+     "bhkCompressedMeshShapeData",
+     1
+    ],
+    [
+     "bhkMoppBvTreeShape",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ]
+   ],
+   "shapes": 0,
+   "vertices": 0,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.0
+  },
+  {
+   "model": "TestNifFile_RotatingParticles_MW",
+   "sha256": "fa63b55162d737bcc26c7541993aaefe205d498b187120dbbba73daf43d058b2",
+   "bytes": 4370,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_RotatingParticles_MW",
+   "sha256": "e0d686ae37e67268b2ebdfab39175e2fd830bdbc2f1fa75fb55590bd89b55b09",
+   "bytes": 4370,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_SF",
+   "sha256": "75e52702c0de23b7d4fca389025807f28c6a0cc50ab68bcdf4466fbdea27ffd5",
+   "bytes": 3933,
+   "status": "Models of the stream 175 are not taken apart here"
+  },
+  {
+   "model": "TestNifFile_Skinned_Dynamic_SE",
+   "sha256": "a757c846e8da5bc377cbdd2db81c7f210c87acc4b51e7ff939db9c18edd5f6ed",
+   "bytes": 21876,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Skinned_FO4",
+   "sha256": "2264baffc2f4aa62ccb99ec6e1dd262ef41603f8c269e90d62f593bc3e4f7b3d",
+   "bytes": 11327,
+   "status": "read",
+   "stream": 130,
+   "parts": 13,
+   "unknown_parts": [
+    [
+     "BSSkin::BoneData",
+     2
+    ],
+    [
+     "BSSkin::Instance",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.999999969612645e-09
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.999999969612645e-09
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": "The shape cylinder_1#3 keeps more than its geometry, so its vertices cannot be exchanged here"
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Skinned_MW",
+   "sha256": "6cabdb9a90da17b48cd0902e9c9076ca2c2a2afa46e8c9a8a3a3ad7d941327a8",
+   "bytes": 2326,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Skinned_MW",
+   "sha256": "ab573e009cd134a2b7a734f6fec396d93e8bb52039f2f1712cef716fcbfffcd8",
+   "bytes": 2326,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Skinned_NoNiSkinDataWeights",
+   "sha256": "df0161e730e8c46d640eef7407592e5675be0225a448e29fbc70ea26d9bb0ae1",
+   "bytes": 20229,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Skinned_NoNiSkinDataWeights",
+   "sha256": "d735c9d64af6cc9939bd20519e08855fdc2a5dc4bf198d74d86a6f68dc5da30c",
+   "bytes": 20229,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Skinned_OB",
+   "sha256": "6c0eab57384dc76f68190d7ce8fc1001352b97aac2a3ec0a6d06c8d4f8f42414",
+   "bytes": 140607,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Skinned_OB",
+   "sha256": "4729486ae67ba5782cb7121eb057065184c3777c04c91db721826fb285d5ac4d",
+   "bytes": 140607,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Skinned_SE",
+   "sha256": "a46b6ce4355c900c9445b29206b69f4a2715b71b6369403f41ecd7b4cf03ed4a",
+   "bytes": 21861,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Skinned_SE",
+   "sha256": "17d09b29bb9bcb32d1e9a4d09ff51683852beab4c43d44e2f24bad3344ebd6a5",
+   "bytes": 21861,
+   "status": "read",
+   "stream": 100,
+   "parts": 15,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68,
+      16
+     ],
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 5.3947966093944364e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.735059253270056e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Static_FO4",
+   "sha256": "44804db1857c98b87b8a6ad6f3d7ad4f9f7781c7c6ca652aa24408ca8b328f90",
+   "bytes": 7511,
+   "status": "read",
+   "stream": 130,
+   "parts": 9,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.999999969612645e-09
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.999999969612645e-09
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_Static_FO4_132",
+   "sha256": "4ec3f2629504d2d219d9b53eea523f723f938e5177265e10dc717b8538c42c10",
+   "bytes": 168614,
+   "status": "read",
+   "stream": 132,
+   "parts": 7,
+   "unknown_parts": [
+    [
+     "NiStringExtraData",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 5651,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.17,
+   "blender": {
+    "nothing": {
+     "vertices": 5651,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    },
+    "move": {
+     "moved": [
+      2410
+     ],
+     "vertices": 5651,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 2410,
+      "normals": 394
+     },
+     "farthest_from_the_right_place": 0.0625,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    },
+    "more": {
+     "vertices": 5651,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00384,
+    "spread_of_the_original": 14.19
+   }
+  },
+  {
+   "model": "TestNifFile_Static_FO4_132",
+   "sha256": "f9c10e70d39f63fa2da42a0cb36bcc782fdbb32d195ba21061296c5d20428305",
+   "bytes": 168614,
+   "status": "read",
+   "stream": 132,
+   "parts": 7,
+   "unknown_parts": [
+    [
+     "NiStringExtraData",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 5651,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.18,
+   "blender": {
+    "nothing": {
+     "vertices": 5651,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    },
+    "move": {
+     "moved": [
+      2410
+     ],
+     "vertices": 5651,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 2410,
+      "normals": 394
+     },
+     "farthest_from_the_right_place": 0.0625,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    },
+    "more": {
+     "vertices": 5651,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00384,
+    "spread_of_the_original": 14.19
+   }
+  },
+  {
+   "model": "TestNifFile_Static_FO4_139",
+   "sha256": "fbef589688baf50ab4d017cbd4c56b8ebe1cb3bdbf07c2486f1756e5cb45be29",
+   "bytes": 5839,
+   "status": "read",
+   "stream": 139,
+   "parts": 5,
+   "unknown_parts": [
+    [
+     "NiStringExtraData",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 174,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 174,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 3.437500006864269e-10
+     }
+    },
+    "move": {
+     "moved": [
+      110
+     ],
+     "vertices": 174,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 110,
+      "normals": 55
+     },
+     "farthest_from_the_right_place": 0.002343750000001421,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 3.437500006864269e-10
+     }
+    },
+    "more": {
+     "vertices": 174,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00139,
+    "spread_of_the_original": 13.69
+   }
+  },
+  {
+   "model": "TestNifFile_Static_FO4_139",
+   "sha256": "a2c3ff6c6b1b65e672e98ebdd50f9341f8aafabf74d1a9773b645a3784297d5c",
+   "bytes": 5839,
+   "status": "read",
+   "stream": 139,
+   "parts": 5,
+   "unknown_parts": [
+    [
+     "NiStringExtraData",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 174,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 174,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 3.437500006864269e-10
+     }
+    },
+    "move": {
+     "moved": [
+      110
+     ],
+     "vertices": 174,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 110,
+      "normals": 55
+     },
+     "farthest_from_the_right_place": 0.002343750000001421,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 3.437500006864269e-10
+     }
+    },
+    "more": {
+     "vertices": 174,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.071067768891266e-09
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00139,
+    "spread_of_the_original": 13.69
+   }
+  },
+  {
+   "model": "TestNifFile_Static_MW",
+   "sha256": "8e0ed4cb9f6568c928e88bd75fbd80eb83d2f2317d7c65e0043e2226a00ff223",
+   "bytes": 1021,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Static_MW",
+   "sha256": "a1ab10afb9d4222091e692fcf197781771c45d33167f14ffed9bc197d9b46264",
+   "bytes": 1021,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_Static_SE",
+   "sha256": "8a7066ac6e0936bf8c99dbc3c6b692be4eb4156e30eb17bddd4997da08ca2683",
+   "bytes": 9317,
+   "status": "read",
+   "stream": 100,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 2,
+   "vertices": 272,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.01,
+   "blender": {
+    "nothing": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "move": {
+     "moved": [
+      68,
+      68
+     ],
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 136
+     },
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.884550892447446e-08
+     }
+    },
+    "more": {
+     "vertices": 272,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.9891565169285746e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00289,
+    "spread_of_the_original": 16.76
+   }
+  },
+  {
+   "model": "TestNifFile_TextureEffect_MW",
+   "sha256": "7204697b767bab83653cdd5ccfd1e29b7082b3aae42f1ecf155073a047295b5d",
+   "bytes": 7005,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_TextureEffect_MW",
+   "sha256": "c28624eb894c87a9039ab83571120da552c49abfe7e92cd6595fa3d9cd797985",
+   "bytes": 7005,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_ToInternalMesh_SF",
+   "sha256": "0a10a74cde87c94320b1bbafb9165a0f1d9e5a48779810a4d1ea924362946a5f",
+   "bytes": 403187,
+   "status": "Models of the stream 175 are not taken apart here"
+  },
+  {
+   "model": "TestNifFile_ToInternalMesh_SF",
+   "sha256": "5ff4b7500a062bfeacdd1da6dc53d41964b9160021fe6c8a75f3d995f3c5a39b",
+   "bytes": 3948,
+   "status": "Models of the stream 175 are not taken apart here"
+  },
+  {
+   "model": "TestNifFile_UVController_MW",
+   "sha256": "6dfe6577023b2ce52e230d34d47cd26a7d2234ebeddac5188e81e2dc043a1c51",
+   "bytes": 2709,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "TestNifFile_UVController_MW",
+   "sha256": "030e28398d5086acb600d2c642d48ad96a22ab31e4a0d36eedc4e25e269f1cca",
+   "bytes": 2709,
+   "status": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "model": "chairhorseskeleton",
+   "sha256": "42152f88329bd748c5a7e16ae1e3e63965f07a7a983bece7864fa7d2846bb0b9",
+   "bytes": 21448,
+   "status": "read",
+   "stream": 100,
+   "parts": 166,
+   "unknown_parts": [
+    [
+     "BSBoneLODExtraData",
+     1
+    ],
+    [
+     "BSBound",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiIntegerExtraData",
+     1
+    ],
+    [
+     "NiTransformController",
+     1
+    ],
+    [
+     "NiTransformData",
+     1
+    ],
+    [
+     "NiTransformInterpolator",
+     1
+    ],
+    [
+     "bhkBlendCollisionObject",
+     22
+    ],
+    [
+     "bhkCapsuleShape",
+     22
+    ],
+    [
+     "bhkLimitedHingeConstraint",
+     8
+    ],
+    [
+     "bhkRagdollConstraint",
+     13
+    ],
+    [
+     "bhkRigidBody",
+     22
+    ]
+   ],
+   "shapes": 0,
+   "vertices": 0,
+   "skins": 0,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.0
+  },
+  {
+   "model": "nordiccoffinstatic04rotate",
+   "sha256": "ac7905754b8ac8289f7dacc1a6f3d3f83467f199b63fc4824b2db9dc6f7c4d0e",
+   "bytes": 24041,
+   "status": "read",
+   "stream": 100,
+   "parts": 10,
+   "unknown_parts": [
+    [
+     "BSXFlags",
+     1
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 614,
+   "skins": 0,
+   "pictures": 4,
+   "same_bytes_untouched": true,
+   "seconds": 1.01,
+   "blender": {
+    "nothing": {
+     "images": 4,
+     "vertices": 614,
+     "keeps_numbers": true,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.55313299793103e-08
+     }
+    },
+    "move": {
+     "moved": [
+      217,
+      32
+     ],
+     "images": 4,
+     "vertices": 614,
+     "keeps_numbers": true,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 249,
+      "normals": 64
+     },
+     "farthest_from_the_right_place": 1.9183793582852195e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.342488040046422e-08
+     }
+    },
+    "more": {
+     "images": 4,
+     "vertices": 614,
+     "keeps_numbers": true,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 5.7220458984375e-05,
+     "box_differs": 5.53131103515625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.215173645861458e-08
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.01583,
+    "spread_of_the_original": 52.31
+   }
+  }
+ ]
+}

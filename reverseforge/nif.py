@@ -386,12 +386,12 @@ def _back(s,m):
     return out
 def _same(n,s,m,blocks):
     f32=lambda v:struct.unpack("<3f",struct.pack("<3f",*v));count=len(s.at);old_at,old_uv=_clean(s.at),_clean(s.uv)
-    # Editors compute: what comes back differs in the last places. Blender also rounds places to four decimals. So little is no change.
+    # Editors compute: what comes back differs in the last places. Blender also rounds places to four decimals, and a color by one step of 255. So little is no change.
     far=lambda a,b,by:any(abs(x-y)>by*max(1,abs(y)) for x,y in zip(a,b))
     small="place" in s.places and s.places["place"][1]=="3e";place=(lambda v:struct.unpack("<3e",struct.pack("<3e",*v))) if small else f32
     try:moved=[i for i in range(count) if far(m["at"][i],old_at[i],1e-6) and math.dist(m["at"][i],old_at[i])>m.get("loose",2e-4) and place(m["at"][i])!=tuple(old_at[i])];mapped=[i for i in range(count) if far(m["uv"][i],old_uv[i],1e-6) and s.as_uv(m["uv"][i])!=tuple(old_uv[i])] if s.uv and m["uv"] else []
     except (OverflowError,struct.error) as e:raise ValueError("A number of the new geometry is too large for this format") from e
-    bent=[i for i in range(count) if max(abs(a-b) for a,b in zip(gltf._unit(m["normals"][i]),gltf._unit(s.normals[i])))>4e-3] if s.normals and m["normals"] else [];paint=[i for i in range(count) if any(abs(a*255-b)>.6 for a,b in zip(m["colors"][i],s.colors[i]))] if s.colors and m["colors"] else []
+    bent=[i for i in range(count) if max(abs(a-b) for a,b in zip(gltf._unit(m["normals"][i]),gltf._unit(s.normals[i])))>4e-3] if s.normals and m["normals"] else [];paint=[i for i in range(count) if any(abs(a*255-b)>1.1 for a,b in zip(m["colors"][i],s.colors[i]))] if s.colors and m["colors"] else []
     out={"vertices":count,"moved":len(moved),"uv":len(mapped),"normals":len(bent),"colors":len(paint)};out={k:v for k,v in out.items() if v}
     if not (moved or mapped or bent or paint):return {"state":"the same","vertices":count}
     todo={}

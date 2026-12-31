@@ -38,8 +38,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | --- | --- | --- | --- | --- |
 | Textura DDS: BC1, BC3, BC4, BC5, BC7, RGBA8 | Sim | Formato, tamanho, níveis | PNG | Sim |
 | Textura DDS: outros formatos, cubo | Sim | Formato, tamanho, níveis | Não | Só um `.dds` pronto |
-| Modelo NIF do Skyrim SE e do Fallout 4 (fluxos 100, 130, 132 e 139) | Sim | Geometria, materiais, nós, pesos; o que não é conhecido fica byte a byte | GLB, com texturas (`pack-take --as glb`) | Sim. Malha com esqueleto só com os mesmos vértices |
-| Modelo NIF do Skyrim de 2011, Morrowind, Oblivion, Fallout 76 e Starfield | Sim | Jogo, partes, texturas citadas | **Não** | Só um arquivo pronto |
+| Modelo NIF do Skyrim de 2011, do SE e do Fallout 4 (fluxos 83, 100, 130, 132 e 139) | Sim | Geometria, materiais, nós, pesos; o que não é conhecido fica byte a byte | GLB, com texturas (`pack-take --as glb`) | Sim. Malha com esqueleto só com os mesmos vértices |
+| Modelo NIF do Morrowind, Oblivion, Fallout 76 e Starfield | Sim | Jogo, partes, texturas citadas | **Não** | Só um arquivo pronto |
 | Modelo COLLADA e OpenSceneGraph | Sim | Texturas citadas | Já é texto | Entra como está |
 | Plugin (`.esm`, `.esp`, `.omwaddon`) | Sim | Nomes de texturas e modelos nos registros sem compressão | Não | Não |
 | Shader DXBC, DXIL e SPIR-V | Sim | Etapa e modelo | Não | Não |

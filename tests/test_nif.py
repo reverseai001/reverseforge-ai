@@ -90,6 +90,7 @@ class Exchange(unittest.TestCase):
         for b in (plain(),skinned(),skinned(True)):
             g,d=nif.to_glb(b);r,said=nif.from_glb(b,g);self.assertEqual(r,b);self.assertEqual([x["state"] for x in said],["the same"])
     def test_an_untold_number_in_the_file_stays(self):
+        g=glb([("Sheet#1",{"at":AT,"faces":FACES,"colors":[(i+1,i,i,255) for i in range(9)]})],plain());self.assertEqual(nif.from_glb(plain(),g)[1][0]["state"],"the same")  # one step of 255 is the rounding of an editor
         # A public model has uv that are no numbers. The open form gets 0, and the file keeps what it had.
         b=plain(data=SHEET[:16]+struct.pack("<2e",math.nan,1)+SHEET[20:]);g,_=nif.to_glb(b);self.assertEqual(gltf.read(g)[0]["uv"][0],(0,1));self.assertEqual(nif.from_glb(b,g)[0],b)
     def test_the_open_form(self):
