@@ -7,10 +7,15 @@ Leia primeiro a [visão](VISION.md). Esta página diz onde o trabalho parou. Atu
 
 - **Branch:** `claude/advanced-engine-a`, criada da `main` em `acb8e46`.
 - **Autorizado pelo dono:** seguir sozinho dentro da issue #78; atualizar o checklist dela; a **Etapa C** (FFX/X-2 HD, Unreal 4 e 5, REDengine), depois da otimização, da avaliação dos provedores e da consolidação inicial da memória. **Não autorizado:** merge na `main`, releases, gasto, mais recursos na VM, contornar DRM ou criptografia, publicar arquivo ou código de jogo.
-- **Concluído:** mapa rápido, vários leitores, validação cruzada (commits `781531e` a `5c8e19a`; BENCHMARK, seções 13 a 15; testes no Linux, no Windows, na janela e com o Ghidra real).
-- **Em desenvolvimento:** `ghidra-profile`, `provider-research`, `continuity-78`.
-- **Não iniciado:** as outras tarefas da issue, na ordem do roadmap.
-- **Decisões, com medida:** Capstone como biblioteca; Ghidra é a análise profunda; o Rizin é candidato em ARM de 32 bits; o rz-ghidra não é uma segunda testemunha, porque usa o descompilador do Ghidra; REA, BSim e BinDiff preservados; `knowledge-pack` não vai ao MCP.
+- **Concluído (escrito e medido; “review” no roadmap até o dono conferir):**
+  - Mapa rápido, vários leitores, validação cruzada (`781531e` a `5c8e19a`; BENCHMARK 13 a 15).
+  - Ghidra em programas grandes: começa com o que o mapa já sabe, sem desligar analisador nenhum; projeto guardado; memória entre projetos; versões (`4e0acba`; BENCHMARK 16 e 17). CPython: 464 s para 128 s. SQLite: 182 s para 84 s. Funções 100% nos dois.
+  - Pacotes de jogos, só listar e tirar: VBF, PAK, UTOC e RDAR (`447880e`; [PACOTES.md](PACOTES.md), `scripts/pilot-packs.py`, `scripts/pilot-containers.py`).
+  - Pesquisa dos provedores ([PESQUISA_MOTORES.md](PESQUISA_MOTORES.md)), memória ([MEMORIA.md](MEMORIA.md)) e o que ela poupa a um agente ([TOKENS.md](TOKENS.md), `1a0dc6b`).
+- **Em desenvolvimento:** `ghidra-selective` (falta a prova de que os programas pequenos não pioraram), `msvc-benchmark` (falta o Ghidra e as classes; o mapa está medido), `continuity-78`.
+- **Não iniciado:** `hybrid-handoff`, `memory-share`, `tech-knowledge`, a tela da memória no Studio, depois o resto na ordem do roadmap.
+- **Só o dono pode:** testar com um VBF, um PAK/UTOC e um `.archive` reais, na etapa 6m de [TESTES_REAIS.md](TESTES_REAIS.md). O leitor de VBF só foi conferido com arquivos próprios.
+- **Decisões, com medida:** Capstone como biblioteca; Ghidra é a análise profunda; o Rizin é candidato em ARM de 32 bits; o rz-ghidra não é uma segunda testemunha, porque usa o descompilador do Ghidra; REA, BSim e BinDiff preservados; `knowledge-pack` não vai ao MCP. O Ghidra precisa saber primeiro quais funções nunca voltam e receber os desvios da PLT como funções; sem isso, dar a ele os inícios deixou o SQLite mais lento (347 s). Função que passa de 15 s tem uma segunda tentativa de 60 s.
 - **Experimentos que não deram certo:** a lista fica em [EXPERIMENTOS.md](EXPERIMENTOS.md). Leia antes de repetir um.
 - **Retomar:** `~/ReverseForge/venv/bin/python scripts/run-tests.py` (5 min); `PART=0/3 node studio/tests/ui.test.js` em três partes; Ghidra 12.2 em `~/ReverseForge/tools`, com `GHIDRA_HOME` e o JDK 25 no `PATH`; no GitHub, `gh workflow run tests.yml --ref claude/advanced-engine-a -f only=windows` (também `test` e `studio`) e `ghidra-smoke.yml`.
 - **Atenção:** `providers.py` é dos provedores de IA; os leitores de programas estão em `readers.py`. O limite de 3.000 funções (`readers.SMALL`) foi escolhido entre medidas de 700 e 11.423.
