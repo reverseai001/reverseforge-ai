@@ -324,11 +324,17 @@ jobs:
       - run: |
           python3 scripts/samples.py get "$RUNNER_TEMP/samples" --only excavator
           python3 scripts/pilot-shaders.py "$RUNNER_TEMP/work" --container "$(find "$RUNNER_TEMP/samples" -name AutonomousExcavator-Windows.utoc)" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --out pilot-shaders.json
+      - run: | # every public package again, now with the content that is packed with Oodle, and damaged copies of them
+          python3 scripts/samples.py get "$RUNNER_TEMP/samples"
+          export REVERSEFORGE_OODLE="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
+          python3 scripts/samples.py check "$RUNNER_TEMP/samples" --out samples-oodle.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: shaders
-          path: pilot-shaders.json
+          path: |
+            pilot-shaders.json
+            samples-oodle.json
 
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:

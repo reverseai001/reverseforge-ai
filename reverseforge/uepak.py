@@ -6,7 +6,7 @@ import hashlib
 import struct
 import zlib
 from pathlib import Path
-from . import lz4
+from . import lz4,oodle
 
 MAGIC=0x5A6F12E1;MIB=1024*1024
 FLAT=b"QDFP";MOST_INDEX=256*MIB;MOST_FILES=2_000_000;MOST_BLOCK=64*MIB
@@ -25,9 +25,13 @@ def footer(path):
         at=n-back+44+(version==9);have=[b[at+i*32:at+i*32+32].split(b"\0")[0].decode("ascii","replace") for i in range(names)] or list(_OLD)
         return {"version":version,"offset":offset,"length":length,"sha1":b[n-back+24:n-back+44],"encrypted":version>=4 and b[n-back-1]!=0,"frozen":version==9 and b[n-back+44]!=0,"compressions":have,"slot":slot,"size":size,"counter":version>=15 and b[n-back+208]==2}
     return None
+def readable():
+    """The compressions that are read on this computer. Oodle only with a program that its owner installed (oodle.py)."""
+    return ("Zlib","Gzip","LZ4",*(("Oodle",) if oodle.here() else ()))
 def unpack(b,most,how):
     """One block, as Zlib, Gzip or LZ4 left it. A block that would grow beyond its size, or that does not end, is damaged."""
     if how=="LZ4":return bytes(lz4.block(b,most))
+    if how=="Oodle":return oodle.unpack(b,most)
     z=zlib.decompressobj(47 if how=="Gzip" else 15)
     try:out=z.decompress(b,most+1)
     except zlib.error as e:raise ValueError(lz4.BAD) from e
@@ -48,7 +52,7 @@ class _Bytes:
         return b.split(b"\0")[0].decode("utf-8","replace") if n>=0 else b.decode("utf-16-le","replace").split("\0")[0]
 class Pack:
     def __init__(self,path):
-        self.path=Path(path);f=footer(path)
+        self.path=Path(path);self.reads=readable();f=footer(path)
         if f is None:raise ValueError("This is no package of Unreal Engine 4 or 5 that can be read here (versions 1 to 15)")
         self.f=f;self.version=f["version"];self.size=f["size"]
         if f["encrypted"]:raise ValueError("The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key")
@@ -126,7 +130,7 @@ class Pack:
         if e["flags"]&2:why="deleted"
         elif not name or e["offset"]+head+e["packed"]>self.f["offset"] or how=="" or not how and e["packed"]!=e["size"]:why="damaged"
         elif e["flags"]&1:why="password"
-        elif how not in (None,"Zlib","Gzip","LZ4") or how and self.version<3:why="unsupported"
+        elif how is not None and how not in self.reads or how and self.version<3:why="unsupported"
         elif how and (not e["blocks"] or len(e["blocks"])>1 and not 0<e["each"]<=MOST_BLOCK or len(e["blocks"])==1 and e["size"]>MOST_BLOCK or (len(e["blocks"])-1)*e["each"]>=max(e["size"],1)):why="damaged"
         self.rows.append({**e,"path":name,"how":how,"head":head,"problem":why,"named":True})
     def pieces(self,row):

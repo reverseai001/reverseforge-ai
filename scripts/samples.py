@@ -6,7 +6,8 @@
 benchmarks/samples.json holds the address, the licence and the SHA-256 of each file. The files stay in FOLDER, which must not be in the repository.
 What counts as evidence: the content that the maker of a sample published beside it, the maker's own list of what a package holds, the same content in two packages that
 were made differently, and what a program of others says about the same file. A file that only our reader opened is named as such.
-The programs of others are only asked for lists and for content that is not packed with Oodle: for Oodle they would fetch a library of others."""
+The programs of others are only asked for lists and for content that is not packed with Oodle: for Oodle they would fetch a library of others.
+With ooz installed (REVERSEFORGE_OODLE, see reverseforge/oodle.py) our own readers open that content too, and it is held against the same content stored plain."""
 import argparse,hashlib,json,os,random,re,shlex,subprocess,sys,tempfile,time,urllib.parse,urllib.request,zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -95,12 +96,12 @@ def check(folder,a):
             o=re.sub(rf"(?<=[-/]){how}(?=[-/.])","Uncompressed",n)
             if o!=n and o in seen:
                 A,B=({x["path"]:x for x in seen[k]["files"]} for k in (n,o));both=[k for k in A if A[k]["sha256"]];note(n,"names and sizes of a package made another way",sum(k in B and B[k]["size"]==A[k]["size"] for k in A if named(k)),sum(map(named,B)))
-                if how=="Zlib":note(n,"content of a package made another way",sum(B.get(k,{}).get("sha256")==A[k]["sha256"] for k in both if named(k)),sum(map(named,B)))
+                if both:note(n,"content of a package made another way",sum(B.get(k,{}).get("sha256")==A[k]["sha256"] for k in both if named(k)),sum(map(named,B)))
         if "/Fixtures/UE" in n and "Minimal" in n and n.endswith(".utoc"):
             m=json.loads((folder/re.match(r".*?/UE\d_\d/",n)[0]/"manifest.json").read_text(encoding="utf-8"));mount=seen[n]["about"]["mount"].removeprefix("../../../");have={mount+x["path"] for x in seen[n]["files"]};want=set(m["testContainerBulkPaths"])|{("Engine/Content/" if x.startswith("/Engine/") else "CUE4ParseFixtures/Content/")+x.split("/",2)[2] for x in m["testContainerPackages"]}
             note(n,"list published by the maker",sum(h in want or h.rsplit(".",1)[0] in want for h in have),len(want))
             # What each asset is: class, and format, size and levels of each texture.
-            if by[n]["compressions"]!=["Oodle"]:
+            if by[n]["compressions"]!=["Oodle"] or by[n]["with_content"]:
                 got={x["path"].rsplit("/",1)[-1].rsplit(".",1)[0]:x for x in assets.survey(folder/n,shared=(folder/n).parent.parent/"global.utoc")["rows"]};v=m["variants"][n.split("/IoStore/")[1].split("/")[0]];leaf=lambda x:x["asset"].rsplit("/",1)[-1].split(".")[0]
                 note(n,"class of each asset, as the maker lists it",sum(got.get(leaf(x),{}).get("class")==x["class"] for x in v["assets"]),len(v["assets"]))
                 note(n,"format, size and levels of each texture, as the maker lists them",sum(tuple(got.get(leaf(x),{}).get(k) for k in ("format","width","height","mips"))==(x["pixelFormatEnum"][3:],x["width"],x["height"],x["mipCount"]) for x in v["textures"]),len(v["textures"]))

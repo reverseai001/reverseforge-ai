@@ -4,13 +4,13 @@ The .utoc lists numbered pieces, the blocks that hold them and a tree of folders
 What is inside is in the form that the engine loads, and not the .uasset of the editor. An encrypted container is only named as such: this reader takes no key and looks for none."""
 import struct
 from pathlib import Path
-from .uepak import _Bytes,unpack
+from .uepak import _Bytes,readable,unpack
 
 MAGIC=b"-==--==--==--==-";MIB=1024*1024
 MOST_TOC=512*MIB;MOST_FILES=4_000_000;NONE=0xffffffff
 class Pack:
     def __init__(self,path):
-        self.path=Path(path)
+        self.path=Path(path);self.reads=readable()
         with self.path.open("rb") as f:size=f.seek(0,2);f.seek(0);b=f.read(MOST_TOC+1)
         if b[:16]!=MAGIC or len(b)<144:raise ValueError("This is no container of Unreal Engine")
         if size>MOST_TOC:raise ValueError("The list of this container is too large to be read here")
@@ -71,7 +71,7 @@ class Pack:
                 if how>len(self.methods) or not how and z<plain:why="damaged";break
                 if part not in self.data:why=why or "elsewhere"
                 elif inner+z>self.data[part][1]:why="damaged";break
-                if how and self.methods[how-1] not in ("Zlib","Gzip","LZ4"):why=why or "unsupported"
+                if how and self.methods[how-1] not in self.reads:why=why or "unsupported"
             if why!="damaged" and got<size:why="damaged"
         return {"path":name,"size":size,"packed":None if why=="damaged" else packed,"problem":why,"named":True,"first":first,"count":n}
     def pieces(self,row):

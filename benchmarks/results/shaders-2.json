@@ -1,0 +1,382 @@
+{
+ "schema_version": 1,
+ "kind": "shader-pilot",
+ "tools": {
+  "dxc": "libdxcompiler.so: 1.10(5607-b6a4228f)(1.10.2611.19)",
+  "vkd3d-compiler": "vkd3d shader compiler version 1.19 using vkd3d-shader 1.19",
+  "glslang": "Glslang Version: 11:15.1.0",
+  "spirv-dis": "SPIRV-Tools v2025.1 unknown hash, 2026-05-13T06:03:38+00:00",
+  "spirv-cross": "(Debian package)"
+ },
+ "own": [
+  {
+   "made_by": "dxc",
+   "stage": "vertex",
+   "compiled": true,
+   "bytes": 4028,
+   "recognised": true,
+   "told": {
+    "stage": "vertex",
+    "model": "6.0",
+    "api": "DirectX 12"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": true,
+   "cut_in_half": false,
+   "taken_apart": {
+    "dxc": true
+   }
+  },
+  {
+   "made_by": "dxc -spirv",
+   "stage": "vertex",
+   "compiled": true,
+   "bytes": 1012,
+   "recognised": true,
+   "told": {
+    "stage": "vertex",
+    "api": "Vulkan",
+    "version": "SPIR-V 1.0"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": null,
+   "cut_in_half": false,
+   "taken_apart": {
+    "spirv-val": true,
+    "spirv-dis": true,
+    "spirv-cross": true
+   }
+  },
+  {
+   "made_by": "vkd3d-compiler",
+   "stage": "vertex",
+   "compiled": true,
+   "bytes": 1656,
+   "recognised": true,
+   "told": {
+    "stage": "vertex",
+    "model": "5.0",
+    "api": "DirectX 11 or 12"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": true,
+   "cut_in_half": false,
+   "taken_apart": {
+    "vkd3d-compiler": true
+   }
+  },
+  {
+   "made_by": "dxc",
+   "stage": "pixel",
+   "compiled": true,
+   "bytes": 4180,
+   "recognised": true,
+   "told": {
+    "stage": "pixel",
+    "model": "6.0",
+    "api": "DirectX 12"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": true,
+   "cut_in_half": false,
+   "taken_apart": {
+    "dxc": true
+   }
+  },
+  {
+   "made_by": "dxc -spirv",
+   "stage": "pixel",
+   "compiled": true,
+   "bytes": 1032,
+   "recognised": true,
+   "told": {
+    "stage": "pixel",
+    "api": "Vulkan",
+    "version": "SPIR-V 1.0"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": null,
+   "cut_in_half": false,
+   "taken_apart": {
+    "spirv-val": true,
+    "spirv-dis": true,
+    "spirv-cross": true
+   }
+  },
+  {
+   "made_by": "vkd3d-compiler",
+   "stage": "pixel",
+   "compiled": true,
+   "bytes": 872,
+   "recognised": true,
+   "told": {
+    "stage": "pixel",
+    "model": "5.0",
+    "api": "DirectX 11 or 12"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": true,
+   "cut_in_half": false,
+   "taken_apart": {
+    "vkd3d-compiler": true
+   }
+  },
+  {
+   "made_by": "dxc",
+   "stage": "compute",
+   "compiled": true,
+   "bytes": 2792,
+   "recognised": true,
+   "told": {
+    "stage": "compute",
+    "model": "6.0",
+    "api": "DirectX 12"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": true,
+   "cut_in_half": false,
+   "taken_apart": {
+    "dxc": true
+   }
+  },
+  {
+   "made_by": "dxc -spirv",
+   "stage": "compute",
+   "compiled": true,
+   "bytes": 564,
+   "recognised": true,
+   "told": {
+    "stage": "compute",
+    "api": "Vulkan",
+    "version": "SPIR-V 1.0"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": null,
+   "cut_in_half": false,
+   "taken_apart": {
+    "spirv-val": true,
+    "spirv-dis": true,
+    "spirv-cross": true
+   }
+  },
+  {
+   "made_by": "vkd3d-compiler",
+   "stage": "compute",
+   "compiled": true,
+   "bytes": 500,
+   "recognised": true,
+   "told": {
+    "stage": "compute",
+    "model": "5.0",
+    "api": "DirectX 11 or 12"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": true,
+   "cut_in_half": false,
+   "taken_apart": {
+    "vkd3d-compiler": true
+   }
+  },
+  {
+   "made_by": "glslang",
+   "stage": "vertex",
+   "compiled": true,
+   "bytes": 956,
+   "recognised": true,
+   "told": {
+    "stage": "vertex",
+    "api": "Vulkan",
+    "version": "SPIR-V 1.0"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": null,
+   "cut_in_half": false,
+   "taken_apart": {
+    "spirv-val": true,
+    "spirv-dis": true,
+    "spirv-cross": true
+   }
+  },
+  {
+   "made_by": "glslang",
+   "stage": "pixel",
+   "compiled": true,
+   "bytes": 548,
+   "recognised": true,
+   "told": {
+    "stage": "pixel",
+    "api": "Vulkan",
+    "version": "SPIR-V 1.0"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": null,
+   "cut_in_half": false,
+   "taken_apart": {
+    "spirv-val": true,
+    "spirv-dis": true,
+    "spirv-cross": true
+   }
+  },
+  {
+   "made_by": "glslang",
+   "stage": "compute",
+   "compiled": true,
+   "bytes": 752,
+   "recognised": true,
+   "told": {
+    "stage": "compute",
+    "api": "Vulkan",
+    "version": "SPIR-V 1.0"
+   },
+   "stage_agrees": true,
+   "behind_a_head_of_the_engine": null,
+   "cut_in_half": false,
+   "taken_apart": {
+    "spirv-val": true,
+    "spirv-dis": true,
+    "spirv-cross": true
+   }
+  }
+ ],
+ "public_without_oodle": [
+  {
+   "library": "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5.ushaderbytecode",
+   "shaders": 2463,
+   "groups": 211,
+   "groups_opened": 0,
+   "recognised": 0,
+   "stage_agrees": 0,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {},
+   "taken_apart": {},
+   "textures_named_by_slot": 0,
+   "seconds": 0.0
+  },
+  {
+   "library": "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6.ushaderbytecode",
+   "shaders": 2898,
+   "groups": 230,
+   "groups_opened": 0,
+   "recognised": 0,
+   "stage_agrees": 0,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {},
+   "taken_apart": {},
+   "textures_named_by_slot": 0,
+   "seconds": 0.0
+  },
+  {
+   "library": "ShaderArchive-Global-PCD3D_SM5-PCD3D_SM5.ushaderbytecode",
+   "shaders": 3298,
+   "groups": 311,
+   "groups_opened": 5,
+   "recognised": 5,
+   "stage_agrees": 5,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {
+    "5.0": 5
+   },
+   "taken_apart": {
+    "vkd3d-compiler: no": 5
+   },
+   "textures_named_by_slot": 0,
+   "seconds": 0.0
+  },
+  {
+   "library": "ShaderArchive-Global-PCD3D_SM6-PCD3D_SM6.ushaderbytecode",
+   "shaders": 3774,
+   "groups": 324,
+   "groups_opened": 0,
+   "recognised": 0,
+   "stage_agrees": 0,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {},
+   "taken_apart": {},
+   "textures_named_by_slot": 0,
+   "seconds": 0.0
+  }
+ ],
+ "public_with_an_external_reader": [
+  {
+   "library": "ShaderArchive-AutonomousExcavator-PCD3D_SM5-PCD3D_SM5.ushaderbytecode",
+   "shaders": 2463,
+   "groups": 211,
+   "groups_opened": 211,
+   "recognised": 2463,
+   "stage_agrees": 2463,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {
+    "5.0": 2463
+   },
+   "taken_apart": {
+    "vkd3d-compiler: yes": 59,
+    "vkd3d-compiler: no": 1
+   },
+   "textures_named_by_slot": 58,
+   "seconds": 0.2
+  },
+  {
+   "library": "ShaderArchive-AutonomousExcavator-PCD3D_SM6-PCD3D_SM6.ushaderbytecode",
+   "shaders": 2898,
+   "groups": 230,
+   "groups_opened": 230,
+   "recognised": 2898,
+   "stage_agrees": 2898,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {
+    "6.6": 2898
+   },
+   "taken_apart": {
+    "dxc: yes": 60
+   },
+   "textures_named_by_slot": 55,
+   "seconds": 0.5
+  },
+  {
+   "library": "ShaderArchive-Global-PCD3D_SM5-PCD3D_SM5.ushaderbytecode",
+   "shaders": 3298,
+   "groups": 311,
+   "groups_opened": 311,
+   "recognised": 3298,
+   "stage_agrees": 3298,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {
+    "5.0": 3245,
+    "6.0": 46,
+    "6.6": 7
+   },
+   "taken_apart": {
+    "vkd3d-compiler: yes": 59,
+    "vkd3d-compiler: no": 1
+   },
+   "textures_named_by_slot": 53,
+   "seconds": 0.2
+  },
+  {
+   "library": "ShaderArchive-Global-PCD3D_SM6-PCD3D_SM6.ushaderbytecode",
+   "shaders": 3774,
+   "groups": 324,
+   "groups_opened": 324,
+   "recognised": 3774,
+   "stage_agrees": 3774,
+   "stage_differs": {},
+   "not_recognised": {},
+   "models": {
+    "6.6": 3774
+   },
+   "taken_apart": {
+    "dxc: yes": 60
+   },
+   "textures_named_by_slot": 53,
+   "seconds": 0.5
+  }
+ ],
+ "crashes_of_the_reader": 0
+}
