@@ -530,6 +530,7 @@ jobs:
           get Eelta/FreeClimb 8a48ffeb871ec22b49c501e432eefbd0ae2dd72e havok '*.hkx'
           get KrisV-777/QuickTimerRessource-Papyrus be2a095cbcfa535c5ad9b05aa8b6124aab0e7223 havok '*.hkx'
           get zazjun/ScalerPhone 1d01a34d0a8907721a4f3d8242103812a5a39a55 havok '*.hkx'
+          get rollingrock/Fallout-4-VR-Body 4002edc72441ad543fba7fd661aebf966a836adb havok '/data/mod/Meshes/Pipboy/Animations/FRIK/*.hkx'
           get BadDogSkyrim/PyNifly dc801f0bd69475e232166b29a2caefd50879f226 other '/io_scene_nifly/hkx/*.py'
           curl -sSfL -o "$RUNNER_TEMP/hkxc.tar.gz" https://github.com/SARDONYX-sard/serde-hkx/releases/download/3.0.0/serde-hkx-cli-x86_64-unknown-linux-gnu.tar.gz
           echo "1827ee16e04e81853a85f305f372de5a4e7c5f84b21c18b415ca1ba6a86a1abb  $RUNNER_TEMP/hkxc.tar.gz" | sha256sum -c

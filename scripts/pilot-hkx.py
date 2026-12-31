@@ -1,4 +1,4 @@
-"""Pilot: animations of characters of Skyrim (.hkx) that authors published with a licence, read, changed, and held against readers of others.
+"""Pilot: animations of characters of Skyrim and Fallout 4 (.hkx) that authors published with a licence, read, changed, and held against readers of others.
 
     python scripts/pilot-hkx.py FOLDER_WITH_hkx --work FOLDER --pynifly FOLDER_OF_io_scene_nifly/hkx [--hkxc PROGRAM] [--blender PROGRAM] [--most NUMBER] [--out RESULT.json]
 
@@ -12,10 +12,10 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from reverseforge import gltf,hkx,nifmove
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--work",type=Path,required=True);a.add_argument("--pynifly",type=Path,required=True);a.add_argument("--hkxc");a.add_argument("--blender");a.add_argument("--most",type=int,default=400);a.add_argument("--through",type=int,default=24);a.add_argument("--out",type=Path,default=Path("hkx.json"));a=a.parse_args()
-    a.work.mkdir(parents=True,exist_ok=True);sys.path.insert(0,str(a.pynifly));import anim_skyrim as other
+    a.work.mkdir(parents=True,exist_ok=True);sys.path.insert(0,str(a.pynifly));import anim_fo4,anim_skyrim
     def far(mine,path):
         """The largest difference in degrees, places and scales between our frames and those of PyNifly."""
-        z=other.load_skyrim_animation(str(path))
+        z=(anim_fo4.load_fo4_animation if mine.p.new else anim_skyrim.load_skyrim_animation)(str(path))
         if z.num_frames!=mine.frames or len(z.tracks)!=mine.tracks:return {"frames":[mine.frames,z.num_frames],"bones":[mine.tracks,len(z.tracks)]}
         w={"turn":0.0,"at":0.0,"scale":0.0}
         for t,x in enumerate(z.tracks):
@@ -44,7 +44,7 @@ def main():
         except ValueError as e:no[str(e)[:90]]+=1;continue
         finally:hkx._TURNS[1]=ours
         if len(rows)>=a.most:continue
-        i=len(rows);t=time.monotonic();g,d=hkx.to_glb(b);row={"file":name,"sha256":h,**{k:d[k] for k in ("packed","seconds","frames","bones","moving")},"words":len(d["words"])};rows.append(row);total["animations"]+=1;total[d["packed"]]+=1;total["frames"]+=m.frames
+        i=len(rows);t=time.monotonic();g,d=hkx.to_glb(b);row={"file":name,"sha256":h,**{k:d[k] for k in ("packed","seconds","frames","bones","moving")},"words":len(d["words"])};rows.append(row);total["animations"]+=1;total[d["packed"]]+=1;total["of Fallout 4"]+=m.p.new;total["frames"]+=m.frames
         note("before",name,first:=far(m,p))
         if m.kind==hkx.SPLINE and "turn" in first and first["turn"]>=.05:
             hkx._TURNS[1]=(turns,*ours[1:])
@@ -60,7 +60,7 @@ def main():
         for x,y in zip(m.rows,z.rows):
             for t in range(m.tracks):worst_=max(worst_,abs(y[t]["at"][0]-x[t]["at"][0]-3),abs(y[t]["at"][1]-x[t]["at"][1]),nifmove._angle(y[t]["turn"],nifmove._mul(q,x[t]["turn"]) if t==turned else x[t]["turn"])/30)
         total["changed as asked" if worst_<2e-3*max(1,*(abs(v) for x in m.rows for y in x for v in y["at"])) else "changed in another way"]+=1;note("after",name,far(z,out));row["seconds_here"]=round(time.monotonic()-t,2) if isinstance(t,float) else None
-        if a.hkxc:
+        if a.hkxc and not m.p.new:  # it knows the classes of Skyrim only
             x=a.work/f"{i}.xml";r=subprocess.run([a.hkxc,"convert","-i",str(out),"-o",str(x),"-v","xml"],capture_output=True,text=True,timeout=120);ok=x.is_file() and "hkaInterleavedUncompressedAnimation" in x.read_text(encoding="utf-8",errors="replace");total["serde-hkx writes the new one as text" if ok else "serde-hkx refuses the new one"]+=1
             if not ok:
                 y=a.work/f"{i}-old.xml";s=subprocess.run([a.hkxc,"convert","-i",str(p),"-o",str(y),"-v","xml"],capture_output=True,text=True,timeout=120);total["serde-hkx refuses the old one too"]+=not y.is_file()

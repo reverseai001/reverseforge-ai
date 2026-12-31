@@ -1,7 +1,8 @@
-"""Animations of the characters of Skyrim (.hkx of Havok 2010.2): which bones move and when, for an editor, and the changed movement put back.
+"""Animations of the characters of Skyrim (.hkx of Havok 2010.2) and Fallout 4 (2014.1): which bones move and when, for an editor, and the changed movement put back.
 
 Such a file is a memory image: objects with places for pointers, and tables that say where each pointer leads and of which class an object is. Skyrim of 2011 has pointers of
-4 bytes, Special Edition of 8. The frames of an animation lie plain, or packed as splines. Both are read; what goes back is plain, a form that public mods bring to the game as well.
+4 bytes, Special Edition and Fallout 4 of 8. The frames of an animation lie plain, or packed as splines. Both are read. In Skyrim what goes back is plain, a form that public mods bring to the
+game as well. For Fallout 4 no public file of that form was found, so there it goes back as splines, and a bone that nobody changed keeps its own bytes.
 A file whose movement nobody changed stays byte by byte, and so does every other object of a changed one (words at moments, the binding to the bones).
 
 An animation knows its bones by number and mostly by name, but not which hangs on which: that is in skeleton.hkx. Without it the bones come side by side. Nothing of the kit of
@@ -19,12 +20,14 @@ class Pack:
     def _read(self,b):
         if b[:8]!=MARK:raise ValueError("This is no .hkx of Havok as Skyrim has it")
         version,=struct.unpack_from("<I",b,12);self.wide,little=b[16],b[17];name=b[40:56].split(b"\0")[0].decode("latin-1")
-        if version!=8 or not name.startswith("hk_2010.2"):raise ValueError(f"This .hkx is of another version of Havok ({name or version}). Only the one of Skyrim is read here")
+        self.new=(version,name[:9])==(11,"hk_2014.1")
+        if not self.new and (version!=8 or not name.startswith("hk_2010.2")):raise ValueError(f"This .hkx is of another version of Havok ({name or version}). Only the ones of Skyrim and Fallout 4 are read here")
+        self.first,self.row=(64+struct.unpack_from("<H",b,62)[0],64) if self.new else (64,48)  # where the heads of the parts begin, and how long one is
         if self.wide not in (4,8) or little!=1:raise ValueError("This .hkx is for another kind of machine")
         n,=struct.unpack_from("<I",b,20);self.b=b;self.sections={}
         if n!=3:raise ValueError("This .hkx is damaged")
         for i in range(n):
-            at=64+48*i;x=struct.unpack_from("<7I",b,at+20);self.sections[b[at:at+19].split(b"\0")[0].decode("latin-1")]=(at,x)
+            at=self.first+self.row*i;x=struct.unpack_from("<7I",b,at+20);self.sections[b[at:at+19].split(b"\0")[0].decode("latin-1")]=(at,x)
             if any(v>x[6] for v in x[1:]) or x[0]+x[6]>len(b) or list(x[1:])!=sorted(x[1:]):raise ValueError("This .hkx is damaged")
         if set(self.sections)!={"__classnames__","__types__","__data__"}:raise ValueError("This .hkx is damaged")
         self.names_at,names=self.sections["__classnames__"];self.head,(self.start,local,shared,kinds,out,_,end)=self.sections["__data__"];self.names=b[names[0]:names[0]+names[1]];self.data=b[self.start:self.start+local]
@@ -81,8 +84,9 @@ class _Block:
     def __init__(self,b,at,tracks,floats):
         self.b=b;self.base=self.at=at;masks=[b[at+4*i:at+4*i+4] for i in range(tracks)]
         if any(len(m)!=4 for m in masks):raise ValueError("This .hkx is damaged")
-        self.at+=4*tracks+floats;self.even(4);self.tracks=[]
-        for q,a,t,s in masks:x=self.vector(a,q&3,0.0);self.even(4);y=self.turns(t,q>>2&15);self.even(4);z=self.vector(s,q>>6,1.0);self.even(4);self.tracks.append((x,y,z))
+        self.at+=4*tracks+floats;self.even(4);self.tracks=[];self.own=[]
+        for q,a,t,s in masks:
+            start=self.at;x=self.vector(a,q&3,0.0);self.even(4);y=self.turns(t,q>>2&15);self.even(4);z=self.vector(s,q>>6,1.0);self.even(4);self.tracks.append((x,y,z));self.own.append((bytes((q,a,t,s)),bytes(b[start:self.at]).ljust(self.at-start,b"\0")))
     def even(self,n):self.at=self.base+-(-(self.at-self.base)//n)*n
     def take(self,form):v=struct.unpack_from("<"+form,self.b,self.at);self.at+=struct.calcsize("<"+form);return v
     def knots(self):
@@ -111,6 +115,31 @@ class _Block:
         self.even(edge);rows=[nifmove._one(get(self.b,self.at+size*i)) for i in range(n+1) if self.at+size*(i+1)<=len(self.b)];self.at+=size*(n+1)
         if len(rows)!=n+1:raise ValueError("This .hkx is damaged")
         return (lambda t:rows[0]) if not flags&0xf0 else lambda t:nifmove._one(_point(p,k,rows,t))
+def _pack40(q):
+    k=max(range(4),key=lambda i:abs(q[i]));v=0
+    for i,x in enumerate(x for j,x in enumerate(q) if j!=k):v|=min(4095,max(0,round(x/_FIFTH)+2047))<<12*i
+    return (v|k<<36|(q[k]<0)<<38).to_bytes(5,"little")
+def _curve(keys):n=len(keys)-1;f=[t for t,_ in keys];return struct.pack(f"<HB{n+3}B",n,1,f[0],*f,f[-1])
+def _bone(frames):
+    """(mask, bytes) of one bone in one block, out of [{at, turn, scale}]: straight splines, or one value where nothing moves."""
+    even=lambda b,n:b+bytes(-len(b)%n);out=b"";flags=[]
+    for k,empty in (("at",0.0),("turn",None),("scale",1.0)):
+        v=[f[k] for f in frames]
+        if k=="turn":
+            v=[nifmove._one(x) for x in v]
+            for i in range(1,len(v)):
+                if sum(a*b for a,b in zip(v[i-1],v[i]))<0:v[i]=tuple(-x for x in v[i])
+        keys=nifmove._thin(list(enumerate(v)),k=="turn") if len(v)>1 else [(0,v[0])]
+        if all(nifmove._angle(x,v[0])<.005 if k=="turn" else x==v[0] for _,x in keys):
+            if k=="turn":flags.append(0x0f);out+=_pack40(v[0])
+            else:own=[i for i in range(3) if v[0][i]!=empty];flags.append(sum(1<<i for i in own));out+=struct.pack(f"<{len(own)}f",*(v[0][i] for i in own))
+        elif k=="turn":flags.append(0xf0);out+=_curve(keys)+b"".join(_pack40(x) for _,x in keys)
+        else:
+            ends=[(min(c),max(c)) for c in zip(*(x for _,x in keys))];moving=[i for i,(lo,hi) in enumerate(ends) if hi>lo];flags.append(sum((16 if i in moving else 1)<<i for i in range(3) if i in moving or ends[i][0]!=empty));out=even(out+_curve(keys),4)
+            for i,(lo,hi) in enumerate(ends):out+=struct.pack("<2f",lo,hi) if i in moving else struct.pack("<f",lo) if lo!=empty else b""
+            out+=b"".join(struct.pack("<H",round((x[i]-ends[i][0])/(ends[i][1]-ends[i][0])*65535)) for _,x in keys for i in moving)
+        out=even(out,4)
+    return bytes((1|1<<2|1<<6,*flags)),out
 # ---- the animation
 class Animation:
     """rows[frame][track] = {at, turn, scale}; names of the tracks; seconds; words = [(second, word)]."""
@@ -130,7 +159,7 @@ class Animation:
             for x in range(m):
                 word=(round(struct.unpack_from("<f",d,j+2*w*x)[0],4),p.text(j+2*w*x+w) or "")
                 if word not in seen:seen.add(word);self.words.append(word)
-        self.words.sort();bind=next((at for at,k in p.objects if k=="hkaAnimationBinding" and p.to(at+h+w)==self.at),None);self.skeleton=p.text(bind+h) if bind is not None else None;self.bones=p.all(bind+h+2*w,"h") if bind is not None else [];self.adds=bind is not None and d[bind+h+2*w+2*(w+8)]!=0
+        self.words.sort();bind=next((at for at,k in p.objects if k=="hkaAnimationBinding" and p.to(at+h+w)==self.at),None);self.skeleton=p.text(bind+h) if bind is not None else None;self.bones=p.all(bind+h+2*w,"h") if bind is not None else [];self.adds=bind is not None and d[bind+h+2*w+(3 if p.new else 2)*(w+8)]!=0
         self.rows=self._plain() if self.kind==PLAIN else self._splines();self.frames=len(self.rows);self.step=self.seconds/(self.frames-1) if self.frames>1 else 0
         if any(not math.isfinite(x) for r in self.rows for t in r for v in t.values() for x in v):raise ValueError("This .hkx holds numbers that are none")
     def _plain(self):
@@ -140,7 +169,7 @@ class Animation:
     def _splines(self):
         p=self.p;w=p.wide;frames,blocks,most,size=struct.unpack_from("<4i",p.data,self.body);at=self.body+(32 if w==8 else 28);step=w+8;starts=p.all(at,"I");i,n=p.many(at+4*step,1);b=p.data[i:i+n]
         if not 0<frames<=1_000_000//self.tracks+1 or not 1<most<=256 or blocks!=len(starts) or blocks<math.ceil((frames-1)/(most-1)):raise ValueError("This .hkx is damaged")
-        parts=[_Block(b,x,self.tracks,self.floats) for x in starts];self.ends=[(x.at,(starts+[None])[i+1] if i+1<len(starts) else None) for i,x in enumerate(parts)];out=[]
+        self.blocks=parts=[_Block(b,x,self.tracks,self.floats) for x in starts];self.most=most;self.ends=[(x.at,(starts+[None])[i+1] if i+1<len(starts) else None) for i,x in enumerate(parts)];out=[]
         for f in range(frames):
             k=min(f//(most-1),blocks-1);t=f-k*(most-1);out.append([{"at":x(t),"turn":y(t),"scale":z(t)} for x,y,z in parts[k].tracks])
         return out
@@ -216,16 +245,17 @@ def from_glb(b,new):
     seconds=a.seconds
     if abs(end-a.seconds)>.5*(a.step or 1/30) and end>a.seconds:
         if a.travels:raise ValueError("This animation carries the way that the character walks, and it is longer now. Only a change within the same time can go back")
-        seconds=end;said["seconds"]=[round(a.seconds,4),round(end,4)];said["note"]="Skyrim keeps the length of some movements in its lists of animation data too. They are not changed here"
+        seconds=end;said["seconds"]=[round(a.seconds,4),round(end,4)];said["note"]="The game keeps the length of some movements in its lists of animation data too. They are not changed here"
     step=a.step or 1/30;count=max(2 if seconds else 1,round(seconds/step)+1)
     if count*a.tracks*48>MOST*8:raise ValueError("The new movement is too long")
     if a.floats and (a.kind!=PLAIN or count!=a.frames):raise ValueError("This animation moves more than bones (numbers of its own), and that would be lost")
-    times=[seconds*i/(count-1) if count>1 else 0 for i in range(count)];rows=[]
+    times=[seconds*i/(count-1) if count>1 else 0 for i in range(count)];rows=[];want=[]
     for i,s in enumerate(times):
         for t in range(a.tracks):
-            v={k:nifmove.value(put.get((t,k),lines[t][k]) if (t,k) in put or count!=a.frames else (False,[(0,a.rows[i][t][k])]),s,k=="turn") for k in ("at","turn","scale")};rows.append(struct.pack("<12f",*v["at"],0,*v["turn"],*v["scale"],0))
-    out=_written(a,b"".join(rows),len(rows),seconds);z=Animation(out)
+            v={k:nifmove.value(put.get((t,k),lines[t][k]) if (t,k) in put or count!=a.frames else (False,[(0,a.rows[i][t][k])]),s,k=="turn") for k in ("at","turn","scale")};want.append(v);rows.append(struct.pack("<12f",*v["at"],0,*v["turn"],*v["scale"],0))
+    out=_splined(a,[want[i:i+a.tracks] for i in range(0,len(want),a.tracks)],seconds,{t for t,_ in put}) if a.p.new and a.kind==SPLINE else _written(a,b"".join(rows),len(rows),seconds);z=Animation(out)
     if (z.frames,z.tracks,z.words,z.bones,z.names)!=(count,a.tracks,a.words,a.bones,a.names):raise ValueError("The new animation does not read back as it was written")
+    if a.p.new and any(nifmove._angle(x["turn"],y["turn"])>.15 or max(abs(m-n) for k in ("at","scale") for m,n in zip(x[k],y[k]))>1e-3+2e-4*max(1,*(abs(m) for m in x["at"])) for q,r in zip(z.rows,[want[i:i+a.tracks] for i in range(0,len(want),a.tracks)]) for x,y in zip(q,r)):raise ValueError("The packed animation goes too far away from the one that was asked for")
     said.update(changed=changed[:200],changed_lists=len(changed),frames=[a.frames,count]);return out,said
 def _written(a,rows,n,seconds):
     """The file with plain frames. They go behind all other data; the object of the animation stays at its place and becomes one of the plain kind."""
@@ -239,8 +269,20 @@ def _written(a,rows,n,seconds):
             key=b"\x09"+PLAIN.encode()+b"\0";i=names.find(key)
             if i<0:names=names.rstrip(b"\xff");i=len(names)+4;names+=struct.pack("<I",SIGNS[PLAIN])+key;names+=b"\xff"*(-len(names)%16)
             kinds=[(x,s,i+1 if x==a.at else c) for x,s,c in kinds]
-    struct.pack_into("<if",data,a.type_at,1,seconds);data+=bytes(-len(data)%16)
-    full=lambda b:b+b"\xff"*(-len(b)%16);tables=[full(b"".join(struct.pack("<2I",*x) for x in sorted(local.items()))),full(b"".join(struct.pack("<3I",*x) for x in p.shared)),full(b"".join(struct.pack("<3I",*x) for x in kinds))];head=bytearray(p.b[:64+48*3]);at=len(head);types=p.sections["__types__"]
+    struct.pack_into("<if",data,a.type_at,1,seconds);return _file(p,data,local,names,kinds)
+def _splined(a,rows,seconds,changed):
+    """The file with new splines behind all other data. With as many frames as before, a bone that did not change keeps its bytes."""
+    p=a.p;w=p.wide;data=bytearray(p.data);local=dict(p.local);most=a.most;n=len(rows);step=seconds/(n-1) if n>1 else 1/30;starts=[];ends=[];b=b"";even=lambda x,k:x+bytes(-len(x)%k)
+    for k in range(max(1,math.ceil((n-1)/(most-1)))):
+        part=rows[k*(most-1):k*(most-1)+most];old=a.blocks[k].own if n==a.frames else None
+        own=[old[t] if old and t not in changed and old[t][0][0]>>2&15 in (0,1,2) else _bone([f[t] for f in part]) for t in range(a.tracks)]
+        x=b"".join(m for m,_ in own)+b"".join(y for _,y in own);b=even(b,16);starts.append(len(b));ends.append(len(x));b+=x
+    data+=bytes(-len(data)%16);lists=a.body+(32 if w==8 else 28);struct.pack_into("<4i3f",data,a.body,n,len(starts),most,4*a.tracks,(most-1)*step,1/((most-1)*step),step);struct.pack_into("<f",data,a.type_at+4,seconds)
+    for i,x,count in ((0,struct.pack(f"<{len(starts)}I",*starts),len(starts)),(1,struct.pack(f"<{len(ends)}I",*ends),len(ends)),(4,even(b,16),len(even(b,16)))):data+=bytes(-len(data)%16);at=lists+i*(w+8);local[at]=len(data);struct.pack_into("<iI",data,at+w,count,count|0x80000000);data+=x
+    return _file(p,data,local,p.names,list(p.kinds))
+def _file(p,data,local,names,kinds):
+    data+=bytes(-len(data)%16)
+    full=lambda b:b+b"\xff"*(-len(b)%16);tables=[full(b"".join(struct.pack("<2I",*x) for x in sorted(local.items()))),full(b"".join(struct.pack("<3I",*x) for x in p.shared)),full(b"".join(struct.pack("<3I",*x) for x in kinds))];head=bytearray(p.b[:p.first+p.row*3]);at=len(head);types=p.sections["__types__"]
     struct.pack_into("<7I",head,p.names_at+20,at,*[len(names)]*6);at+=len(names);struct.pack_into("<I",head,types[0]+20,at);ends=[len(data)]
     for t in tables:ends.append(ends[-1]+len(t))
     struct.pack_into("<7I",head,p.head+20,at,*ends,ends[-1],ends[-1]);return bytes(head)+names+bytes(data)+b"".join(tables)

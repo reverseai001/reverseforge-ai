@@ -6,7 +6,7 @@ from tests.test_repack import Base
 
 class Image:
     """A memory image as Havok writes it: objects, lists behind them, and the tables of pointers."""
-    def __init__(self,wide=8):self.w=wide;self.d=bytearray();self.local=[];self.far=[];self.kinds=[];self.p="<Q" if wide==8 else "<I"
+    def __init__(self,wide=8,new=False):self.w=wide;self.new=new;self.d=bytearray();self.local=[];self.far=[];self.kinds=[];self.p="<Q" if wide==8 else "<I"
     def even(self,n=16):self.d+=bytes(-len(self.d)%n);return len(self.d)
     def put(self,b,n=16):at=self.even(n);self.d+=b;return at
     def object(self,kind,body):at=self.put((bytes(16) if self.w==8 else bytes(8))+body if kind!="hkRootLevelContainer" else body);self.kinds.append((at,kind));return at
@@ -18,11 +18,12 @@ class Image:
         names+=b"\xff"*(-len(names)%16);self.even();full=lambda b:b+b"\xff"*(-len(b)%16);t=[full(b"".join(struct.pack("<2I",*x) for x in self.local)),full(b"".join(struct.pack("<3I",a,2,b) for a,b in self.far)),full(b"".join(struct.pack("<3I",a,0,where[k]) for a,k in self.kinds))]
         ends=[len(self.d)]
         for x in t:ends.append(ends[-1]+len(x))
-        section=lambda name,at,e:name.ljust(19,b"\0")+b"\xff"+struct.pack("<7I",at,*e);a=64+144
+        section=lambda name,at,e:name.ljust(19,b"\0")+b"\xff"+struct.pack("<7I",at,*e)+(b"\xff"*16 if self.new else b"");a=64+(16+192 if self.new else 144)
+        if self.new:return hkx.MARK+struct.pack("<II4B5i",0,11,8,1,0,1,3,2,0,0,0x4b)+b"hk_2014.1.0-r1\0\xff"+struct.pack("<IHH",0,21,16)+struct.pack("<IIII",20,0,0,0)+section(b"__classnames__",a,[len(names)]*6)+section(b"__types__",a+len(names),[0]*6)+section(b"__data__",a+len(names),[*ends,ends[-1],ends[-1]])+names+bytes(self.d)+b"".join(t)
         return hkx.MARK+struct.pack("<II4B5i",0,8,self.w,1,0,1,3,2,0,0,0x4b)+b"hk_2010.2.0-r1\0\xff"+struct.pack("<Ii",0,-1)+section(b"__classnames__",a,[len(names)]*6)+section(b"__types__",a+len(names),[0]*6)+section(b"__data__",a+len(names),[*ends,ends[-1],ends[-1]])+names+bytes(self.d)+b"".join(t)
-def animation(rows=None,packed=None,wide=8,names=("Root","Hip","Hand"),seconds=1.0,bones=(0,2,3),words=((.5,"FootLeft"),),floats=0,frames=0,most=0,starts=()):
+def animation(rows=None,packed=None,wide=8,names=("Root","Hip","Hand"),seconds=1.0,bones=(0,2,3),words=((.5,"FootLeft"),),floats=0,frames=0,most=0,starts=(),new=False):
     """rows[frame][track]=(at, turn, scale); or packed: the bytes of the blocks."""
-    m=Image(wide);w=wide;a=w+8;n=len(names);m.object("hkRootLevelContainer",bytes(a));spline=packed is not None;head=struct.pack("<ifii",3 if spline else 1,seconds,n,floats)+bytes(w);own=len(head)+(16 if w==8 else 8)
+    m=Image(wide,new);w=wide;a=w+8;n=len(names);m.object("hkRootLevelContainer",bytes(a));spline=packed is not None;head=struct.pack("<ifii",3 if spline else 1,seconds,n,floats)+bytes(w);own=len(head)+(16 if w==8 else 8)
     body=(struct.pack("<iiii3f",frames,len(starts),most,4*n,0,0,0).ljust(32 if w==8 else 28,b"\0")+bytes(5*a+8)) if spline else bytes(2*a);at=m.object("hkaSplineCompressedAnimation" if spline else "hkaInterleavedUncompressedAnimation",head+bytes(a)+body);s=3*w if w==8 else 16
     notes=m.list(at+own,bytes(s*n),n)
     for i,x in enumerate(names):
@@ -33,7 +34,7 @@ def animation(rows=None,packed=None,wide=8,names=("Root","Hip","Hand"),seconds=1
     b=at+own+a
     if spline:lists=b+(32 if w==8 else 28);m.list(lists,b"".join(struct.pack("<I",x) for x in starts),len(starts));m.list(lists+4*a,packed,len(packed))
     else:m.list(b,b"".join(struct.pack("<12f",*p,0,*q,*z,0) for r in rows for p,q,z in r),n*len(rows))
-    k=m.object("hkaAnimationBinding",bytes(2*w+2*a+8));h=k+(16 if w==8 else 8);m.word(h,"Own skeleton");m.far.append((h+w,at));m.list(h+2*w,struct.pack(f"<{len(bones)}h",*bones),len(bones));return m.file()
+    k=m.object("hkaAnimationBinding",bytes(2*w+(3 if new else 2)*a+8));h=k+(16 if w==8 else 8);m.word(h,"Own skeleton");m.far.append((h+w,at));m.list(h+2*w,struct.pack(f"<{len(bones)}h",*bones),len(bones));return m.file()
 def skeleton(bones=(("Root",-1),("Spine",0),("Hip",1),("Hand",2)),wide=8):
     m=Image(wide);w=wide;a=w+8;n=len(bones);m.object("hkRootLevelContainer",bytes(a));at=m.object("hkaSkeleton",bytes(w+6*a))+(16 if w==8 else 8);m.word(at,"Own skeleton");m.list(at+w,struct.pack(f"<{n}h",*(p for _,p in bones)),n);j=m.list(at+w+a,bytes(2*w*n),n)
     for i,(x,_) in enumerate(bones):m.word(j+2*w*i,x)
@@ -89,6 +90,17 @@ class Back(unittest.TestCase):
         r,said=hkx.from_glb(b,editor(g,lambda name,who,path,t,v:(9,9,9) if (who,path)==("Hip#1","translation") else v));self.assertEqual(hkx.Animation(r).rows[7][1]["at"],(9,9,9))
     def test_a_longer_movement(self):
         b=animation(ROWS);r,said=hkx.from_glb(b,editor(hkx.to_glb(b)[0],longer=2));a=hkx.Animation(r);self.assertEqual((round(a.seconds,3),a.frames),(2,61));self.assertAlmostEqual(a.rows[30][1]["at"][1],1.5,2);self.assertIn("lists of animation data",said["note"])
+    def test_fallout_4_goes_back_as_splines(self):
+        """300 frames in two blocks that share one. The bone that was changed is packed anew, the others keep their bytes."""
+        rows=[[{"at":(0.0,0.0,0.0),"turn":STILL,"scale":ONE},{"at":(0.0,i/10,3.0),"turn":nifmove._about(2,math.sin(i/9)),"scale":ONE},{"at":(1.0,2.0,math.sin(i/5)),"turn":STILL,"scale":(1.0,1.0,1+i/300)}] for i in range(300)];blocks=[];starts=[]
+        for k in (0,255):
+            own=[hkx._bone([r[t] for r in rows[k:k+256]]) for t in range(3)];starts.append(sum(map(len,blocks)));x=b"".join(m for m,_ in own)+b"".join(y for _,y in own);blocks.append(x+bytes(-len(x)%16))
+        b=animation(packed=b"".join(blocks),frames=300,most=256,starts=starts,seconds=299/30,new=True);a=hkx.Animation(b);self.assertEqual((a.frames,a.words,a.bones,a.adds,hkx.what(b)["holds"]),(300,[(.5,"FootLeft")],[0,2,3],False,"animation"))
+        far=lambda x,want:max(max(nifmove._angle(p[t]["turn"],q[t]["turn"]),*(math.dist(p[t][k],q[t][k]) for k in ("at","scale"))) for p,q in zip(x.rows,want) for t in range(3));self.assertLess(far(a,rows),.08)
+        glb,said=hkx.to_glb(b);self.assertEqual((said["frames"],hkx.from_glb(b,glb)[0]),(300,b))
+        for r in rows:r[1]["turn"]=nifmove._mul(nifmove._about(0,.4),r[1]["turn"])
+        new,said=hkx.from_glb(b,editor(glb,lambda name,who,path,t,v:nifmove._mul(nifmove._about(0,.4),v) if who.startswith("Hip") and path=="rotation" else v,rate=30));z=hkx.Animation(new);self.assertEqual((said["changed_lists"],z.kind,z.p.new,z.words,z.names),(1,hkx.SPLINE,True,a.words,a.names));self.assertLess(far(z,rows),.15)
+        self.assertEqual([[x.own[t] for t in (0,2)] for x in z.blocks],[[x.own[t] for t in (0,2)] for x in a.blocks]);self.assertNotEqual(z.blocks[0].own[1],a.blocks[0].own[1])
     def test_reasons(self):
         b=animation(ROWS)
         for bad,why in ((b"\0"*300,"no .hkx"),(b[:40]+b"hk_2014.1.0-r1\0"+b[55:],"another version"),(skeleton(),"but a skeleton"),(b[:16]+b"\x08\0"+b[18:],"another kind of machine")):
