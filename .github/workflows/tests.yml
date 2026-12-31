@@ -446,8 +446,8 @@ jobs:
           (git clone -q --filter=blob:none --no-checkout https://github.com/FabianFG/CUE4Parse "$RUNNER_TEMP/cue" && cd "$RUNNER_TEMP/cue" && git sparse-checkout set CUE4Parse-Natives && git checkout -q f2add6564b4b0b0a2e94bec24cdcee25d5281b9c && git submodule -q update --init --recursive --depth 1 CUE4Parse-Natives/ACL/external/acl
           cmake -S CUE4Parse-Natives -B build -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build build -j4 2>&1 | tail -2) & acl=$!
           dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly; built=$?
-          wait $pip; wait $ooz; wait $acl; cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/"; wait $blender; exit $built
-      - run: python scripts/pilot-unreal-models.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --marauder marauder --blender blender --out pilot-unreal-models.json
+          wait $pip; wait $ooz; wait $acl; cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/"; wait $blender || echo "::warning::Blender could not be installed, the pilot goes on without it"; exit $built
+      - run: python scripts/pilot-unreal-models.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --marauder marauder --blender "$(command -v blender)" --out pilot-unreal-models.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:

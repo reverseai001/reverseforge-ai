@@ -94,6 +94,7 @@ def main():
     for n,t in shapes.items():
         s=solid(t);q=solid(stl(o.folder/(PARTS[n]+".STL")));parts.append({"part":n,"size":s[0],"size_stl":q[0],"area":round(s[1],4),"area_stl":round(q[1],4),"volume":round(s[2],5),"volume_stl":round(q[2],5)})
     end={"list_of_properties":found,"runs":result,"stored_in_other_ways":same,"parts_against_stl":parts}
+    end["blender"]="not there"
     if o.blender:
         files=[p for n in ("UE5_8 Tagged Uncompressed","excavator with the list out of its program") for p in sorted((o.folder/"out"/n.replace(" ","_")).rglob("*.glb"))][:60];job=o.folder/"blender.json";job.write_text(json.dumps([{"in":str(p),"do":"nothing"} for p in files]));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=600);said=Path(str(job)+".out.json")
         if said.is_file():
