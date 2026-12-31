@@ -62,10 +62,10 @@ def text(path):
 def truth(full,windows):
     """Functions, references between them, use of variables, tables of functions, parameters and structures."""
     if windows:
-        fn={}
-        for l in sh("x86_64-w64-mingw32-objdump","-t",full).splitlines():
+        fn={};old=windows=="32";start=0x401000 if old else 0x140001000
+        for l in sh(("i686" if old else "x86_64")+"-w64-mingw32-objdump","-t",full).splitlines():
             m=re.match(r"\[ *\d+\]\(sec +(\d+)\)\(fl 0x\w+\)\(ty +20\)\(scl +\d+\) \(nx \d+\) 0x(\w+) (\S+)$",l)
-            if m and m[1]=="1":fn.setdefault(0x140001000+int(m[2],16),m[3])
+            if m and m[1]=="1":fn.setdefault(start+int(m[2],16),m[3])
         starts=sorted(fn);ends=dict(zip(starts,starts[1:]+[1<<60]));return {"base":0,"functions":{a:(n,ends[a]) for a,n in fn.items()}}
     from elftools.elf.elffile import ELFFile
     with open(full,"rb") as f:

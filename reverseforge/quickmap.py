@@ -36,7 +36,14 @@ class Image:
         if i<0:return None
         start,size,where=self.parts[i];return (where+address-start,size-(address-start)) if address<start+size else None
     def done(self):
-        self.parts=sorted(p for p in self.parts if p[1]>0);self._keys=[p[0] for p in self.parts];self.code.sort();self._code=[c[0] for c in self.code];self.high=max((p[0]+p[1] for p in self.parts),default=0)
+        parts=sorted(p for p in self.parts if p[1]>0);after=[p[0] for p in parts[1:]]+[1<<65]  # a damaged header can lay one part over another
+        self.parts=[(a,min(size,n-a),where) for (a,size,where),n in zip(parts,after) if n>a];self._keys=[p[0] for p in self.parts]
+        # Only code that is really in the file: a damaged header can name more. Two pieces never overlap.
+        have=sorted((a,min(z,a+p[1])) for a,z in self.code if (p:=self.place(a)));self.code=[]
+        for a,z in have:
+            a=max(a,self.code[-1][1]) if self.code else a
+            if a<z:self.code.append((a,z))
+        self._code=[c[0] for c in self.code];self.high=max((p[0]+p[1] for p in self.parts),default=0)
         if not self.code:raise ValueError("This program shows no code. It may be packed or protected")
     def runs(self,address):i=bisect.bisect_right(self._code,address)-1;return i>=0 and address<self.code[i][1]
     def start(self,address,how,name=None,end=None):
@@ -165,7 +172,7 @@ def _sweep(m,arm,wide,until):
                     elif op in ("adrp","adr"):
                         r,_,v=arg.partition(", #");v=int(v,0);pages[r]=v
                         if op=="adr":uses.append((at,v,False))
-                    elif op in ("add","ldr","ldrsw","str"):
+                    elif op=="add" or op in ("ldr","ldrsw","str") and arg.endswith("]"):  # not the forms that also move the register
                         x=arg.replace("[","").replace("]","").split(", ");r=x[1] if len(x)>1 else ""
                         if len(x)==3 and r in pages and x[2].startswith("#"):uses.append((at,pages[r]+int(x[2][1:],0),op!="add"))
                     continue
@@ -183,7 +190,7 @@ def _sweep(m,arm,wide,until):
         if not full:break
     return calls,jumps,uses,guesses,full
 
-def _stub(m,address,arm,wide,seen={}):
+def _stub(m,address,arm,wide):
     """The outside function that a small jump of the linker leads to."""
     import capstone as c
     p=m.place(address)
@@ -217,10 +224,12 @@ def read(path,*,seconds=600):
     if path.stat().st_size>BIGGEST:raise ValueError("Programs over 512 MB are not read here")
     e=identify(path);kind=(e["format"],e["architecture"])
     if e.get("managed"):raise ValueError("This is a .NET program. Its outline and source show more")
-    if kind not in KNOWN or e["format"]=="ELF" and e["bits"]!=64:raise ValueError(f"The quick map was not measured for {e['format']} {e['architecture']}. Use decompile")
+    if kind not in KNOWN or e["format"]=="ELF" and (e["bits"]!=64 or path.open("rb").read(6)[5:]!=b"\1"):raise ValueError(f"The quick map was not measured for {e['format']} {e['architecture']}. Use decompile")
     try:import capstone
     except ImportError:raise ValueError("The quick map needs Capstone: install the map extra") from None
-    until=time.monotonic()+seconds;raw=path.read_bytes();arm=e["architecture"]=="AArch64";wide=e["bits"]==64;m,pointers=(_pe if e["format"]=="PE" else _elf)(raw)
+    until=time.monotonic()+seconds;raw=path.read_bytes();arm=e["architecture"]=="AArch64";wide=e["bits"]==64
+    try:m,pointers=(_pe if e["format"]=="PE" else _elf)(raw)
+    except (IndexError,OverflowError):raise ValueError("The tables of this program are damaged or protected") from None
     calls,jumps,uses,guesses,full=_sweep(m,arm,wide,until)
     # A table says how far its functions go. An address in the middle of one is a label, not a start.
     spans=sorted((a,z) for a,z in m.ends.items());begins=[a for a,_ in spans]

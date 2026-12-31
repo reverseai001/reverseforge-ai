@@ -40,8 +40,8 @@ def main():
     def run(way,target,out,shift):
         if way=="map":return timed([sys.executable,"-c",MAP,str(target),str(out)],env={**os.environ,"PYTHONPATH":str(ROOT)})
         return rizin(a.rizin,target,out,way.split()[1],shift)
-    for name,build in b.chosen(a.programs.split(","),a.builds.split(",")):
-        target,full=b.build(work,name,build);truth=b.truth(full,"windows" in build);row=results[f"{name} {build}"]={"size":target.stat().st_size}
+    for name,build in b.chosen([x for x in a.programs.split(",") if x],[x for x in a.builds.split(",") if x]):
+        target,full=b.build(work,name,build);truth=b.truth(full,"32" if "windows32" in build else "windows" in build);row=results[f"{name} {build}"]={"size":target.stat().st_size}
         for way in ways:
             out=work/"quick"/name/build/way.replace(" ","-");cost=run(way,target,out,truth["base"]);f=b.find(out,truth) if cost["code"]==0 else {};row[way]={**cost,**{k:f[k] for k in ("functions","calls","function_pointers","export_bytes") if k in f}}
         for g in sorted((target.parent.parent).glob("run-*/cost.json")):row["ghidra"]={**json.loads(g.read_text()),**{k:v for k,v in b.find(g.parent,truth).items() if k in ("functions","calls","function_pointers","export_bytes")}}
