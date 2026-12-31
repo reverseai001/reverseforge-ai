@@ -39,7 +39,7 @@ class Pack:
                 packed=sum(self._stored(first+k,size-k*BLOCK) for k in range(n))
                 if offset+packed>self.end:why="damaged"
             # The game finds a file by the MD5 of its path, so another path than the hashed one would never be found.
-            self.rows.append({"path":raw.decode("utf-8","replace"),"size":size,"packed":None if why else packed,"offset":offset,"first":first,"problem":why,"named":hashlib.md5(raw,usedforsecurity=False).digest()==h[16+i*16:32+i*16]})
+            self.rows.append({"path":raw.decode("utf-8","replace"),"size":size,"packed":None if why else packed,"offset":offset,"first":first,"problem":why,"store":[] if why else [(offset,packed)],"rec":16+count*16+i*32,"named":hashlib.md5(raw,usedforsecurity=False).digest()==h[16+i*16:32+i*16]})
     def _stored(self,block,left):
         n=self.blocks[block];return n or min(BLOCK,left)
     def pieces(self,row):

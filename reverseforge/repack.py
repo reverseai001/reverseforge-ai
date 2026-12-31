@@ -1,4 +1,4 @@
-"""Packages of games written again: files inside a .bsa or .ba2 changed, or a new archive made from a list of files.
+"""Packages of games written again: files inside a .bsa, .ba2 or .vbf changed, or a new archive made from a list of files.
 
     change(path,out,{path in the archive: new content})   everything else stays byte for byte, still packed as its maker packed it
     make(out,files,form)                                  a new archive, in the order that the engine looks for
@@ -12,13 +12,13 @@ import os
 import struct
 import zlib
 from pathlib import Path
-from . import creation,lz4
+from . import creation,lz4,vbf
 from .creation import Ba2,Bsa,key3,key4,key5
 from .evidence import is_link
 
 MIB=1024*1024;MOST_BSA=2**31-1
 FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures")}
-WRITES=("BSA","BA2")
+WRITES=("BSA","BA2","VBF")
 _fold=lambda s:s.replace("/","\\").casefold()
 
 # ---- one file as an archive keeps it
@@ -75,7 +75,7 @@ def _rows(pack,names):
 def _extents(pack):
     """Every place of content once, in order. Two files may share one place, but never a part of one."""
     out=sorted({s for r in pack.rows for s in r["store"] if s[1]});
-    if any(a[0]+a[1]>b[0] for a,b in zip(out,out[1:])) or any(r["problem"]=="damaged" for r in pack.rows) or out and out[0][0]<pack.end:raise ValueError("Files of this archive lie over each other, so it cannot be written again safely")
+    if any(a[0]+a[1]>b[0] for a,b in zip(out,out[1:])) or any(r["problem"]=="damaged" for r in pack.rows) or out and out[0][0]<(pack.length if isinstance(pack,vbf.Pack) else pack.end):raise ValueError("Files of this archive lie over each other, so it cannot be written again safely")
     return out
 def _write(path,out,start,cuts,front,tail,late=b""):
     """The old file from start on, behind a new index, with each cut (place, length, new bytes) put in. late goes in front of what begins at tail."""
@@ -99,10 +99,9 @@ def change(path,out,files):
     _extents(pack);used={}
     for r in pack.rows:
         for s in r["store"]:used[s]=used.get(s,0)+1
-    try:(_change_bsa if kind=="BSA" else _change_ba2)(path,out,pack,{id(rows[n]):b for n,b in files.items()},used)
+    try:{"BSA":_change_bsa,"BA2":_change_ba2,"VBF":_change_vbf}[kind](path,out,pack,{id(rows[n]):b for n,b in files.items()},used);return agree(path,out,files)
     except BaseException:
         out.unlink(missing_ok=True);raise
-    return agree(path,out,files)
 def _moved(cuts):
     """old place -> new place. The start of a changed place itself does not move by its own change."""
     ats=[a for a,_,_ in cuts];sums=[0]
@@ -161,6 +160,36 @@ def _change_ba2(path,out,pack,files,used):
             to+=len(b)
     if pack.names:struct.pack_into("<Q",head,16,end+len(late))
     _write(path,out,pack.end,cuts,bytes(head)+b"".join(recs),tail,late)
+
+def _change_vbf(path,out,pack,files,used):
+    """Content lies in blocks of 64 KiB, and the header holds the size of each one. So the header can grow, and its MD5 behind everything is made again."""
+    new=[];mine={}
+    for r in pack.rows:
+        if (b:=files.get(id(r))) is None:continue
+        blocks=[]
+        for i in range(0,len(b),vbf.BLOCK):x=b[i:i+vbf.BLOCK];z=zlib.compress(x,9);blocks.append(z if len(z)<len(x) else x)
+        mine[id(r)]=blocks;new.append((r,b"".join(blocks)))
+    with path.open("rb") as f:h=f.read(pack.length)
+    cuts,stay=_split(new,used);move=_moved(cuts);tail=pack.end;late=b"";count=lambda n:(n+vbf.BLOCK-1)//vbf.BLOCK
+    # The list of sizes gets its cuts too: a file has its sizes one behind the other, and the ones of a file that others share go to the end.
+    listed=[];moved=[];at=0;ends=[]
+    for r in sorted((r for r in pack.rows if id(r) in stay),key=lambda r:r["first"]):
+        if r["first"]<at:raise ValueError("Files of this archive share their list of blocks, so it cannot be written again safely")
+        listed+=[*pack.blocks[at:r["first"]]]+[len(b)%65536 for b in mine[id(r)]];at=r["first"]+count(r["size"]);ends.append(r["first"]);moved.append((moved[-1] if moved else 0)+len(mine[id(r)])-count(r["size"]))
+    listed+=pack.blocks[at:];head=bytearray(h[:pack.length-2*len(pack.blocks)])
+    for r in pack.rows:
+        if id(r) in mine and id(r) not in stay:listed+=[len(b)%65536 for b in mine[id(r)]]
+    grow=2*(len(listed)-len(pack.blocks));end=move(tail)+grow;behind=len(listed)-sum(len(mine[k]) for k in mine if k not in stay)
+    for r in pack.rows:
+        size,k=r["size"],bisect.bisect_left(ends,r["first"]);first=r["first"]+(moved[k-1] if k else 0);to=move(r["offset"])+grow
+        if id(r) in mine:
+            size=len(files[id(r)])
+            if id(r) not in stay:first=behind;behind+=len(mine[id(r)]);to=end+len(late);late+=b"".join(mine[id(r)])
+        struct.pack_into("<I",head,r["rec"],first);struct.pack_into("<QQ",head,r["rec"]+8,size,to)
+    struct.pack_into("<I",head,4,pack.length+grow);head+=struct.pack(f"<{len(listed)}H",*listed)
+    _write(path,out,pack.length,cuts,bytes(head),tail,late)
+    if pack.agrees:
+        with out.open("r+b") as g:g.seek(-16,2);g.write(hashlib.md5(head,usedforsecurity=False).digest())
 
 # ---- make
 

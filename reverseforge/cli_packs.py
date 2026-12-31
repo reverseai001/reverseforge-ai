@@ -1,16 +1,31 @@
-"""Commands for the packages of games: list one without unpacking it and take one file out. Short output, because agents pay for it."""
+"""Commands for the packages of games: list one without unpacking it, take one file out, study it with what is known, and put changed files into a new one. Short output, because agents pay for it."""
 import json
 from pathlib import Path
 
-COMMANDS=("pack-list","pack-take","pack-assets")
+COMMANDS=("pack-list","pack-take","pack-assets","pack-study","pack-plan","pack-edit","pack-check")
 def register(sub):
     p=sub.add_parser("pack-list",help="What lies in a package of a game (VBF, PAK and UTOC of Unreal Engine, .archive of REDengine 4, BSA and BA2 of Bethesda), from its index. Nothing is unpacked");p.add_argument("file",type=Path);p.add_argument("--find",help="Only paths with this text. In an archive without names, a whole path finds its file");p.add_argument("--limit",type=int,default=50);p.add_argument("--hash",action="store_true",help="Also read the files shown to their end and give their SHA-256")
     p=sub.add_parser("pack-take",help="Copy one file out of a package of a game to a folder, as a new file");p.add_argument("file",type=Path);p.add_argument("path",help="As pack-list shows it");p.add_argument("folder",type=Path);p.add_argument("--authorized",action="store_true",help="You may read this package")
     p=sub.add_parser("pack-assets",help="Which files of a package are textures, materials, models and shaders, by their bytes: formats, sizes, classes, and what each one names");p.add_argument("file",type=Path);p.add_argument("--find",help="Only paths with this text");p.add_argument("--limit",type=int,default=30,help="Rows shown. The counts are of everything that was read");p.add_argument("--global",dest="shared",type=Path,help="The global.utoc of the game, for a mod that comes without it")
+    p=sub.add_parser("pack-study",help="Everything about a package: what each file is and who uses it. What was read before comes from memory, so a second look or a new version costs little");p.add_argument("file",type=Path);p.add_argument("--find",help="Show only paths with this text");p.add_argument("--limit",type=int,default=20);p.add_argument("--global",dest="shared",type=Path,help="global.utoc of the game");p.add_argument("--fresh",action="store_true",help="Read it all again")
+    p=sub.add_parser("pack-plan",help="Before a file of a package is changed: what it is, who names it, how it would be written");p.add_argument("file",type=Path);p.add_argument("path");p.add_argument("--beside",type=Path,action="append",default=[],help="A plugin (.esm, .esp, .esl, .omwaddon) that may name it too")
+    p=sub.add_parser("pack-edit",help="A new package with changed files (BSA, BA2, VBF). The old one is only read. A PNG becomes a texture in the format of the old one");p.add_argument("file",type=Path);p.add_argument("out",type=Path);p.add_argument("--put",nargs=2,metavar=("PATH","FILE"),action="append",required=True);p.add_argument("--use",choices=("color","cutout","ui","normal","normal-xy","data"),help="What the textures are for. Without it, a guess from the name and the format");p.add_argument("--mipmaps",choices=("keep","all","none"),default="keep");p.add_argument("--only-changed",action="store_true",help="A small archive with only these files, for games that load several");p.add_argument("--authorized",action="store_true",help="You may change this package")
+    p=sub.add_parser("pack-check",help="Whether a changed package, and the original, are still the ones of the receipt");p.add_argument("receipt",type=Path);p.add_argument("--original",type=Path)
 def run(args,parser):
     from . import inside
     try:
         if args.command=="pack-take":r=inside.take(args.file,args.path,args.folder.absolute(),authorized=args.authorized)
+        elif args.command=="pack-study":
+            from . import studies
+            if not 0<=args.limit<=2000:raise ValueError("The limit goes from 0 to 2000")
+            r=studies.short(studies.study(args.file,shared=args.shared,fresh=args.fresh),find=args.find,most=args.limit)
+        elif args.command in ("pack-plan","pack-edit","pack-check"):
+            from . import rework
+            if args.command=="pack-plan":r=rework.plan(args.file,args.path,beside=args.beside)
+            elif args.command=="pack-check":r=rework.again(args.receipt,args.original)
+            else:
+                if len(dict(args.put))!=len(args.put):raise ValueError("The same file of the package is named twice")
+                r=(rework.patch if args.only_changed else rework.edit)(args.file,args.out,dict(args.put),use=args.use,mips={"keep":None,"all":True,"none":False}[args.mipmaps],authorized=args.authorized)
         elif args.command=="pack-assets":
             from . import assets
             if not 0<=args.limit<=assets.MOST_ROWS:raise ValueError("The limit goes from 0 to 2000")

@@ -133,11 +133,14 @@ def pixels(b,at=0):
         first,mips=struct.unpack_from("<ii",b,e)
         if 0<wide<=65536 and 0<high<=65536 and 0<=first<=20 and 0<=mips<=20:return {"format":m[0][3:-1].decode(),"width":wide,"height":high,"mips":mips,"slices":more&0x1fffffff,"cube":bool(more>>31)}
     return None
-_IMAGE=re.compile(rb"(?i)[^<>\"\x00-\x1f]{1,200}\.(?:dds|png|tga|jpe?g|bmp)(?![\w.])")
+_IMAGE=re.compile(rb"(?i)\.(?:dds|png|tga|jpe?g|bmp)(?![\w.])");_EDGE=re.compile(rb"[<>\"\x00-\x1f]")
 def open_model(b):
     """A model in one of the open text forms that OpenMW and others load: COLLADA, or the scene of OpenSceneGraph."""
     form="COLLADA" if b"<COLLADA" in b[:2000] else "OpenSceneGraph" if b[:12] in (b"#Ascii Scene",) else None
-    return form and {"what":"model","by":"the first lines of "+form,"version":form,"names":sorted({m[0].strip().removeprefix(b"file://").decode("utf-8","replace") for m in _IMAGE.finditer(b)},key=str.lower)[:60]}
+    if not form:return None
+    # From each ending back to the edge of its text: a model has millions of numbers, and only few names.
+    names={_EDGE.split(b[max(0,m.start()-250):m.end()])[-1].strip().removeprefix(b"file://").decode("utf-8","replace") for m in _IMAGE.finditer(b)}
+    return {"what":"model","by":"the first lines of "+form,"version":form,"names":sorted(names,key=str.lower)[:60]}
 def plugin(b):
     """The data of a game of Bethesda or of OpenMW. Only names in records that are not packed are seen, so an absent name proves nothing."""
     if b[:4] not in (b"TES3",b"TES4") or len(b)<24:return None
