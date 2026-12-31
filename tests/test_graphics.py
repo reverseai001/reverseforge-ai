@@ -36,8 +36,8 @@ class Flow(Base):
         """The first one has models that say what its textures are. The second one has only textures, under other names and with other bytes."""
         named=lambda w:plain().replace(b"\\a.dds",b"\\"+w+b".dds").replace(b"\\a_n.dds",b"\\"+w+b"_q.dds");first=self.put(bsa([(f"meshes\\own\\{w}.nif",named(w.encode())) for w in "bcd"]+[("textures\\own\\b.dds",self.all[1][1])],105),"first.bsa")
         look=lambda name:{t["path"].split("/")[-1]:(t["class"],t["trust"],t["by"]) for t in graphics.load(self.dir/name)["textures"]};b=bytearray(self.all[2][1]);b[200]^=1;second=self.put(bsa([("textures\\other\\stone.dds",bytes(b)),("textures\\other\\stone_q.dds",bytes(b[:300])+b"\7"*(len(b)-300))],105),"second.bsa")
-        self.plan(p=second,name="before");self.assertEqual({k:v[1] for k,v in look("before").items()},{"stone.dds":"unknown","stone_q.dds":"unknown"});r=self.plan(p=first,name="one");self.assertEqual(r["steps"][3]["found"]["names_learned_from"],6)
-        self.plan(p=second,name="after");self.assertEqual(look("after"),{"stone.dds":("color","likely",["name: the plain one of its family"]),"stone_q.dds":("normal","likely",["name: q"])});self.assertEqual(studies.study(second)["from_memory"]["files"],2)
+        self.plan(p=second,name="before");self.assertEqual({k:v[1] for k,v in look("before").items()},{"stone.dds":"likely","stone_q.dds":"unknown"});r=self.plan(p=first,name="one");self.assertEqual(r["steps"][3]["found"]["names_learned_from"],6)
+        self.plan(p=second,name="after");self.assertEqual(look("after"),{"stone.dds":("color","likely",["name: a plain one, which is one thing in this engine","name: the plain one of its family"]),"stone_q.dds":("normal","likely",["name: q"])});self.assertEqual(studies.study(second)["from_memory"]["files"],2)
         with memory._open() as db:kept=json.dumps([dict(x) for x in db.execute("SELECT * FROM runs")])
         for x in ("own.bsa","textures/","a_n",str(self.dir)):self.assertNotIn(x,kept)
     def test_a_stopped_run_goes_on(self):

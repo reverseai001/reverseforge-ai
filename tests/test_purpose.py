@@ -58,10 +58,17 @@ class Purpose(Base):
         p=self.put(bsa([("meshes\\own\\sheet.nif",plain())],105),"own.bsa");self.assertEqual({n:v for (_,n),v in purpose.slots(p)[0].items()},{"a.dds":("color","creation"),"a_n.dds":("normal","creation")});r=self.run_("texture-learn",p,"--authorized");self.assertEqual((r["textures"],r["engines"]),(2,["creation"]))
         self.assertEqual(purpose.slots(self.dir)[0],purpose.slots(p)[0]);self.put(b"BSA\0"+bytes(40),"bad.bsa");self.assertEqual(len(purpose.slots(self.dir)[0]),2)
         with self.assertRaisesRegex(ValueError,"No material"):purpose.learn(self.dir/"bad.bsa",authorized=True)
+    def test_a_plain_name_counts_only_where_an_engine_has_that_habit(self):
+        """In mods for the Creation Engine the name without an ending is the color. Four authors have to say so; in other engines, and with a short ending that nobody knows, nothing is told."""
+        rows=[("red wall.dds","color"),("old door.dds","color"),("big chair.dds","color"),("wall_n.dds","normal"),("lamp_g.dds","emissive")];h=purpose.habits(rows);self.assertEqual(dict(h[("plain","")]),{"color":3});one=("creation",h);say=lambda n,k,e="creation":purpose.tell(n,engine=e,known=[purpose.words(),*k])
+        t=say("green bench.dds",[one]*4);self.assertEqual((t["purpose"],t["trust"]),("color","likely"));self.assertIn("plain",t["by"][0])
+        self.assertEqual([say(*a)["purpose"] for a in (("green bench.dds",[one]*3),("bench_q.dds",[one]*4),("green bench.dds",[one]*4,"unity"),("green bench.dds",[one]*4,None))],[None]*4)
+        odd=("creation",purpose.habits([(f"{w} thing.dds","mask") for w in ("a red","a blue","an old")]));self.assertIsNone(say("green bench.dds",[one]*3+[odd])["purpose"])
+        self.assertEqual(purpose.tell("green bench.dds",engine="creation",format="bc5",known=[purpose.words()]+[one]*4)["against"],["name: a plain one, which is one thing in this engine"])
     def test_the_file_that_comes_with_the_engine(self):
-        d=json.loads(purpose.SEED.read_text(encoding="utf-8"));self.assertEqual(len(d["sources"]),9)
+        d=json.loads(purpose.SEED.read_text(encoding="utf-8"));self.assertEqual((len(d["sources"]),sum(x["engine"]=="creation" for x in d["sources"])),(16,7))
         for x in d["sources"]:
-            for s,c in x["signs"].items():self.assertIn(s.split("|")[0],("end","in","none"));self.assertLessEqual(set(c),set(purpose.PURPOSES))
+            for s,c in x["signs"].items():self.assertIn(s.split("|")[0],("end","in","none","plain"));self.assertLessEqual(set(c),set(purpose.PURPOSES))
     def test_a_plan_asks_the_model_that_uses_the_texture(self):
         p=self.put(bsa([("meshes\\own\\sheet.nif",plain()),("textures\\own\\a.dds",texture(8,8,4)),("textures\\own\\a_n.dds",texture(8,8,4)),("textures\\own\\lone.dds",texture(8,8,4))],105),"own.bsa");get=lambda n:rework.plan(p,"textures/own/"+n)["texture"]["purpose"]
         self.assertEqual(get("a.dds"),{"purpose":"color","trust":"sure","by":["material"]});self.assertEqual(get("a_n.dds")["purpose"],"normal");self.assertNotEqual(get("lone.dds").get("trust"),"sure")

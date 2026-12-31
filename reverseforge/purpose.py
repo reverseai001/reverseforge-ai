@@ -114,7 +114,24 @@ def habits(rows):
         out[("none","")][k]+=1
     good=lambda v:sum(v.values())>=3 and max(v.values())>=.75*sum(v.values());ends={w for (place,w),v in out.items() if place=="end" and good(v)};common=set().union(*ROLES.values())
     top=lambda v:max(v,key=v.get);told=lambda w:" " in w and w.split()[1] in ends and top(out[("end",w.split()[1])])==top(out[("end",w)])  # "tree normal" says no more than "normal"
-    return {s:v for s,v in out.items() if s[0]=="none" or good(v) and (not told(s[1]) if s[0]=="end" else s[1] in ends|common)}
+    keep={s:v for s,v in out.items() if s[0]=="none" or good(v) and (not told(s[1]) if s[0]=="end" else s[1] in ends|common)}
+    lists=words()[1];bare=Counter(k for name,k in sorted(set(rows)) if _open(name) and not any(s in lists for s in signs(name)))
+    return keep|({("plain",""):bare} if sum(bare.values())>=3 else {})
+def _open(name):
+    """Whether a name has no short ending, as in door_g or bear_sk: such an ending says something, also when nobody here knows what."""
+    return not re.search(r"[^/ _.-][ _.-][a-z]{1,3}$",plain(name))
+def _bare(known,engine):
+    """What a name that shows nothing means in this engine, {purpose: share}, or None. In the Creation Engine the plain name is the color and every other map has an ending; in Unity each project does it
+    in its own way. So this only counts when at least four sources of the same engine tell it, and four of five of them say the same (benchmarks/results/purpose-3.json)."""
+    v=[c for e,h in known if engine and e==engine and (c:=h.get(("plain","")))]
+    if len(v)<4:return None
+    top=Counter(k for c in v if (k:=max(c,key=c.get)) and c[k]>=.75*sum(c.values())).most_common(1)
+    if not top or top[0][1]<.8*len(v):return None
+    whole=.25;p=dict.fromkeys(PURPOSES,.25/len(PURPOSES))
+    for c in v:
+        n=sum(c.values());w=n/(n+2);whole+=w
+        for k,x in c.items():p[k]+=w*x/n
+    return {k:x/whole for k,x in p.items()}
 def _table(db):
     db.execute("CREATE TABLE IF NOT EXISTS habits(source TEXT NOT NULL,engine TEXT NOT NULL,place TEXT NOT NULL,word TEXT NOT NULL,purpose TEXT NOT NULL,count INTEGER NOT NULL,at INTEGER NOT NULL,state TEXT NOT NULL,PRIMARY KEY(source,engine,place,word,purpose))")
 def _source(db,folder):
@@ -184,6 +201,7 @@ def _by_name(name,known,engine):
             p=share(s);q=max(p.values())*(1 if s[0]=="end" else .85)
             if best is None or q>best[0]:best=(q,p,s)
     if best:return best[1:]
+    if _open(name) and (p:=_bare(known,engine)):return p,("plain","a plain one, which is one thing in this engine")
     p=share(("none",""));return {k:.5*v+.5/len(PURPOSES) for k,v in p.items()},None
 
 # ---- one texture
@@ -198,7 +216,7 @@ def look(image):
 def tell(name,*,slot=None,shows=None,format=None,engine=None,known=None,family=False):
     """What one texture is for. slot: the purpose by a material. shows: what look() said. format: bc4, bc5 or srgb. family: another one has this name and an ending (families). against: what does not fit the answer."""
     known=sources() if known is None else known;p,sign=_by_name(name,known,engine);by=["name: "+sign[1]] if sign else [];hints={"name":max(p,key=p.get)} if sign else {}
-    if family and not sign:p={k:v*KIN.get(k,.02) for k,v in p.items()};by.append("name: the plain one of its family");hints={"name":"color"}
+    if family and (not sign or sign[0]=="plain"):p={k:v*KIN.get(k,.02) for k,v in p.items()};by.append("name: the plain one of its family");hints={"name":"color"}
     for what,table in ((shows,LOOKS),(format,FORMATS)):
         if what in table:
             t=table[what];p={k:v*max(t.get(k,0),.004) for k,v in p.items()};by.append(("pixels: " if table is LOOKS else "format: ")+what)

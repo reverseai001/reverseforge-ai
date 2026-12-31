@@ -3866,10 +3866,10 @@
       "depends": [
         "memory-first"
       ],
-      "status": "in_progress",
+      "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Done and measured: names of textures teach other projects (BENCHMARK 22), now also from .bsa and .ba2, and graphics-plan learns from each package it reads; a plain name beside one with an ending; what each way to enlarge is good for (BENCHMARK 26). Missing: structure of assets, and proof with mods of several authors. Knowledge of a game, an engine and of everything stay apart; each has evidence, trust, version and can be corrected.",
+      "note": "Names of textures teach other projects (BENCHMARK 22), also from .bsa and .ba2, and graphics-plan learns from each package. Mods of seven authors, each asked with the others only: 354 to 440 right of 459 names that no other mod has, 1 wrong; an engine has habits of its own. What each way to enlarge is good for: BENCHMARK 26. Not measured: folders and structure of assets, and a commercial game. Facts keep evidence, trust and version and can be corrected.",
       "accept": "Measured: a project with no equal file gets right answers from another one, and wrong ones are counted.",
       "proof": "partial"
     },

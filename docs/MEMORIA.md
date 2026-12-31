@@ -40,6 +40,7 @@ Se a memória não puder ser lida, tudo funciona como antes, sem ela.
 Guardar uma resposta para não ler o mesmo arquivo duas vezes é cache. Aprender é acertar em um arquivo que nunca foi visto. O primeiro caso medido são as texturas: quando os materiais de um projeto dizem para que cada imagem serve, `texture-learn` guarda **quais palavras do fim do nome acompanham cada uso**, com contagens por origem, sem nome de arquivo, de jogo nem hash.
 
 - **Medido em nove projetos públicos, cada um julgado só com o que os outros ensinaram:** o tratamento certo subiu de 75% para 82% das 2.810 texturas; quando ele responde, acerta 99% (BENCHMARK 22).
+- **Medido em mods de sete autores, cada um julgado só com os outros:** de 77% para 96% das 459 texturas sem nome repetido, com um erro nos dois casos. O que ajuda é um hábito da engine: nos mods da Bethesda, o nome sem final é a cor.
 - **Nunca passa por cima do material:** um hábito é “provável”, o material é “certo”.
 - **Corrigir:** `texture-forget` tira uma origem inteira. `memory-export` e `memory-import` levam os hábitos junto.
 - **Limite:** só nomes de texturas, por enquanto. Estruturas e formatos são a tarefa `memory-similar`.

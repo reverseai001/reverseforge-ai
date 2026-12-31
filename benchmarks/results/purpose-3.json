@@ -1,0 +1,504 @@
+{
+ "schema_version": 1,
+ "kind": "purpose-authors",
+ "all": {
+  "projects": {
+   "word_lists": {
+    "right": 2061,
+    "silent": 621,
+    "wrong": 27
+   },
+   "other_engines": {
+    "right": 2234,
+    "silent": 454,
+    "wrong": 21
+   },
+   "all_others_without_plain_names": {
+    "right": 2234,
+    "silent": 454,
+    "wrong": 21
+   },
+   "all_others": {
+    "right": 2234,
+    "silent": 454,
+    "wrong": 21
+   }
+  },
+  "mods": {
+   "word_lists_same_name": {
+    "right": 12,
+    "silent": 28
+   },
+   "word_lists": {
+    "right": 354,
+    "silent": 104,
+    "wrong": 1
+   },
+   "other_engines_same_name": {
+    "right": 12,
+    "silent": 28
+   },
+   "other_engines": {
+    "right": 354,
+    "silent": 104,
+    "wrong": 1
+   },
+   "all_others_without_plain_names_same_name": {
+    "right": 12,
+    "silent": 28
+   },
+   "all_others_without_plain_names": {
+    "right": 369,
+    "silent": 89,
+    "wrong": 1
+   },
+   "all_others_same_name": {
+    "right": 38,
+    "silent": 2
+   },
+   "all_others": {
+    "right": 440,
+    "silent": 18,
+    "wrong": 1
+   }
+  }
+ },
+ "rows": [
+  {
+   "project": "FPSSample",
+   "engine": "unity",
+   "textures": 759,
+   "word_lists": {
+    "right": 625,
+    "silent": 126,
+    "wrong": 8
+   },
+   "other_engines": {
+    "right": 658,
+    "silent": 92,
+    "wrong": 9
+   },
+   "all_others_without_plain_names": {
+    "right": 658,
+    "silent": 92,
+    "wrong": 9
+   },
+   "all_others": {
+    "right": 658,
+    "silent": 92,
+    "wrong": 9
+   }
+  },
+  {
+   "project": "BoatAttack",
+   "engine": "unity",
+   "textures": 23,
+   "word_lists": {
+    "right": 17,
+    "silent": 5,
+    "wrong": 1
+   },
+   "other_engines": {
+    "right": 18,
+    "silent": 4,
+    "wrong": 1
+   },
+   "all_others_without_plain_names": {
+    "right": 18,
+    "silent": 4,
+    "wrong": 1
+   },
+   "all_others": {
+    "right": 18,
+    "silent": 4,
+    "wrong": 1
+   }
+  },
+  {
+   "project": "open-project-1",
+   "engine": "unity",
+   "textures": 29,
+   "word_lists": {
+    "right": 8,
+    "silent": 21
+   },
+   "other_engines": {
+    "right": 8,
+    "silent": 20,
+    "wrong": 1
+   },
+   "all_others_without_plain_names": {
+    "right": 8,
+    "silent": 20,
+    "wrong": 1
+   },
+   "all_others": {
+    "right": 8,
+    "silent": 20,
+    "wrong": 1
+   }
+  },
+  {
+   "project": "MixedRealityToolkit-Unity",
+   "engine": "unity",
+   "textures": 91,
+   "word_lists": {
+    "right": 11,
+    "silent": 79,
+    "wrong": 1
+   },
+   "other_engines": {
+    "right": 11,
+    "silent": 78,
+    "wrong": 2
+   },
+   "all_others_without_plain_names": {
+    "right": 11,
+    "silent": 78,
+    "wrong": 2
+   },
+   "all_others": {
+    "right": 11,
+    "silent": 78,
+    "wrong": 2
+   }
+  },
+  {
+   "project": "glTF-Sample-Assets",
+   "engine": "gltf",
+   "textures": 561,
+   "word_lists": {
+    "right": 304,
+    "silent": 250,
+    "wrong": 7
+   },
+   "other_engines": {
+    "right": 329,
+    "silent": 225,
+    "wrong": 7
+   },
+   "all_others_without_plain_names": {
+    "right": 329,
+    "silent": 225,
+    "wrong": 7
+   },
+   "all_others": {
+    "right": 329,
+    "silent": 225,
+    "wrong": 7
+   }
+  },
+  {
+   "project": "tps-demo",
+   "engine": "godot",
+   "textures": 77,
+   "word_lists": {
+    "right": 60,
+    "silent": 17
+   },
+   "other_engines": {
+    "right": 63,
+    "silent": 14
+   },
+   "all_others_without_plain_names": {
+    "right": 63,
+    "silent": 14
+   },
+   "all_others": {
+    "right": 63,
+    "silent": 14
+   }
+  },
+  {
+   "project": "godot-demo-projects",
+   "engine": "godot",
+   "textures": 76,
+   "word_lists": {
+    "right": 50,
+    "silent": 25,
+    "wrong": 1
+   },
+   "other_engines": {
+    "right": 55,
+    "silent": 20,
+    "wrong": 1
+   },
+   "all_others_without_plain_names": {
+    "right": 55,
+    "silent": 20,
+    "wrong": 1
+   },
+   "all_others": {
+    "right": 55,
+    "silent": 20,
+    "wrong": 1
+   }
+  },
+  {
+   "project": "polyhaven",
+   "engine": null,
+   "textures": 605,
+   "word_lists": {
+    "right": 505,
+    "silent": 97,
+    "wrong": 3
+   },
+   "other_engines": {
+    "right": 605
+   },
+   "all_others_without_plain_names": {
+    "right": 605
+   },
+   "all_others": {
+    "right": 605
+   }
+  },
+  {
+   "project": "ambientcg",
+   "engine": null,
+   "textures": 488,
+   "word_lists": {
+    "right": 481,
+    "silent": 1,
+    "wrong": 6
+   },
+   "other_engines": {
+    "right": 487,
+    "silent": 1
+   },
+   "all_others_without_plain_names": {
+    "right": 487,
+    "silent": 1
+   },
+   "all_others": {
+    "right": 487,
+    "silent": 1
+   }
+  },
+  {
+   "author": "APK-Skyrim",
+   "engine": "creation",
+   "textures": 56,
+   "word_lists_same_name": {
+    "right": 4,
+    "silent": 10
+   },
+   "word_lists": {
+    "right": 25,
+    "silent": 17
+   },
+   "other_engines_same_name": {
+    "right": 4,
+    "silent": 10
+   },
+   "other_engines": {
+    "right": 25,
+    "silent": 17
+   },
+   "all_others_without_plain_names_same_name": {
+    "right": 4,
+    "silent": 10
+   },
+   "all_others_without_plain_names": {
+    "right": 29,
+    "silent": 13
+   },
+   "all_others_same_name": {
+    "right": 14
+   },
+   "all_others": {
+    "right": 41,
+    "silent": 1
+   }
+  },
+  {
+   "author": "chesko256",
+   "engine": "creation",
+   "textures": 302,
+   "word_lists": {
+    "right": 226,
+    "silent": 59
+   },
+   "word_lists_same_name": {
+    "right": 5,
+    "silent": 12
+   },
+   "other_engines": {
+    "right": 226,
+    "silent": 59
+   },
+   "other_engines_same_name": {
+    "right": 5,
+    "silent": 12
+   },
+   "all_others_without_plain_names": {
+    "right": 226,
+    "silent": 59
+   },
+   "all_others_without_plain_names_same_name": {
+    "right": 5,
+    "silent": 12
+   },
+   "all_others": {
+    "right": 270,
+    "silent": 15
+   },
+   "all_others_same_name": {
+    "right": 16,
+    "silent": 1
+   }
+  },
+  {
+   "author": "DCCStudios",
+   "engine": "creation",
+   "textures": 1,
+   "word_lists": {
+    "silent": 1
+   },
+   "other_engines": {
+    "silent": 1
+   },
+   "all_others_without_plain_names": {
+    "silent": 1
+   },
+   "all_others": {
+    "right": 1
+   }
+  },
+  {
+   "author": "evodube",
+   "engine": "creation",
+   "textures": 55,
+   "word_lists": {
+    "right": 39,
+    "silent": 15
+   },
+   "word_lists_same_name": {
+    "right": 1
+   },
+   "other_engines": {
+    "right": 39,
+    "silent": 15
+   },
+   "other_engines_same_name": {
+    "right": 1
+   },
+   "all_others_without_plain_names": {
+    "right": 50,
+    "silent": 4
+   },
+   "all_others_without_plain_names_same_name": {
+    "right": 1
+   },
+   "all_others": {
+    "right": 54
+   },
+   "all_others_same_name": {
+    "right": 1
+   }
+  },
+  {
+   "author": "fadingsignal",
+   "engine": "creation",
+   "textures": 67,
+   "word_lists": {
+    "right": 60,
+    "silent": 3,
+    "wrong": 1
+   },
+   "word_lists_same_name": {
+    "right": 1,
+    "silent": 2
+   },
+   "other_engines": {
+    "right": 60,
+    "silent": 3,
+    "wrong": 1
+   },
+   "other_engines_same_name": {
+    "right": 1,
+    "silent": 2
+   },
+   "all_others_without_plain_names": {
+    "right": 60,
+    "silent": 3,
+    "wrong": 1
+   },
+   "all_others_without_plain_names_same_name": {
+    "right": 1,
+    "silent": 2
+   },
+   "all_others": {
+    "right": 62,
+    "silent": 1,
+    "wrong": 1
+   },
+   "all_others_same_name": {
+    "right": 2,
+    "silent": 1
+   }
+  },
+  {
+   "author": "servaltullius",
+   "engine": "creation",
+   "textures": 11,
+   "word_lists_same_name": {
+    "silent": 4
+   },
+   "word_lists": {
+    "silent": 7
+   },
+   "other_engines_same_name": {
+    "silent": 4
+   },
+   "other_engines": {
+    "silent": 7
+   },
+   "all_others_without_plain_names_same_name": {
+    "silent": 4
+   },
+   "all_others_without_plain_names": {
+    "silent": 7
+   },
+   "all_others_same_name": {
+    "right": 4
+   },
+   "all_others": {
+    "right": 7
+   }
+  },
+  {
+   "author": "zinattka",
+   "engine": "creation",
+   "textures": 7,
+   "word_lists": {
+    "right": 4,
+    "silent": 2
+   },
+   "word_lists_same_name": {
+    "right": 1
+   },
+   "other_engines": {
+    "right": 4,
+    "silent": 2
+   },
+   "other_engines_same_name": {
+    "right": 1
+   },
+   "all_others_without_plain_names": {
+    "right": 4,
+    "silent": 2
+   },
+   "all_others_without_plain_names_same_name": {
+    "right": 1
+   },
+   "all_others": {
+    "right": 5,
+    "silent": 1
+   },
+   "all_others_same_name": {
+    "right": 1
+   }
+  }
+ ]
+}
