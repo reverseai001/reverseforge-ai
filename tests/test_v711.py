@@ -16,10 +16,12 @@ from unittest.mock import patch
 HERE=Path(__file__).parent
 sys.path.insert(0,str(HERE))
 import test_v27
+import test_v370
 import test_v400
 import test_v430
 from test_v27 import CAPS
-from reverseforge import diagnostics as d,jobs,modcheck,modding,worker,workshop,projects
+from test_v450 import native
+from reverseforge import artifacts,diagnostics as d,filecare,jobs,modcheck,modding,packages,releases,worker,workshop,projects
 
 class Stops(test_v27.Jobs):
     """BUG-005 and UX-009"""
@@ -81,6 +83,25 @@ class Templates(test_v27.Jobs):
     def test_the_command_in_the_text_is_right(self):
         r=workshop.template(self.p,"rules-demo","meu_mod",authorized=True);folder=self.p/r["folder"];line=next(x for x in (folder/"README.md").read_text(encoding="utf-8").splitlines() if "mod-demo" in x).split();self.assertEqual(line[0],"reverseforge")
         p=subprocess.run([sys.executable,"-m","reverseforge.cli",*line[1:]],cwd=folder,capture_output=True,text=True,env={**os.environ,"PYTHONPATH":str(HERE.parent)});self.assertEqual(json.loads(p.stdout)["score"],3*20+2*75+120)
+
+class Packed(test_v370.Packages):
+    """UX-020 and UX-011"""
+    def test_the_kit_has_the_same_zip_and_all_its_texts(self):
+        r=self.pack(content="report",language="pt-BR");n=r["name"];p=Path(r["place"]);plan=packages.export_plan(self.root,n,str(self.away))["kit"];a=packages.export(self.root,n,self.away,what="kit",authorized=True);b=packages.export(self.root,n,self.away,what="kit",authorized=True);self.assertEqual((plan["to"],a["files"],Path(b["path"]).name),(a["path"],len(plan["files"]),n+"-kit (2).zip"));self.assertEqual(Path(a["path"]).read_bytes(),Path(b["path"]).read_bytes())
+        with zipfile.ZipFile(a["path"]) as z:
+            self.assertIsNone(z.testzip());self.assertEqual({i.filename:i.file_size for i in z.infolist()},{f["name"]:f["size"] for f in plan["files"]});self.assertEqual(z.read(n+".zip"),(p/(n+".zip")).read_bytes());guide=z.read(packages.GUIDE).decode();rec=json.loads(z.read("release-receipt.json"))
+            self.assertEqual(hashlib.sha256(z.read(n+".zip")).hexdigest(),rec["archive_sha256"]);out=self.base/"kit";z.extractall(out)
+        for x in (rec["archive_sha256"],"Não há o que instalar","INSTALL_AND_RELEASE.md","release-receipt.json"):self.assertIn(x,guide)
+        self.assertEqual(releases.verify(out)["status"],"integrity_passed");self.assertIn("## Como ler",(p/"INSTALL_AND_RELEASE.md").read_text(encoding="utf-8"));self.assertNotIn(str(self.base),guide)
+        with zipfile.ZipFile(p/(n+".zip")) as z:self.assertNotIn("INSTALL_AND_RELEASE.md",z.namelist())
+        self.assertEqual(packages.listing(self.root)["packages"][0]["exported"]["what"],"kit");(p/(n+".zip")).write_bytes(b"x")
+        with self.assertRaisesRegex(ValueError,"damaged"):packages.export(self.root,n,self.away,what="kit",authorized=True)
+        with self.assertRaises(ValueError):self.pack(content="x",version="9.9.9")
+    def test_a_file_without_bytes_comes_last_with_its_reason(self):
+        p=self.base/"nativo.exe";p.write_bytes(native(["Gold"]));f=artifacts.bring(self.root,p,authorized=True)["id"];j=self.queue("outline",[f]);self.work();g=next(g for g in packages.groups(self.root)["groups"] if g["jobs"]==[j]);self.assertEqual([(Path(x["path"]).name,x["use"],x["what"],x["empty"]) for x in g["files"]],[("outline-run.json","report","facts",None),("functions.jsonl","report","functions","no_classes")])
+        run=Path(g["files"][0]["place"]);row={"size":0,"here":True,"path":"functions.jsonl","place":g["files"][1]["place"]}
+        run.write_text(json.dumps({"classes":0,"unread":3}));self.assertIsNone(filecare.why_empty("outline",row));run.unlink();self.assertIsNone(filecare.why_empty("outline",row));self.assertIsNone(filecare.why_empty("source",row))
+        run.with_name("ghidra-run.json").write_text(json.dumps({"status":"ok","functions_exported":0}));self.assertEqual(filecare.why_empty("decompile",row),"no_functions")
 
 class Trials(test_v400.LookTests):
     """UX-013, UX-014 and UX-017"""

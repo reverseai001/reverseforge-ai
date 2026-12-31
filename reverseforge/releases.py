@@ -51,6 +51,7 @@ def validate(d,*,max_files=MAX_FILES):
         raise ValueError("Invalid ID/version/schema")
     if d.get("channel") not in ("common","nexus"):raise ValueError("Invalid channel")
     if d.get("use","game") not in ("game","general") or d.get("language","en") not in ("en","pt-BR"):raise ValueError("Invalid use or language of the package")
+    if d.get("content","files") not in ("report","texture","mod","files"):raise ValueError("Invalid use or language of the package")
     general=d.get("use")=="general"  # files for any use: a game, its versions and platforms are not needed, and not invented
     for k in ("title","game","summary","distribution_rights"):
         if k!="game" or not general or d.get(k):_text(d.get(k))
@@ -123,7 +124,7 @@ def _portuguese(d,archive,ok):
     where=[*(["Jogo ou programa: "+d["game"]] if d.get("game") else ["Uso geral, sem um jogo definido"]),*(["Versões: "+", ".join(d["game_versions"])] if d.get("game_versions") else []),*(["Plataformas: "+", ".join(d["platforms"])] if d.get("platforms") else [])]
     return "\n".join(["# "+d["title"],"","Situação: "+("revisado e testado por quem fez" if ok else "RASCUNHO: falta revisão, teste ou declaração de direitos"),"",d["summary"],"",*["- "+x for x in where],"- Versão do pacote: "+d["version"],"- Arquivo: "+archive,
         *section("Requisitos",[f"- {v['name']} ({v['version']}), {'obrigatório' if v['required'] else 'opcional'}: {v['url']}. {v['notes']}" for v in d["dependencies"]]),
-        *section("Como instalar",[f"{n}. {v}" for n,v in enumerate(i["steps"],1)]),*section("Como remover",[f"{n}. {v}" for n,v in enumerate(i["uninstall"],1)]),
+        *section("Como ler" if d.get("content")=="report" else "Como instalar",[f"{n}. {v}" for n,v in enumerate(i["steps"],1)]),*section("Como remover",[f"{n}. {v}" for n,v in enumerate(i["uninstall"],1)]),
         *section("Como foi feito",["- "+x for x in d.get("made",[])]),
         *section("Inteligência artificial",["- Ferramentas: "+", ".join(d["ai"]["tools"]),"- O que foi feito: "+", ".join(d["ai"]["outputs"]),*(["- Histórico: "+d["ai"]["history"]] if d["ai"]["history"] else [])] if d["ai"]["tags"] else ["- Nenhuma ferramenta de IA declarada."]),
         *section("Direitos",[d["distribution_rights"],"",*[f"- {f['destination']}: {_RIGHT[f['rights']]}. Origem: {f['provenance']}" for f in d["files"]]]),

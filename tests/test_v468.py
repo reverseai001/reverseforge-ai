@@ -74,7 +74,7 @@ class Draft(test_v370.Packages):
         with patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"h")}):
             s=Service();self.addCleanup(s.close);pid=s.project_open(str(self.root))["id"]
             def call(m,yes=True,**p):r=answer(s,json.dumps({"id":1,"method":m,"params":{"project":pid,**p,**({"confirmed":True} if METHODS[m].changes and yes else {})}}));return r.get("result",r.get("error"))
-            e=self.entry();self.assertEqual(call("packages.draft",files=[{"job":e["job"],"output":e["output"]}])["kind"],"files");n=call("packages.make",manifest=test_v370.manifest(),files=[e])["name"];self.assertEqual(call("packages.declare",False,package=n,reviewed=True)["code"],"needs_confirmation");self.assertTrue(call("packages.declare",package=n,reviewed=True)["reviewed"]);self.assertEqual(call("packages.export-plan",package=n,folder=str(self.away))["why"],"chosen");self.assertEqual(call("packages.verify",package=n)["status"],"ok")
+            e=self.entry();self.assertEqual(call("packages.draft",files=[{"job":e["job"],"output":e["output"]}])["kind"],"report");n=call("packages.make",manifest=test_v370.manifest(),files=[e])["name"];self.assertEqual(call("packages.declare",False,package=n,reviewed=True)["code"],"needs_confirmation");self.assertTrue(call("packages.declare",package=n,reviewed=True)["reviewed"]);self.assertEqual(call("packages.export-plan",package=n,folder=str(self.away))["why"],"chosen");self.assertEqual(call("packages.verify",package=n)["status"],"ok")
 for name in [n for n in dir(test_v370.Packages) if n.startswith("test_") and n not in Draft.__dict__]:setattr(Draft,name,None)  # they ran in test_v370
 del name
 
