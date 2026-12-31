@@ -119,7 +119,7 @@ class Bundle(Base):
 AT=[(0,0,0),(2,0,0),(0,2,0),(2,2,0),(0,4,1),(2,4,1)];UV=[(x/2,y/4) for x,y,_ in AT];FACES=[(0,2,1),(1,2,3),(2,4,3),(3,4,5)]
 def mesh(name,parts,*,more=False,stream=None,bones=0,**fields):
     """Six points in two streams: place, normal and tangent; then color, uv, and with more a second uv."""
-    one=b"".join(struct.pack("<3f3f4f",*p,0,0,-1,1,0,0,1) for p in AT);two=b"".join(struct.pack("<4B2f",i,i,i,255,*uv)+(struct.pack("<2e",*uv) if more else b"") for i,uv in enumerate(UV));body=one+bytes(-len(one)%16)+two;body+=bytes(-len(body)%16)
+    one=b"".join(struct.pack("<3f3f4f",*p,0,0,-1,1,0,0,-1) for p in AT);two=b"".join(struct.pack("<4B2f",i,i,i,255,*uv)+(struct.pack("<2e",*uv) if more else b"") for i,uv in enumerate(UV));body=one+bytes(-len(one)%16)+two;body+=bytes(-len(body)%16)
     c=[{"stream":0,"offset":0,"format":0,"dimension":0} for _ in range(14)]
     for i,s,o,f,d in ((0,0,0,0,3),(1,0,12,0,3),(2,0,24,0,4),(3,1,0,2,4),(4,1,4,0,2))+(((5,1,12,1,2),) if more else ()):c[i]={"stream":s,"offset":o,"format":f,"dimension":d}
     box={"m_Center":{"x":1.,"y":2.,"z":.5},"m_Extent":{"x":1.,"y":2.,"z":.5}};subs=[];flat=[]
@@ -146,11 +146,18 @@ class Models(Base):
         k=unity.Pack(self.p);g=gltf.Glb({});s=unity_mesh._open(k,next(r for r in k.rows if r["path"]=="Mesh/sheet.object"));at=[(x,y+3,z) if i==5 else (x,y,z) for i,(x,y,z) in enumerate(s.at)];g.d["nodes"].append({"name":"sheet","mesh":g.mesh("sheet",at=at,faces=s.faces,uv=s.uv,normals=s.normals,colors=s.colors,numbers=True)})
         r,new,k=self.back("sheet",bytes(g));self.assertEqual((r["changed"][0]["model"][0]["state"],r["changed"][0]["model"][0]["moved"]),("changed in place",1));self.assertEqual((new.at,new.uv,new.colors,new.faces,new.more),(at,s.uv,s.colors,s.faces,{5}));self.assertEqual((new.d.m_LocalAABB.m_Extent.y,new.d.m_SubMeshes[0].localAABB.m_Extent.y,new.d.m_StreamData.size),(3.5,1,0))
         diff=[i for i,(a,b) in enumerate(zip(s.data,new.data)) if a!=b];self.assertTrue(all(i<240 for i in diff));self.assertEqual(new.data[240:],s.data[240:]);self.assertEqual(b"".join(k.pieces(next(x for x in k.rows if x["path"]=="Mesh/plain.object"))),b"".join(unity.Pack(self.p).pieces(next(x for x in unity.Pack(self.p).rows if x["path"]=="Mesh/plain.object"))))
+    def test_a_small_step_of_a_small_mesh_counts(self):
+        """Unity counts in meters: a button is a hundredth, and a tenth of it is no rounding."""
+        m,_=mesh("tiny",[FACES]);b=bytearray(m["m_VertexData"]["m_DataSize"])
+        for i,p in enumerate(AT):struct.pack_into("<3f",b,40*i,*(v/4000 for v in p))
+        m["m_VertexData"]["m_DataSize"]=bytes(b);k=unity.Pack.of(fs([("CAB-a",asset([(3,43,m)]))]));row=k.rows[0];s=unity_mesh._open(k,row)
+        for step,state in ((1e-10,"the same"),(1e-4,"changed in place")):
+            g=gltf.Glb({});g.d["nodes"].append({"name":"tiny","mesh":g.mesh("tiny",at=[(x,y+step*(i==5),z) for i,(x,y,z) in enumerate(s.at)],faces=s.faces,uv=s.uv,normals=s.normals,colors=s.colors,numbers=True)});self.assertEqual(unity_mesh.from_glb(k,row,bytes(g))[1]["state"],state)
     def test_another_geometry(self):
         k=unity.Pack(self.p);s=unity_mesh._open(k,next(r for r in k.rows if r["path"]=="Mesh/plain.object"))
         def glb(name):g=gltf.Glb({});g.d["nodes"].append({"name":name,"mesh":g.mesh(name,at=[*s.at,(-1,6,1)],faces=[*s.faces,(4,5,6)],uv=[*s.uv,(.5,-.5)],normals=[*s.normals,(0,0,-1)],colors=[*s.colors,(9,9,9,255)])});return bytes(g)
         r,new,_=self.back("plain",glb("plain"));self.assertEqual(r["changed"][0]["model"][0]["state"],"built anew");self.assertEqual((new.at,new.uv,new.colors,new.faces),([*s.at,(-1,6,1)],[*s.uv,(.5,-.5)],[*s.colors,(9,9,9,255)],[*s.faces,(4,5,6)]));self.assertEqual(new.d.m_LocalAABB.m_Extent.y,3)
-        self.assertEqual({new._column("tangent")[i] for i in range(7)},{(1,0,0,1)})  # as the old ones, which the test wrote by hand
+        self.assertEqual({new._column("tangent")[i] for i in range(7)},{(1,0,0,-1)})  # as the old ones, which the test wrote by hand
         with self.assertRaisesRegex(ValueError,"further channels"):self.back("sheet",glb("sheet"),"no.bundle")
         with self.assertRaisesRegex(ValueError,"no mesh with the name"):self.back("plain",glb("other"),"no.bundle")
     def test_what_is_not_read(self):

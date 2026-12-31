@@ -153,7 +153,8 @@ def from_glb(pack,row,new):
     try:
         unity._safe(d.save)
         if o.data!=raw:raise ValueError("UnityPy does not write this mesh back as it was, so it is not changed")
-        whole=nif._home(key,m,{"":gltf.SAME});back=nif._back(s,m);r=s.anew(m) if back is None else nif._same(None,s,back,None)
+        whole=nif._home(key,m,{"":gltf.SAME});m["loose"]=max(abs(v) for p in m["at"] for v in p)*4e-6  # meters: a small thing moves by little
+        back=nif._back(s,m);r=s.anew(m) if back is None else nif._same(None,s,back,None)
         if r["state"]=="the same":return raw,{**r,"left_out":len(all_)-1}
         v=d.m_VertexData;v.m_VertexCount=s.count;v.m_DataSize=bytes(s.data)
         if d.m_StreamData:d.m_StreamData.path="";d.m_StreamData.offset=0;d.m_StreamData.size=0
