@@ -48,6 +48,14 @@ class Packages(unittest.TestCase):
         row,out,_=self.run_("package-graphics",i,wish="ray tracing",change=True);self.assertEqual(row["state"],"done",row);d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["feasible"],d["not_possible"][0]["what"]),("no","light"))
         shown=explore.result(self.root,row["job_id"],filecare.outputs(self.root,row["job_id"]));self.assertEqual([(x["about"],x["graphics"]) for x in shown],[("graphics",d)]);(out/"graphics.json").write_text('{"kind":"other"}',encoding="utf-8")
         self.assertEqual([x.get("problem") for x in explore.result(self.root,row["job_id"],filecare.outputs(self.root,row["job_id"]))],["unreadable"])
+    def test_files_of_the_person_go_with_a_wish(self):
+        """A model that was changed in an editor and larger textures end in one package, by one job."""
+        from reverseforge import nif
+        from tests.test_nif import AT,FACES,glb,plain
+        self.files["meshes/own/sheet.nif"]=plain();pack=self.made("Models.bsa","bsa-105");i=self.put("moved.glb",glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})],plain()))
+        with self.assertRaisesRegex(ValueError,"say in put"):self.run_("package-graphics",[pack,i],wish="texturas 2x")
+        row,out,_=self.run_("package-graphics",[pack,i],wish="texturas 2x",put={"meshes/own/sheet.nif":i},change=True);self.assertEqual(row["state"],"done",row);t=(out/"graphics.json").read_text(encoding="utf-8");d=json.loads(t);self.assertEqual((d["ready"],[x["path"] for x in d["given"]]),(2,["meshes/own/sheet.nif"]));self.assertNotIn(str(self.root),t)
+        p=inside.PACKS["BSA"](out/"Models.bsa");self.assertEqual(nif.shapes(nif.Nif(b"".join(p.pieces(next(x for x in p.rows if x["path"].endswith(".nif"))))))[0][0].at[0],(0,0,1))
     def test_what_is_not_a_job(self):
         i=self.put("new.txt",b"second");say=lambda kind,files,**p:jobs.describe(self.root,kind,files,params=p,mode="local")
         for kind,files,p in (("package-graphics",[self.pack],{}),("package-graphics",[self.pack,i],{"wish":"2x"}),("package-graphics",[self.pack],{"wish":"2x","package":i}),("package-graphics",[self.pack],{"wish":"2x\n"}),("package-study",[i],{}),("package-study",[self.pack,i],{}),("package-study",[self.pack],{"take":["a"]*21}),("package-study",[self.pack],{"command":"x"}),("package-change",[self.pack],{"put":{}}),("package-change",[self.pack,i],{}),("package-change",[self.pack,i],{"put":{"scripts/one.txt":"A-"+"0"*16}}),*(("package-change",[self.pack,i],{"put":{"scripts/one.txt":i},"name":n}) for n in ("../x.bsa","x.exe",".bsa"))):

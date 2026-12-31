@@ -14,10 +14,9 @@
   "before: the same as PyNifly, once the turns are read with its number for nothing": 77,
   "same bytes when nothing changed": 142,
   "changed as asked": 142,
-  "after: other than PyNifly": 3,
+  "after: the same as PyNifly": 142,
   "plain": 65,
   "before: the same as PyNifly": 65,
-  "after: the same as PyNifly": 139,
   "serde-hkx writes the new one as text": 128,
   "serde-hkx refuses the new one": 11,
   "serde-hkx refuses the old one too": 11,
@@ -49,33 +48,6 @@
   "2051": 2809
  },
  "not_as_wanted": [
-  {
-   "file": "Fallout-4-VR-Body/data/mod/Meshes/Pipboy/Animations/FRIK/ChangeCat.hkx",
-   "when": "after",
-   "turn": 0.143385,
-   "at": 0.0,
-   "scale": 0.0,
-   "same_words": true,
-   "same_names": true
-  },
-  {
-   "file": "Fallout-4-VR-Body/data/mod/Meshes/Pipboy/Animations/FRIK/ChangeCat2.hkx",
-   "when": "after",
-   "turn": 0.143385,
-   "at": 0.0,
-   "scale": 0.0,
-   "same_words": true,
-   "same_names": true
-  },
-  {
-   "file": "Fallout-4-VR-Body/data/mod/Meshes/Pipboy/Animations/FRIK/ChangeTabs2.hkx",
-   "when": "after",
-   "turn": 0.171346,
-   "at": 0.0,
-   "scale": 0.0,
-   "same_words": true,
-   "same_names": true
-  },
   {
    "file": "FreeClimb/runtime/meshes/actors/character/animations/FreeClimb/contextHopLeft.hkx",
    "when": "serde-hkx",

@@ -192,12 +192,14 @@ Os “1.080 shaders” eram **peças**, e quase todas são grupos com vários sh
 ```bash
 $rf graphics-plan mod.bsa "deixe as texturas de parede 2x com ia" trabalho --authorized   # só planeja; trabalho é uma pasta nova
 $rf graphics-run trabalho --authorized                                                    # faz, confere e registra; retoma se parou
+$rf graphics-plan mod.bsa "texturas 2x" outro --put meshes/casa/porta.nif porta.glb --authorized   # e o modelo que você mudou, no mesmo pacote
 $rf graphics-show trabalho                                                                # em que passo está
 ```
 São 13 passos, e o plano mostra qual parte do motor faz cada um: identificar a tecnologia; consultar a memória; ver os recursos; achar quem usa quem; decidir o que é possível; escolher o método; planejar; tirar as texturas; ampliar; regravar; conferir; preparar a instalação e a volta; guardar o que se aprendeu.
 
 - **O que faz hoje:** texturas 2 ou 4 vezes maiores, em BSA, BA2 e VBF, no mesmo formato e com mipmaps. O uso de cada textura vem do modelo que a cita. Modelos em outro pacote entram com `--beside`.
-- **O que não faz, e diz:** iluminação, sombras, shaders, modelos melhores, animações, DLSS, FSR ou XeSS e mudança de motor. Para cada um, o plano dá o motivo e outro caminho.
+- **O que você mudou entra junto (`--put`):** um modelo ou movimento em `.glb`, que saiu com `pack-take --as glb` e voltou do Blender, uma imagem ou um arquivo pronto. O plano testa cada um antes de qualquer trabalho e recusa o que não serve; uma imagem recebe o tratamento do uso que o material dela diz; no fim, cada um precisa estar no pacote com os bytes do plano. Sem um pedido de tamanho ou de texturas, só esses arquivos mudam.
+- **O que não faz, e diz:** iluminação, sombras, shaders, melhorar sozinho modelos e animações, DLSS, FSR ou XeSS e mudança de motor. Para cada um, o plano dá o motivo e outro caminho.
 - **O pedido é lido por palavras fixas**, sem IA e sem tokens. Se nada for entendido, ele diz.
 - **Fica de fora, com o motivo:** interface, cube maps, formatos que o motor não grava e o que passaria do tamanho máximo.
 - **Nada vai para o jogo.** O pacote novo fica na pasta, com o recibo, os passos para instalar e os passos para voltar.
@@ -210,7 +212,7 @@ Três tipos de tarefa fechada fazem o mesmo que os comandos. Nenhum executa text
 - **`package-study`**: um pacote importado e, se houver, os plugins que o citam. Dá `study.json` e, com `take`, cópias de até 20 arquivos de dentro dele.
 - **`package-change`**: o pacote e os arquivos novos. `put` diz qual arquivo vai para qual caminho; `only_changed` faz o pacote pequeno. Dá o pacote novo e o recibo.
 
-- **`package-graphics`**: o fluxo acima. No Studio: **Texturas IA**, **Pacote de jogo**. A primeira tarefa só mostra o plano, com os 13 passos, o que não será feito e por quê; **Fazer o pacote novo** cria a segunda. O resultado traz os passos para instalar e para voltar atrás, e lembra que nenhum jogo foi aberto. Um pacote da Unity só entra na fila de um computador com o UnityPy. `wish` é o pedido; sem `change`, sai só o plano, em `graphics.json`. Com mais de um pacote, `package` diz qual muda.
+- **`package-graphics`**: o fluxo acima. No Studio: **Texturas IA**, **Pacote de jogo**. A primeira tarefa só mostra o plano, com os 13 passos, o que não será feito e por quê; **Fazer o pacote novo** cria a segunda. O resultado traz os passos para instalar e para voltar atrás, e lembra que nenhum jogo foi aberto. Um pacote da Unity só entra na fila de um computador com o UnityPy. `wish` é o pedido; sem `change`, sai só o plano, em `graphics.json`. Com mais de um pacote, `package` diz qual muda. `put` junta os arquivos que a pessoa mudou, como em `package-change`; no Studio, **Arquivos que você mudou**.
 
 Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado fica na pasta da tarefa: **colocar no jogo continua sendo um passo do dono**, com cópia de segurança e volta. UTOC não entra como tarefa, porque precisa dos arquivos ao lado dele.
 

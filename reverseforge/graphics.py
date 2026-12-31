@@ -5,7 +5,7 @@
     show(folder)                  where it is
 
 A step names the function behind it. What the engine cannot do is said with the reason and with what can be done instead; it is never planned as if it could.
-Today one kind of change is carried out from end to end: larger textures in the packages that are written here. The wish is read by fixed words, without a model and without tokens."""
+Two things are carried out from end to end in the packages that are written here: larger textures, and files that the person changed in an editor (put): models, movements, pictures. Both land in one new package. The wish is read by fixed words, without a model and without tokens."""
 import hashlib,importlib.util,json,re,time
 from pathlib import Path
 from . import inside,memory,nif,purpose,repack,rework,studies,upscale
@@ -18,8 +18,8 @@ STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.loo
 # what a wish may ask for and is not done here: (name, words, why, what can be done instead)
 UNABLE=(("light",r"ilumina\w*|sombras?\b|reflexos?|ray ?trac\w*|lighting|shadows?|reflections?|\bhdr\b|global illumination","Light, shadows and reflections come from the shaders and the renderer of the game. Shaders can be looked at here (pack-shaders), and none is changed",["A tool over the picture, such as ReShade","A mod of the engine itself, if its makers allow one"]),
     ("shaders",r"shaders?\b","No shader is changed here. The code of a shader can be taken out and looked at, which does not show how to replace it safely",["pack-shaders shows the stages and materials","A renderer mod of the community of this game"]),
-    ("models",r"pol[ií]gonos?|modelos? 3d|malhas?\b|geometria|polygons?|meshes|3d models?","No part of the engine makes a model better by itself",["pack-take --as glb, change it in Blender, and pack-edit puts it back (.nif of Skyrim SE and Fallout 4, meshes of Unity). A model of Unreal goes back into a small package of its own (--only-changed), with the same vertices"]),
-    ("animations",r"anima[cç]\w+|animations?","This flow changes no animations",["The movements of a .nif, and of a .hkx of Skyrim and Fallout 4, can go to an editor and back: pack-take --as glb, then pack-edit","For other games, the tools of their community"]),
+    ("models",r"pol[ií]gonos?|modelos? 3d|malhas?\b|geometria|polygons?|meshes|3d models?","No part of the engine makes a model better by itself",["Change it in Blender (pack-take --as glb), and give it to this plan: it goes into the same new package. pack-edit puts it back alone (.nif of Skyrim SE and Fallout 4, meshes of Unity). A model of Unreal goes back into a small package of its own (--only-changed), with the same vertices"]),
+    ("animations",r"anima[cç]\w+|animations?","No part of the engine makes a movement better by itself",["The movements of a .nif, and of a .hkx of Skyrim and Fallout 4, can go to an editor (pack-take --as glb) and be given to this plan","For other games, the tools of their community"]),
     ("upscaler",r"\bdlss\b|\bfsr\b|\bxess\b|frame gen\w*|gera[cç][aã]o de quadros","An upscaler while the game runs needs its renderer to hand over motion and depth",["The option of the game itself, if it has one","A mod made for this game"]),
     ("port",r"unreal(?: engine)? ?5|\bue5\b|remaster completo|outra engine|port(?:ar)? para","Another engine means building the game anew. No program does that by itself",["Textures and models can be taken out for a project that you have the right to build"]))
 
@@ -64,8 +64,13 @@ def _wish(text,rows):
     from .texture_sets import _wish as words
     settings,said,subjects,take,chosen=words(None,rows,text);low=text.lower();no=[{"what":n,"words":m[0],"why":why,"instead":alt} for n,p,why,alt in UNABLE if (m:=re.search(p,low))]
     return settings,said,subjects,[r for r,t in zip(rows,take) if t],chosen,no
-def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
-    """Steps 1 to 7. folder must not exist yet: it gets the plan and later everything that is made."""
+def _given(path,put,use):
+    """What the person changed in an editor, tried now as it will be written later: a file that does not fit is said before any work."""
+    new,rows=rework._new(path,put,use,None);out=[]
+    for source,r in zip(put.values(),rows):out.append({"path":r["path"],"what":r["what"] or "file","name":Path(source).name,"from":str(source),"sha256":stream_hash(source)["sha256"],"gives":r["after"]["sha256"],"size":r["after"]["size"],"use":use.get(r["path"]),"changed":r["after"]!=r["before"],"differs_in":r["differs_in"],**({"names_new":r["names_new"][:20]} if r.get("names_new") else {})})
+    return out
+def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
+    """Steps 1 to 7. folder must not exist yet: it gets the plan and later everything that is made. put is {path in the package: a file that the person changed}."""
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path).absolute();folder=Path(folder).absolute();beside=[Path(p).absolute() for p in beside]
     if folder.exists() or not folder.parent.is_dir():raise ValueError("Name a new folder, in one that exists")
@@ -81,20 +86,35 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
     _step(d,3,"done" if not s.get("partial") else "partial",**what);uses,models,left=_uses(path,beside);links=studies.links(s,());taught=[(n.rsplit("/",1)[-1],next(iter(u-{None}))) for n,(u,_) in sorted(uses.items()) if len(u-{None})==1]
     if taught:purpose.keep(path,{ENGINE.get(kind,"creation"):taught})  # words and counts: another package without its models is told by them
     _step(d,4,"done" if not left else "partial",models_read=models,textures_with_a_material=sum(studies.plain(x["path"]).removeprefix("textures/") in uses for x in rows),named_but_elsewhere=len(links["elsewhere"]),names_learned_from=len(taught),**({"models_left_out":left} if left else {}))
-    settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");d["understood"]=said;d["subjects"]=subjects;d["not_possible"]=no;why=None
-    if kind not in repack.WRITES:why={"why":f"Packages of this kind ({kind}) are read, but not written here"+(". In a package of Unreal a texture can only be changed for one of the same size" if kind in ("PAK","UTOC") else ""),"instead":["pack-take --as png takes a texture out"]+(["pack-edit --only-changed makes a small package with a texture of the same size"] if kind in repack.MAKES else [])}
+    settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");writes=kind in repack.WRITES;pack=inside.PACKS[kind](path) if writes else None;by={r["path"].replace("\\","/"):r for r in pack.rows} if writes else {};known=purpose.sources();kin=purpose.families(by,known)
+    def told(x):
+        """What a texture is for: (answer, how it is treated)"""
+        is_=x["is"];name=studies.plain(x["path"]);use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_["format"][:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine=ENGINE.get(kind),known=known,family=purpose.plain(x["path"]) in kin)
+        if by[x["path"]].get("normals"):a=a|{"purpose":"normal","treat":"data" if rework._swapped(by[x["path"]]) else "normal","trust":"sure","by":["the mark of Unity on a normal map"]}
+        treat=a["treat"] or "data";return a,"normal-xy" if treat=="normal" and form=="bc5" else "cutout" if treat=="color" and use and use[1] else treat
+    given=[]
+    if put and writes:
+        at={studies.plain(x["path"]):x for x in s["rows"]};lost=[n for n in put if studies.plain(n) not in at]
+        if lost:raise ValueError(f"The package holds no file with this path: {lost[0]}"[:300])
+        files={at[studies.plain(n)]["path"]:Path(p).absolute() for n,p in put.items()}
+        if len(files)!=len(put):raise ValueError("The same file of the package is named twice")
+        given=_given(path,files,{x["path"]:told(x)[1] for x in rows if x["path"] in files});d["given"]=given;what={g["what"] for g in given};no=[x for x in no if not (x["what"]=="models" and "model" in what or x["what"]=="animations" and what&{"model","havok"})]
+    larger=not given or bool(scale or settings.get("method") or re.search(r"textur",text.lower()));d["understood"]=said;d["subjects"]=subjects;d["not_possible"]=no;why=None
+    if not writes:why={"why":f"Packages of this kind ({kind}) are read, but not written here"+(". In a package of Unreal a texture can only be changed for one of the same size" if kind in ("PAK","UTOC") else ""),"instead":["pack-take --as png takes a texture out"]+(["pack-edit --only-changed makes a small package with a texture of the same size"] if kind in repack.MAKES else [])}
     elif no and not said and not chosen:why={"why":"Nothing in this wish can be carried out here","instead":[]}
     elif not said and not chosen:why={"why":"Nothing in this wish was understood. Say how large (2x or 4x) and which textures","instead":[]}
     elif scale==1:why={"why":"Only larger textures are carried out here so far","instead":["pack-edit puts single pictures into a package"]}
     elif not mine:why={"why":"No texture of this package has a name that fits, or it holds none","instead":["Name other textures, or leave that part out for all of them"]}
-    todo=[];leave={}
-    if not why:
-        scale=scale or 2;pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};known=purpose.sources();kin=purpose.families(by,known);ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net="x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else None
+    if given:larger=larger and not why;why=None  # the files of the person go in, whatever the words are
+    todo=[];leave={};own={g["path"] for g in given}
+    if not why and larger:
+        scale=scale or 2;ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net="x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else None
         if ai and not net:no.append({"what":"model","words":"ai","why":"The model, or PyTorch that runs it, is not on this computer","instead":["texture-models --download --authorized fetches the model; docs/TEXTURE_UPSCALE.md sets up PyTorch","Without it the rules for each kind of texture are used, as planned here"]})
-        room=[min(MOST_NEW,2**31-1-s["size"]) if kind=="BSA" else MOST_NEW]
+        room=[(min(MOST_NEW,2**31-1-s["size"]) if kind=="BSA" else MOST_NEW)-sum(g["size"] for g in given)]
         def out(x,why):leave.setdefault(why,[]).append(x["path"])
         for x in mine:
             is_=x["is"];side=max(is_["width"],is_["height"]);name=studies.plain(x["path"])
+            if x["path"] in own:out(x,"you gave a new file for it");continue
             if is_.get("cube"):out(x,"a cube map");continue
             if stay:=by[x["path"]].get("fixed") or by[x["path"]].get("same_size"):out(x,stay);continue
             if by[x["path"]].get("form") in (1,63):out(x,"it keeps a single plain channel, which no method here is made for");continue
@@ -102,29 +122,27 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
             if "/interface/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
-            use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_["format"][:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine=ENGINE.get(kind),known=known,family=purpose.plain(x["path"]) in kin)
-            if by[x["path"]].get("normals"):a=a|{"purpose":"normal","treat":"data" if rework._swapped(by[x["path"]]) else "normal","trust":"sure","by":["the mark of Unity on a normal map"]}
-            treat=a["treat"] or "data";cls="normal-xy" if treat=="normal" and form=="bc5" else "cutout" if treat=="color" and use and use[1] else treat;net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
+            a,cls=told(x);net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
             new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"][0]=="R" else 1)*(4/3 if is_["mips"]>1 else 1))+148
             if new>room[0]:out(x,"the new package would become too large. Plan a part of the textures, and then the rest on the result");continue
             room[0]-=new
             todo.append({"path":x["path"],"class":cls,"purpose":a["purpose"],"trust":a["trust"],"by":a["by"],"method":"realesrgan" if net_ else "lanczos",**({"model":net} if net_ else {}),"format":is_["format"],"from":[is_["width"],is_["height"]],"to":[is_["width"]*scale,is_["height"]*scale],"used_by":links["used_by"].get(x["path"],[])[:20]})
-        if not todo:why={"why":"Every texture that fits had to be left out","instead":["See left_out for the reason of each"]}
-    d|={"scale":scale if not why else None,"tones":settings.get("tones") or "source","textures":todo,"left_out":[{"why":k,"files":len(v),"such_as":v[:3]} for k,v in leave.items()]}
-    _step(d,5,"no" if why else "part" if no or leave else "done",**(why or {"textures":len(todo),"left_out":sum(map(len,leave.values())),"not_possible":[x["what"] for x in no]}))
+        if not todo and not given:why={"why":"Every texture that fits had to be left out","instead":["See left_out for the reason of each"]}
+    d|={"scale":scale if todo else None,"tones":settings.get("tones") or "source","textures":todo,"left_out":[{"why":k,"files":len(v),"such_as":v[:3]} for k,v in leave.items()]}
+    _step(d,5,"no" if why else "part" if no or leave else "done",**(why or {"textures":len(todo),**({"given":len(given)} if given else {}),"left_out":sum(map(len,leave.values())),"not_possible":[x["what"] for x in no]}))
     if why:
         for n in range(6,14):_step(d,n,"not possible")
     else:
         count={}
         for t in todo:k=f"{t['class']}, {t['method']}";count[k]=count.get(k,0)+1
-        _step(d,6,"done",**count,known=[{k:f[k] for k in ("id","state","text")} for f in memory.look("enlarging",topics=True,limit=2)["facts"]]);_step(d,7,"done",pixels=sum(t["to"][0]*t["to"][1] for t in todo),needs="authorization, then graphics-run")
+        _step(d,6,"done",**count,**({"given":len(given)} if given else {}),known=[{k:f[k] for k in ("id","state","text")} for f in memory.look("enlarging",topics=True,limit=2)["facts"]]);_step(d,7,"done",pixels=sum(t["to"][0]*t["to"][1] for t in todo),needs="authorization, then graphics-run")
     folder.mkdir();_save(folder,d);return brief(d)
 def brief(d):
     """The plan for a person or an agent: counts, reasons and a few examples."""
     done=sum(t.get("state")=="done" for t in d["textures"]);trust={}
     for t in d["textures"]:trust[t["trust"]]=trust.get(t["trust"],0)+1
-    return {"kind":"graphics-plan","classification":"observed","wish":d["wish"],"understood":d["understood"],"subjects":d["subjects"],"scale":d["scale"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","from","to")} for t in d["textures"][:5]],"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
+    return {"kind":"graphics-plan","classification":"observed",**({"given":[{k:g[k] for k in ("path","what","name","changed","differs_in","names_new") if k in g} for g in d["given"]]} if d.get("given") else {}),"wish":d["wish"],"understood":d["understood"],"subjects":d["subjects"],"scale":d["scale"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","from","to")} for t in d["textures"][:5]],"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
 def show(folder):return brief(load(folder))
 def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda done,total:None):
     """Steps 8 to 13. What is finished stays, so that a stopped run goes on. The result is a new package beside the plan."""
@@ -136,6 +154,9 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     if d["steps"][6]["state"]!="done":raise ValueError("This plan cannot be carried out. Its step 5 says why")
     if "result" in d:return brief(d)
     if not path.is_file() or stream_hash(path)["sha256"]!=d["package"]["file_sha256"]:raise ValueError("The package is not the one of the plan any more. Make a new plan")
+    given=d.get("given",[])
+    for g in given:
+        if not Path(g["from"]).is_file() or stream_hash(g["from"])["sha256"]!=g["sha256"]:raise ValueError(f"A file that you gave is not the one of the plan any more: {g['name']}. Make a new plan"[:300])
     kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(b),formats=("DDS",)).convert("RGBA")
     def model(t):
         k=(t["model"],d["scale"])
@@ -156,20 +177,22 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
         except (ValueError,OSError,SyntaxError,NotImplementedError,MemoryError) as e:t|={"state":"failed","problem":(str(e) or type(e).__name__)[:300]}
         say(i+1,len(todo))
         if time.monotonic()-last>5:_save(folder,d);last=time.monotonic()
-    good=[t for t in d["textures"] if t["state"]=="done"];bad=len(d["textures"])-len(good);_step(d,8,"done" if good else "failed",textures=len(good));_step(d,9,"done" if good and not bad else "part" if good else "failed",changed=len(good),failed=bad,with_defects=sum(bool(t["defects"]) for t in good));_save(folder,d)
+    good=[t for t in d["textures"] if t["state"]=="done"];bad=len(d["textures"])-len(good);ok=good or given and not bad;mine={"given":len(given)} if given else {};_step(d,8,"done" if ok else "failed",textures=len(good));_step(d,9,"done" if ok and not bad else "part" if good else "failed",changed=len(good),**mine,failed=bad,with_defects=sum(bool(t["defects"]) for t in good));_save(folder,d)
     settings={"textures":len(good),"scale":d["scale"],"model":bool(nets),"device":next(iter(nets.values())).device if nets else "cpu"};learned=lambda state,why=None:memory.ran(tool="graphics",job="enlarge",size=d["package"]["size"],settings=settings,state=state,format=kind,seconds=round(time.monotonic()-began,2),why=why)
-    if not good:learned("failed","No texture could be done");raise ValueError("No texture could be done. The first: "+d["textures"][0]["problem"])
+    if not ok:learned("failed","No texture could be done");raise ValueError("No texture could be done. The first: "+d["textures"][0]["problem"])
     for t in good:
         if stream_hash(made/t["file"])["sha256"]!=t["sha256"]:t["state"]="again";_save(folder,d);raise ValueError("A finished texture was changed. Start again: it will be made anew")
     result=folder/"result";result.mkdir(exist_ok=True);out=result/path.name
-    try:r=rework.edit(path,out,{t["path"]:made/t["file"] for t in good},authorized=True)
+    try:r=rework.edit(path,out,{**{t["path"]:made/t["file"] for t in good},**{g["path"]:Path(g["from"]) for g in given}},use={g["path"]:g["use"] for g in given},authorized=True)
     except (ValueError,OSError) as e:_step(d,10,"failed",why=str(e)[:300]);_save(folder,d);learned("failed",str(e).replace(path.name,"…")[:200]);raise
-    _step(d,10,"done",name=out.name,size=r["to"]["size"],sha256=r["to"]["sha256"]);again=rework.again(Path(r["receipt"]),path);after={x["path"]:x.get("is",{}) for x in studies.study(out)["rows"]};wrong=[t["path"] for t in good if [after.get(t["path"],{}).get(k) for k in ("width","height","format")]!=[*t["to"],t["format"]]];count={}
+    _step(d,10,"done",name=out.name,size=r["to"]["size"],sha256=r["to"]["sha256"]);again=rework.again(Path(r["receipt"]),path);after={x["path"]:x.get("is",{}) for x in studies.study(out)["rows"]};wrong=[t["path"] for t in good if [after.get(t["path"],{}).get(k) for k in ("width","height","format")]!=[*t["to"],t["format"]]];put={x["path"]:x["after"]["sha256"] for x in r["changed"]};other=[g["path"] for g in given if put.get(g["path"])!=g["gives"]];count={}
     for t in good:
         for x in t["defects"]:count[x]=count.get(x,0)+1
-    fine=bool(again["result"] and again["original"]) and not wrong;_step(d,11,"done" if fine else "failed",package_as_in_the_receipt=bool(again["result"]),textures_with_the_planned_size=len(good)-len(wrong),defects=count,not_known="Whether the game shows it. That is only seen in the game")
+    fine=bool(again["result"] and again["original"]) and not wrong and not other;_step(d,11,"done" if fine else "failed",package_as_in_the_receipt=bool(again["result"]),textures_with_the_planned_size=len(good)-len(wrong),**({"given_as_planned":len(given)-len(other)} if given else {}),defects=count,not_known="Whether the game shows it. That is only seen in the game")
     d["result"]={"package":str(out),"receipt":r["receipt"],"install":[f"Close the game, and keep a copy of the old {path.name} outside of the game",f"Put the new {path.name} in its place","Start the game and look at a place with changed textures"],"restore":[f"Close the game and put the old {path.name} back. Its SHA-256 is {d['package']['file_sha256']}"],"done_in_the_game":False}
     _step(d,12,"done",installed=False,why="The engine puts nothing into a game. The steps are in result")
-    try:learned("done" if fine else "failed",None if fine else "The check of the new package failed");_step(d,13,"done",kept="time, size and settings, without a name")
+    try:
+        if good:learned("done" if fine else "failed",None if fine else "The check of the new package failed")
+        _step(d,13,"done",kept="time, size and settings, without a name")
     except (ValueError,OSError):_step(d,13,"failed")
     _save(folder,d);return brief(d)

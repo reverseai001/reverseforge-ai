@@ -1,9 +1,10 @@
 """From a wish to a changed package, step by step. The packages are written by the tests; whether a game shows one is not tested here."""
 import contextlib,hashlib,io,json,unittest
 from unittest import mock
-from reverseforge import cli,graphics,inside,memory,rework,studies
+from reverseforge import cli,graphics,hkx,inside,memory,nif,rework,studies
 from tests.test_creation import bsa
-from tests.test_nif import plain
+from tests.test_hkx import ROWS,animation
+from tests.test_nif import AT,FACES,glb,plain
 from tests.test_packs import vbf
 from tests.test_purpose import paint,pillow
 from tests.test_repack import Base,texture
@@ -57,6 +58,33 @@ class Flow(Base):
         self.plan(name="b")
         with mock.patch.object(upscale,"enlarge",side_effect=ValueError("no")),self.assertRaisesRegex(ValueError,"No texture could be done"):graphics.run(self.dir/"b",authorized=True)
         self.assertEqual(state(graphics.show(self.dir/"b"))["change"],"failed")
+    def given(self):
+        """A model moved in an editor, and a picture for the normal map, which its name in the package does not have to say."""
+        g=self.dir/"mine.glb";g.write_bytes(glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})],plain()));from PIL import Image;n=paint(self.dir/"new.png","vectors");Image.open(n).transpose(Image.Transpose.ROTATE_180).save(n);return {"Meshes/Own/sheet.nif":g,"textures\\own\\a_n.dds":n}
+    def test_what_the_person_changed_goes_into_the_same_package(self):
+        before=self.p.read_bytes();put=self.given();r=self.plan("texturas 2x e modelos 3D melhores",put=put);self.assertEqual((r["textures"],r["not_possible"],[(g["path"],g["what"],g["name"],g["changed"]) for g in r["given"]]),(2,[],[("meshes/own/sheet.nif","model","mine.glb",True),("textures/own/a_n.dds","texture","new.png",True)]))
+        self.assertIn({"why":"you gave a new file for it","files":1,"such_as":["textures/own/a_n.dds"]},r["left_out"]);self.assertNotIn(str(self.dir),json.dumps(r));self.assertEqual(graphics.load(self.dir/"work")["given"][1]["use"],"normal")
+        r=graphics.run(self.dir/"work",authorized=True);self.assertEqual({v for k,v in state(r).items() if k!="feasible"},{"done"});self.assertEqual(r["steps"][10]["found"]["given_as_planned"],2);self.assertEqual(self.p.read_bytes(),before)
+        k=inside.PACKS["BSA"](__import__("pathlib").Path(r["result"]["package"]));got={x["path"].replace("\\","/"):b"".join(k.pieces(x)) for x in k.rows};self.assertEqual(nif.shapes(nif.Nif(got["meshes/own/sheet.nif"]))[0][0].at[0],(0,0,1));self.assertEqual(got["notes/own.txt"],b"text")
+        new={x["path"]:x["is"]["width"] for x in studies.study(r["result"]["package"])["rows"] if x["path"].startswith("textures/own")};self.assertEqual(new,{"textures/own/a.dds":128,"textures/own/lone_big.dds":128,"textures/own/a_n.dds":got and rework.assets.dds(got["textures/own/a_n.dds"])["width"]})
+    def test_only_what_the_person_changed(self):
+        """The words ask for no larger texture, so none is made: 'weapons' alone names a kind of thing, not a size."""
+        put=self.given()
+        for i,wish in enumerate(("ponha o meu modelo das armas","bom dia")):
+            r=self.plan(wish,f"w{i}",put=put);self.assertEqual((r["feasible"],r["textures"],r["scale"]),("done",0,None));r=graphics.run(self.dir/f"w{i}",authorized=True);self.assertEqual({v for v in state(r).values()},{"done"})
+            self.assertEqual({x["path"] for x in json.loads(__import__("pathlib").Path(r["result"]["receipt"]).read_text(encoding="utf-8"))["changed"]},{"meshes/own/sheet.nif","textures/own/a_n.dds"})
+        self.assertEqual(memory.expect("graphics","enlarge",size=self.p.stat().st_size,format="BSA")["runs"],0)
+        r=self.plan("ray tracing","l",put=put);self.assertEqual((r["feasible"],[x["what"] for x in r["not_possible"]]),("part",["light"]))
+    def test_a_movement_goes_the_same_way(self):
+        b=animation(ROWS,names=("","",""),bones=(0,2,3));p=self.put(bsa([("meshes\\own\\walk.hkx",b)],105),"moves.bsa");g=self.dir/"walk.glb";g.write_bytes(hkx.to_glb(b)[0]);r=self.plan("animações melhores",p=p,put={"meshes/own/walk.hkx":g});self.assertEqual((r["not_possible"],r["given"][0]["changed"],r["given"][0]["what"]),([],False,"havok"))
+        self.assertEqual([x["what"] for x in self.plan("animações melhores","none",p=p)["not_possible"]],["animations"])
+    def test_a_given_file_that_does_not_fit_is_said_before_any_work(self):
+        g=self.given()["Meshes/Own/sheet.nif"]
+        for put,why in (({"meshes/own/other.nif":g},"no file with this path"),({"meshes/own/sheet.nif":self.dir/"none.glb"},"not there"),({"textures/own/a.dds":self.p},"Nothing was written"),({"meshes/own/sheet.nif":g,"meshes\\own\\sheet.nif":g},"named twice")):
+            with self.subTest(why),self.assertRaisesRegex(ValueError,why):self.plan(put=put)
+            self.assertFalse((self.dir/"work").exists())
+        self.plan(put={"meshes/own/sheet.nif":g});g.write_bytes(g.read_bytes()+b"x")
+        with self.assertRaisesRegex(ValueError,"not the one of the plan any more: mine.glb"):graphics.run(self.dir/"work",authorized=True)
     def test_what_is_not_possible_is_said_with_a_way_out(self):
         r=self.plan("melhore a iluminação e os shaders");self.assertEqual((r["feasible"],r["textures"]),("no",0));self.assertEqual({x["what"] for x in r["not_possible"]},{"light","shaders"});self.assertTrue(all(x["instead"] for x in r["not_possible"]));self.assertEqual({v for k,v in list(state(r).items())[5:]},{"not possible"})
         with self.assertRaisesRegex(ValueError,"cannot be carried out"):graphics.run(self.dir/"work",authorized=True)

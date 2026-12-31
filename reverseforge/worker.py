@@ -385,6 +385,7 @@ def _package(inputs,others):
     end=lambda r:Path(r["path"]).suffix.lower();packs=[r for r in inputs if end(r) in PACKAGES];rest=[r for r in inputs if end(r) not in PACKAGES]
     if len(packs)!=1 or others and any(end(r) not in others for r in rest):raise ValueError("Use one package of a game ("+", ".join(PACKAGES)+")"+(" and, as help, plugins that name its files ("+", ".join(others)+")" if others else " and the new files"))
     return packs[0]["id"],rest
+def _puts(v):return isinstance(v,dict) and len(v)<=200 and all(_inner(k) and isinstance(x,str) for k,x in v.items())
 def _inner(v):return isinstance(v,str) and 0<len(v)<=300 and v.isprintable()
 
 class PackageStudy:
@@ -418,7 +419,7 @@ class PackageChange:
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
-        pack,rest=_package(inputs,None);p=_options(params,{"put":(None,lambda v:isinstance(v,dict) and 1<=len(v)<=200 and all(_inner(k) and isinstance(x,str) for k,x in v.items())),"only_changed":(False,lambda v:type(v) is bool),"mipmaps":("keep",lambda v:v in ("keep","all","none")),"use":("",lambda v:v in ("","color","cutout","normal","normal-xy","data")),"name":("",lambda v:v=="" or isinstance(v,str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}",v)))})
+        pack,rest=_package(inputs,None);p=_options(params,{"put":(None,lambda v:_puts(v) and len(v)>0),"only_changed":(False,lambda v:type(v) is bool),"mipmaps":("keep",lambda v:v in ("keep","all","none")),"use":("",lambda v:v in ("","color","cutout","normal","normal-xy","data")),"name":("",lambda v:v=="" or isinstance(v,str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}",v)))})
         if set(p["put"].values())!={r["id"] for r in rest}:raise ValueError("put says for each path in the package which of the other files goes there, by its id, and every file has a place")
         own=Path(next(r["path"] for r in inputs if r["id"]==pack)).name;end=Path(own).suffix
         if not p["name"]:p["name"]=Path(own).stem[:60]+("_mod_P" if end.lower() in (".pak",".utoc") else "_mod")+end if p["only_changed"] else own
@@ -440,20 +441,22 @@ class PackageGraphics:
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
-        if not 1<=len(inputs)<=8 or any(Path(r["path"]).suffix.lower() not in PACKAGES for r in inputs):raise ValueError("Use packages of a game ("+", ".join(PACKAGES)+")")
-        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192))})
-        if not p["package"] and len(inputs)==1:p["package"]=inputs[0]["id"]
-        if p["package"] not in {r["id"] for r in inputs}:raise ValueError("package says which of the files is changed, by its id. The models in the others only tell what a texture is for")
+        packs=[r for r in inputs if Path(r["path"]).suffix.lower() in PACKAGES]
+        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192)),"put":({},_puts)})
+        if not 1<=len(packs)<=8 or set(p["put"].values())!={r["id"] for r in inputs if r not in packs}:raise ValueError("Use packages of a game ("+", ".join(PACKAGES)+"), and for each other file say in put to which path of the package it goes")
+        if not p["put"]:del p["put"]  # the same task as before there was such a choice
+        if not p["package"] and len(packs)==1:p["package"]=packs[0]["id"]
+        if p["package"] not in {r["id"] for r in packs}:raise ValueError("package says which of the files is changed, by its id. The models in the others only tell what a texture is for")
         return p
     @staticmethod
     def needs(params,inputs):return _needs(packages=("pillow","numpy",*_reader(inputs)),ram=4*GIB,vram=3*GIB if params["change"] and params["device"]=="gpu" else 0,disk=GIB+(4*GIB if params["change"] else 0)+sum(r["size"] for r in inputs))
     @staticmethod
     def run(ctx):
         from . import graphics
-        p=ctx.params;plan=ctx.work/"graphics"
+        p=ctx.params;put=p.get("put",{});plan=ctx.work/"graphics"
         if ctx.checkpoint is None or not (plan/graphics.PLAN).is_file():
             if plan.exists():shutil.rmtree(plan)
-            pack=next(q for q,r in ctx.inputs if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in ctx.inputs if r["id"]!=p["package"]],authorized=True,most=p["largest"]);ctx.save({"planned":True},0,max(1,d["textures"]))
+            pack=next(q for q,r in ctx.inputs if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in ctx.inputs if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in ctx.inputs if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"]);ctx.save({"planned":True},0,max(1,d["textures"]))
         else:d=graphics.show(plan)
         if p["change"] and d["feasible"]!="no":d=graphics.run(plan,authorized=True,device=p["device"],say=lambda done,total:ctx.save({"planned":True},done,total))
         if ctx.out.exists() and "result" not in d:shutil.rmtree(ctx.out)

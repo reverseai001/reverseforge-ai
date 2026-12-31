@@ -113,7 +113,8 @@ def _ids(v):
     if not isinstance(v,list) or not 1<=len(v)<=1000:raise ValueError("Choose 1 to 1000 files")
     return [ARTIFACT(x) for x in v]
 def _options(v):
-    if not isinstance(v,dict) or len(v)>40 or any(not isinstance(k,str) or type(x) not in (str,int,bool) or isinstance(x,str) and len(x)>300 for k,x in v.items()):raise ValueError("Invalid job parameters")
+    put=lambda k,x:k=="put" and isinstance(x,dict) and len(x)<=200 and all(isinstance(a,str) and len(a)<=300 and isinstance(b,str) and len(b)<=20 for a,b in x.items())
+    if not isinstance(v,dict) or len(v)>40 or any(not isinstance(k,str) or not put(k,x) and type(x) not in (str,int,bool) or isinstance(x,str) and len(x)>300 for k,x in v.items()):raise ValueError("Invalid job parameters")
     return v  # worker.TYPES checks names and values
 def _region(v):
     if not isinstance(v,list) or len(v)!=4 or any(type(x) not in (int,float) or not 0<=x<=1 for x in v) or v[2]<=0 or v[3]<=0 or v[0]+v[2]>1.000001 or v[1]+v[3]>1.000001:raise ValueError("Invalid region")

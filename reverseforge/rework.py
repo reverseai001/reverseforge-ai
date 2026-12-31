@@ -206,7 +206,7 @@ def _new(path,files,use,mips):
         kind,row,old=_one(path,name)
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
         was=assets.one(old,{}) or {};shaped={}
-        if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use or _swapped(row),mips=mips,flip=bool(row.get("flip")))
+        if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=bool(row.get("flip")))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=unity_mesh.from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
