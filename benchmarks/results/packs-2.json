@@ -1,0 +1,991 @@
+{
+ "schema_version": 1,
+ "kind": "packs",
+ "written_by_us": [
+  {
+   "version": "V3",
+   "files": 1506,
+   "seconds": 0.47,
+   "same_bytes_as_repak": true,
+   "repak_lists_all": true
+  },
+  {
+   "version": "V4",
+   "files": 1506,
+   "seconds": 0.51,
+   "same_bytes_as_repak": true,
+   "repak_lists_all": true
+  },
+  {
+   "version": "V5",
+   "files": 1506,
+   "seconds": 0.55,
+   "same_bytes_as_repak": true,
+   "repak_lists_all": true
+  },
+  {
+   "version": "V7",
+   "files": 1506,
+   "seconds": 0.49,
+   "same_bytes_as_repak": true,
+   "repak_lists_all": true
+  },
+  {
+   "version": "V8B",
+   "files": 1506,
+   "seconds": 0.48,
+   "same_bytes_as_repak": true,
+   "repak_lists_all": true
+  },
+  {
+   "version": "V11",
+   "files": 1506,
+   "seconds": 0.52,
+   "same_bytes_as_repak": true,
+   "repak_lists_all": true
+  }
+ ],
+ "small_for_public": [
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",
+   "version": 12,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",
+   "version": 12,
+   "files": 1,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 1,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",
+   "version": 12,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",
+   "version": 12,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",
+   "version": 12,
+   "files": 4,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 4,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",
+   "version": 12,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",
+   "version": 12,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",
+   "version": 12,
+   "files": 1,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 1,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Pak/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed.pak",
+   "version": 12,
+   "files": 4,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 4,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Patch/Pak/CUE4ParseFixtures-PatchBase.pak",
+   "version": 12,
+   "files": 4,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 4,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/Patch/Pak/CUE4ParseFixtures-PatchBase_0_P.pak",
+   "version": 12,
+   "files": 2,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 2,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",
+   "version": 15,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Oodle/CUE4ParseFixtures-Legacy-Tagged-Oodle.pak",
+   "version": 15,
+   "files": 1,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 1,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",
+   "version": 15,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",
+   "version": 15,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Oodle/CUE4ParseFixtures-Legacy-Unversioned-Oodle.pak",
+   "version": 15,
+   "files": 4,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 4,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",
+   "version": 15,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",
+   "version": 15,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Pak/Oodle/CUE4ParseFixtures-Minimal-Oodle.pak",
+   "version": 15,
+   "files": 1,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 1,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Pak/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed.pak",
+   "version": 15,
+   "files": 4,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 4,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Patch/Pak/CUE4ParseFixtures-PatchBase.pak",
+   "version": 15,
+   "files": 4,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 4,
+   "original_untouched": true
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/Patch/Pak/CUE4ParseFixtures-PatchBase_0_P.pak",
+   "version": 15,
+   "files": 2,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 2,
+   "original_untouched": true
+  },
+  {
+   "package": "cfa911__Oblivion-Remastered---Mod---Menus-Revamped/assets/DarkPack/MRDark_P.pak",
+   "version": 11,
+   "files": 0,
+   "status": "no file that can be read here"
+  },
+  {
+   "package": "mathworks-robotics__autonomous-excavator/Unreal/Build/Windows/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.pak",
+   "version": 11,
+   "files": 5,
+   "status": "written",
+   "written_version": 11,
+   "same_list_in_repak": true,
+   "same_content_in_repak": 5,
+   "original_untouched": true
+  }
+ ],
+ "repak": "repak_cli 0.2.3",
+ "rows": [
+  {
+   "version": "V1",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V1",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V1",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.1
+  },
+  {
+   "version": "V1",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V1",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V2",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V2",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.06
+  },
+  {
+   "version": "V2",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V2",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V2",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V3",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V3",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V3",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V3",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V3",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V4",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V4",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V4",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V4",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V4",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V5",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V5",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.15
+  },
+  {
+   "version": "V5",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V5",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V5",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V6",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.17
+  },
+  {
+   "version": "V6",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V6",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.15
+  },
+  {
+   "version": "V6",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V6",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V7",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V7",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V7",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V7",
+   "compression": "Zstd",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V7",
+   "compression": "LZ4",
+   "status": "repak cannot write it"
+  },
+  {
+   "version": "V8A",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V8A",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V8A",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V8A",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V8A",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V8B",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V8B",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.16
+  },
+  {
+   "version": "V8B",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V8B",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  },
+  {
+   "version": "V8B",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.13
+  },
+  {
+   "version": "V9",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.12
+  },
+  {
+   "version": "V9",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.18
+  },
+  {
+   "version": "V9",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V9",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.07
+  },
+  {
+   "version": "V9",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V10",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  },
+  {
+   "version": "V10",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.25
+  },
+  {
+   "version": "V10",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.21
+  },
+  {
+   "version": "V10",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  },
+  {
+   "version": "V10",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.23
+  },
+  {
+   "version": "V11",
+   "compression": null,
+   "status": "read",
+   "files": 1506,
+   "same_list_as_repak": true,
+   "right_size": 1506,
+   "right_content": 1506,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.2
+  },
+  {
+   "version": "V11",
+   "compression": "Zlib",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V11",
+   "compression": "Gzip",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.22
+  },
+  {
+   "version": "V11",
+   "compression": "Zstd",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 0,
+   "wrong_content": 0,
+   "without_content": {
+    "unsupported": 1505
+   },
+   "index_agrees": true,
+   "seconds": 0.08
+  },
+  {
+   "version": "V11",
+   "compression": "LZ4",
+   "status": "read",
+   "files": 1505,
+   "same_list_as_repak": true,
+   "right_size": 1505,
+   "right_content": 1505,
+   "wrong_content": 0,
+   "without_content": {},
+   "index_agrees": true,
+   "seconds": 0.19
+  }
+ ]
+}

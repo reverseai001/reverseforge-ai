@@ -88,12 +88,19 @@ class Make(Base):
         files={"textures/c.dds":texture(64,64,7),"Textures\\Sub\\d.dds":texture(1024,1024,11)}
         for form,(end,_) in repack.FORMS.items():
             for packed in (False,True):
-                if form=="bsa-morrowind" and packed:continue
-                out=self.new(end);repack.make(out,files,form,packed=packed);d=inside.look(out);self.assertTrue(d["header_agrees"]);self.assertEqual(set(seen(d)),{"textures/c.dds","textures/sub/d.dds"})
+                if packed and form.startswith(("bsa-morrowind","pak-")):continue
+                out=self.new(end);repack.make(out,files,form,packed=packed);d=inside.look(out);self.assertTrue(d["header_agrees"]);self.assertEqual(set(seen(d)),{n.replace("\\","/") for n in files} if form.startswith("pak-") else {"textures/c.dds","textures/sub/d.dds"})
                 if "textures" not in form:self.assertEqual(sorted(seen(d).values()),sorted(hashlib.sha256(b).hexdigest() for b in files.values()))
     def test_the_order_is_the_one_that_an_engine_searches(self):
         files={f"f{i%7}/n{i}.txt":bytes([i]) for i in range(200)};out=self.new(".bsa");repack.make(out,files,"bsa-105");rows=creation.Bsa(out).rows;big=lambda k:k[1]<<32|k[0];keys=[(big(creation.key4(a.encode(),True)),big(creation.key4(b.encode()))) for a,b in (r["path"].split("\\") for r in rows)];self.assertEqual(keys,sorted(keys))
         out=self.new(".bsa");repack.make(out,files,"bsa-morrowind");keys=[struct.unpack("<II",creation.key3(r["path"].encode())) for r in creation.Bsa(out).rows];self.assertEqual(keys,sorted(keys))
+    def test_a_pak_is_the_one_that_repak_writes(self):
+        # The digests are of files that repak 0.2.3 wrote from the same content in this order (scripts/pilot-packs.py does the same with 1,506 files).
+        a,b,c,d="Own/Content/a.uasset","Own/Config/DefaultGame.ini","top.txt","Own/Content/Mapa/\u00e7\u65e5.txt";files={a:bytes(range(256))*3,b:b"[x]\ny=1\n",c:b"",d:b"n"}
+        for v,order,sha in ((3,(d,a,b,c),"7e250f405e8a6079b0cd006891a948db1ca4fcdad5f57075d5ee59761709b841"),(4,(b,d,a,c),"801ad60f69270c4eec55a7527cb36ed24db4e29900003ca7dbbbbc83be500af6"),(5,(d,c,b,a),"cb668e9eadd876f3886c7c8ee4d630d57ee2db099afe42f9fceec406ceb29745"),(7,(b,d,c,a),"0a12dec8f558a64d2455243f7a7a117649d018e0daaed614c5c1955f8a35fd74"),(8,(d,b,c,a),"57083d70c3f57eea9a0b76962d7ad1583a15c2ac6662ea9c808d4201b44e0ff3"),(11,(b,a,d,c),"0d8285b886f67f01b643f22198e7efeb0944508af2edd2ea937aba8ad78afc82")):
+            out=self.new(".pak");r=repack.make(out,{n:files[n] for n in order},f"pak-{v}");self.assertEqual(hashlib.sha256(out.read_bytes()).hexdigest(),sha,v);self.assertEqual((r["files"],r["names_agree"]),(4,True))
+        for bad,more in (({"a/../b":b""},{}),({"a":b"","A":b""},{}),({"a":b""},{"mount":"C:/x"}),({"a":b""},{"packed":True})):
+            with self.assertRaises(ValueError):repack.make(self.new(".pak"),bad,"pak-11",**more)
     def test_names_that_are_not_possible(self):
         for files in ({},{"../x":b""},{"a//b":b""},{"a/\u65e5":b""},{"a/b":b"","A\\B":b""},{"a/"+"x"*300:b""}):
             with self.assertRaises(ValueError):repack.make(self.new(".ba2"),files,"ba2-1")
@@ -147,6 +154,15 @@ class Rework(Base):
     def test_a_new_small_archive(self):
         for whole,end,name in ((bsa(MOD,105),".bsa","textures/own/b.dds"),(ba2([("textures\\a.dds",texture(64,64,1)[128:])],1,image=(64,64,1,71)),".ba2","textures/a.dds")):
             p=self.put(whole,"one"+end);r=rework.patch(p,self.dir/("patch"+end),{name:self.put(texture(64,64,7),"n.dds")},authorized=True);self.assertEqual(r["checks"]["files"],1);self.assertEqual(inside.look(self.dir/("patch"+end))["files"][0]["path"],name)
+    def test_a_small_pak_for_unreal(self):
+        from tests.test_creation import pak as newest
+        from tests.test_packs import pak
+        files=[("Own/Config/a.ini",b"[a]\nx=1\n"),("Own/Content/b.bin",b"b"*500)];new=self.put(b"[a]\nx=2\n","new.ini")
+        for whole,want in ((pak(files,8),8),(pak(files,11),11),(newest(files,14,flat=True),11)):
+            p=self.put(whole,"game.pak")
+            with self.assertRaisesRegex(ValueError,"small package"):rework.edit(p,self.new(".pak"),{"Own/Config/a.ini":new},authorized=True)
+            with self.assertRaisesRegex(ValueError,"_P"):rework.patch(p,self.new(".pak"),{"Own/Config/a.ini":new},authorized=True)
+            self.n+=1;out=self.dir/f"mod{self.n}_P.pak";rework.patch(p,out,{"Own/Config/a.ini":new},authorized=True);d=inside.look(out);self.assertEqual((seen(d),d["about"]["version"],d["about"]["mount"]),(sums([("Own/Config/a.ini",b"[a]\nx=2\n")]),want,inside.look(p)["about"]["mount"]))
     def test_a_picture_gets_the_format_of_the_old_texture(self):
         try:from PIL import Image;import numpy  # noqa: F401
         except ImportError:self.skipTest("the textures extra is not installed")

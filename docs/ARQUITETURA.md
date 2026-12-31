@@ -145,7 +145,7 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | --- | --- | --- |
 | Programas: mapa, Ghidra, versões, memória, escolha do leitor | **Integrado**: tarefas, MCP e memória | Conferência do dono; tela da memória |
 | Pacotes: listar, tirar, dizer o que é cada arquivo | **Integrado** em comandos; a lista também no Studio | Oodle; `.uasset`; CR2W |
-| Pacotes: trocar e regravar (`repack.py`, `rework.py`) | **Integrado** em comandos, com recibo; BSA, BA2 e VBF | PAK e UTOC; tela; tarefa para agentes |
+| Pacotes: trocar e regravar (`repack.py`, `rework.py`) | **Integrado** em comandos, com recibo; BSA, BA2 e VBF; PAK, só o pacote pequeno | UTOC; tela; tarefa para agentes |
 | Memória de pacotes (`studies.py`) | **Integrado**: consultada antes de estudar, planejar e trocar. Antes desta data a memória só servia a programas | Semelhança entre arquivos quase iguais; por enquanto só iguais |
 | Escolha entre provedores | Programas: `readers.py`. Pacotes: um leitor por formato, nosso | Segunda testemunha automática (repak, retoc, bsatool) quando a pessoa a tiver |
 | Texturas | **Integrado**: DDS, níveis, ampliação, conjuntos | KTX; cubos |

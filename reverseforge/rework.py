@@ -46,7 +46,7 @@ def plan(path,name,*,beside=(),shared=None):
     out={"kind":"rework-plan","classification":"observed","package":{k:s[k] for k in ("package","version","files","size","sha256","from_memory","seconds")},"file":{"path":shown,"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),**is_},
         "used_by":l["used_by"].get(shown,[]),"needs":[{"name":n,"here":not n in l["elsewhere"]} for n in is_.get("names",[])],"written":kind in repack.WRITES,"known":[{k:f[k] for k in ("id","state","text")} for f in known]}
     if went["runs"]:out["earlier"]={k:v for k,v in went.items() if v}
-    if not out["written"]:out["why_not"]=f"Packages of this kind ({kind}) are read, but not written here"
+    if not out["written"]:out["why_not"]=f"Packages of this kind ({kind}) are read, but not written here"+(". A new small package with only the changed files can be made (--only-changed)" if kind in repack.MAKES else "")
     if is_.get("what")=="texture":
         f=_form(b) if b[:4]==b"DDS " else None
         out["texture"]={"as":f[0],"header":f[1],"for":guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
@@ -96,7 +96,7 @@ def _run(job,path,out,files,use,mips,authorized,write,shared=None):
     if out.exists() or note.exists():raise ValueError("The result needs a new name: a file with this name is already there")
     if not out.parent.is_dir():raise ValueError("Choose a folder that exists")
     began=time.monotonic();kind=inside.pack_kind(path);before=studies.study(path,shared=shared);size=before["size"]
-    if kind not in repack.WRITES:raise ValueError(f"A package of this kind ({kind}) can be read, but not written here")
+    if kind not in (repack.WRITES if job=="edit" else repack.MAKES):raise ValueError(f"A package of this kind ({kind}) can be read, but not written here"+(". A new small package with only the changed files can be made" if kind in repack.MAKES else ""))
     try:
         new,rows=_new(path,files,use,mips);proof=write(path,out,new,before)
         after=studies.study(out);l=studies.links(before)["used_by"]
@@ -117,7 +117,14 @@ def edit(path,out,files,*,use=None,mips=None,authorized=False,shared=None):
     """mips: True for all levels, False for one, None for what the old texture had."""
     return _run("edit",path,out,files,use,mips,authorized,lambda p,o,new,_:repack.change(p,o,new),shared)
 def _patch(path,out,new,s):
-    v=s["version"];form={"Morrowind":"bsa-morrowind","103":"bsa-103","104":"bsa-104","105":"bsa-105"}.get(v) if s["package"]=="BSA" else "ba2-1" if v=="1" else None
+    v=s["version"]
+    if s["package"]=="PAK":
+        # Engines read the older versions too. Version 11 is the last one that others could check.
+        form="pak-"+("11" if v in ("11","12","13","14","15") else v)
+        if form not in repack.FORMS:raise ValueError(f"A new package of version {v} is not written here")
+        if not out.stem.endswith("_P"):raise ValueError("The name of a package that goes before the ones of the game ends with _P, for example Meu_mod_P.pak")
+        return repack.make(out,new,form,mount=inside.PACKS["PAK"](path).about["mount"])
+    form={"Morrowind":"bsa-morrowind","103":"bsa-103","104":"bsa-104","105":"bsa-105"}.get(v) if s["package"]=="BSA" else "ba2-1" if v=="1" else None
     if form is None:raise ValueError("A new archive of this version is not written here. edit can change the archive itself")
     if form=="ba2-1" and s["rows"] and all(x.get("is",{}).get("what")=="texture" for x in s["rows"]):form="ba2-1-textures"
     return repack.make(out,new,form)

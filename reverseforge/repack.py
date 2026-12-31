@@ -9,6 +9,7 @@ An archive of a game that is encrypted, or packed with a compression that is onl
 import bisect
 import hashlib
 import os
+import re
 import struct
 import zlib
 from pathlib import Path
@@ -17,8 +18,9 @@ from .creation import Ba2,Bsa,key3,key4,key5
 from .evidence import is_link
 
 MIB=1024*1024;MOST_BSA=2**31-1
-FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures")}
-WRITES=("BSA","BA2","VBF")
+FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),
+       **{f"pak-{v}":(".pak","Unreal Engine "+n) for v,n in ((3,"4.3 to 4.15"),(4,"4.16 to 4.19"),(5,"4.20"),(7,"4.21"),(8,"4.23 to 4.24"),(11,"4.27 to 5.7"))}}
+WRITES=("BSA","BA2","VBF");MAKES=(*WRITES,"PAK")  # a file inside changed; and a new archive
 _fold=lambda s:s.replace("/","\\").casefold()
 
 # ---- one file as an archive keeps it
@@ -54,10 +56,10 @@ def _chunks(wide,high,mips,n,cube):
 
 # ---- change
 
-def _open(path):
+def _open(path,change=True):
     from .inside import PACKS,pack_kind
     kind=pack_kind(path)
-    if kind not in WRITES:raise ValueError(f"A package of this kind ({kind}) can be read, but not written here")
+    if kind not in (WRITES if change else MAKES):raise ValueError(f"A package of this kind ({kind}) can be read, but not written here")
     pack=PACKS[kind](path)
     if pack.agrees is False:raise ValueError("The names of this archive do not agree with its index, so it is not written again")
     return kind,pack
@@ -193,12 +195,14 @@ def _change_vbf(path,out,pack,files,used):
 
 # ---- make
 
-def make(out,files,form,*,packed=False):
-    """A new archive of these files: {path in the archive: content}. The order and the hashes are the ones that the engines look for. packed: squeeze what gets smaller."""
+def make(out,files,form,*,packed=False,mount="../../../"):
+    """A new archive of these files: {path in the archive: content}. The order and the hashes are the ones that the engines look for. packed: squeeze what gets smaller.
+    mount: only for a .pak, the folder that its paths start from."""
     if form not in FORMS:raise ValueError("Forms that can be written: "+", ".join(FORMS))
     out=Path(out);names={}
     if is_link(out) or out.exists():raise ValueError("The result needs a new name: a file with this name is already there")
     if not files:raise ValueError("An archive needs at least one file")
+    if form[:3]=="pak":return _make_pak(out,files,int(form[4:]),packed,mount)
     for n,b in files.items():
         x=n.replace("/","\\").strip("\\").lower()
         try:raw=x.encode("cp1252")
@@ -206,13 +210,14 @@ def make(out,files,form,*,packed=False):
         if not all(p and p not in (".","..") for p in x.split("\\")) or b"\0" in raw or len(raw)>255 or raw in names:raise ValueError(f"This name is not possible, or there twice: {n}"[:300])
         names[raw]=b
     whole=_make_morrowind(names,packed) if form=="bsa-morrowind" else _make_bsa(names,int(form[4:]),packed) if form[:3]=="bsa" else _make_ba2(names,form.endswith("textures"),packed)
-    size=sum(map(len,whole))
-    if form[:3]=="bsa" and size>MOST_BSA:raise ValueError("A .bsa cannot be larger than 2 GiB")
+    if form[:3]=="bsa" and sum(map(len,whole))>MOST_BSA:raise ValueError("A .bsa cannot be larger than 2 GiB")
+    return _put(out,whole,{n.decode("cp1252"):b for n,b in names.items()})
+def _put(out,whole,files):
     try:
         with out.open("xb") as g:
             for b in whole:g.write(b)
             g.flush();os.fsync(g.fileno())
-        return agree(None,out,{n.decode("cp1252"):b for n,b in names.items()})
+        return agree(None,out,files)
     except BaseException:
         out.unlink(missing_ok=True);raise
 def _make_morrowind(names,packed):
@@ -257,6 +262,39 @@ def _make_ba2(names,textures,packed):
         for span,b,z,n in parts:index+=struct.pack("<QII",at,z,n)+(struct.pack("<HH",*span) if textures else b"")+struct.pack("<I",0xbaadf00d);data.append(b);at+=len(b)
     return [b"BTDX"+struct.pack("<I4sIQ",1,b"DX10" if textures else b"GNRL",len(rows),at)+index,*data,b"".join(struct.pack("<H",len(n))+n for n in names)]
 
+def _fnv(path,seed=0):
+    """The hash by which Unreal Engine finds a path since version 11: FNV-1a with 64 bits over the small letters in UTF-16."""
+    h=0xcbf29ce484222325+seed&2**64-1
+    for c in path.lower().encode("utf-16-le"):h=(h^c)*0x100000001b3&2**64-1
+    return h
+def _make_pak(out,files,version,packed,mount):
+    """A .pak as Unreal Engine writes it, without compression and without a lock. An engine that asks for signed packages takes none that others made."""
+    if packed:raise ValueError("A .pak is written without compression here")
+    text=lambda v:struct.pack("<i",len(v)+1)+v.encode()+b"\0" if v.isascii() else struct.pack("<i",-len(v.encode("utf-16-le"))//2-1)+v.encode("utf-16-le")+b"\0\0";sha=lambda b:hashlib.sha1(b,usedforsecurity=False).digest();clean={}
+    for n,b in files.items():
+        x=n.replace("\\","/").strip("/")
+        if not x.isprintable() or len(x)>400 or not all(p and p not in (".","..") for p in x.split("/")) or x.casefold() in {k.casefold() for k in clean}:raise ValueError(f"This name is not possible, or there twice: {n}"[:300])
+        clean[x]=b
+    if not re.fullmatch(r"(\.\./)*([\w .-]+/)*",mount):raise ValueError("The folder that the paths of a .pak start from is not possible")
+    order=list(clean);at=0;data=[];places=[]
+    for n in order:
+        b=clean[n];rest=struct.pack("<QQI",len(b),len(b),0)+sha(b)+bytes(5);data+=[struct.pack("<Q",0)+rest,b];places.append((at,struct.pack("<Q",at)+rest));at+=53+len(b)
+    # The content lies in the order that was given, and the index in the order of the names.
+    more=b"";listed=sorted(zip(order,places))
+    if version<10:index=text(mount)+struct.pack("<I",len(order))+b"".join(text(n)+e for n,(_,e) in listed)
+    else:
+        short=b"";found=b"";folders={"/":{}}
+        for n,(o,_) in listed:
+            k=len(short);size=len(clean[n]);short+=struct.pack("<I",(o<2**32)<<31|(size<2**32)<<30|1<<29)+struct.pack("<I" if o<2**32 else "<Q",o)+struct.pack("<I" if size<2**32 else "<Q",size);found+=struct.pack("<Qi",_fnv(n),k);d,_,leaf=n.rpartition("/")
+            parts=d.split("/") if d else []
+            for i in range(len(parts)):folders.setdefault("/".join(parts[:i+1])+"/",{})
+            folders[d+"/" if d else "/"][leaf]=k
+        found=struct.pack("<I",len(order))+found+bytes(4);full=struct.pack("<I",len(folders))+b"".join(text(d)+struct.pack("<I",len(v))+b"".join(text(n)+struct.pack("<i",k) for n,k in sorted(v.items())) for d,v in sorted(folders.items()))
+        head=lambda a:text(mount)+struct.pack("<IQ",len(order),0)+struct.pack("<IQQ",1,a,len(found))+sha(found)+struct.pack("<IQQ",1,a+len(found),len(full))+sha(full)+struct.pack("<I",len(short))+short+bytes(4)
+        index=head(at+len(head(0)));more=found+full
+    end=(bytes(16) if version>=7 else b"")+(b"\0" if version>=4 else b"")+struct.pack("<IIQQ",0x5A6F12E1,version,at,len(index))+sha(index)+(bytes(160) if version>=8 else b"")
+    return _put(out,[*data,index,more,end],clean)
+
 # ---- held against the old one
 
 def _stored(path,row):
@@ -272,7 +310,7 @@ def _stored(path,row):
     return h.digest()
 def agree(before,after,changed):
     """The written archive opened again as if it came from anybody: names against hashes, the changed files against what was wanted, every other file against the old archive."""
-    _,new=_open(after);want={_fold(n):b for n,b in changed.items()};bad=[]
+    _,new=_open(after,False);want={_fold(n):b for n,b in changed.items()};bad=[]
     if before is not None:
         _,old=_open(before)
         if [r["path"] for r in old.rows]!=[r["path"] for r in new.rows]:raise ValueError("The written archive does not have the same files. It was thrown away")

@@ -30,7 +30,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | BSA do Morrowind | Sim | Sim | Sim | Sim | Um arquivo do bsa-rs refeito byte a byte | Não | Não |
 | BA2 1, 7, 8, 2 e 3 | Sim | Sim (menos PlayStation) | Sim | Só a versão 1 | Volta aos mesmos bytes quando não há compressão; divisão das texturas igual à dos pacotes públicos | Não | Não |
 | VBF (FFX/X-2 e FFXII) | Sim | Sim | Sim | Não | **Nenhuma:** só arquivos nossos | Não | Não |
-| PAK e UTOC (Unreal) | Sim | Sim, sem Oodle | **Não** | Não | — | Não | Não |
+| PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim, sem Oodle | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
+| PAK de outras versões e UTOC (Unreal) | Sim | Sim, sem Oodle | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10 e UTOC: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
 | ARCHIVE (REDengine 4) | Sim | Só o que não está em Oodle | **Não** (o WolvenKit faz) | Não | — | Não | Não |
 
 | Recurso | Reconhece | Interpreta | Converte para editar | Volta ao formato |
@@ -69,6 +70,13 @@ O jogo é o [Example Suite](https://gitlab.com/OpenMW/example-suite) do OpenMW, 
 - O motor não abriu parte dos modelos COLLADA **nem sem o nosso pacote**: é o leitor COLLADA dessa versão, e não a gravação.
 - **O que isso não prova:** que o Skyrim aceita o pacote. O OpenMW lê o formato do Skyrim SE com código próprio.
 
+## Unreal: o pacote pequeno
+`pack-edit JOGO.pak --put CAMINHO ARQUIVO --only-changed` grava só os arquivos trocados, com a mesma raiz do original. O nome do arquivo novo precisa terminar em `_P`: é assim que a Unreal dá a ele prioridade sobre o pacote do jogo. O original não é tocado, e desfazer é tirar o arquivo novo da pasta.
+
+- **O que foi mostrado:** o repak lista e extrai os mesmos arquivos em 23 pacotes públicos (`benchmarks/results/packs-2.json`).
+- **O que não foi mostrado:** nenhum jogo da Unreal carregou um pacote destes. Um jogo que exige assinatura (`.sig`) ou índice criptografado recusa o pacote, e isso não é contornado. Em um jogo que usa UTOC, não foi verificado se o arquivo do PAK vale sobre o do UTOC.
+- **Uma textura da Unreal** (`.uasset` com `.ubulk`) só entra já pronta: o motor ainda não a converte.
+
 ## A memória dos pacotes
 Antes de ler, `studies.py` pergunta o que já se sabe. Cada arquivo é reconhecido pelo SHA-256 do que está **guardado** no pacote; nada é descompactado só para descobrir que é igual.
 
@@ -84,7 +92,7 @@ Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
 | Ferramenta | Licença | Decisão | Por quê |
 | --- | --- | --- | --- |
 | OpenMW e bsatool | GPL-3.0 | **Usadas agora**, como processo separado, só no teste do GitHub | Motor aberto que carrega BSA: é a única prova em execução que não depende do dono |
-| repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Já usadas na leitura; seriam as da gravação |
+| repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Usadas na leitura (os dois) e na gravação de PAK (repak) |
 | WolvenKit | GPL-3.0 | Provedor externo para REDengine | Já extrai e empacota; refazer não traz ganho |
 | SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | Próximo provedor: desmontar e traduzir shaders | O motor só reconhece shaders, e o que está nos jogos da Unreal costuma vir em Oodle: o ganho precisa ser medido primeiro |
 | RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |

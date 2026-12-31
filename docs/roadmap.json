@@ -3414,11 +3414,11 @@
       "depends": [
         "package-rework"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "repack.py has no writer for PAK yet. A cooked texture inside .uasset and .ubulk is the step after it.",
-      "proof": "pending",
+      "note": "PAK 3, 4, 5, 7, 8 and 11, the same bytes as repak (pilot-packs.py, packs-2.json). For 23 public packages repak lists and opens the small one; versions 12 to 15 get one of version 11. Command pack-edit --only-changed. Open: no Unreal Engine has loaded one, and a cooked texture inside .uasset and .ubulk is the step after it.",
+      "proof": "partial",
       "accept": "repak lists and opens the new PAK for each version written, and the original is untouched"
     },
     {

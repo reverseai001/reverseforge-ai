@@ -689,6 +689,16 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 - **Texturas em BA2:** a divisão em partes é a mesma em todas as texturas dos pacotes públicos (BC1, BC2, BC3, BC4, BC7 e um cubo).
 - **VBF:** só arquivos nossos. Sem testemunha de fora.
 
+**PAK da Unreal** (`scripts/pilot-packs.py`, `packs-2.json`), contra o repak 0.2.3:
+
+| O que foi gravado | Resultado |
+| --- | --- |
+| 1.506 arquivos nossos, versões 3, 4, 5, 7, 8 e 11, na mesma ordem de conteúdo | **Idênticos ao do repak, byte a byte**, nas seis |
+| Um pacote pequeno para cada PAK público (28): até cinco arquivos, com um byte trocado | 23 gravados; o repak lista e extrai igual os 87 arquivos. Quatro têm índice criptografado e em um nada pode ser lido por nós |
+
+- **Limite:** o repak para na versão 11, então os pacotes para a Unreal 5.8 e 6.0 saem nela. Nenhum motor da Unreal abriu um deles.
+- **A leitura também avançou desde `packs-1.json`:** o conteúdo em LZ4 passou de 0 para 1.505 arquivos certos em cinco versões. Nenhum conteúdo errado nas duas medidas.
+
 **A memória** (`scripts/bench-memory.py`, `memory-packs-1.json`), nos 104 pacotes públicos que o motor abre, 32 MB, mediana de três:
 
 | Situação | Arquivos abertos | Tempo |

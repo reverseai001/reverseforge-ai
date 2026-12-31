@@ -59,7 +59,7 @@ python scripts/samples.py check PASTA --repak REPAK --retoc RETOC --wolvenkit "d
 
 | Formato | Quem escreveu o pacote | Resultado |
 | --- | --- | --- |
-| PAK | repak 0.2.3, 12 versões, com e sem compressão (`scripts/pilot-packs.py`, `packs-1.json`) | Lista igual à do repak em todos; conteúdo igual em todos os que o leitor abre; nenhum conteúdo errado |
+| PAK | repak 0.2.3, 12 versões, com e sem compressão (`scripts/pilot-packs.py`, `packs-2.json`) | Lista igual à do repak em todos; conteúdo igual em todos os que o leitor abre; nenhum conteúdo errado |
 | UTOC | retoc 0.1.5, 8 versões (`scripts/pilot-containers.py`, `containers-1.json`) | 1.504 nomes e conteúdos iguais em cada uma, e a peça sem nome aparece como sem nome |
 | ARCHIVE | WolvenKit 9.1.1 no Linux, com arquivos CR2W feitos de JSON nosso | O WolvenKit devolve os mesmos bytes; nosso leitor lista os mesmos caminhos |
 | VBF | O próprio teste, pelo formato que o vbf-fs documenta | Lido por inteiro. **Falta outra testemunha:** só um VBF verdadeiro responde |
