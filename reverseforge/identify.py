@@ -79,6 +79,7 @@ def identify(path: Path) -> dict:
     elif head.startswith(b"SRYK"):out.update(format="VBF")
     elif head.startswith(b"RDAR"):out.update(format="RDAR")
     elif head.startswith(b"-==--==--==--==-"):out.update(format="UTOC")
+    elif head.startswith(b"UnityFS\0"):out.update(format="UNITYFS")
     elif head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
         from .msi import kind
         try:out.update(format=kind(path))

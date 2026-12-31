@@ -6,13 +6,13 @@ import zipfile
 import zlib
 import hashlib
 from pathlib import Path
-from . import creation,mod_scout,msi,redarchive,uepak,uestore,vbf
+from . import creation,mod_scout,msi,redarchive,uepak,uestore,unity,vbf
 from .evidence import is_link
 
 MIB=1024*1024
 MOST_LISTED=2000;MOST_HASHED=256*MIB;MOST_ONE=64*MIB
 # One reader for each package of a game: it gives rows (path, size, packed, problem, named) and the pieces of one row. A new format is one more line here and in identify.py.
-PACKS={"VBF":vbf.Pack,"PAK":uepak.Pack,"UTOC":uestore.Pack,"RDAR":redarchive.Pack,"BSA":creation.Bsa,"BA2":creation.Ba2}
+PACKS={"VBF":vbf.Pack,"PAK":uepak.Pack,"UTOC":uestore.Pack,"RDAR":redarchive.Pack,"BSA":creation.Bsa,"BA2":creation.Ba2,"UNITYFS":unity.Pack}
 FORMATS=("ZIP","APK","JAR","MSI",*PACKS)
 def _clean(name):
     """(path with / and without . or .., whether the name would have left the folder)"""
@@ -55,10 +55,11 @@ def pack_kind(path):
     if head[:4]==vbf.MAGIC:return "VBF"
     if head[:4]==redarchive.MAGIC:return "RDAR"
     if head==uestore.MAGIC:return "UTOC"
+    if head[:8]==unity.MAGIC:return "UNITYFS"
     k=creation.kind(head,Path(path).stat().st_size)
     if k:return k
     if uepak.footer(path):return "PAK"
-    raise ValueError("This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, or BSA and BA2 of Bethesda's engines)")
+    raise ValueError("This is no package of a game that can be read here (VBF, or PAK and UTOC of Unreal Engine 4 to 6, .archive of REDengine 4, BSA and BA2 of Bethesda's engines, or a bundle of Unity)")
 def packed(path,kind,*,most=MOST_LISTED,find=None,hashed=MOST_HASHED):
     """The same list for a package of a game. count and bytes are always of the whole package; types says what the rows beyond the limit are."""
     pack=PACKS[kind](path);rows=[];skipped={};types={};names={};done=0;matched=0;want=(find or "").casefold();also=pack.alias(find) if find and hasattr(pack,"alias") else None
@@ -105,7 +106,7 @@ def look(path):
     path=Path(path)
     if is_link(path):raise ValueError("Expected regular non-link file")
     f=identify(path)
-    if f["format"] not in FORMATS:raise ValueError("Only a ZIP, a package of a game (VBF, PAK, UTOC, .archive, BSA, BA2) or an installer of Windows (MSI) can be listed")
+    if f["format"] not in FORMATS:raise ValueError("Only a ZIP, a package of a game (VBF, PAK, UTOC, .archive, BSA, BA2, UnityFS) or an installer of Windows (MSI) can be listed")
     return {"input":{k:f[k] for k in ("name","size","sha256","format")},**(msi.read(path,authorized=True) if f["format"]=="MSI" else packed(path,f["format"]) if f["format"] in PACKS else zipped(path))}
 def export(path,folder,*,authorized):
     """The list as a JSON file in a folder of the person. Nothing there is replaced."""

@@ -50,13 +50,13 @@ def _unreal(path,name):
 def _pixels(parts):
     """(end of the file with the texture, its content, the .ubulk)"""
     end=".uexp" if ".uexp" in parts else ".uasset";return end,parts[end][1],parts.get(".ubulk",("",b""))[1]
-def _png(b):
-    """The largest level of a .dds as a PNG."""
+def _png(b,flip=False):
+    """The largest level of a .dds as a PNG. flip: the first row of the texture is the bottom one, as in Unity."""
     from PIL import Image
     is_=assets.dds(b)
     if is_ is None or is_["format"].startswith("BC6") or is_["cube"]:raise ValueError("This texture does not fit into a PNG. Take it as dds")
     try:
-        with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();(i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA")).save(out,"PNG")
+        with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();i=i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA");(i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i).save(out,"PNG")
     except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
     return out.getvalue()
 def _model(path,name,folder,beside):
@@ -92,7 +92,7 @@ def picture(path,name,folder,form="png",*,authorized,beside=()):
         _,b,bulk=_pixels(parts);b=uetex.dds(b,bulk)
     is_=assets.dds(b)
     if is_ is None:raise ValueError("This file is no texture that is read here")
-    if form=="png":b=_png(b)
+    if form=="png":b=_png(b,row.get("flip"))
     return {**_place(folder,row,form,b),**{k:is_[k] for k in ("format","width","height","mips")}}
 def _form(b):
     """(name in dds.py, header, DXGI number or None, the four letters) of a texture, or None when it cannot be written here."""
@@ -107,6 +107,10 @@ def _slot(path,name,users):
             try:said|={purpose.NIF.get(k) for s in nif.shapes(nif.Nif(_one(path,u)[2]))[0] for k,t in s.material().get("textures",{}).items() if studies.plain(t) in (want,want.removeprefix("textures/"))}
             except ValueError:pass
     said.discard(None);return said.pop() if len(said)==1 else None
+def _said(use,row):
+    """The purpose that materials of Unity agree on. The mark that Unity sets on a normal map says it too."""
+    if row.get("normals"):return "normal"
+    said=(use[0] if use else set())-{None};return said.pop() if len(said)==1 else None
 def guess(name,form):
     """What a texture is for, from its format and its name. A guess that the person can overrule."""
     stem=Path(name.replace("\\","/")).stem.casefold()
@@ -120,23 +124,25 @@ def plan(path,name,*,beside=(),shared=None):
         "used_by":l["used_by"].get(shown,[]),"needs":[{"name":n,"here":not n in l["elsewhere"]} for n in is_.get("names",[])],"written":kind in repack.WRITES,"known":[{k:f[k] for k in ("id","state","text")} for f in known]}
     if went["runs"]:out["earlier"]={k:v for k,v in went.items() if v}
     if not out["written"]:out["why_not"]=f"Packages of this kind ({kind}) are read, but not written here"+(". A new small package with only the changed files can be made (--only-changed)" if kind in repack.MAKES else "")
+    if row.get("fixed"):out["written"]=False;out["why_not"]="This texture is not changed: "+row["fixed"]
+    if row.get("same_size"):out["same_size"]=row["same_size"]
     if is_.get("what")=="texture":
         f=_form(b) if b[:4]==b"DDS " else None
-        out["texture"]={"as":f[0],"header":f[1],"for":guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
+        out["texture"]={"as":f[0],"header":f[1],"for":_swapped(row) or guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
     elif parts:=_unreal(path,name):
         try:_,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":"The new picture needs the same width and height"}
         except ValueError as e:out["texture"]={"as":None,"why":str(e)}
     if "texture" in out:
-        slot=_slot(path,name,out["used_by"]);names=purpose.sources();kin=purpose.families((x["path"] for x in s["rows"]),names);a=purpose.tell(shown,slot=slot,known=names,family=purpose.plain(shown) in kin,format=out["texture"].get("as"),engine="creation" if kind in ("BSA","BA2") else None);out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
+        slot=_slot(path,name,out["used_by"]) if kind!="UNITYFS" else _said(inside.PACKS[kind](path).uses().get(row["path"]),row);names=purpose.sources();kin=purpose.families((x["path"] for x in s["rows"]),names);a=purpose.tell(shown,slot=slot,known=names,family=purpose.plain(shown) in kin,format=out["texture"].get("as"),engine={"BSA":"creation","BA2":"creation","UNITYFS":"unity"}.get(kind));out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
     if not out["used_by"]:out["note"]="No file of this package names it in a way that is read here. That is no proof that nothing uses it: plugins, the game itself or another package may."
     return out
-def texture(source,old,name,*,use=None,mips=None):
+def texture(source,old,name,*,use=None,mips=None,flip=False):
     """(bytes of a .dds, facts) of a picture, in the format, the header and the marks of the texture that it replaces."""
     f=_form(old)
     if f is None:raise ValueError("A picture cannot be turned into the format of this texture here. Put in a finished .dds")
     form,header,n,code=f;use=use or guess(name,form);is_=assets.dds(old)
     if is_["cube"]:raise ValueError("This texture is a cube map. Put in a finished .dds")
-    image=_picture(source);full=(is_["mips"]>1 if mips is None else mips)
+    image=_picture(source,flip);full=(is_["mips"]>1 if mips is None else mips)
     if form in ("bc1","bc4","bc5") and image.mode in ("RGBA","LA") and image.getextrema()[-1][0]==255:image=image.convert("RGB")
     with tempfile.TemporaryDirectory(prefix="reverseforge-") as t:
         out=Path(t)/"new.dds";facts=dds.write(image,out,kind=use,format=form,header="dx10" if header=="dx10" or dds.FORMATS[form][3] is None else "legacy",mips=full);b=bytearray(out.read_bytes())
@@ -145,13 +151,14 @@ def texture(source,old,name,*,use=None,mips=None):
     b=bytes(b);now=assets.dds(b)
     if now["format"]!=is_["format"]:raise ValueError("The new texture did not get the format of the old one")
     return b,{"use":use,"format":now["format"],"width":now["width"],"height":now["height"],"mips":now["mips"],"mean_error":facts["measured"]["mean_error"],"encoder":facts["encoder"]}
-def _picture(p):
+def _picture(p,flip=False):
     from PIL import Image
     p=Path(p)
     if is_link(p) or not p.is_file() or p.stat().st_size>MOST_FILE:raise ValueError("Expected a picture")
     with Image.open(p,formats=("PNG","TIFF","TGA","BMP")) as i:
         if max(i.size)>dds.MAX_SIDE:raise ValueError("This picture is too large")
-        i.load();return i.convert("RGBA")
+        i.load();i=i.convert("RGBA");return i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i
+def _swapped(row):return "data" if row.get("normals")=="green and alpha" else None  # a normal map of Unity whose x lies in alpha: each channel by itself
 def _new(path,files,use,mips):
     """{name: new content} and what each one was and is."""
     if not files:raise ValueError("Say which file of the package changes, and into what")
@@ -167,7 +174,7 @@ def _new(path,files,use,mips):
         kind,row,old=_one(path,name)
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
         was=assets.one(old,{}) or {};shaped={}
-        if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use,mips=mips)
+        if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=use or _swapped(row),mips=mips,flip=bool(row.get("flip")))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         else:b=source.read_bytes()
         now=assets.one(b,{}) or {}

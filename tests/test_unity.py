@@ -1,0 +1,118 @@
+"""Bundles of Unity. The small ones here are written by the tests, and UnityPy opens them where it is installed. Unity itself opens none of them here."""
+import contextlib,importlib.util,io,json,lzma,struct,unittest
+from pathlib import Path
+from unittest import mock
+from reverseforge import cli,graphics,identify,inside,rework,studies,unity
+from tests.test_purpose import paint,pillow
+from tests.test_repack import Base,texture
+
+ENGINE="2022.3.16f1"
+def fs(files,*,flags=0x40,engine=ENGINE,block=0,pack=lambda b:b,lie=0):
+    """A bundle: [(name, content)] in one block."""
+    body=b"".join(b for _,b in files);kept=pack(body);x=bytes(16)+struct.pack(">I",1)+struct.pack(">IIH",len(body)+lie,len(kept),block)+struct.pack(">I",len(files));at=0
+    for n,b in files:x+=struct.pack(">qqI",at,len(b),4 if "." not in n else 0)+n.encode()+b"\0";at+=len(b)
+    head=unity.MAGIC+struct.pack(">I",8)+b"5.x.x\0"+engine.encode()+b"\0";start=len(head)+20;pad=-start%16;return head+struct.pack(">qIII",start+pad+len(x)+len(kept),len(x),len(x),flags)+bytes(pad)+x+kept
+def raw_lzma(b):
+    return struct.pack("<BI",93,1<<20)+lzma.compress(b,lzma.FORMAT_RAW,filters=[{"id":lzma.FILTER_LZMA1,"dict_size":1<<20,"lc":3,"lp":0,"pb":2}])
+class Index(Base):
+    """What is known before anything of another program runs."""
+    def test_the_index(self):
+        d=unity.index(fs([("CAB-a",b"x"*40),("CAB-a.resS",b"yz")]));self.assertEqual((d["engine"],d["unpacked"],[(n,s) for n,_,s,_ in d["files"]]),(ENGINE,42,[("CAB-a",40),("CAB-a.resS",2)]))
+    def test_what_is_refused(self):
+        good=fs([("CAB-a",b"x"*40)])
+        for b,why in ((good[:-1],"not whole"),(fs([("a",b"x")],flags=0x1040),"encrypted"),(fs([("a",b"x")],flags=0x240,engine="2019.4.1f1"),"encrypted"),(fs([("a",b"x")],lie=2**30),"too large"),(b"UnityFS\0"+bytes(9),"index"),(b"UnityRaw"+bytes(90),"no bundle")):
+            with self.assertRaisesRegex(ValueError,why):unity.index(b)
+        for i in range(0,len(good)):
+            with contextlib.suppress(ValueError):unity.index(good[:i]+bytes([good[i]^255])+good[i+1:])
+    def test_a_small_block_cannot_fill_the_memory(self):
+        b=raw_lzma(bytes(5_000_000));self.assertEqual(len(unity._unlzma(b,5_000_000)),5_000_000)
+        for n in (1000,5_000_001):
+            with self.assertRaises(ValueError):unity._unlzma(b,n)
+    def test_the_file_is_known_and_the_missing_program_is_named(self):
+        p=self.put(fs([("CAB-a",b"x"*40)]),"own.bundle");self.assertEqual(inside.pack_kind(p),"UNITYFS");self.assertEqual(identify.identify(p)["format"],"UNITYFS")
+        with mock.patch.object(unity,"here",return_value=False),self.assertRaisesRegex(ValueError,"pip install UnityPy=="):inside.look(p)
+    def test_plain_pixels_in_every_order(self):
+        rgba=bytes(range(16))
+        for form in (4,5,14):self.assertEqual(unity._wide(form,unity._narrow(form,rgba)),rgba)
+        self.assertEqual(unity._narrow(5,rgba)[:4],b"\3\0\1\2")
+        for form in (1,3,8,63):
+            with self.assertRaisesRegex(ValueError,"no place"):unity._narrow(form,rgba)
+        self.assertEqual(unity._narrow(3,b"\1\2\3\xff"),b"\1\2\3");self.assertEqual(unity._narrow(1,b"\xff\xff\xff\7"),b"\7")
+
+# ---- with UnityPy: a file of objects, written from its own description of the types
+
+def blank(n):
+    if n.m_Type=="string":return ""
+    if n.m_Type=="TypelessData":return b""
+    if n.m_Children and n.m_Children[0].m_Type=="Array":return []
+    return {c.m_Name:blank(c) for c in n.m_Children} if n.m_Children else 0
+def asset(objects,engine=ENGINE,platform=19):
+    """A file of objects (serialized file 22) without type trees, as the builds of games have it. objects: [(id, number of the class, {field: value})]"""
+    from UnityPy.helpers.Tpk import get_typetree_node
+    from UnityPy.helpers.TypeTreeHelper import write_typetree
+    from UnityPy.helpers.UnityVersion import UnityVersion
+    from UnityPy.streams import EndianBinaryWriter
+    kinds=sorted({k for _,k,_ in objects});data=b"";rows=[]
+    def put(d,new):
+        for k,v in new.items():
+            if isinstance(v,dict):put(d[k],v)
+            else:d[k]=v
+    for i,k,fields in objects:
+        node=get_typetree_node(k,UnityVersion.from_str(engine));d=blank(node);put(d,fields);w=EndianBinaryWriter(endian="<");write_typetree(d,node,w);data+=bytes(-len(data)%16);rows.append((i,len(data),len(w.bytes),kinds.index(k)));data+=w.bytes
+    m=engine.encode()+b"\0"+struct.pack("<iBi",platform,0,len(kinds))+b"".join(struct.pack("<iBh",k,0,-1)+bytes(16) for k in kinds)+struct.pack("<i",len(rows))
+    for i,at,n,k in rows:m+=bytes(-(48+len(m))%4)+struct.pack("<qqIi",i,at,n,k)
+    m+=struct.pack("<iii",0,0,0)+b"\0";start=48+len(m);start+=-start%16
+    return struct.pack(">IIII",0,0,22,0)+bytes(4)+struct.pack(">Iqqq",len(m),start+len(data),start,0)+m+bytes(start-48-len(m))+data
+def tex(name,dds,form,n,w=64,h=64,stream=None,**more):
+    b=dds[128:] if form in (10,12) else dds
+    return {"m_Name":name,"m_Width":w,"m_Height":h,"m_CompleteImageSize":len(b),"m_TextureFormat":form,"m_MipCount":n,"m_ImageCount":1,"m_TextureDimension":2,"m_ColorSpace":1,**({"m_StreamData":{"path":"archive:/CAB-a/CAB-a.resS","offset":stream,"size":len(b)}} if stream is not None else {"image data":b}),**more}
+ref=lambda i:{"m_FileID":0,"m_PathID":i}
+@unittest.skipUnless(unity.here() and pillow(),"needs UnityPy, Pillow and NumPy")
+class Bundle(Base):
+    def setUp(self):
+        super().setUp();old=texture(64,64,7,code=b"DXT5");self.color,_=rework.texture(paint(self.dir/"c.png","color"),old,"a",use="color");self.normal,_=rework.texture(paint(self.dir/"n.png","vectors"),old,"b",use="data");self.plain=bytes(range(256))*64
+        env=lambda t:{"m_Texture":ref(t),"m_Scale":{"x":1.,"y":1.},"m_Offset":{"x":0.,"y":0.}};body=self.color[128:];self.res=b"\5"*32+body
+        self.objects=[(1,28,tex("wall",self.color,12,7,stream=32)),(2,28,tex("wall_b",self.normal,12,7,m_LightmapFormat=3,m_ColorSpace=0)),(3,28,tex("page",self.color,12,7)),(4,28,tex("panel",self.plain,4,1)),(5,28,tex("",b"",12,1,w=0,h=0)),(6,28,tex("wall",self.plain[:4096],1,1)),
+            (7,21,{"m_Name":"stone","m_SavedProperties":{"m_TexEnvs":[("_MainTex",env(1)),("_BumpMap",env(2)),("_Detail",env(0))]}}),(8,213,{"m_Name":"icon","m_RD":{"texture":ref(3)}}),(9,49,{"m_Name":"text","m_Script":"own words"})]
+        self.b=fs([("CAB-a",asset(self.objects)),("CAB-a.resS",self.res)]);self.p=self.put(self.b,"own.bundle")
+    def rows(self,p=None):k=unity.Pack(p or self.p);return k,{r["path"]:r for r in k.rows}
+    def test_every_object_is_a_row(self):
+        k,r=self.rows();self.assertEqual(sorted(r),["Material/stone.object","Sprite/icon.object","TextAsset/text.object","Texture2D/(5).dds","Texture2D/page.dds","Texture2D/panel.dds","Texture2D/wall (1).dds","Texture2D/wall (6).dds","Texture2D/wall_b.dds"])
+        self.assertEqual(b"".join(k.pieces(r["Texture2D/wall (1).dds"])),self.color);self.assertEqual(r["Texture2D/(5).dds"]["problem"],"empty");self.assertIn("same_size",r["Texture2D/page.dds"]);self.assertEqual(k.version,ENGINE)
+        for x in k.rows:
+            if not x["problem"]:self.assertEqual(sum(map(len,k.pieces(x))),x["size"],x["path"])
+        self.assertEqual(k.uses(),{"Texture2D/wall (1).dds":({"color"},False),"Texture2D/wall_b.dds":({"normal"},False)});d=inside.look(self.p);self.assertEqual((d["count"],d["matched"]),(9,9))
+    def test_a_picture_goes_out_and_comes_back_upright(self):
+        from PIL import Image,ImageDraw
+        r=rework.picture(self.p,"Texture2D/wall (1).dds",self.dir,authorized=True);i=Image.open(r["path"]).convert("RGBA");ImageDraw.Draw(i).rectangle((0,0,63,15),fill=(255,0,0,255));new=self.dir/"new.png";i.save(new);out=self.dir/"out.bundle"
+        d=rework.edit(self.p,out,{"Texture2D/wall (1).dds":new},authorized=True);self.assertEqual((d["checks"]["files"],d["checks"]["changed"],d["checks"]["old_pixels_left"]),(9,1,len(self.color)-128));self.assertEqual(self.p.read_bytes(),self.b)
+        # UnityPy opens it with a decoder of its own: the mark is on top, and every level is there.
+        import UnityPy
+        t=next(o.read() for o in UnityPy.load(out.read_bytes()).objects if o.path_id==1);self.assertEqual((t.m_MipCount,t.m_StreamData.size,t.m_CompleteImageSize),(7,len(self.color)-128,len(self.color)-128));x=t.image.convert("RGB");self.assertGreater(x.getpixel((30,7))[0],240);self.assertLess(x.getpixel((30,7))[1],20);self.assertNotEqual(x.getpixel((30,50)),x.getpixel((30,7)))
+        old,new=self.rows()[0],self.rows(out)[0];same=[a["path"] for a,b in zip(old.rows,new.rows) if not a["problem"] and b"".join(old.pieces(a))==b"".join(new.pieces(b))];self.assertEqual(len(same),7);self.assertTrue(rework.again(d["receipt"],self.p)["result"])
+    def test_a_larger_texture_and_what_must_not_change(self):
+        big=texture(128,128,8,code=b"DXT5");p=self.put(big,"big.dds");out=self.dir/"out.bundle";rework.edit(self.p,out,{"Texture2D/wall_b.dds":p},authorized=True);k,r=self.rows(out);self.assertEqual(b"".join(k.pieces(r["Texture2D/wall_b.dds"])),big)
+        for name,new,why in (("Texture2D/page.dds",big,"cut out"),("Texture2D/wall_b.dds",texture(128,128,3,code=b"DXT5"),"all of them"),("Texture2D/wall_b.dds",texture(64,64,7),"has to be bc3"),("TextAsset/text.object",b"q","Only textures")):
+            with self.assertRaisesRegex(ValueError,why):unity.change(self.p,self.dir/"no.bundle",{name:new})
+        self.assertFalse((self.dir/"no.bundle").exists())
+    def test_a_written_bundle_that_differs_is_thrown_away(self):
+        other=[(i,k,{**f,"m_Script":"other"} if i==9 else f) for i,k,f in self.objects];b=fs([("CAB-a",asset(other)),("CAB-a.resS",self.res)])
+        with self.assertRaisesRegex(ValueError,"thrown away: TextAsset/text"):unity.agree(self.b,b,{})
+        with self.assertRaisesRegex(ValueError,"lost content"):unity.agree(self.b,fs([("CAB-a",asset(self.objects)),("CAB-a.resS",b"\6"+self.res[1:])]),{})
+        self.assertEqual(unity.agree(self.b,self.b,{})["files"],9)
+    def test_nothing_beside_the_bundle_is_read(self):
+        """The pixels are said to lie in a file that is not in the bundle. One with this name is in the folder where the program runs."""
+        import os
+        self.put(self.res,"CAB-b.resS");o=tex("wall",self.color,12,7,stream=32);o["m_StreamData"]["path"]="CAB-b.resS";p=self.put(fs([("CAB-a",asset([(1,28,o)]))]),"other.bundle");was=os.getcwd()
+        try:os.chdir(self.dir);k,r=self.rows(p);self.assertEqual(r["Texture2D/wall.dds"]["problem"],"elsewhere")
+        finally:os.chdir(was)
+    def test_the_plan_says_what_a_texture_is_for(self):
+        p=rework.plan(self.p,"Texture2D/wall_b.dds");self.assertEqual((p["texture"]["for"],p["texture"]["purpose"]["purpose"],p["written"]),("data","normal",True));self.assertIn("cut out",rework.plan(self.p,"Texture2D/page.dds")["same_size"]);self.assertEqual(rework.plan(self.p,"Texture2D/wall (1).dds")["texture"]["purpose"]["trust"],"sure")
+    def test_from_a_wish_to_a_bundle(self):
+        r=graphics.plan(self.p,"texturas 2x",self.dir/"work",authorized=True);self.assertEqual({t["path"]:(t["class"],t["trust"]) for t in r["examples"]},{"Texture2D/wall (1).dds":("color","sure"),"Texture2D/wall_b.dds":("data","sure"),"Texture2D/panel.dds":(mock.ANY,mock.ANY)});self.assertEqual(sum(x["files"] for x in r["left_out"]),2)
+        r=graphics.run(self.dir/"work",authorized=True);self.assertEqual(r["failed"],[]);k,x=self.rows(Path(r["result"]["package"]));self.assertEqual([x[n]["size"] for n in ("Texture2D/wall (1).dds","Texture2D/page.dds")],[128+sum(unity._levels(12,128,128,8)),len(self.color)])
+        d=unity._safe(k.objects["Texture2D/panel.dds"].read);self.assertEqual((d.m_Width,d.m_MipCount),(128,1))
+    def test_the_commands(self):
+        with contextlib.redirect_stdout(io.StringIO()) as o:cli.main(["pack-list",str(self.p)])
+        self.assertIn("wall_b",o.getvalue());s=studies.study(self.p);self.assertEqual((s["package"],s["version"],s["files"]),("UNITYFS",ENGINE,9));self.assertTrue(studies.study(self.p)["from_memory"]["whole"])
+if __name__=="__main__":unittest.main()

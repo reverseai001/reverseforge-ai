@@ -20,7 +20,7 @@ from .evidence import is_link
 MIB=1024*1024;MOST_BSA=2**31-1
 FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),
        **{f"pak-{v}":(".pak","Unreal Engine "+n) for v,n in ((3,"4.3 to 4.15"),(4,"4.16 to 4.19"),(5,"4.20"),(7,"4.21"),(8,"4.23 to 4.24"),(11,"4.27 to 5.7"))}}
-WRITES=("BSA","BA2","VBF");MAKES=(*WRITES,"PAK")  # a file inside changed; and a new archive
+WRITES=("BSA","BA2","VBF","UNITYFS");MAKES=("BSA","BA2","VBF","PAK")  # a file inside changed; and a new archive
 _fold=lambda s:s.replace("/","\\").casefold()
 
 # ---- one file as an archive keeps it
@@ -98,6 +98,11 @@ def change(path,out,files):
     if is_link(out) or out.exists():raise ValueError("The result needs a new name: a file with this name is already there")
     kind,pack=_open(path);rows=_rows(pack,files)
     if len({id(r) for r in rows.values()})!=len(rows):raise ValueError("The same file of the archive is named twice")
+    if kind=="UNITYFS":
+        from . import unity
+        try:return unity.change(path,out,{rows[n]["path"]:b for n,b in files.items()})
+        except BaseException:
+            out.unlink(missing_ok=True);raise
     _extents(pack);used={}
     for r in pack.rows:
         for s in r["store"]:used[s]=used.get(s,0)+1

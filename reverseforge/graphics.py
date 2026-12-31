@@ -12,7 +12,7 @@ from . import inside,memory,nif,purpose,repack,rework,studies,upscale
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
-PLAN="plan.json";MOST_SIDE=4096;MOST_MODELS=5000;MOST_NEW=1536*MIB;WRITTEN={"BC1","BC3","BC4","BC5","BC7"}
+PLAN="plan.json";MOST_SIDE=4096;MOST_MODELS=5000;MOST_NEW=1536*MIB;WRITTEN={"BC1","BC3","BC4","BC5","BC7","R8G8B8A8"}
 STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.look, memory.expect, studies.recall"),("resources","studies.study"),("dependencies","studies.links, nif.shapes, purpose.keep"),("feasible","graphics.plan"),("methods","purpose.tell, upscale.CLASSES, memory.look"),("plan","graphics.plan"),
     ("extract","rework._one"),("change","upscale.enlarge, rework.texture"),("rebuild","rework.edit"),("check","rework.again, defects.look"),("install","graphics.run"),("learn","memory.ran"))
 # what a wish may ask for and is not done here: (name, words, why, what can be done instead)
@@ -25,6 +25,7 @@ UNABLE=(("light",r"ilumina\w*|sombras?\b|reflexos?|ray ?trac\w*|lighting|shadows
 
 def _save(folder,d):
     d={k:v for k,v in d.items() if k!="sha256"};p=folder/PLAN;t=folder/(PLAN+".new");t.write_text(json.dumps({**d,"sha256":digest_object(d)},indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");t.replace(p)
+ENGINE={"BSA":"creation","BA2":"creation","UNITYFS":"unity"}
 def load(folder):
     p=Path(folder)/PLAN
     if is_link(p) or not p.is_file():raise ValueError("There is no plan in this folder")
@@ -37,6 +38,10 @@ def _uses(path,beside):
     out={};read=left=0
     for p in (path,*beside):
         pack=inside.PACKS[inside.pack_kind(p)](Path(p))
+        if hasattr(pack,"uses"):
+            found=pack.uses()
+            if p==path:out|={studies.plain(k):[set(v[0]),v[1]] for k,v in found.items()}  # the materials of Unity name textures of their own bundle
+            read+=pack.about["objects"].get("Material",0);continue
         for r in pack.rows:
             if not r["path"].lower().endswith(".nif") or r["problem"] or r["size"]>64*MIB:continue
             if read>=MOST_MODELS:left+=1;continue
@@ -74,7 +79,7 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
         w=x.get("is",{}).get("what") or ("not read" if "note" in x else "not recognised");what[w]=what.get(w,0)+1
         if w=="texture":rows.append(x)
     _step(d,3,"done" if not s.get("partial") else "partial",**what);uses,models,left=_uses(path,beside);links=studies.links(s,());taught=[(n.rsplit("/",1)[-1],next(iter(u-{None}))) for n,(u,_) in sorted(uses.items()) if len(u-{None})==1]
-    if taught:purpose.keep(path,{"creation":taught})  # words and counts: another package without its models is told by them
+    if taught:purpose.keep(path,{ENGINE.get(kind,"creation"):taught})  # words and counts: another package without its models is told by them
     _step(d,4,"done" if not left else "partial",models_read=models,textures_with_a_material=sum(studies.plain(x["path"]).removeprefix("textures/") in uses for x in rows),named_but_elsewhere=len(links["elsewhere"]),names_learned_from=len(taught),**({"models_left_out":left} if left else {}))
     settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");d["understood"]=said;d["subjects"]=subjects;d["not_possible"]=no;why=None
     if kind not in repack.WRITES:why={"why":f"Packages of this kind ({kind}) are read, but not written here"+(". A texture of Unreal can only be changed for one of the same size" if kind in ("PAK","UTOC") else ""),"instead":["pack-take --as png takes a texture out"]+(["pack-edit --only-changed makes a small package with a texture of the same size"] if kind in repack.MAKES else [])}
@@ -91,14 +96,17 @@ def plan(path,text,folder,*,beside=(),authorized=False,most=MOST_SIDE):
         for x in mine:
             is_=x["is"];side=max(is_["width"],is_["height"]);name=studies.plain(x["path"])
             if is_.get("cube"):out(x,"a cube map");continue
+            if stay:=by[x["path"]].get("fixed") or by[x["path"]].get("same_size"):out(x,stay);continue
+            if by[x["path"]].get("form") in (1,63):out(x,"it keeps a single plain channel, which no method here is made for");continue
             if is_["format"].split("_")[0].split(" ")[0] not in WRITTEN or rework._form(_head(pack,by[x["path"]])) is None:out(x,f"its format is not written here ({is_['format']})");continue
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
             if "/interface/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
-            use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_["format"][:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine="creation" if kind in ("BSA","BA2") else None,known=known,family=purpose.plain(x["path"]) in kin)
+            use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_["format"][:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine=ENGINE.get(kind),known=known,family=purpose.plain(x["path"]) in kin)
+            if by[x["path"]].get("normals"):a=a|{"purpose":"normal","treat":"data" if rework._swapped(by[x["path"]]) else "normal","trust":"sure","by":["the mark of Unity on a normal map"]}
             treat=a["treat"] or "data";cls="normal-xy" if treat=="normal" and form=="bc5" else "cutout" if treat=="color" and use and use[1] else treat;net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
-            new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 1)*(4/3 if is_["mips"]>1 else 1))+148
+            new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"][0]=="R" else 1)*(4/3 if is_["mips"]>1 else 1))+148
             if new>room[0]:out(x,"the new package would become too large. Plan a part of the textures, and then the rest on the result");continue
             room[0]-=new
             todo.append({"path":x["path"],"class":cls,"purpose":a["purpose"],"trust":a["trust"],"by":a["by"],"method":"realesrgan" if net_ else "lanczos",**({"model":net} if net_ else {}),"format":is_["format"],"from":[is_["width"],is_["height"]],"to":[is_["width"]*scale,is_["height"]*scale],"used_by":links["used_by"].get(x["path"],[])[:20]})
