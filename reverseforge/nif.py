@@ -352,14 +352,25 @@ def _home(k,m,before):
     editor showed. That is no change of the model, so there the resting pose counts."""
     if m.get("rest") not in (None,m["where"]):
         try:
-            if not _way(k,m["where"],before):return False
+            if not _way(k,m["where"],before) or _lands(m,before):return False
         except ValueError:pass
         m["where"]=m["rest"]
     way=_way(k,m["where"],before)
-    if not way:return False
+    if not way or _lands(m,before):return False
     i=gltf.back(way)
     if i is None or gltf.dot3(way)<0:raise ValueError(f"The shape {k} was mirrored or made flat as an object. Apply its scale in the editor first")
     m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6+2e-4;return True
+def _lands(m,before):
+    """Whether every point stands in the scene where the old matrices put it, as near as an editor can count. Seen from inside a part that is a thousand times smaller, or far from
+    the middle, the same rounding looks like a move."""
+    for name,old in before.items():
+        new=m["where"].get(name)
+        if new is None:continue
+        size=max(1,*(abs(x) for q in (old,new) for x in q[12:15]))
+        for p in m["at"]:
+            a,b=gltf.at(old,p),gltf.at(new,p);near=4e-6*max(size,*map(abs,a))
+            if max(abs(x-y) for x,y in zip(a,b))>near:return False
+    return bool(m["at"])
 def _way(k,where,before):
     """The matrix from the new place of a shape to its old one, or None when it stands where it stood."""
     way=None

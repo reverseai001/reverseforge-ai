@@ -62,6 +62,10 @@ class Moves(unittest.TestCase):
         c=data(turn=[(0,(half,0,0,half)),(1,(1,0,0,0))],scale=[(0,(1,)),(.5,(0,)),(1,(0,))]);b=door(close=c);g=nif.to_glb(b)[0];lost=lambda name,who,path,t,v:(0,0,0,1) if (name,path)==("Close","rotation") and t>=.5 else v
         r,said=nif.from_glb(b,editor(g,lost));self.assertEqual(r,b);r,said=nif.from_glb(b,editor(g,lambda *a:nifmove._mul(nifmove._about(0,.5),a[4]) if a[0]=="Close" and a[2]=="rotation" and a[3]<.5 else lost(*a)));q=gltf.motions(nif.to_glb(r)[0])["Close"]["Door"]["lines"]["turn"]
         self.assertLess(nifmove._angle(nifmove.value(q,.3,True),nifmove._mul(nifmove._about(0,.5),nifmove._about(2,.7*math.pi/2))),.1)
+    def test_rounding_far_away_or_in_a_tiny_part_is_no_move(self):
+        b=model([("NiNode",node(0,(1,))),("NiNode",node(1,(2,),at=(0,16,-187.25))),("BSTriShape",shape(2,scale=.001))],[b"Frame",b"Door",b"Sheet"]);g=nif.to_glb(b)[0];n,=struct.unpack_from("<I",g,12)
+        def moved(by):d=json.loads(g[20:20+n]);new=gltf.Glb({});new.d.update({k:v for k,v in d.items() if k!="asset"});new.b=bytearray(g[28+n:]);x=next(x for x in new.d["nodes"] if x["name"]=="Door");x["translation"][1]+=by;return nif.from_glb(b,bytes(new))
+        r,said=moved(1e-4);self.assertEqual((r,said[0]["state"]),(b,"the same"));r,said=moved(.01);self.assertTrue(said[0]["moved_as_a_whole"])
     def test_two_nodes_of_one_name_do_not_mix(self):
         b=model([("NiNode",node(0,(1,2))),("NiNode",self._own(1,(),3)),("NiNode",self._own(1,(),4)),("NiTransformController",controller(1,5)),("NiTransformController",controller(2,6)),("NiTransformInterpolator",interpolator(7)),("NiTransformInterpolator",interpolator(8)),*[("NiTransformData",data(at=[(0,(0,0,0)),(1,(0,0,z))])) for z in (1,2)]],[b"Frame",b"Door"])
         g,_=nif.to_glb(b);self.assertEqual(set(gltf.motions(g)[nifmove.ITSELF]),{"Door#1","Door#2"});r,_=nif.from_glb(b,editor(g,lambda name,who,path,t,v:(v[0]+3,*v[1:]) if who=="Door#2" else v));self.assertEqual([i for i,(p,q) in enumerate(zip(nif.Nif(b).blocks,nif.Nif(r).blocks)) if p!=q],[8])

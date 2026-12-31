@@ -18,7 +18,7 @@ for j in json.load(open(job)):
                     r["shifted"].append(a.name)
                     for k in c.keyframe_points:k.co.y+=10;k.handle_left.y+=10;k.handle_right.y+=10
                 if j["do"]=="slow":
-                    for k in reversed(c.keyframe_points):k.co.x*=2;k.handle_left.x*=2;k.handle_right.x*=2
+                    for k in reversed(c.keyframe_points):x=k.co.x*2;k.co.x=round(x) if abs(x-round(x))<1e-3 else x;k.handle_left.x*=2;k.handle_right.x*=2
                 c.update()
         # A strip keeps the end that it was made with.
         for o in bpy.data.objects:
