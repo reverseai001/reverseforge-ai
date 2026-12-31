@@ -119,7 +119,7 @@ def edit(path,out,files,*,use=None,mips=None,authorized=False,shared=None):
 def _patch(path,out,new,s):
     v=s["version"]
     if s["package"]=="PAK":
-        # Engines read the older versions too. Version 11 is the last one that others could check.
+        # Engines read the older versions too. Version 11 is the last one that repak writes, so the last one that could be held against it byte by byte.
         form="pak-"+("11" if v in ("11","12","13","14","15") else v)
         if form not in repack.FORMS:raise ValueError(f"A new package of version {v} is not written here")
         if not out.stem.endswith("_P"):raise ValueError("The name of a package that goes before the ones of the game ends with _P, for example Meu_mod_P.pak")
@@ -138,3 +138,13 @@ def again(receipt,original=None):
     r={"result":same(out,d["to"]),"original":None if original is None else same(Path(original),d["from"])}
     if r["result"]:r["files"]={x["path"]:hashlib.sha256(_one(out,x["path"])[2]).hexdigest()==x["after"]["sha256"] for x in d["changed"]}
     return r
+def check(what,original=None,program=None):
+    """again() for a receipt, and what another program says about the package when one is asked for: program is a path, or "" to look for it."""
+    what=Path(what);receipt=what.suffix.lower()==".json"
+    if not receipt and (program is None or original is not None):raise ValueError("Give the receipt of a changed package, or a package together with --witness")
+    r=again(what,original) if receipt else {"package":what.name}
+    if program is None:return r
+    from . import witness
+    d=load_object(what,16*MIB) if receipt else {"changed":[]};path=what.with_name(d["to"]["name"]) if receipt else what
+    if receipt and not r["result"]:return {**r,"witness":None,"why_no_witness":"The package is not the one of the receipt"}
+    w=witness.ask(path,program=program or None,names=[x["path"] for x in d["changed"]]);return {**r,"witness":w,**({} if w else {"why_no_witness":"No program for this kind of package was found (repak for PAK, bsatool for BSA)"})}

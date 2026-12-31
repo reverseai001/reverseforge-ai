@@ -147,8 +147,8 @@ def links(s,beside=()):
             if hit:used.setdefault(hit,set()).add(who)
             else:out.setdefault(n,set()).add(who)
     return {"used_by":{k:sorted(v) for k,v in used.items()},"elsewhere":{k:sorted(v) for k,v in sorted(out.items())}}
-def short(s,*,find=None,most=30):
+def short(s,*,find=None,most=30,beside=()):
     """A study for a person or an agent: counts of everything, few rows."""
-    rows=[x for x in s["rows"] if not find or plain(find) in plain(x["path"])];count=Counter(x["is"].get("what","not recognised") if "is" in x else "not read: "+x["note"] for x in s["rows"]);forms=Counter(x["is"]["format"] for x in s["rows"] if x.get("is",{}).get("what")=="texture" and "format" in x["is"]);l=links(s)
+    rows=[x for x in s["rows"] if not find or plain(find) in plain(x["path"])];count=Counter(x["is"].get("what","not recognised") if "is" in x else "not read: "+x["note"] for x in s["rows"]);forms=Counter(x["is"]["format"] for x in s["rows"] if x.get("is",{}).get("what")=="texture" and "format" in x["is"]);l=links(s,beside)
     show=[{"path":x["path"],"size":x["size"],**({"note":x["note"]} if "note" in x else {}),**{k:v for k,v in x.get("is",{}).items() if k!="by"},**({"used_by":l["used_by"][x["path"]][:10]} if x["path"] in l["used_by"] else {})} for x in rows[:most]]
     return {"kind":"study","classification":"observed",**{k:s[k] for k in ("package","version","files","size","sha256","from_memory","seconds","near","partial") if k in s},"counts":dict(count.most_common()),"textures":dict(forms.most_common()),"named_but_elsewhere":len(l["elsewhere"]),"rows":show,"shown":f"{len(show)} of {len(rows)}"}

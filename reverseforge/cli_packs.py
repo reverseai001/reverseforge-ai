@@ -10,7 +10,7 @@ def register(sub):
     p=sub.add_parser("pack-study",help="Everything about a package: what each file is and who uses it. What was read before comes from memory, so a second look or a new version costs little");p.add_argument("file",type=Path);p.add_argument("--find",help="Show only paths with this text");p.add_argument("--limit",type=int,default=20);p.add_argument("--global",dest="shared",type=Path,help="global.utoc of the game");p.add_argument("--fresh",action="store_true",help="Read it all again")
     p=sub.add_parser("pack-plan",help="Before a file of a package is changed: what it is, who names it, how it would be written");p.add_argument("file",type=Path);p.add_argument("path");p.add_argument("--beside",type=Path,action="append",default=[],help="A plugin (.esm, .esp, .esl, .omwaddon) that may name it too")
     p=sub.add_parser("pack-edit",help="A new package with changed files (BSA, BA2, VBF). The old one is only read. A PNG becomes a texture in the format of the old one");p.add_argument("file",type=Path);p.add_argument("out",type=Path);p.add_argument("--put",nargs=2,metavar=("PATH","FILE"),action="append",required=True);p.add_argument("--use",choices=("color","cutout","ui","normal","normal-xy","data"),help="What the textures are for. Without it, a guess from the name and the format");p.add_argument("--mipmaps",choices=("keep","all","none"),default="keep");p.add_argument("--only-changed",action="store_true",help="A small archive with only these files, for games that load several");p.add_argument("--authorized",action="store_true",help="You may change this package")
-    p=sub.add_parser("pack-check",help="Whether a changed package, and the original, are still the ones of the receipt");p.add_argument("receipt",type=Path);p.add_argument("--original",type=Path)
+    p=sub.add_parser("pack-check",help="Whether a changed package, and the original, are still the ones of the receipt");p.add_argument("receipt",type=Path,help="The receipt; or, with --witness, a package");p.add_argument("--original",type=Path);p.add_argument("--witness",nargs="?",const="",metavar="PROGRAM",help="Let a program that you have open the package too: repak for PAK, bsatool of OpenMW for BSA. Without PROGRAM it is looked for on the PATH")
 def run(args,parser):
     from . import inside
     try:
@@ -22,7 +22,7 @@ def run(args,parser):
         elif args.command in ("pack-plan","pack-edit","pack-check"):
             from . import rework
             if args.command=="pack-plan":r=rework.plan(args.file,args.path,beside=args.beside)
-            elif args.command=="pack-check":r=rework.again(args.receipt,args.original)
+            elif args.command=="pack-check":r=rework.check(args.receipt,args.original,args.witness)
             else:
                 if len(dict(args.put))!=len(args.put):raise ValueError("The same file of the package is named twice")
                 r=(rework.patch if args.only_changed else rework.edit)(args.file,args.out,dict(args.put),use=args.use,mips={"keep":None,"all":True,"none":False}[args.mipmaps],authorized=args.authorized)

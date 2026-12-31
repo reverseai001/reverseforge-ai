@@ -133,6 +133,11 @@ A team that carries out a plan of the workshop reads the plan once, inside its t
 - **Choosing functions and going deeper add no tool** either. They are two parameters of `job_submit`, whose descriptions got about 150 characters more, only in projects that allow jobs. **Reason:** without them an agent cannot know that Ghidra can read a few functions of a program that is too large for a whole analysis. `show` of a function names the other tool only when the two differ.
 - **Evidence packets are not offered.** A packet brings no more of what a question needs than `search` and `show` do with the same bytes, and an average one is over the limit of the balanced profile: [BENCHMARK.md](BENCHMARK.md), section 14. No model took part in that measurement.
 
+## Packages of games as jobs (31/12/2026)
+**No new tool.** `job_submit` got two job types, `package-study` and `package-change`, and its description grew by 225 characters, only in projects that allow jobs. **Reason:** without them an agent can only ask the person to run a command, and without the names of the parameters it cannot say which file goes where. The answer stays small: the job writes `study.json`, and the tool `log` shows the sums and the last rows in place of the whole list, up to the lines that the agent asks for.
+
+Who allows it: the owner allows each type for each project, and the agent sees no other. A change only makes a new package and its receipt in the folder of the job. The imported one is not touched, and putting the result into a game stays a step of the person.
+
 ## Depths, versions and the memory of the engine
 No new tool. The description of `job_submit` grew by about 230 characters: the four depths and `since`. The reason: one word replaces a choice of job and settings that the agent would have to read about, and `since` keeps it from asking for a whole second analysis. `job_submit` answers `known` without a job when the program was read whole by the same tool already. What else it adds, and only when there is something: the expected seconds and memory, and at most three facts of the memory. `state` tells for at most five programs how far each one was read; with a wish it adds at most three facts. `show` adds one line when an older version has the same function, so its notes and code need not be worked out again.
 

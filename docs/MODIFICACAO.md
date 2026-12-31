@@ -70,12 +70,27 @@ O jogo é o [Example Suite](https://gitlab.com/OpenMW/example-suite) do OpenMW, 
 - O motor não abriu parte dos modelos COLLADA **nem sem o nosso pacote**: é o leitor COLLADA dessa versão, e não a gravação.
 - **O que isso não prova:** que o Skyrim aceita o pacote. O OpenMW lê o formato do Skyrim SE com código próprio.
 
+## Uma segunda testemunha, se você tiver uma
+`pack-check RECIBO --witness` (ou `pack-check PACOTE --witness`) pede a outro programa que abra o mesmo pacote: o `repak` para PAK até a versão 12 e o `bsatool`, do OpenMW, para BSA. Ele compara a lista inteira e o conteúdo de até 20 arquivos, os trocados primeiro. Se o programa estiver fora do PATH, diga onde: `--witness CAMINHO`.
+
+- Sem o programa, nada muda, e a resposta diz que ele não foi achado. O ReverseForge não traz nem baixa nenhum dos dois.
+- Uma diferença aparece com o nome do arquivo. Ela diz que um dos dois está errado, **não qual**.
+- Com o repak de verdade: os 13 PAKs públicos que ele abre (dois da versão 11 e onze da 12) dão a mesma lista, e os 100 conteúdos comparados são iguais. Os onze da versão 15, que ele não abre, aparecem como “cannot read it”, não como erro nosso.
+
 ## Unreal: o pacote pequeno
 `pack-edit JOGO.pak --put CAMINHO ARQUIVO --only-changed` grava só os arquivos trocados, com a mesma raiz do original. O nome do arquivo novo precisa terminar em `_P`: é assim que a Unreal dá a ele prioridade sobre o pacote do jogo. O original não é tocado, e desfazer é tirar o arquivo novo da pasta.
 
 - **O que foi mostrado:** o repak lista e extrai os mesmos arquivos em 23 pacotes públicos (`benchmarks/results/packs-2.json`).
 - **O que não foi mostrado:** nenhum jogo da Unreal carregou um pacote destes. Um jogo que exige assinatura (`.sig`) ou índice criptografado recusa o pacote, e isso não é contornado. Em um jogo que usa UTOC, não foi verificado se o arquivo do PAK vale sobre o do UTOC.
 - **Uma textura da Unreal** (`.uasset` com `.ubulk`) só entra já pronta: o motor ainda não a converte.
+
+## Pelos agentes e pela fila
+Dois tipos de tarefa fechada fazem o mesmo que os comandos, sem texto livre nem comando:
+
+- **`package-study`**: um pacote importado e, se houver, os plugins que o citam. Dá `study.json` e, com `take`, cópias de até 20 arquivos de dentro dele.
+- **`package-change`**: o pacote e os arquivos novos. `put` diz qual arquivo vai para qual caminho; `only_changed` faz o pacote pequeno. Dá o pacote novo e o recibo.
+
+Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado fica na pasta da tarefa: **colocar no jogo continua sendo um passo do dono**, com cópia de segurança e volta. UTOC não entra como tarefa, porque precisa dos arquivos ao lado dele.
 
 ## A memória dos pacotes
 Antes de ler, `studies.py` pergunta o que já se sabe. Cada arquivo é reconhecido pelo SHA-256 do que está **guardado** no pacote; nada é descompactado só para descobrir que é igual.
@@ -94,7 +109,7 @@ Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
 | OpenMW e bsatool | GPL-3.0 | **Usadas agora**, como processo separado, só no teste do GitHub | Motor aberto que carrega BSA: é a única prova em execução que não depende do dono |
 | repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Usadas na leitura (os dois) e na gravação de PAK (repak) |
 | WolvenKit | GPL-3.0 | Provedor externo para REDengine | Já extrai e empacota; refazer não traz ganho |
-| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | Próximo provedor: desmontar e traduzir shaders | O motor só reconhece shaders, e o que está nos jogos da Unreal costuma vir em Oodle: o ganho precisa ser medido primeiro |
+| SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | **Não integrados agora** | Medido: nas amostras públicas só 5 de 1.080 shaders se abrem (os outros estão em Oodle) e nenhum é SPIR-V. Não há o que ganhar até haver shaders legíveis |
 | RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |
 | AssetRipper e UABEA | GPL-3.0 e MIT | Referência para a Unity | Entram com o piloto da Unity |
 | FModel e CUE4Parse | GPL-3.0 e Apache-2.0 | Referência | A lista já foi conferida com os testes do CUE4Parse |

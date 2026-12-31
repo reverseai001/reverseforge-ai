@@ -673,7 +673,7 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 - **19 recusas, todas certas:** 8 pacotes criptografados e 11 arquivos que o bsa-rs estragou de propósito.
 - **Arquivos danificados:** 1.980 cópias com bytes trocados ou cortadas. 582 recusadas, o resto listado, nenhuma parada nem erro sem explicação; a mais lenta levou 0,09 s. Em 153 um arquivo saiu com outro conteúdo: UTOC, BSA e BA2 não guardam uma soma do conteúdo, e ninguém pode notar a troca só pelo pacote.
 - **Tempo:** o UTOC de 589 MB lista 2.377 itens em 0,3 s; o conteúdo do BA2 com Zlib sai a 210 MB/s.
-- **Sem outra testemunha:** o retoc não abre a versão 10 nem os dois UTOC da 5.8 divididos em partes; o repak para na versão 11. Nesses valem a lista do autor e o pacote sem compressão.
+- **Sem outra testemunha:** o retoc não abre a versão 10 nem os dois UTOC da 5.8 divididos em partes; o repak não abre a versão 15. Nesses valem a lista do autor e o pacote sem compressão. (Corrigido depois: o repak abre a versão 12, e nos onze pacotes públicos dela concorda conosco; seção 20.)
 - **Limites:** o conteúdo em Oodle não foi lido por nós; UTOC 9, 11 e 12, PAK 13 e 14, e BA2 3 (Starfield com LZ4) só têm arquivos nossos ou a descrição do formato. O maior BSA tem 3 MB, e LZ4 em BSA só apareceu nos arquivos de teste do bsa-rs. **VBF:** nenhum feito por outros foi achado.
 
 ## 20. Gravar um pacote e lembrar do que já foi lido
@@ -696,7 +696,8 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 | 1.506 arquivos nossos, versões 3, 4, 5, 7, 8 e 11, na mesma ordem de conteúdo | **Idênticos ao do repak, byte a byte**, nas seis |
 | Um pacote pequeno para cada PAK público (28): até cinco arquivos, com um byte trocado | 23 gravados; o repak lista e extrai igual os 87 arquivos. Quatro têm índice criptografado e em um nada pode ser lido por nós |
 
-- **Limite:** o repak para na versão 11, então os pacotes para a Unreal 5.8 e 6.0 saem nela. Nenhum motor da Unreal abriu um deles.
+- **O repak como testemunha** (`pack-check --witness`): abre 13 dos 28 PAKs públicos, versões 11 e 12, com a mesma lista e 100 de 100 conteúdos iguais. A versão 15 ele não abre, e quatro têm índice criptografado.
+- **Limite:** o repak só grava até a versão 11, então os pacotes para a Unreal 5.8 e 6.0 saem nela. Nenhum motor da Unreal abriu um deles.
 - **A leitura também avançou desde `packs-1.json`:** o conteúdo em LZ4 passou de 0 para 1.505 arquivos certos em cinco versões. Nenhum conteúdo errado nas duas medidas.
 
 **A memória** (`scripts/bench-memory.py`, `memory-packs-1.json`), nos 104 pacotes públicos que o motor abre, 32 MB, mediana de três:

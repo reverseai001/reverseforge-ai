@@ -376,7 +376,63 @@ class AndroidBuild:
         if ctx.out.exists():shutil.rmtree(ctx.out)
         ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
 
-TYPES={"inspect":Inspect,"outline":Outline,"map":Map,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
+PACKAGES=(".bsa",".ba2",".vbf",".pak",".archive");PLUGINS=(".esm",".esp",".esl",".omwaddon")  # a .utoc needs the files beside it, and an imported file stands alone
+def _package(inputs,others):
+    """(id of the one package, the other inputs), or a clear error."""
+    end=lambda r:Path(r["path"]).suffix.lower();packs=[r for r in inputs if end(r) in PACKAGES];rest=[r for r in inputs if end(r) not in PACKAGES]
+    if len(packs)!=1 or others and any(end(r) not in others for r in rest):raise ValueError("Use one package of a game ("+", ".join(PACKAGES)+")"+(" and, as help, plugins that name its files ("+", ".join(others)+")" if others else " and the new files"))
+    return packs[0]["id"],rest
+def _inner(v):return isinstance(v,str) and 0<len(v)<=300 and v.isprintable()
+
+class PackageStudy:
+    """What lies in one package of a game, what each file is and who uses it, with what was read before. Chosen files come out as copies."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        _package(inputs,PLUGINS);p=_options(params,{"find":("",lambda v:v=="" or _inner(v)),"limit":(200,_whole(1,2000)),"take":([],lambda v:isinstance(v,list) and len(v)<=20 and all(map(_inner,v)))})
+        return {**p,"take":sorted(set(p["take"]))}
+    @staticmethod
+    def needs(params,inputs):return _needs(ram=GIB,disk=256*MIB+(sum(r["size"] for r in inputs) if params.get("take") else 0))
+    @staticmethod
+    def run(ctx):
+        from . import inside,studies
+        if ctx.out.exists():shutil.rmtree(ctx.out)
+        ctx.out.mkdir();pack=next(p for p,r in ctx.inputs if p.suffix.lower() in PACKAGES);beside=[p for p,_ in ctx.inputs if p!=pack]
+        d=studies.short(studies.study(pack,seconds=max(10,ctx.seconds-30)),find=ctx.params["find"] or None,most=ctx.params["limit"],beside=beside);taken=[]
+        if ctx.params["take"]:
+            rows=inside.PACKS[inside.pack_kind(pack)](pack).rows
+            for i,name in enumerate(ctx.params["take"]):
+                hits=[r["path"] for r in rows if studies.plain(r["path"])==studies.plain(name)]
+                if len(hits)!=1:raise ValueError(f"The package holds no file with this path, or more than one: {name}")
+                to=ctx.out/"files"/f"{i+1:02}";to.mkdir(parents=True);r=inside.take(pack,hits[0],to,authorized=True);taken.append({"path":name,"file":Path(r["path"]).relative_to(ctx.out).as_posix(),"size":r["size"],"sha256":r["sha256"]})
+        (ctx.out/"study.json").write_text(json.dumps({**d,**({"taken":taken} if taken else {})},indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
+        # The log is what an agent reads: the rows first, each on its line, and the sums at the end, where the tool begins.
+        for x in d["rows"][:100]:print(json.dumps(x,ensure_ascii=False,separators=(",",":"))[:600])
+        print(json.dumps({**{k:v for k,v in d.items() if k!="rows"},**({"taken":taken} if taken else {})},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({},1,1)
+
+class PackageChange:
+    """A new package with changed files, and its receipt. The package that was imported is only read, and no game is touched: putting the result into a game is a separate step of the person."""
+    may_be_empty=False
+    @staticmethod
+    def check(params,inputs):
+        pack,rest=_package(inputs,None);p=_options(params,{"put":(None,lambda v:isinstance(v,dict) and 1<=len(v)<=200 and all(_inner(k) and isinstance(x,str) for k,x in v.items())),"only_changed":(False,lambda v:type(v) is bool),"mipmaps":("keep",lambda v:v in ("keep","all","none")),"use":("",lambda v:v in ("","color","cutout","normal","normal-xy","data")),"name":("",lambda v:v=="" or isinstance(v,str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}",v)))})
+        if set(p["put"].values())!={r["id"] for r in rest}:raise ValueError("put says for each path in the package which of the other files goes there, by its id, and every file has a place")
+        own=Path(next(r["path"] for r in inputs if r["id"]==pack)).name;end=Path(own).suffix
+        if not p["name"]:p["name"]=Path(own).stem[:60]+("_mod_P" if end.lower()==".pak" else "_mod")+end if p["only_changed"] else own
+        if Path(p["name"]).suffix.lower()!=end.lower():raise ValueError(f"The name of the new package ends with {end}")
+        return p
+    @staticmethod
+    def needs(params,inputs):return _needs(packages=("pillow","numpy") if any(Path(r["path"]).suffix.lower() in (".png",".tif",".tiff",".tga",".bmp") for r in inputs) else (),ram=GIB,disk=256*MIB+2*sum(r["size"] for r in inputs))
+    @staticmethod
+    def run(ctx):
+        from . import rework
+        if ctx.out.exists():shutil.rmtree(ctx.out)
+        ctx.out.mkdir();at={r["id"]:p for p,r in ctx.inputs};pack=next(p for p,_ in ctx.inputs if p.suffix.lower() in PACKAGES);p=ctx.params
+        r=(rework.patch if p["only_changed"] else rework.edit)(pack,ctx.out/p["name"],{k:at[i] for k,i in p["put"].items()},use=p["use"] or None,mips={"keep":None,"all":True,"none":False}[p["mipmaps"]],authorized=True)
+        for x in r["changed"][:100]:print(json.dumps({k:v for k,v in x.items() if k!="used_by" or v},ensure_ascii=False,separators=(",",":"))[:900])
+        print(json.dumps({k:r[k] for k in ("job","from","to","checks","undo","scope","seconds")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({},1,1)
+
+TYPES={"package-study":PackageStudy,"package-change":PackageChange,"inspect":Inspect,"outline":Outline,"map":Map,"source":Source,"decompile":Decompile,"compile":Compile,"android-build":AndroidBuild,"texture-2x":Texture,"texture-upscale":Upscale,"texture-set":TextureSet}
 
 # ---- job process
 

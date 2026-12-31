@@ -1,0 +1,42 @@
+"""Packages of games in the queue: studied and changed by the real worker and its job process. Every package here is written by the tests."""
+import hashlib,json,os,tempfile,unittest
+from pathlib import Path
+from unittest import mock
+from reverseforge import artifacts,filecare,inside,jobs,mcp_server,projects,repack,rework,worker
+from tests.test_creation import seen
+from tests.test_repack import texture
+
+class Packages(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);base=Path(t.name).resolve();p=mock.patch.dict(os.environ,{"REVERSEFORGE_HOME":str(base/"home")});p.start();self.addCleanup(p.stop);(base/"home").mkdir();self.root=base/"p";projects.init(self.root,"alvo","Alvo",authorized=True)
+        self.files={"textures/a.dds":texture(8,8,4),"textures/b.dds":texture(8,8,4,b"\x22"),"scripts/one.txt":b"first"};self.pack=self.made("Own.bsa","bsa-105")
+    def add(self,name):return artifacts.add(self.root,f"inputs/{name}",authorized=True,origin="own test file")["id"]
+    def put(self,name,b):(self.root/"inputs"/name).write_bytes(b);return self.add(name)
+    def made(self,name,form):repack.make(self.root/"inputs"/name,self.files,form);return self.add(name)
+    def run_(self,kind,files,**params):
+        """(state, folder of the result, spec) after the real worker ran it."""
+        spec=jobs.describe(self.root,kind,files,params=params,mode="local");jobs.Queue(self.root).submit(spec);worker.work(self.root,location="local",authorized=True,max_jobs=1,keep_free=1);row=next(x for x in jobs.Queue(self.root).list() if x["job_id"]==spec["job_id"])
+        return row,self.root/"runs/jobs"/spec["job_id"]/"out",spec
+    def test_a_study_with_a_copy(self):
+        row,out,_=self.run_("package-study",[self.pack],find="textures",take=["scripts/one.txt"]);self.assertEqual(row["state"],"done",row);d=json.loads((out/"study.json").read_text(encoding="utf-8"))
+        self.assertEqual((d["files"],d["counts"]["texture"],{x["path"] for x in d["rows"]}),(3,2,{"textures/a.dds","textures/b.dds"}));self.assertEqual((out/d["taken"][0]["file"]).read_bytes(),b"first")
+        self.assertEqual([filecare.what("package-study",x) for x in ("study.json",d["taken"][0]["file"])],[("report","study"),("ready",None)])
+        row,_,_=self.run_("package-study",[self.pack],take=["scripts/none.txt"]);self.assertEqual(row["state"],"failed");self.assertIn("no file with this path",json.dumps(row))
+    def test_a_change_and_its_receipt(self):
+        i=self.put("new.txt",b"second");before=hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest();row,out,spec=self.run_("package-change",[self.pack,i],put={"scripts/one.txt":i});self.assertEqual(row["state"],"done",row);self.assertEqual(spec["params"]["name"],"Own.bsa")
+        want={**self.files,"scripts/one.txt":b"second"};self.assertEqual(seen(inside.look(out/"Own.bsa")),{n:hashlib.sha256(b).hexdigest() for n,b in want.items()});self.assertEqual(rework.again(out/"Own.bsa.receipt.json")["files"],{"scripts/one.txt":True})
+        self.assertEqual(hashlib.sha256((self.root/"inputs/Own.bsa").read_bytes()).hexdigest(),before);self.assertEqual((filecare.what("package-change","Own.bsa"),filecare.what("package-change","Own.bsa.receipt.json")),(("ready",None),("record","receipt")))
+    def test_a_small_pak(self):
+        pak,i=self.made("Game.pak","pak-11"),self.put("new.txt",b"second");row,out,_=self.run_("package-change",[pak,i],put={"scripts/one.txt":i},only_changed=True);self.assertEqual(row["state"],"done",row);self.assertEqual(seen(inside.look(out/"Game_mod_P.pak")),{"scripts/one.txt":hashlib.sha256(b"second").hexdigest()})
+    def test_a_refused_change_leaves_no_result(self):
+        i=self.put("new.txt",b"no picture");row,out,_=self.run_("package-change",[self.pack,i],put={"textures/a.dds":i});self.assertEqual(row["state"],"failed");self.assertIn("Nothing was written",json.dumps(row));self.assertFalse(out.exists())
+    def test_what_is_not_a_job(self):
+        i=self.put("new.txt",b"second");say=lambda kind,files,**p:jobs.describe(self.root,kind,files,params=p,mode="local")
+        for kind,files,p in (("package-study",[i],{}),("package-study",[self.pack,i],{}),("package-study",[self.pack],{"take":["a"]*21}),("package-study",[self.pack],{"command":"x"}),("package-change",[self.pack],{"put":{}}),("package-change",[self.pack,i],{}),("package-change",[self.pack,i],{"put":{"scripts/one.txt":"A-"+"0"*16}}),*(("package-change",[self.pack,i],{"put":{"scripts/one.txt":i},"name":n}) for n in ("../x.bsa","x.exe",".bsa"))):
+            with self.subTest(kind,**p),self.assertRaises(ValueError):say(kind,files,**p)
+        self.assertEqual(say("package-change",[self.pack,i],put={"scripts/one.txt":i})["needs"]["packages"],[]);j=self.put("a.png",b"x");self.assertEqual(say("package-change",[self.pack,j],put={"textures/a.dds":j})["needs"]["packages"],["pillow","numpy"])
+    def test_an_agent_only_with_the_word_of_the_owner(self):
+        i=self.put("new.txt",b"second")
+        with self.assertRaisesRegex(ValueError,"allows here only"):mcp_server._submit(self.root,["package-study"],"package-change",[self.pack,i],{"put":{"scripts/one.txt":i}})
+        r=mcp_server._submit(self.root,["package-change"],"package-change",[self.pack,i],{"put":{"scripts/one.txt":i}});self.assertEqual(jobs.Queue(self.root).show(r["job_id"])["state"],"queued")
+if __name__=="__main__":unittest.main()

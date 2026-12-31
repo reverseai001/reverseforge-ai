@@ -3429,11 +3429,11 @@
       "depends": [
         "package-rework"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "repak for PAK, retoc for UTOC, bsatool for BSA, asked for a list and told apart from our own word.",
-      "proof": "pending",
+      "note": "witness.py, pack-check --witness: repak for PAK and bsatool for BSA, the whole list and up to 20 files. A planted difference is named and an absent program changes nothing (tests/test_witness.py); the real repak agrees on the public PAK that it reads. Open: retoc for UTOC, and Windows with the real programs.",
+      "proof": "partial",
       "accept": "A planted difference is named, and an absent tool changes nothing"
     },
     {
@@ -3447,7 +3447,7 @@
       "status": "todo",
       "owner": null,
       "target": "engine",
-      "note": "As separate programs with a fixed version. First measure how many shaders of the public samples can be opened at all: most of Unreal's are packed with Oodle. Not integrated without a gain.",
+      "note": "Measured on 2026-12-31: 5 of the 1,080 shaders in the public samples can be opened, all of DirectX; 1,069 are packed with Oodle and none is SPIR-V. So nothing is integrated now (docs/EXPERIMENTOS.md). Looked at again when readable shaders exist, for example the ones of the owner's Skyrim. Then as separate programs with a fixed version.",
       "proof": "pending"
     },
     {
@@ -3459,11 +3459,11 @@
         "package-rework",
         "package-memory"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "Closed parameters, approval before a change, results by reference. A new MCP tool needs its reason in docs/TOKENS.md.",
-      "proof": "pending"
+      "note": "Job types package-study and package-change (worker.py), run by the real worker in tests/test_package_jobs.py. Closed parameters; the owner allows each type; the result is a new package in the folder of the job, never in a game. No new MCP tool (docs/TOKENS.md). Open: no agent of a provider has used them, and UTOC needs the files beside it.",
+      "proof": "partial"
     },
     {
       "id": "engine-expansion",

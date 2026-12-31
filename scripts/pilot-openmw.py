@@ -83,6 +83,7 @@ def main():
     r=rework.edit(made,edited,{TEXTURE:work/"new/grass_01.png"},mips=True,authorized=True);step["7 and 8 change and pack"]={"changed":r["changed"],"checks":r["checks"],"seconds":r["seconds"]}
     if has:
         got=other(edited,work/"by-bsatool");diff=sorted(k for k in want if got.get(k)!=want[k]);step["9 the archive after, by bsatool"]={"files":len(got),"other_content":diff,"new_content_as_wanted":got.get(TEXTURE)==r["changed"][0]["after"]["sha256"]}
+        step["9 pack-check --witness"]={k:v for k,v in rework.check(r["receipt"],made,"").items() if k!="files"}
     # 10 and 11: what the second look costs: the same file, the changed one, and the same with an empty memory.
     same=studies.study(made);after=r["memory"]["after"];cold=studies.study(edited,fresh=True);step["11 again"]={"same_archive":{**same["from_memory"],"seconds":same["seconds"]},"changed_archive":after,"changed_archive_without_memory":{**cold["from_memory"],"seconds":cold["seconds"]}}
     if not q.no_run:
