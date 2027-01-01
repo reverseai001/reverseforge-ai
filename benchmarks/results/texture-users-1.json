@@ -1,0 +1,84 @@
+{
+ "schema_version": 1,
+ "kind": "texture-users",
+ "mods": [
+  {
+   "mod": "APK-Skyrim/Midas-Magic-Spells-for-Skyrim-FIXED",
+   "models": 48,
+   "unread": 0,
+   "no_kind": 5,
+   "textures": 69
+  },
+  {
+   "mod": "DCCStudios/F4Previewer",
+   "models": 51,
+   "unread": 0,
+   "no_kind": 0,
+   "textures": 1
+  },
+  {
+   "mod": "chesko256/Campfire",
+   "models": 258,
+   "unread": 0,
+   "no_kind": 245,
+   "textures": 319
+  },
+  {
+   "mod": "evodube/SkyrimPainter",
+   "models": 9,
+   "unread": 0,
+   "no_kind": 3,
+   "textures": 5
+  },
+  {
+   "mod": "evodube/SkyrimYacht",
+   "models": 31,
+   "unread": 0,
+   "no_kind": 31,
+   "textures": 52
+  },
+  {
+   "mod": "fadingsignal/CampsiteFO4",
+   "models": 27,
+   "unread": 0,
+   "no_kind": 25,
+   "textures": 97
+  },
+  {
+   "mod": "servaltullius/SkyrimPoE",
+   "models": 8,
+   "unread": 0,
+   "no_kind": 0,
+   "textures": 11
+  },
+  {
+   "mod": "zinattka/FPVDrone",
+   "models": 11,
+   "unread": 0,
+   "no_kind": 9,
+   "textures": 11
+  }
+ ],
+ "textures": 565,
+ "one_model": {
+  "answers": 51,
+  "the_folder_says_it_too": 38,
+  "the_same": 22,
+  "only_the_models_say_it": 13
+ },
+ "two_or_more": {
+  "answers": 35,
+  "the_folder_says_it_too": 32,
+  "the_same": 30,
+  "only_the_models_say_it": 3
+ },
+ "wrong": {
+  "architecture, not creatures": 2,
+  "effects, not vegetation": 3,
+  "effects, not weapons": 3,
+  "effects, not architecture": 2,
+  "weapons, not objects": 6,
+  "weapons, not architecture": 2
+ },
+ "least_models_in_the_engine": 2
+}

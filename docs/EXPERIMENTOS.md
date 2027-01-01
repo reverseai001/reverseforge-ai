@@ -44,3 +44,4 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | 01/01/2027 | Contar todo defeito apontado contra o método | O próprio original recebe os mesmos avisos em boa parte das texturas | Só conta o que o original não mostra (seção 38) |
 | 01/01/2027 | Separar texturas por material só olhando a imagem (SigLIP 2, CLIP, DINOv2) | No aspecto de jogo antigo, 69% no melhor caso, contra 59% de responder sempre o mais comum. Metal e chão erram muito | Só como última voz, opcional, e só para pedra ou madeira com folga (seção 40) |
 | 01/01/2027 | `auto` sem nenhum modelo de cor no computador | Caía no Lanczos sem avisar | Agora é recusado, com o motivo. Um método exato não é um remaster |
+| 01/01/2027 | Dar a uma textura a categoria do único modelo que a usa | 22 de 38 certas em oito mods públicos; efeitos usam texturas de outras coisas | São precisos dois modelos de acordo: 30 de 32 (seção 41) |

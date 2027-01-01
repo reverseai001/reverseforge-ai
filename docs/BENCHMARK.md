@@ -1380,3 +1380,16 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 - Por material, o SigLIP 2 acerta 92% da madeira e só 56% do metal, como publicadas. Nas pequenas em BC1, a diferença para responder sempre “alvenaria” é de dez pontos. Sozinho, isso não serve para separar um jogo.
 - **Decisão:** ele só fala quando a resposta vence a segunda com folga (0,025) e só diz pedra ou madeira. Com essa regra, no aspecto de jogo antigo, acertou 92% das 26 respostas no ambientCG e 96% das 24 no Poly Haven. O resto fica sem resposta, e ele é a voz mais fraca: nome, pasta e pacote de conhecimento vêm antes.
 - **Limites:** o corte foi escolhido olhando estas mesmas texturas, então os 92% e 96% são otimistas; falta conferir em outras. São 50 respostas ao todo. Nenhuma textura é de um jogo. Personagens, folhagem e água não foram medidos.
+
+## 41. O que uma textura mostra, pelos modelos que a usam
+`scripts/bench-texture-users.py`; `benchmarks/results/texture-users-1.json`. Oito mods públicos de Skyrim e Fallout 4 com licença, 443 modelos, 565 texturas citadas. A pasta do modelo diz o que ele é; a pasta da textura, que o jogo padroniza, é a resposta de conferência.
+
+| Modelos que usam a textura | Respostas | Conferíveis pela pasta | Iguais |
+| --- | --- | --- | --- |
+| Um só | 51 | 38 | 22 |
+| Dois ou mais, com quatro em cinco de acordo | 35 | 32 | 30 |
+
+- **Um modelo sozinho não é resposta:** um efeito de magia usa uma pedra, uma flecha ou uma planta que já existia. Por isso o motor pede dois.
+- Os dois erros que sobram são a cor e o normal de um machado que fica na pasta de objetos. Chamar de arma também faz sentido.
+- **Ajuda pouco nestes mods:** só 3 respostas eram novas, porque as pastas das texturas já dizem quase tudo. O ganho esperado é em jogos com pastas que não dizem nada, e isso **não foi medido**.
+- **Limites:** o mínimo de dois foi escolhido nestes mesmos mods. No FFXII os mapas e os modelos deles ficam na mesma pasta, então nada muda ali.

@@ -5,8 +5,8 @@
     packs() / bring(file)               knowledge about the files of one game, engine or family of games: paths, endings, names, where a mod goes
     tell(path, ...)                     the same for one path
 
-Who speaks, the strongest first: the person; the same bytes, answered before; the knowledge pack of the game; the materials of the project; then words of
-the path, the other maps of the same material, and, when it was asked, a model that looks at the picture. Two of the same strength that disagree leave the
+Who speaks, the strongest first: the person; the same bytes, answered before; the knowledge pack of the game; the materials of the project and the models that
+use the texture; then words of the path, the other maps of the same material, and, when it was asked, a model that looks at the picture. Two of the same strength that disagree leave the
 answer open, and both are shown. Nothing is forced: an open answer is an answer. A wish of a person is kept for that game and never becomes a rule for all."""
 import json
 import re
@@ -48,6 +48,7 @@ def check_pack(d):
         glob(r.get("path"))
     for g in d.get("marks",[]):glob(g)
     if any(not isinstance(k,str) or not 0<len(k)<=30 or v not in MAPS for k,v in ends.items()) or d.get("plain") not in (None,*MAPS) or any(not isinstance(k,str) or not isinstance(v,str) or len(k)>60 or len(v)>120 or not v.isprintable() for k,v in names.items()):raise ValueError("An ending or a name of this pack cannot be used")
+    if (m:=d.get("models")) is not None and (not isinstance(m,list) or len(m)!=2 or any(not isinstance(x,str) or "/" in x or not _PARTS.fullmatch(x) for x in m)):raise ValueError("The folder of the models in this pack cannot be used")
     if (i:=d.get("install")) is not None:
         if not isinstance(i,dict) or not isinstance(i.get("to"),str) or not isinstance(i.get("from"),list) or not all(isinstance(x,str) and _PARTS.fullmatch(x.lower()) for x in i["from"]) or i.get("files") not in ("dds","phyre","any") or any(not isinstance(t,str) or t.startswith("/") or any(x in ("..",".") or ":" in x or "\\" in x for x in t.split("/")) for t in (i["to"],i.get("root",""))) or not isinstance(i.get("needs",[]),list) or not isinstance(i.get("note",""),str):raise ValueError("The place for mods in this pack cannot be used")
     return d
@@ -111,7 +112,7 @@ def by_words(rel):
     return out
 def decide(said):
     """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open."""
-    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder") else 5 if s["by"]!="eye" else 6)
+    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model") else 5 if s["by"]!="eye" else 6)
     if not said:return {"value":None,"trust":"unknown","by":None,"why":"nothing says it"}
     top=min(map(rank,said));first=[s for s in said if rank(s)==top];values={s["value"] for s in first};rest=[s for s in said if s["value"]!=first[0]["value"]]
     if len(values)>1:return {"value":None,"trust":"unknown","by":None,"why":"two sources disagree","against":first}
@@ -150,12 +151,13 @@ def _remembered(game):
 def _seat(above,path):
     """The folder of a texture with every number as #, so that what was said of one thing counts for its neighbours. Without the place on this computer: only the folders below the chosen one and its own name."""
     v=(above.rsplit("/",1)[-1]+"/"+path).lower().split("/")[:-1];return re.sub(r"\d","#","/".join(v[-4:]))
-def sort(root,ident,*,game=None,eye=None,say=lambda **k:None):
-    """Answers for every texture that was looked at. game: the id of a pack, or "none"; without it the marks of the packs are asked. eye: {path: {"stuff": (value, share)}} of a model that looked."""
+def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
+    """Answers for every texture that was looked at. game: the id of a pack, or "none"; without it the marks of the packs are asked. eye: {path: {"stuff": (value, share)}} of a model that looked. users: {path: {"object": (value, why)}} of the models that wear them (texture_users).
+    Both are kept, so a later sort without them still knows what they said; the eye only for the same picture."""
     d=sets.load(root,ident);known=packs();up=_above(d["folder"]);now=game or d.get("game")
     if now not in (None,"none") and now not in known:raise ValueError("Unknown knowledge pack. There are: "+", ".join(known))
     with closing(sets._db(root,ident)) as db:
-        rows=[dict(r) for r in db.execute("SELECT path,sha,kind,own,why,gray,form,alpha,material,own_kinds,problem FROM files WHERE looked=1 ORDER BY path")];guess=None
+        rows=[dict(r) for r in db.execute("SELECT path,sha,kind,own,why,gray,form,alpha,material,own_kinds,problem,seen FROM files WHERE looked=1 ORDER BY path")];guess=None
         if now is None:guess=found(d["folder"],[r["path"] for r in rows],known)
         pack=known.get(now or guess);scope=pack["id"] if pack else "";sha,seats=_remembered(scope);habits=purpose.sources();kin=purpose.families((r["path"] for r in rows),habits);told={}
         for r in rows:
@@ -178,8 +180,12 @@ def sort(root,ident,*,game=None,eye=None,say=lambda **k:None):
                 elif r["own"] in ("color","cutout"):said["map"].append(_say("color","sure","person","you said it"))
                 elif r["own"]=="ui":said["object"].append(_say("interface","sure","person","you said it"))
             elif r["kind"]=="ui":said["object"].append(_say("interface","likely","name","a word for an interface"))
-            for ask,(v,share) in ((eye or {}).get(p) or {}).items():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
-            told[p]={"said":said,"group":group,"what":what,"material":r["material"]}
+            old=json.loads(r["seen"] or "{}")
+            if eye is not None:old["eye"]={"sha":r["sha"],"said":eye[p]} if p in eye else None
+            if users is not None:old["users"]=users.get(p)
+            for ask,(v,why) in (old.get("users") or {}).items():said[ask].append(_say(v,"likely","model",why))
+            for ask,(v,share) in ((old.get("eye") or {}).get("said") or {}).items() if (old.get("eye") or {}).get("sha")==r["sha"] else ():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
+            told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":r["material"]}
         # The maps of one material show one thing: what is known of one holds for the others as a hint.
         kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
         for p,x in told.items():by[x["material"]].append(p)
@@ -192,7 +198,7 @@ def sort(root,ident,*,game=None,eye=None,say=lambda **k:None):
                         if kinds[p][ask]["value"] is None and not kinds[p][ask].get("against"):kinds[p][ask]=_say(value,"likely","same-material","as "+who.rsplit("/",1)[-1])
         db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why='pack'")
         for p,k in kinds.items():
-            x=told[p];db.execute("UPDATE files SET object=?,map=?,stuff=?,told=?,game=? WHERE path=?",(*(k[a]["value"] for a in ASKS),json.dumps({**{a:{b:c for b,c in k[a].items() if b!="value"} for a in ASKS},**{a:x[a] for a in ("group","what") if x[a]}},ensure_ascii=False),scope or None,p))
+            x=told[p];db.execute("UPDATE files SET object=?,map=?,stuff=?,told=?,game=?,seen=? WHERE path=?",(*(k[a]["value"] for a in ASKS),json.dumps({**{a:{b:c for b,c in k[a].items() if b!="value"} for a in ASKS},**{a:x[a] for a in ("group","what") if x[a]}},ensure_ascii=False),scope or None,x["seen"],p))
             if k["map"]["by"] and k["map"]["by"].startswith("pack:"):
                 # What the pack knows decides how a texture is made, where nothing else did and the pixels do not say otherwise.
                 t=purpose.TREAT.get(k["map"]["value"],"data");r=db.execute("SELECT kind,why,alpha FROM files WHERE path=? AND problem IS NULL",(p,)).fetchone()
@@ -290,6 +296,10 @@ def main(args):
             from . import texture_eye
             if not args.authorized:raise ValueError("Explicit authorization required")
             eye=texture_eye.look(args.root,args.set)
-        return sort(args.root,args.set,game=args.game,eye=eye)
+        users=about=None
+        if args.models:
+            from . import texture_users
+            users,about=texture_users.look(args.root,args.set,args.models,game=args.game,authorized=args.authorized)
+        return {**sort(args.root,args.set,game=args.game,eye=eye,users=users),**({"models":about} if about else {})}
     if a=="list":return listed(args.root,args.set,limit=args.limit,offset=args.offset,find=args.find,**{k:v for k,v in _pairs(args.where).items() if k in ASKS})
     return correct(args.root,args.set,_pairs(args.to),paths=args.paths,choice=_pairs(args.where) or None,learn=not args.only_here)

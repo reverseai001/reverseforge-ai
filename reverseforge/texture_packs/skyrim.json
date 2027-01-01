@@ -19,6 +19,10 @@
    "use": "names of folders"
   }
  ],
+ "models": [
+  "meshes",
+  "textures"
+ ],
  "marks": [
   "**/textures/architecture/**",
   "**/textures/armor/**",

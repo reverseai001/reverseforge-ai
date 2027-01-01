@@ -4122,11 +4122,16 @@
       "depends": [
         "texture-kinds"
       ],
-      "status": "todo",
-      "owner": null,
+      "status": "review",
+      "owner": "claude",
       "target": "engine",
-      "note": "The maps of FFXII name the place and not the thing. GTA does it by its .ide files. Models of PhyreEngine, NIF and REDengine are read already and name their textures.",
-      "proof": "pending"
+      "note": "texture_users.py; two models have to agree: 30 of 32 right on eight public mods, one alone 22 of 38 (BENCHMARK 41). Open: a game whose folders say nothing, the parts of the maps of FFXII, and the .ide files of GTA.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
     }
   ]
 }

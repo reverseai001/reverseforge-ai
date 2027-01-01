@@ -56,6 +56,22 @@ class Decisions(unittest.TestCase):
         r=kinds.decide([s("sky","likely","name"),s("water","likely","folder")]);self.assertIsNone(r["value"]);self.assertEqual(2,len(r["against"]))
         self.assertEqual("sky",kinds.decide([s("sky","likely","name"),s("water","likely","eye")])["value"],"a model that looks is the weakest");self.assertEqual("unknown",kinds.decide([])["trust"])
 
+class Wearers(unittest.TestCase):
+    """Which models use a texture, and when that is an answer."""
+    def test_names_are_written_in_one_way(self):
+        from reverseforge import texture_users as u
+        for a,b in (("Textures\\Own\\A.dds","textures/own/a"),("own/skin.dds.phyre","own/skin"),("a/b/../c.png","a/c"),("./x.tga","x"),("base/x.xbm","base/x")):self.assertEqual(b,u.plain(a))
+        self.assertEqual({"q/a.png":{"textures/q/a"}},dict(u.match(["q/a.png","r/b.png"],"game/textures",["textures/q/a","textures/none","zz/b"])))
+        self.assertEqual({},dict(u.match(["x/a.png","y/a.png"],"",["a"])),"a name that fits two fits none")
+    def test_one_model_is_no_answer_and_neither_are_two_that_disagree(self):
+        from reverseforge import texture_users as u
+        self.assertIsNone(u.voice({"a":"weapons"}));self.assertEqual("weapons",u.voice({"a":"weapons","b":"weapons"})[0]);self.assertIsNone(u.voice({"a":"weapons","b":"effects"}));self.assertIsNone(u.voice({"a":"sky","b":"sky","c":None,"d":None,"e":None}))
+        self.assertEqual("sky",u.voice({**{str(i):"sky" for i in range(4)},"x":"water"})[0])
+    def test_a_folder_of_models_follows_the_one_of_textures_only_where_the_pack_says_so(self):
+        from reverseforge import texture_users as u
+        p=kinds.packs();self.assertEqual("architecture",u.kind("data/meshes/architecture/q/x01.nif",p["skyrim"])[0]);self.assertIsNone(u.kind("data/meshes/q/x01.nif",p["skyrim"]));self.assertEqual("weapons",u.kind("any/sword01.glb")[0])
+        with self.assertRaises(ValueError):kinds.check_pack({**p["skyrim"],"models":["../x","y"]})
+
 @unittest.skipIf(np is None,"needs Pillow and numpy")
 class Folder(unittest.TestCase):
     def setUp(self):
@@ -85,6 +101,19 @@ class Folder(unittest.TestCase):
         from reverseforge import projectview
         kinds.sort(self.root,self.ident,game="ffxii");r=projectview.state(self.root,"ampliar as texturas")["texture_folders"];self.assertEqual([({"characters":2,"creatures":1},5)],[(x["objects"],x["object_open"]) for x in r]);self.assertNotIn("artdata",json.dumps(r));self.assertLess(len(json.dumps(r)),400);self.assertNotIn("texture_folders",projectview.state(self.root,"decompile a program"))
     def copy(self,f):import shutil;to=self.base/"cinco"/f.name;shutil.copytree(f,to);return to
+    def test_what_models_and_the_eye_said_stays_after_a_correction(self):
+        from reverseforge import texture_users as u
+        from .test_nif import plain
+        game=self.base/"sete/Data";noise(game/"textures/own/a.png",11);noise(game/"textures/own/b.png",12);noise(game/"textures/own/other.png",13)
+        for to,t in (("weapons/a.nif",b"a"),("weapons/b.nif",b"a"),("weapons/c.nif",b"b")):p=game/"meshes"/to;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(plain().replace(b"own\\a",b"own\\"+t))
+        (game/"meshes/weapons/bad.nif").write_bytes(b"no model");self.ident=self.take("sete",game/"textures")
+        with self.assertRaisesRegex(ValueError,"authorization"):u.look(self.root,self.ident,[game],authorized=False)
+        v,n=u.look(self.root,self.ident,[game],game="skyrim",authorized=True);self.assertEqual({"models":3,"unread":1,"no_kind":0,"textures_named":4,"answers":1},n);self.assertEqual(["own/a.png"],list(v))
+        kinds.sort(self.root,self.ident,game="skyrim",users=v,eye={"own/other.png":{"stuff":("wood",.05)}})
+        for _ in range(2):
+            r=self.rows();self.assertEqual(("weapons","likely","model"),tuple(r["own/a.png"]["object"][k] for k in ("value","trust","by")));self.assertIn("2 of 2 models",r["own/a.png"]["object"]["why"]);self.assertIsNone(r["own/b.png"]["object"]["value"]);self.assertEqual("eye",r["own/other.png"]["stuff"]["by"])
+            kinds.correct(self.root,self.ident,{"object":"ground"},paths=["own/other.png"])
+        kinds.sort(self.root,self.ident,users={});self.assertIsNone(self.rows()["own/a.png"]["object"]["value"],"and new models take the place of the old ones")
     def test_rules_for_some_textures(self):
         kinds.sort(self.root,self.ident,game="ffxii");sets.settle(self.root,self.ident,scale=2,model="auto",goal="remaster",rules=[{"where":{"object":"characters"},"scale":4,"model":"pbrify-v4"},{"where":{"group":"map"},"keep":True},{"where":{"path":"**/a02.png"},"keep":False,"model":"none"}])
         with patch("reverseforge.upscale.found",lambda:["pbrify-v4","pbrify-span-v4"]):p=sets.plan(self.root,self.ident,ai=True)

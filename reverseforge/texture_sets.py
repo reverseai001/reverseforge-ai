@@ -48,7 +48,7 @@ def _db(root,ident):
     try:
         db.execute(_TABLE)
         have={r["name"] for r in db.execute("PRAGMA table_info(files)")}
-        for c in ("way","object","map","stuff","told","game","own_kinds"):  # way: lists of 4.9; the others: texture_kinds
+        for c in ("way","object","map","stuff","told","game","own_kinds","seen"):  # way: lists of 4.9; the others: texture_kinds
             if c not in have:db.execute(f"ALTER TABLE files ADD COLUMN {c} TEXT")
         return db
     except sqlite3.DatabaseError as e:

@@ -24,7 +24,7 @@ Três respostas por textura, cada uma com valor, confiança (`sure`, `likely`, `
 - **map:** color, normal, roughness, metallic, ao, height, specular, emissive, opacity, subsurface, packed, mask, other.
 - **stuff:** stone, wood, fabric, metal, skin, hair, leather, glass, sand, earth, water, plant, other.
 
-Quem fala, do mais forte ao mais fraco: você; os mesmos bytes, já respondidos; o pacote de conhecimento do jogo; materiais do projeto e pastas iguais do mesmo jogo; palavras do caminho e pixels; outras texturas do mesmo material; o modelo que olha a imagem. Duas fontes da mesma força que discordam deixam a resposta **em aberto**, com as duas à vista.
+Quem fala, do mais forte ao mais fraco: você; os mesmos bytes, já respondidos; o pacote de conhecimento do jogo; materiais do projeto, pastas iguais do mesmo jogo e os modelos que usam a textura; palavras do caminho e pixels; outras texturas do mesmo material; o modelo que olha a imagem. Duas fontes da mesma força que discordam deixam a resposta **em aberto**, com as duas à vista.
 
 ```powershell
 $rf texture-kinds list C:\projeto T-... --where object=unknown
@@ -34,6 +34,8 @@ $rf texture-kinds correct C:\projeto T-... --paths caminho\a.dds --to object=aut
 Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Para pastas parecidas do **mesmo jogo** vira só uma dica, depois de três texturas e sem nenhuma contrária. Nunca vira regra para outros jogos. `--only-here` não ensina nada.
 
 **Olhar a imagem** é opcional: `texture-kinds eye --authorized` baixa o SigLIP 2 (1,5 GB, Apache-2.0), e `sort --look --authorized` o usa. Precisa de `pip install -e ".[eyes]"`. Só responde pedra ou madeira, e só com folga medida.
+
+**Perguntar aos modelos** também é opcional: `sort --models PASTA-OU-PACOTE ... --authorized` lê os modelos do jogo (`.nif`, glTF, PhyreEngine, REDengine; soltos, em BSA, BA2, VBF ou `.archive`) e vê quais usam cada textura. Dois ou mais precisam concordar ([BENCHMARK.md](BENCHMARK.md), 41). A resposta fica guardada para os próximos `sort`.
 
 ## Pacotes de conhecimento
 `texture-kinds packs` mostra os que há: `ffxii`, `skyrim`, `redengine`, `reengine`. Um pacote é um JSON com fontes e licenças, padrões de pasta, finais de nome, nomes de coisas e o lugar de um mod. Não tem código: nos padrões, `*` vale dentro de um nome, `**` vale qualquer pasta e `#` um algarismo. O seu entra com `texture-kinds packs --file meu.json --authorized`. O modelo a seguir é `reverseforge/texture_packs/skyrim.json`.
