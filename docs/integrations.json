@@ -1492,7 +1492,7 @@
    "license": "BSD-3-Clause",
    "source": "https://github.com/xinntao/Real-ESRGAN",
    "tool": "x4plus",
-   "evidence": "Passou na RTX 5070 do dono em 28/12/2026; docs/TEXTURE_UPSCALE.md",
+   "evidence": "Passou na RTX 5070 do dono em 28/12/2026, e em 01/01/2027 com uma textura real do FFXII; docs/TEXTURE_UPSCALE.md",
    "needs": [
     "PyTorch"
    ],
@@ -1500,6 +1500,120 @@
    "risk": "Projeto parado desde 2024; o modelo pode inventar detalhe",
    "criterion": "Comparação com a original em docs/TEXTURE_UPSCALE.md",
    "stage": "B"
+  },
+  {
+   "technology": "textures",
+   "mode": "library",
+   "stage": "E",
+   "id": "pbrify",
+   "name": "PBRify Remix (modelos)",
+   "does": "Amplia cores de texturas; faz mapas normal, de rugosidade e de altura",
+   "plan": "optional",
+   "level": "installed",
+   "license": "CC0-1.0",
+   "source": "https://github.com/Kim2091/PBRify_Remix",
+   "evidence": "benchmarks/results/texture-ai-1.json e texture-maps-1.json; docs/BENCHMARK.md, seções 38 e 39",
+   "needs": [
+    "PyTorch"
+   ],
+   "limits": "Os mapas feitos só da cor ficaram mais longe do real que um mapa liso",
+   "risk": "Treinado em ambientCG e Poly Haven: medir só com materiais publicados depois",
+   "criterion": "Mais perto de uma superfície real que o Lanczos em materiais que o modelo não viu"
+  },
+  {
+   "technology": "textures",
+   "mode": "library",
+   "stage": "E",
+   "id": "rundev-normals",
+   "name": "Modelos de mapas normais de RunDevelopment (RG0)",
+   "does": "Ampliam mapas normais, também os já compactados",
+   "plan": "optional",
+   "level": "installed",
+   "license": "CC0-1.0",
+   "source": "https://github.com/RunDevelopment/rundev-models",
+   "evidence": "benchmarks/results/texture-ai-1.json; docs/BENCHMARK.md, seção 38",
+   "needs": [
+    "PyTorch"
+   ],
+   "limits": "Relevo mais fino, mas direções menos exatas que as do método exato",
+   "risk": "O autor só diz parte do que foi usado no treino",
+   "criterion": "Direções pelo menos tão certas quanto as do método exato"
+  },
+  {
+   "technology": "textures",
+   "mode": "library",
+   "stage": "E",
+   "id": "realistic-rescaler",
+   "name": "4xRealisticRescaler",
+   "does": "Amplia cores de texturas realistas",
+   "plan": "optional",
+   "level": "installed",
+   "license": "WTFPL",
+   "source": "https://openmodeldb.info/models/4x-RealisticRescaler",
+   "evidence": "benchmarks/results/texture-ai-1.json; docs/BENCHMARK.md, seção 38",
+   "needs": [
+    "PyTorch"
+   ],
+   "limits": "Muda mais os valores que os outros",
+   "risk": "Autor: Mutin Choler. Pode inventar detalhe",
+   "criterion": "Mais perto de uma superfície real que o Lanczos, sem defeito que a original não mostre"
+  },
+  {
+   "technology": "textures",
+   "mode": "library",
+   "stage": "E",
+   "id": "hdcube",
+   "name": "HDcube (modelos)",
+   "does": "Ampliam cores de texturas de jogos antigos",
+   "plan": "optional",
+   "level": "installed",
+   "license": "HDcube Model License (2026)",
+   "source": "https://github.com/Venomalia/HDcube",
+   "evidence": "benchmarks/results/texture-ai-1.json; docs/BENCHMARK.md, seção 38",
+   "needs": [
+    "PyTorch"
+   ],
+   "limits": "O autor não diz com que imagens foram treinados",
+   "risk": "Licença própria: é mostrada antes de baixar, e os pesos não vão no nosso repositório",
+   "criterion": "Mais perto de uma superfície real que o Lanczos, sem defeito que a original não mostre"
+  },
+  {
+   "technology": "textures",
+   "mode": "library",
+   "stage": "E",
+   "id": "phhofm-models",
+   "name": "Modelos de Philip Hofmann (LSDIRplusC e NomosUniDAT2)",
+   "does": "Ampliam cores de texturas e fotos",
+   "plan": "optional",
+   "level": "installed",
+   "license": "CC-BY-4.0",
+   "source": "https://github.com/Phhofm/models",
+   "evidence": "benchmarks/results/texture-ai-1.json; docs/BENCHMARK.md, seção 38",
+   "needs": [
+    "PyTorch"
+   ],
+   "limits": "Os NomosUniDAT2 são muito lentos sem placa de vídeo",
+   "risk": "Feitos para fotos, não para jogos",
+   "criterion": "Ganho que pague o tempo"
+  },
+  {
+   "technology": "textures",
+   "mode": "reference",
+   "stage": "E",
+   "id": "lpips-dists",
+   "name": "LPIPS e DISTS",
+   "does": "Dizem se duas imagens parecem iguais a uma pessoa; conferem o nosso número de aparência",
+   "plan": "reference",
+   "level": "installed",
+   "license": "BSD-2-Clause e MIT",
+   "source": "https://github.com/richzhang/PerceptualSimilarity",
+   "evidence": "benchmarks/results/texture-ai-1.json, agreement_of_ranks",
+   "needs": [
+    "PyTorch"
+   ],
+   "limits": "Só no teste do GitHub; o motor não precisa deles",
+   "risk": "Aprenderam com fotos, não com texturas",
+   "criterion": "A mesma ordem dos métodos que o nosso número"
   },
   {
    "id": "swinir",

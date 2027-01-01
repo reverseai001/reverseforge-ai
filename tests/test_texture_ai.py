@@ -83,6 +83,9 @@ class Advice(unittest.TestCase):
     def test_finer_bumps_and_exact_directions_are_two_wishes(self):
         row=lambda g,u:NUMBERS(5,u,.9,kind="normal",stored="bc5",degrees=g);d=table(("lanczos",row(5,.3)),("normal-rg0",row(5.8,.1)),("normal-rg0-bc7",row(9,.05)),**{"lanczos":.1,"normal-rg0":9,"normal-rg0-bc7":9})
         self.assertEqual("lanczos",self.ask(d,"normal",form="BC5",goal="faithful")["method"]);r=self.ask(d,"normal",form="BC5");self.assertEqual("normal-rg0",r["method"]);self.assertIn("less exact",str(r["notes"]))  # the third turns too many directions
+    def test_each_model_of_the_list_tells_what_was_measured_of_it(self):
+        with mock.patch.object(advice,"results",lambda:{**self.three(),"maps":[{"map":"normal","method":"pbrify-normal-v3","degrees":9.7},{"map":"normal","method":"flat","degrees":7.2}]}):
+            r,=advice.known("hdcube");self.assertEqual(([.05,.20],{"halo":.5,"seam":.2}),(r["unlike"],r["faults"]));self.assertEqual(7.2,advice.known("pbrify-normal-v3")[0]["beside_it"][0]["degrees"]);self.assertEqual([],advice.known("nomosuni-dat2"))
     def test_a_comparison_teaches_every_later_game_without_names(self):
         row=lambda m,e,u,i:{"path":f"secret/stone_{i}.dds","model":None if m=="lanczos" else m,"scale":2,"pixels":4096*(i+1),"seconds":.01,"device":"gpu","tones":"source","reference":{"mean_difference":e,"ssim":.8,"unlike":u,"detail":.7}}
         rows=[row(*x,i) for i in range(4) for x in (("lanczos",5,.2),("lsdirplus-c",5.5,.08),("pbrify-span-v4",5.5,.12))];self.assertEqual(12,advice.learned([*rows,{"problem":"x"}],form_of=lambda p:"DDS BC1"))

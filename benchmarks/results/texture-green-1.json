@@ -1,0 +1,1445 @@
+{
+ "schema_version": 1,
+ "kind": "texture-green",
+ "maps": 200,
+ "table": [
+  {
+   "size": "as published",
+   "said": 191,
+   "against_their_maker": [
+    "polyhaven/medieval_blocks_02",
+    "polyhaven/red_sandstone_pavement"
+   ]
+  },
+  {
+   "size": "512",
+   "said": 188,
+   "against_their_maker": [
+    "ambientcg/Fabric013",
+    "polyhaven/medieval_blocks_02",
+    "polyhaven/red_sandstone_pavement"
+   ]
+  },
+  {
+   "size": "512 in BC5",
+   "said": 183,
+   "against_their_maker": [
+    "ambientcg/Fabric013",
+    "polyhaven/medieval_blocks_02",
+    "polyhaven/red_sandstone_pavement"
+   ]
+  },
+  {
+   "size": "128",
+   "said": 176,
+   "against_their_maker": [
+    "ambientcg/Fabric013",
+    "polyhaven/concrete_panels",
+    "polyhaven/medieval_blocks_02",
+    "polyhaven/red_sandstone_pavement"
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "material": "ambientcg/AcousticFoam001",
+   "as published": 0.363,
+   "512": 0.013,
+   "512 in BC5": 0.028,
+   "128": 0.851
+  },
+  {
+   "material": "ambientcg/Asphalt018",
+   "as published": 0.865,
+   "512": 0.725,
+   "512 in BC5": 0.561,
+   "128": 0.707
+  },
+  {
+   "material": "ambientcg/Asphalt028B",
+   "as published": 0.75,
+   "512": 0.227,
+   "512 in BC5": 0.181,
+   "128": 0.253
+  },
+  {
+   "material": "ambientcg/Bark008",
+   "as published": 0.385,
+   "512": 0.626,
+   "512 in BC5": 0.508,
+   "128": 0.664
+  },
+  {
+   "material": "ambientcg/Bricks013",
+   "as published": 0.879,
+   "512": 0.804,
+   "512 in BC5": 0.524,
+   "128": 0.828
+  },
+  {
+   "material": "ambientcg/Bricks033",
+   "as published": 0.552,
+   "512": 0.646,
+   "512 in BC5": 0.428,
+   "128": 0.449
+  },
+  {
+   "material": "ambientcg/Bricks054",
+   "as published": 0.308,
+   "512": 0.674,
+   "512 in BC5": 0.462,
+   "128": 0.541
+  },
+  {
+   "material": "ambientcg/Bricks073C",
+   "as published": 0.656,
+   "512": 0.587,
+   "512 in BC5": 0.447,
+   "128": 0.563
+  },
+  {
+   "material": "ambientcg/Bricks085",
+   "as published": 0.828,
+   "512": 0.541,
+   "512 in BC5": 0.433,
+   "128": 0.534
+  },
+  {
+   "material": "ambientcg/Bricks105",
+   "as published": 0.798,
+   "512": 0.553,
+   "512 in BC5": 0.409,
+   "128": 0.44
+  },
+  {
+   "material": "ambientcg/Cardboard002",
+   "as published": 0.682,
+   "512": 0.296,
+   "512 in BC5": 0.117,
+   "128": 0.253
+  },
+  {
+   "material": "ambientcg/Chainmail001",
+   "as published": 0.848,
+   "512": 0.774,
+   "512 in BC5": 0.507,
+   "128": 0.001
+  },
+  {
+   "material": "ambientcg/ChristmasTreeOrnament003",
+   "as published": 0.092,
+   "512": 0.043,
+   "512 in BC5": 0.052,
+   "128": 0.018
+  },
+  {
+   "material": "ambientcg/ChristmasTreeOrnament024",
+   "as published": 0.961,
+   "512": 0.946,
+   "512 in BC5": 0.823,
+   "128": 0.513
+  },
+  {
+   "material": "ambientcg/Concrete011",
+   "as published": 0.677,
+   "512": 0.917,
+   "512 in BC5": 0.403,
+   "128": 0.756
+  },
+  {
+   "material": "ambientcg/Concrete032",
+   "as published": 0.791,
+   "512": 0.527,
+   "512 in BC5": 0.417,
+   "128": 0.522
+  },
+  {
+   "material": "ambientcg/Concrete044A",
+   "as published": 0.8,
+   "512": 0.538,
+   "512 in BC5": 0.404,
+   "128": 0.475
+  },
+  {
+   "material": "ambientcg/CorrugatedSteel006C",
+   "as published": 0.58,
+   "512": 0.446,
+   "512 in BC5": 0.345,
+   "128": 0.377
+  },
+  {
+   "material": "ambientcg/DiamondPlate007A",
+   "as published": 0.828,
+   "512": 0.922,
+   "512 in BC5": 0.554,
+   "128": 0.44
+  },
+  {
+   "material": "ambientcg/Fabric013",
+   "as published": -0.014,
+   "512": -0.141,
+   "512 in BC5": -0.159,
+   "128": -0.576
+  },
+  {
+   "material": "ambientcg/Fabric034",
+   "as published": 0.788,
+   "512": 0.546,
+   "512 in BC5": 0.446,
+   "128": 0.347
+  },
+  {
+   "material": "ambientcg/Fabric055",
+   "as published": 0.856,
+   "512": 0.586,
+   "512 in BC5": 0.175,
+   "128": 0.11
+  },
+  {
+   "material": "ambientcg/Fabric075",
+   "as published": 0.904,
+   "512": 0.645,
+   "512 in BC5": 0.43,
+   "128": 0.224
+  },
+  {
+   "material": "ambientcg/Facade005",
+   "as published": 0.785,
+   "512": 0.778,
+   "512 in BC5": 0.191,
+   "128": 0.152
+  },
+  {
+   "material": "ambientcg/Facade020C",
+   "as published": 0.152,
+   "512": 0.168,
+   "512 in BC5": 0.103,
+   "128": 0.303
+  },
+  {
+   "material": "ambientcg/Fence006",
+   "as published": 0.57,
+   "512": 0.595,
+   "512 in BC5": 0.507,
+   "128": 0.391
+  },
+  {
+   "material": "ambientcg/Foil002",
+   "as published": 0.946,
+   "512": 0.911,
+   "512 in BC5": 0.707,
+   "128": 0.861
+  },
+  {
+   "material": "ambientcg/Granite005B",
+   "as published": 0.83,
+   "512": 0.358,
+   "512 in BC5": 0.282,
+   "128": 0.128
+  },
+  {
+   "material": "ambientcg/Gravel007",
+   "as published": 0.687,
+   "512": 0.854,
+   "512 in BC5": 0.668,
+   "128": 0.481
+  },
+  {
+   "material": "ambientcg/Gravel028",
+   "as published": 0.563,
+   "512": 0.448,
+   "512 in BC5": 0.355,
+   "128": 0.055
+  },
+  {
+   "material": "ambientcg/Ground005",
+   "as published": 0.942,
+   "512": 0.845,
+   "512 in BC5": 0.65,
+   "128": 0.759
+  },
+  {
+   "material": "ambientcg/Ground025",
+   "as published": 0.501,
+   "512": 0.665,
+   "512 in BC5": 0.544,
+   "128": 0.635
+  },
+  {
+   "material": "ambientcg/Ground046",
+   "as published": 0.806,
+   "512": 0.604,
+   "512 in BC5": 0.477,
+   "128": 0.689
+  },
+  {
+   "material": "ambientcg/Ground063",
+   "as published": 0.706,
+   "512": 0.652,
+   "512 in BC5": 0.526,
+   "128": 0.515
+  },
+  {
+   "material": "ambientcg/Ground082S",
+   "as published": 0.771,
+   "512": 0.628,
+   "512 in BC5": 0.512,
+   "128": 0.352
+  },
+  {
+   "material": "ambientcg/Ground095B",
+   "as published": 0.876,
+   "512": 0.963,
+   "512 in BC5": 0.711,
+   "128": 0.962
+  },
+  {
+   "material": "ambientcg/Ice001",
+   "as published": 0.789,
+   "512": 0.591,
+   "512 in BC5": 0.484,
+   "128": 0.544
+  },
+  {
+   "material": "ambientcg/Leather006",
+   "as published": 0.831,
+   "512": 0.603,
+   "512 in BC5": 0.47,
+   "128": 0.405
+  },
+  {
+   "material": "ambientcg/Leather027",
+   "as published": 0.885,
+   "512": 0.635,
+   "512 in BC5": 0.502,
+   "128": 0.26
+  },
+  {
+   "material": "ambientcg/Leather037",
+   "as published": 0.963,
+   "512": 0.829,
+   "512 in BC5": 0.668,
+   "128": 0.034
+  },
+  {
+   "material": "ambientcg/Marble017",
+   "as published": 0.106,
+   "512": 0.036,
+   "512 in BC5": 0.015,
+   "128": 0.002
+  },
+  {
+   "material": "ambientcg/Metal012",
+   "as published": 0.191,
+   "512": 0.089,
+   "512 in BC5": 0.05,
+   "128": 0.023
+  },
+  {
+   "material": "ambientcg/Metal033",
+   "as published": 0.122,
+   "512": 0.004,
+   "512 in BC5": -0.0,
+   "128": 0.001
+  },
+  {
+   "material": "ambientcg/Metal047A",
+   "as published": 0.31,
+   "512": 0.224,
+   "512 in BC5": 0.149,
+   "128": 0.177
+  },
+  {
+   "material": "ambientcg/Metal054A",
+   "as published": 0.175,
+   "512": 0.123,
+   "512 in BC5": 0.102,
+   "128": 0.054
+  },
+  {
+   "material": "ambientcg/Metal061A",
+   "as published": 0.323,
+   "512": 0.353,
+   "512 in BC5": 0.25,
+   "128": 0.193
+  },
+  {
+   "material": "ambientcg/MetalPlates014",
+   "as published": 0.195,
+   "512": 0.5,
+   "512 in BC5": 0.538,
+   "128": 0.807
+  },
+  {
+   "material": "ambientcg/Moss001",
+   "as published": 0.408,
+   "512": 0.43,
+   "512 in BC5": 0.366,
+   "128": 0.377
+  },
+  {
+   "material": "ambientcg/Onyx003",
+   "as published": 0.162,
+   "512": 0.049,
+   "512 in BC5": 0.021,
+   "128": 0.026
+  },
+  {
+   "material": "ambientcg/PaintedBricks003",
+   "as published": 0.874,
+   "512": 0.678,
+   "512 in BC5": 0.474,
+   "128": 0.774
+  },
+  {
+   "material": "ambientcg/PaintedPlaster001",
+   "as published": 0.712,
+   "512": 0.453,
+   "512 in BC5": 0.327,
+   "128": 0.444
+  },
+  {
+   "material": "ambientcg/PaintedWood004",
+   "as published": 0.425,
+   "512": 0.21,
+   "512 in BC5": 0.165,
+   "128": 0.131
+  },
+  {
+   "material": "ambientcg/Pathway001",
+   "as published": 0.777,
+   "512": 0.482,
+   "512 in BC5": 0.404,
+   "128": 0.446
+  },
+  {
+   "material": "ambientcg/PavingStones017",
+   "as published": 0.886,
+   "512": 0.71,
+   "512 in BC5": 0.502,
+   "128": 0.481
+  },
+  {
+   "material": "ambientcg/PavingStones038",
+   "as published": 0.416,
+   "512": 0.333,
+   "512 in BC5": 0.244,
+   "128": 0.49
+  },
+  {
+   "material": "ambientcg/PavingStones059",
+   "as published": 0.671,
+   "512": 0.467,
+   "512 in BC5": 0.353,
+   "128": 0.23
+  },
+  {
+   "material": "ambientcg/PavingStones080",
+   "as published": 0.349,
+   "512": 0.747,
+   "512 in BC5": 0.631,
+   "128": 0.624
+  },
+  {
+   "material": "ambientcg/PavingStones100",
+   "as published": 0.721,
+   "512": 0.32,
+   "512 in BC5": 0.26,
+   "128": 0.134
+  },
+  {
+   "material": "ambientcg/PavingStones119",
+   "as published": 0.505,
+   "512": 0.569,
+   "512 in BC5": 0.453,
+   "128": 0.713
+  },
+  {
+   "material": "ambientcg/PavingStones138",
+   "as published": 0.72,
+   "512": 0.518,
+   "512 in BC5": 0.419,
+   "128": 0.564
+  },
+  {
+   "material": "ambientcg/Pipe003",
+   "as published": 0.225,
+   "512": 0.351,
+   "512 in BC5": 0.289,
+   "128": 0.282
+  },
+  {
+   "material": "ambientcg/Planks015",
+   "as published": 0.138,
+   "512": 0.215,
+   "512 in BC5": 0.167,
+   "128": 0.17
+  },
+  {
+   "material": "ambientcg/Planks027B",
+   "as published": 0.115,
+   "512": 0.344,
+   "512 in BC5": 0.195,
+   "128": 0.32
+  },
+  {
+   "material": "ambientcg/Planks037B",
+   "as published": 0.024,
+   "512": 0.178,
+   "512 in BC5": 0.103,
+   "128": 0.327
+  },
+  {
+   "material": "ambientcg/Plastic011",
+   "as published": 0.323,
+   "512": 0.069,
+   "512 in BC5": 0.043,
+   "128": 0.005
+  },
+  {
+   "material": "ambientcg/Road003",
+   "as published": 0.788,
+   "512": 0.329,
+   "512 in BC5": 0.259,
+   "128": 0.32
+  },
+  {
+   "material": "ambientcg/Road013A",
+   "as published": 0.693,
+   "512": 0.303,
+   "512 in BC5": 0.241,
+   "128": 0.366
+  },
+  {
+   "material": "ambientcg/Rock013",
+   "as published": 0.717,
+   "512": 0.71,
+   "512 in BC5": 0.575,
+   "128": 0.898
+  },
+  {
+   "material": "ambientcg/Rock034",
+   "as published": 0.228,
+   "512": 0.336,
+   "512 in BC5": 0.342,
+   "128": 0.424
+  },
+  {
+   "material": "ambientcg/Rock052",
+   "as published": 0.407,
+   "512": 0.709,
+   "512 in BC5": 0.576,
+   "128": 0.768
+  },
+  {
+   "material": "ambientcg/Rocks008",
+   "as published": 0.433,
+   "512": 0.708,
+   "512 in BC5": 0.517,
+   "128": 0.797
+  },
+  {
+   "material": "ambientcg/RoofingTiles003",
+   "as published": 0.266,
+   "512": 0.6,
+   "512 in BC5": 0.527,
+   "128": 0.591
+  },
+  {
+   "material": "ambientcg/RoofingTiles014D",
+   "as published": 0.611,
+   "512": 0.522,
+   "512 in BC5": 0.396,
+   "128": 0.516
+  },
+  {
+   "material": "ambientcg/ScatteredLeaves001",
+   "as published": 0.807,
+   "512": 0.636,
+   "512 in BC5": 0.512,
+   "128": 0.546
+  },
+  {
+   "material": "ambientcg/Sign002",
+   "as published": 0.943,
+   "512": 0.908,
+   "512 in BC5": 0.758,
+   "128": 0.841
+  },
+  {
+   "material": "ambientcg/Sign023",
+   "as published": 0.943,
+   "512": 0.903,
+   "512 in BC5": 0.755,
+   "128": 0.866
+  },
+  {
+   "material": "ambientcg/Smear008",
+   "as published": 0.649,
+   "512": 0.615,
+   "512 in BC5": 0.459,
+   "128": 0.327
+  },
+  {
+   "material": "ambientcg/Snow013",
+   "as published": 0.872,
+   "512": 0.756,
+   "512 in BC5": 0.584,
+   "128": 0.661
+  },
+  {
+   "material": "ambientcg/SurfaceImperfections005",
+   "as published": 0.86,
+   "512": 0.633,
+   "512 in BC5": 0.521,
+   "128": 0.458
+  },
+  {
+   "material": "ambientcg/TactilePaving005",
+   "as published": 0.784,
+   "512": 0.774,
+   "512 in BC5": 0.141,
+   "128": 0.629
+  },
+  {
+   "material": "ambientcg/Terrazzo013",
+   "as published": 0.469,
+   "512": 0.215,
+   "512 in BC5": 0.153,
+   "128": 0.04
+  },
+  {
+   "material": "ambientcg/Tiles009",
+   "as published": 0.677,
+   "512": 0.713,
+   "512 in BC5": 0.604,
+   "128": 0.953
+  },
+  {
+   "material": "ambientcg/Tiles030",
+   "as published": 0.579,
+   "512": 0.628,
+   "512 in BC5": 0.439,
+   "128": 0.403
+  },
+  {
+   "material": "ambientcg/Tiles050",
+   "as published": 0.871,
+   "512": 0.726,
+   "512 in BC5": 0.544,
+   "128": 0.682
+  },
+  {
+   "material": "ambientcg/Tiles071",
+   "as published": 0.793,
+   "512": 0.889,
+   "512 in BC5": 0.77,
+   "128": 0.598
+  },
+  {
+   "material": "ambientcg/Tiles092",
+   "as published": 0.229,
+   "512": 0.316,
+   "512 in BC5": 0.287,
+   "128": 0.59
+  },
+  {
+   "material": "ambientcg/Tiles113",
+   "as published": 0.933,
+   "512": 0.936,
+   "512 in BC5": 0.815,
+   "128": 0.448
+  },
+  {
+   "material": "ambientcg/Tiles131",
+   "as published": 0.898,
+   "512": 0.61,
+   "512 in BC5": 0.489,
+   "128": 0.205
+  },
+  {
+   "material": "ambientcg/Tiles137A",
+   "as published": 0.813,
+   "512": 0.749,
+   "512 in BC5": 0.454,
+   "128": 0.56
+  },
+  {
+   "material": "ambientcg/Travertine011",
+   "as published": 0.079,
+   "512": 0.033,
+   "512 in BC5": 0.015,
+   "128": 0.009
+  },
+  {
+   "material": "ambientcg/Wicker007A",
+   "as published": 0.199,
+   "512": 0.666,
+   "512 in BC5": 0.386,
+   "128": 0.78
+  },
+  {
+   "material": "ambientcg/Wood009",
+   "as published": 0.616,
+   "512": 0.301,
+   "512 in BC5": 0.189,
+   "128": 0.163
+  },
+  {
+   "material": "ambientcg/Wood029",
+   "as published": 0.627,
+   "512": 0.336,
+   "512 in BC5": 0.234,
+   "128": 0.202
+  },
+  {
+   "material": "ambientcg/Wood050",
+   "as published": 0.805,
+   "512": 0.464,
+   "512 in BC5": 0.262,
+   "128": 0.217
+  },
+  {
+   "material": "ambientcg/Wood071",
+   "as published": 0.105,
+   "512": 0.02,
+   "512 in BC5": 0.01,
+   "128": 0.004
+  },
+  {
+   "material": "ambientcg/Wood088",
+   "as published": 0.715,
+   "512": 0.285,
+   "512 in BC5": 0.182,
+   "128": 0.084
+  },
+  {
+   "material": "ambientcg/WoodFloor004",
+   "as published": 0.81,
+   "512": 0.606,
+   "512 in BC5": 0.322,
+   "128": 0.249
+  },
+  {
+   "material": "ambientcg/WoodFloor025",
+   "as published": 0.176,
+   "512": 0.1,
+   "512 in BC5": 0.073,
+   "128": 0.129
+  },
+  {
+   "material": "ambientcg/WoodFloor046",
+   "as published": 0.232,
+   "512": -0.022,
+   "512 in BC5": -0.009,
+   "128": 0.01
+  },
+  {
+   "material": "ambientcg/WoodFloor066A",
+   "as published": 0.53,
+   "512": 0.191,
+   "512 in BC5": 0.131,
+   "128": 0.065
+  },
+  {
+   "material": "polyhaven/aerial_asphalt_01",
+   "as published": 0.482,
+   "512": 0.487,
+   "512 in BC5": 0.39,
+   "128": 0.192
+  },
+  {
+   "material": "polyhaven/aerial_rocks_02",
+   "as published": 0.379,
+   "512": 0.575,
+   "512 in BC5": 0.491,
+   "128": 0.569
+  },
+  {
+   "material": "polyhaven/asbestos_sheet_02",
+   "as published": 0.12,
+   "512": 0.214,
+   "512 in BC5": 0.104,
+   "128": 0.199
+  },
+  {
+   "material": "polyhaven/asphalt_floor",
+   "as published": 0.379,
+   "512": 0.614,
+   "512 in BC5": 0.514,
+   "128": 0.33
+  },
+  {
+   "material": "polyhaven/bark_brown_01",
+   "as published": 0.402,
+   "512": 0.612,
+   "512 in BC5": 0.477,
+   "128": 0.345
+  },
+  {
+   "material": "polyhaven/beige_wall_002",
+   "as published": 0.283,
+   "512": 0.138,
+   "512 in BC5": 0.128,
+   "128": 0.114
+  },
+  {
+   "material": "polyhaven/blue_floor_tiles_01",
+   "as published": 0.688,
+   "512": 0.686,
+   "512 in BC5": 0.502,
+   "128": 0.664
+  },
+  {
+   "material": "polyhaven/brick_floor",
+   "as published": 0.483,
+   "512": 0.607,
+   "512 in BC5": 0.708,
+   "128": 0.831
+  },
+  {
+   "material": "polyhaven/brick_pavement_04",
+   "as published": 0.157,
+   "512": 0.27,
+   "512 in BC5": 0.171,
+   "128": 0.298
+  },
+  {
+   "material": "polyhaven/brick_wall_08",
+   "as published": 0.276,
+   "512": 0.447,
+   "512 in BC5": 0.377,
+   "128": 0.375
+  },
+  {
+   "material": "polyhaven/brown_brick_02",
+   "as published": 0.142,
+   "512": 0.222,
+   "512 in BC5": 0.203,
+   "128": 0.669
+  },
+  {
+   "material": "polyhaven/brown_planks_03",
+   "as published": 0.062,
+   "512": 0.112,
+   "512 in BC5": 0.097,
+   "128": 0.027
+  },
+  {
+   "material": "polyhaven/brushed_concrete_2",
+   "as published": 0.378,
+   "512": 0.572,
+   "512 in BC5": 0.476,
+   "128": 0.565
+  },
+  {
+   "material": "polyhaven/castle_wall_slates",
+   "as published": 0.406,
+   "512": 0.544,
+   "512 in BC5": 0.452,
+   "128": 0.522
+  },
+  {
+   "material": "polyhaven/church_bricks_02",
+   "as published": 0.716,
+   "512": 0.779,
+   "512 in BC5": 0.574,
+   "128": 0.65
+  },
+  {
+   "material": "polyhaven/clean_asphalt",
+   "as published": 0.164,
+   "512": 0.205,
+   "512 in BC5": 0.17,
+   "128": 0.258
+  },
+  {
+   "material": "polyhaven/coast_sand_03",
+   "as published": 0.361,
+   "512": 0.511,
+   "512 in BC5": 0.471,
+   "128": 0.213
+  },
+  {
+   "material": "polyhaven/cobblestone_04",
+   "as published": 0.396,
+   "512": 0.705,
+   "512 in BC5": 0.551,
+   "128": 0.72
+  },
+  {
+   "material": "polyhaven/cobblestone_floor_05",
+   "as published": 0.776,
+   "512": 0.91,
+   "512 in BC5": 0.654,
+   "128": 0.815
+  },
+  {
+   "material": "polyhaven/concrete",
+   "as published": 0.216,
+   "512": 0.306,
+   "512 in BC5": 0.27,
+   "128": 0.337
+  },
+  {
+   "material": "polyhaven/concrete_floor_02",
+   "as published": 0.179,
+   "512": 0.228,
+   "512 in BC5": 0.21,
+   "128": 0.586
+  },
+  {
+   "material": "polyhaven/concrete_panels",
+   "as published": 0.117,
+   "512": 0.373,
+   "512 in BC5": 0.253,
+   "128": -0.174
+  },
+  {
+   "material": "polyhaven/concrete_slab_wall_02",
+   "as published": 0.124,
+   "512": 0.226,
+   "512 in BC5": 0.165,
+   "128": 0.208
+  },
+  {
+   "material": "polyhaven/concrete_wall_007",
+   "as published": 0.307,
+   "512": 0.45,
+   "512 in BC5": 0.351,
+   "128": 0.451
+  },
+  {
+   "material": "polyhaven/coral_ground_02",
+   "as published": 0.656,
+   "512": 0.741,
+   "512 in BC5": 0.604,
+   "128": 0.545
+  },
+  {
+   "material": "polyhaven/cracked_concrete_wall",
+   "as published": 0.425,
+   "512": 0.652,
+   "512 in BC5": 0.533,
+   "128": 0.535
+  },
+  {
+   "material": "polyhaven/damaged_plaster",
+   "as published": 0.257,
+   "512": 0.482,
+   "512 in BC5": 0.408,
+   "128": 0.508
+  },
+  {
+   "material": "polyhaven/dark_wood",
+   "as published": 0.063,
+   "512": 0.066,
+   "512 in BC5": 0.048,
+   "128": 0.035
+  },
+  {
+   "material": "polyhaven/denim_fabric_05",
+   "as published": -0.028,
+   "512": 0.204,
+   "512 in BC5": 0.176,
+   "128": 0.063
+  },
+  {
+   "material": "polyhaven/dirt_aerial_03",
+   "as published": 0.511,
+   "512": 0.725,
+   "512 in BC5": 0.56,
+   "128": 0.7
+  },
+  {
+   "material": "polyhaven/dry_ground_rocks",
+   "as published": 0.652,
+   "512": 0.566,
+   "512 in BC5": 0.465,
+   "128": 0.324
+  },
+  {
+   "material": "polyhaven/excavated_soil_wall",
+   "as published": 0.349,
+   "512": 0.593,
+   "512 in BC5": 0.486,
+   "128": 0.656
+  },
+  {
+   "material": "polyhaven/factory_wall",
+   "as published": 0.071,
+   "512": 0.08,
+   "512 in BC5": 0.04,
+   "128": 0.002
+  },
+  {
+   "material": "polyhaven/floor_klinkers_04",
+   "as published": 0.256,
+   "512": 0.666,
+   "512 in BC5": 0.51,
+   "128": 0.521
+  },
+  {
+   "material": "polyhaven/floor_tiles_08",
+   "as published": 0.357,
+   "512": 0.46,
+   "512 in BC5": 0.326,
+   "128": 0.348
+  },
+  {
+   "material": "polyhaven/forest_ground_05",
+   "as published": 0.32,
+   "512": 0.542,
+   "512 in BC5": 0.449,
+   "128": 0.523
+  },
+  {
+   "material": "polyhaven/garage_floor",
+   "as published": 0.308,
+   "512": 0.499,
+   "512 in BC5": 0.408,
+   "128": 0.63
+  },
+  {
+   "material": "polyhaven/grass_ground",
+   "as published": 0.19,
+   "512": 0.245,
+   "512 in BC5": 0.212,
+   "128": 0.232
+  },
+  {
+   "material": "polyhaven/gravel_embedded_concrete",
+   "as published": 0.324,
+   "512": 0.446,
+   "512 in BC5": 0.377,
+   "128": 0.251
+  },
+  {
+   "material": "polyhaven/gravel_stones",
+   "as published": 0.367,
+   "512": 0.492,
+   "512 in BC5": 0.411,
+   "128": 0.163
+  },
+  {
+   "material": "polyhaven/grey_oak_veneer_01",
+   "as published": 0.009,
+   "512": 0.004,
+   "512 in BC5": 0.003,
+   "128": 0.006
+  },
+  {
+   "material": "polyhaven/grey_tiles",
+   "as published": 0.036,
+   "512": 0.059,
+   "512 in BC5": 0.044,
+   "128": 0.074
+  },
+  {
+   "material": "polyhaven/herringbone_concrete_tile_02",
+   "as published": 0.8,
+   "512": 0.938,
+   "512 in BC5": 0.803,
+   "128": 0.86
+  },
+  {
+   "material": "polyhaven/hessian_380",
+   "as published": 0.135,
+   "512": 0.168,
+   "512 in BC5": 0.119,
+   "128": 0.038
+  },
+  {
+   "material": "polyhaven/japanese_stone_wall",
+   "as published": 0.126,
+   "512": 0.497,
+   "512 in BC5": 0.417,
+   "128": 0.61
+  },
+  {
+   "material": "polyhaven/knotted_pine_bark",
+   "as published": 0.294,
+   "512": 0.433,
+   "512 in BC5": 0.364,
+   "128": 0.231
+  },
+  {
+   "material": "polyhaven/large_sandstone_blocks",
+   "as published": 0.205,
+   "512": 0.323,
+   "512 in BC5": 0.212,
+   "128": 0.218
+  },
+  {
+   "material": "polyhaven/lichen_rock",
+   "as published": 0.269,
+   "512": 0.421,
+   "512 in BC5": 0.349,
+   "128": 0.405
+  },
+  {
+   "material": "polyhaven/marble_cliff_03",
+   "as published": 0.289,
+   "512": 0.553,
+   "512 in BC5": 0.421,
+   "128": 0.549
+  },
+  {
+   "material": "polyhaven/medieval_blocks_02",
+   "as published": -0.344,
+   "512": -0.384,
+   "512 in BC5": -0.319,
+   "128": -0.53
+  },
+  {
+   "material": "polyhaven/metal_plate",
+   "as published": 0.676,
+   "512": 0.909,
+   "512 in BC5": 0.761,
+   "128": 0.917
+  },
+  {
+   "material": "polyhaven/moon_02",
+   "as published": 0.371,
+   "512": 0.607,
+   "512 in BC5": 0.496,
+   "128": 0.547
+  },
+  {
+   "material": "polyhaven/moon_flat_macro_02",
+   "as published": 0.127,
+   "512": 0.126,
+   "512 in BC5": 0.113,
+   "128": 0.017
+  },
+  {
+   "material": "polyhaven/moon_track_03",
+   "as published": 0.368,
+   "512": 0.503,
+   "512 in BC5": 0.412,
+   "128": 0.501
+  },
+  {
+   "material": "polyhaven/mud_cracked_dry_03",
+   "as published": 0.346,
+   "512": 0.54,
+   "512 in BC5": 0.471,
+   "128": 0.65
+  },
+  {
+   "material": "polyhaven/oak_veneer_04",
+   "as published": -0.009,
+   "512": -0.003,
+   "512 in BC5": -0.002,
+   "128": -0.003
+  },
+  {
+   "material": "polyhaven/old_stone_wall_02",
+   "as published": 0.396,
+   "512": 0.646,
+   "512 in BC5": 0.522,
+   "128": 0.67
+  },
+  {
+   "material": "polyhaven/painted_concrete",
+   "as published": 0.263,
+   "512": 0.418,
+   "512 in BC5": 0.331,
+   "128": 0.299
+  },
+  {
+   "material": "polyhaven/park_sand",
+   "as published": 0.372,
+   "512": 0.735,
+   "512 in BC5": 0.598,
+   "128": 0.866
+  },
+  {
+   "material": "polyhaven/patterned_clay_wall",
+   "as published": 0.42,
+   "512": 0.667,
+   "512 in BC5": 0.543,
+   "128": 0.738
+  },
+  {
+   "material": "polyhaven/patterned_plaster_wall",
+   "as published": 0.298,
+   "512": 0.54,
+   "512 in BC5": 0.426,
+   "128": 0.674
+  },
+  {
+   "material": "polyhaven/pebble_bricks",
+   "as published": 0.317,
+   "512": 0.42,
+   "512 in BC5": 0.35,
+   "128": 0.104
+  },
+  {
+   "material": "polyhaven/pine_bark",
+   "as published": 0.395,
+   "512": 0.485,
+   "512 in BC5": 0.411,
+   "128": 0.365
+  },
+  {
+   "material": "polyhaven/plaster_stone_wall_01",
+   "as published": 0.316,
+   "512": 0.567,
+   "512 in BC5": 0.465,
+   "128": 0.764
+  },
+  {
+   "material": "polyhaven/plywood",
+   "as published": 0.085,
+   "512": 0.08,
+   "512 in BC5": 0.065,
+   "128": 0.015
+  },
+  {
+   "material": "polyhaven/quarry_wall_02",
+   "as published": 0.355,
+   "512": 0.683,
+   "512 in BC5": 0.546,
+   "128": 0.694
+  },
+  {
+   "material": "polyhaven/rectangular_facade_tiles_02",
+   "as published": 0.033,
+   "512": 0.061,
+   "512 in BC5": 0.031,
+   "128": 0.107
+  },
+  {
+   "material": "polyhaven/red_brick_plaster_patch_02",
+   "as published": 0.677,
+   "512": 0.825,
+   "512 in BC5": 0.607,
+   "128": 0.67
+  },
+  {
+   "material": "polyhaven/red_sandstone_pavement",
+   "as published": -0.249,
+   "512": -0.515,
+   "512 in BC5": -0.418,
+   "128": -0.598
+  },
+  {
+   "material": "polyhaven/riet_01",
+   "as published": 0.766,
+   "512": 0.834,
+   "512 in BC5": 0.607,
+   "128": 0.565
+  },
+  {
+   "material": "polyhaven/rock_08",
+   "as published": 0.765,
+   "512": 0.731,
+   "512 in BC5": 0.576,
+   "128": 0.74
+  },
+  {
+   "material": "polyhaven/rock_face",
+   "as published": 0.471,
+   "512": 0.694,
+   "512 in BC5": 0.57,
+   "128": 0.676
+  },
+  {
+   "material": "polyhaven/rock_tile_floor",
+   "as published": 0.369,
+   "512": 0.663,
+   "512 in BC5": 0.537,
+   "128": 0.619
+  },
+  {
+   "material": "polyhaven/rock_wall_08",
+   "as published": 0.17,
+   "512": 0.367,
+   "512 in BC5": 0.319,
+   "128": 0.422
+  },
+  {
+   "material": "polyhaven/rock_wall_17",
+   "as published": 0.32,
+   "512": 0.625,
+   "512 in BC5": 0.483,
+   "128": 0.677
+  },
+  {
+   "material": "polyhaven/rocky_gravel",
+   "as published": 0.308,
+   "512": 0.418,
+   "512 in BC5": 0.356,
+   "128": 0.155
+  },
+  {
+   "material": "polyhaven/roof_3",
+   "as published": 0.202,
+   "512": 0.58,
+   "512 in BC5": 0.381,
+   "128": 0.565
+  },
+  {
+   "material": "polyhaven/rosewood_veneer_02",
+   "as published": 0.003,
+   "512": -0.002,
+   "512 in BC5": -0.001,
+   "128": -0.004
+  },
+  {
+   "material": "polyhaven/rough_plaster_broken",
+   "as published": 0.588,
+   "512": 0.724,
+   "512 in BC5": 0.578,
+   "128": 0.686
+  },
+  {
+   "material": "polyhaven/rusted_shutter",
+   "as published": 0.101,
+   "512": 0.126,
+   "512 in BC5": 0.102,
+   "128": 0.093
+  },
+  {
+   "material": "polyhaven/rusty_metal_grid",
+   "as published": 0.079,
+   "512": 0.158,
+   "512 in BC5": 0.141,
+   "128": 0.345
+  },
+  {
+   "material": "polyhaven/sandstone_blocks_04",
+   "as published": 0.622,
+   "512": 0.742,
+   "512 in BC5": 0.576,
+   "128": 0.634
+  },
+  {
+   "material": "polyhaven/scuba_suede",
+   "as published": 0.187,
+   "512": 0.183,
+   "512 in BC5": 0.161,
+   "128": 0.002
+  },
+  {
+   "material": "polyhaven/slab_tiles",
+   "as published": 0.235,
+   "512": 0.541,
+   "512 in BC5": 0.443,
+   "128": 0.775
+  },
+  {
+   "material": "polyhaven/snow_01",
+   "as published": 0.302,
+   "512": 0.51,
+   "512 in BC5": 0.536,
+   "128": 0.489
+  },
+  {
+   "material": "polyhaven/square_brick_paving",
+   "as published": 0.409,
+   "512": 0.755,
+   "512 in BC5": 0.589,
+   "128": 0.484
+  },
+  {
+   "material": "polyhaven/square_tiles_02",
+   "as published": 0.111,
+   "512": 0.26,
+   "512 in BC5": 0.189,
+   "128": 0.11
+  },
+  {
+   "material": "polyhaven/stone_brick_wall_001",
+   "as published": 0.272,
+   "512": 0.505,
+   "512 in BC5": 0.433,
+   "128": 0.723
+  },
+  {
+   "material": "polyhaven/stone_tiles_02",
+   "as published": 0.503,
+   "512": 0.787,
+   "512 in BC5": 0.656,
+   "128": 0.736
+  },
+  {
+   "material": "polyhaven/synthetic_wood",
+   "as published": 0.074,
+   "512": 0.071,
+   "512 in BC5": 0.035,
+   "128": 0.029
+  },
+  {
+   "material": "polyhaven/terrain_red_01",
+   "as published": 0.812,
+   "512": 0.904,
+   "512 in BC5": 0.659,
+   "128": 0.717
+  },
+  {
+   "material": "polyhaven/velour_velvet",
+   "as published": 0.177,
+   "512": 0.291,
+   "512 in BC5": 0.255,
+   "128": 0.268
+  },
+  {
+   "material": "polyhaven/weathered_peeling_timber",
+   "as published": 0.153,
+   "512": 0.2,
+   "512 in BC5": 0.14,
+   "128": 0.192
+  },
+  {
+   "material": "polyhaven/white_plaster_02",
+   "as published": 0.638,
+   "512": 0.556,
+   "512 in BC5": 0.435,
+   "128": 0.214
+  },
+  {
+   "material": "polyhaven/whitewashed_brick",
+   "as published": 0.196,
+   "512": 0.421,
+   "512 in BC5": 0.31,
+   "128": 0.432
+  },
+  {
+   "material": "polyhaven/wood_inlaid_concrete_wall",
+   "as published": 0.189,
+   "512": 0.372,
+   "512 in BC5": 0.31,
+   "128": 0.26
+  },
+  {
+   "material": "polyhaven/wood_stone_pathway",
+   "as published": 0.27,
+   "512": 0.498,
+   "512 in BC5": 0.396,
+   "128": 0.493
+  },
+  {
+   "material": "polyhaven/wooden_floor_02",
+   "as published": 0.006,
+   "512": 0.007,
+   "512 in BC5": 0.005,
+   "128": 0.003
+  },
+  {
+   "material": "polyhaven/worn_brick_path",
+   "as published": 0.41,
+   "512": 0.718,
+   "512 in BC5": 0.604,
+   "128": 0.867
+  },
+  {
+   "material": "polyhaven/worn_rock_natural_01",
+   "as published": 0.546,
+   "512": 0.82,
+   "512 in BC5": 0.651,
+   "128": 0.754
+  }
+ ]
+}

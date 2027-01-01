@@ -1081,6 +1081,9 @@ Arquivos públicos com licença não há: de mais de 400 repositórios, só dois
 | Um dos públicos (`weaponset_muzzle`) | O WolvenKit no Linux também não abre o arquivo do autor, por causa de uma textura que vem dentro |
 | Pelo Blender 4.0 sem mudar nada | 16 de 20 nos mesmos bytes; nos outros quatro, só 7 normais mudam |
 | Um quinto dos vértices repintado no Blender | 20 modelos, 288.880 vértices como pedido (até 0,02) |
+| A árvore dos ossos, tirada do `.rig`, na ida e na volta pelo Blender (`redmesh-2.json`, em `76024e6`) | 148 de 148 ossos ligados ao osso certo: 5 da arma pública, com o `.rig` do próprio autor, e 143 nossos |
+
+- **Como o esqueleto é achado:** o modelo não diz qual é o seu `.rig`. O motor usa o que tem mais ossos dele, no mesmo pacote ou nos pacotes ao lado. Se dois servem igualmente e ligam os ossos de modos diferentes, nenhum é escolhido, e isso é dito. Só um `.rig` público foi achado; o de um corpo de personagem não foi testado.
 
 - **Três defeitos achados com os arquivos públicos e corrigidos** (`ff396a1`): um osso chamado `neutral_bone`, nome que o exportador do Blender cria, era ignorado mesmo quando o modelo tem um de verdade; um vértice preso a nenhum osso não aceitava pintura; e um campo que o jogo deixa vazio fazia o motor recusar 11 modelos. Os dois primeiros valiam também para Skyrim, Unity e PhyreEngine.
 - **Limites:** uma pintura que muda menos de 2% conta como nenhuma. De oito ossos por vértice, o GLB mostra os quatro mais fortes; isso só foi testado com arquivos nossos. Nenhuma amostra pública é um corpo de personagem. Os limites que o modelo guarda por osso (`boneVertexEpsilons`) não mudam. **O Cyberpunk 2077 não carregou nada disto.**
@@ -1261,3 +1264,30 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 - **Recusado, com o motivo:** ACL com banco de dados à parte, versões 2.2 em diante, e qualquer bloco que não volte aos mesmos bytes.
 - **Outros jogos prontos e com licença, para a próxima amostra** (não repetir a busca; 1.269 repositórios vistos): `hutler/SpallUE5` (5.8), `raulcastar/MARE-Lunar-Simulator` (5.7), `miguelrg14/UE_Lab` (outros projetos, 5.8), `knapeczadam/dae-game-design-1`, `dark-dylan-dev/UE_Networking_PvP`, `lucoiso/UEProject_Elementus`, `hon454/unreal-horde-optimization-lab`, `Zilfaan/TopDownZoneGame`. `lootera89/MiSideDietDiary` fica fora: parece trazer arquivos de um jogo vendido.
 - **Nenhum motor da Unreal abriu o resultado.**
+
+## 39. Mapas de material: o verde dos mapas normais, e mapas feitos só da cor
+`scripts/bench-texture-ai.py green` e `maps`; `benchmarks/results/texture-green-1.json` e `texture-maps-1.json` (execução 53184776870). Materiais CC0 do ambientCG e do Poly Haven.
+
+**Para que lado vai o verde.** DirectX e OpenGL guardam o verde de um mapa normal ao contrário, e um engano troca luz por sombra. `normal-convention` lê isso nos próprios pixels: uma superfície só tem uma altura em cada ponto, e com o verde virado as inclinações deixam de fechar. 200 mapas, todos publicados como OpenGL:
+
+| Tamanho | Com resposta | Contra o que o autor diz |
+| --- | --- | --- |
+| Como publicado | 191 de 200 | 2 |
+| 512 | 188 | 3 |
+| 512 em BC5 | 183 | 3 |
+| 128 | 176 | 4 |
+
+- Os mesmos dois (`medieval_blocks_02` e `red_sandstone_pavement`, do Poly Haven) aparecem em todos os tamanhos. Pode ser que o mapa publicado esteja mesmo virado; isso não foi confirmado.
+- Por isso um mapa sozinho não decide por um jogo: são precisos cinco, e quatro em cada cinco de acordo.
+
+**Mapas feitos só da cor: resultado negativo.** 30 materiais publicados depois do treino dos modelos, a 512, contra o mapa verdadeiro do autor:
+
+| Mapa | Modelo | Sem modelo | O modelo ficou mais perto em |
+| --- | --- | --- | --- |
+| Normal, erro em graus | PBRify Normal V3: 9,7 | Mapa liso: **7,2** | 3 de 30 |
+| Rugosidade, erro de 0 a 255 | PBRify Roughness V2: 70,1 | Um valor médio só: **55,0** | 5 de 30 |
+| Altura, semelhança de −1 a 1 | PBRify Height: 0,08 | O brilho da cor: 0,02 | Os dois quase não acertam |
+
+- A rugosidade saiu até invertida em 15 dos 30. Conferi se o modelo grava brilho no lugar de rugosidade: virar o resultado também não ajuda (melhora 4 de 12).
+- **Decisão:** `texture-map` continua como comando e avisa que é um palpite. Nenhum plano, tarefa ou pacote põe um mapa desses em um jogo sozinho. Um mapa liso ou o mapa original ampliado é a escolha segura.
+- **Limite:** erro em graus castiga um relevo plausível no lugar errado. Ele não diz que a superfície fica feia, só que não é a verdadeira.

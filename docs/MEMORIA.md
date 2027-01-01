@@ -44,6 +44,8 @@ Guardar uma resposta para não ler o mesmo arquivo duas vezes é cache. Aprender
 - **Nunca passa por cima do material:** um hábito é “provável”, o material é “certo”.
 - **Corrigir:** `texture-forget` tira uma origem inteira. `memory-export` e `memory-import` levam os hábitos junto.
 - **Modelos, movimentos e imagens postos de volta** (desde 01/01/2027): cada mudança feita em um pacote ensina o próximo jogo com o mesmo tipo de pacote: quantas deram certo, quantas com vértices novos, quantas foram recusadas e as três últimas razões. Aparece antes do trabalho, como `earlier_changes`, em `pack-plan`, `graphics-plan` e no especialista. Nomes de arquivo, peça e osso saem das razões. Uma recusa anterior é um aviso, não uma proibição. Provado com dois pacotes nossos sem arquivo em comum; ainda não com jogos.
+- **Métodos de ampliar texturas** (desde 01/01/2027): cada comparação terminada guarda método, escala, formato, família do material (pedra, madeira, tecido, metal, chão), números e tempo, sem nome nem caminho. A partir de quatro texturas do mesmo caso, `texture-advice` passa a usar o que foi medido neste computador, e não mais os materiais públicos. A sua escolha entre os métodos é guardada à parte, porque é a única palavra sobre gosto.
+- **Cada conselho diz de onde vem:** *confirmado* (medido aqui), *deduzido* (materiais públicos do mesmo caso) ou *hipótese* (o caso medido mais perto). Nada passa de um para outro sem medida.
 - **Limite:** nos hábitos, só nomes de texturas, por enquanto. Estruturas e formatos são a tarefa `memory-similar`.
 
 ## Comandos

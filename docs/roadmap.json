@@ -801,7 +801,12 @@
       "status": "done",
       "owner": "claude",
       "target": "2.9",
-      "note": "Real on the owner's RTX 5070 (2026-12-28): UPSCALE_OK (gpu) with x2plus and x4plus, fp16, recovery after memory errors and a whole job. Computed test pictures only; textures of real projects belong to texture-game-validation. A GPU in the cloud is gpu-remote."
+      "note": "Real on the owner's RTX 5070 (2026-12-28): UPSCALE_OK (gpu) with x2plus and x4plus, fp16, recovery after memory errors and a whole job. On 2027-01-01 a real texture of FINAL FANTASY XII too, with CUDA and Spandrel: Lanczos 1.14 s, x2plus 7.22 s, x4plus 10.85 s. The other models of the list were not run on that card yet. A GPU in the cloud is gpu-remote.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "real_part"
+      ]
     },
     {
       "id": "asset-delivery",
@@ -1221,7 +1226,11 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Step F. Pinned versions; no workflow from untrusted sources. See texture-tool-adapters."
+      "note": "Step F. Pinned versions; no workflow from untrusted sources. See texture-tool-adapters. Not begun: the models that were wanted from chaiNNer run in the engine itself through Spandrel (texture-model-list), and the lit page shows a material without Blender.",
+      "proof": "researched",
+      "evidence": [
+        "researched"
+      ]
     },
     {
       "id": "capture-import",
@@ -1493,8 +1502,13 @@
       ],
       "status": "review",
       "owner": "claude",
-      "target": "5.0",
-      "note": "Page Texturas IA, Testar metodos: up to 4 color textures of the folder, by Lanczos, x4plus with both kinds of colors, and x2plus. Seconds for a megapixel, and the difference to the original after a texture was made smaller and enlarged again. The person decides; nothing is called the best. The real models run in the hosted check on a CPU."
+      "target": "engine",
+      "note": "Fidelity and likeness are two scores (looks.py), and no method is called the best. Every model of the list and two exact methods on public CC0 materials that none of them was trained on, stored as BC1, 256 colors or raw and back as BC7 with mipmaps (BENCHMARK 38). What the original itself shows is no fault of a method. Open: textures of a real game, and the eyes of people.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
     },
     {
       "id": "texture-sample-review",
@@ -1520,10 +1534,16 @@
         "texture-dds",
         "frame-metrics"
       ],
-      "status": "todo",
-      "owner": null,
-      "target": "3.0",
-      "note": "Check references, formats, selected characters, shared assets, installation/removal and performance. Report untested areas; live game and GPU may need owner."
+      "status": "in_progress",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Partly real (owner, 2027-01-01): in FINAL FANTASY XII textures of PhyreEngine replaced from outside of the package were seen at the south gate of Rabanastre, one in BC3 went from 1024 to 2048 with 12 mipmaps. That proves the texture file and its levels, not a VBF made by the engine. Open: the receipt of such a case, several kinds of texture, taking it out again, frame times, Skyrim.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "real_part"
+      ]
     },
     {
       "id": "agent-provider-spike",
@@ -2776,7 +2796,12 @@
       "status": "review",
       "owner": "claude",
       "target": "4.9",
-      "note": "Issue 72. Job type texture-set. A sample of each group, times measured here as a range, then only what is missing. One step for each texture, go on inside a texture with the model, one failure does not stop the others, a full disk stops the job. The device is chosen and never exchanged. Copy with relative places. With the real model on a CPU in the hosted run; the RTX of the owner is missing."
+      "note": "Issue 72. Job type texture-set. A sample of each group, times measured here as a range, then only what is missing. One step for each texture, go on inside a texture with the model, one failure does not stop the others, a full disk stops the job. The device is chosen and never exchanged. Real model on a CPU in the hosted run; the card of the owner passed with single textures and one job (texture-gpu). Open: a real batch of a game's folder.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
     },
     {
       "id": "texture-tool-adapters",
@@ -2970,8 +2995,12 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "QA RF-43, RF-44 and part of RF-45. History with pictures, two results side by side, a list of the batch with search, and three separate actions: plan, list, result. Memory for each method and measures for normals and alpha are missing.",
-      "proof": "partial"
+      "note": "QA RF-43, RF-44 and part of RF-45. History with pictures, two results side by side, a list of the batch with search, and three separate actions: plan, list, result. Each comparison is kept in the memory by kind, scale, form and family, and what the person took too; no names of files. Likeness and detail are told beside the difference. Measures for alpha in the history are missing.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
     },
     {
       "id": "activity-history",
@@ -3276,8 +3305,12 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "specialist.py: from an installed game and a wish to a change that the person saw, one step at a time; larger textures, and models, movements and pictures from an editor. Joins survey, memory, graphics and rework. Agents get the way in a linked game from state. Three public games of Unreal went from a wish to a checked package (BENCHMARK 35). Missing: a case led over MCP, a screen, the texture path of the vision (item 13), a real game (TESTES_REAIS 6o).",
-      "proof": "partial"
+      "note": "specialist.py: from an installed game and a wish to a change that the person saw, one step at a time; larger textures, and models, movements and pictures from an editor. Joins survey, memory, graphics and rework. Three public games of Unreal went from a wish to a checked package (BENCHMARK 35). An agent leads a model and a movement from the wish to the package by its MCP tools alone (own files, 929df8c). Missing: a screen, a real game (TESTES_REAIS 6o).",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
     },
     {
       "id": "pilot-ffx",
@@ -3293,8 +3326,13 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. FFXII uses the same family of container and comes later. No DRM or encryption is worked around. vbf.py lists and takes files (447880e). Checked only against own fixtures (tests/test_packs.py). No public VBF made by others was found on 2026-12-31. Open: FFXII The Zodiac Age of the owner (docs/TESTES_REAIS.md, 6n), and the check in the Studio on Windows.",
-      "proof": "partial"
+      "note": "vbf.py lists and takes files (447880e); no DRM or encryption is worked around. Own fixtures (tests/test_packs.py), and the real package of FINAL FANTASY XII The Zodiac Age of the owner: 89,415 entries, header agrees, 26 damaged and not explained yet (pack-odd counts the reasons). No public VBF of others exists. Open: a VBF that we made, read by the game; FFX and X-2.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "real_part"
+      ]
     },
     {
       "id": "pilot-unreal",
@@ -3328,7 +3366,13 @@
       "owner": "claude",
       "target": "engine",
       "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models, and redmove.py movements (.anims); eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write (BENCHMARK 33). Models with bones too: 8 public ones. Open: a body of a person, and the game itself, which the owner does not have.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files",
+        "independent_tool"
+      ]
     },
     {
       "id": "pilot-creation",
@@ -3371,9 +3415,16 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "repack.py, rework.py, commands pack-plan, pack-edit and pack-check. BSA, BA2 and VBF. Three public mods made again byte for byte; OpenMW drew the changed texture and bsatool agrees on 422 files (pilot-openmw.py). docs/MODIFICACAO.md. Open: a commercial game, a screen, a VBF of others.",
+      "note": "repack.py, rework.py, commands pack-plan, pack-edit and pack-check. BSA, BA2 and VBF. Three public mods made again byte for byte; OpenMW drew the changed texture and bsatool agrees on 422 files. docs/MODIFICACAO.md. Of a commercial game only reading is proven (VBF of FINAL FANTASY XII). Open: a package of ours shown by a commercial game, a screen.",
       "proof": "partial",
-      "accept": "A file changed in an archive of a commercial game of the owner is shown by that game, and the original is back afterwards"
+      "accept": "A file changed in an archive of a commercial game of the owner is shown by that game, and the original is back afterwards",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files",
+        "independent_tool",
+        "real_part"
+      ]
     },
     {
       "id": "package-memory",
@@ -3399,12 +3450,18 @@
       "depends": [
         "package-rework"
       ],
-      "status": "blocked",
+      "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "scripts/local-games.py, step 6n of docs/TESTES_REAIS.md. Tried on public mods. Waits for the owner's computer with Skyrim and FINAL FANTASY XII. Only counts and times are in its report.",
-      "proof": "blocked",
-      "accept": "The report of a real Skyrim and a real FINAL FANTASY XII has no damaged file, and the owner saw the red texture in Skyrim and took it out again"
+      "note": "scripts/local-games.py, step 6n of docs/TESTES_REAIS.md. Partly real (owner, 2027-01-01): 89,415 entries of the FINAL FANTASY XII package read, header_agrees true, 26 counted as damaged; why is not known yet and is asked with pack-odd. In the search crystal 49 of 50 textures were recognised. Not validated: a package made again, models, skeletons and movements of that game, and Skyrim.",
+      "proof": "partial",
+      "accept": "The report of a real Skyrim and a real FINAL FANTASY XII has no damaged file, and the owner saw the red texture in Skyrim and took it out again",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files",
+        "real_part"
+      ]
     },
     {
       "id": "package-writer-unreal",
@@ -3764,7 +3821,12 @@
       "target": "engine",
       "note": "nif.py and gltf.py; pack-take --as glb, pack-edit with a .glb. 48 public models of Skyrim SE and Fallout 4 went through Blender 122 times, Nifly agrees (BENCHMARK 21). Parts that are not known stay byte by byte. Missing: an engine or the game showing a changed one; other vertices in a Fallout 4 mesh with bones.",
       "accept": "A public model goes to Blender and back; an untouched one gives the same bytes; a second reader agrees; the game or OpenMW shows a changed one.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files",
+        "independent_tool"
+      ]
     },
     {
       "id": "model-formats",
@@ -3779,7 +3841,13 @@
       "target": "engine",
       "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones and packed (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files, two readers of others agree) go both ways. Missing: an engine or game that opens a result, and a public body of a person for REDengine.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files",
+        "independent_tool"
+      ]
     },
     {
       "area": "mods",
@@ -3809,7 +3877,13 @@
       "target": "engine",
       "note": "In .nif: 85 public models (BENCHMARK 31); .kf as PyFFI reads them. Skyrim .hkx: 139 (32). Unity: 76 public clips of seven authors, 8 of a human figure against its author's file; old ones (Legacy) only with own files (28). Unreal: native and ACL 2.0/2.1, as ACL and CUE4Parse read them (37). REDengine: 207 public ones, and WolvenKit (33). PhyreEngine: own files (34). Missing: more of Fallout 4, a public old clip that moves, a second human figure, a game that shows a changed one.",
       "accept": "One public animation goes to an editor and back, or the reason why not is written down.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files",
+        "independent_tool"
+      ]
     },
     {
       "id": "texture-purpose",
@@ -3825,7 +3899,11 @@
       "target": "engine",
       "note": "purpose.py: the material answers; format, pixels and names are weighed hints. texture-learn keeps habits of names. 2,810 public textures of nine projects, each judged with the others: right treatment 75% to 82%, 99% when it answers (BENCHMARK 22). A small classifier was worse than the rules. No commercial game.",
       "accept": "Measured on public textures whose material says the answer, with their names hidden.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
     },
     {
       "id": "upscale-choice",
@@ -3839,9 +3917,14 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Measured with 16 public materials (BENCHMARK 25 and 26): the rules stay the default; Real-ESRGAN only for colors, when wished; SwinIR is not taken in, because its gain is gone on textures stored as BC1. Defects are named in the receipt (defects.py). Missing: the RTX 5070 of the owner (command in TEXTURE_UPSCALE.md), textures of a real game, and defects shown in the Studio.",
+      "note": "The method is chosen for each texture by kind, scale, form, family and wish (texture-advice, graphics-plan --goal), and says if that is confirmed here, inferred from public textures or a hypothesis. Exact methods for data. Two Real-ESRGAN models and Lanczos ran on one texture of FINAL FANTASY XII on the RTX 5070; the difference after making it small again does not tell how good a remaster looks. Open: a judged comparison on real textures.",
       "accept": "A repeatable benchmark for each kind, channels and alpha kept, defects named, and what worked best remembered.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files",
+        "real_part"
+      ]
     },
     {
       "id": "shader-coverage",
@@ -3869,9 +3952,13 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Names of textures teach other projects (BENCHMARK 22), also from .bsa and .ba2, and graphics-plan learns from each package. Mods of seven authors, each asked with the others only: 354 to 440 right of 459 names that no other mod has, 1 wrong; an engine has habits of its own. What came of changed models, movements and pictures is told to the next game with such a package, without names. Ways to enlarge: BENCHMARK 26. Not measured: structure of assets, and a commercial game.",
+      "note": "Names of textures teach other projects (BENCHMARK 22), also from .bsa and .ba2. Mods of seven authors, each asked with the others only: 354 to 440 right of 459 names that no other mod has, 1 wrong. What came of changed models, movements and pictures is told to the next game with such a package, and comparisons of methods to every later texture of that kind, without names. Not measured: structure of assets, and a commercial game.",
       "accept": "Measured: a project with no equal file gets right answers from another one, and wrong ones are counted.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
     },
     {
       "id": "graphics-flow",
@@ -3887,9 +3974,68 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps; goes on after a stop. Shown with a public mod of Skyrim SE, without the AI model. Larger textures in BSA, BA2, VBF, bundles of Unity and, as a small package, Unreal 4 (PAK) and 5 (UTOC); with put, models, movements and pictures changed in an editor go into the same package. Missing: a game that shows it.",
+      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio Texturas IA, Pacote de jogo. 13 steps; goes on after a stop. Every model of the list, chosen per texture. Textures in BSA, BA2, VBF, bundles of Unity and, as a small package, Unreal 4 and 5; models, movements and pictures changed in an editor go into the same package. Missing: a game that shows a package it made.",
       "accept": "One sentence leads to a changed package of an open project with a receipt, and an agent can follow and resume it.",
-      "proof": "partial"
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files",
+        "independent_tool"
+      ]
+    },
+    {
+      "id": "texture-model-list",
+      "title": "One list of AI models with origin, license, hash, purpose and what was measured",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-model-benchmark"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_models.json, command texture-models: 20 models (PBRify, HDcube, RealisticRescaler, LSDIRplusC, NomosUni, Real-ESRGAN) with architecture, scale, license, training data as its maker states it, and SHA-256. Weights are loaded as data only, after the person agrees. Every model works in jobs, plans and packages. Open: run them on the owner's card.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
+    },
+    {
+      "id": "texture-maps",
+      "title": "Maps of a material from its color, and the green of normal maps",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "texture-model-list"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_maps.py, commands texture-map and normal-convention. The green of a normal map is read from its pixels: 191 of 200 public maps said, 2 against the word of their maker (BENCHMARK 39). Normal, roughness and height from a color are made by PBRify models, measured against real maps, and are never put into a game by themselves. Order of channels for an engine only where its own pages say it.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
+    },
+    {
+      "id": "texture-preview",
+      "title": "The same lit surface with each method, one light and one zoom, names hidden if wished",
+      "area": "mods",
+      "priority": 3,
+      "depends": [
+        "texture-versions"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "preview3d.html, command texture-trial, and Ver em 3D in the Studio. One file without network: wall, ball or cube, normal map in both conventions, roughness. Checked in a real browser in the hosted run. Open: the owner's look at it on Windows.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
     }
   ]
 }

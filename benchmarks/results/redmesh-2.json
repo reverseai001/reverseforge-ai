@@ -1,0 +1,211 @@
+{
+ "schema_version": 1,
+ "kind": "redengine-models-with-bones",
+ "public": [
+  {
+   "model": "boogu-dsx-smg/depot/weaponset/smg/weaponset_mag.mesh",
+   "parts": 1,
+   "vertices": 15000,
+   "bones": 1
+  },
+  {
+   "model": "boogu-dsx-smg/depot/weaponset/smg/weaponset_magr.mesh",
+   "parts": 1,
+   "vertices": 15000,
+   "bones": 1
+  },
+  {
+   "model": "weaponset_smg.mesh",
+   "size": 666252,
+   "not_read": "A block packed with Oodle could not be opened by ooz"
+  },
+  {
+   "model": "boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_mag.mesh",
+   "parts": 1,
+   "vertices": 42732,
+   "bones": 1
+  },
+  {
+   "model": "boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_mag_shadow.mesh",
+   "parts": 1,
+   "vertices": 678,
+   "bones": 1
+  },
+  {
+   "model": "boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_magr.mesh",
+   "parts": 1,
+   "vertices": 42732,
+   "bones": 1
+  },
+  {
+   "model": "boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_muzzle.mesh",
+   "parts": 1,
+   "vertices": 38263,
+   "bones": 1,
+   "without": "WolvenKit does not open the file of its author either",
+   "says": [
+    "[ 0: Error       ] - Failed to export weaponset_muzzle.mesh: The type initializer for 'DirectXTexNet.TexHelper' threw an exception.",
+    "[ 0: Error       ] - Failed to export /home/runner/work/_temp/models/boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_muzzle.mesh."
+   ]
+  },
+  {
+   "model": "boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_scope.mesh",
+   "parts": 5,
+   "vertices": 93734,
+   "bones": 2
+  },
+  {
+   "model": "boogu-dsx-smg/depot_v2/weaponset/smg/weaponset_smg.mesh",
+   "parts": 1,
+   "vertices": 39867,
+   "bones": 7
+  },
+  {
+   "model": "cp2077-juice/source/archive/spuddeh_juice/mesh/juice_inhaler.mesh",
+   "parts": 15,
+   "vertices": 5635,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/meshes/flight_ui.mesh",
+   "parts": 1,
+   "vertices": 8,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/meshes/flight_ui_info.mesh",
+   "parts": 2,
+   "vertices": 16,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_0.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_1.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_2.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_3.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_4.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_5.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_6.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_7.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_8.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_digit_9.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  },
+  {
+   "model": "let_there_be_flight/src/wolvenkit/source/archive/user/jackhumbert/pads/ltbf_pad_ring.mesh",
+   "parts": 1,
+   "vertices": 4,
+   "bones": 0
+  }
+ ],
+ "engine": {
+  "models that come back byte for byte": 52,
+  "models": 52,
+  "vertices painted": 451,
+  "parts built anew": 72,
+  "public models that are not read": 1,
+  "vertices of ours whose weights are as they were written": 2542
+ },
+ "wolvenkit": {
+  "no_glb_from_it": [
+   "public_6_as",
+   "public_6_painted",
+   "public_6_finer"
+  ],
+  "models": 125,
+  "parts": 226,
+  "vertices on bones": 599490,
+  "bones": 1668,
+  "vertices as asked": 200553,
+  "vertices as asked to a step of 255": 200549,
+  "parts for further away, which it leaves out": 16,
+  "vertices as they were written": 2542,
+  "farthest": {
+   "place": 2.384185791015625e-07,
+   "uv": 0.0,
+   "normal": 1.7881393432617188e-07,
+   "weight": 5.855279811006753e-08,
+   "weight_asked": 0.01960785014956601,
+   "bone_place": 2.233725129308084e-07,
+   "bone_turn": 6.636147953376081e-08
+  },
+  "says": [
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_4_finer.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_26_as.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_25_finer.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_0_as.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_9_finer.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\public_4_finer.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_13_painted.mesh. You can disable this in the settings.",
+   "[ 0: Error       ] - Failed to export materials from pilot\\own_20_as.mesh. You can disable this in the settings."
+  ],
+  "seconds": 38.0
+ },
+ "blender": {
+  "version": "4.0.2",
+  "nothing: models": 20,
+  "nothing: public bones that hang on the one asked for": 5,
+  "nothing: the same bytes": 16,
+  "paint: models": 20,
+  "paint: public bones that hang on the one asked for": 5,
+  "paint: vertices": 288880,
+  "nothing: normals that it changed": 7,
+  "nothing: own bones that hang on the one asked for": 143,
+  "paint: own bones that hang on the one asked for": 143,
+  "farthest_weight": 0.01960784386770398,
+  "errors": [],
+  "why": {},
+  "seconds": 79.5
+ },
+ "ok": true,
+ "wrong": [],
+ "how_many_wrong": 0,
+ "seconds": 193.6
+}

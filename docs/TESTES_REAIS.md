@@ -445,6 +445,23 @@ Estes dois jogos respondem o que nenhuma amostra pública respondeu. **Antes:** 
 
 Se o nome for um pouco diferente, use o maior arquivo `.vbf` ou `.bsa` da pasta.
 
+**O que o dono já viu (relatado em 01/01/2027). São provas parciais, e cada uma vale só para o que diz:**
+
+| Visto no FFXII de verdade | O que isso prova | O que isso não prova |
+| --- | --- | --- |
+| 89.415 entradas do VBF lidas, `header_agrees: true`, `damaged: 26` | O leitor lê a lista de um VBF verdadeiro | Por que 26 entradas contam como estragadas. Pode ser um limite do leitor; não está dito que o arquivo esteja corrompido |
+| Na busca `crystal`, 49 de 50 texturas reconhecidas | O leitor de `.phyre` lê texturas do jogo | O motivo da que falta |
+| Texturas da PhyreEngine trocadas por fora do pacote, vistas no portão sul de Rabanastre | O jogo aceita uma textura trocada assim | Um **VBF regravado** pelo motor |
+| Uma textura BC3 de 1024 para 2048, com 12 níveis, vista no jogo | O jogo aceita outro tamanho e os níveis | Outros formatos e tipos de textura |
+
+Modelos, esqueletos e movimentos do FFXII **não foram vistos no jogo**. O Skyrim ainda não foi testado.
+
+**Próximo comando, e o mais útil agora** (só lê; o tempo não foi medido em um VBF desse tamanho). Troque o caminho:
+```powershell
+python -m reverseforge.cli pack-odd "D:\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf" --look crystal > estranhos.json
+```
+Mande `estranhos.json`. Ele tem só contagens e motivos, sem nenhum nome do jogo (com `--names` ele mostra os nomes, só para você). **Responde:** o motivo das 26 entradas, e o da textura que faltou.
+
 **Um comando só.** Ele acha os dois jogos pela Steam, só lê as pastas deles e escreve tudo em uma pasta sua.
 1. No PowerShell, na pasta do ReverseForge:
 ```powershell
@@ -455,8 +472,8 @@ Precisa de 5 GB livres. Se um jogo não for achado, acrescente `--folder "CAMINH
 
 2. Mande só `C:\teste-rf\report.json`. Ele tem contagens, tempos e sim ou não; nenhum arquivo nem nome de arquivo do jogo.
 
-**Passa se**, em cada jogo: `damaged` e `names_disagree` são 0, `refused` está vazio e `from_memory_again` é `true`. No Skyrim, `change.right` também é `true`.
-**Não passa se:** aparecer um erro sem explicação ou `damaged` maior que 0 em um jogo que funciona. No FFXII `change` pode vir vazio: o VBF tem dezenas de GB e não é copiado.
+**Passa se**, em cada jogo: `names_disagree` é 0, `damaged` é 0 ou o `pack-odd` explica cada caso, `refused` está vazio e `from_memory_again` é `true`. No Skyrim, `change.right` também é `true`.
+**Não passa se:** aparecer um erro sem explicação. `damaged` maior que 0 em um jogo que funciona é mais provavelmente um limite do leitor: mande o `pack-odd`. No FFXII `change` pode vir vazio: o VBF tem dezenas de GB e não é copiado.
 
 3. **Ver no Skyrim (opcional, é a prova que falta).** O comando deixou em `C:\teste-rf\mod` uma textura do chão tingida de vermelho.
    1. Copie a pasta `Data` de lá para dentro da pasta do Skyrim. Ela só **acrescenta** um arquivo solto em `Data\textures\...`; anote o caminho. Se o Windows perguntar se quer substituir, **cancele**: já existe um mod nesse lugar.
@@ -469,7 +486,7 @@ Precisa de 5 GB livres. Se um jogo não for achado, acrescente `--folder "CAMINH
 
 | Pergunta | Quem responde |
 | --- | --- |
-| O leitor de VBF lê um VBF verdadeiro? | Passo 1, FFXII |
+| O leitor de VBF lê um VBF verdadeiro? | **Sim, a lista** (01/01/2027); 26 entradas ainda sem explicação |
 | Um BSA grande com LZ4 é lido inteiro, e em quanto tempo? | Passo 1, Skyrim |
 | O Skyrim mostra uma textura que o motor gravou? | Passo 3 |
 | O Skyrim carrega um **BSA** gravado por nós? | Depois do passo 3, com um plugin de teste |
@@ -477,6 +494,25 @@ Precisa de 5 GB livres. Se um jogo não for achado, acrescente `--folder "CAMINH
 | O motor lê os modelos, ossos e movimentos do FFXII? | Passo 1: em `phyre`, `models` mostra `parts_not_read` e `came_back_the_same`; `streams` e `samplers` dizem que nomes o jogo usa; `not_read` diz os motivos. Nenhum nome de arquivo aparece |
 | A imagem de uma textura do FFXII sai em pé ou virada? | Depois do passo 1, com uma textura tirada em PNG |
 | O FFXII aceita um VBF regravado? | Depois do passo 1, e só com uma cópia do jogo |
+
+## 6p. Comparar modelos de IA em uma textura sua (branch `claude/advanced-engine-a`, sem instalador ainda)
+Um comando amplia uma textura com vários métodos na sua placa, grava cada um como o jogo guarda e faz uma página com todos lado a lado, na mesma superfície 3D, com a mesma luz e o mesmo zoom.
+1. No PowerShell, na pasta do ReverseForge (os modelos ocupam cerca de 300 MB; `texture-models` mostra a licença de cada um):
+```powershell
+$py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
+& $py -m pip install -e ".[textures,bc7]"
+& $py -m reverseforge.cli texture-models --download --authorized --only pbrify-v4 pbrify-rplksrd-v3 pbrify-span-v4 realistic-rescaler
+& $py -m reverseforge.cli texture-trial "C:\caminho\textura.png" C:\teste-3d --scale 2 --format bc3 --device gpu --authorized
+```
+   Se a textura tiver um mapa normal, acrescente `--normal "C:\caminho\normal.png"`.
+2. Abra `C:\teste-3d\preview.html`. Arraste para girar, use a roda para o zoom e as teclas de 1 a 9 para ver um método só. Clique em **Esconder os nomes**, escolha o melhor e só depois mostre os nomes.
+3. Repita com três texturas diferentes, cada uma em uma pasta nova: uma parede ou chão, um rosto ou roupa, e uma com letras.
+
+**Mande** `C:\teste-3d\report.json` (tempos, memória e números; sem nome nem caminho da sua textura) e diga qual opção escolheu com os nomes escondidos. **Não mande** `preview.html` nem as imagens: eles contêm a textura do jogo.
+
+**Passa se** todos os métodos terminarem na RTX 5070, a página abrir, e a luz e o zoom mudarem em todos ao mesmo tempo.
+**Não passa se** faltar memória sem uma explicação, ou uma imagem sair com outra cor, com emendas ou virada.
+**Para desfazer:** apague `C:\teste-3d`. Nada no jogo muda.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.
@@ -534,7 +570,7 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 **Passou se** aparecem `DRIVE_OK` e `SHARED_OK`, e o envio interrompido continua de onde parou. As pastas dos pilotos ficam no Drive até você decidir.
 
 ## 7. RTX 5070
-**Validado em 28/12/2026 no computador do dono.** `scripts/verify-upscale.py --device gpu` terminou com `UPSCALE_OK (gpu)`: os dois modelos, 2x e 4x, `fp16`, recuperação quando falta memória de vídeo e um job completo. Tempos e memória estão em [STATUS.md](STATUS.md). As imagens desse teste são geradas por cálculo; falta testar com texturas de um projeto real.
+**Validado em 28/12/2026 no computador do dono.** `scripts/verify-upscale.py --device gpu` terminou com `UPSCALE_OK (gpu)`: os dois modelos, 2x e 4x, `fp16`, recuperação quando falta memória de vídeo e um job completo. Tempos e memória estão em [STATUS.md](STATUS.md). As imagens desse teste são geradas por cálculo. Em 01/01/2027 o dono ampliou também uma textura real do FFXII na mesma placa: Lanczos 1,14 s, `x2plus` 7,22 s e `x4plus` 10,85 s. Isso prova que os modelos rodam ali; não diz qual fica mais bonito. Para isso, veja a 6p.
 
 Não é preciso instalar mais nada nem repetir o teste. O ambiente `venv-texturas` fica como está, e o CUDA Toolkit não é necessário. Para repetir depois de uma atualização de driver:
 ```powershell

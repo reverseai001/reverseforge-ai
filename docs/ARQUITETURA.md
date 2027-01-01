@@ -182,6 +182,8 @@ O texto do dono está em [DIRETRIZES.md](DIRETRIZES.md). As decisões de arquite
 - **Um formato aberto no meio.** Cada leitor de modelo (`nif.py` hoje) entrega as mesmas listas: vértices, UV, normais, cores, faces, ossos e pesos. `gltf.py` leva ao editor e traz de volta, sem conhecer jogo nenhum. Um motor novo traz só o leitor dele.
 - **O que não é conhecido fica byte a byte.** Um bloco sem leitor é nomeado e devolvido igual. A mudança toca só os blocos que precisa.
 - **Um caminho só.** Modelos e texturas entram e saem por `rework.py`, com o mesmo recibo e a mesma conferência. Não há comando, fila ou memória à parte.
+- **Um modelo de IA é uma linha de uma lista.** `texture_models.json` traz autor, licença, arquitetura, escala, para que serve, origem do treino e hash; `upscale.py` roda todos pelo mesmo caminho, com os mesmos blocos, cores e conferência dos métodos exatos. Os pesos são lidos só como dados e nunca vão no repositório.
+- **Duas notas, nunca uma.** `looks.py` mede à parte a fidelidade (os mesmos valores) e a aparência (o mesmo tipo de superfície). `texture_advice.py` junta as medidas ao objetivo da pessoa; `texture_trial.py` e a prévia 3D deixam os olhos dela decidirem.
 - **Ferramentas de fora são testemunhas.** Nifly, PyNifly e o `nif.xml` são GPL-3.0, e este repositório não tem licença: o código deles não entra aqui. O Blender abre e devolve o arquivo em uma máquina isolada do GitHub.
 - **Cache e aprendizado são coisas diferentes.** O cache devolve a resposta de um arquivo igual. A memória diz o que vale para um arquivo que nunca foi visto, com evidência e confiança.
 

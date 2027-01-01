@@ -38,6 +38,16 @@ def stored(form):
     if f in ("bc1","bc5","bc7","pal8","raw"):return f,True
     if f in ("bc2","bc3"):return "bc1",True  # their color blocks are the ones of BC1
     return ("raw",True) if not f or f in ("png","tga","bmp","rgba8","r8g8b8a8","b8g8r8a8") else ("raw",False)
+def known(method):
+    """What was measured of one model on public textures that it was not trained on, each time beside the exact method. Empty: nobody measured it here."""
+    d=results();out=[]
+    for r in d["rows"]:
+        if r["method"]!=method or r["family"]!="all" or r.get("tones","source")!="source":continue
+        base=next((x for x in d["rows"] if x["method"]=="lanczos" and all(x[k]==r[k] for k in ("kind","scale","stored","family"))),{})
+        out.append({**{k:r[k] for k in ("kind","scale","stored","textures")},**{k:[r[k],base.get(k)] for k in ("error","unlike","detail","degrees") if r.get(k) is not None},"faults":r.get("faults",{})})
+    for m in d.get("maps",[]):
+        if m["method"]==method:out.append({**m,"beside_it":[x for x in d["maps"] if x["map"]==m["map"] and x is not m]})
+    return out
 def _here(kind,scale,form):
     """Comparisons that were finished on this computer, in any project: {method: [numbers]}."""
     out={}

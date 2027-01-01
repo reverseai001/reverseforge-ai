@@ -2,6 +2,7 @@
 
     python scripts/bench-texture-ai.py enlarge FOLDER --net pbrify-v4 --out pbrify-v4.json     one method: lanczos, bicubic, or a model of the list
     python scripts/bench-texture-ai.py maps FOLDER --out maps.json                             normal, roughness and height made from color, against the real maps
+    python scripts/bench-texture-ai.py green FOLDER --out green.json                           which way the green of a normal map points, asked of maps that are all OpenGL
     python scripts/bench-texture-ai.py control FOLDER --out control.json                       the originals themselves, looked at for faults as if a method had made them
     python scripts/bench-texture-ai.py table RESULT.json ... --out table.json                  one table from the parts
     python scripts/bench-texture-ai.py package RESULT.json ... --made DAY --out FILE           the numbers that the engine carries for texture-advice
@@ -123,10 +124,20 @@ def maps(a):
                 if (p/"height.jpg").is_file():
                     o=gray(load(p,"height",a.side));off=lambda x:(x-x.mean())/max(float(x.std()),1e-3)
                     for m,r in (("pbrify-height",gray(run("height",c))),("brightness",g)):rows.append({**head,"map":"height","method":m,"same":round(same(r,o),3),"same_slopes":round(statistics.mean(same(x,y) for x,y in zip(slopes(off(r)),slopes(off(o)))),3)})
+    return {"schema_version":1,"kind":"texture-maps","side":a.side,"after":a.after,"seconds":round(time.monotonic()-start,1),"table":of_maps(rows),"rows":rows}
+def of_maps(rows):
     table=[];keys=dict.fromkeys((r["group"],r["map"],r["stored"],r["method"]) for r in rows)
     for k in keys:
         v=[r for r in rows if (r["group"],r["map"],r["stored"],r["method"])==k];table.append({"group":k[0],"map":k[1],"stored":k[2],"method":k[3],"textures":len(v),**{x:round(statistics.mean(r[x] for r in v),3) for x in v[0] if isinstance(v[0][x],float)}})
-    return {"schema_version":1,"kind":"texture-maps","side":a.side,"after":a.after,"seconds":round(time.monotonic()-start,1),"table":table,"rows":rows}
+    return table
+def _lean(p):
+    from reverseforge import texture_maps
+    with Image.open(p/"normal.jpg") as im:im=im.convert("RGB");whole=np.asarray(im);half=np.asarray(im.resize((512,512),Image.Resampling.BOX));small=np.asarray(im.resize((128,128),Image.Resampling.BOX))
+    return {"material":p.parent.name+"/"+p.name,**{k:texture_maps.green(a) for k,a in (("as published",whole),("512",half),("512 in BC5",dds.decode(dds.parse(dds.build([np.dstack([half,np.full(half.shape[:2],255,np.uint8)])],"bc5")))),("128",small))}}
+def green(a):
+    from multiprocessing import Pool
+    with Pool(3) as q:rows=q.map(_lean,sorted(p.parent for p in a.folder.glob("*/*/normal.jpg")))
+    return {"schema_version":1,"kind":"texture-green","maps":len(rows),"table":[{"size":k,"said":sum(r[k]["points"] is not None for r in rows),"against_their_maker":[r["material"] for r in rows if r[k]["points"]=="down"]} for k in ("as published","512","512 in BC5","128")],"rows":[{"material":r["material"],**{k:v["lean"] for k,v in r.items() if k!="material"}} for r in rows]}
 CASE=("material","kind","scale","stored")
 def parts_of(a):
     """(the parts of the methods, {case: what the original itself shows}). Each row gets its faults: what the original does not show. Without a control they are not told."""
@@ -136,6 +147,8 @@ def parts_of(a):
             if (own:=real.get(tuple(r[c] for c in CASE))) is not None:r["faults"]=[d for d in r["defects"] if d not in own]
     return parts,real
 def table(a):
+    all_=[json.loads(p.read_text(encoding="utf-8")) for p in a.files]
+    if all(p["kind"]=="texture-maps" for p in all_):return {**all_[0],"kind":"texture-maps-table","seconds":sum(p["seconds"] for p in all_),"table":of_maps([r for p in all_ for r in p["rows"]]),"rows":[r for p in all_ for r in p["rows"]]}
     parts,real=parts_of(a);rows=[r for p in parts for r in p["rows"]];out=[];NUM=("error","psnr","ssim","unlike","detail","in_bc7","far_error","lpips","dists","degrees","worst_hundredth","error_at_the_borders","error_inside")
     for k in sorted({(r["kind"],r["scale"],r["stored"],r["group"],r.get("tones") or "",r["method"]) for r in rows}):
         v=[r for r in rows if (r["kind"],r["scale"],r["stored"],r["group"],r.get("tones") or "",r["method"])==k];out.append({**dict(zip(("kind","scale","stored","group","tones","method"),k)),"textures":len(v),**{n:round(statistics.mean(r[n] for r in v),4) for n in NUM if n in v[0]},"with_a_defect":sum(bool(r["defects"]) for r in v),"defects":dict(Counter(d for r in v for d in r["defects"])),**({"that_the_original_does_not_show":dict(Counter(d for r in v for d in r["faults"]))} if all("faults" in r for r in v) else {})})
@@ -165,11 +178,11 @@ def package(a):
         for f in ("all",*sorted({r["family"] for r in v if r["family"]})) if k[3]=="source" else ("all",):
             w=[r for r in v if f in ("all",r["family"])];n=len(w);pairs=[(r[by],x[by]) for r in w if (x:=exact.get((r["material"],*k[:3])))]
             out.append({**dict(zip(("kind","scale","stored","tones","method"),k)),"family":f,"textures":n,**{x:round(statistics.mean(r[x] for r in w),4) for x in ("error","ssim","unlike","detail","in_bc7","far_error","lpips","dists","degrees") if x in w[0]},"closer":round(sum(a<b for a,b in pairs)/len(pairs),2) if pairs and k[4]!="lanczos" else None,"faults":{d:round(c/n,2) for d,c in sorted(Counter(d for r in w for d in r["faults"]).items())}})
-    return {"schema_version":1,"kind":"texture-results","made":a.made,"side":parts[0]["side"],"published_after":parts[0]["after"],"materials":len({r["material"] for r in rows}),"methods":costs(parts),"rows":out}
+    return {"schema_version":1,"kind":"texture-results","made":a.made,"side":parts[0]["side"],"published_after":parts[0]["after"],"materials":len({r["material"] for r in rows}),"methods":costs(parts),"maps":[{k:v for k,v in x.items() if k not in ("group","stored")} for x in of_maps([r for p in a.files if (d:=json.loads(p.read_text(encoding="utf-8")))["kind"].startswith("texture-maps") for r in d["rows"]]) if x["group"]=="new" and x["stored"]=="raw"],"rows":out}
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("do",choices=("enlarge","maps","control","table","package"));p.add_argument("files",type=Path,nargs="+");p.add_argument("--net",default="lanczos",choices=("lanczos","bicubic",*upscale.MODELS));p.add_argument("--out",type=Path,required=True);p.add_argument("--many",type=int,default=12);p.add_argument("--side",type=int,default=512)
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("do",choices=("enlarge","maps","green","control","table","package"));p.add_argument("files",type=Path,nargs="+");p.add_argument("--net",default="lanczos",choices=("lanczos","bicubic",*upscale.MODELS));p.add_argument("--out",type=Path,required=True);p.add_argument("--many",type=int,default=12);p.add_argument("--side",type=int,default=512)
     p.add_argument("--part",default="0/1",help="Which share of the materials: 0/2 and 1/2 for two computers");p.add_argument("--after",default=AFTER);p.add_argument("--made",default="",help="package: the day of the run");p.add_argument("--judges",action="store_true");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");a=p.parse_args();a.folder=a.files[0]
-    r={"enlarge":enlarge,"maps":maps,"control":control,"table":table,"package":package}[a.do](a);a.out.write_text((json.dumps(r,indent=1) if a.do!="package" else json.dumps({**r,"rows":0},indent=1).replace('"rows": 0','"rows": [\n  '+",\n  ".join(map(json.dumps,r["rows"]))+"\n ]"))+"\n",encoding="utf-8",newline="\n")
+    r={"enlarge":enlarge,"maps":maps,"green":green,"control":control,"table":table,"package":package}[a.do](a);a.out.write_text((json.dumps(r,indent=1) if a.do!="package" else json.dumps({**r,"rows":0},indent=1).replace('"rows": 0','"rows": [\n  '+",\n  ".join(map(json.dumps,r["rows"]))+"\n ]"))+"\n",encoding="utf-8",newline="\n")
     for x in r.get("table",[])[:80]:print(json.dumps(x))
     print({k:v for k,v in r.items() if k not in ("rows","table","methods")});return 0
 if __name__=="__main__":sys.exit(main())

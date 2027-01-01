@@ -51,7 +51,12 @@ def run(args,parser):
             print(json.dumps(filecare.versions(args.root),indent=2,ensure_ascii=False));return 0
         from . import tiles,upscale as u
         if args.command=="texture-classify":r=u.classify(args.folder,authorized=args.authorized)
-        elif args.command=="texture-models":r=u.download(authorized=args.authorized,only=args.only) if args.download else u.models()
+        elif args.command=="texture-models":
+            r=u.download(authorized=args.authorized,only=args.only) if args.download else u.models()
+            if not args.download:
+                from . import texture_advice
+                for m in r["models"]:m["measured"]=texture_advice.known(m["id"])
+                r["how_to_read"]="measured: public textures that no model was trained on; [this model, the exact method]. error and degrees: distance from the true values. unlike: distance from a real surface of that size. Lower is nearer. faults: share of the textures with something that the original does not show"
         elif args.command=="texture-advice":
             if not args.authorized:raise ValueError("Explicit authorization required")
             from . import filecare,texture_advice,texture_names
@@ -79,7 +84,7 @@ def run(args,parser):
             net=u.Model(texture_maps.DOES[args.what],1,device=args.device);import numpy as np
             a=texture_maps.make(np.asarray(_read(args.source)[0].convert("RGB")),args.what,net=net,engine=args.engine,points=args.green,edges=args.edges)
             with args.out.open("xb") as f:Image.fromarray(a).save(f,format="PNG")
-            r={"kind":"texture-map","what":args.what,"classification":"inferred","runtime":net.about,"file":args.out.name,"scope":"A model guessed this from colors. Nobody measured this surface; look at it under a moving light before it goes into a game"}
+            r={"kind":"texture-map","what":args.what,"classification":"inferred","runtime":net.about,"file":args.out.name,"scope":"A model guessed this from colors. On 30 public materials a flat normal map was nearer to the real one 27 times, and one middle value of roughness 25 times (docs/BENCHMARK.md, 39). Look at it under a moving light before it goes into a game"}
         elif args.command=="texture-dds-info":
             from . import dds
             r=dds.info(args.source,authorized=args.authorized)
