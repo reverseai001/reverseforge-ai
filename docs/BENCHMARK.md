@@ -873,7 +873,7 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 | Pelo Blender sem mudança: “nada mudou” | 15 de 16. Na outra, uma normal de 5.348 veio diferente |
 | Metade de cima movida no Blender: cada ponto no lugar certo | 16 de 16, com erro menor que um milionésimo do tamanho |
 | O AssetStudio vê as 16 malhas movidas no mesmo lugar | 16 de 16; a maior distância é 0,000004 |
-| Cada face dividida em quatro (geometria nova) | 15 de 16 gravadas; uma recusada, por ter um canal a mais. Só o nosso leitor viu estas |
+| Cada triângulo dividido em seis (geometria nova) | 15 de 16 gravadas; uma recusada, por ter um canal a mais. Só o nosso leitor viu estas |
 
 - **Falha achada e corrigida:** a tolerância do NIF (0,0002) apagava em silêncio um movimento de 0,1 mm em um objeto de 1 mm. A Unity conta em metros. Agora a tolerância segue o tamanho.
 - **Só com os vértices que já existem:** malhas com ossos, formas de rosto, mais de um material ou canais a mais. Nenhuma das 164 tem ossos, então **isso não foi provado em um pacote público**.

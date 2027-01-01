@@ -356,11 +356,11 @@ def _home(k,m,before):
             if not _way(k,m["where"],before) or _lands(m,before):return False
         except ValueError:pass
         m["where"]=m["rest"]
-    way=_way(k,m["where"],before)
+    way=_way(k,m["where"],before);near=8e-6 if "" not in before else 4e-6  # with bones, a point goes through the matrix of the bone and that of its skin
     if not way or _lands(m,before):return False
     i=gltf.back(way)
     if i is None or gltf.dot3(way)<0:raise ValueError(f"The shape {k} was mirrored or made flat as an object. Apply its scale in the editor first")
-    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*4e-6+2e-4;return True
+    m["at"]=[gltf.at(way,p) for p in m["at"]];m["normals"]=[tuple(i[4*r]*v[0]+i[4*r+1]*v[1]+i[4*r+2]*v[2] for r in range(3)) for v in m["normals"]];m["loose"]=max(max(map(abs,p)) for p in m["at"])*near+2e-4;return True
 def _lands(m,before):
     """Whether every point stands in the scene where the old matrices put it, as near as an editor can count. Seen from inside a part that is a thousand times smaller, or far from
     the middle, the same rounding looks like a move."""

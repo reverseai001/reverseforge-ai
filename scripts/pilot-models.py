@@ -2,7 +2,7 @@
 
     python scripts/pilot-models.py FOLDER_OF_samples.py --work FOLDER [--blender PROGRAM] [--witness PROGRAM] [--out RESULT.json]
 
-Three ways for each model: nothing done to it, points moved, and (when every shape can get other vertices) every face parted into four. --skins takes only the models with a skin. What is held against what: the bytes when nothing was done;
+Three ways for each model: nothing done to it, points moved, and (when every shape can get other vertices) every triangle parted into six. --skins takes only the models with a skin. What is held against what: the bytes when nothing was done;
 the places that the known change should give against the ones that the new .nif holds; and what a second reader of .nif (scripts/nif-witness.cpp with Nifly) finds in the new file."""
 import argparse,hashlib,json,math,subprocess,sys,time
 from collections import Counter
@@ -40,8 +40,8 @@ def witness(program,p):
     if r.returncode:return None
     return json.loads(r.stdout)
 def skins(ours,old,new,was):
-    """What the bones hold after every face was parted into four. Judged from outside: the weights that Nifly finds against ours; and, both read by Nifly, old points against the same points in the
-    old file, and the faces of each piece of the body, which have to be four times as many."""
+    """What the bones hold after every triangle was parted into six. Judged from outside: the weights that Nifly finds against ours; and, both read by Nifly, old points against the same points in the
+    old file, and the faces of each piece of the body, which have to be six times as many. A vertex of the old file may hang on more than four bones; the game takes four, so those are counted apart."""
     out={"shapes":sum(bool(s.skin) for s in ours.values()),"pieces":sum(len(s.skin.get("body") or ()) for s in ours.values() if s.skin)}
     if not new or not was:return out
     def held(z):
@@ -50,16 +50,17 @@ def skins(ours,old,new,was):
             for v,w in some:
                 if w>0:rows[v][name]=rows[v].get(name,0)+w
         return [{k:w/sum(r.values()) for k,w in r.items()} for r in rows]
-    apart=lambda x,y:max((abs(x.get(k,0)-y.get(k,0)) for k in x.keys()|y.keys()),default=0);ours_=[s for s in ours.values()];mine=0;kept=0;count=0;less=0;four=True;bare=0
+    apart=lambda x,y:max((abs(x.get(k,0)-y.get(k,0)) for k in x.keys()|y.keys()),default=0);ours_=[s for s in ours.values()];mine=0;kept=0;count=0;less=0;five=0;whole=True;bare=0
     for i,s in enumerate(ours_):
         if not s.skin:continue
         z=next(x for x in new["shapes"] if x["name"]==s.name and x["vertices"]==len(s.at) and max(math.dist(p,q) for p,q in zip(x["at"],s.at))<1e-3);o=next(x for k,t in old.items() if k==list(ours)[i] for x in was["shapes"] if x["name"]==t.name and x["vertices"]==len(t.at) and max(math.dist(p,q) for p,q in zip(x["at"],t.at))<1e-3);a,b=held(z),held(o);key=lambda j:f"{j} {s.bones[j]}"
         bare+=sum(not x for x in a);mine=max(mine,*(apart(x,{k:sum(w for w,j in zip(ws,js) if key(j)==k) for k in map(key,js)}) for x,ws,js in zip(a,s.weights,s.joints)));table={}
-        for p,x in zip(o["at"],b):table.setdefault(tuple(round(v,2) for v in p),[]).append(x)
-        for p,x in zip(z["at"],a):
-            if c:=table.get(tuple(round(v,2) for v in p)):d=min(apart(x,y) for y in c);count+=1;kept=max(kept,d);less+=d>.01
-        four&=Counter({k:4*v for k,v in Counter(o["face_parts"]).items()})==Counter(z["face_parts"]) and o["body"]==z["body"]
-    return {**out,"nifly_and_we_apart":round(mine,5),"old_points":count,"old_points_farthest":round(kept,5),"old_points_off_by_more_than_0.01":less,"held_by_no_bone":bare,"each_piece_has_four_times_its_faces":four}
+        for p,x in zip(z["at"],a):table.setdefault(tuple(round(v,2) for v in p),[]).append((p,x))
+        for p,x in zip(o["at"],b):
+            if len(x)>4:five+=1;continue
+            k=[round(v,2) for v in p];c=[w for i in (-1,0,1) for j in (-1,0,1) for l in (-1,0,1) for q,w in table.get(tuple(round(v+.01*e,2) for v,e in zip(k,(i,j,l))),()) if math.dist(p,q)<2e-3];d=min((apart(x,y) for y in c),default=1.0);count+=1;kept=max(kept,d);less+=d>.01
+        whole&=Counter({k:6*v for k,v in Counter(o["face_parts"]).items()})==Counter(z["face_parts"]) and o["body"]==z["body"]
+    return {**out,"nifly_and_we_apart":round(mine,5),"old_points":count,"old_points_farthest":round(kept,5),"old_points_off_by_more_than_0.01":less,"held_by_no_bone":bare,"old_points_on_more_than_four_bones":five,"each_piece_has_six_times_its_faces":whole}
 def main():
     a=argparse.ArgumentParser();a.add_argument("folder",type=Path);a.add_argument("--work",type=Path,required=True);a.add_argument("--blender",default="blender");a.add_argument("--witness");a.add_argument("--out",type=Path);a.add_argument("--skins",action="store_true");a=a.parse_args();a.work.mkdir(parents=True,exist_ok=True);w=a.work.absolute();found,look=models(a.folder);jobs=[];rows=[];have={}
     for i,(h,(name,b)) in enumerate(sorted(found.items(),key=lambda x:x[1][0])):
