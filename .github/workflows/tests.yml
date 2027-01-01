@@ -632,6 +632,7 @@ jobs:
         include:
           - {game: GAME_UE5_4, zip: 'https://github.com/knapeczadam/dae-game-engine-fundamentals-unreal-engine/releases/download/1.0.0/game_engine_fundamentals-unreal_engine-1.0.0-windows-x64.zip'}
           - {game: GAME_UE5_5, zip: 'https://github.com/FahimKamal/UE5_MazeEscape/releases/download/V-1.00/Blackout.Facility.zip'}
+          - {game: GAME_UE5_5, zip: 'https://github.com/FahimKamal/UE5_CastleBlockout/releases/download/v-1.0/CastleBlockout.zip'}
           - {game: GAME_UE5_8, zip: 'https://github.com/miguelrg14/UE_Lab/releases/download/v1.0.1/03_Pawn-Change-Windows.zip'}
     steps:
       - uses: actions/checkout@v4
@@ -659,14 +660,14 @@ jobs:
       - run: |
           ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"; box="$(find "$RUNNER_TEMP/game" -name "*.utoc" ! -name global.utoc -size +1k | head -1)"; found="$(find "$RUNNER_TEMP/game" -name "*-Win64-Shipping.exe" | head -1)"; exe="$(dirname "$box")/../../Binaries/Win64/$(basename "$found")"; mkdir -p "$(dirname "$exe")"; [ -e "$exe" ] || cp "$found" "$exe"; exe="$(realpath "$exe")";  # marauder wants it where a game has it
            find "$RUNNER_TEMP/game" -type f -size +1k | head -20
-          marauder generate "$exe" --paks "$(dirname "$box")" -q -o "$RUNNER_TEMP/names.usmap" --report unreal-names.json & names=$!
-          python scripts/pilot-unreal-acl.py "$box" "$RUNNER_TEMP/witness" unreal-acl.json --oodle "$ooz"; mine=$?
-          wait $names && python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$box" "$RUNNER_TEMP/names.usmap" --game ${{ matrix.game }} --work "$RUNNER_TEMP/moves" --oodle "$ooz" --blender "$(command -v blender)" --out unreal-moves.json
+          mine=0; marauder generate "$exe" --paks "$(dirname "$box")" -q -o "$RUNNER_TEMP/names.usmap" --report unreal-names.json & names=$!
+          python scripts/pilot-unreal-acl.py "$box" "$RUNNER_TEMP/witness" unreal-acl.json --oodle "$ooz" || mine=1
+          wait $names; python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$box" "$RUNNER_TEMP/names.usmap" --game ${{ matrix.game }} --work "$RUNNER_TEMP/moves" --oodle "$ooz" --blender "$(command -v blender)" --out unreal-moves.json
           exit $mine
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unreal-acl-${{ matrix.game }}
+          name: unreal-acl-${{ matrix.game }}-${{ strategy.job-index }}
           path: |
             unreal-acl.json
             unreal-moves.json

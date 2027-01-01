@@ -50,7 +50,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Textura da Unity, plana: BC1, BC3, BC4, BC5, BC7 e 8 bits por canal | Sim | Formato, tamanho, níveis, uso nos materiais, normal com o x no alfa | PNG ou DDS | Sim, também maior, se nenhum sprite a recorta |
 | Outras texturas da Unity (Crunch, ETC, ASTC, BC6H) | Sim | Igual | PNG ou DDS | Não |
 | Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes, materiais, ossos e pesos | GLB, com texturas e esqueleto | Sim, com pesos. Vértices novos só com um material e sem formas ou canais a mais. A que estava compactada (*Mesh Compression*) volta na forma comum, maior |
-| Animação da Unity (`AnimationClip`; testada em 2019) | Sim | Lugar, giro e tamanho de cada objeto; o resto só contado | GLB, sem a malha | Sim, as curvas que já existem e com a mesma duração |
+| Animação da Unity (`AnimationClip`; testada de 2018 a 2022) | Sim | Lugar, giro e tamanho de cada objeto; o resto só contado | GLB, sem a malha | Sim, as curvas que já existem e com a mesma duração |
+| Animação de figura humana da Unity (*Humanoid*), com a figura no mesmo pacote | Sim | Os ossos da figura, tirados dos músculos | GLB, sem a malha | Sim, o que os músculos permitem; o recibo diz o resto em graus |
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
@@ -173,7 +174,7 @@ Os mesmos dois comandos servem. Um `.nif` com movimentos já sai com eles no `.g
 - **Não entra, e a resposta diz:** movimento em uma peça que não tinha lista para ele, uma animação nova e tamanhos diferentes por eixo.
 - **Mais longo:** o tempo novo é gravado. No Skyrim, a duração de alguns movimentos de personagem também fica em listas à parte, que não mudam aqui.
 - **Unity:** uma animação (`AnimationClip/…`) sai com os objetos que ela move, sem as malhas. Lugar, giro e tamanho voltam; cores, interruptores e scripts ficam como estão.
-- **Medido** (BENCHMARK 28, 31 e 32): 85 modelos, 139 animações públicas e 7 clipes da Unity. **Nenhum jogo mostrou um movimento mudado.**
+- **Medido** (BENCHMARK 28, 31 e 32): 85 modelos, 139 animações públicas e 84 clipes da Unity. **Nenhum jogo mostrou um movimento mudado.**
 
 ## Para que serve cada textura
 `texture-purpose` diz se uma imagem é cor, normal, rugosidade, canais juntos e outras, e o tratamento que pede. O material que a usa é a resposta; formato, pixels e nomes são só indícios, com peso. `texture-learn` aprende os hábitos de nomes de um projeto cujos materiais dão a resposta, e outro projeto aproveita sem ter nenhum arquivo igual. Vale também para um `.bsa` ou `.ba2` com modelos, e o `graphics-plan` aprende sozinho com os pacotes que lê. `texture-forget` desfaz. Medidas: BENCHMARK 22.
