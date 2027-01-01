@@ -70,6 +70,12 @@ class Cases(Base):
     def test_a_case_goes_on_from_its_file_and_is_not_changed_by_hand(self):
         self.start("texturas 2x");self.assertEqual(specialist.show(self.case)["next"]["step"],"find");self.go();self.assertEqual(specialist.show(self.case),self.go());p=self.case/specialist.CASE;p.write_text(p.read_text(encoding="utf-8").replace("waiting","done"),encoding="utf-8")
         with self.assertRaisesRegex(ValueError,"changed by hand"):specialist.show(self.case)
+    def test_an_agent_is_told_the_way_in_the_game_of_the_project(self):
+        from reverseforge import games,projects,projectview
+        root=self.dir/"P";projects.init(root,"demo","Demo",authorized=True);self.assertNotIn("in_the_game",projectview.state(root,"texturas 2x"));g=games.Games().link(root,self.game,authorized=True)["id"];games.index(root,g);r=projectview.state(root,"texturas 2x")["in_the_game"]
+        self.assertEqual((r["way"],r["package"],r["kind"],r["files"],r["ask_with"],r["job"]),("larger","Data/own.bsa","BSA",4,"game_take",{"type":"package-graphics","params":{"wish":"texturas 2x"}}));self.assertLess(len(json.dumps(r)),900)
+        r=projectview.state(root,"mudar o modelo 3D e ray tracing")["in_the_game"];self.assertEqual((r["job"]["params"]["put"],[x["what"] for x in r["not_possible"]]),({"PATH":"id of the changed file"},["light"]));self.assertEqual(projectview.state(root,"ray tracing")["in_the_game"]["way"],"no");self.assertNotIn("in_the_game",projectview.state(root,"descompilar o jogo"))
+        self.assertEqual(specialist.advice(self.game,[("Data/own.bsa",1)],"texturas 2x",guard=["X"])["way"],"no")
     def test_by_command(self):
         def run(*a):
             with contextlib.redirect_stdout(io.StringIO()) as o:self.assertEqual(cli.main([str(x) for x in a]),0)

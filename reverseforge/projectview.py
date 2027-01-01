@@ -62,7 +62,8 @@ def state(root,goal=None):
         r=choice.look(root,goal)
         try:known=memory.look(" ".join((goal,*(x["engine"] for x in r["engines"]))),limit=3,topics=True)["facts"]
         except ValueError:known=[]
-        return {**choice.brief(r),**({"engine_memory":[{k:f[k] for k in ("id","state","text")} for f in known]} if known else {})}
+        way=_way(root,goal)
+        return {**choice.brief(r),**({"engine_memory":[{k:f[k] for k in ("id","state","text")} for f in known]} if known else {}),**({"in_the_game":way} if way else {})}
     p=projects.status(root);s=flow.settings(root);items=_load(root)["items"];rows,_=_queue(root);n={};k={}
     for r in rows:n[_state(r)]=n.get(_state(r),0)+1
     mine=[x for x in items if x["kind"]!="derived"]
@@ -76,6 +77,15 @@ def state(root,goal=None):
     except (ValueError,OSError):index={"problem":"The index cannot be read"}
     return {"title":p["title"],"mode":s["mode"],"storage":s["storage"],"files":{"count":len(mine),"bytes":sum(x["size"] for x in mine),"kinds":k},"results":{"files":len(items)-len(mine),"bytes":sum(x["size"] for x in items if x["kind"]=="derived")},
         **({"games":[{"id":d["id"],"title":d["title"],"version":games.version(d)["version"]} for d in linked]} if linked else {}),"jobs":n,"worker_running":worker_running(root),"disk_free_bytes":shutil.disk_usage(root).free,"index_of_programs":index}
+
+def _way(root,goal):
+    """What the guided specialist says about this wish and the linked game, or None."""
+    from . import games,specialist
+    try:
+        linked=games._all(root)[0]
+        if len(linked)!=1 or not (d:=linked[0])["profile"] or not Path(d["folder"]).is_dir():return None
+        return specialist.advice(d["folder"],[(r["path"],r["bytes"]) for r in games.rows(root,d["id"],kind="archive",limit=3000)[1]],goal,guard=[x["name"] for x in d["profile"].get("anticheat",())])
+    except (OSError,ValueError,KeyError):return None
 
 def _far(root,binary):
     """How far one program is read. An index that does not answer hides no other program."""

@@ -8,7 +8,7 @@
 It makes nothing anew: each step is a part of the engine that also works alone (STEPS names it). The game is only read. What a person does is not believed but looked at: a file changed in an
 editor has another hash, and an installed package has the hash of the result. The case is a file, so another agent, or another day, goes on from it. What the engine cannot do is said with the
 reason and with what people use instead. The sentences for the person are in Portuguese; no model is asked."""
-import hashlib,json,re,shutil
+import hashlib,json,re,shutil,time
 from pathlib import Path
 from . import gamefind,graphics,inside,integrations,memory,repack,rework,survey
 from .evidence import digest_object,is_link,load_object
@@ -46,10 +46,23 @@ def asked(wish):
     said=graphics._wish(wish,[])[1]
     if said:return "larger","texture",no
     raise ValueError("Nothing in this wish was understood. Say what should change, for example: textures of the ground 2x, change a 3D model of a weapon, change an animation, edit an icon")
-def _packages(root,rows):
+def advice(root,rows,goal,*,guard=(),seconds=5):
+    """For an agent with a linked game: which package holds what a wish is about, and the one job that does it. None when the wish asks for nothing of this kind. Only lists are read."""
+    try:way,what,no=asked(goal)
+    except ValueError:return None
+    if guard:return {"way":"no","not_possible":[{"what":"anticheat","why":"The game comes with "+", ".join(guard)+". The engine changes nothing there"}]}
+    out={"way":way,**({"not_possible":no} if no else {})}
+    if way=="no":return out
+    end=time.monotonic()+seconds;root=Path(root);d={"wish":goal,"way":way,"what":what,"not_possible":[],"steps":[{"step":"find"}]};packs=_packages(root,rows,40)
+    # A bundle of Unity has to be unpacked to be listed, which takes too long for an answer.
+    d["packages"]=[x for x in packs if x["kind"]!="UNITYFS"]
+    if not _find(d,root,(),end):return {**out,"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
+    f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" and kind in repack.WRITES else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change"}
+    return {**out,"package":f["package"],"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take","job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
+def _packages(root,rows,most=MOST_PACKAGES):
     out=[]
     for n,size in sorted(rows,key=lambda r:(-r[1],r[0])):
-        if not n.lower().endswith(SUFFIX) or len(out)>=MOST_PACKAGES:continue
+        if not n.lower().endswith(SUFFIX) or len(out)>=most:continue
         try:out.append({"path":n,"size":size,"kind":inside.pack_kind(root/n)})
         except (ValueError,OSError):continue
     # A container of Unreal is the .utoc, and the .pak beside it only repeats its name.
@@ -97,10 +110,11 @@ def _advise(d):
     for t in dict.fromkeys(x for x in (TECHNOLOGY.get(d["engine"]),"graphics" if any(x["what"] in ("light","shaders","upscaler") for x in d["not_possible"]) else None) if x):
         for p in ("optional","manual"):got+=[{"name":r["name"],"does":r["does"],"license":r["license"]} for r in integrations.look(technology=t,plan=p,limit=20)["rows"]]
     _step(d,"advise","done",tools=got[:12])
-def _find(d,root,pick):
+def _find(d,root,pick,end=None):
     """The package that holds most of what was asked for, by the names in its index. Nothing is unpacked."""
-    what=d["what"];best=None;closed=[];want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|(set() if d["way"]=="larger" else {"PAK","UTOC"})
+    what=d["what"];best=None;closed=[];left=0;want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|(set() if d["way"]=="larger" else {"PAK","UTOC"})
     for x in d["packages"]:
+        if end and time.monotonic()>end:left+=1;continue
         try:pack=inside.PACKS[x["kind"]](root/x["path"])
         except (ValueError,OSError) as e:closed.append({"package":x["path"],"why":str(e)[:300]});continue
         rows=[{"path":r["path"].replace("\\","/")} for r in pack.rows if not r["problem"] and _fits(what,r["path"])];x["files"]=len(rows)
@@ -110,7 +124,7 @@ def _find(d,root,pick):
         if mine and (best is None or (x["kind"] in writes,len(mine))>best[0]):best=((x["kind"] in writes,len(mine)),x,mine,chosen or bool(want),subjects)
     if best is None:
         why="None of the packages holds a file with a name that fits";d["not_possible"].append({"what":d["what"],"why":why,"instead":["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
-    _,x,mine,chosen,subjects=best;_step(d,"find","done",package=x["path"],kind=x["kind"],files=len(mine),by_words=chosen,subjects=subjects,such_as=mine[:5],**({"closed":closed[:10]} if closed else {}));d["package"]=x;d["files"]=mine if len(mine)<=MOST_TAKEN else [];d["shown"]=mine[:MOST_SHOWN];return True
+    _,x,mine,chosen,subjects=best;_step(d,"find","done",package=x["path"],kind=x["kind"],files=len(mine),by_words=chosen,subjects=subjects,such_as=mine[:5],**({"left":left} if left else {}),**({"closed":closed[:10]} if closed else {}));d["package"]=x;d["files"]=mine if len(mine)<=MOST_TAKEN else [];d["shown"]=mine[:MOST_SHOWN];return True
 def _beside(d,root):
     """Packages of the same kind that hold the other half: pictures for models, models for pictures."""
     return [root/x["path"] for x in d["packages"] if x["kind"]==d["package"]["kind"] and x["path"]!=d["package"]["path"]][:MOST_BESIDE]

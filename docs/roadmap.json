@@ -3276,7 +3276,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "specialist.py: from an installed game and a wish to a change that the person saw, one step at a time; larger textures, and models, movements and pictures from an editor. Joins survey, memory, graphics and rework. Missing: a job for agents (MCP), a screen, the whole texture path of the vision (item 13), a real game (TESTES_REAIS 6o).",
+      "note": "specialist.py: from an installed game and a wish to a change that the person saw, one step at a time; larger textures, and models, movements and pictures from an editor. Joins survey, memory, graphics and rework. Agents get the way in a linked game from state. Missing: a case led over MCP, a screen, the whole texture path of the vision (item 13), a real game (TESTES_REAIS 6o).",
       "proof": "partial"
     },
     {

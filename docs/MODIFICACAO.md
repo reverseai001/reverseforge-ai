@@ -227,7 +227,7 @@ reverseforge specialist-tell C:\meu-caso yes             # você viu a mudança 
 - **O jogo nunca é escrito pelo motor.** No Skyrim o resultado são arquivos soltos, que o jogo lê antes do pacote: nada é substituído, e voltar é apagar. Na Unreal é um pacote pequeno ao lado. Nos outros, a cópia do pacote antigo fica no caso.
 - **O que não dá é dito com o motivo** e com o que as pessoas usam no lugar. Em um jogo com programa antitrapaça ele não muda nada.
 - **O caso é um arquivo** (`case.json`): outro agente, ou outro dia, continua dele. Para a memória do motor vai só o tipo do pacote e se deu certo, sem nome nem caminho.
-- **Limites:** testado só com jogos montados pelos testes. Ainda sem tela no Studio e sem tarefa para agentes pelo MCP; um agente com terminal usa os mesmos comandos.
+- **Limites:** testado só com jogos montados pelos testes. Ainda sem tela no Studio. Pelo MCP um agente não conduz um caso; a pergunta `state` com o pedido já lhe diz o caminho no jogo vinculado (qual pacote, quantos arquivos e qual tarefa pedir), sem ferramenta nova ([TOKENS.md](TOKENS.md)).
 
 ## Pelos agentes e pela fila
 Três tipos de tarefa fechada fazem o mesmo que os comandos. Nenhum executa texto nem comando:

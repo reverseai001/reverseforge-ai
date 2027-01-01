@@ -140,6 +140,9 @@ A team that carries out a plan of the workshop reads the plan once, inside its t
 
 Who allows it: the owner allows each type for each project, and the agent sees no other. A change only makes a new package and its receipt in the folder of the job. The imported one is not touched, and putting the result into a game stays a step of the person.
 
+## The way in the game (01/01/2027)
+**No new tool, and no longer description.** `state` with a wish adds `in_the_game`, at most 900 characters in the test, only in a project with one linked game and only for a wish about textures, models, movements or pictures. It names the package that holds them, a few paths, and the one job to ask for. **Reason:** without it an agent searches the index of the game, asks for copies of packages to see what lies in them, and may pick one that holds none; a copy can have gigabytes. Only the lists of the packages are read, for at most five seconds. No model took part in a measurement of this.
+
 ## Depths, versions and the memory of the engine
 No new tool. The description of `job_submit` grew by about 230 characters: the four depths and `since`. The reason: one word replaces a choice of job and settings that the agent would have to read about, and `since` keeps it from asking for a whole second analysis. `job_submit` answers `known` without a job when the program was read whole by the same tool already. What else it adds, and only when there is something: the expected seconds and memory, and at most three facts of the memory. `state` tells for at most five programs how far each one was read; with a wish it adds at most three facts. `show` adds one line when an older version has the same function, so its notes and code need not be worked out again.
 
