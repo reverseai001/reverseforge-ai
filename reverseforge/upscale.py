@@ -98,7 +98,11 @@ class Model:
         self.type=torch.float16 if precision=="fp16" else torch.float32
         # weights_only: the file is data and cannot run code while it is read.
         import typing
-        with torch.serialization.safe_globals([typing.OrderedDict]):state=torch.load(path,map_location="cpu",weights_only=True)  # an older file names the ordered dictionary this way; it is nothing but a dictionary
+        if path.suffix==".safetensors":
+            from safetensors.torch import load_file
+            state=load_file(str(path))
+        else:
+            with torch.serialization.safe_globals([typing.OrderedDict]):state=torch.load(path,map_location="cpu",weights_only=True)  # an older file names the ordered dictionary this way; it is nothing but a dictionary
         for k in ("params_ema","params","state_dict"):
             if isinstance(state,dict) and isinstance(state.get(k),dict):state=state[k];break
         m=ModelLoader().load_from_state_dict(state)

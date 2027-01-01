@@ -7,6 +7,7 @@ The folder is only read. Looking at the pixels needs Pillow and numpy, so scan()
 each file as soon as it is known, and goes on from there after a stop. Nothing is sent, and no model looks at a picture: names,
 pixels and neighbours decide, and what they do not decide waits for the person.
 """
+import functools
 import json
 import os
 import re
@@ -46,7 +47,9 @@ def _db(root,ident):
     db=sqlite3.connect(_home(root,ident,"files.db"),timeout=20);db.row_factory=sqlite3.Row
     try:
         db.execute(_TABLE)
-        if "way" not in {r["name"] for r in db.execute("PRAGMA table_info(files)")}:db.execute("ALTER TABLE files ADD COLUMN way TEXT")  # lists of 4.9
+        have={r["name"] for r in db.execute("PRAGMA table_info(files)")}
+        for c in ("way","object","map","stuff","told","game","own_kinds"):  # way: lists of 4.9; the others: texture_kinds
+            if c not in have:db.execute(f"ALTER TABLE files ADD COLUMN {c} TEXT")
         return db
     except sqlite3.DatabaseError as e:
         db.close()
@@ -155,10 +158,13 @@ def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=N
                     db.execute("UPDATE files SET sha=:sha,width=:width,height=:height,form=:form,mips=:mips,alpha=:alpha,gray=:gray,kind=:kind,why=:why,problem=:problem,looked=1 WHERE path=:path",{k:r.get(k) for k in ("sha","width","height","form","mips","alpha","gray","kind","why","problem")}|{"path":n})
                 db.commit();done+=len(part);say(phase="look",done=done,total=total)
         # Neighbours: wood.png beside wood_n.png is the color of that material. This is likely and no proof.
-        db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why IN ('siblings','habit')")
+        db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why IN ('siblings','habit','pack')")
         db.execute("UPDATE files SET kind='color',why='siblings' WHERE kind IS NULL AND problem IS NULL AND gray=0 AND why='the name does not say what it is' AND EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('normal','normal-xy','data')) AND NOT EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('color','cutout'))")
         _stated(db,stated);_habits(db);db.commit()
     with projects._lock(root):d=load(root,ident);d.update(looked=int(time.time()),partial=cut);_save(root,d)
+    if d.get("game") or d["plan"].get("rules"):
+        from .texture_kinds import sort
+        sort(root,ident)  # rules and packs speak of kinds, so new textures need theirs
     return {"status":"done","done":total,"total":total,"partial":cut}
 
 def _stated(db,stated):
@@ -191,32 +197,49 @@ def _target(kind,form,alpha,wide,want):
 def steps(d,rows,ai):
     """(group key, settings) for every texture; None when it is left out, with the reason. ai: the model can run here."""
     from .upscale import MAX_OUT,MODELS,WITH_MODEL,backend_of
-    p=d["plan"];k=p["scale"]
-    def net(kind):
-        """The chosen model for this kind, if it was made for it. One that cannot reach the scale gives way to x4plus."""
+    from .texture_kinds import match
+    p=d["plan"];rules=p.get("rules") or []
+    def net(r,kind,k,asked):
+        """The chosen model for this kind, if it was made for it: the one of a rule, else the one of the plan. One that cannot reach the scale gives way to x4plus."""
         m=p.get("normal_model") if kind in ("normal","normal-xy") else p.get("model","x4plus")
+        if asked=="none":return None
+        if asked=="auto" or asked and kind in MODELS[asked]["for"]:m=asked
+        if m=="auto":m=_advised(r,kind,k,p.get("goal","remaster"))
         if m and kind in WITH_MODEL and MODELS[m]["scale"]<k:m="x4plus"
         return m if m and kind in MODELS[m]["for"] and MODELS[m]["scale"]>=k else None
     for r in rows:
-        kind=r["own"] or r["kind"]
+        kind=r["own"] or r["kind"];k=p["scale"];asked=None;keep=False;tones=p.get("tones","source")
+        for x in rules:  # the last one that fits decides, each setting by itself
+            if match(r,x["where"]):k=x.get("scale",k);asked=x.get("model",asked);keep=x.get("keep",keep);tones=x.get("tones",tones)
         if r["skip"]:yield r,None,"left_out" if r["skip"]==1 else "hidden"
         elif r["problem"]:yield r,None,"unreadable"
         elif not r["looked"]:yield r,None,"not_looked"
         elif kind is None:yield r,None,"unknown"
+        elif keep:yield r,None,"kept_original"
         elif kind in p["off"]:yield r,None,"group_off"
         elif max(r["width"],r["height"])*k>MAX_OUT:yield r,None,"too_large"
         else:
             f=_target(kind,r["form"] or "",r["alpha"],(r["width"]*k)%4 or (r["height"]*k)%4,p["format"])
             if k==1 and f=="png":yield r,None,"nothing_to_do";continue
-            m=net(kind) if ai and k>1 and p["method"]=="best" and r["way"]!="classic" else None;yield r,{"class":kind,"scale":k,"backend":backend_of(m) if m else "lanczos","format":f,"model":m,"tones":(p.get("tones","source") if kind in WITH_MODEL else "source") if m else None},None
+            m=net(r,kind,k,asked) if ai and k>1 and p["method"]=="best" and r["way"]!="classic" else None;yield r,{"class":kind,"scale":k,"backend":backend_of(m) if m else "lanczos","format":f,"model":m,"tones":(tones if kind in WITH_MODEL else "source") if m else None},None
+def _advised(r,kind,k,goal):
+    """The model that the advice names for this texture among the ones that are here, or None when it names the exact method."""
+    from . import texture_advice
+    from .upscale import found
+    return _advice(kind,k,r["form"] or "",goal,texture_advice.family(r["path"]),tuple(found()))
+@functools.lru_cache(maxsize=512)
+def _advice(kind,k,form,goal,family,here):
+    from . import texture_advice
+    return texture_advice.advise(kind,scale=k,form=form,goal=goal,name=family,here=here,only_here=True)["model"]
 def plan(root,ident,*,ai=False):
-    """What would be made, group by group. Equal files count once."""
+    """What would be made, group by group. Equal files count once. native_scale: how many times the model itself enlarges; scale: the size of the result."""
+    from .upscale import MODELS
     d=load(root,ident);groups={};out={};seen=set();whole=0
     with closing(_db(root,ident)) as db:
         for r,s,why in steps(d,db.execute("SELECT * FROM files ORDER BY path"),ai):
             if s is None and why=="hidden":continue
             if s is None:x=out.setdefault(why,{"why":why,"files":0,"examples":[]});x["files"]+=1;x["examples"]+=[r["path"]] if len(x["examples"])<3 else [];continue
-            key=json.dumps(s,sort_keys=True);g=groups.setdefault(key,{**s,"files":0,"different":0,"bytes":0,"pixels":0,"sure":0,"examples":[]});g["files"]+=1;g["sure"]+=r["own"] is not None or r["why"]=="agrees";once=(r["sha"],key)
+            key=json.dumps(s,sort_keys=True);g=groups.setdefault(key,{**s,**({"native_scale":MODELS[s["model"]]["scale"]} if s["model"] else {}),"files":0,"different":0,"bytes":0,"pixels":0,"sure":0,"examples":[]});g["files"]+=1;g["sure"]+=r["own"] is not None or r["why"]=="agrees";once=(r["sha"],key)
             if once not in seen:seen.add(once);g["different"]+=1;g["bytes"]+=r["size"];px=r["width"]*r["height"]*s["scale"]**2;g["pixels"]+=px;whole+=r["size"]+int(px*{"png":3,"rgba8":5.4,"bc1":.67,"bc4":.67}.get(s["format"],1.34))
             if len(g["examples"])<3:g["examples"].append(r["path"])
     return {"plan":d["plan"],"groups":sorted(groups.values(),key=lambda g:(-g["files"],g["class"])),"left_out":sorted(out.values(),key=lambda x:-x["files"]),"ai":bool(ai),"disk_bytes_at_most":whole,"disk_free_bytes":shutil.disk_usage(root).free}
@@ -257,12 +280,31 @@ def decide(root,ident,what,**which):
     with closing(_db(root,ident)) as db:
         n=db.execute(f"UPDATE files SET {_SAID.get(what,'own=?,skip=0')} WHERE problem IS NULL AND {s}",v if what in _SAID else [what,*v]).rowcount;db.commit()
     return {"changed":n}
-def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None):
+MOST_RULES=200
+def check_rules(v):
+    """Rules for some textures: [{"where": {object, map, stuff, group or path}, "scale": 1, 2 or 4, "model": an id, auto or none, "tones": source or model, "keep": true to leave the original}]. The last that fits decides."""
+    from .texture_kinds import check_choice
+    from .upscale import MODELS
+    if not isinstance(v,list) or len(v)>MOST_RULES:raise ValueError(f"At most {MOST_RULES} rules for a folder")
+    for r in v:
+        if not isinstance(r,dict) or set(r)-{"where","scale","model","tones","keep"} or len(r)<2:raise ValueError("A rule has where and at least one of scale, model, tones and keep")
+        check_choice(r.get("where"))
+        if r.get("scale",2) not in (1,2,4) or type(r.get("scale",2)) is bool or r.get("model","auto") not in ("auto","none",*MODELS) or r.get("tones","source") not in ("source","model") or type(r.get("keep",True)) is not bool:raise ValueError("A rule asks for a scale, model or colors that do not exist")
+    return v
+def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None,goal=None,rules=None):
+    """What is made of the whole folder, and rules for some of it. model "auto": the advice for each texture, for the goal."""
     from .upscale import CLASSES,MODELS
-    if model is not None and "color" not in MODELS.get(model,{}).get("for",()) or normal_model not in (None,"none") and "normal" not in MODELS.get(normal_model,{}).get("for",()):raise ValueError("This model is not in the list, or was not made for that (texture-models)")
-    if scale not in (None,1,2,4) or type(scale) is bool or method not in (None,"best","classic") or format not in (None,*FORMATS) or model not in (None,*MODELS) or tones not in (None,"source","model") or off is not None and (not isinstance(off,list) or set(off)-set(CLASSES)):raise ValueError("Unknown plan for these textures")
-    with projects._lock(root):d=load(root,ident);d["plan"].update({k:None if v=="none" else v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones),("normal_model",normal_model)) if v is not None});_save(root,d)
-    if (method=="classic" or model is not None) and any(r.get("compare") for r in d.get("runs",[])):
+    if goal is not None or rules is not None:
+        from . import texture_advice
+        if goal not in (None,*texture_advice.GOALS):raise ValueError("Choose a goal: "+", ".join(texture_advice.GOALS))
+        if rules is not None:check_rules(rules)
+    if model not in (None,"auto") and "color" not in MODELS.get(model,{}).get("for",()) or normal_model not in (None,"none") and "normal" not in MODELS.get(normal_model,{}).get("for",()):raise ValueError("This model is not in the list, or was not made for that (texture-models)")
+    if scale not in (None,1,2,4) or type(scale) is bool or method not in (None,"best","classic") or format not in (None,*FORMATS) or model not in (None,"auto",*MODELS) or tones not in (None,"source","model") or off is not None and (not isinstance(off,list) or set(off)-set(CLASSES)):raise ValueError("Unknown plan for these textures")
+    with projects._lock(root):d=load(root,ident);d["plan"].update({k:None if v=="none" else v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones),("normal_model",normal_model),("goal",goal),("rules",rules)) if v is not None});_save(root,d)
+    if rules:
+        from .texture_kinds import sort
+        sort(root,ident)
+    if (method=="classic" or model not in (None,"auto")) and any(r.get("compare") for r in d.get("runs",[])):
         from . import texture_advice
         try:texture_advice.chosen("lanczos" if method=="classic" else model,d["plan"]["scale"])
         except (ValueError,OSError):pass  # the plan is changed all the same
@@ -392,5 +434,6 @@ def main(args):
             from .stdio import take_input
             source=os.fdopen(take_input(),"rb");threading.Thread(target=lambda:(source.read(),stop.set()),daemon=True).start()  # see stdio: a plain read here stops NumPy from loading on Windows
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
+    if a=="settle":return settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None)
     if a=="add":return add(args.root,args.what,authorized=args.authorized)
     return listing(args.root) if a=="list" else show(args.root,args.what) if a=="show" else plan(args.root,args.what)

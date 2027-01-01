@@ -1,0 +1,185 @@
+{
+ "schema_version": 1,
+ "kind": "material-eyes",
+ "textures": 164,
+ "materials": {
+  "masonry": 96,
+  "wood": 25,
+  "metal": 9,
+  "fabric": 11,
+  "ground": 23
+ },
+ "always_the_commonest": 0.585,
+ "rows": [
+  {
+   "model": "google/siglip2-base-patch16-224",
+   "way": "words",
+   "seen": "clean",
+   "right": 0.805,
+   "right_by_material": {
+    "masonry": 0.8,
+    "ground": 0.83,
+    "wood": 0.92,
+    "fabric": 0.73,
+    "metal": 0.56
+   },
+   "right_in_the_surest_75": 0.894,
+   "right_in_the_surest_50": 0.963,
+   "right_in_the_surest_25": 1.0,
+   "seconds_a_picture": 0.368
+  },
+  {
+   "model": "google/siglip2-base-patch16-224",
+   "way": "neighbours",
+   "seen": "clean",
+   "right": 0.713,
+   "right_by_material": {
+    "masonry": 0.74,
+    "ground": 0.74,
+    "wood": 0.76,
+    "fabric": 0.91,
+    "metal": 0.0
+   },
+   "right_in_the_surest_75": 0.789,
+   "right_in_the_surest_50": 0.866,
+   "right_in_the_surest_25": 0.976,
+   "seconds_a_picture": 0.368
+  },
+  {
+   "model": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+   "way": "words",
+   "seen": "clean",
+   "right": 0.732,
+   "right_by_material": {
+    "masonry": 0.81,
+    "ground": 0.48,
+    "wood": 0.84,
+    "fabric": 0.55,
+    "metal": 0.44
+   },
+   "right_in_the_surest_75": 0.813,
+   "right_in_the_surest_50": 0.89,
+   "right_in_the_surest_25": 0.976,
+   "seconds_a_picture": 0.076
+  },
+  {
+   "model": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+   "way": "neighbours",
+   "seen": "clean",
+   "right": 0.659,
+   "right_by_material": {
+    "masonry": 0.66,
+    "ground": 0.74,
+    "wood": 0.72,
+    "fabric": 0.91,
+    "metal": 0.0
+   },
+   "right_in_the_surest_75": 0.764,
+   "right_in_the_surest_50": 0.866,
+   "right_in_the_surest_25": 0.951,
+   "seconds_a_picture": 0.076
+  },
+  {
+   "model": "facebook/dinov2-small",
+   "way": "neighbours",
+   "seen": "clean",
+   "right": 0.683,
+   "right_by_material": {
+    "masonry": 0.69,
+    "ground": 0.74,
+    "wood": 0.76,
+    "fabric": 0.91,
+    "metal": 0.0
+   },
+   "right_in_the_surest_75": 0.78,
+   "right_in_the_surest_50": 0.915,
+   "right_in_the_surest_25": 0.976,
+   "seconds_a_picture": 0.111
+  },
+  {
+   "model": "google/siglip2-base-patch16-224",
+   "way": "words",
+   "seen": "128 pixels, BC1",
+   "right": 0.689,
+   "right_by_material": {
+    "masonry": 0.72,
+    "ground": 0.61,
+    "wood": 0.76,
+    "fabric": 0.64,
+    "metal": 0.44
+   },
+   "right_in_the_surest_75": 0.764,
+   "right_in_the_surest_50": 0.866,
+   "right_in_the_surest_25": 0.951,
+   "seconds_a_picture": 0.309
+  },
+  {
+   "model": "google/siglip2-base-patch16-224",
+   "way": "neighbours",
+   "seen": "128 pixels, BC1",
+   "right": 0.61,
+   "right_by_material": {
+    "masonry": 0.65,
+    "ground": 0.61,
+    "wood": 0.64,
+    "fabric": 0.64,
+    "metal": 0.11
+   },
+   "right_in_the_surest_75": 0.732,
+   "right_in_the_surest_50": 0.805,
+   "right_in_the_surest_25": 0.878,
+   "seconds_a_picture": 0.309
+  },
+  {
+   "model": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+   "way": "words",
+   "seen": "128 pixels, BC1",
+   "right": 0.634,
+   "right_by_material": {
+    "masonry": 0.7,
+    "ground": 0.3,
+    "wood": 0.8,
+    "fabric": 0.64,
+    "metal": 0.33
+   },
+   "right_in_the_surest_75": 0.707,
+   "right_in_the_surest_50": 0.817,
+   "right_in_the_surest_25": 0.927,
+   "seconds_a_picture": 0.073
+  },
+  {
+   "model": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K",
+   "way": "neighbours",
+   "seen": "128 pixels, BC1",
+   "right": 0.652,
+   "right_by_material": {
+    "masonry": 0.72,
+    "ground": 0.7,
+    "wood": 0.68,
+    "fabric": 0.45,
+    "metal": 0.0
+   },
+   "right_in_the_surest_75": 0.732,
+   "right_in_the_surest_50": 0.805,
+   "right_in_the_surest_25": 0.878,
+   "seconds_a_picture": 0.073
+  },
+  {
+   "model": "facebook/dinov2-small",
+   "way": "neighbours",
+   "seen": "128 pixels, BC1",
+   "right": 0.634,
+   "right_by_material": {
+    "masonry": 0.66,
+    "ground": 0.74,
+    "wood": 0.68,
+    "fabric": 0.64,
+    "metal": 0.0
+   },
+   "right_in_the_surest_75": 0.707,
+   "right_in_the_surest_50": 0.829,
+   "right_in_the_surest_25": 0.902,
+   "seconds_a_picture": 0.108
+  }
+ ]
+}

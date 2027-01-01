@@ -11,6 +11,9 @@ on:
       new:
         description: 'For the job update: the run with the newer installer'
         default: ''
+      nets:
+        description: 'For texture-ai and texture-ai-families: a JSON list of some methods, or all when empty'
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -423,7 +426,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        net: [lanczos, bicubic, x4plus, x2plus, pbrify-v4, pbrify-rplksrd-v3, pbrify-span-v4, pbrify-span-neutral, hdcube, hdcube3, hdcube-compact, hdcube4-compact, realistic-rescaler, lsdirplus-c, nomosuni-dat2, nomosuni-dat2-jpg, normal-rg0, normal-rg0-bc1, normal-rg0-bc7, maps]
+        net: ${{ fromJSON(inputs.nets || '["lanczos", "bicubic", "x4plus", "x2plus", "pbrify-v4", "pbrify-rplksrd-v3", "pbrify-span-v4", "pbrify-span-neutral", "ultrasharp-v2", "ultrasharp-v2-lite", "hdcube", "hdcube3", "hdcube-compact", "hdcube4-compact", "realistic-rescaler", "lsdirplus-c", "nomosuni-dat2", "nomosuni-dat2-jpg", "normal-rg0", "normal-rg0-bc1", "normal-rg0-bc7", "maps"]') }}
         part: ${{ fromJSON(inputs.only == 'texture-ai-families' && '[0, 1, 2]' || '[0, 1]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90

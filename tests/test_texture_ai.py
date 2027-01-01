@@ -16,7 +16,7 @@ class TheList(unittest.TestCase):
         for m in d["models"]:
             with self.subTest(m["id"]):
                 self.assertRegex(m["sha256"],r"^[0-9a-f]{64}$");self.assertGreater(m["size"],0);self.assertTrue(m["url"].startswith("https://") and m["page"].startswith("https://"))
-                self.assertIn(m["origin"],("stated","unclear","mixed"));self.assertTrue(m["license"] and m["architecture"] and m["made_for"]);self.assertNotRegex(m["license"],r"(?i)\bNC\b|non.?commercial|research only")
+                self.assertIn(m["origin"],("stated","unclear","mixed"));self.assertTrue(m["license"] and m["architecture"] and m["made_for"]);self.assertEqual(m["id"] in ("ultrasharp-v2","ultrasharp-v2-lite"),bool(re.search(r"(?i)\bNC\b|non.?commercial|research only",m["license"])),"only the two that the owner asked for, and the advice says it")
                 self.assertTrue(set(m["for"])<=set(upscale.CLASSES));self.assertNotIn("data",m["for"]);self.assertNotIn("ui",m["for"])
         self.assertEqual(("x4plus","x2plus"),upscale.FIRST)
         for x in d["looked_at_and_left_out"]:self.assertTrue(x["why_not"])
@@ -71,7 +71,7 @@ class Advice(unittest.TestCase):
         with mock.patch.object(advice,"results",lambda:d):return advice.advise(*a,**k)
     def three(self):return table(("lanczos",NUMBERS(5,.20,.4)),("pbrify-v4",NUMBERS(6,.100,.9)),("pbrify-span-v4",NUMBERS(6,.104,.9)),("lsdirplus-c",NUMBERS(6.2,.15,.8)),("hdcube",NUMBERS(5.5,.05,1,faults={"halo":.5,"seam":.2})),("x4plus",NUMBERS(9,.04,1)),**{"lanczos":.1,"pbrify-v4":50,"pbrify-span-v4":2,"lsdirplus-c":1,"hdcube":20,"x4plus":20})
     def test_the_wish_decides_and_not_one_number(self):
-        d=self.three();self.assertEqual("lanczos",self.ask(d,"color",form="DDS BC1",goal="faithful")["method"]);r=self.ask(d,"color",form="DDS BC1",goal="detailed")
+        d=self.three();self.assertEqual("pbrify-v4",self.ask(d,"color",form="DDS BC1",goal="faithful")["method"],"an exact method is the control and no remaster");self.assertEqual("lanczos",self.ask(d,"color",form="DDS BC1",goal="faithful",only_here=True)["method"],"without a model nothing else is left");r=self.ask(d,"color",form="DDS BC1",goal="detailed")
         self.assertEqual(("pbrify-span-v4","model","inferred","public textures"),(r["method"],r["backend"],r["state"],r["measured_on"]));self.assertIn("pbrify-v4",r["why"])  # as good, and far cheaper; the ones with faults or moved colors are not proposed
         self.assertEqual("lsdirplus-c",self.ask(d,"color",form="BC1",goal="fast")["method"]);self.assertEqual("pbrify-v4",self.ask(d,"color",form="BC1",here=("pbrify-v4",),only_here=True)["method"]);self.assertEqual("lanczos",self.ask(d,"color",form="BC1",only_here=True)["method"])
     def test_what_was_not_measured_is_a_hypothesis(self):
@@ -79,6 +79,9 @@ class Advice(unittest.TestCase):
         self.assertEqual("hypothesis",self.ask(d,"normal",form="BC5")["state"])
         d["rows"]+=[{**r,"family":"masonry"} for r in d["rows"]];ask=lambda name:self.ask(d,"color",form="BC1",name=name)
         r=ask("wood_floor.dds");self.assertEqual("hypothesis",r["state"]);self.assertIn("no wood was among",str(r["far"]));self.assertEqual(("inferred",[]),(ask("brick.dds")["state"],ask("brick.dds")["far"]));self.assertIn("does not say its material",str(ask("t_0012.dds")["notes"]))
+        r=self.ask(d,"color",form="BC1",goal="remaster");self.assertEqual(("ultrasharp-v2","hypothesis"),(r["method"],r["state"]),"nobody measured it in this table");self.assertIn("no measurement",r["chosen_by"]);self.assertIn("NC",str(r["notes"]))
+        r=self.ask(d,"color",form="BC1",goal="remaster",here=("pbrify-span-v4",));self.assertEqual("pbrify-span-v4",r["method"]);self.assertIn("UltraSharpV2",str(r["notes"]));self.assertEqual("lanczos",self.ask(d,"ui",goal="remaster")["method"])
+        r=self.ask(d,"color",form="BC1",goal="creative");self.assertIn("makes up",str(r["notes"]));self.assertNotEqual("lanczos",r["method"])
         for kind in ("data","ui"):r=self.ask(d,kind);self.assertEqual(("lanczos","confirmed"),(r["method"],r["state"]))
         for bad in (("colour",{}),("color",{"scale":3}),("color",{"goal":"best"})):
             with self.assertRaises(ValueError):self.ask(d,bad[0],**bad[1])

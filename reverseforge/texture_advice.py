@@ -4,10 +4,14 @@
     learned(rows)                   a finished comparison of methods becomes part of the memory of the engine: numbers and words, no name of a file
     family(name)                    masonry, ground, wood, fabric or metal, when the name of a texture says it
 
-Three wishes lead to different methods, so the wish is asked and never guessed from a number:
-    faithful   the same values in the same places: writing, signs, data
+Different wishes lead to different methods, so the wish is asked and never guessed from a number:
+    faithful   of the models, the one that changes the values least
     detailed   a surface that looks like one of this size. Grains may lie elsewhere than in any original
-    fast       the cheapest method that is clearly nearer to such a surface than an exact one
+    fast       the cheapest model that is clearly nearer to such a surface than an exact method
+    remaster   the models that the eyes of a person put first (texture_models.json, preferred), with their license
+    creative   the most fine detail, also where it is not the one of the original
+An exact method (Lanczos) adds nothing that was not there. For colors it is the control that every number stands beside, and no remaster; it is the answer only
+for data, for writing and signs (ui), for normal maps whose directions count, and where no model is on this computer.
 `confirmed` is measured for this case here. `inferred` was measured on public textures of the same kind. `hypothesis` comes from the nearest case that was measured.
 No number here is a taste: the closest two or three belong before the eyes of a person, and compare (texture-set) makes exactly that."""
 import json
@@ -19,7 +23,7 @@ from .evidence import load_object
 from .largefiles import MIB
 from .texture_names import words
 
-RESULTS=Path(__file__).with_name("texture_results.json");GOALS=("faithful","detailed","fast");JOB="texture-compare"
+RESULTS=Path(__file__).with_name("texture_results.json");PREFERRED=load_object(Path(__file__).with_name("texture_models.json"),4*MIB)["preferred"];GOALS=("faithful","detailed","fast","remaster","creative");JOB="texture-compare"
 FAMILIES={"masonry":"brick stone rock cobblestone pebble concrete plaster wall tile marble asphalt road paving pavement roof facade cliff travertine onyx","ground":"ground grass sand snow soil mud moon dirt gravel terrain earth leaf moss","wood":"wood wooden oak veneer timber plank bark rosewood",
     "fabric":"denim hessian suede velvet velour fabric cloth leather carpet wool linen","metal":"metal rust steel iron copper bronze gold brass"}
 _FAMILY={w:k for k,v in FAMILIES.items() for w in v.split()}
@@ -105,19 +109,31 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
     def out(r,why):
         m=r["method"];net=m!="lanczos"
         if net and m not in here:notes.append(f"{MODELS[m]['name']} is not on this computer: texture-models --download --authorized --only {m}")
+        if net and "-NC" in MODELS[m]["license"]:notes.append(f"{MODELS[m]['license']}: not for anything that earns money, and whoever passes results on names the author and the license. Whether that reaches the pictures it makes is for the author to say")
         if net and MODELS[m]["origin"]!="stated":notes.append("Its maker does not say what it was trained on")
         t=r.get("seconds_a_megapixel");made=pixels*scale*scale/1e6 if pixels else None
         return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,"method":m,"model":m if net else None,"backend":backend_of(m) if net else "lanczos",**({"license":MODELS[m]["license"]} if net else {}),"state":state,"measured_on":by,**({"family":fam} if own_family or fam and by!="public textures" else {}),"why":why,**({"seconds_on_a_processor":round(t*made,1)} if t and made and by=="public textures" else {}),"far":near,"numbers":sorted(table,key=lambda x:(x["degrees"] if kind_=="normal" else x["unlike"]))[:6]+([base] if base and base not in sorted(table,key=lambda x:(x["degrees"] if kind_=="normal" else x["unlike"]))[:6] else []),"notes":[*notes,*(["How fast it is on your card was not measured here"] if device=="gpu" and net and by=="public textures" else [])]}
     if base is None:return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**exact,"state":"hypothesis","why":"Nothing like it was measured, so the exact method stays","far":near,"numbers":table,"notes":[]}
-    if kind_=="normal" and goal=="faithful":
+    if kind_=="normal" and goal in ("faithful","remaster"):
         best=min(table,key=lambda r:r["degrees"])
         if best["degrees"]<base["degrees"]*.97:return out(best,f"Its directions are {best['degrees']} degrees from the real map, those of the exact method {base['degrees']}")
         return out(base,f"No model comes nearer to the real directions: {base['degrees']} degrees, the best model {min((r['degrees'] for r in table if r['method']!='lanczos'),default=None)}")
-    if goal=="faithful":
-        best=min(table,key=lambda r:r["error"])
-        if best["error"]>base["error"]*.97:return out(base,"An exact method keeps every value, and no model is nearer to the original by more than a little")
-        return out(best,f"Nearest to the original values: {best['error']} on average, the exact method {base['error']}")
+    nets=[r for r in table if r["method"]!="lanczos"]
+    if kind_=="color":
+        if goal=="remaster":
+            first=[m for m in PREFERRED["models"] if fits(m)]
+            if first:
+                m=next((m for m in first if m in here),first[0]);r=next((r for r in table if r["method"]==m),None)
+                if r is None:state="hypothesis";notes.append("Nobody measured it for this case here")
+                elif r["faults"]>MOST_FAULTS or r["error"]>base["error"]*MOST_ERROR:notes.append("In the measurements it left faults or moved colors more often than others: look at the results")
+                if m!=PREFERRED["models"][0]:notes.append(f"First of that list is {MODELS[PREFERRED['models'][0]]['name']}")
+                return {**out(r or {"method":m},"A person put it first by eye, and that is the word that counts for how it looks"+(f"; measured: {r['unlike']} from a real surface, the exact method {base['unlike']}" if r else "")),"chosen_by":PREFERRED["by"]}
+        if not nets:return out(base,"No model for this is on this computer, so only the exact method is left. It is a control and no remaster")
+        whole=[r for r in nets if r["faults"]<=MOST_FAULTS] or nets
+        if goal in ("faithful","remaster"):best=min(whole,key=lambda r:r["error"]);return out(best,f"Of the models, it changes the values least: {best['error']} on average, and the exact method {base['error']}, which adds no detail")
+        if goal=="creative":best=max(whole,key=lambda r:r["detail"]);notes.append("It makes up more than the others: what it adds was not in the original");return out(best,f"The most fine detail: {round(best['detail']*100)}% of a real surface of this size, the exact method {round(base['detail']*100)}%")
     good=[r for r in table if r["method"]!="lanczos" and r["unlike"]<base["unlike"]-EVEN and (r["degrees"]<=base["degrees"]*MOST_ERROR if kind_=="normal" else r["error"]<=base["error"]*MOST_ERROR) and r["faults"]<=MOST_FAULTS and (r.get("closer") is None or kind_=="normal" or r["closer"]>=OFTEN)]
+    if not good and kind_=="color":state="hypothesis";best=min(whole,key=lambda r:r["unlike"]);return out(best,"The least unlike a real surface among the models, but none of them is clearly better than the exact method here: compare some textures first")
     if not good:return out(base,"No model is nearer to a surface of this size without changing its colors or leaving faults")
     top=min(r["unlike"] for r in good);cost=lambda r:r["seconds_a_megapixel"] or 1e9
     if goal=="fast":r=min(good,key=lambda r:(cost(r),r["unlike"]));return out(r,f"The cheapest that is clearly nearer to a real surface than the exact method ({r['unlike']} against {base['unlike']})")

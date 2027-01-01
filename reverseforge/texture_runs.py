@@ -74,7 +74,7 @@ def _recipes(root,d,ai):
     if k==1:raise ValueError("Choose scale 2 or 4 to compare methods")
     models=[m for m in MODELS if m in here and MODELS[m]["scale"]>=k and "color" in MODELS[m]["for"] and not (m=="x2plus" and k>2)]
     if not models:raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
-    rows=sorted({r["sha"]:r for r in _wanted(root,{**d,"plan":{**d["plan"],"off":[]}},ai).values() if r["class"] in ("color","cutout")}.values(),key=lambda r:(r["pixels"],r["path"]))
+    rows=sorted({r["sha"]:r for r in _wanted(root,{**d,"plan":{**d["plan"],"off":[],"rules":[]}},ai).values() if r["class"] in ("color","cutout")}.values(),key=lambda r:(r["pixels"],r["path"]))
     if not rows:raise ValueError("The plan has no color textures to compare")
     n=min(COMPARED,len(rows));some=[rows[i] for i in sorted({round(j*(len(rows)-1)/max(1,n-1)) for j in range(n)})];out=[]
     for name,how in (("lanczos",{"backend":"lanczos","model":None,"tones":None}),*((m+("" if t=="source" else "-tones"),{"backend":backend_of(m),"model":m,"tones":t}) for m in models for t in (("source","model") if m=="x4plus" else ("source",)))):
@@ -136,12 +136,13 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
     if flow.settings(root)["mode"]=="cloud":raise ValueError("A texture folder is read on this computer, and this project works only in the cloud. Change the mode of the project")
     now=_states(root)
     if any(now.get(j,{}).get("state") in ("queued","running","cancelling") for j in _jobs(d)):raise ValueError("This folder already has work in the queue")
-    if d["plan"]["method"]=="best" and d["plan"]["scale"]>1 and not ai and any(s and s["class"] in ("color","cutout") for _,s,_ in _all(root,d)):raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
+    if d["plan"]["method"]=="best" and not ai and any(s and s["backend"]!="lanczos" and s["class"] in ("color","cutout") for _,s,_ in _all(root,d)):raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
     if compare:rows=_recipes(root,d,ai)
     else:
         have=made(root,d);rows=[r for k,r in _wanted(root,d,ai).items() if k not in have]
         if not rows:raise ValueError("Everything in this plan is ready")
-    parts=[rows] if compare else [_sample(rows)] if sample else _parts(rows);need=sum(_out(r["pixels"],r["format"])*len(r["to"]) for p in parts for r in p)
+    # One job has one scale, because a model is loaded for it.
+    parts=[rows] if compare else [_sample(rows)] if sample else [rows];parts=[q for p in parts for k in sorted({r["scale"] for r in p}) for v in [[r for r in p if r["scale"]==k]] for q in ([v] if compare or sample else _parts(v))];need=sum(_out(r["pixels"],r["format"])*len(r["to"]) for p in parts for r in p)
     if shutil.disk_usage(root).free<need+GIB:raise ValueError("Not enough free disk space for the results")
     from .upscale import FIRST,backend_of,found
     gone=sorted({r.get("model") or "x4plus" for p in parts for r in p if r["backend"]!="lanczos"}-set(found())-set(FIRST))
@@ -150,7 +151,7 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
     for i,p in enumerate(parts):
         plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to")} for r in p],**({"reference":True} if compare else {})};name=f"{ident}-{digest_object(plan)[:12]}.json"
         (place/name).write_text(json.dumps(plan,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");a=artifacts.add(root,"inputs/texture-plans/"+name,authorized=True,origin="Plan of the texture folder "+"".join(c if c.isprintable() else "_" for c in d["name"])[:200])["id"]
-        used=sorted({r.get("model") or "x4plus" for r in p if r["backend"]!="lanczos"});model=bool(used);params={"backend":"model" if any(backend_of(m)=="model" for m in used) else "realesrgan" if model else "lanczos",**({"models":used} if any(backend_of(m)=="model" for m in used) else {}),"scale":d["plan"]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
+        used=sorted({r.get("model") or "x4plus" for r in p if r["backend"]!="lanczos"});model=bool(used);params={"backend":"model" if any(backend_of(m)=="model" for m in used) else "realesrgan" if model else "lanczos",**({"models":used} if any(backend_of(m)=="model" for m in used) else {}),"scale":p[0]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
     with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
     return {"status":"queued","jobs":out,"files":sum(map(len,parts))}

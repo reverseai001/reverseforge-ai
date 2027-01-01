@@ -110,7 +110,7 @@ class Fetching(Runner):
 
 def leaving():
     """An installer is about to change the program: a worker without a job ends, because it runs from the same folder."""
-    try:return 0<=time.time()-(home()/"leaving").stat().st_mtime<LEAVING
+    try:return -5<time.time()-(home()/"leaving").stat().st_mtime<LEAVING  # Windows may write a time a moment ahead of its clock
     except OSError:return False
 def stay():(home()/"leaving").unlink(missing_ok=True)
 def _open(p):os.startfile(str(p))

@@ -27,4 +27,4 @@ reverseforge = "reverseforge.cli:main"
 include = ["reverseforge*"]
 
 [tool.setuptools.package-data]
-reverseforge = ["ghidra_scripts/*.java", "launch/*.py", "memory_facts.json", "texture_habits.json", "texture_models.json", "texture_results.json", "preview3d.html"]
+reverseforge = ["ghidra_scripts/*.java", "launch/*.py", "memory_facts.json", "texture_habits.json", "texture_models.json", "texture_results.json", "texture_packs/*", "preview3d.html"]

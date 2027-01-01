@@ -370,3 +370,184 @@ Nossa prioridade é construir um motor de engenharia reversa e modernização gr
 > Trabalhe em etapas funcionais com checkpoints. Não encerre o desenvolvimento apenas por uma validação depender do meu computador.
 > Continue sem merge na main, sem releases, sem gastos e sem publicar arquivos proprietários dos jogos.
 > Implemente, teste e avance. Não se limite a documentar novas ideias.
+
+# Pedido do dono de 01/01/2027: pesquisa e arquitetura de remasterização modular de texturas
+
+Guardado palavra por palavra; só a marcação das listas mudou. Vale como diretriz permanente, junto com as anteriores.
+
+> ReverseForge Engine — Pesquisa e arquitetura de remasterização modular de texturas
+>
+> Incorporar os requisitos abaixo às diretrizes permanentes do projeto, sem interromper ou descartar os avanços atuais.
+>
+> 1. Pesquisa aprofundada antes da implementação
+>
+> Antes de desenvolver um sistema próprio de classificação de texturas, realizar uma investigação aprofundada na internet sobre soluções existentes, incluindo:
+>
+> - GitHub, GitLab, Nexus Mods, ModDB, OpenGameArt, fóruns especializados, comunidades de modding, documentação técnica, artigos científicos e Hugging Face.
+> - Projetos de remasterização de texturas de jogos antigos e modernos.
+> - Mods de texturas HD e 4K que já organizam seus arquivos por personagens, terrenos, arquitetura, vegetação, céu, armas, armaduras e materiais.
+> - Projetos que já realizaram inventário, catalogação ou classificação das texturas de Final Fantasy XII.
+> - Investigar também outros Final Fantasy, Skyrim, Fallout, Cyberpunk 2077, The Witcher 3, Resident Evil, Metal Gear, GTA, Dark Souls, Elden Ring, Tales of e outros jogos relevantes.
+> - Bancos de dados, manifestos, planilhas, listas de arquivos, hashes, identificadores, caminhos internos e mapeamentos produzidos pelas comunidades.
+> - Ferramentas existentes de extração, classificação, visualização, processamento e reintegração de texturas.
+> - Sistemas de classificação automática de imagens, reconhecimento de materiais, segmentação semântica, embeddings visuais e modelos multimodais executáveis localmente.
+> - Métodos de identificação automática de normal maps, albedo, roughness, metalness, AO, height e mapas multicanal.
+> - Métodos utilizados por modders experientes para preservar a identidade artística dos jogos durante a remasterização.
+>
+> Não limitar a pesquisa aos projetos mais populares. Investigar também ferramentas antigas, projetos abandonados, forks, discussões em issues, documentação de engenharia reversa e soluções pouco conhecidas que possam conter conhecimento relevante.
+>
+> Para cada descoberta relevante, registrar:
+>
+> - Fonte e link original.
+> - Licença e permissões de reutilização.
+> - Jogos e engines suportados.
+> - Funcionalidades disponíveis.
+> - Qualidade e confiabilidade das classificações.
+> - Possibilidade de integração direta, adaptação, interoperabilidade ou implementação independente.
+> - Limitações e evidências práticas.
+> - Custo computacional e requisitos de hardware.
+>
+> Priorizar o reaproveitamento legal de soluções existentes em vez de reinventar funcionalidades já consolidadas.
+>
+> Não presumir que um mod disponível publicamente autoriza a redistribuição de seus arquivos, texturas, código ou bancos de dados. Respeitar licenças, permissões e termos das plataformas.
+>
+> 2. Sistema híbrido de classificação
+>
+> Desenvolver uma arquitetura que combine, conforme disponibilidade:
+>
+> - Conhecimento existente das comunidades.
+> - Bancos de dados e classificações previamente validadas.
+> - Nomes e caminhos dos arquivos.
+> - Metadados internos do jogo.
+> - Relações entre texturas, materiais, modelos 3D e objetos.
+> - Análise de canais e propriedades matemáticas das imagens.
+> - Reconhecimento visual por IA.
+> - Similaridade visual e detecção de duplicatas.
+> - Correções e avaliações humanas.
+>
+> A classificação deve possuir nível de confiança, proveniência e justificativa. Não forçar classificações quando não houver evidências suficientes.
+>
+> Permitir que o motor aprenda com as correções do usuário e reutilize esse conhecimento em projetos futuros, sem tratar automaticamente uma preferência pessoal como verdade universal.
+>
+> Organizar o conhecimento em adaptadores e knowledge packs reutilizáveis por jogo, engine, formato e família de jogos.
+>
+> 3. Organização multidimensional das texturas
+>
+> Classificar simultaneamente por:
+>
+> Categoria do objeto:
+>
+> - Chão e terrenos.
+> - Céu e nuvens.
+> - Arquitetura.
+> - Vegetação.
+> - Água.
+> - Personagens.
+> - Pele, rostos, olhos e cabelos.
+> - Roupas e armaduras.
+> - Armas.
+> - Criaturas.
+> - Objetos.
+> - Interface.
+> - Efeitos visuais.
+> - Outros ou não identificados.
+>
+> Tipo de mapa:
+>
+> - Albedo/Diffuse.
+> - Normal.
+> - Roughness.
+> - Metalness.
+> - Ambient Occlusion.
+> - Height/Displacement.
+> - Specular.
+> - Emissive.
+> - Opacity.
+> - Mapas multicanal.
+>
+> Tipo de material:
+>
+> - Pedra.
+> - Madeira.
+> - Tecido.
+> - Metal.
+> - Pele.
+> - Cabelo.
+> - Couro.
+> - Vidro.
+> - Areia.
+> - Terra.
+> - Água.
+> - Outros materiais.
+>
+> Preservar as relações entre mapas pertencentes ao mesmo material ou objeto.
+>
+> 4. Remasterização por IA em 2x e 4x
+>
+> - Permitir saída 2x ou 4x, selecionável globalmente, por categoria, material, tipo de mapa ou textura individual.
+> - Permitir manter determinadas texturas originais.
+> - Diferenciar escala nativa do modelo e escala final de saída.
+> - Permitir seleção automática ou manual do modelo de IA.
+> - Priorizar UltraSharpV2, PBRify Upscaler V4 e PBRify Upscaler SPAN V4 no perfil de remasterização visual, conforme nossos benchmarks e avaliações humanas.
+> - Incorporar os resultados das avaliações humanas já realizadas no laboratório local do FFXII.
+> - Não recomendar Lanczos ou outros interpoladores convencionais como solução final de remasterização por IA. Mantê-los apenas como controles científicos e operações auxiliares quando tecnicamente necessários.
+> - Não descartar outros modelos promissores sem avaliação comparativa.
+> - Permitir perfis de fidelidade ao original, modernização visual e maior liberdade criativa.
+> - Preservar canais, transparência, formatos, mipmaps, convenções de normal maps e estrutura necessária à reintegração.
+> - Não inventar informações em mapas técnicos sem sinalizar os riscos e permitir validação.
+> - Utilizar cache, hashes e reaproveitamento de resultados para evitar processamento duplicado.
+>
+> 5. Exportação modular de mods
+>
+> Permitir gerar automaticamente:
+>
+> - ZIPs separados por categoria.
+> - ZIPs separados por tipo de mapa.
+> - ZIPs separados por material.
+> - ZIPs separados por escala 2x ou 4x.
+> - Pacotes completos.
+> - Pacotes personalizados combinando diferentes categorias, modelos de IA e escalas.
+>
+> Os arquivos deverão estar preparados para instalação manual ou distribuição em plataformas como Nexus Mods, respeitando as particularidades de cada jogo e gerenciador de mods.
+>
+> Implementar:
+>
+> - Manifestos.
+> - Checksums.
+> - Versionamento.
+> - Dependências.
+> - Instruções de instalação.
+> - Detecção de conflitos e sobreposições.
+> - Validação da estrutura interna dos pacotes.
+> - Desinstalação e restauração segura dos originais.
+> - Identificação de alternativas mutuamente exclusivas, como versões 2x e 4x da mesma textura.
+>
+> Permitir que os usuários instalem pacotes independentes na ordem que desejarem, sempre que tecnicamente possível.
+>
+> 6. Arquitetura e prioridades
+>
+> Toda essa funcionalidade deverá existir prioritariamente no ReverseForge Engine, independentemente da interface gráfica, sendo acessível por CLI, MCP, agentes de IA e futuramente pelo Studio.
+>
+> O Final Fantasy XII será nosso caso prático de validação, mas a arquitetura deverá ser universal, extensível e reutilizável.
+>
+> Não criar uma solução rígida ou exclusiva para FFXII.
+>
+> Antes de iniciar uma implementação extensa:
+>
+> 1. Pesquisar profundamente as soluções existentes.
+>
+> 2. Documentar as descobertas e respectivas licenças.
+>
+> 3. Identificar o que já existe no próprio ReverseForge.
+>
+> 4. Comparar alternativas de integração e implementação.
+>
+> 5. Validar as soluções mais promissoras com experimentos reais.
+>
+> 6. Implementar progressivamente o que apresentar benefícios concretos.
+>
+> 7. Registrar testes, limitações, resultados e próximos passos no GitHub.
+>
+> Não utilizar a pesquisa como justificativa para paralisar o desenvolvimento. Trabalhar incrementalmente, preservar os avanços atuais e continuar autonomamente nas tarefas que não dependam de validação humana.
+>
+> O objetivo não é apenas criar um upscaler, mas construir um motor inteligente de produção, organização, remasterização e distribuição de mods, capaz de aproveitar o conhecimento acumulado pelas comunidades de modding.

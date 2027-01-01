@@ -136,6 +136,50 @@
    "origin": "stated"
   },
   {
+   "id": "ultrasharp-v2",
+   "name": "UltraSharpV2",
+   "author": "Kim2091",
+   "released": "2025-05-23",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "DAT2",
+   "file": "4x-UltraSharpV2.safetensors",
+   "url": "https://huggingface.co/Kim2091/UltraSharpV2/resolve/2d1db39ff692c111da92112d49f833e4ad7035ae/4x-UltraSharpV2.safetensors",
+   "size": 139792588,
+   "sha256": "2b5db674aa8f3864a696dccd1d07d7cc0500fbf220f35044cd30eee9a7f971a7",
+   "license": "CC-BY-NC-SA-4.0",
+   "page": "https://huggingface.co/Kim2091/UltraSharpV2",
+   "made_for": "pictures of every kind, sharp",
+   "trained_on": "A private set of pictures of its author",
+   "origin": "unclear"
+  },
+  {
+   "id": "ultrasharp-v2-lite",
+   "name": "UltraSharpV2 Lite",
+   "author": "Kim2091",
+   "released": "2025-05-23",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "RealPLKSR",
+   "file": "4x-UltraSharpV2_Lite.safetensors",
+   "url": "https://huggingface.co/Kim2091/UltraSharpV2/resolve/2d1db39ff692c111da92112d49f833e4ad7035ae/4x-UltraSharpV2_Lite.safetensors",
+   "size": 29590776,
+   "sha256": "7a330ef6b7c632477d311ac03499c91c350e35c5986d4a6c295f0628cb871a09",
+   "license": "CC-BY-NC-SA-4.0",
+   "page": "https://huggingface.co/Kim2091/UltraSharpV2",
+   "made_for": "pictures of every kind, sharp and faster",
+   "trained_on": "A private set of pictures of its author",
+   "origin": "unclear"
+  },
+  {
    "id": "hdcube",
    "name": "HDcube",
    "author": "Venomalia",
@@ -463,11 +507,6 @@
    "why_not": "Measured: the gain is gone on textures stored as BC1 (docs/BENCHMARK.md, section 26)"
   },
   {
-   "name": "4x-UltraSharpV2",
-   "page": "https://github.com/Kim2091/Kim2091-Models/releases/",
-   "why_not": "CC-BY-NC-SA, and made for pictures in general. Kim2091 made the PBRify models for textures"
-  },
-  {
    "name": "1x-BC1-smooth2, 1x-artifacts-bc1-free-alsa",
    "page": "https://openmodeldb.info/models/",
    "why_not": "Not for commercial use. The models for textures here already take away what DXT1 leaves"
@@ -487,5 +526,14 @@
    "page": "https://github.com/ubisoft/ubisoft-laforge-chord",
    "why_not": "Color, normal, roughness and metal from one picture. Its license allows research only, and it needs Stable Diffusion 2.1"
   }
- ]
+ ],
+ "preferred": {
+  "goal": "remaster",
+  "models": [
+   "ultrasharp-v2",
+   "pbrify-v4",
+   "pbrify-span-v4"
+  ],
+  "by": "The owner of this project, by eye, on textures of FINAL FANTASY XII on their own computer. The record of it is not in the project, so it is a preference and no measurement"
+ }
 }

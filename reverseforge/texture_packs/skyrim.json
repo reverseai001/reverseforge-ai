@@ -1,0 +1,276 @@
+{
+ "schema_version": 1,
+ "kind": "texture-pack",
+ "id": "skyrim",
+ "name": "The Elder Scrolls V: Skyrim (also Special Edition)",
+ "engine": "Creation Engine",
+ "about": "Folders below textures/ and the endings that the engine expects. What a folder holds is a convention of the game, and a mod may keep to it or not.",
+ "sources": [
+  {
+   "what": "Arcane University, NIF data format and texture conventions",
+   "url": "https://wiki.beyondskyrim.org/wiki/Arcane_University:NIF_Data_Format",
+   "license": "facts only, nothing copied",
+   "use": "endings of textures"
+  },
+  {
+   "what": "Folders that mods of Skyrim use",
+   "url": "https://www.nexusmods.com/skyrimspecialedition",
+   "license": "facts only, nothing copied",
+   "use": "names of folders"
+  }
+ ],
+ "marks": [
+  "**/textures/architecture/**",
+  "**/textures/armor/**",
+  "**/textures/weapons/**",
+  "**/textures/landscape/**",
+  "**/textures/clutter/**",
+  "**/textures/dungeons/**",
+  "**/textures/actors/**",
+  "**/textures/clothes/**",
+  "**/textures/sky/**",
+  "**/textures/plants/**",
+  "**/textures/effects/**",
+  "**/textures/interface/**"
+ ],
+ "rules": [
+  {
+   "path": "**/textures/actors/character/**",
+   "object": "characters",
+   "trust": "likely",
+   "group": "actors"
+  },
+  {
+   "path": "**/textures/actors/**",
+   "trust": "sure",
+   "object": "creatures",
+   "group": "actors"
+  },
+  {
+   "path": "**/textures/dlc0#/actors/**",
+   "trust": "sure",
+   "object": "creatures",
+   "group": "actors"
+  },
+  {
+   "path": "**/textures/architecture/**",
+   "trust": "sure",
+   "object": "architecture",
+   "group": "architecture"
+  },
+  {
+   "path": "**/textures/dlc0#/architecture/**",
+   "trust": "sure",
+   "object": "architecture",
+   "group": "architecture"
+  },
+  {
+   "path": "**/textures/dungeons/**",
+   "trust": "sure",
+   "object": "architecture",
+   "group": "dungeons"
+  },
+  {
+   "path": "**/textures/dlc0#/dungeons/**",
+   "trust": "sure",
+   "object": "architecture",
+   "group": "dungeons"
+  },
+  {
+   "path": "**/textures/landscape/trees/**",
+   "object": "vegetation",
+   "trust": "sure",
+   "group": "landscape"
+  },
+  {
+   "path": "**/textures/landscape/grass/**",
+   "object": "vegetation",
+   "trust": "sure",
+   "group": "landscape"
+  },
+  {
+   "path": "**/textures/landscape/**",
+   "trust": "sure",
+   "object": "ground",
+   "group": "landscape"
+  },
+  {
+   "path": "**/textures/dlc0#/landscape/**",
+   "trust": "sure",
+   "object": "ground",
+   "group": "landscape"
+  },
+  {
+   "path": "**/textures/plants/**",
+   "trust": "sure",
+   "object": "vegetation",
+   "group": "plants"
+  },
+  {
+   "path": "**/textures/dlc0#/plants/**",
+   "trust": "sure",
+   "object": "vegetation",
+   "group": "plants"
+  },
+  {
+   "path": "**/textures/sky/**",
+   "trust": "sure",
+   "object": "sky",
+   "group": "sky"
+  },
+  {
+   "path": "**/textures/dlc0#/sky/**",
+   "trust": "sure",
+   "object": "sky",
+   "group": "sky"
+  },
+  {
+   "path": "**/textures/water/**",
+   "trust": "sure",
+   "object": "water",
+   "group": "water"
+  },
+  {
+   "path": "**/textures/dlc0#/water/**",
+   "trust": "sure",
+   "object": "water",
+   "group": "water"
+  },
+  {
+   "path": "**/textures/armor/**",
+   "trust": "sure",
+   "object": "clothes",
+   "group": "armor"
+  },
+  {
+   "path": "**/textures/dlc0#/armor/**",
+   "trust": "sure",
+   "object": "clothes",
+   "group": "armor"
+  },
+  {
+   "path": "**/textures/clothes/**",
+   "trust": "sure",
+   "object": "clothes",
+   "group": "clothes"
+  },
+  {
+   "path": "**/textures/dlc0#/clothes/**",
+   "trust": "sure",
+   "object": "clothes",
+   "group": "clothes"
+  },
+  {
+   "path": "**/textures/weapons/**",
+   "trust": "sure",
+   "object": "weapons",
+   "group": "weapons"
+  },
+  {
+   "path": "**/textures/dlc0#/weapons/**",
+   "trust": "sure",
+   "object": "weapons",
+   "group": "weapons"
+  },
+  {
+   "path": "**/textures/clutter/**",
+   "trust": "sure",
+   "object": "objects",
+   "group": "clutter"
+  },
+  {
+   "path": "**/textures/dlc0#/clutter/**",
+   "trust": "sure",
+   "object": "objects",
+   "group": "clutter"
+  },
+  {
+   "path": "**/textures/furniture/**",
+   "trust": "sure",
+   "object": "objects",
+   "group": "furniture"
+  },
+  {
+   "path": "**/textures/dlc0#/furniture/**",
+   "trust": "sure",
+   "object": "objects",
+   "group": "furniture"
+  },
+  {
+   "path": "**/textures/effects/**",
+   "trust": "sure",
+   "object": "effects",
+   "group": "effects"
+  },
+  {
+   "path": "**/textures/dlc0#/effects/**",
+   "trust": "sure",
+   "object": "effects",
+   "group": "effects"
+  },
+  {
+   "path": "**/textures/magic/**",
+   "trust": "sure",
+   "object": "effects",
+   "group": "magic"
+  },
+  {
+   "path": "**/textures/dlc0#/magic/**",
+   "trust": "sure",
+   "object": "effects",
+   "group": "magic"
+  },
+  {
+   "path": "**/textures/interface/**",
+   "trust": "sure",
+   "object": "interface",
+   "group": "interface"
+  },
+  {
+   "path": "**/textures/dlc0#/interface/**",
+   "trust": "sure",
+   "object": "interface",
+   "group": "interface"
+  },
+  {
+   "path": "**/textures/terrain/**",
+   "trust": "sure",
+   "object": "ground",
+   "group": "terrain"
+  },
+  {
+   "path": "**/textures/dlc0#/terrain/**",
+   "trust": "sure",
+   "object": "ground",
+   "group": "terrain"
+  },
+  {
+   "path": "**/textures/cubemaps/**",
+   "map": "other",
+   "trust": "sure",
+   "group": "cubemaps"
+  }
+ ],
+ "endings": {
+  "_n": "normal",
+  "_msn": "normal",
+  "_s": "specular",
+  "_sk": "subsurface",
+  "_g": "emissive",
+  "_m": "mask",
+  "_em": "mask",
+  "_e": "other",
+  "_p": "height",
+  "_d": "color"
+ },
+ "plain": "color",
+ "install": {
+  "from": [
+   "textures"
+  ],
+  "to": "",
+  "files": "dds",
+  "needs": [],
+  "note": "Install it with Mod Organizer 2 or Vortex, or put the folder textures into Data. Loose files win over the archives of the game, which stay as they are. Textures inside of .bsa archives are not touched."
+ }
+}
