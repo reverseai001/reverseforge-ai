@@ -8,6 +8,8 @@ STATES=("todo","in_progress","review","done","blocked")
 _KEYS={"id","title","area","priority","depends","status","owner","target","note"}
 # How far a technical capability really is, apart from the status of the work. A tool in a catalog, a studied document or a version number is not an integration.
 PROOF={"validated":"Implemented and validated","partial":"Implemented in part","interface_only":"Only in the interface","researched":"Only researched","pending":"Pending","blocked":"Blocked"}
+# What was really seen, each by itself: one kind of evidence never stands for another. real: an engine or a game showed the result.
+EVIDENCE={"researched":"researched","implemented":"written","own_files":"own test files","public_files":"public files of others","independent_tool":"a tool of others agrees","real_part":"a part in a real engine or game","real":"a real engine or game"}
 
 def _line(v,limit,empty=False):
     if not isinstance(v,str) or len(v)>limit or any(ord(c)<32 for c in v) or not (empty or v.strip()):raise ValueError("Invalid roadmap text")
@@ -22,11 +24,12 @@ def load(path):
         _line(v,300)
     tasks={}
     for t in doc["tasks"]:
-        if not isinstance(t,dict) or set(t)-{"proof","accept"}!=_KEYS or not isinstance(t["id"],str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",t["id"]) or t["id"] in tasks:raise ValueError("Invalid or duplicate roadmap task")
+        if not isinstance(t,dict) or set(t)-{"proof","accept","evidence"}!=_KEYS or not isinstance(t["id"],str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",t["id"]) or t["id"] in tasks:raise ValueError("Invalid or duplicate roadmap task")
         _line(t["title"],160);_line(t["target"],16);_line(t["note"],500,empty=True);_line(t.get("accept","-"),400)  # accept: what has to be seen before the task counts as done
         if t["area"] not in AREAS or t["status"] not in STATES or type(t["priority"]) is not int or not 1<=t["priority"]<=5:raise ValueError("Invalid roadmap area, status or priority: "+t["id"])
         if "proof" in t and (t["proof"] not in PROOF or t["status"] in ("done","blocked") and t["proof"]!={"done":"validated","blocked":"blocked"}[t["status"]]):raise ValueError("Invalid roadmap proof: "+t["id"])
         if t["owner"] is not None and t["owner"] not in doc["roles"]:raise ValueError("Unknown roadmap owner: "+t["id"])
+        if "evidence" in t and (not isinstance(t["evidence"],list) or not t["evidence"] or t["evidence"]!=[k for k in EVIDENCE if k in t["evidence"]] or t["evidence"]!=["researched"] and "implemented" not in t["evidence"]):raise ValueError("Invalid roadmap evidence: "+t["id"])
         if t["status"] in ("in_progress","review") and t["owner"] is None:raise ValueError("Active roadmap task needs an owner: "+t["id"])
         if not isinstance(t["depends"],list) or any(not isinstance(d,str) for d in t["depends"]) or len(set(t["depends"]))!=len(t["depends"]):raise ValueError("Invalid roadmap dependencies: "+t["id"])
         if t["status"]=="blocked" and not t["note"].strip():raise ValueError("Blocked roadmap task needs a reason: "+t["id"])
@@ -45,7 +48,7 @@ def load(path):
 def status(path,agent=None):
     doc=load(path);tasks={t["id"]:t for t in doc["tasks"]}
     if agent is not None and agent not in doc["roles"]:raise ValueError("Unknown roadmap role")
-    def brief(t):return {k:t[k] for k in ("id","title","area","priority","owner","target","note","accept","proof") if k in t}
+    def brief(t):return {k:t[k] for k in ("id","title","area","priority","owner","target","note","accept","proof","evidence") if k in t}
     rank=lambda t:(t["priority"],t["id"])
     mine=lambda t:agent is None or t["owner"] in (None,agent)
     available=[];waiting=[]
@@ -68,7 +71,7 @@ def markdown(path):
         rows=sorted((t for t in doc["tasks"] if t["area"]==area),key=lambda t:(STATES.index(t["status"]),t["priority"],t["id"]))
         if not rows:continue
         out+=["",f"## {area}","","| Task | Status | Real state | Priority | Owner | Target | Depends on | Note |","| --- | --- | --- | --- | --- | --- | --- | --- |"]
-        out+=[f"| **{t['id']}**: {cell(t['title'])} | {t['status']} | {PROOF.get(t.get('proof'),'-')} | {t['priority']} | {t['owner'] or '-'} | {cell(t['target'])} | {', '.join(t['depends']) or '-'} | {' '.join(x for x in (cell(t['note']),'**Accepted when:** '+cell(t['accept']) if 'accept' in t else '') if x) or '-'} |" for t in rows]
+        out+=[f"| **{t['id']}**: {cell(t['title'])} | {t['status']} | {PROOF.get(t.get('proof'),'-')} | {t['priority']} | {t['owner'] or '-'} | {cell(t['target'])} | {', '.join(t['depends']) or '-'} | {' '.join(x for x in (cell(t['note']),'**Seen:** '+'; '.join(EVIDENCE[k] for k in t['evidence'])+'.' if 'evidence' in t else '','**Accepted when:** '+cell(t['accept']) if 'accept' in t else '') if x) or '-'} |" for t in rows]
     return "\n".join(out)+"\n"
 
 def prompt(path,agent,project=None):
