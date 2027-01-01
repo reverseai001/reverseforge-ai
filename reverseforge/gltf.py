@@ -56,7 +56,7 @@ class Glb:
         if uv:a["TEXCOORD_0"]=self.column(uv,"VEC2",5126)
         if colors:a["COLOR_0"]=self.column(colors,"VEC4",5121,norm=True)
         if numbers:a["_RF_VERTEX"]=self.column(range(len(at)),"SCALAR",5126)
-        if joints:a["JOINTS_0"]=self.column([[j if w else 0 for j,w in zip(x,y)] for x,y in zip(joints,weights)],"VEC4",5121);a["WEIGHTS_0"]=self.column(weights,"VEC4",5126)
+        if joints:a["JOINTS_0"]=self.column([[j if w else 0 for j,w in zip(x,y)] for x,y in zip(joints,weights)],"VEC4",5121 if max(map(max,joints))<256 else 5123);a["WEIGHTS_0"]=self.column(weights,"VEC4",5126)
         some=[]
         for faces,material in parts or ((faces,material),):
             p={"attributes":a,"indices":self.column([i for f in faces for i in f],"SCALAR",5123 if len(at)<65535 else 5125,target=34963)}

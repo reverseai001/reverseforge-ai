@@ -165,12 +165,94 @@ class Models(Base):
         self.assertEqual({new._column("tangent")[i] for i in range(7)},{(1,0,0,-1)})  # as the old ones, which the test wrote by hand
         with self.assertRaisesRegex(ValueError,"further channels"):self.back("sheet",glb("sheet"),"no.bundle")
         with self.assertRaisesRegex(ValueError,"no mesh with the name"):self.back("plain",glb("other"),"no.bundle")
+    def test_a_body_with_bones(self):
+        """The same as Bones, with UnityPy and a real bundle: painted weights are all that differs."""
+        number={"Mesh":43,"GameObject":1,"Transform":4,"SkinnedMeshRenderer":137};self.p=self.put(fs([("CAB-a",asset(sorted([(i,number[k],f) for i,k,f in figure(skinned("body"))],key=lambda x:x[0])))]),"body.bundle");k=unity.Pack(self.p);g=unity_mesh.to_glb(k,Bones.row)[0];self.assertEqual(unity_mesh.from_glb(k,next(r for r in k.rows if r["path"]==Bones.row["path"]),g)[1]["state"],"the same")
+        r,new,k=self.back("body",Bones.again(self,g,lambda m:m["held"].__setitem__(5,{"Spine#1":.3,"Spine#2":.7})));self.assertEqual(r["changed"][0]["model"][0]["weights"],1);self.assertEqual({j:round(w,4) for j,w in zip(new.joints[5],new.weights[5]) if w},{1:.3,2:.7});self.assertEqual(new.names,{0:"Hip",1:"Spine#1",2:"Spine#2"})
     def test_what_is_not_read(self):
         k=lambda **f:unity.Pack.of(fs([("CAB-a",asset([(3,43,mesh("m",[FACES],**f)[0])]))]));row={"path":"Mesh/m.object"}
         with self.assertRaisesRegex(ValueError,"not in the bundle"):unity_mesh._open(k(stream=0),row)
         for n in (1,2):
             m,_=mesh("m",[FACES]);m["m_SubMeshes"][0].update({"indexCount":99} if n==1 else {"topology":3})
             with self.assertRaisesRegex(ValueError,"damaged" if n==1 else "triangles"):unity_mesh._open(unity.Pack.of(fs([("CAB-a",asset([(3,43,m)]))])),row)
+def matrix(at,turn=(1,0,0,0,1,0,0,0,1)):return {f"e{r}{c}":float(turn[3*r+c] if r<3 and c<3 else at[r] if r<3 else c==3) for r in range(4) for c in range(4)}
+HOLDS=[[(0,1.0)],[(0,1.0)],[(0,.5),(1,.5)],[(1,1.0)],[(1,.25),(2,.75)],[(2,1.0)]]
+def skinned(name,*,old=False):
+    """The six points on three bones: a hip at 0, a spine 2 higher that is turned a quarter, a head 4 high. Unity 2018 and newer keep the weights with the vertices."""
+    d,body=mesh(name,[FACES]);row=lambda x:(x+[(0,0.0)]*4)[:4];d["m_BindPose"]=[matrix((0,0,0)),matrix((-2,0,0),(0,1,0,-1,0,0,0,0,1)),matrix((0,-4,0))];d["m_BoneNameHashes"]=[1,2,3];d["m_BonesAABB"]=[{"m_Min":dict.fromkeys("xyz",9.),"m_Max":dict.fromkeys("xyz",9.)} for _ in range(3)]
+    if old:c=d["m_VertexData"]["m_Channels"];c[2],c[3],c[4],c[7]=c[3],c[4],c[7],c[2]  # the order of the channels before 2018
+    if old:d["m_Skin"]=[{**{f"weight_{k}_":w for k,(_,w) in enumerate(row(x))},**{f"boneIndex_{k}_":j for k,(j,_) in enumerate(row(x))}} for x in HOLDS];del d["m_BonesAABB"];return d
+    c=d["m_VertexData"]["m_Channels"];c[12]={"stream":2,"offset":0,"format":4,"dimension":4};c[13]={"stream":2,"offset":8,"format":6,"dimension":4};d["m_VertexData"]["m_DataSize"]=body+b"".join(struct.pack("<4H4B",*(round(w*65535) for _,w in row(x)),*(j for j,_ in row(x))) for x in HOLDS);return d
+class _Told:
+    """Fields of an object as UnityPy gives them. One that it does not have is None."""
+    def __init__(self,d):self.__dict__.update({k:_told(v) for k,v in d.items()})
+    def __getattr__(self,k):
+        if k.startswith("__"):raise AttributeError(k)
+def _told(v):return _Told(v) if isinstance(v,dict) else [_told(x) for x in v] if isinstance(v,list) else v
+def _state(x):return {k:_state(v) for k,v in x.__dict__.items()} if isinstance(x,_Told) else [_state(v) for v in x] if isinstance(x,list) else x
+class _Object:
+    """An object of a bundle without UnityPy: its bytes are the words of its fields."""
+    def __init__(self,f,i,kind,fields,version):self.assets_file=f;self.path_id=i;self.type=_Told({"name":kind});self.version=version;self.byte_order="<";self.fields=fields;self.data=repr(_state(_told(fields))).encode()
+    def read(self):
+        import ast
+        d=_told(ast.literal_eval(self.data.decode()));d.__dict__["save"]=lambda:setattr(self,"data",repr({k:_state(v) for k,v in d.__dict__.items() if k!="save"}).encode());return d
+    def peek_name(self):return self.fields.get("m_Name")
+    def get_raw_data(self):return self.data
+class _Few:
+    version=ENGINE;env=None
+    def __init__(self,objects,version=(2022,3,16)):
+        f=_Told({"name":"CAB-a"});self.objects={f"{k}/{d.get('m_Name') if k=='Mesh' else i}.object":_Object(f,i,k,d,version) for i,k,d in objects};self.by_id={("CAB-a",o.path_id):p for p,o in self.objects.items()}
+    def wears(self,_):return {}
+def figure(d):
+    """The mesh with a renderer and its bones. Between spine and head stands an object that is no bone, and a second spine elsewhere has the same name."""
+    out=[(3,d),(10,{"m_Name":"figure"}),(11,{"m_GameObject":ref(10),"m_Mesh":ref(3),"m_Bones":[ref(21),ref(22),ref(24)],"m_Materials":[]})]
+    for i,name,up in ((20,"root",0),(21,"Hip",20),(22,"Spine",21),(23,"between",22),(24,"Spine",23)):out+=[(i,{"m_GameObject":ref(i+20),"m_Father":ref(up)}),(i+20,{"m_Name":name})]
+    return [(i,{3:"Mesh",10:"GameObject",11:"SkinnedMeshRenderer"}.get(i) or ("Transform" if i<40 else "GameObject"),x) for i,x in out]
+class Bones(Base):
+    """A mesh with a skeleton, without UnityPy: the fields are the same, and so is the way."""
+    row={"path":"Mesh/body.object"}
+    def again(self,glb,change):
+        """The same .glb as an editor writes it, with other weights or points."""
+        (m,)=gltf.read(glb);change(m);d,_=gltf._open(glb);names=[x["name"] for x in d["nodes"]];g=gltf.Glb({});g.d["nodes"]=[{"name":"Unity","children":[1]},{"name":"body","skin":0}]+[{k:v for k,v in x.items()} for x in d["nodes"][2:]];g.d["nodes"][0]["children"]=d["nodes"][0]["children"];bones=names[2:]
+        held=[sorted(h.items(),key=lambda x:-x[1]) for h in m["held"]];pad=lambda x,z:(*x,z,z,z,z)[:4];g.d["nodes"][1]["mesh"]=g.mesh("body",at=m["at"],faces=m["faces"],uv=m["uv"],normals=m["normals"],colors=[[round(255*c) for c in x] for x in m["colors"]],joints=[pad([bones.index(n) for n,_ in h],0) for h in held],weights=[pad([w for _,w in h],0.0) for h in held])
+        g.d["skins"]=[{"joints":list(range(2,5)),"inverseBindMatrices":g.column([gltf.back(w) for w in (gltf._worlds(d["nodes"],{c:i for i,x in enumerate(d["nodes"]) for c in x.get("children",())})(i) for i in range(2,5))],"MAT4",5126,target=None)}];return bytes(g)
+    def both(self):return (("new",_Few(figure(skinned("body")))),("old",_Few(figure(skinned("body",old=True)),(2017,4,1))))
+    def test_the_skeleton_stands_where_the_mesh_was_bound(self):
+        for age,k in self.both():
+            with self.subTest(age):
+                g,said=unity_mesh.to_glb(k,self.row);self.assertEqual(said["shapes"][0]["bones"],3);d,_=gltf._open(g);n=d["nodes"];self.assertEqual([x["name"] for x in n],["Unity","body","Hip","Spine#1","Spine#2"]);self.assertEqual([x.get("children") for x in n],[[1,2],None,[3],[4],None])
+                world=gltf._worlds(n,{c:i for i,x in enumerate(n) for c in x.get("children",())});self.assertEqual([tuple(round(v,5)+0 for v in world(i)[12:15]) for i in (2,3,4)],[(0,0,0),(0,2,0),(0,4,0)]);(m,)=gltf.read(g)
+                for w in m["where"].values():self.assertLess(max(abs(a-b) for a,b in zip(w,gltf.SAME)),1e-6)
+                names=["Hip","Spine#1","Spine#2"]
+                for h,x in zip(m["held"],HOLDS):self.assertEqual({a:round(b,4) for a,b in h.items()},{names[j]:w for j,w in x})
+                b,r=unity_mesh.from_glb(k,self.row,g);self.assertEqual((b,r["state"]),(k.objects["Mesh/body.object"].data,"the same"));self.assertEqual(unity_mesh.from_glb(k,self.row,self.again(g,lambda m:None))[1]["state"],"the same")
+    def put(self,k,b):o=k.objects["Mesh/body.object"];o.data=b;return unity_mesh._open(k,self.row)
+    def test_painted_weights_go_back(self):
+        for age,k in self.both():
+            with self.subTest(age):
+                def paint(m):m["held"][5]={"Spine#1":.3,"Spine#2":.7}
+                was=unity_mesh._open(k,self.row);b,r=unity_mesh.from_glb(k,self.row,self.again(unity_mesh.to_glb(k,self.row)[0],paint));self.assertEqual((r["state"],r["weights"]),("changed in place",1));s=self.put(k,b)
+                self.assertEqual({j:round(w,4) for j,w in zip(s.joints[5],s.weights[5]) if w},{1:.3,2:.7});self.assertEqual((s.joints[:5],s.weights[:5],s.at,s.faces),(was.joints[:5],was.weights[:5],was.at,was.faces))
+                if age=="new":
+                    o,form,step,_,_=s.places["weight"];self.assertEqual(sum(struct.unpack_from("<4H",s.data,o+5*step)),65535)
+                    # The spine is turned a quarter and stands at 2: from there, the point (2,4,1) of Unity lies at (2,-2,1).
+                    x=s.d.m_BonesAABB[1];self.assertEqual(([x.m_Min.x,x.m_Min.y,x.m_Min.z],[x.m_Max.x,x.m_Max.y,x.m_Max.z]),([0,-2,0],[2,0,1]))
+    def test_another_geometry_brings_its_weights(self):
+        def more(m):m["at"].append((-1,6,1));m["faces"].append((4,5,6));m["uv"].append((.5,-.5));m["normals"].append((0,0,-1));m["colors"].append((0,0,0,1));m["numbers"]=[];m["held"].append({"Spine#2":1.0})
+        for age,k in self.both():
+            with self.subTest(age):
+                g=self.again(unity_mesh.to_glb(k,self.row)[0],more);b,r=unity_mesh.from_glb(k,self.row,g);self.assertEqual((r["state"],r["vertices"]),("built anew",7));s=self.put(k,b);self.assertEqual([{j:round(w,4) for j,w in zip(x,y) if w} for x,y in zip(s.joints,s.weights)],[dict(x) for x in HOLDS]+[{2:1.0}]);self.assertEqual((len(s.at),s.at[6],len(s.faces)),(7,(-1,6,1),5))
+                if age=="new":self.assertEqual(s.d.m_BonesAABB[2].m_Max.y,2)
+    def test_what_is_refused(self):
+        _,k=self.both()[0];g=unity_mesh.to_glb(k,self.row)[0]
+        def strange(m):m["at"]=m["at"][:5];m["uv"]=m["uv"][:5];m["normals"]=m["normals"][:5];m["colors"]=m["colors"][:5];m["faces"]=m["faces"][:3];m["held"]=m["held"][:5];m["numbers"]=[];m["held"][0]={}
+        with self.assertRaisesRegex(ValueError,"hang on no bone"):unity_mesh.from_glb(k,self.row,self.again(g,strange))
+        d=skinned("body");d["m_VariableBoneCountWeights"]={"m_Data":[1,2]};k=_Few(figure(d));self.assertTrue(unity_mesh.to_glb(k,self.row)[1]["shapes"][0]["more_than_four_bones"])
+        with self.assertRaisesRegex(ValueError,"more than four bones"):unity_mesh.from_glb(k,self.row,self.again(g,lambda m:m["held"].__setitem__(0,{"Spine#2":1.0})))
+        d=skinned("body");d["m_BindPose"]=d["m_BindPose"][:2]
+        with self.assertRaisesRegex(ValueError,"damaged"):unity_mesh.to_glb(_Few(figure(d)),self.row)
+    def test_without_the_object_that_shows_it_the_bones_have_numbers(self):
+        k=_Few([(3,"Mesh",skinned("body"))]);g,_=unity_mesh.to_glb(k,self.row);self.assertEqual([x["name"] for x in gltf._open(g)[0]["nodes"]][2:],["bone 0","bone 1","bone 2"]);self.assertEqual(unity_mesh.from_glb(k,self.row,g)[1]["state"],"the same")
 @unittest.skipUnless(unity.here(),"needs UnityPy")
 class Movements(Base):
     def test_a_movement_goes_out_and_comes_back(self):
