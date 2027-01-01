@@ -168,6 +168,7 @@ def check(t,a,here,rep,out):
         to=out/"packs";est=sets.plan(root,i,ai=True)["disk_bytes_at_most"];modpacks.build(root,i,to,by="object",title="Check",authorized=True);z=sorted(to.glob("*.zip"));assert len(z)==2,[x.name for x in z];both=[modpacks.manifest(x) for x in z];c=modpacks.check(z);(t/"twin").mkdir();twin=t/"twin"/z[0].name;twin.write_bytes(z[0].read_bytes());clash=modpacks.check([z[0],twin]);assert all(x["ok"] for x in c["packs"]) and not c["overlaps"] and clash["overlaps"],(c,clash)
         return {"zips":[x.name for x in z],"models":sorted({f["method"] for d in both for f in d["files"]}),"estimated_bytes_at_most":est,"conflicts_between_them":0,"conflict_found_with_a_copy":len(clash["overlaps"]),"zip_paths":[str(x.relative_to(out)) for x in z]}
     def clean():
+        if not torch_ or not any(m in here for m in a.models):return "not done","nenhum dos quatro modelos está pronto, então não há resultado de cor para apagar"
         old_=runs.clean(root,i,["old"])
         if old_["status"]=="nothing":return "not done","não havia resultados antigos"
         n=old_["results"];r=runs.clean(root,i,["old"],approve=old_["approve"],authorized=True);assert r["status"]=="removed" and runs.clean(root,i,["old"])["status"]=="nothing",r;return {"results":n,"bytes":r["bytes"]}
