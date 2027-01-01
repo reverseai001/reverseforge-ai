@@ -86,7 +86,7 @@ def main():
         for what,x in (("as it is",b),("changed",z)):f=source/f"set_{i}_{what.split()[0]}.anims";f.write_bytes(x);sets.append((what,f,x,rig,[m for _,m in made] if x is b else None))
     (content/"basegame_1_engine.archive").write_bytes(rdar(rigs));to=o.work/"out";to.mkdir(exist_ok=True);
     def turn_out(f):q=subprocess.run([*shlex.split(o.wolvenkit),"export",str(f),"-o",str(to),"-gp",str(game)],capture_output=True,text=True,timeout=120);return q.stdout+q.stderr
-    with ThreadPoolExecutor(4) as pool:said="\n".join(pool.map(turn_out,[f for _,f,*_ in sets]))  # one file each: given a folder, it takes many at once from one archive, and some get lost
+    with ThreadPoolExecutor(4) as pool:said="\n".join(pool.map(turn_out,[f for _,f,*_ in sets]))  # one file each, four at a time
     n=Counter();worst={"place":0.0,"turning in degrees":0.0,"scale":0.0,"second":0.0};theirs={p.name.split(".")[0]:p for p in to.rglob("*.glb")};kinds=dict(zip(NAMES,("place","turning in degrees","scale")))
     # glTF has y up. WolvenKit turns every bone: (x, y, z) becomes (x, z, -y), a turning goes the same way, and a scale only changes its places.
     turned={"at":lambda v:(v[0],v[2],-v[1]),"turn":lambda v:(v[0],v[2],-v[1],v[3]),"scale":lambda v:(v[0],v[2],v[1])}

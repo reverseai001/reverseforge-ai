@@ -33,7 +33,7 @@ class Movements(unittest.TestCase):
         far=lambda name,who,path,t,v:(v[0],v[1]+5,v[2]) if path=="translation" and who=="Hand#2" and name=="run" else v
         out,said=redmove.from_glb(b,editor(g,far));self.assertEqual([x["state"] for x in said],["the same","changed"]);old,new=redmove.Set(b),redmove.Set(out);self.assertEqual(old.clips[0].bytes(),new.clips[0].bytes())
         for t,w in old.clips[1].lines()[2,"at"][1]:self.near(nifmove.value(new.clips[1].lines()[2,"at"],t,False),(w[0],w[1]+5,w[2]))
-        self.assertEqual(new.clips[1].lists[1:],old.clips[1].lists[1:])
+        self.assertEqual([x for i,x in enumerate(new.clips[1].lists) if i!=redmove.RAW],[x for i,x in enumerate(old.clips[1].lists) if i!=redmove.RAW])
     def test_what_stood_still_may_move_and_the_other_way_round(self):
         for together in (False,True):
             b=R.anims([walk(),walk("run",1.0)],PATH,together=together);s=redmove.Set(b);c=s.clips[0];c.put({(0,"turn"):[(0,ONE),(2.0,(0,0,1.0,0.0))],(2,"at"):[(0,(9,9,9))],(1,"scale"):[(0,(1,1,1)),(1.0,(2,2,2))],(0,"at"):[(.5,(0,0,0)),(1.0,(0,0,4))]});z=redmove.Set(bytes(s));x=z.clips[0];l=x.lines()
@@ -42,7 +42,7 @@ class Movements(unittest.TestCase):
             for rows in x.lists[:2]:self.assertEqual(rows,sorted(rows,key=lambda k:(k[1]&0x1fff,k[1]>>13&3,k[0])))
     def test_turnings_that_are_kept_plain_stay_plain(self):
         a=walk(flags=["isScaleConstant","hasRawRotations"],keys=[],raw=[(t,1,1,w,x,0.0,0.0) for t,(x,w) in ((0,small(0)),(65535,small(4)))],still=[(2,0,0,0,1.0,0.0,0.0)]);b=R.anims([a],PATH);s=redmove.Set(b);self.near(s.clips[0].lines()[1,"turn"][1][1][1],(math.sin(2),0,0,math.cos(2)))
-        s.clips[0].put({(1,"turn"):[(0,ONE),(2.0,(HALF,0,0,-HALF))],(2,"at"):[(0,(3,0,0))]});c=redmove.Set(bytes(s)).clips[0];self.assertEqual([len(x) for x in c.lists],[2,0,1,2,1]);self.near(c.lines()[1,"turn"][1][1][1],(HALF,0,0,-HALF),1e-6)
+        s.clips[0].put({(1,"turn"):[(0,ONE),(2.0,(HALF,0,0,-HALF))],(2,"at"):[(0,(3,0,0))]});c=redmove.Set(bytes(s)).clips[0];self.assertEqual([len(x) for x in c.lists],[0,2,1,2,1]);self.near(c.lines()[1,"turn"][1][1][1],(HALF,0,0,-HALF),1e-6)
     def test_what_is_refused(self):
         b=R.anims([walk()],PATH,simd=2);s=redmove.Set(b);self.assertEqual(s.odd,{"kept as animAnimationBufferSimd":2});self.assertEqual(bytes(s),b);g,facts=redmove.to_glb(b);self.assertEqual(facts["not_read"],s.odd)
         with self.assertRaisesRegex(ValueError,"no movement that is read here: 1 kept as animAnimationBufferSimd"):redmove.to_glb(R.anims([],PATH,simd=1))

@@ -69,7 +69,7 @@ def anims(clips,path,*,together=False,simd=0):
     numbers [(moment, track, value)], own [(track, moment, value)]. together: all in one buffer, one behind the other. simd: so many more in the form that is not read."""
     m=Made();name=lambda t,s:(t,m.n(s));objects=[];data=[];where=[];handle=lambda t,i:("handle:"+t,struct.pack("<i",i))
     for c in clips:
-        b=b"".join(struct.pack("<2H3f",t,bone|kind<<13|w<<15,*v) for t,bone,kind,w,*v in c.get("raw",()))+b"".join(struct.pack("<5H",t,bone|kind<<13|w<<15,*v) for t,bone,kind,w,*v in c.get("keys",()))+b"".join(struct.pack("<2H3f",bone|kind<<13|w<<15,t,*v) for bone,kind,w,t,*v in c.get("still",()))+b"".join(struct.pack("<2Hf",*x) for x in c.get("numbers",()))+b"".join(struct.pack("<2Hf",*x) for x in c.get("own",()))
+        b=b"".join(struct.pack("<5H",t,bone|kind<<13|w<<15,*v) for t,bone,kind,w,*v in c.get("keys",()))+b"".join(struct.pack("<2H3f",t,bone|kind<<13|w<<15,*v) for t,bone,kind,w,*v in c.get("raw",()))+b"".join(struct.pack("<2H3f",bone|kind<<13|w<<15,t,*v) for bone,kind,w,t,*v in c.get("still",()))+b"".join(struct.pack("<2Hf",*x) for x in c.get("numbers",()))+b"".join(struct.pack("<2Hf",*x) for x in c.get("own",()))
         if together and data:where.append((0,len(data[0]),len(b)));data[0]+=b
         else:where.append((len(data),0,len(b)));data.append(b)
     n=len(clips)+simd

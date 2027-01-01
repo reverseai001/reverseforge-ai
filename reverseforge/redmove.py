@@ -1,9 +1,9 @@
 """Movements of REDengine 4 (.anims, an animAnimSet in a CR2W file) as .glb for an editor and back. One file holds many of them, all for the skeleton of one .rig.
 
-A movement is five lists of keys in a buffer: plain keys (16 bytes), turnings packed in 48 bits, values that stay, and the same for numbers that move no bone (the face of a
+A movement is five lists of keys in a buffer: turnings packed in 48 bits, plain keys (16 bytes), values that stay, and the same for numbers that move no bone (the face of a
 person, for one). A key says its moment as a part of 65,535, its bone and what it moves. The resource tells how many keys each list has, so what was read can be held against the
-size of the buffer, and nothing is guessed. Worked out from the movements that a public mod made for its own persons; no code of others is here, and WolvenKit (GPL-3.0), a
-program of its own, only judges (scripts/pilot-redmove.py). The other form, animAnimationBufferSimd, is told and not read."""
+size of the buffer, and nothing is guessed. Worked out from the movements that a public mod made for its own persons; no code of others is here. WolvenKit (GPL-3.0), a
+program of its own, judges (scripts/pilot-redmove.py); that the packed turnings stand before the plain keys came from it, as no public movement seen here has both. The other form, animAnimationBufferSimd, is told and not read."""
 import math
 import struct
 from . import cr2w,gltf,nifmove
@@ -12,7 +12,7 @@ from .cr2w import Node
 ODD="This movement of REDengine is kept in a way that is not handled here";END=65535
 KINDS=("at","turn","scale");SAYS={"at":"place","turn":"turning","scale":"scale"};MOST=4_000_000;ROOT="Z up"
 # (name of the number of keys, the form of a key, whether its bone stands before its moment)
-LISTS=(("numAnimKeysRaw","<2H3f",False),("numAnimKeys","<5H",False),("numConstAnimKeys","<2H3f",True),("numTrackKeys","<2Hf",False),("numConstTrackKeys","<2Hf",True));RAW,PACKED,STAYS=0,1,2
+LISTS=(("numAnimKeys","<5H",False),("numAnimKeysRaw","<2H3f",False),("numConstAnimKeys","<2H3f",True),("numTrackKeys","<2Hf",False),("numConstTrackKeys","<2Hf",True));PACKED,RAW,STAYS=0,1,2
 def _turn(v,minus):
     """The turning that three numbers stand for. The fourth one is one minus the sum of their squares; its sign is kept apart."""
     s=sum(x*x for x in v)
