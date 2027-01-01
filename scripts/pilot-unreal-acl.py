@@ -3,17 +3,17 @@
     python scripts/pilot-unreal-acl.py GAME.utoc WITNESS RESULT.json [--oodle LIBRARY] [--minutes 4]     WITNESS: scripts/acl-witness.cpp, compiled
 
 No list of names is needed. Nothing of the game is started or kept: the result holds numbers and the names of files. What CUE4Parse makes of the same movements is the matter of pilot-unreal-moves.py."""
-import argparse,json,os,random,struct,subprocess,sys,tempfile,time
+import argparse,json,os,random,re,struct,subprocess,sys,tempfile,time
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/"scripts"))
-from reverseforge import acl,inside,ueanim
+from reverseforge import acl,inside,ueanim,uetex
 from tests.test_acl import smooth
 def main():
     a=argparse.ArgumentParser();a.add_argument("box",type=Path);a.add_argument("witness");a.add_argument("out",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--minutes",type=float,default=4);o=a.parse_args();start=time.monotonic()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
     import importlib;seen=importlib.import_module("pilot-acl")
-    pack=inside.PACKS["UTOC"](o.box);n=Counter();why=Counter();forms=Counter();worst={"read":0.0,"asked":0.0};wrong=[];about=[];r=random.Random(3);kept={};rows=sorted((x for x in pack.rows if x["path"].endswith(".uasset")),key=lambda x:(not any(w in x["path"] for w in("nim","/A_","/AS_","/MM_","/MF_")),x["path"]))
+    pack=inside.PACKS["UTOC"](o.box);n=Counter();why=Counter();forms=Counter();worst={"read":0.0,"asked":0.0};wrong=[];about=[];r=random.Random(3);kept={};fronts=[];rows=sorted((x for x in pack.rows if x["path"].endswith(".uasset")),key=lambda x:(not any(w in x["path"] for w in("nim","/A_","/AS_","/MM_","/MF_")),x["path"]))
     with tempfile.TemporaryDirectory() as t:
         before=Path(t,"before");after=Path(t,"after");before.mkdir();after.mkdir()
         for i,x in enumerate(rows):
@@ -35,7 +35,7 @@ def main():
             for bone in r.sample(f["bones"],min(3,len(f["bones"]))):
                 for k in ("rotation","translation"):line=smooth(r,m["frames"],k);new[bone,k]=[(float(j),v) for j,v in enumerate(line[:-1]+line[:1] if c.loops else line)]
             try:now=ueanim.put(b,new,grow=ueanim.longer)
-            except ValueError as e:why["changed: "+str(e)[:160]]+=1;now=None
+            except ValueError as e:why["changed: "+re.sub(r"\d+ bytes","some bytes",str(e))[:160]]+=1;now=None;fronts.append({"path":x["path"],"size":len(b),"first":b[:96].hex(),**({k:z[k] for k in ("front","off","levels")} if (z:=uetex._zen(b)) else {}),"objects":[struct.unpack_from("<qq",b,at) for at in range(z["off"][2],z["off"][3]-71,72)][:12] if z else None})
             if now:g=ueanim.find(now);(after/name).write_bytes(now[g["start"]:g["start"]+len(g["acl"].b)]);n["changed"]+=1
             kept[name]=(x["path"],b,f,new if now else None)
         n["seconds to read, change and write"]=round(time.monotonic()-start,1);says=[subprocess.run([o.witness,"read",d],capture_output=True,text=True,timeout=600).stderr[:1500] for d in (before,after)]
@@ -59,6 +59,6 @@ def main():
             for k in seen.PART:
                 for i in range(bones):
                     if (k,i) not in asked:same=now(k,i)==line(k,i);n["other lines bit for bit as before" if same else "other lines of movements whose pictures were put back" if c.flags>>10&1 else "other lines that changed"]+=1
-    bad=n["other lines that changed"] or wrong;e={"ok":not bad,**n,"kept_as":dict(forms),"farthest":{k:float(f"{v:.3g}") for k,v in worst.items()},"why_not":dict(why.most_common(20)),"wrong":wrong[:30],"how_many_wrong":len(wrong),"witness_says":says,"blocks_not_known":about[:12],"examples":[v[0] for v in list(kept.values())[:8]],"seconds":round(time.monotonic()-start,1)}
+    bad=n["other lines that changed"] or wrong;e={"ok":not bad,**n,"kept_as":dict(forms),"farthest":{k:float(f"{v:.3g}") for k,v in worst.items()},"why_not":dict(why.most_common(20)),"wrong":wrong[:30],"how_many_wrong":len(wrong),"witness_says":says,"blocks_not_known":about[:12],"examples":[v[0] for v in list(kept.values())[::max(1,len(kept)//60)]],"fronts_that_cannot_grow":fronts[:6],"seconds":round(time.monotonic()-start,1)}
     o.out.write_text(json.dumps(e,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(e,indent=1)[:5000]);return 0 if e["ok"] else 1
 if __name__=="__main__":raise SystemExit(main())

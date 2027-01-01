@@ -27,6 +27,7 @@ def far(mine,x,frames):
             line=t[k]
             if line is None:continue
             want=np.array(y[k],float);have=np.array([v for _,v in line])
+            if len(have)==1 and len(want)==frames>1:have=np.repeat(have,frames,0);line=[(float(i),line[0][1]) for i in range(frames)]  # a value that stays, which CUE4Parse gives again for each picture
             if want.shape!=have.shape:no[k+": other number of keys"]+=1;continue
             if k=="rotation":have=have*np.where((have*want).sum(1)<0,-1,1)[:,None]
             out[k]=max(out[k],float(np.abs(have-want).max()));n+=len(line)
@@ -89,7 +90,7 @@ def main():
                     now,x=ueanim.back(b,(o.work/f"b/{i}-{do}.glb").read_bytes());e.update({k:v for k,v in x.items() if k!="changed"},what=dict(Counter(c["what"] for c in x.get("changed",[]))),first=x.get("changed",[])[:3],same_bytes=now==b)
                     if do=="bones":
                         # a tenth of a metre is ten of the centimetres of Unreal, for every key of every bone that was moved; below a root that is a hundred times larger it is a hundredth of that
-                        was={t["bone"]:t for t in ueanim.read(b)["tracks"]};by=ueanim._even({i:q["scale"][0] for i,q in enumerate(about["rest"]) if abs(q["scale"][0]-1)>1e-3},{i:q["parent"] for i,q in enumerate(about["bones"]) if q["parent"]>=0});steps=[by(t["bone"],"translation")*math.dist(v,nifmove.value((False,was[t["bone"]]["translation"]),f,False)) for t in ueanim.read(now)["tracks"] if t["translation"] and t["translation"]!=was[t["bone"]]["translation"] for f,v in t["translation"]];e["moved_by_centimetres"]=[min(steps),max(steps)] if steps else None;e["turns_kept"]=all(t["rotation"]==was[t["bone"]]["rotation"] for t in ueanim.read(now)["tracks"])
+                        was={t["bone"]:t for t in ueanim.read(b)["tracks"]};by=ueanim._even({i:q["scale"][0] for i,q in enumerate(about["rest"]) if abs(q["scale"][0]-1)>1e-3},{i:q["parent"] for i,q in enumerate(about["bones"]) if q["parent"]>=0});steps=[by(t["bone"],"translation")*math.dist(v,nifmove.value((False,was[t["bone"]]["translation"]),f,False)) for t in ueanim.read(now)["tracks"] if t["translation"] and t["translation"]!=was[t["bone"]]["translation"] for f,v in t["translation"]];e["moved_by_centimetres"]=[min(steps),max(steps)] if steps else None;e["turns_off_by"]=max((min(max(abs(x-s*y) for x,y in zip(v,w)) for s in (1,-1)) for t in ueanim.read(now)["tracks"] if t["rotation"] for (_,v),(_,w) in zip(t["rotation"],was[t["bone"]]["rotation"])),default=0.0)
                 except (ValueError,OSError) as w:e["refused"]=str(w)[:200]
     if files:
         box=o.box.parent/"own_moves_P.utoc"

@@ -1,7 +1,7 @@
 import math,struct,unittest
 from reverseforge import assets,gltf,ueanim,uetex
 from tests.test_assets_old import header
-from tests.test_uetex import early
+from tests.test_uetex import early,loaded
 
 def text(s):return struct.pack("<i",len(s)+1)+s.encode()+b"\0"
 def stream(tracks,scales=()):
@@ -59,6 +59,32 @@ class Movement(unittest.TestCase):
         top,b=split(own());new={(4,"rotation"):[(float(i),(0,0,math.sin(i/9),math.cos(i/9))) for i in range(5)]};grow=ueanim.Apart(top);now=ueanim.put(b,new,grow=grow);self.assertGreater(len(now),len(b));self.assertEqual((grow.head,now),split(now[:-4]));self.near(ueanim.read(now)["tracks"][1]["rotation"],new[4,"rotation"])
         for bad in (top[:-70],split(own()+b"more")[0],split(own(),(("Texture2D","T",0,3),))[0]):
             with self.assertRaisesRegex(ValueError,"cannot grow"):ueanim.put(b,new,grow=ueanim.Apart(bad))
+    def several(self,*parts,order=None):
+        """An asset of Unreal 5.3 and later with several objects: its lists of objects are longer, and the two behind them lie further on."""
+        a,_=loaded(levels=1);z=uetex._zen(a);at=z["off"][2];front=bytearray(a[:z["front"]]);row=bytes(front[at:at+72]);lists=b"";place=0;told={}
+        for i in order or range(len(parts)):told[i]=(place,len(parts[i]));place+=len(parts[i])
+        for i in range(len(parts)):lists+=struct.pack("<qq",*told[i])+row[16:]
+        front[at:at+72]=lists;by=72*(len(parts)-1);lie=z["list"];front[lie:lie+8+32]=struct.pack("<Q",0);cut=-32
+        struct.pack_into("<I",front,4,len(front));struct.pack_into("<7i",front,24,*(x+cut+(by if i>2 else 0) for i,x in enumerate(z["off"])))
+        return bytes(front)+b"".join(parts[i] for i in order or range(len(parts)))+b"\xc1\x83\x2a\x9e"
+    def test_other_objects_in_the_same_asset(self):
+        new={(4,"rotation"):[(float(i),(0,0,math.sin(i/9),math.cos(i/9))) for i in range(5)]}
+        for order in (None,(1,2,0),(2,0,1)):
+            b=self.several(b"a step"*5,own(),b"a sound"*7,order=order);self.assertEqual(ueanim.put(b,{}),b);now=ueanim.put(b,new,grow=ueanim.longer);by=len(now)-len(b);self.assertGreater(by,0);self.near(ueanim.read(now)["tracks"][1]["rotation"],new[4,"rotation"])
+            z=uetex._zen(now);at=z["off"][2];got=[struct.unpack_from("<qq",now,at+72*i) for i in range(3)];part=[now[z["front"]+p:z["front"]+p+n] for p,n in got];self.assertEqual(now,self.several(*part,order=order));self.assertEqual((part[0],part[2]),(b"a step"*5,b"a sound"*7));self.assertEqual(len(part[1]),len(own())+by)
+            # a hole between two objects, and an object that says that it is larger than it is
+            for to,n in ((0,1),(8,1)):
+                bad=bytearray(b);struct.pack_into("<q",bad,at+to,got[0][to//8]+n)
+                with self.assertRaisesRegex(ValueError,"cannot grow"):ueanim.put(bytes(bad),new,grow=ueanim.longer)
+    def test_other_objects_in_the_two_files_of_a_pak(self):
+        top,b=split(own(),(("AnimNotify","Step",1,1),));rows=assets.lists(top)[1];self.assertEqual(len(rows),2);step=b"a step"*5;new={(4,"rotation"):[(float(i),(0,0,math.sin(i/9),math.cos(i/9))) for i in range(5)]}
+        def told(head,first,n):
+            whole=struct.pack("<q",len(head)+len(b)-4);self.assertEqual(head.count(whole),1);a=bytearray(head.replace(whole,struct.pack("<q",len(head)+n+len(step))))
+            for (*_,o,wide),(size,place) in zip(rows,((n,first),(len(step),len(head)+n if first==len(head) else len(head)))):struct.pack_into("<2i" if wide==4 else "<2q",a,o,size,place)
+            return bytes(a)
+        body=b[:-4]
+        for before in (False,True):
+            head=told(top,len(top)+(len(step) if before else 0),len(body));whole=(step+body if before else body+step)+b[-4:];grow=ueanim.Apart(head);now=ueanim.put(whole,new,grow=grow);n=len(now)-len(step)-4;self.assertGreater(n,len(body));self.assertEqual(now.startswith(step),before);self.assertEqual(grow.head,told(top,len(top)+(len(step) if before else 0),n));self.near(ueanim.read(now)["tracks"][1]["rotation"],new[4,"rotation"])
     def test_what_is_refused(self):
         for b,why in ((b"nothing"*40,"no movement"),(own().replace(b"AnimCompress_Per",b"ACL_Compress_Per",1)[:-40],"ACL")):
             with self.assertRaisesRegex(ValueError,why):ueanim.read(b)

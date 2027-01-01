@@ -192,27 +192,40 @@ def _again(b,f,new,grow):
     g=find(out)
     if g is None or g["bones"]!=f["bones"] or g["frames"]!=n:raise ValueError("The new movement does not read back as it was written")
     return out
+def _room(rows,whole,start,end):
+    """Which of the objects holds the bytes from start to end, and which ones lie behind it. rows: [(place, size)]. None unless the objects fill all up to whole one behind the other, so that no byte belongs to nobody."""
+    at=0;mine=None;far=[]
+    for i,(place,size) in sorted(enumerate(rows),key=lambda x:x[1]):
+        if place!=at or size<0:return None
+        at+=size
+        if mine is not None:far.append(i)
+        elif place<=start<=end<=at:mine=i
+    return (mine,far) if at==whole and mine is not None else None
 def longer(b,start,end,new):
-    """The asset of a container of Unreal 5 with one part replaced by a longer or shorter one. Only when it holds one object that fills all behind its front, so that nothing else has a place to lose."""
+    """The asset of a container of Unreal 5 with one part replaced by a longer or shorter one. The objects behind it (notices of a step, for one) move as they are. Only when its objects fill all behind its front; up to 5.2, only when it holds one."""
     from . import uetex
-    if (z:=uetex._early(b)):front=z["front"];at=z["object"];less=0
+    by=len(new)-(end-start);a=bytearray(b[:start]+new+b[end:])
+    if (z:=uetex._early(b)):
+        if not z["front"]<=start<=end<=len(b):return None
+        struct.pack_into("<Q",a,z["object"]+8,len(a)-z["front"])
     elif (z:=uetex._zen(b)):
-        front=z["front"];at=z["off"][2];less=4
-        if z["levels"] or z["off"][3]-at!=72 or struct.unpack_from("<qq",b,at)!=(0,len(b)-front-4):return None
+        front=z["front"];at=z["off"][2];n,rest=divmod(z["off"][3]-at,72)
+        if z["levels"] or not n or rest or (r:=_room([struct.unpack_from("<qq",b,at+72*i) for i in range(n)],len(b)-front-4,start-front,end-front)) is None:return None
+        for i,to in [(r[0],8)]+[(i,0) for i in r[1]]:struct.pack_into("<q",a,at+72*i+to,struct.unpack_from("<q",b,at+72*i+to)[0]+by)
     else:return None
-    if not front<=start<=end<=len(b):return None
-    a=bytearray(b[:start]+new+b[end:]);struct.pack_into("<Q",a,at+8,len(a)-front-less);a=bytes(a)
-    return a if uetex.same_front(b,a) else None
+    a=bytes(a);return a if uetex.same_front(b,a) else None
 class Apart:
-    """The same for an asset of a .pak, whose lists lie in a file of their own: call it as longer(), and then take head. Only for one object, whose length and end are told where they have to be."""
+    """The same for an asset of a .pak, whose lists lie in a file of their own: call it as longer(), and then take head. Only when the end of the objects is told where it has to be."""
     def __init__(self,head):self.head=head
     def __call__(self,b,start,end,new):
         from . import assets
-        rows=assets.lists(self.head);whole=len(self.head)+len(b)-4
-        if rows is None or len(rows[1])!=1 or b[-4:]!=b"\xc1\x83\x2a\x9e" or end>len(b)-4:return None
-        o,wide=rows[1][0][4:6];form="<q" if wide==8 else "<i";size=struct.unpack_from(form,self.head,o)[0];first=struct.unpack_from(form,self.head,o+wide)[0];hits=[m.start() for m in re.finditer(re.escape(struct.pack("<q",whole)),self.head)]
-        if size+first!=whole or len(hits)!=1:return None
-        by=len(new)-(end-start);a=bytearray(self.head);struct.pack_into(form,a,o,size+by);struct.pack_into("<q",a,hits[0],whole+by);self.head=bytes(a);return b[:start]+new+b[end:]
+        rows=assets.lists(self.head);front=len(self.head);whole=front+len(b)-4
+        if not rows or not rows[1] or b[-4:]!=b"\xc1\x83\x2a\x9e":return None
+        put=[(o,"<2q" if wide==8 else "<2i") for *_,o,wide in rows[1]];told=[struct.unpack_from(form,self.head,o) for o,form in put];hits=[m.start() for m in re.finditer(re.escape(struct.pack("<q",whole)),self.head)]
+        if len(hits)!=1 or (r:=_room([(place-front,size) for size,place in told],len(b)-4,start,end)) is None:return None
+        by=len(new)-(end-start);a=bytearray(self.head)
+        for i in [r[0]]+r[1]:size,place=told[i];struct.pack_into(put[i][1],a,put[i][0],size+by*(i==r[0]),place+by*(i!=r[0]))
+        struct.pack_into("<q",a,hits[0],whole+by);self.head=bytes(a);return b[:start]+new+b[end:]
 WAY={"translation":"at","rotation":"turn","scale":"scale"};SAYS={"translation":"place","rotation":"turning","scale":"scale"};_ROOT="Unreal"
 def _swap(kind,v):
     """Between the axes of Unreal (left-handed, Z up, centimetres) and those of glTF. The same way there and back, but for the hundred."""
