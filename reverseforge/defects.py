@@ -4,6 +4,8 @@
 
 The result is held against a plain bicubic enlargement of the same source: what that one loses as well is no defect of the method. The limits were set on public
 textures of one maker, with defects that were put in on purpose, and tried on those of another (scripts/bench-upscale.py, docs/BENCHMARK.md).
+Real detail that the small source never had looks the same as invented detail: held against its own small copy, the original itself is named for halo in 8 of 12 colors at 2x
+and for a seam in 3 (scripts/bench-texture-ai.py control). To judge a method, count only what the original does not show.
 A texture without a defect here can still look wrong to a person, and a named defect can be what somebody wants: it says where to look first."""
 LIMIT={"colors":4.0,"blur":.88,"invented":.02,"halo":.01,"seam":8.0,"edge":1.8,"blank":0.0,"normals":2.0,"turned":.3,"holes":.02,"alpha":4.0}
 WHY={"colors":"The colors moved as a whole","blur":"Detail of the source was lost","invented":"There is detail where the source is flat","halo":"Values lie outside of what is around them in the source, as a bright or dark rim",

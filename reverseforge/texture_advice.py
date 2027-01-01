@@ -25,7 +25,7 @@ FAMILIES={"masonry":"brick stone rock cobblestone pebble concrete plaster wall t
 _FAMILY={w:k for k,v in FAMILIES.items() for w in v.split()}
 # A method that moves the values this much more than an exact one, or leaves a fault in more than this part of its textures, changes the texture and is not proposed.
 MOST_ERROR=1.35;MOST_FAULTS=.34;EVEN=.006;ENOUGH=4
-FAULTS=("seam","halo","colors","invented","size","holes")
+FAULTS=("seam","halo","colors","invented","size","holes","edge","turned")  # of those that the original itself does not show when it is looked at in the same way
 
 def family(name):
     found=[_FAMILY[w] for x in words(name) for w in (x,x.removesuffix("s")) if w in _FAMILY]
@@ -60,7 +60,7 @@ def _taken():
     out={}
     for r in memory.of_job("texture-chosen"):out[r["tool"]]=out.get(r["tool"],0)+1
     return sorted(out.items(),key=lambda x:-x[1])
-def _faults(r):return sum(v for k,v in r.get("defects",{}).items() if k in FAULTS)
+def _faults(r):return sum(v for k,v in r.get("faults",{}).items() if k in FAULTS)
 def _public(kind,scale,form,fam):
     """The rows for this case, or the nearest one: another form of storage first, then the other scale. Only textures that no model of the list was trained on."""
     rows=[r for r in results()["rows"] if r["kind"]==kind];far=[]
@@ -96,17 +96,18 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
         t=r.get("seconds_a_megapixel");made=pixels*scale*scale/1e6 if pixels else None
         return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,"method":m,"model":m if net else None,"backend":backend_of(m) if net else "lanczos",**({"license":MODELS[m]["license"]} if net else {}),"state":state,"measured_on":by,**({"family":fam} if own_family or fam and by!="public textures" else {}),"why":why,**({"seconds_on_a_processor":round(t*made,1)} if t and made and by=="public textures" else {}),"far":near,"numbers":sorted(table,key=lambda x:(x["degrees"] if kind_=="normal" else x["unlike"]))[:6]+([base] if base and base not in sorted(table,key=lambda x:(x["degrees"] if kind_=="normal" else x["unlike"]))[:6] else []),"notes":[*notes,*(["How fast it is on your card was not measured here"] if device=="gpu" and net and by=="public textures" else [])]}
     if base is None:return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**exact,"state":"hypothesis","why":"Nothing like it was measured, so the exact method stays","far":near,"numbers":table,"notes":[]}
-    if kind_=="normal":
-        best=min(table,key=lambda r:r["degrees"]);better=best["method"]!="lanczos" and best["degrees"]<base["degrees"]*.97
-        if goal=="faithful" and better or goal!="faithful" and better:return out(best,f"Its directions are {best['degrees']} degrees from the real map, those of the exact method {base['degrees']}")
+    if kind_=="normal" and goal=="faithful":
+        best=min(table,key=lambda r:r["degrees"])
+        if best["degrees"]<base["degrees"]*.97:return out(best,f"Its directions are {best['degrees']} degrees from the real map, those of the exact method {base['degrees']}")
         return out(base,f"No model comes nearer to the real directions: {base['degrees']} degrees, the best model {min((r['degrees'] for r in table if r['method']!='lanczos'),default=None)}")
     if goal=="faithful":
         best=min(table,key=lambda r:r["error"])
         if best["error"]>base["error"]*.97:return out(base,"An exact method keeps every value, and no model is nearer to the original by more than a little")
         return out(best,f"Nearest to the original values: {best['error']} on average, the exact method {base['error']}")
-    good=[r for r in table if r["method"]!="lanczos" and r["unlike"]<base["unlike"]-EVEN and r["error"]<=base["error"]*MOST_ERROR and r["faults"]<=MOST_FAULTS]
+    good=[r for r in table if r["method"]!="lanczos" and r["unlike"]<base["unlike"]-EVEN and (r["degrees"]<=base["degrees"]*MOST_ERROR if kind_=="normal" else r["error"]<=base["error"]*MOST_ERROR) and r["faults"]<=MOST_FAULTS]
     if not good:return out(base,"No model is nearer to a surface of this size without changing its colors or leaving faults")
     top=min(r["unlike"] for r in good);cost=lambda r:r["seconds_a_megapixel"] or 1e9
     if goal=="fast":r=min(good,key=lambda r:(cost(r),r["unlike"]));return out(r,f"The cheapest that is clearly nearer to a real surface than the exact method ({r['unlike']} against {base['unlike']})")
+    if kind_=="normal":notes.append("Finer bumps, but its directions are less exact than those of the exact method. How good a likeness looks was held against other judges on colors only")
     even=[r for r in good if r["unlike"]<=top+EVEN];r=min(even,key=lambda r:(r["method"] not in here,cost(r)));also=[x["method"] for x in even if x is not r]
     return out(r,f"Nearest to a real surface of this size: {r['unlike']}, the exact method {base['unlike']}, with {round(r['detail']*100)}% of the fine detail instead of {round(base['detail']*100)}%"+(f". Even with it: {', '.join(also[:4])}" if also else ""))

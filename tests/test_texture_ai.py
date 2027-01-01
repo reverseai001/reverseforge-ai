@@ -7,7 +7,7 @@ try:
     from PIL import Image
 except ImportError:np=None
 from reverseforge import memory,texture_advice as advice,texture_maps as maps,upscale
-NUMBERS=lambda error,unlike,detail,**x:{"kind":"color","scale":2,"stored":"bc1","tones":"source","family":"all","textures":20,"error":error,"ssim":.8,"unlike":unlike,"detail":detail,"closer":.9,"defects":{},**x}
+NUMBERS=lambda error,unlike,detail,**x:{"kind":"color","scale":2,"stored":"bc1","tones":"source","family":"all","textures":20,"error":error,"ssim":.8,"unlike":unlike,"detail":detail,"closer":.9,"faults":{},**x}
 def table(*rows,**speed):return {"schema_version":1,"methods":{m:{"seconds_for_a_megapixel":{"x2":s,"x4":s}} for m,s in speed.items()},"rows":[{**r,"method":m} for m,r in rows]}
 
 class TheList(unittest.TestCase):
@@ -69,7 +69,7 @@ class Advice(unittest.TestCase):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);p=mock.patch.object(memory,"home",lambda:Path(t.name));p.start();self.addCleanup(p.stop)
     def ask(self,d,*a,**k):
         with mock.patch.object(advice,"results",lambda:d):return advice.advise(*a,**k)
-    def three(self):return table(("lanczos",NUMBERS(5,.20,.4)),("pbrify-v4",NUMBERS(6,.100,.9)),("pbrify-span-v4",NUMBERS(6,.104,.9)),("lsdirplus-c",NUMBERS(6.2,.15,.8)),("hdcube",NUMBERS(5.5,.05,1,defects={"halo":.5,"seam":.2})),("x4plus",NUMBERS(9,.04,1)),**{"lanczos":.1,"pbrify-v4":50,"pbrify-span-v4":2,"lsdirplus-c":1,"hdcube":20,"x4plus":20})
+    def three(self):return table(("lanczos",NUMBERS(5,.20,.4)),("pbrify-v4",NUMBERS(6,.100,.9)),("pbrify-span-v4",NUMBERS(6,.104,.9)),("lsdirplus-c",NUMBERS(6.2,.15,.8)),("hdcube",NUMBERS(5.5,.05,1,faults={"halo":.5,"seam":.2})),("x4plus",NUMBERS(9,.04,1)),**{"lanczos":.1,"pbrify-v4":50,"pbrify-span-v4":2,"lsdirplus-c":1,"hdcube":20,"x4plus":20})
     def test_the_wish_decides_and_not_one_number(self):
         d=self.three();self.assertEqual("lanczos",self.ask(d,"color",form="DDS BC1",goal="faithful")["method"]);r=self.ask(d,"color",form="DDS BC1",goal="detailed")
         self.assertEqual(("pbrify-span-v4","model","inferred","public textures"),(r["method"],r["backend"],r["state"],r["measured_on"]));self.assertIn("pbrify-v4",r["why"])  # as good, and far cheaper; the ones with faults or moved colors are not proposed
@@ -80,6 +80,9 @@ class Advice(unittest.TestCase):
         for kind in ("data","ui"):r=self.ask(d,kind);self.assertEqual(("lanczos","confirmed"),(r["method"],r["state"]))
         for bad in (("colour",{}),("color",{"scale":3}),("color",{"goal":"best"})):
             with self.assertRaises(ValueError):self.ask(d,bad[0],**bad[1])
+    def test_finer_bumps_and_exact_directions_are_two_wishes(self):
+        row=lambda g,u:NUMBERS(5,u,.9,kind="normal",stored="bc5",degrees=g);d=table(("lanczos",row(5,.3)),("normal-rg0",row(5.8,.1)),("normal-rg0-bc7",row(9,.05)),**{"lanczos":.1,"normal-rg0":9,"normal-rg0-bc7":9})
+        self.assertEqual("lanczos",self.ask(d,"normal",form="BC5",goal="faithful")["method"]);r=self.ask(d,"normal",form="BC5");self.assertEqual("normal-rg0",r["method"]);self.assertIn("less exact",str(r["notes"]))  # the third turns too many directions
     def test_a_comparison_teaches_every_later_game_without_names(self):
         row=lambda m,e,u,i:{"path":f"secret/stone_{i}.dds","model":None if m=="lanczos" else m,"scale":2,"pixels":4096*(i+1),"seconds":.01,"device":"gpu","tones":"source","reference":{"mean_difference":e,"ssim":.8,"unlike":u,"detail":.7}}
         rows=[row(*x,i) for i in range(4) for x in (("lanczos",5,.2),("lsdirplus-c",5.5,.08),("pbrify-span-v4",5.5,.12))];self.assertEqual(12,advice.learned([*rows,{"problem":"x"}],form_of=lambda p:"DDS BC1"))
