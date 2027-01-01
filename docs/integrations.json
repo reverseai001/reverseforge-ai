@@ -1026,8 +1026,8 @@
    "risk": "Só como processo separado, sem copiar código nem distribuir junto",
    "criterion": "Um archive próprio é criado e lido de volta igual",
    "stage": "C",
-   "evidence": "docs/PACOTES.md: archive de dois CR2W nossos criado e lido de volta igual, byte a byte, no Linux; samples-1.json: 8 mods públicos com a mesma lista, 461 de 461 arquivos",
-   "limits": "No Linux não importou textura PNG"
+   "evidence": "benchmarks/results/red-1.json e red-2.json: 8 mods públicos byte a byte; 27.297 valores, 1.419 conferências do que gravamos e 59 de imagens, sem diferença, no Linux e no Windows do GitHub",
+   "limits": "Só converte texturas no Windows; cada chamada leva cerca de 8 s. Serve de testemunha: o motor lê e grava sem ele"
   },
   {
    "id": "redmod",

@@ -130,7 +130,7 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | .NET, Java e Android | ILSpy, JADX, leitores próprios | Versões novas das duas ferramentas | Atualizar com o teste que já existe |
 | IL2CPP | Só a detecção | Nomes de métodos | Integrar o Cpp2IL por comando, ligado ao mapa rápido |
 | Pacotes Unreal | Só a detecção | Listar e ler | Integrar CUE4Parse ou repak por comando |
-| Pacotes REDengine | Nada | Listar, ler, criar | WolvenKit por comando, como processo separado |
+| Pacotes REDengine | `redarchive.py`, `cr2w.py`, `redtex.py`, `redmesh.py`: ler, mudar e gravar | O jogo abrir o resultado; modelos com ossos | WolvenKit só como testemunha, no GitHub |
 | FFX/X-2 e FFXII (VBF) | Nada | Listar e extrair | Desenvolver um leitor pequeno; vbf-fs (BSD-3) como referência |
 | Final Fantasy XVI | Nada | Pacotes e texturas | Integrar FF16Tools por comando |
 | Trilogia FFXIII | Nada | Pacotes | WhiteBinTools por comando, processo separado |
@@ -144,7 +144,7 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | Parte | Estado | Falta |
 | --- | --- | --- |
 | Programas: mapa, Ghidra, versões, memória, escolha do leitor | **Integrado**: tarefas, MCP e memória | Conferência do dono; tela da memória |
-| Pacotes: listar, tirar, dizer o que é cada arquivo | **Integrado** em comandos; a lista também no Studio | Oodle; `.uasset`; CR2W |
+| Pacotes: listar, tirar, dizer o que é cada arquivo | **Integrado** em comandos; a lista também no Studio | `.uasset` do editor |
 | Pacotes: trocar e regravar (`repack.py`, `rework.py`) | **Integrado** em comandos, com recibo; BSA, BA2 e VBF; PAK, só o pacote pequeno; tarefas `package-study` e `package-change` na fila e para agentes | UTOC; tela |
 | Memória de pacotes (`studies.py`) | **Integrado**: consultada antes de estudar, planejar e trocar. Antes desta data a memória só servia a programas | Semelhança entre arquivos quase iguais; por enquanto só iguais |
 | Escolha entre provedores | Programas: `readers.py`. Pacotes: um leitor por formato, nosso | Segunda testemunha automática (repak, retoc, bsatool) quando a pessoa a tiver |

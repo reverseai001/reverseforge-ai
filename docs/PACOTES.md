@@ -23,7 +23,7 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 - `count` e `bytes` são sempre do pacote inteiro. `partial: true` avisa que a lista mostrada foi cortada; `types` resume o resto por extensão.
 - Só um arquivo com SHA-256 foi lido até o fim. `damaged`, `unsupported`, `password`, `deleted` e `elsewhere` dizem por que outro não foi.
 - **Criptografia:** o motor informa que existe e para. Ele não pede, não procura e não aceita chave.
-- `header_agrees` compara o índice com a soma guardada no pacote (VBF e PAK) ou cada nome com o seu hash (BSA e BA2). UTOC e ARCHIVE não têm uma soma que o leitor confira.
+- `header_agrees` compara o índice com a soma guardada no pacote (VBF, PAK e ARCHIVE) ou cada nome com o seu hash (BSA e BA2). O UTOC não tem uma soma que o leitor confira.
 - No UTOC o conteúdo está na forma que o jogo carrega, e não no `.uasset` do editor.
 
 ## O que cada arquivo é
@@ -37,7 +37,7 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 
 - Ter shaders de uma API **não prova** qual delas o jogo usa no computador.
 - Um mod da Unreal vem sem o `global.utoc`. As classes comuns são conhecidas mesmo assim; para as outras, `--global CAMINHO\global.utoc` do jogo.
-- **Não lido ainda:** o `.uasset` do editor, o conteúdo CR2W do Cyberpunk e, antes da Unreal 5.3, a ligação entre material e textura.
+- **Não lido ainda:** o `.uasset` do editor e, antes da Unreal 5.3, a ligação entre material e textura.
 
 ## Modelos da Unreal: opcional, com o CUE4Parse
 Nada disto vem com o ReverseForge. Precisa do [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) e do código deste repositório:
@@ -111,7 +111,7 @@ python scripts/samples.py check PASTA --repak REPAK --retoc RETOC --wolvenkit "d
 `tests/test_packs.py` também altera bytes dos índices ao acaso: a resposta é uma lista ou um erro claro, nunca um conteúdo errado.
 
 - O repak grava um índice quebrado quando comprime um arquivo vazio, e ele mesmo não o lê de volta. Nosso leitor também recusa.
-- O WolvenKit não importou textura PNG no Linux. Isso fica para o Windows.
+- O WolvenKit só converte texturas no Windows. Lá ele leu as nossas e nós lemos as dele ([BENCHMARK 33](BENCHMARK.md)).
 - **Ferramentas externas:** repak (Apache-2.0 ou MIT), retoc (MIT) e WolvenKit (GPL-3.0) rodaram como programas separados. Nada delas foi copiado nem é distribuído. O formato PAK/UTOC foi estudado no código do repak, do retoc e do CUE4Parse; BSA e BA2, nas descrições públicas da comunidade e nos arquivos de teste do bsa-rs (0BSD); o ARCHIVE, nos bytes de arquivos nossos.
 
 ## Um formato novo

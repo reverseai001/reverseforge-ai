@@ -1,0 +1,546 @@
+{
+ "system": "Windows",
+ "wolvenkit": "9.1.1",
+ "ooz": true,
+ "archives": [
+  {
+   "name": "NeonDial.archive",
+   "sha256": "99eda519f29ef6d8b85754ee294de7c620db0d3b7e5a44de0916d785fa046bc5",
+   "files": 2,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 2,
+   "readable_here": 2,
+   "values_held": 106
+  },
+  {
+   "name": "in_world_navigation.archive",
+   "sha256": "c6337d56c68779389800565d3f249989db622ca37f8cf53605f3ea7fc4c2fd65",
+   "files": 87,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 87,
+   "readable_here": 87,
+   "values_held": 8121
+  },
+  {
+   "name": "ModSettings.archive",
+   "sha256": "deeed626e73aeb911fdc9da1f4d39fcddef532ec6dd8d1f36d8eaf3a4b3c4c59",
+   "files": 4,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 4,
+   "readable_here": 4,
+   "values_held": 464
+  },
+  {
+   "name": "BetterSleeves - Archive Fixes.archive",
+   "sha256": "c71d848d86010741a5379a4b1692560ba5b540eba8ee0eca2b6830641ace07b9",
+   "files": 8,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 8,
+   "readable_here": 8,
+   "values_held": 84
+  },
+  {
+   "name": "patch.archive",
+   "sha256": "f87c40f64be4ed2e7605c2ec21786062c1b28c37e01792d0d4101629bf4a9de3",
+   "files": 6,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 6,
+   "readable_here": 6,
+   "values_held": 255
+  },
+  {
+   "name": "ArchiveXL.archive",
+   "sha256": "8efa034dca39d563326eda65b63be87e66953b28f67145c81b2211e00d1c27d9",
+   "files": 352,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 352,
+   "readable_here": 352,
+   "values_held": 18199
+  },
+  {
+   "name": "WillyJL_BetterMinimap_CompassOnly.archive",
+   "sha256": "35671cd4e34483c62c00701e13e4c9c1d74f4b2005d930e9c000565166a96987",
+   "files": 1,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 1,
+   "readable_here": 1,
+   "values_held": 34
+  },
+  {
+   "name": "WillyJL_BetterMinimap_Custom_Big.archive",
+   "sha256": "1b794094592dd4fd489b58a4b527a6cfcf675ac689ac58d09fc9edf981e18d22",
+   "files": 1,
+   "index_agrees": true,
+   "written_again_byte_for_byte": true,
+   "taken_out_by_wolvenkit": 1,
+   "readable_here": 1,
+   "values_held": 34
+  }
+ ],
+ "models": {
+  "checked": 26,
+  "wrong": 0,
+  "by_kind": {
+   "at": 3,
+   "colors": 3,
+   "faces": 3,
+   "made by both": 1,
+   "normals": 3,
+   "our changed model made by WolvenKit": 2,
+   "parts": 3,
+   "the points that we asked for": 2,
+   "unchanged comes back byte for byte": 1,
+   "understood": 2,
+   "uv": 3
+  },
+  "first_wrong": [],
+  "rows": [
+   {
+    "mod": "in_world_navigation.archive",
+    "model": "user/jackhumbert/meshes/arrow.mesh",
+    "vertices": 40,
+    "faces": 16,
+    "moved": [
+     {
+      "shape": "part 0 lod 1",
+      "state": "changed in place",
+      "vertices": 40,
+      "moved": 40
+     }
+    ],
+    "finer": [
+     {
+      "shape": "part 0 lod 1",
+      "state": "built anew",
+      "vertices": 84,
+      "faces": 64
+     }
+    ]
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "h1_base_color_patch.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "he_000_pwa_c__basehead_patch.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_01.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_02.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_03.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_04.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_05.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_06.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_07.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_08.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_09.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_10.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_11.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_12.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pwa__basehead_13.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "hel_000_pwa_c__basehead_patch.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "he_000_pma_c__basehead_patch.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_01.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_02.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_03.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_04.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_05.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_06.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_07.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_08.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_09.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_10.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_11.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_12.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "heb_000_pma__basehead_13.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   },
+   {
+    "mod": "ArchiveXL.archive",
+    "model": "hel_000_pma_c__basehead_patch.mesh",
+    "not_shown": "This model holds no geometry of its own. It belongs to another one and only changes its materials"
+   }
+  ]
+ },
+ "read": {
+  "checked": 28211,
+  "wrong": 0,
+  "by_kind": {
+   "buffer": 40,
+   "class": 7040,
+   "file": 1314,
+   "list": 2163,
+   "name": 5229,
+   "number": 7546,
+   "object": 2521,
+   "resource written again": 457,
+   "text": 1444,
+   "through JSON unchanged": 457
+  },
+  "first_wrong": []
+ },
+ "content": {
+  "checked": 461,
+  "wrong": 0,
+  "by_kind": {
+   "file": 4,
+   "resource": 457
+  },
+  "first_wrong": []
+ },
+ "written": {
+  "files": 19,
+  "size": 274432,
+  "checked": 1419,
+  "wrong": 0,
+  "by_kind": {
+   "buffer": 11,
+   "changed through JSON": 13,
+   "class": 405,
+   "file": 82,
+   "list": 87,
+   "listed": 19,
+   "name": 134,
+   "name of the compression": 9,
+   "number": 506,
+   "object": 95,
+   "taken out byte for byte": 19,
+   "taken out of the changed archive": 19,
+   "text": 1,
+   "understood": 19
+  },
+  "first_wrong": []
+ },
+ "said_dds": "rter.\n\n6%[ 0: Error       ] - File: mod\\neondial\\neon_dial_icon.xbm was not found in any archive.\n[ 0: Error       ] - File: mod\\neondial\\neon_dial_icon.xbm was not found in any archive.\n\n13%\n20%\n26%\n33%\n40%\n46%\n53%\n60%\n66%\n73%\n80%\n86%\n93%\n100%\n[ 0: Warning     ] - Failed to uncook reverseforge\\pilot\\own.mesh.\n[ 0: Success     ] -  D:\\a\\_temp\\work\\reverseforge_pilot.archive: Uncooked 14/15 files.\n",
+ "said_png": "rter.\n\n6%[ 0: Error       ] - File: mod\\neondial\\neon_dial_icon.xbm was not found in any archive.\n[ 0: Error       ] - File: mod\\neondial\\neon_dial_icon.xbm was not found in any archive.\n\n13%\n20%\n26%\n33%\n40%\n46%\n53%\n60%\n66%\n73%\n80%\n86%\n93%\n100%\n[ 0: Warning     ] - Failed to uncook reverseforge\\pilot\\own.mesh.\n[ 0: Success     ] -  D:\\a\\_temp\\work\\reverseforge_pilot.archive: Uncooked 14/15 files.\n",
+ "said_import": "[ 0: Warning     ] - Oodle couldn't be loaded. Using Kraken.dll instead could cause errors.\n[ 0: Warning     ] - Oodle couldn't be loaded. Using Kraken.dll instead could cause errors.\n[ 0: Warning     ] - Oodle couldn't be loaded. Using Kraken.dll instead could cause errors.\n[ 0: Information ] - Imported 3/3 file(s)\n",
+ "pictures": {
+  "checked": 59,
+  "wrong": 0,
+  "by_kind": {
+   "dds made": 10,
+   "every pixel of the .png": 10,
+   "every pixel, turned": 10,
+   "made by WolvenKit, pixels": 3,
+   "made by WolvenKit, read": 3,
+   "made by WolvenKit, written again": 3,
+   "png made": 10,
+   "size and format": 10
+  },
+  "first_wrong": [],
+  "rows": [
+   {
+    "name": "reverseforge\\pilot\\t_plain.xbm",
+    "ours": "R8G8B8A8_UNORM",
+    "theirs": "R8G8B8A8_UNORM",
+    "levels": [
+     7,
+     1
+    ],
+    "largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtnoalpha.xbm",
+    "ours": "BC1_UNORM",
+    "theirs": "R8G8B8A8_UNORM",
+    "levels": [
+     1,
+     1
+    ],
+    "largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtnoalpha_srgb.xbm",
+    "ours": "BC1_UNORM_SRGB",
+    "theirs": "R8G8B8A8_UNORM_SRGB",
+    "levels": [
+     9,
+     9
+    ],
+    "largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtalpha.xbm",
+    "ours": "BC3_UNORM",
+    "theirs": "R8G8B8A8_UNORM",
+    "levels": [
+     8,
+     8
+    ],
+    "largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtalpha_srgb.xbm",
+    "ours": "BC3_UNORM_SRGB",
+    "theirs": "R8G8B8A8_UNORM_SRGB",
+    "levels": [
+     8,
+     8
+    ],
+    "largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualityr.xbm",
+    "ours": "BC4_UNORM",
+    "theirs": "R8_UNORM",
+    "levels": [
+     1,
+     1
+    ],
+    "largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualityrg.xbm",
+    "ours": "BC5_UNORM",
+    "theirs": "R8G8_UNORM",
+    "levels": [
+     9,
+     9
+    ],
+    "largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_normalmap.xbm",
+    "ours": "BC5_UNORM",
+    "theirs": "R8G8_UNORM",
+    "levels": [
+     1,
+     1
+    ],
+    "largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualitycolor.xbm",
+    "ours": "BC7_UNORM",
+    "theirs": "R8G8B8A8_UNORM",
+    "levels": [
+     7,
+     7
+    ],
+    "largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualitycolor_srgb.xbm",
+    "ours": "BC7_UNORM_SRGB",
+    "theirs": "R8G8B8A8_UNORM_SRGB",
+    "levels": [
+     7,
+     7
+    ],
+    "largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_plain.xbm",
+    "png_largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtnoalpha.xbm",
+    "png_largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtnoalpha_srgb.xbm",
+    "png_largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtalpha.xbm",
+    "png_largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_dxtalpha_srgb.xbm",
+    "png_largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualityr.xbm",
+    "png_largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualityrg.xbm",
+    "png_largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_normalmap.xbm",
+    "png_largest_difference": 1
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualitycolor.xbm",
+    "png_largest_difference": 0
+   },
+   {
+    "name": "reverseforge\\pilot\\t_tcm_qualitycolor_srgb.xbm",
+    "png_largest_difference": 0
+   },
+   {
+    "name": "own_d.xbm",
+    "setup": {
+     "$type": "STextureGroupSetup",
+     "allowTextureDowngrade": false
+    },
+    "what": "texture",
+    "by": "the names and types that the resource tells",
+    "class": "CBitmapTexture",
+    "names": [],
+    "format": "R8G8B8A8_UNORM",
+    "width": 64,
+    "height": 32,
+    "mips": 7,
+    "cube": false,
+    "difference_when_turned": 0.0
+   },
+   {
+    "name": "own_n.xbm",
+    "setup": {
+     "$type": "STextureGroupSetup",
+     "allowTextureDowngrade": false
+    },
+    "what": "texture",
+    "by": "the names and types that the resource tells",
+    "class": "CBitmapTexture",
+    "names": [],
+    "format": "R8G8B8A8_UNORM",
+    "width": 64,
+    "height": 32,
+    "mips": 7,
+    "cube": false,
+    "difference_when_turned": 0.0
+   },
+   {
+    "name": "own_r.xbm",
+    "setup": {
+     "$type": "STextureGroupSetup",
+     "allowTextureDowngrade": false
+    },
+    "what": "texture",
+    "by": "the names and types that the resource tells",
+    "class": "CBitmapTexture",
+    "names": [],
+    "format": "R8G8B8A8_UNORM",
+    "width": 64,
+    "height": 32,
+    "mips": 7,
+    "cube": false,
+    "difference_when_turned": 0.0
+   }
+  ]
+ },
+ "seconds": 97.4,
+ "scope": "WolvenKit is no game. That Cyberpunk 2077 loads these files is not shown here."
+}

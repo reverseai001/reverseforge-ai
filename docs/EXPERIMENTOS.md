@@ -21,7 +21,8 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | 31/12/2026 | Só rodar antes o analisador de funções sem retorno do Ghidra | Não mudou nada (338 s): nessa hora os trampolins ainda não são funções | Os trampolins viram funções antes |
 | 31/12/2026 | Achar um VBF publicado por outros | Nenhum. Os `.vbf` do GitHub são de outros formatos (Volvo, Ford, VisualAge) | Só o FFXII do dono responde (TESTES_REAIS 6n) |
 | 31/12/2026 | Ler o shader DXBC que aparece logo depois do começo de uma peça em Oodle | O começo parece inteiro, mas o resto está comprimido | A peça é só contada como shader em Oodle |
-| 31/12/2026 | Importar textura PNG com o WolvenKit 9.1.1 no Linux | Recusa a imagem | Fica para o Windows; CR2W feito de JSON funciona |
+| 31/12/2026 | Importar textura PNG com o WolvenKit 9.1.1 no Linux | Recusa a imagem: a conversão dele só existe no Windows | O motor faz a textura, e o WolvenKit a confere no Windows do GitHub |
+| 01/01/2027 | Comparar o `.dds` que o WolvenKit tira com os blocos guardados no jogo | Não serve: ele abre os blocos, vira a imagem e, sem compressão, entrega um nível só | Comparar pixel a pixel, com a imagem virada |
 | 31/12/2026 | Dar ao Ghidra só os inícios das funções, sem as tabelas de saltos | Todas as funções achadas, mas a análise de saltos continuou em 310 s e as chamadas achadas caíram de 54 para 40% | Só vale junto com as tabelas (seção 16) |
 | 31/12/2026 | Rodar a análise de saltos uma vez só, no fim | Não terminou em 430 s | Abandonado |
 | 31/12/2026 | Dar ao Ghidra todos os destinos de todos os saltos de um interpretador (191 × 194) | Encheu 2 GB de memória do Java e parou | O primeiro salto leva a tabela, os repetidos levam um destino |

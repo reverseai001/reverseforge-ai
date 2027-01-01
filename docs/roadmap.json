@@ -3327,7 +3327,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31, after this round. No DRM or encryption is worked around. redarchive.py lists the archive that WolvenKit 9.1.1 made (447880e); WolvenKit packs and unpacks it byte for byte on Linux, except import of textures. Eight public mods list as in WolvenKit, 461 of 461 files (samples-1.json). Open: an archive of the game itself, which the owner does not have now, and the check in the Studio on Windows.",
+      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models; eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write, on Linux and Windows (BENCHMARK 33). Open: a public model with bones, and the game itself, which the owner does not have.",
       "proof": "partial"
     },
     {

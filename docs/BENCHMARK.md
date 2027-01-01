@@ -984,3 +984,22 @@ Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/u
 - **Volta em quadros simples,** a forma que um dos mods públicos usa. O arquivo fica maior.
 - **Fallout 4** (Havok 2014.1, `benchmarks/results/hkx-2.json`): só **três** animações públicas com licença foram achadas, do mod FRIK (GPL-3.0), cada uma com um osso. As três são lidas quadro a quadro como o PyNifly lê, com a mesma diferença do zero nos giros. Sem mudança, voltam com os mesmos bytes; mudadas, voltam em *splines*, como pedido, e o PyNifly lê o mesmo. Muitos ossos e dois blocos só foram testados em arquivos nossos. O serde-hkx não conhece essa versão. As animações originais do jogo que estão nos testes do PyNifly não foram usadas.
 - **Limites:** nenhum jogo mostrou o resultado.
+
+## 33. REDengine 4: recursos, texturas, modelos e pacotes
+`scripts/pilot-red.py`, trabalho `red` do GitHub, no Linux (`benchmarks/results/red-1.json`) e no Windows (`red-2.json`). São os oito pacotes `.archive` de mods públicos da seção 19, com 461 arquivos. O juiz é o [WolvenKit](https://github.com/WolvenKit/WolvenKit) 9.1.1 (GPL-3.0), rodado à parte; nada do código dele está no motor.
+
+| Medida | Resultado |
+| --- | --- |
+| Pacotes desmontados e montados de novo | 8 de 8 **byte a byte** |
+| Conteúdo igual ao que o WolvenKit tira | 461 de 461 |
+| Recursos lidos campo a campo contra o JSON dele | 27.297 valores em 457 recursos, nenhum diferente |
+| Sem mudança, direto e pelo nosso JSON | 457 de 457 voltam aos mesmos bytes, nos dois caminhos |
+| Um pacote nosso com 19 arquivos mudados ou novos, lido pelo WolvenKit | 1.419 conferências, nenhuma errada. 13 são valores mudados pelo JSON, um de cada tipo de recurso |
+| O modelo público com geometria, contra o GLB do WolvenKit | Pontos, normais, UV, cores, faces e partes iguais |
+| O mesmo modelo movido, e com 84 vértices no lugar de 40 | O WolvenKit lê os pontos que pedimos |
+| Dez texturas nossas, abertas pelo WolvenKit no Windows | Todos os pixels; a maior diferença é 1 em 255, do próprio BC |
+| Três texturas feitas pelo WolvenKit, abertas por nós | Iguais, e regravadas nos mesmos bytes |
+
+- **Defeito achado pelo WolvenKit e corrigido** (`a4d7ffd`): a primeira linha de uma textura da REDengine é a de baixo. As nossas PNG saíam de cabeça para baixo, e uma imagem editada teria entrado virada. O ícone “FM” de um mod público confirma. Agora a PNG vira na ida e na volta, e o DDS fica como está no jogo.
+- **Uso das texturas:** os materiais dizem para que cada uma serve, e o fluxo por pedido (`graphics-plan`) usa isso. Imagens de menu ficam de fora, como nos outros jogos.
+- **Limites:** só um dos modelos públicos traz geometria, e sem ossos; modelo com ossos é lido nos testes próprios e não ganha vértices. BC6H não é gravado. Os pacotes do jogo não foram abertos. **O Cyberpunk 2077 não carregou nada disto.**

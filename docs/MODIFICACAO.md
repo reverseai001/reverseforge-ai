@@ -33,7 +33,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
 | PAK de outras versões | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
 | UTOC (Unreal 4.25 a 6.0) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte** (`.utoc`, `.ucas` e `.pak`), sem compressão; cada arquivo com o tamanho que tinha | Não | O retoc confere o da 5.1 e o da 5.8; o CUE4Parse lê os três. Ainda sem o pacote de um motor para comparar na Unreal 4 | Não | Não |
-| ARCHIVE (REDengine 4) | Sim | Sim; Oodle só com o `ooz` | **Não** (o WolvenKit faz) | Não | — | Não | Não |
+| ARCHIVE (REDengine 4) | Sim | Sim; Oodle só com o `ooz` | Sim, inteiro ou só o que mudou (`--only-changed`), sem compressão | Sim | Oito mods públicos refeitos **byte a byte**; o WolvenKit lê tudo o que gravamos | Não | Não |
 | UnityFS (Unity), com o UnityPy instalado | Sim | Texturas em DDS ou PNG, malhas e animações em GLB; o resto como está guardado | Texturas, malhas e animações | Não | O AssetStudio vê as 13 texturas e as 16 malhas trocadas como o motor | Não | Não |
 
 | Recurso | Reconhece | Interpreta | Converte para editar | Volta ao formato |
@@ -56,6 +56,9 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
 | Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | Sim, em um pacote pequeno: lugares, UV e normais dos **mesmos vértices**. Nanite: não |
 | Material da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
+| Recurso da REDengine 4 (CR2W: `.mi`, `.ent`, `.app`, `.inkwidget` e outros) | Sim | Todos os campos, com nome e tipo | JSON (`--as json`) | Sim: valores mudados, novos e retirados; o resto fica como estava |
+| Textura da REDengine 4 (`.xbm`), plana: BC1, BC3, BC4, BC5, BC7 e 8 bits | Sim | Formato, tamanho, níveis e uso nos materiais | PNG ou DDS | Sim, também maior |
+| Modelo da REDengine 4 (`.mesh`) | Sim | Pontos, normais, UV, cores, partes, níveis e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos |
 | Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
 | Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
 | Animação de personagem do Fallout 4 (`.hkx`) | Sim | Todos os quadros, só em *splines* | GLB, com o esqueleto se ele estiver no pacote | Sim, em *splines*; o osso que ninguém mudou fica com os mesmos bytes |
@@ -235,7 +238,7 @@ Medidas: [BENCHMARK.md](BENCHMARK.md), seção 20.
 | --- | --- | --- | --- |
 | OpenMW e bsatool | GPL-3.0 | **Usadas agora**, como processo separado, só no teste do GitHub | Motor aberto que carrega BSA: é a única prova em execução que não depende do dono |
 | repak e retoc | MIT/Apache-2.0 e MIT | Testemunhas de PAK e UTOC | Usadas na leitura (os dois) e na gravação de PAK (repak) |
-| WolvenKit | GPL-3.0 | Provedor externo para REDengine | Já extrai e empacota; refazer não traz ganho |
+| WolvenKit | GPL-3.0 | Só testemunha, no teste do GitHub | No Linux não converte texturas, e cada chamada leva cerca de 8 s. O motor lê e grava sem ele |
 | SPIRV-Cross, SPIRV-Tools, DXC | Apache-2.0, Apache-2.0 e NCSA | Programas à parte, usados por você | Funcionam: 12 de 12 shaders nossos e 240 de 240 de um projeto público. O que faltava era abrir o Oodle e tirar cada shader do grupo; `pack-shaders --take` faz isso |
 | vkd3d (`vkd3d-compiler`) | LGPL-2.1 ou mais nova | Programa à parte | Lê o DirectX 11 (SM5), que o DXC não lê. Use a versão 1.19 ou perto dela; a do Ubuntu 24.04 é de 2020 e não serve |
 | RenderDoc | MIT | Depois, com aprovação a cada execução | Responde qual textura o quadro usa de verdade; precisa do jogo aberto |
