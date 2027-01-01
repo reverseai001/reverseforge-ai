@@ -9,7 +9,7 @@ Two things are carried out from end to end in the packages that are written here
 import hashlib,importlib.util,json,re,time
 from collections import Counter
 from pathlib import Path
-from . import inside,memory,nif,phyre,purpose,repack,rework,studies,uetex,upscale
+from . import inside,memory,nif,phyre,purpose,repack,rework,studies,uesmall,uetex,upscale
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -64,8 +64,9 @@ def _uses(path,beside):
                 for place,t in m.get("textures",{}).items():
                     x=out.setdefault(studies.plain(t).removeprefix("textures/"),[set(),False]);x[0].add(purpose.NIF.get(place));x[1]|=bool(m.get("alpha",{}).get("test")) and place=="color"
     return out,read,left
+SMALL=("PAK","UTOC")  # the game takes a small package beside its own one before that one
 def _flat(pack,parts,name):
-    """What a texture of Unreal 4 is, once it is sure that it can grow: (format, width, height, levels). Else ValueError with the reason."""
+    """What a texture of Unreal is, once it is sure that it can grow: (format, width, height, levels). Else ValueError with the reason."""
     p=rework._unreal(pack.path,name,pack,parts);end,b,bulk=rework._pixels(p);t=uetex.find(b,len(bulk));form=uetex.FORMATS[t["format"]][1]
     if form is None:raise ValueError(f"its format is not written here ({t['format']})")
     uetex.resize(p[".uasset"][1] if end==".uexp" else None,b,bulk,uetex.dds(b,bulk));return {"format":"R8G8B8A8" if form=="rgba8" else form.upper(),"width":t["width"],"height":t["height"],"mips":len(t["levels"])}
@@ -113,11 +114,11 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
     what={};rows=[]
     for x in s["rows"]:
         w=x.get("is",{}).get("what") or ("not read" if "note" in x else "not recognised");what[w]=what.get(w,0)+1
-        if w=="texture" and ("format" in x["is"] if kind!="PAK" else x["is"].get("class")=="Texture2D"):rows.append(x)
+        if w=="texture" and ("format" in x["is"] if kind not in SMALL else x["is"].get("class")=="Texture2D"):rows.append(x)
     _step(d,3,"done" if not s.get("partial") else "partial",**what);uses,models,left=_uses(path,beside);links=studies.links(s,());taught=[(n.rsplit("/",1)[-1],next(iter(u-{None}))) for n,(u,_) in sorted(uses.items()) if len(u-{None})==1]
     if taught:purpose.keep(path,{ENGINE.get(kind,"creation"):taught})  # words and counts: another package without its models is told by them
     _step(d,4,"done" if not left else "partial",models_read=models,textures_with_a_material=sum(studies.plain(x["path"]).removeprefix("textures/") in uses for x in rows),named_but_elsewhere=len(links["elsewhere"]),names_learned_from=len(taught),**({"models_left_out":left} if left else {}))
-    settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");own_pak=kind=="PAK" and rework.small(s["version"]) is not None;writes=kind in repack.WRITES or own_pak;pack=inside.PACKS[kind](path) if writes else None;by={r["path"].replace("\\","/"):r for r in pack.rows} if writes else {};known=purpose.sources();kin=purpose.families(by,known)
+    settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");own_pak=kind=="UTOC" or kind=="PAK" and rework.small(s["version"]) is not None;writes=kind in repack.WRITES or own_pak;pack=inside.PACKS[kind](path) if writes else None;by={r["path"].replace("\\","/"):r for r in pack.rows} if writes else {};known=purpose.sources();kin=purpose.families(by,known)
     def told(x):
         """What a texture is for: (answer, how it is treated)"""
         is_=x["is"];name=studies.plain(x["path"]);use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_.get("format","")[:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine=ENGINE.get(kind),known=known,family=purpose.plain(x["path"]) in kin)
@@ -132,7 +133,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
         if len(files)!=len(put):raise ValueError("The same file of the package is named twice")
         given=_given(path,files,{x["path"]:told(x)[1] for x in rows if x["path"] in files});d["given"]=given;what={g["what"] for g in given};no=[x for x in no if not (x["what"]=="models" and "model" in what or x["what"]=="animations" and what&{"model","havok","movement"})]
     larger=not given or bool(scale or settings.get("method") or re.search(r"textur",text.lower()));d["understood"]=said;d["subjects"]=subjects;d["not_possible"]=no;why=None
-    if not writes:why={"why":f"Packages of this kind ({kind}) are read, but not written here"+(". In a container of Unreal 5 a texture can only be changed for one of the same size" if kind in ("PAK","UTOC") else ""),"instead":["pack-take --as png takes a texture out"]+(["pack-edit --only-changed makes a small package with a texture of the same size"] if kind in repack.MAKES else [])}
+    if not writes:why={"why":f"Packages of this kind ({kind}) are read, but not written here","instead":["pack-take --as png takes a texture out"]+(["pack-edit --only-changed makes a small package with a texture of the same size"] if kind in repack.MAKES else [])}
     elif no and not said and not chosen:why={"why":"Nothing in this wish can be carried out here","instead":[]}
     elif not said and not chosen:why={"why":"Nothing in this wish was understood. Say how large (2x or 4x) and which textures","instead":[]}
     elif scale==1:why={"why":"Only larger textures are carried out here so far","instead":["pack-edit puts single pictures into a package"]}
@@ -159,7 +160,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
             if is_["format"].split("_")[0].split(" ")[0] not in WRITTEN or not own_pak and rework._form(_head(pack,by[x["path"]])) is None:out(x,f"its format is not written here ({is_['format']})");continue
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
-            if "/interface/" in "/"+name or kind=="PAK" and re.search(r"/(?:ui|hud|umg|slate|editor\w*)/","/"+name) or kind=="RDAR" and "/gui/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
+            if "/interface/" in "/"+name or kind in SMALL and re.search(r"/(?:ui|hud|umg|slate|editor\w*)/","/"+name) or kind=="RDAR" and "/gui/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
             a,cls=told(x);net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
             new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"][0]=="R" else 1)*(4/3 if is_["mips"]>1 else 1))+148
@@ -183,7 +184,7 @@ def brief(d):
     return {"kind":"graphics-plan","classification":"observed",**({"given":[{k:g[k] for k in ("path","what","name","changed","differs_in","names_new") if k in g} for g in d["given"]]} if d.get("given") else {}),"wish":d["wish"],"understood":d["understood"],"subjects":d["subjects"],"scale":d["scale"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","from","to")} for t in d["textures"][:5]],"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
 def show(folder):return brief(load(folder))
 def _read_back(out,good):
-    pack=inside.PACKS["PAK"](out);parts=rework.parts_of(pack);got={}
+    pack=inside.PACKS[inside.pack_kind(out)](out);parts=rework.parts_of(pack);got={}
     for t in good:
         try:got[t["path"]]=_flat(pack,parts,t["path"])
         except ValueError:pass
@@ -201,7 +202,7 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     given=d.get("given",[])
     for g in given:
         if not Path(g["from"]).is_file() or stream_hash(g["from"])["sha256"]!=g["sha256"]:raise ValueError(f"A file that you gave is not the one of the plan any more: {g['name']}. Make a new plan"[:300])
-    kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};pak=kind=="PAK";parts=rework.parts_of(pack) if pak else None;made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(b),formats=("DDS",)).convert("RGBA")
+    kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};pak=kind in SMALL;parts=rework.parts_of(pack) if pak else None;made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(b),formats=("DDS",)).convert("RGBA")
     def model(t):
         k=(t["model"],d["scale"])
         if k not in nets:
@@ -226,14 +227,15 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     if not ok:learned("failed","No texture could be done");raise ValueError("No texture could be done. The first: "+d["textures"][0]["problem"])
     for t in good:
         if stream_hash(made/t["file"])["sha256"]!=t["sha256"]:t["state"]="again";_save(folder,d);raise ValueError("A finished texture was changed. Start again: it will be made anew")
-    result=folder/"result";result.mkdir(exist_ok=True);out=result/("ReverseForge_P.pak" if pak else path.name)
+    result=folder/"result";result.mkdir(exist_ok=True);out=result/("ReverseForge_P"+path.suffix.lower() if pak else path.name)
     try:r=(rework.patch if pak else rework.edit)(path,out,{**{t["path"]:made/t["file"] for t in good},**{g["path"]:Path(g["from"]) for g in given}},use={g["path"]:g["use"] for g in given},authorized=True)
     except (ValueError,OSError) as e:_step(d,10,"failed",why=str(e)[:300]);_save(folder,d);learned("failed",str(e).replace(path.name,"…")[:200]);raise
     _step(d,10,"done",name=out.name,size=r["to"]["size"],sha256=r["to"]["sha256"]);again=rework.again(Path(r["receipt"]),path);after={x["path"]:x.get("is",{}) for x in studies.study(out)["rows"]} if not pak else _read_back(out,good);wrong=[t["path"] for t in good if [after.get(t["path"],{}).get(k) for k in ("width","height","format")]!=[*t["to"],t["format"]]];put={x["path"]:x["after"]["sha256"] for x in r["changed"]};other=[g["path"] for g in given if put.get(g["path"])!=g["gives"]];count={}
     for t in good:
         for x in t["defects"]:count[x]=count.get(x,0)+1
     fine=bool(again["result"] and again["original"]) and not wrong and not other;_step(d,11,"done" if fine else "failed",package_as_in_the_receipt=bool(again["result"]),textures_with_the_planned_size=len(good)-len(wrong),**({"given_as_planned":len(given)-len(other)} if given else {}),defects=count,not_known="Whether the game shows it. That is only seen in the game")
-    d["result"]={"package":str(out),"receipt":r["receipt"],**({"beside":path.name} if pak else {}),"install":[f"Close the game","Copy "+out.name+f" into the folder of {path.name}","Start the game and look at a place with changed textures"] if pak else [f"Close the game, and keep a copy of the old {path.name} outside of the game",f"Put the new {path.name} in its place","Start the game and look at a place with changed textures"],"restore":["Close the game and delete "+out.name+". Nothing of the game was replaced"] if pak else [f"Close the game and put the old {path.name} back. Its SHA-256 is {d['package']['file_sha256']}"],"done_in_the_game":False}
+    files=", ".join(p.name for p in uesmall.beside(out))+" (all three)" if kind=="UTOC" else out.name
+    d["result"]={"package":str(out),"receipt":r["receipt"],**({"beside":path.name} if pak else {}),"install":[f"Close the game","Copy "+files+f" into the folder of {path.name}","Start the game and look at a place with changed textures"] if pak else [f"Close the game, and keep a copy of the old {path.name} outside of the game",f"Put the new {path.name} in its place","Start the game and look at a place with changed textures"],"restore":["Close the game and delete "+files+". Nothing of the game was replaced"] if pak else [f"Close the game and put the old {path.name} back. Its SHA-256 is {d['package']['file_sha256']}"],"done_in_the_game":False}
     _step(d,12,"done",installed=False,why="The engine puts nothing into a game. The steps are in result")
     try:
         if good:learned("done" if fine else "failed",None if fine else "The check of the new package failed")

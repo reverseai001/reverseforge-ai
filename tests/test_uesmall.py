@@ -38,6 +38,29 @@ class Small(Base):
         struct.pack_into("<I",toc,84,0);struct.pack_into("<I",toc,96,0);del toc[144+22*n:156+22*n]  # no numbers for a quick search, which older versions do not have
         for i,(_,k,kind,_) in enumerate(files):struct.pack_into("<QHBB",toc,144+12*i,k,0,0,kind)
         struct.pack_into("<QHBB",toc,144+12*len(files),5,0,0,kinds["head"]);(self.dir/(name+".ucas")).write_bytes(cas[0]);return self.put(bytes(toc),name+".utoc")
+    def test_a_wish_for_larger_textures_of_unreal_5(self):
+        """Three small files beside the ones of the game. The .ubulk may only have another size together with its asset, and never where the list of the game tells sizes."""
+        from reverseforge import assets,graphics,inside,uetex
+        from tests.test_uetex import loaded
+        soft=lambda n:(b"\x10\x84\x08\x42\0\0\0\0"*n)[:n];wall=loaded("DXT1",64,64,7,2,late=True,pixels=soft);sea=loaded("DXT1",64,64,7,late=True,pixels=soft,name="T_Wave");n="Game/Content/Wall/T_Wall.uasset"
+        files=[(n,7,1,wall[0]),(n[:-6]+"ubulk",7,2,wall[1]),("Game/Content/Sea/T_Wave.uasset",3,1,sea[0]),("Game/Content/UI/T_Wall_Button.uasset",9,1,sea[0])];p=self.container(files)
+        d=graphics.plan(p,"textures of the wall 2x",self.dir/"plan",authorized=True);self.assertEqual((d["textures"],[x["why"][:21] for x in d["left_out"]]),(1,["part of the interface"]));d=graphics.run(self.dir/"plan",authorized=True);out=Path(d["result"]["package"]);self.assertEqual((out.name,d["steps"][10]["state"]),("ReverseForge_P.utoc","done"))
+        for x in uesmall.beside(out):self.assertTrue(x.is_file());self.assertIn(x.name,d["result"]["install"][1]);self.assertIn(x.name,d["result"]["restore"][0])
+        pack=inside.PACKS["UTOC"](out);got={r["path"]:b"".join(pack.pieces(r)) for r in pack.rows if not r["path"].startswith("(")};self.assertEqual(set(got),{n,n[:-6]+"ubulk"});t=uetex.find(got[n],len(got[n[:-6]+"ubulk"]));self.assertEqual((t["width"],len(t["levels"]),sum(x[0]=="bulk" for x in t["levels"]),assets.zen(got[n],{})["class"]),(128,8,3,"Texture2D"))
+        # The guide names all three files for the game, and waits until each of them is there.
+        import os,shutil
+        from reverseforge import specialist
+        paks=self.dir/"Own/Game/Content/Paks";paks.mkdir(parents=True);(self.dir/"Own/Engine").mkdir()
+        for x in (p,p.with_suffix(".ucas")):shutil.copy(x,paks/("Game-Windows"+x.suffix))
+        with mock.patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.dir/"home")}):
+            case=self.dir/"case";specialist.start(self.dir/"Own","textures of the wall 2x",case,authorized=True);r=specialist.go(case,authorized=True);self.assertEqual(r["next"]["step"],"install",r)
+            for x in uesmall.beside(Path(r["result"]["package"])):self.assertIn(x.name,r["next"]["say"]);self.assertEqual(specialist.go(case,authorized=True)["next"]["step"],"install");shutil.copy(x,paks)
+            self.assertEqual(specialist.go(case,authorized=True)["next"]["step"],"see")
+        big=uetex.resize(None,*wall,uetex.dds(*loaded("DXT1",128,128,8,seed=2)))
+        with self.assertRaisesRegex(ValueError,"keeps its size"):uesmall.make(p,self.dir/"a_P.utoc",{n[:-6]+"ubulk":big[2]})
+        uesmall.make(p,self.dir/"b_P.utoc",{n:big[1],n[:-6]+"ubulk":big[2]});old=self.container([(a,k,{1:2,2:3}[t],b) for a,k,t,b in files[:2]],version=3,form=0,name="old")
+        with self.assertRaises(ValueError):uesmall.make(old,self.dir/"c_P.utoc",{n:big[1],n[:-6]+"ubulk":big[2]})
+        self.assertFalse((self.dir/"c_P.utoc").exists())
     def test_blake3(self):
         # The numbers of its specification: bytes that count from 0 to 250 again and again.
         for n,want in ((0,"af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9"),(1,"2d3adedff11b61f14c886e35afa036736dcd87a7"),(1024,"42214739f095a406f3fc83deb889744ac00df831"),(1025,"d00278ae47eb27b34faecf67b4fe263f82d54129"),(3072,"b98cb0ff3623be03326b373de6b9095218513e64"),(31744,"62b6960e1a44bcc1eb1a611a8d6235b6b4b78f32")):

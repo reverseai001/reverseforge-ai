@@ -1,0 +1,60 @@
+[
+ {
+  "game": "SwiftMJ/FirstGame",
+  "textures_read_here": 412,
+  "levels": 3275,
+  "the_game_as_it_is": {
+   "textures": 412,
+   "as_asked": 412,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 411,
+   "as_asked": 411,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 410,
+   "Where the pixels of this asset begin is not told in the way that is known here": 1
+  },
+  "not_possible": {
+   "The format of this texture (G8) is not handled here": 1,
+   "The records of this texture are not in the form of Unreal Engine 4. It can only be changed for one of the same size": 1
+  },
+  "package": {
+   "form": "pak-3",
+   "bytes": 81256268
+  },
+  "seconds": 1.5
+ },
+ {
+  "game": "menchelab/vrnetzer_old",
+  "textures_read_here": 211,
+  "levels": 794,
+  "the_game_as_it_is": {
+   "textures": 211,
+   "as_asked": 211,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 134,
+   "as_asked": 134,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 134
+  },
+  "not_possible": {
+   "The format of this texture (FloatRGBA) is not handled here": 2,
+   "The format of this texture (G8) is not handled here": 1,
+   "left out, so that the package stays small": 77
+  },
+  "package": {
+   "form": "pak-8",
+   "bytes": 734043291
+  },
+  "seconds": 15.5
+ }
+]

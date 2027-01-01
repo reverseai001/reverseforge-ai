@@ -3276,7 +3276,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "specialist.py: from an installed game and a wish to a change that the person saw, one step at a time; larger textures, and models, movements and pictures from an editor. Joins survey, memory, graphics and rework. Agents get the way in a linked game from state. Missing: a case led over MCP, a screen, the whole texture path of the vision (item 13), a real game (TESTES_REAIS 6o).",
+      "note": "specialist.py: from an installed game and a wish to a change that the person saw, one step at a time; larger textures, and models, movements and pictures from an editor. Joins survey, memory, graphics and rework. Agents get the way in a linked game from state. Three public games of Unreal went from a wish to a checked package (BENCHMARK 35). Missing: a case led over MCP, a screen, the texture path of the vision (item 13), a real game (TESTES_REAIS 6o).",
       "proof": "partial"
     },
     {
@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones (28), Unreal with the same vertices (29, 30), REDengine (33) and PhyreEngine with bones and other geometry (34, own files only) go both ways. Missing: an engine or game that opens a result, a real model of Unreal with bones, a container of Unreal 4 made by its own tools, a public model of REDengine with bones, packed meshes of Unity.",
+      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones (28), Unreal 4 and 5 with the same vertices (29, 30, 35), REDengine (33) and PhyreEngine with bones and other geometry (34, own files only) go both ways. Missing: an engine or game that opens a result, a real model of Unreal with bones, a public model of REDengine with bones, packed meshes of Unity.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },
@@ -3887,7 +3887,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps, each names the function behind it; goes on after a stop. Shown with a public mod of Skyrim SE, by the rules and without the AI model. Larger textures in BSA, BA2, VBF and bundles of Unity; with put, models, movements and pictures changed in an editor go into the same package. Missing: a game that shows it.",
+      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps; goes on after a stop. Shown with a public mod of Skyrim SE, without the AI model. Larger textures in BSA, BA2, VBF, bundles of Unity and, as a small package, Unreal 4 (PAK) and 5.3+ (UTOC); with put, models, movements and pictures changed in an editor go into the same package. Missing: a game that shows it.",
       "accept": "One sentence leads to a changed package of an open project with a receipt, and an agent can follow and resume it.",
       "proof": "partial"
     }

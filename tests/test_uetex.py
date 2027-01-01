@@ -43,6 +43,19 @@ def whole(form="DXT5",w=64,h=32,levels=7,away=0,*,one=False,seed=1,pixels=None,n
         b+=(b"" if one else struct.pack("<I",0))+struct.pack("<II",9,0);top=bytearray(header(name=name,known=False,start=start,others=others,**how));at,wide=assets.lists(bytes(top))[1][0][4:];struct.pack_into("<2i" if wide==4 else "<2q",top,at,size,len(top));return bytes(top),b,tail,bulk
     top,b,tail,_=make(0,0,0);start=len(top)+len(b);top,b,tail,bulk=make(start,len(b),len(top));end=b"\xc1\x83\x2a\x9e"
     return {".uasset":top+b+tail+end} if one else {".uasset":top,".uexp":b+end,**({".ubulk":bulk} if away else {})}
+def loaded(form="DXT1",w=64,h=32,levels=7,away=0,*,late=False,seed=1,pixels=None,name="T_Wall",said=False):
+    """(.uasset, .ubulk) as Unreal Engine 5.3 and later loads it from a container, each length and place with its true value. late: with the two places and the few bytes of 5.8. said: with the list of versions."""
+    r=random.Random(seed);rows=[(pixels or r.randbytes)(uetex.size(form,max(1,w>>i),max(1,h>>i))) for i in range(levels)];words=["None",f"PF_{form}",name,"/Game/"+name];low=4 if uetex.FORMATS[form][0] else 1
+    names=struct.pack("<II",len(words),sum(map(len,words)))+b"\0\0\x64\xc1\0\0\0\0"+bytes(8*len(words))+b"".join(struct.pack(">H",len(x)) for x in words)+"".join(words).encode();kind=f"PF_{form}\0".encode();bulk=b"";lie=b""
+    b=b"properties"+bytes([1]*7);skip=len(b);b+=bytes(8+16)+struct.pack("<IIII",w,h,1,len(kind))+kind+struct.pack("<ii",0,levels)
+    for i,d in enumerate(rows):
+        b+=struct.pack("<I",i);out=i<away;lie+=struct.pack("<qqqII",len(bulk) if out else len(b),-1,len(d),0x10501 if out else 0x48,0)
+        if out:bulk+=d
+        else:b+=d
+        b+=struct.pack("<III",max(low,w>>i,1),max(low,h>>i,1),1)
+    b=bytearray(b+bytes(4));struct.pack_into("<q",b,skip,len(b)-skip);b+=bytes(12);at=52+(40 if said else 0)+(8 if late else 0);pad=-(at+len(names)+8)%8 if late else 0;first=at+len(names)+(8+pad if late else 0)+8+len(lie);off=[first,first,first+24,first+96,first+112,first+132,first+132]
+    front=struct.pack("<6I7i",said,first+136,3,0,0x80002200,500+(45 if late else 44)*levels+len(name),*off)+(bytes(16)+struct.pack("<I",1)+bytes(20) if said else b"")+(struct.pack("<2i",off[4],off[4]) if late else b"")+names+(struct.pack("<Q",pad)+bytes(pad) if late else b"")+struct.pack("<Q",len(lie))+lie
+    front+=bytes(24)+struct.pack("<QQIIQQQQQII",0,len(b),2,0,2**64-1,0x5b93bca796d1fa6f,2**64-1,1,7,11,0)+struct.pack("<4I",0,0,0,1)+bytes(20)+bytes(4);assert len(front)==first+136;return front+bytes(b)+b"\xc1\x83\x2a\x9e",bulk
 def grow(p,new):
     one=".uexp" not in p;a,b,c=uetex.resize(None if one else p[".uasset"],p[".uasset" if one else ".uexp"],p.get(".ubulk",b""),new);return {".uasset":b} if one else {".uasset":a,".uexp":b,**({".ubulk":c} if c else {})}
 def game(to):
@@ -57,6 +70,20 @@ class Larger(unittest.TestCase):
                 by=max(1,more);small=whole(form,away=away,one=one);large=whole(form,64<<by,32<<by,7+by,away+by if away else 0,one=one,seed=2)
                 with self.subTest(form,one=one,away=away,by=by):
                     dds=lambda p:uetex.dds(p[".uasset" if one else ".uexp"],p.get(".ubulk",b""));self.assertEqual(grow(small,dds(large)),large);self.assertEqual(grow(large,dds(small)),small);self.assertEqual(grow(small,dds(small)),small)
+    def test_an_asset_of_a_container_as_it_would_have_been_written(self):
+        """In the form that Unreal 5.3 and later loads, the list in front grows with the levels, and every place behind it with the list."""
+        for form in ("DXT1","BC5","BC7","B8G8R8A8"):
+            for how in ({},{"late":True},{"late":True,"said":True},{"said":True}):
+                for away,by in ((0,1),(2,1),(3,2)):
+                    with self.subTest(form,away=away,by=by,**how):
+                        small=loaded(form,away=away,**how);large=loaded(form,64<<by,32<<by,7+by,away+by if away else 0,seed=2,**how);self.assertEqual(assets.zen(small[0],{})["class"],"Texture2D")
+                        self.assertEqual(uetex.resize(None,*small,uetex.dds(*large)),(None,*large));self.assertEqual(uetex.resize(None,*large,uetex.dds(*small)),(None,*small));self.assertTrue(uetex.same_front(small[0],large[0]))
+        # One level stays one. Another object, or a length that is not the true one, and the asset is left alone.
+        one=loaded("DXT5",levels=1);self.assertEqual(uetex.resize(None,*one,uetex.dds(*loaded("DXT5",128,64,8,seed=2)))[1:],loaded("DXT5",128,64,1,seed=2));a,bulk=loaded(away=2);z=uetex._zen(a);big=uetex.dds(*loaded(w=128,h=64,levels=8,seed=2))
+        for at in (z["off"][2]+8,z["list"]+8,z["list"]+8+16,z["list"]+8+32*3):
+            b=bytearray(a);b[at]^=1
+            with self.subTest(at=at),self.assertRaisesRegex(ValueError,"same size"):uetex.resize(None,bytes(b),bulk,big)
+        b=bytearray(a);b[z["off"][1]]^=1;self.assertFalse(uetex.same_front(a,bytes(b)))
     def test_colours_come_in_either_order(self):
         big=whole("B8G8R8A8",128,64,8,seed=2);d=uetex.dds(big[".uexp"]);b=bytearray(d);struct.pack_into("<I",b,128,87);b[148:]=uetex._turned(d[148:]);small=whole("B8G8R8A8");self.assertEqual(grow(small,bytes(b)),big);self.assertEqual(grow(small,d),big)
         # A texture without smaller levels gets none.

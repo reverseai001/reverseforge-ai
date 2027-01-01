@@ -712,7 +712,7 @@ Até aqui os pacotes eram nossos. Em 31/12/2026 foram reunidas 123 amostras de 2
 | Imagem trocada pelo negativo dela, regravada, lida pelo repak e tirada de novo | 8 de 8 pacotes; diferença média de 1,95 em 255, da compressão BC1 |
 
 - **As oito trocas são da mesma textura** (`T_Streaming`, com três níveis no `.ubulk`), em oito pacotes da 5.8 e da 6.0. É uma amostra pequena.
-- **Unreal 4:** a forma antiga do registro de cada nível apareceu em uma amostra da 5.x e nos arquivos de teste. Nenhum pacote público da Unreal 4 foi testado.
+- **Unreal 4:** a forma antiga do registro de cada nível apareceu em uma amostra da 5.x e nos arquivos de teste. Até aqui nenhum pacote público da Unreal 4 tinha sido testado; quando foi, **nenhuma textura dele abriu**. O conserto e a medida nova estão na seção 35.
 - **Nenhum motor da Unreal carregou o resultado.**
 
 **Levar uma mudança para a versão seguinte** (`scripts/pilot-carry.py`, `carry-1.json`), em 32 pacotes públicos com 928 arquivos (os outros 11 são inválidos de propósito):
@@ -1033,3 +1033,44 @@ Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/u
 
 - **O que ele achou:** os nossos arquivos de teste guardavam um material sozinho, ao lado de listas de materiais, em uma forma que as duas descrições públicas leem de modos diferentes. Agora eles usam a forma que as duas leem igual, e o leitor aceita ambas.
 - **Limites:** pesos e movimentos não têm segunda testemunha, porque o smbedit não os lê. Uma geometria nova não muda as caixas que o jogo usa para esconder o que está fora da tela, e o motor avisa. **Nenhum arquivo de um Final Fantasy foi aberto, e nenhum jogo mostrou o resultado** (TESTES_REAIS 6n).
+
+## 35. O especialista em jogos públicos da Unreal, e a Unreal 4 de verdade
+Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mathworks-robotics/autonomous-excavator` (5.1), `SwiftMJ/FirstGame` (4.7, GPL-3.0) e `menchelab/vrnetzer_old` (4.2x, MIT). Os dois últimos são os primeiros pacotes da Unreal 4 medidos aqui. Trabalho `unreal` do GitHub, Linux e Windows; os números são do Linux.
+
+**Do pedido ao passo “olhe no jogo”** (`scripts/pilot-specialist.py`, `specialist-1.json`, em `f430db2`):
+
+| Jogo e pedido | Resultado | Quem conferiu |
+| --- | --- | --- |
+| 5.1, “change a 3D model of the excavator” | Achou 5 modelos, tirou, um foi mudado e voltou em um contêiner pequeno | retoc; o CUE4Parse lê o que foi pedido (diferença de 4,5e-8) |
+| 5.1, “edit the scaffolding texture” | 15 candidatas; escolhida uma, trocada | retoc |
+| 4.7, “edit the texture of the background” | 9 candidatas; escolhida uma, trocada | Só nós |
+| 4.2x, “edit the texture of the controller” | 30 candidatas; escolhida uma, trocada | Só nós |
+| 4.2x, “change the 3D model of the controller” | Um modelo mudado, em um PAK pequeno | O CUE4Parse lê o que foi pedido (3,8e-6) |
+| 5.1, “textures of the ground 2x” | Recusado: nesta versão o tamanho tem de ficar | |
+| 5.1, “change an animation” | Recusado: movimentos da Unreal não voltam | |
+
+- **Todos param em “olhe no jogo”.** Só uma pessoa diz isso, e nenhum destes jogos foi aberto.
+- **Sem o `ooz`**, no jogo em Oodle o caso para e diz a causa; com ele instalado, o mesmo caso continua.
+- **Só pelos nomes** (sem abrir o conteúdo): “modelo” acertou 126 de 126 e “textura” 177 de 181. Mas 66 modelos e 61 texturas têm nomes que não dizem o que são. Por isso o motor lê a classe sempre que pode.
+
+**Texturas da Unreal 4** (`unreal-textures-2.json`): a documentação dizia que havia suporte, com provas só da 5.x. Nos dois jogos, **0 de 627 abriam**. A Unreal 4 grava cada nível de outro modo (também com os pontos no fim do arquivo único, na 4.7). Agora abrem 623. Em todos os pacotes públicos:
+
+| Pergunta | Resultado |
+| --- | --- |
+| Texturas achadas | 837, com a mesma em mais de um pacote |
+| Lidas, e abertas pelo Pillow | 711 |
+| Tirar e pôr de volta dá os mesmos bytes | 711 de 711 |
+| Recusadas, com o motivo | 126: cubos, listas e volumes, formatos não tratados, e 16 com níveis em uma ordem desconhecida |
+| Trocadas em um pacote pequeno, lidas pelo repak | 10 de 10 |
+
+**Texturas de outro tamanho na Unreal 4** (`scripts/pilot-unreal-grow.py`, `unreal-grow-1.json`, em `e94a157`). Cada textura ganha um nível novo, com o dobro do lado e bytes que nenhuma outra tem. O CUE4Parse lê o jogo como é, e depois só o pacote novo; cada nível precisa ter o tamanho e o SHA-256 pedidos.
+
+| Pergunta | 4.7 | 4.2x |
+| --- | --- | --- |
+| Texturas do jogo que ele e nós lemos igual, nível por nível | 412 de 412 | 211 de 211 |
+| Crescidas e lidas como pedido | 411 de 411 | 134 de 134 (77 não entraram, para o pacote não passar de 700 MB) |
+| Diminuídas de novo: os bytes do jogo | 410; 1 recusada, com o motivo | 134 |
+
+- **O que isto não mostra:** que o jogo carrega ou exibe o nível novo. Um limite de tamanho do próprio jogo pode escondê-lo.
+
+**E na Unreal 5.3 e mais novas, em contêiner** (`uetex._loaded`). O cabeçalho tem uma lista com o lugar e o tamanho de cada nível; o motor a refaz, com tudo o que vem depois dela. Em 320 texturas de cinco contêineres públicos (um mod do Oblivion Remastered e projetos da 5.8 e da 6.0): o mesmo tamanho devolve os mesmos bytes em 320, e 2 e 4 vezes maior e de volta, em 640 de 640. A conferência pelo CUE4Parse e pelo retoc está no mesmo piloto. Nas versões 5.0 a 5.2 a lista não existe, e o tamanho tem de ficar.

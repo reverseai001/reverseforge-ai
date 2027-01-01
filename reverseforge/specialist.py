@@ -131,7 +131,7 @@ def _classed(pack,path,what,names,end):
 def _find(d,root,pick,end=None):
     """The package that holds most of what was asked for, by the names in its index. Nothing is unpacked."""
     d["not_possible"]=[x for x in d["not_possible"] if x["what"]!=d["what"]]
-    what=d["what"];best=None;closed=[];left=0;lost=[];want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|({"PAK"} if d["way"]=="larger" else {"PAK","UTOC"})
+    what=d["what"];best=None;closed=[];left=0;lost=[];want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|{"PAK","UTOC"}
     for x in d["packages"]:
         if end and time.monotonic()>end:left+=1;continue
         try:pack=inside.PACKS[x["kind"]](root/x["path"])
@@ -194,7 +194,8 @@ def _open_files(d,root,folder):
 def _there(d,root):
     """Whether the result lies in the game, by its hash."""
     if files:=d["result"].get("open_files"):at=root/Path(d["package"]["path"]).parent;return all((at/x["path"]).is_file() and stream_hash(at/x["path"])["sha256"]==x["sha256"] for x in files)
-    p=_place(d,root);return p.is_file() and stream_hash(p)["sha256"]==d["result"]["sha256"]
+    p=_place(d,root);return all((p.parent/n).is_file() and stream_hash(p.parent/n)["sha256"]==sha for n,sha in ((p.name,d["result"]["sha256"]),*((x["name"],x["sha256"]) for x in load_object(Path(d["result"]["receipt"]),64*MIB)["to"].get("with",()))))
+def _with(receipt):return [x["name"] for x in load_object(Path(receipt),64*MIB)["to"].get("with",())]  # a container of Unreal is three files
 def _place(d,root):
     """Where the result belongs in the game. A small package of Unreal stands beside the one that it goes before."""
     p=root/d["package"]["path"];return p.with_name(Path(d["result"]["package"]).name) if _small(d) else p
@@ -251,11 +252,11 @@ def _make(d,root,folder,device):
     if d["way"]=="edit" and _small(d):
         kind=d["package"]["kind"];out=folder/"result";out.mkdir(exist_ok=True);out=out/("ReverseForge_P."+kind.lower())
         if out.exists():raise ValueError("The folder result of this case already holds a package without a note. Start a new case")
-        r=rework.patch(root/d["package"]["path"],out,_changed(d,folder),authorized=True);fine=rework.again(Path(r["receipt"]))["result"];d["result"]={"package":str(out),"sha256":r["to"]["sha256"],"receipt":r["receipt"],"with":[x["name"] for x in r["to"].get("with",())]}
+        r=rework.patch(root/d["package"]["path"],out,_changed(d,folder),authorized=True);fine=rework.again(Path(r["receipt"]))["result"];d["result"]={"package":str(out),"sha256":r["to"]["sha256"],"receipt":r["receipt"],"with":_with(r["receipt"])}
     else:
         r=graphics.run(folder/"work",authorized=True,device=device);last={s["step"]:s for s in r["steps"]};fine=last["check"]["state"]=="done"
         if "result" not in r:_step(d,"make","waiting",why=last["change"]["state"]);return False
-        d["result"]={"package":r["result"]["package"],"sha256":last["rebuild"]["found"]["sha256"],"receipt":r["result"]["receipt"],"with":[]}
+        d["result"]={"package":r["result"]["package"],"sha256":last["rebuild"]["found"]["sha256"],"receipt":r["result"]["receipt"],"with":_with(r["result"]["receipt"])}
         if r["failed"]:d["result"]["failed"]=r["failed"][:10]
         if fine and _loose(d,root) and not _open_files(d,root,folder):d["result"].pop("open_files",None);_step(d,"make","no");d["not_possible"].append({"what":"path","why":"A file of this package has a path that is not written outside of it","instead":["pack-edit makes a whole new package"]});return False
     _step(d,"make","done" if fine else "no",file=Path(d["result"]["package"]).name,sha256=d["result"]["sha256"],**({"failed":d["result"]["failed"]} if d["result"].get("failed") else {}))

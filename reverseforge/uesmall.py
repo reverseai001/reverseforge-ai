@@ -1,13 +1,14 @@
 """A small container of Unreal Engine 4.25 and later (.utoc, .ucas and .pak) that holds only changed files, to lie beside the ones of the game.
 
 Such a game finds a file by the number of its piece and not by its name, and takes the one from the container whose name ends with _P. What the engine has to know about
-a package before it opens it (what it imports, which shaders it needs) stands in the container of the game: it is taken over from there. So a changed file keeps its size,
-and an asset keeps everything in front of its content. The layout is the one that uestore.py reads; retoc (MIT) and packages that the tools of Epic wrote were what it was
+a package before it opens it (what it imports, which shaders it needs) stands in the container of the game: it is taken over from there. So an asset keeps
+everything in front of its content, and a file its size; only a texture of Unreal Engine 5.3 and later can have another one, because its own front tells it.
+The layout is the one that uestore.py reads; retoc (MIT) and packages that the tools of Epic wrote were what it was
 held against. Nothing is compressed, and nothing is encrypted or signed: a game that asks for signed containers takes none that others made."""
 import hashlib
 import struct
 from pathlib import Path
-from . import blake3,repack
+from . import blake3,repack,uetex
 from .evidence import is_link
 from .uestore import MAGIC,NONE,Pack
 
@@ -55,6 +56,10 @@ class _Header:
         if self.form==4:out+=bytes(4)
         if self.form==5:out+=struct.pack("<qqI",len(out)+16,4,0)
         return out+(bytes(-len(out)%16) if self.form<4 else b"")
+def _list(b,sized):
+    h=_Header(b)
+    if sized and h.form==0:raise ValueError("The list of packages of this container tells how long each one is. Its files keep their size")
+    return h
 def _tree(names):
     """The folders with their files, as numbers of rows."""
     words={};dirs=[[NONE]*4];files=[];known={"":0};word=lambda w:words.setdefault(w,len(words))
@@ -76,23 +81,27 @@ def make(path,out,files):
     if out.suffix.lower()!=".utoc" or not out.stem.endswith("_P"):raise ValueError("The name of a container that goes before the ones of the game ends with _P, for example Meu_mod_P.utoc")
     if any(is_link(p) or p.exists() for p in all_):raise ValueError("The result needs a new name: a file with this name is already there")
     if not files:raise ValueError("A container needs at least one file")
-    rows=repack._rows(old,files);pieces=[];packages=[];taken=set()
+    rows=repack._rows(old,files);pieces=[];packages=[];taken=set();sized=[]
     for n,r in rows.items():
         b=files[n];mark=old.ids[r["piece"]*12:r["piece"]*12+12];was=b"".join(old.pieces(r))
         if mark in taken:raise ValueError("The same file of the container is named twice")
         taken.add(mark)
         if mark[11]!=kinds["asset"] and mark[11] not in kinds["bulk"]:raise ValueError(f"Only assets and their .ubulk are written into a container of Unreal here: {n}"[:300])
-        if len(b)!=len(was):raise ValueError(f"In a container of Unreal a file keeps its size, and this one had {len(was)} bytes and has {len(b)} now: {n}"[:300])
+        # Another size is possible where the list of the game tells no sizes (not in version 0 of it) and the asset itself tells them anew: a texture of Unreal Engine 5.3 and later.
+        front=_length(was,version) if mark[11]==kinds["asset"] else 0
+        if len(b)!=len(was) or b[:front]!=was[:front]:sized.append((r["path"],bool(front) and uetex.same_front(was,b),len(was),len(b)))
         if mark[11]==kinds["asset"]:
-            k=_length(was,version)
-            if not 0<k<=len(was) or b[:k]!=was[:k]:raise ValueError(f"What stands in front of the content of this asset changed, and the container of the game describes the old one: {n}"[:300])
+            if not 0<front<=len(was) or len(b)==len(was) and b[:front]!=was[:front] and not uetex.same_front(was,b):raise ValueError(f"What stands in front of the content of this asset changed, and the container of the game describes the old one: {n}"[:300])
             packages.append(struct.unpack_from("<Q",mark)[0])
         pieces.append((mark,r["path"],b))
+    grown={p.rpartition(".")[0] for p,fine,*_ in sized if fine}
+    for p,_,a,b in sized:
+        if p.rpartition(".")[0] not in grown:raise ValueError(f"In a container of Unreal a file keeps its size, and this one had {a} bytes and has {b} now: {p}"[:300])
     own=int.from_bytes(hashlib.sha256(out.stem.casefold().encode()).digest()[:8],"little")
     if packages:
         head=[r for r in old.rows if old.ids[r["piece"]*12+11]==kinds["head"]]
         if len(head)!=1 or head[0]["problem"]:raise ValueError("The list of packages of this container cannot be read, so nothing can be written for it")
-        pieces.append((struct.pack("<QHBB",own,0,0,kinds["head"]),None,_Header(b"".join(old.pieces(head[0]))).small(own,packages)))
+        pieces.append((struct.pack("<QHBB",own,0,0,kinds["head"]),None,_list(b"".join(old.pieces(head[0])),sized).small(own,packages)))
     ids=places=table=metas=b"";at=0
     for mark,_,b in pieces:
         ids+=mark;places+=(len(table)//12*BLOCK).to_bytes(5,"big")+len(b).to_bytes(5,"big");h=blake3.digest(b)[:20];metas+=h+(bytes(4) if version>=8 else bytes(13))
