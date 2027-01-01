@@ -49,6 +49,11 @@ class Acl(unittest.TestCase):
     def test_a_stretch_that_stands_still(self):
         c=acl.Clip(block(1,32,(0,16)));line=[(1.0,2.0,3.0)]*16+[(1.0+i,2.0,3.0) for i in range(16)];c.set("translation",0,line);near(self,acl.Clip(c.bytes()).line("translation",0),line,"translation")
         part=c.move["translation",0][1];part[0][:]=[0,struct.pack("<3H",0,0,0),[0]*16];near(self,acl.Clip(c.bytes()).line("translation",0),line,"translation")
+    def test_pictures_left_out(self):
+        b=block(2,32,(0,16));c=acl.Clip(b);line=[(float(i),2.0*(i==5),3.0) for i in range(32)]
+        c.keep[0]=[0,4,5,6,15];c.keep[1]=[0,15];c.set("translation",0,line);self.assertTrue(any(len(k)<16 for k in c.keep));c.flags|=1<<10;b=c.bytes();d=acl.Clip(b);self.assertEqual(d.keep,[[0,4,5,6,15],[0,15]]);self.assertEqual(d.bytes(),b);near(self,d.line("translation",0),line,"translation")
+        # A line that bends where pictures are missing brings them back, and the other line still shows the same.
+        new=[(0.0,float(i%3),0.0) for i in range(32)];before=d.line("translation",0);d.set("translation",1,new);self.assertEqual([len(k) for k in d.keep],[16,16]);e=acl.Clip(d.bytes());near(self,e.line("translation",1),new,"translation");near(self,e.line("translation",0),before,"translation")
     def test_large_and_fine(self):
         c=acl.Clip(block(1,30));line=[(1e6*i,1e-3*i,-1e6*i) for i in range(30)];c.set("translation",0,line);got=acl.Clip(c.bytes()).line("translation",0)
         for v,w in zip(got,line):

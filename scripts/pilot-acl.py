@@ -22,7 +22,7 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         made=Path(t,"made");new=Path(t,"new");made.mkdir();new.mkdir();subprocess.run([witness,"make",made,str(many),"5"],check=True,timeout=600);want={}
         for p in sorted(made.glob("*.acl")):
-            b=p.read_bytes();c=acl.Clip(b);bones,pictures,line=seen(p.with_suffix(".bin"));n["movements"]+=1;n["stretches"]+=len(c.starts);n["bones"]+=bones;n["with names"]+=c.named;n["that loop"]+=c.loops;n["version %d"%c.version]+=1;n["turnings as form %d"%c.form]+=1
+            b=p.read_bytes();c=acl.Clip(b);bones,pictures,line=seen(p.with_suffix(".bin"));n["movements"]+=1;n["stretches"]+=len(c.starts);n["bones"]+=bones;n["with names"]+=c.named;n["with pictures left out"]+=c.flags>>10&1;n["that loop"]+=c.loops;n["version %d"%c.version]+=1;n["turnings as form %d"%c.form]+=1
             if (c.tracks,c.samples)!=(bones,pictures):wrong.append([p.name,"size"]);continue
             n["the same bytes when written again"]+=c.bytes()==b or c.named and c.bytes()[32:]==b[32:c.end]+bytes(15)
             for k in PART:
@@ -38,9 +38,9 @@ def main():
             for k in PART:
                 for i in r.sample(range(bones),min(bones,3)):
                     how=r.random();ask[k,i]=smooth(r,c.samples,k) if how<.6 else [turn(r) if k=="rotation" else tuple(r.uniform(-300,300) for _ in range(3)) for _ in range(c.samples)] if how<.8 else [turn(r) if k=="rotation" else (1.5,2.0,-3.0)];c.set(k,i,ask[k,i])
-            b=c.bytes();(new/p.name).write_bytes(b);want[p.name]=(ask,line,len(p.read_bytes()),len(b))
+            filled=c.flags>>10&1 if not (was:=acl.Clip(p.read_bytes())).flags>>10&1 else not c.flags>>10&1;n["with their pictures put back"]+=filled;b=c.bytes();(new/p.name).write_bytes(b);want[p.name]=(ask,line,filled,len(p.read_bytes()),len(b))
         q=subprocess.run([witness,"read",new],capture_output=True,text=True,timeout=600)
-        for name,(ask,before,_,_) in want.items():
+        for name,(ask,before,filled,_,_) in want.items():
             p=new/name
             if not p.with_suffix(".bin").exists():wrong.append([name,"ACL does not open what the engine wrote"]);continue
             bones,pictures,line=seen(p.with_suffix(".bin"));n["changed movements that ACL opens"]+=1
@@ -48,13 +48,17 @@ def main():
                 for i in range(bones):
                     now=line(k,i)
                     if (k,i) not in ask:
+                        if filled:
+                            f=max(far(k,a,w,max(max(c)-min(c) for c in zip(*before(k,i))))[0] for a,w in zip(before(k,i),now));worst["other lines of a movement that was filled"]=max(worst.get("other lines of a movement that was filled",0),f)
+                            if f>1e-3:wrong.append([name,k,i,"another line changed",f])
+                            n["other lines of filled movements"]+=1;continue
                         if now!=before(k,i):wrong.append([name,k,i,"another line changed"])
                         n["other lines bit for bit as before"]+=now==before(k,i);continue
                     n["changed lines"]+=1;rows=ask[k,i]
                     for a,w in zip(rows if len(rows)==pictures else rows*pictures,now):
                         f,g=far(k,a,w);worst["asked"]=max(worst["asked"],f);worst["asked fourth"]=max(worst["asked fourth"],g)
                         if f>1.01*acl.CLOSE[k]+1e-6 or g>1e-2:wrong.append([name,k,i,"not as asked",f,g]);break
-        e={"ok":not wrong,"acl":sys.argv[4] if len(sys.argv)>4 else None,**n,"farthest":{k:float(f"{v:.3g}") for k,v in worst.items()},"bytes_before":sum(x[2] for x in want.values()),"bytes_after":sum(x[3] for x in want.values()),"wrong":wrong[:40],"how_many_wrong":len(wrong),"witness_says":q.stderr[:2000],"seconds":round(time.monotonic()-start,1)}
+        e={"ok":not wrong,"acl":sys.argv[4] if len(sys.argv)>4 else None,**n,"farthest":{k:float(f"{v:.3g}") for k,v in worst.items()},"bytes_before":sum(x[3] for x in want.values()),"bytes_after":sum(x[4] for x in want.values()),"wrong":wrong[:40],"how_many_wrong":len(wrong),"witness_says":q.stderr[:2000],"seconds":round(time.monotonic()-start,1)}
     with open(out,"w",encoding="utf-8",newline="\n") as f:json.dump(e,f,indent=1)
     print(json.dumps(e,indent=1));return 0 if e["ok"] else 1
 if __name__=="__main__":raise SystemExit(main())

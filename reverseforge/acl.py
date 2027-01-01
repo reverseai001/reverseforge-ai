@@ -23,7 +23,25 @@ def find(b,start=0):
         if 76<=size<=len(b)-a and b[at+7]==12 and check(b[at:a+size])==mark:return a,a+size
     return None
 def _f(v):return struct.unpack("<f",struct.pack("<f",v))[0]
-def _w(v):return (*v,math.sqrt(max(0.0,1-sum(x*x for x in v))))
+def _w(v):
+    """The fourth number of a turning. When the rounding of the other three made them too long, they give way."""
+    s=sum(x*x for x in v)
+    if s>1:q=math.sqrt(s);return (*(x/q for x in v),0.0)
+    return (*v,math.sqrt(1-s))
+def _between(a,b,f,turn):
+    """What a game shows between two pictures, where one was left out."""
+    if turn and sum(x*y for x,y in zip(a,b))<0:b=[-x for x in b]
+    v=[x+(y-x)*f for x,y in zip(a,b)]
+    if turn:q=math.sqrt(sum(x*x for x in v)) or 1.0;v=[x/q for x in v]
+    return tuple(v)
+def _range(ends,own):
+    """Where the numbers of a stretch begin, and how far they go."""
+    low,span=ends[:3],ends[3:];return (low,span) if own is None else ([l+e*o/255 for l,e,o in zip(low,span,own[:3])],[e*o/255 for e,o in zip(span,own[3:])])
+def _code(v,low,span,bits):
+    x=0;top=(1<<bits)-1
+    for y,l,s in zip(v,low,span):x=x<<bits|(max(0,min(top,round((y-l)/s*top))) if s else 0)
+    return x
+def _raw(v):return int.from_bytes(struct.pack(f">{len(v)}f",*v),"big")
 class Clip:
     """A block. lines(kind, track) gives its values; set() gives it others; bytes() writes it."""
     def __init__(self,b):
@@ -33,7 +51,7 @@ class Clip:
         self.version,self.way,kind,self.tracks,self.samples,self.rate,self.flags=struct.unpack_from("<HBBIIfI",b,12);x=self.flags
         if self.version not in VERSIONS:raise ValueError("This movement is packed with a version of ACL that is not known here")
         if self.way or kind!=12:raise ValueError("This block of ACL holds no movement of bones")
-        if x>>8&1 or x>>10&1:raise ValueError("Pictures of this movement lie in another file (an ACL database), or were left out. That is not read here")
+        if x>>8&1:raise ValueError("Pictures of this movement lie in another file (an ACL database). That is not read here")
         self.form=x>>4&15
         if self.form not in (0,2,3):raise ValueError("The turnings of this movement are kept in a form that is not known here")
         if not 0<self.tracks<=65535 or not 0<self.samples<=MOST:raise ValueError("The movement packed with ACL is damaged")
@@ -50,6 +68,12 @@ class Clip:
         if not 0<n<=self.samples or sum(moving)+sum(still)>3*T:raise ValueError("The movement packed with ACL is damaged")
         self.starts=list(struct.unpack_from(f"<{n}I",b,at+52)) if n>1 else [0]
         if self.starts[0] or any(p>=q for p,q in zip(self.starts,self.starts[1:]+[self.samples])):raise ValueError("The movement packed with ACL is damaged")
+        each=16;self.keep=[list(range(self._count(s))) for s in range(n)]
+        if self.flags>>10&1:  # pictures that follow from those around them were left out
+            each=20
+            for s in range(n):
+                w=struct.unpack_from("<I",b,at+heads+20*s+16)[0];m=self._count(s);self.keep[s]=[c for c in range(32) if w>>31-c&1]
+                if m>32 or not self.keep[s] or self.keep[s][0] or self.keep[s][-1]!=m-1:raise ValueError("The movement packed with ACL is damaged")
         words=(T+15)//16;self.kind={};p=at+types
         for k in KINDS:
             if k=="scale" and not self.scaled:self.kind[k]=[0]*T;continue
@@ -75,7 +99,7 @@ class Clip:
         slots,size=self._slots()
         if size!=self.padded:raise ValueError("The movement packed with ACL is damaged")
         for s in range(n):
-            pose,_,_,q=struct.unpack_from("<4I",b,at+heads+16*s);q+=at;forms=b[q:q+size];q+=size;q+=q%2;part=b[q:q+6*size*(n>1)];q+=len(part);q+=-q%4;count=self._count(s);widths=[]
+            pose,_,_,q=struct.unpack_from("<4I",b,at+heads+each*s);q+=at;forms=b[q:q+size];q+=size;q+=q%2;part=b[q:q+6*size*(n>1)];q+=len(part);q+=-q%4;count=len(self.keep[s]);widths=[]
             for k,i in self.order:
                 slot=slots.get((k,i));bits=_PLAIN if slot is None else forms[slot]
                 if bits>31 and not(self.version==7 and bits==32) or bits>23 and bits<31:raise ValueError("The movement packed with ACL is damaged")
@@ -114,11 +138,12 @@ class Clip:
                     g=[self.still[k,i] if s==1 else self.move[k,i][0] for i in own[j:j+group]];v=[x for c in zip(*g) for x in c];row=struct.pack(f"<{len(v)}f",*v)
                     if s==1:fixed+=row
                     else:ranges+=row
-        heads=52+(4*(n+1) if n>1 else 0);a=heads+16*n;c=a+len(types);d=c+len(fixed);out=bytearray(d+len(ranges))
+        less=any(len(k)<self._count(s) for s,k in enumerate(self.keep)) or self.flags>>10&1;each=20 if less else 16;heads=52+(4*(n+1) if n>1 else 0);a=heads+each*n;c=a+len(types);d=c+len(fixed);out=bytearray(d+len(ranges))
         struct.pack_into("<13I",out,0,n,size,*(self.kind[k].count(2) for k in KINDS),*(self.kind[k].count(1) for k in KINDS),NONE,heads,a,c,d)
         if n>1:struct.pack_into(f"<{n+1}I",out,52,*self.starts,NONE)
         out[a:c]=types;out[c:d]=fixed;out[d:]=ranges
         for s in range(n):
+            if less:struct.pack_into("<I",out,heads+20*s+16,sum(1<<31-c for c in self.keep[s]))
             at=len(out);forms=bytearray(size);part=bytearray(6*size*(n>1));widths=[]
             for k,i in order:
                 bits,own,_=self.move[k,i][1][s];widths.append(32*self.wide[k] if bits==_PLAIN or bits>23 else 3*bits)
@@ -126,8 +151,8 @@ class Clip:
                     forms[slot]=bits
                     if own is not None:
                         for j,x in zip(self._spots(slot,k),own):part[j]=x
-            pose=sum(widths);by=[sum(w for (k,_),w in zip(order,widths) if k==kind) for kind in KINDS[:2]];struct.pack_into("<4I",out,heads+16*s,pose,*by,at);out+=forms;out+=bytes(len(out)%2);out+=part;out+=bytes(-len(out)%4);rows=[self.move[key][1][s][2] for key in order];bits=[]
-            n_=self._count(s);whole=pose*n_;x=0
+            pose=sum(widths);by=[sum(w for (k,_),w in zip(order,widths) if k==kind) for kind in KINDS[:2]];struct.pack_into("<4I",out,heads+each*s,pose,*by,at);out+=forms;out+=bytes(len(out)%2);out+=part;out+=bytes(-len(out)%4);rows=[self.move[key][1][s][2] for key in order];bits=[]
+            n_=len(self.keep[s]);whole=pose*n_;x=0
             for c in range(n_):
                 y=0
                 for w,r in zip(widths,rows):y=y<<w|r[c]
@@ -144,15 +169,28 @@ class Clip:
         if s==0:return [(0.0,0.0,0.0,1.0) if turn else (self.rest,)*3 if k=="scale" else (0.0,)*3] if self.known else None
         if s==1:return [full(self.still[k,i])]
         ends,parts=self.move[k,i];out=[]
-        for bits,own,codes in parts:
-            if bits==_PLAIN or bits>23:
-                n=self.wide[k];out+=[full(struct.unpack(f"<{n}f",struct.pack(f"<{n}I",*(x>>32*(n-1-j)&NONE for j in range(n))))) for x in codes];continue
-            low,span=ends[:3],ends[3:]
-            if not bits:  # still in this stretch: 16 bits for each number, of the range of the whole
-                u=[(own[2*c]<<8|own[2*c+1])/65535 for c in range(3)] if turn else [v/65535 for v in struct.unpack("<3H",own)];out+=[full([l+e*x for l,e,x in zip(low,span,u)])]*len(codes);continue
-            if own is not None:low,span=[l+e*o/255 for l,e,o in zip(low,span,own[:3])],[e*o/255 for e,o in zip(span,own[3:])]
-            top=(1<<bits)-1;out+=[full([l+e*(x>>bits*(2-c)&top)/top for c,(l,e) in enumerate(zip(low,span))]) for x in codes]
+        for s,part in enumerate(parts):
+            have=self._kept(k,ends,part);keep=self.keep[s]
+            if len(keep)==self._count(s):out+=have;continue
+            for p,q,a,b in zip(keep,keep[1:],have,have[1:]):out+=[a,*(_between(a,b,(c-p)/(q-p),turn) for c in range(p+1,q))]
+            out.append(have[-1])
         return out
+    def _kept(self,k,ends,part):
+        """The values of a stretch, without the pictures that were left out."""
+        bits,own,codes=part;turn=k=="rotation";full=lambda v:tuple(v) if not turn or len(v)==4 else _w(v)
+        if bits==_PLAIN or bits>23:n=self.wide[k];return [full(struct.unpack(f"<{n}f",struct.pack(f"<{n}I",*(x>>32*(n-1-j)&NONE for j in range(n))))) for x in codes]
+        if not bits:  # still in this stretch: 16 bits for each number, of the range of the whole
+            if own is None:raise ValueError("The movement packed with ACL is damaged")
+            u=[(own[2*c]<<8|own[2*c+1])/65535 for c in range(3)] if turn else [v/65535 for v in struct.unpack("<3H",own)];return [full([l+e*x for l,e,x in zip(ends[:3],ends[3:],u)])]*len(codes)
+        low,span=_range(ends,own);top=(1<<bits)-1;return [full([l+e*(x>>bits*(2-c)&top)/top for c,(l,e) in enumerate(zip(low,span))]) for x in codes]
+    def fill(self):
+        """Puts the pictures back that were left out, as a game shows them: a new line may need them. The bits of the others stay."""
+        for (k,i),(ends,parts) in self.move.items():
+            whole=self.line(k,i)
+            for s,part in enumerate(parts):
+                old=dict(zip(self.keep[s],part[2]));bits,own=part[:2];a=self.starts[s]
+                part[2]=[old[c] if c in old else 0 if not bits else _raw([_f(x) for x in whole[a+c][:self.wide[k]]]) if bits==_PLAIN or bits>23 else _code(whole[a+c],*_range(ends,own),bits) for c in range(self._count(s))]
+        self.keep=[list(range(self._count(s))) for s in range(len(self.starts))];self.flags&=~(1<<10)
     def set(self,k,i,line):
         """Gives a bone other values: one, or one for each picture."""
         if len(line) not in (1,self.samples):raise ValueError("The new movement has another number of pictures")
@@ -167,23 +205,22 @@ class Clip:
         if k=="scale" and not self.scaled:self.scaled=True
         close=CLOSE[k];self.still.pop((k,i),None);self.move.pop((k,i),None)
         if all(abs(x-y)<=close/4 for v in rows for x,y in zip(v,rows[0])):self.kind[k][i]=1;self.still[k,i]=tuple(rows[0]);return
-        self.kind[k][i]=2;ends=self.starts+[self.samples];parts=[rows[a:z] for a,z in zip(ends,ends[1:])];plain=lambda p:[int.from_bytes(struct.pack(f">{len(v)}f",*v),"big") for v in p]
+        for a,keep in zip(self.starts,self.keep):
+            if any(max(abs(x-y) for x,y in zip(_between(line[a+p],line[a+q],(c-p)/(q-p),turn)[:3],line[a+c]))>close for p,q in zip(keep,keep[1:]) for c in range(p+1,q)):self.fill();break
+        self.kind[k][i]=2;parts=[[rows[a+c] for c in keep] for a,keep in zip(self.starts,self.keep)];plain=lambda p:[_raw(v) for v in p]
         if not self.spread[k]:self.move[k,i]=[None,[[_PLAIN,None,plain(p)] for p in parts]];return
         low=[min(c) for c in zip(*rows)];span=[_f(max(c)-l) for c,l in zip(zip(*rows),low)];out=[]
         for p in parts:
             own=None;a,e=low,span
             if len(parts)>1:
                 u=[[(x-l)/s if s else 0.0 for x in c] for c,l,s in zip(zip(*p),low,span)];first=[max(0,min(255,math.floor(min(c)*255+1e-9))) for c in u];size=[max(0,min(255,math.ceil(max(c)*255-f-1e-9))) for c,f in zip(u,first)]
-                own=bytes(first+size);a=[l+s*f/255 for l,s,f in zip(low,span,first)];e=[s*w/255 for s,w in zip(span,size)]
+                own=bytes(first+size);a,e=_range((*low,*span),own)
             for bits in _BITS.get(self.version,(*range(3,20),31)):
                 if bits>23:codes=plain(p);own=bytes(6) if own is not None else None;break
-                top=(1<<bits)-1;codes=[];good=True
+                codes=[];good=True;top=(1<<bits)-1
                 for v in p:
-                    x=0
-                    for y,l,s in zip(v,a,e):
-                        q=max(0,min(top,round((y-l)/s*top))) if s else 0;x=x<<bits|q
-                        if abs(l+s*q/top-y)>close:good=False;break
-                    if not good:break
+                    x=_code(v,a,e,bits)
+                    if any(abs(l+s*(x>>bits*(2-c)&top)/top-y)>close for c,(y,l,s) in enumerate(zip(v,a,e))):good=False;break
                     codes.append(x)
                 if good:break
             out.append([bits,own,codes])
