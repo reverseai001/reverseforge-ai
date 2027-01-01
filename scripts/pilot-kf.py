@@ -19,7 +19,7 @@ def pyffi(b=None):
     d=N.Data();d.read(io.BytesIO(b));return d
 def made(seed):
     """(a file by PyFFI, what is in it: {name: {what: the points or keys}})"""
-    N=pyffi();rnd=random.Random(seed);d=N.Data(version=0x14020007,user_version=11,user_version_2=34)
+    N=pyffi();rnd=random.Random(seed);d=N.Data(version=0x14020007,user_version=11,user_version_2=34);d.header.endian_type=1
     s=N.NiControllerSequence();s.name=b"Seq%d"%seed;s.start_time=0.0;s.stop_time=rnd.uniform(.5,4);s.frequency=1.0;s.weight=1.0;s.cycle_type=rnd.choice((0,2));keys=N.NiTextKeyExtraData();keys.num_text_keys=2;keys.text_keys.update_size()
     for k,(t,v) in zip(keys.text_keys,((0.0,b"start"),(s.stop_time,b"end"))):k.time=t;k.value=v
     s.text_keys=keys;want={};bones=rnd.randint(2,12);points=rnd.randint(4,40);shared=N.NiBSplineData();basis=N.NiBSplineBasisData();basis.num_control_points=points;shorts=[]
@@ -47,7 +47,9 @@ def made(seed):
         c.interpolator=p
     shared.num_short_control_points=len(shorts);shared.short_control_points.update_size()
     for i,v in enumerate(shorts):shared.short_control_points[i]=v
-    d.roots=[s];o=io.BytesIO();d.write(o);return o.getvalue(),want,s.stop_time
+    d.roots=[s];o=io.BytesIO();d.write(o);b=o.getvalue()
+    if b[39:44]!=b"\x07\x00\x02\x14\x01":raise SystemExit("PyFFI wrote another head: "+repr(b[:80]))
+    return b,want,struct.unpack("<f",struct.pack("<f",s.stop_time))[0]
 def near(k,a,b):return nifmove._angle(a,b) if k=="turn" else max(abs(x-y) for x,y in zip(a,b))
 def held(x,k,t,stop):
     """What the file has at a moment, from the numbers that PyFFI was given. A smooth curve by its definition."""
