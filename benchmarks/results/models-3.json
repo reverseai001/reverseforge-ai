@@ -2,7 +2,7 @@
  "schema_version": 1,
  "kind": "models",
  "blender": "4.0.2",
- "seconds_in_blender": 91.4,
+ "seconds_in_blender": 84.3,
  "witness": true,
  "rows": [
   {
@@ -18,7 +18,7 @@
    "skins": 6,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.09,
+   "seconds": 0.06,
    "blender": {
     "nothing": {
      "bones": 4,
@@ -120,7 +120,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.43,
+   "seconds": 0.38,
    "blender": {
     "nothing": {
      "vertices": 20079,
@@ -231,7 +231,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.3,
+   "seconds": 0.25,
    "blender": {
     "nothing": {
      "vertices": 14953,
@@ -344,7 +344,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.42,
+   "seconds": 0.35,
    "blender": {
     "nothing": {
      "vertices": 20079,
@@ -455,7 +455,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.08,
+   "seconds": 0.07,
    "blender": {
     "nothing": {
      "vertices": 4176,
@@ -564,7 +564,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.22,
+   "seconds": 0.18,
    "blender": {
     "nothing": {
      "vertices": 11274,
@@ -673,7 +673,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.05,
+   "seconds": 0.04,
    "blender": {
     "nothing": {
      "vertices": 2223,
@@ -782,7 +782,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.05,
+   "seconds": 0.04,
    "blender": {
     "nothing": {
      "vertices": 2730,
@@ -890,7 +890,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.05,
+   "seconds": 0.04,
    "blender": {
     "nothing": {
      "vertices": 2277,
@@ -1395,7 +1395,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -1485,7 +1485,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.07,
+   "seconds": 0.06,
    "blender": {
     "nothing": {
      "vertices": 3072,
@@ -1610,7 +1610,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.07,
+   "seconds": 0.06,
    "blender": {
     "nothing": {
      "vertices": 3072,
@@ -1806,7 +1806,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -1885,7 +1885,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -1964,7 +1964,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2038,7 +2038,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2112,7 +2112,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2186,7 +2186,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2260,7 +2260,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2375,7 +2375,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2490,7 +2490,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -2577,7 +2577,7 @@
    "skins": 2,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.14,
+   "seconds": 0.13,
    "blender": {
     "nothing": {
      "bones": 13,
@@ -2683,7 +2683,7 @@
    "skins": 2,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.14,
+   "seconds": 0.12,
    "blender": {
     "nothing": {
      "bones": 13,
@@ -2821,7 +2821,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.06,
+   "seconds": 0.05,
    "blender": {
     "nothing": {
      "vertices": 2448,
@@ -4048,26 +4048,18 @@
    "status": "read",
    "stream": 130,
    "parts": 13,
-   "unknown_parts": [
-    [
-     "BSSkin::BoneData",
-     2
-    ],
-    [
-     "BSSkin::Instance",
-     2
-    ]
-   ],
+   "unknown_parts": [],
    "shapes": 2,
    "vertices": 272,
-   "skins": 0,
+   "skins": 2,
    "pictures": 0,
    "same_bytes_untouched": true,
    "seconds": 0.01,
    "blender": {
     "nothing": {
-     "vertices": 272,
-     "keeps_numbers": true,
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
      "back": {
       "the same": 2
      },
@@ -4083,10 +4075,12 @@
     "move": {
      "moved": [
       68,
-      68
+      68,
+      16
      ],
-     "vertices": 272,
-     "keeps_numbers": true,
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
      "back": {
       "changed in place": 2
      },
@@ -4095,16 +4089,39 @@
      "changed": {
       "moved": 136
      },
-     "farthest_from_the_right_place": 0,
+     "farthest_from_the_right_place": 3.4570693969726562e-06,
      "witness": {
       "same_shapes": true,
       "farthest_place": 4.999999969612645e-09
      }
     },
     "more": {
-     "vertices": 272,
-     "keeps_numbers": true,
-     "back": "The vertices or faces of the shape cylinder_1#3 are others now (136 to 374), and they have to stay: it has a skin that is not built anew here. Only the places, uv, normals and colors of the same vertices can change"
+     "bones": 2,
+     "vertices": 314,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 4,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 2.86102294921875e-06,
+     "box_differs": 0.0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     },
+     "skins": {
+      "shapes": 2,
+      "pieces": 0,
+      "nifly_and_we_apart": 0.00016,
+      "old_points": 272,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
     }
    },
    "pictures_differ": {
@@ -4506,7 +4523,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -4585,7 +4602,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.12,
+   "seconds": 0.09,
    "blender": {
     "nothing": {
      "vertices": 5651,
@@ -4664,7 +4681,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.11,
+   "seconds": 0.1,
    "blender": {
     "nothing": {
      "vertices": 5651,
@@ -4743,7 +4760,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 174,
@@ -4908,7 +4925,7 @@
    "skins": 0,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.01,
+   "seconds": 0.0,
    "blender": {
     "nothing": {
      "vertices": 272,
@@ -5087,7 +5104,7 @@
    "skins": 0,
    "pictures": 4,
    "same_bytes_untouched": true,
-   "seconds": 0.77,
+   "seconds": 0.63,
    "blender": {
     "nothing": {
      "images": 4,

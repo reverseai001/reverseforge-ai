@@ -2,7 +2,7 @@
  "schema_version": 1,
  "kind": "models",
  "blender": "4.0.2",
- "seconds_in_blender": 36.4,
+ "seconds_in_blender": 50.7,
  "witness": true,
  "rows": [
   {
@@ -123,7 +123,7 @@
    "skins": 1,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.05,
+   "seconds": 0.04,
    "blender": {
     "nothing": {
      "bones": 15,
@@ -217,7 +217,7 @@
    "skins": 2,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.09,
+   "seconds": 0.08,
    "blender": {
     "nothing": {
      "bones": 12,
@@ -407,7 +407,7 @@
    "skins": 2,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.09,
+   "seconds": 0.07,
    "blender": {
     "nothing": {
      "bones": 12,
@@ -502,7 +502,7 @@
    "skins": 2,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.08,
+   "seconds": 0.07,
    "blender": {
     "nothing": {
      "bones": 12,
@@ -632,10 +632,10 @@
       "moved": 472,
       "normals": 68
      },
-     "farthest_from_the_right_place": 0.0006912658861873415,
+     "farthest_from_the_right_place": 4.7522285013701804e-05,
      "witness": {
       "same_shapes": true,
-      "farthest_place": 5.019156892330794e-07
+      "farthest_place": 4.966150584066878e-07
      }
     },
     "more": {
@@ -648,11 +648,11 @@
      "changed_parts": 3,
      "same_bytes": false,
      "changed": {},
-     "old_points_farthest": 0.0006846531467209949,
-     "box_differs": 0.0005364418029785156,
+     "old_points_farthest": 4.7132163212400696e-05,
+     "box_differs": 3.4332275390625e-05,
      "witness": {
       "same_shapes": true,
-      "farthest_place": 5.003540283946473e-07
+      "farthest_place": 5.019836566245734e-07
      },
      "skins": {
       "shapes": 1,
@@ -1136,7 +1136,7 @@
    "skins": 16,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.37,
+   "seconds": 0.33,
    "blender": {
     "nothing": {
      "bones": 1,
@@ -1251,7 +1251,7 @@
    "skins": 3,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.06,
+   "seconds": 0.05,
    "blender": {
     "nothing": {
      "bones": 1,
@@ -1599,7 +1599,7 @@
    "skins": 1,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.05,
+   "seconds": 0.04,
    "blender": {
     "nothing": {
      "bones": 15,
@@ -1693,7 +1693,7 @@
    "skins": 1,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.05,
+   "seconds": 0.04,
    "blender": {
     "nothing": {
      "bones": 15,
@@ -1787,7 +1787,7 @@
    "skins": 1,
    "pictures": 0,
    "same_bytes_untouched": true,
-   "seconds": 0.04,
+   "seconds": 0.06,
    "blender": {
     "nothing": {
      "bones": 15,
@@ -2046,6 +2046,207 @@
    "sha256": "9495635f742ed6a802e398a15e37c2985de029df926d1caf0a079ccbc6d71f43",
    "bytes": 1014,
    "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "drone_actor",
+   "sha256": "13caf8d8bcb5e0e65d426bee891d5549f17307e7d1f0fcd7477e83cfa4e1199e",
+   "bytes": 1047466,
+   "status": "read",
+   "stream": 130,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 1,
+   "vertices": 28117,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.73,
+   "blender": {
+    "nothing": {
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    },
+    "move": {
+     "moved": [
+      13829,
+      16
+     ],
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 13829,
+      "normals": 139
+     },
+     "farthest_from_the_right_place": 0.0062500046566125594,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    },
+    "more": {
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": "The shape FPVDroneBody#2 has 102703 vertices and 146712 faces now. The format takes 65535 vertices, and in Skyrim as many faces"
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00436,
+    "spread_of_the_original": 9.58
+   }
+  },
+  {
+   "model": "drone_camera",
+   "sha256": "2aa09b847bf117163683b0fba295fc7065abafa3236fc3fbba6939378fa7482f",
+   "bytes": 1047466,
+   "status": "read",
+   "stream": 130,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 1,
+   "vertices": 28117,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.69,
+   "blender": {
+    "nothing": {
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    },
+    "move": {
+     "moved": [
+      13829,
+      16
+     ],
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 13829,
+      "normals": 139
+     },
+     "farthest_from_the_right_place": 0.0062500046566125594,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    },
+    "more": {
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": "The shape FPVDroneBody#2 has 102703 vertices and 146712 faces now. The format takes 65535 vertices, and in Skyrim as many faces"
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00436,
+    "spread_of_the_original": 9.58
+   }
+  },
+  {
+   "model": "drone_camera_hit67",
+   "sha256": "6db0c0cf59a9691747c30c29b249e9090c155112e7732a1f6243051fe15702fd",
+   "bytes": 1047466,
+   "status": "read",
+   "stream": 130,
+   "parts": 7,
+   "unknown_parts": [],
+   "shapes": 1,
+   "vertices": 28117,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.68,
+   "blender": {
+    "nothing": {
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    },
+    "move": {
+     "moved": [
+      13829,
+      16
+     ],
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 13829,
+      "normals": 139
+     },
+     "farthest_from_the_right_place": 0.0062500046566125594,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 8.660253985211944e-09
+     }
+    },
+    "more": {
+     "bones": 1,
+     "vertices": 28159,
+     "keeps_numbers": false,
+     "back": "The shape FPVDroneBody#2 has 102703 vertices and 146712 faces now. The format takes 65535 vertices, and in Skyrim as many faces"
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00436,
+    "spread_of_the_original": 9.58
+   }
   },
   {
    "model": "fountain",

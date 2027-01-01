@@ -40,7 +40,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | --- | --- | --- | --- | --- |
 | Textura DDS: BC1, BC3, BC4, BC5, BC7, RGBA8 | Sim | Formato, tamanho, níveis | PNG | Sim |
 | Textura DDS: outros formatos, cubo | Sim | Formato, tamanho, níveis | Não | Só um `.dds` pronto |
-| Modelo NIF do Skyrim de 2011, do SE e do Fallout 4 (fluxos 83, 100, 130, 132 e 139) | Sim | Geometria, materiais, nós, pesos; o que não é conhecido fica byte a byte | GLB, com texturas (`pack-take --as glb`) | Sim. Com ossos também, no Skyrim; cabeças e peças do Fallout 4 com ossos, só com os mesmos vértices |
+| Modelo NIF do Skyrim de 2011, do SE e do Fallout 4 (fluxos 83, 100, 130, 132 e 139) | Sim | Geometria, materiais, nós, pesos; o que não é conhecido fica byte a byte | GLB, com texturas (`pack-take --as glb`) | Sim. Com ossos também; cabeças do SE, só com os mesmos vértices |
 | Modelo NIF do Morrowind, Oblivion, Fallout 76 e Starfield | Sim | Jogo, partes, texturas citadas | **Não** | Só um arquivo pronto |
 | Modelo COLLADA e OpenSceneGraph | Sim | Texturas citadas | Já é texto | Entra como está |
 | Plugin (`.esm`, `.esp`, `.omwaddon`) | Sim | Nomes de texturas e modelos nos registros sem compressão | Não | Não |
@@ -148,8 +148,8 @@ reverseforge pack-edit jogo.bsa novo.bsa --put meshes/item.nif pasta/item.glb --
 ```
 - **A forma aberta é o glTF** (`gltf.py`), que não sabe nada de jogo nenhum. `nif.py` é o primeiro leitor; outro formato entrega as mesmas listas.
 - **Na volta só muda o que você mudou.** As partes que o leitor não conhece (física, marcadores, cores e luzes que mudam com o tempo) ficam byte a byte. Um `.glb` sem mudança devolve o mesmo arquivo.
-- **Recusado, com o motivo:** esqueleto em outra pose, objeto espelhado, osso que a peça não tinha, vértice sem peso e vértices novos em uma cabeça ou em uma peça do Fallout 4 com ossos. A física não acompanha a forma nova.
-- **Armaduras e roupas do Skyrim:** vértices e faces podem mudar. Exporte com o esqueleto e dê peso a cada vértice novo. Cada face nova entra na parte do corpo da face antiga mais próxima. **Se a peça tem dois arquivos, `_0` e `_1`, mude os dois igual:** o jogo mistura um com o outro, ponto a ponto.
+- **Recusado, com o motivo:** esqueleto em outra pose, objeto espelhado, osso que a peça não tinha, vértice sem peso e vértices novos em uma cabeça do Skyrim SE. A física não acompanha a forma nova.
+- **Armaduras e roupas:** vértices e faces podem mudar. Exporte com o esqueleto e dê peso a cada vértice novo. Cada face nova entra na parte do corpo (no Fallout 4, no segmento) da face antiga mais próxima. **Se uma peça do Skyrim tem dois arquivos, `_0` e `_1`, mude os dois igual:** o jogo mistura um com o outro, ponto a ponto.
 - **Medido** (BENCHMARK 21): 48 modelos, 122 idas e voltas pelo Blender 4.0.2, conferidas pelo Nifly, um leitor independente. **Nenhum jogo nem motor mostrou ainda um modelo mudado assim.**
 
 ### Movimentos: portas, efeitos e personagens

@@ -767,7 +767,9 @@ As versões seguintes foram feitas por nós a partir do pacote público. Nenhuma
 | Peças públicas refeitas a partir delas mesmas | 70 de 70 com as mesmas faces em cada parte e os mesmos pesos; 17 tabelas saem com os mesmos bytes |
 
 - **Defeito achado e corrigido:** uma capa voltava com um ponto “movido” sem ninguém mexer, porque o arredondamento passa por duas matrizes.
-- **Limites:** cabeças (`BSDynamicTriShape`) e peças do Fallout 4 com ossos continuam recusadas. Nas amostras, toda peça refeita tem uma só parte do corpo; duas partes, só nos testes próprios. Só um modelo do mod é do Skyrim SE; os outros desse formato vêm dos testes do Nifly. **Nenhum jogo mostrou o resultado.**
+- **Fallout 4:** os ossos agora saem no GLB, e as faces novas entram no segmento da face antiga mais próxima. Um modelo dos testes do Nifly, com duas peças de quatro segmentos, volta com as faces de cada segmento multiplicadas por seis. Três versões de um drone público voltam sem mudança e com pontos movidos; divididas, passam do limite de 65.535 vértices do formato e são recusadas.
+- **Defeito achado e corrigido:** um dos drones voltava 22 unidades fora do lugar, porque o Blender ignora o tamanho de um osso em repouso. O tamanho agora vai na matriz da pele. Os 43 modelos públicos com ossos que temos dão os mesmos pontos de antes. Um modelo que também tem movimentos guarda o tamanho no osso, então ali o risco continua.
+- **Limites:** cabeças (`BSDynamicTriShape`) continuam recusadas. Segmentos divididos em outros menores, só nos testes próprios. Nas amostras, toda peça refeita tem uma só parte do corpo; duas partes, só nos testes próprios. Só um modelo do mod é do Skyrim SE; os outros desse formato vêm dos testes do Nifly. **Nenhum jogo mostrou o resultado.**
 
 ## 22. Para que serve uma textura, com o que outros projetos ensinaram
 `scripts/bench-purpose.py`, resultado em `benchmarks/results/purpose-1.json`. São 2.810 texturas de nove projetos públicos. A resposta certa vem do material e fica escondida; cada projeto é julgado só com os hábitos dos outros oito.
