@@ -89,7 +89,7 @@ class Make(Base):
         for form,(end,_) in repack.FORMS.items():
             for packed in (False,True):
                 if packed and form.startswith(("bsa-morrowind","pak-")):continue
-                out=self.new(end);repack.make(out,files,form,packed=packed);d=inside.look(out);self.assertTrue(d["header_agrees"]);self.assertEqual(set(seen(d)),{n.replace("\\","/") for n in files} if form.startswith("pak-") else {"textures/c.dds","textures/sub/d.dds"})
+                out=self.new(end);repack.make(out,files,form,packed=packed);d=inside.look(out);self.assertTrue(d["header_agrees"]);self.assertEqual(set(seen(d)),{n.replace("\\","/") for n in files} if form.startswith(("pak-","vbf")) else {"textures/c.dds","textures/sub/d.dds"})
                 if "textures" not in form:self.assertEqual(sorted(seen(d).values()),sorted(hashlib.sha256(b).hexdigest() for b in files.values()))
     def test_the_order_is_the_one_that_an_engine_searches(self):
         files={f"f{i%7}/n{i}.txt":bytes([i]) for i in range(200)};out=self.new(".bsa");repack.make(out,files,"bsa-105");rows=creation.Bsa(out).rows;big=lambda k:k[1]<<32|k[0];keys=[(big(creation.key4(a.encode(),True)),big(creation.key4(b.encode()))) for a,b in (r["path"].split("\\") for r in rows)];self.assertEqual(keys,sorted(keys))
@@ -207,4 +207,11 @@ class InTheGame(unittest.TestCase):
         from reverseforge import artifacts
         file=artifacts.bring(c.root,made/"own.bsa",authorized=True,origin="test")["id"];p,done=c.put(file,into="Data");self.assertEqual([(x["path"],x["action"]) for x in p["rows"]],[("Data/own.bsa","replace")])
         self.assertEqual(hashlib.sha256((data/"own.bsa").read_bytes()).hexdigest(),r["to"]["sha256"]);c.out(done["install"]);self.assertEqual(c.tree(),before);self.assertEqual((data/"own.bsa").read_bytes(),old)
+class SmallVbf(Base):
+    def test_a_new_vbf_is_the_one_that_the_layout_asks_for(self):
+        files=[("gamedata/Own/A.dds.phyre",NOISE*3),("gamedata/b.txt",b"x"*200_000),("c",b"")];out=self.dir/"n.vbf";repack.make(out,dict(files),"vbf");self.assertEqual(out.read_bytes(),vbf(files))
+        for bad in ({"../x":b"1"},{"a\\b":b"1","a/b":b"2"},{"":b"1"}):
+            with self.assertRaises(ValueError):repack.make(self.dir/"bad.vbf",bad,"vbf")
+            self.assertFalse((self.dir/"bad.vbf").exists())
+
 if __name__=="__main__":unittest.main()

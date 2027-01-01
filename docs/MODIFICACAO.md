@@ -29,7 +29,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | BSA 103 e 104 | Sim | Sim (menos XMem) | Sim | Sim | Mods e testes públicos: igual, menos marcas do cabeçalho | Não | Não |
 | BSA do Morrowind | Sim | Sim | Sim | Sim | Um arquivo do bsa-rs refeito byte a byte | Não | Não |
 | BA2 1, 7, 8, 2 e 3 | Sim | Sim (menos PlayStation) | Sim | Só a versão 1 | Volta aos mesmos bytes quando não há compressão; divisão das texturas igual à dos pacotes públicos | Não | Não |
-| VBF (FFX/X-2 e FFXII) | Sim | Sim | Sim | Não | **Nenhuma:** só arquivos nossos | Não | Não |
+| VBF (FFX/X-2 e FFXII) | Sim | Sim | Sim, inteiro; ou só o que mudou, em **arquivos soltos** com as pastas do jogo (`--only-changed`, ou `graphics-plan --loose`) | Sim | Arquivos nossos; a lista do VBF real do FFXII foi lida pelo dono (89.415 entradas, 26 sem explicação) | Não | **Em parte:** o jogo mostrou texturas trocadas por fora, mas não um VBF regravado |
 | PAK 3, 4, 5, 7, 8 e 11 (Unreal 4 e 5) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte**, sem compressão (`--only-changed`) | Sim | Idêntico ao do repak, **byte a byte**, nas seis versões | Não | Não |
 | PAK de outras versões | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
 | UTOC (Unreal 4.25 a 6.0) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte** (`.utoc`, `.ucas` e `.pak`), sem compressão; cada arquivo com o tamanho que tinha, menos texturas da Unreal 5 | Não | O retoc confere o da 5.1 e o da 5.8; o CUE4Parse lê os três. Ainda sem o pacote de um motor para comparar na Unreal 4 | Não | Não |

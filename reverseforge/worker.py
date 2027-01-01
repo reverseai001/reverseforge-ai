@@ -478,9 +478,9 @@ class PackageGraphics:
     @staticmethod
     def check(params,inputs):
         sides=_sides(inputs);inputs=[r for r in inputs if r["id"] not in sides];packs=[r for r in inputs if Path(r["path"]).suffix.lower() in PACKAGES]
-        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192)),"put":({},_puts),"model":("",lambda v:v=="" or v in _color_nets()),"goal":("detailed",lambda v:v in ("faithful","detailed","fast"))})
+        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192)),"put":({},_puts),"model":("",lambda v:v=="" or v in _color_nets()),"goal":("detailed",lambda v:v in ("faithful","detailed","fast")),"loose":(False,lambda v:type(v) is bool)})
         if not 1<=len(packs)<=8 or set(p["put"].values())!={r["id"] for r in inputs if r not in packs}:raise ValueError("Use packages of a game ("+", ".join(PACKAGES)+"), and for each other file say in put to which path of the package it goes")
-        for k,plain in (("put",{}),("model",""),("goal","detailed")):
+        for k,plain in (("put",{}),("model",""),("goal","detailed"),("loose",False)):
             if p[k]==plain:del p[k]  # the same task as before there was such a choice
         if not p["package"] and len(packs)==1:p["package"]=packs[0]["id"]
         if p["package"] not in {r["id"] for r in packs}:raise ValueError("package says which of the files is changed, by its id. The models in the others only tell what a texture is for")
@@ -493,7 +493,7 @@ class PackageGraphics:
         files=_laid(ctx);p=ctx.params;put=p.get("put",{});plan=ctx.work/"graphics"
         if ctx.checkpoint is None or not (plan/graphics.PLAN).is_file():
             if plan.exists():shutil.rmtree(plan)
-            pack=next(q for q,r in files if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in files if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in files if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"],model=p.get("model"),goal=p.get("goal","detailed"));ctx.save({"planned":True},0,max(1,d["textures"]))
+            pack=next(q for q,r in files if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in files if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in files if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"],model=p.get("model"),goal=p.get("goal","detailed"),loose=p.get("loose",False));ctx.save({"planned":True},0,max(1,d["textures"]))
         else:d=graphics.show(plan)
         if p["change"] and d["feasible"]!="no":d=graphics.run(plan,authorized=True,device=p["device"],say=lambda done,total:ctx.save({"planned":True},done,total))
         if ctx.out.exists() and "result" not in d:shutil.rmtree(ctx.out)
@@ -503,6 +503,7 @@ class PackageGraphics:
             for k in ("package","receipt"):d["result"][k]=Path(d["result"][k]).name
             for n in (d["result"]["package"],*d["result"].get("with",()),d["result"]["receipt"]):
                 if (at/n).is_file():os.replace(at/n,ctx.out/n)  # an attempt that ended here has moved it already
+            if (at/"open").is_dir():os.replace(at/"open",ctx.out/"open")
         (ctx.out/"graphics.json").write_text(json.dumps(d,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");shutil.rmtree(plan)
         for x in d["steps"]:print(json.dumps(x,ensure_ascii=False,separators=(",",":"))[:900])
         print(json.dumps({k:v for k,v in d.items() if k not in ("steps","wish")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({"planned":True},1,1)

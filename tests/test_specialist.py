@@ -88,6 +88,10 @@ class Cases(Base):
     def test_a_game_with_phyreengine(self):
         g=self.dir/"Doze";g.mkdir();p=g/"FFXII.vbf";b=model();p.write_bytes(vbf([("gamedata/own/pole.dae.phyre",b),("gamedata/own/x.txt",b"x")]));r=self.start("mudar o modelo 3D",g);self.assertEqual(r["engine"],"phyreengine");r=self.go();self.assertEqual(r["next"]["step"],"change",r);f=self.case/r["next"]["files"][0];f.write_bytes(remade(f.read_bytes(),{"Pole#1":taller}));r=self.go();self.assertEqual(r["next"]["step"],"install",r)
         pack=inside.PACKS["VBF"](Path(r["result"]["package"]));got=b"".join(pack.pieces(next(x for x in pack.rows if x["path"].endswith(".phyre"))));self.assertEqual([x.count for x in phyre_mesh.Model(got).parts],[4,16])
+        # Only the changed file, as an open file. The engine finds it by its hash, in whatever folder the loader reads, and no second package is made.
+        self.assertEqual([x["path"] for x in r["result"]["open_files"]],["gamedata/own/pole.dae.phyre"]);self.assertEqual(len(pack.rows),1);f=self.case/"work/result/open/gamedata/own/pole.dae.phyre";self.assertEqual(f.read_bytes(),got);self.assertIn("carregador",r["next"]["say"]);before=p.read_bytes()
+        self.assertEqual(self.go()["next"]["step"],"install");to=g/"mods/deploy/any/own/pole.dae.phyre";to.parent.mkdir(parents=True);to.write_bytes(b"another mod");self.assertEqual(self.go()["next"]["step"],"install");shutil.copy(f,to);r=self.go();self.assertEqual(r["next"]["step"],"see");self.assertEqual(p.read_bytes(),before)
+        r=specialist.tell(self.case,True);self.assertIsNone(r["next"]["step"]);self.assertIn("result.open_files",r["next"]["say"])
     def test_what_is_not_done_is_said_with_the_reason(self):
         r=self.start("ray tracing");self.assertEqual((r["way"],r["next"]["step"],[x["step"] for x in r["steps"]]),("no","advise",["look","know","advise"]));self.assertTrue(r["steps"][2]["found"]["tools"]);self.assertEqual(self.go()["next"]["step"],"advise")
         (self.game/"EasyAntiCheat").mkdir();(self.game/"EasyAntiCheat"/"a.dll").write_bytes(b"MZ");r=self.start("texturas 2x",name="b");self.assertEqual((r["way"],r["not_possible"][0]["what"]),("no","anticheat"))

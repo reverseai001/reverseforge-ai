@@ -378,12 +378,24 @@ def _patch(path,out,new,s):
         if not out.stem.endswith("_P"):raise ValueError("The name of a package that goes before the ones of the game ends with _P, for example Meu_mod_P.pak")
         return repack.make(out,new,form,mount=inside.PACKS["PAK"](path).about["mount"])
     if s["package"]=="RDAR":return repack.make(out,new,"archive-12")
+    if s["package"]=="VBF":return repack.make(out,new,"vbf")
     form={"Morrowind":"bsa-morrowind","103":"bsa-103","104":"bsa-104","105":"bsa-105"}.get(v) if s["package"]=="BSA" else "ba2-1" if v=="1" else None
     if form is None:raise ValueError("A new archive of this version is not written here. edit can change the archive itself")
     if form=="ba2-1" and s["rows"] and all(x.get("is",{}).get("what")=="texture" for x in s["rows"]):form="ba2-1-textures"
     return repack.make(out,new,form)
 def patch(path,out,files,*,use=None,mips=None,authorized=False):
     return _run("patch",path,out,files,use,mips,authorized,_patch)
+def lay(receipt,folder):
+    """The changed files of a small package as open files, in the folders that they have in the game: for a loader that reads those before the package. folder must not exist yet."""
+    receipt=Path(receipt);folder=Path(folder);r=again(receipt)
+    if folder.exists() or not r["result"] or not all(r["files"].values()):raise ValueError("Name a new folder, and the receipt of a package that is as it was made")
+    d=load_object(receipt,16*MIB);pack=inside.PACKS[inside.pack_kind(p:=receipt.with_name(d["to"]["name"]))](p);by={x["path"].replace("\\","/"):x for x in pack.rows};rows=[]
+    for x in d["changed"]:
+        n,odd=inside._clean(x["path"])
+        if odd or n!=x["path"].replace("\\","/"):raise ValueError("A file of this package has a path that is not written outside of it")
+        rows.append((n,b"".join(pack.pieces(by[n]))))
+    for n,b in rows:to=folder/n;to.parent.mkdir(parents=True,exist_ok=True);to.write_bytes(b)
+    return [{"path":n,"size":len(b),"sha256":hashlib.sha256(b).hexdigest()} for n,b in rows]
 def again(receipt,original=None):
     """Whether the result, and the original when it is given, are still the ones of the receipt."""
     receipt=Path(receipt);d=load_object(receipt,16*MIB)

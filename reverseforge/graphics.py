@@ -103,15 +103,18 @@ def _given(path,put,use):
     except ValueError as e:rework.learn(path,at=at,why=str(e));raise
     for source,r in zip(put.values(),rows):out.append({"path":r["path"],"what":r["what"] or "file","name":Path(source).name,"from":str(source),"sha256":stream_hash(source)["sha256"],"gives":r["after"]["sha256"],"size":r["after"]["size"],"use":use.get(r["path"]),"changed":r["after"]!=r["before"],"differs_in":r["differs_in"],**({"names_new":r["names_new"][:20]} if r.get("names_new") else {})})
     return out
-def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE,model=None,goal="detailed"):
+def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE,model=None,goal="detailed",loose=False):
     """Steps 1 to 7. folder must not exist yet: it gets the plan and later everything that is made. put is {path in the package: a file that the person changed}.
+    loose: only for a .vbf: no new package of its full size, but the changed files alone, for a loader that reads open files.
     model: one of the list, for every color texture. Without it, each texture gets the one that was measured as nearest for its kind, form and goal, of those on this computer."""
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path).absolute();folder=Path(folder).absolute();beside=[Path(p).absolute() for p in beside]
     if folder.exists() or not folder.parent.is_dir():raise ValueError("Name a new folder, in one that exists")
     if type(most) is not int or not 64<=most<=upscale.MAX_OUT:raise ValueError(f"The largest side goes from 64 to {upscale.MAX_OUT}")
     if model is not None and "color" not in upscale.MODELS.get(model,{}).get("for",()) or goal not in texture_advice.GOALS:raise ValueError("Name a model for colors of texture-models, and a goal: "+", ".join(texture_advice.GOALS))
-    kind=inside.pack_kind(path);s=studies.study(path);d={"schema_version":1,"kind":"graphics-plan","wish":text,"package":{"path":str(path),"kind":kind,"version":s["version"],"size":s["size"],"files":s["files"],"sha256":s["sha256"],"file_sha256":stream_hash(path)["sha256"]},"beside":[str(p) for p in beside],"steps":[{"n":i,"step":n,"by":by,"state":"waiting"} for i,(n,by) in enumerate(STEPS,1)]}
+    kind=inside.pack_kind(path)
+    if loose and kind!="VBF":raise ValueError("Open files alone are made for a .vbf. For Unreal the result is a small package already")
+    s=studies.study(path);d={**({"loose":True} if loose else {}),"schema_version":1,"kind":"graphics-plan","wish":text,"package":{"path":str(path),"kind":kind,"version":s["version"],"size":s["size"],"files":s["files"],"sha256":s["sha256"],"file_sha256":stream_hash(path)["sha256"]},"beside":[str(p) for p in beside],"steps":[{"n":i,"step":n,"by":by,"state":"waiting"} for i,(n,by) in enumerate(STEPS,1)]}
     games=sorted({x["is"].get("game") for x in s["rows"] if x.get("is",{}).get("what")=="model"}-{None});_step(d,1,"done",package=kind,version=s["version"],**({"models_written_for":games[:5]} if games else {}))
     about={"format":kind,"technology":ENGINE.get(kind,"unreal" if kind in ("PAK","UTOC") else "graphics"),"technology_version":s["version"],"size":s["size"]};facts=memory.look(about=about,limit=6)["facts"];before=memory.expect("graphics","enlarge",size=s["size"],format=kind)
     _step(d,2,"done",facts=[{k:f[k] for k in ("id","state","text")} for f in facts],files_known_before=s["from_memory"]["files"],**({"earlier":{k:v for k,v in before.items() if v}} if before["runs"] else {}),**({"earlier_changes":came} if (came:=memory.came("rework",kind)) else {}))
@@ -217,7 +220,7 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     given=d.get("given",[])
     for g in given:
         if not Path(g["from"]).is_file() or stream_hash(g["from"])["sha256"]!=g["sha256"]:raise ValueError(f"A file that you gave is not the one of the plan any more: {g['name']}. Make a new plan"[:300])
-    kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};pak=kind in SMALL;parts=rework.parts_of(pack) if pak else None;made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(rework._png(b) if rework._grey(b) else b),formats=("DDS","PNG")).convert("RGBA")
+    kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};pak=kind in SMALL;loose=d.get("loose");parts=rework.parts_of(pack) if pak else None;made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(rework._png(b) if rework._grey(b) else b),formats=("DDS","PNG")).convert("RGBA")
     def model(t):
         k=(t["model"],d["scale"])
         if k not in nets:
@@ -242,8 +245,8 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     if not ok:learned("failed","No texture could be done");raise ValueError("No texture could be done. The first: "+d["textures"][0]["problem"])
     for t in good:
         if stream_hash(made/t["file"])["sha256"]!=t["sha256"]:t["state"]="again";_save(folder,d);raise ValueError("A finished texture was changed. Start again: it will be made anew")
-    result=folder/"result";result.mkdir(exist_ok=True);out=result/("ReverseForge_P"+path.suffix.lower() if pak else path.name)
-    try:r=(rework.patch if pak else rework.edit)(path,out,{**{t["path"]:made/t["file"] for t in good},**{g["path"]:Path(g["from"]) for g in given}},use={g["path"]:g["use"] for g in given},authorized=True)
+    result=folder/"result";result.mkdir(exist_ok=True);out=result/("ReverseForge_P"+path.suffix.lower() if pak else "ReverseForge.vbf" if loose else path.name)
+    try:r=(rework.patch if pak or loose else rework.edit)(path,out,{**{t["path"]:made/t["file"] for t in good},**{g["path"]:Path(g["from"]) for g in given}},use={g["path"]:g["use"] for g in given},authorized=True)
     except (ValueError,OSError) as e:_step(d,10,"failed",why=str(e)[:300]);_save(folder,d);learned("failed",str(e).replace(path.name,"…")[:200]);raise
     _step(d,10,"done",name=out.name,size=r["to"]["size"],sha256=r["to"]["sha256"]);again=rework.again(Path(r["receipt"]),path);after={x["path"]:x.get("is",{}) for x in studies.study(out)["rows"]} if not pak else _read_back(out,good);wrong=[t["path"] for t in good if [after.get(t["path"],{}).get(k) for k in ("width","height","format")]!=[*t["to"],t["format"]]];put={x["path"]:x["after"]["sha256"] for x in r["changed"]};other=[g["path"] for g in given if put.get(g["path"])!=g["gives"]];count={}
     for t in good:
@@ -251,6 +254,8 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     fine=bool(again["result"] and again["original"]) and not wrong and not other;_step(d,11,"done" if fine else "failed",package_as_in_the_receipt=bool(again["result"]),textures_with_the_planned_size=len(good)-len(wrong),**({"given_as_planned":len(given)-len(other)} if given else {}),defects=count,not_known="Whether the game shows it. That is only seen in the game")
     files=", ".join(p.name for p in uesmall.beside(out))+" (all three)" if kind=="UTOC" else out.name
     d["result"]={"package":str(out),"receipt":r["receipt"],**({"beside":path.name} if pak else {}),**({"with":[p.name for p in uesmall.beside(out)[1:]]} if kind=="UTOC" else {}),"install":[f"Close the game","Copy "+files+f" into the folder of {path.name}","Start the game and look at a place with changed textures"] if pak else [f"Close the game, and keep a copy of the old {path.name} outside of the game",f"Put the new {path.name} in its place","Start the game and look at a place with changed textures"],"restore":["Close the game and delete "+files+". Nothing of the game was replaced"] if pak else [f"Close the game and put the old {path.name} back. Its SHA-256 is {d['package']['file_sha256']}"],"done_in_the_game":False}
+    if loose and fine:
+        laid=rework.lay(Path(r["receipt"]),result/"open");d["result"]|={"open_files":laid,"open_folder":"open","install":["Close the game","Copy what lies in the folder open into the folder that the file loader of the game reads, with all its folders. Which folder that is stands on the page of the loader","Start the game and look at a place with changed textures"],"restore":["Close the game and delete the files that you copied. The package of the game was not replaced"]}
     _step(d,12,"done",installed=False,why="The engine puts nothing into a game. The steps are in result")
     try:
         if good:learned("done" if fine else "failed",None if fine else "The check of the new package failed")

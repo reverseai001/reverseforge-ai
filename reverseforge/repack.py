@@ -18,7 +18,7 @@ from .creation import Ba2,Bsa,key3,key4,key5
 from .evidence import is_link
 
 MIB=1024*1024;MOST_BSA=2**31-1
-FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),"archive-12":(".archive","Cyberpunk 2077"),
+FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),"archive-12":(".archive","Cyberpunk 2077"),"vbf":(".vbf","FINAL FANTASY X/X-2 HD and XII The Zodiac Age"),
        **{f"pak-{v}":(".pak","Unreal Engine "+n) for v,n in ((3,"4.3 to 4.15"),(4,"4.16 to 4.19"),(5,"4.20"),(7,"4.21"),(8,"4.23 to 4.24"),(11,"4.27 to 5.7"))}}
 WRITES=("BSA","BA2","VBF","UNITYFS","RDAR");MAKES=("BSA","BA2","VBF","PAK","UTOC","RDAR")  # a file inside changed; and a new archive
 _fold=lambda s:s.replace("/","\\").casefold()
@@ -218,6 +218,7 @@ def make(out,files,form,*,packed=False,mount="../../../"):
         try:redarchive.make(out,files);return agree(None,out,files)
         except BaseException:
             out.unlink(missing_ok=True);raise
+    if form=="vbf":return _put(out,_make_vbf(files),files)
     if form[:3]=="pak":return _make_pak(out,files,int(form[4:]),packed,mount)
     for n,b in files.items():
         x=n.replace("/","\\").strip("\\").lower()
@@ -228,6 +229,16 @@ def make(out,files,form,*,packed=False,mount="../../../"):
     whole=_make_morrowind(names,packed) if form=="bsa-morrowind" else _make_bsa(names,int(form[4:]),packed) if form[:3]=="bsa" else _make_ba2(names,form.endswith("textures"),packed)
     if form[:3]=="bsa" and sum(map(len,whole))>MOST_BSA:raise ValueError("A .bsa cannot be larger than 2 GiB")
     return _put(out,whole,{n.decode("cp1252"):b for n,b in names.items()})
+def _make_vbf(files):
+    """The paths as they are given, because the game finds a file by the MD5 of its path."""
+    names=b"";hashes=[];rows=[];sizes=[];data=[];at=0;seen=set()
+    for n,b in files.items():
+        raw=n.replace("\\","/").encode()
+        if not raw or b"\0" in raw or not all(p and p not in (".","..") for p in n.replace("\\","/").split("/")) or raw in seen:raise ValueError(f"This name is not possible, or there twice: {n}"[:300])
+        seen.add(raw);hashes.append(hashlib.md5(raw,usedforsecurity=False).digest());rows.append((len(sizes),len(b),at,len(names)));names+=raw+b"\0"
+        for i in range(0,len(b),vbf.BLOCK):x=b[i:i+vbf.BLOCK];z=zlib.compress(x,9);x=z if len(z)<len(x) else x;sizes.append(len(x)%65536);data.append(x);at+=len(x)
+    head=16+48*len(rows)+4+len(names)+2*len(sizes);h=b"SRYK"+struct.pack("<IQ",head,len(rows))+b"".join(hashes)+b"".join(struct.pack("<IIQQQ",f,0,n,head+o,w) for f,n,o,w in rows)+struct.pack("<I",len(names)+4)+names+struct.pack(f"<{len(sizes)}H",*sizes)
+    return [h,*data,hashlib.md5(h,usedforsecurity=False).digest()]
 def _put(out,whole,files):
     try:
         with out.open("xb") as g:

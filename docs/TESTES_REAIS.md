@@ -514,6 +514,24 @@ $py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
 **Não passa se** faltar memória sem uma explicação, ou uma imagem sair com outra cor, com emendas ou virada.
 **Para desfazer:** apague `C:\teste-3d`. Nada no jogo muda.
 
+## 6q. Um caso inteiro no FFXII, com arquivos soltos (branch `claude/advanced-engine-a`, sem instalador ainda)
+Você já viu o jogo aceitar texturas trocadas por fora do pacote. Aqui o motor faz o caminho todo e entrega **só os arquivos mudados**; o VBF não é copiado nem regravado. **Antes:** um carregador de arquivos soltos no jogo, como o [External File Loader](https://www.nexusmods.com/finalfantasy12/mods/170).
+1. No PowerShell, na pasta do ReverseForge, trocando o caminho:
+```powershell
+$py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
+& $py -m reverseforge.cli specialist-start "D:\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE" "texturas crystal 2x" C:\caso-ff12 --authorized
+& $py -m reverseforge.cli specialist-go C:\caso-ff12 --authorized
+```
+   O plano lê o começo de cada textura do pacote. Quanto isso demora em um VBF desse tamanho não foi medido; se parar, o mesmo comando continua.
+2. Siga o que `next.say` disser. Os arquivos ficam em `C:\caso-ff12\work\result\open`; copie-os, com as pastas, para onde o seu carregador lê. A página do Nexus recusa leitura automática, então **o motor não confirmou essa pasta**: use a mesma em que a sua troca já funcionou.
+3. Repita o `specialist-go`: ele acha os arquivos pelo conteúdo. Abra o jogo, olhe, e diga `specialist-tell C:\caso-ff12 yes` (ou `no`).
+
+**Passa se** a textura maior aparecer no jogo e sumir depois de apagar os arquivos copiados.
+**Não passa se** o jogo travar, a textura sair preta, virada ou embaralhada, ou o motor não achar os arquivos copiados. Mande só a saída do `specialist-show C:\caso-ff12`, depois de tirar dela os nomes que você não quiser mostrar.
+**Para desfazer:** apague só os arquivos que você copiou.
+
+O mesmo serve para um modelo ou movimento (`"mudar o modelo 3D"`). Isso ainda **não foi visto no jogo** com nenhum arquivo.
+
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.
 1. No PowerShell, na pasta do ReverseForge, trocando o caminho pelo do seu Skyrim:

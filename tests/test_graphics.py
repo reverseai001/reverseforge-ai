@@ -1,5 +1,6 @@
 """From a wish to a changed package, step by step. The packages are written by the tests; whether a game shows one is not tested here."""
 import contextlib,hashlib,io,json,unittest
+from pathlib import Path
 from unittest import mock
 from reverseforge import cli,graphics,hkx,inside,memory,nif,rework,studies
 from tests.test_creation import bsa
@@ -93,6 +94,11 @@ class Flow(Base):
         v=self.put(vbf([(n.replace("\\","/"),c) for n,c in self.all]),"own.vbf")
         with mock.patch.object(graphics.repack,"WRITES",()):r=self.plan(name="e",p=v)
         self.assertEqual(r["feasible"],"no");self.assertIn("not written here",r["steps"][4]["found"]["why"])
+    def test_a_vbf_gives_open_files_alone_when_wished(self):
+        v=self.put(vbf([(n.replace("\\","/"),c) for n,c in self.all]),"own.vbf");f=self.dir/"o";graphics.plan(v,"texturas 2x",f,loose=True,authorized=True);r=graphics.run(f,authorized=True,device="cpu");rows=r["result"]["open_files"];self.assertEqual(len(rows),r["ready"]);self.assertGreater(len(rows),0)
+        for x in rows:self.assertEqual(hashlib.sha256((f/"result/open"/x["path"]).read_bytes()).hexdigest(),x["sha256"])
+        self.assertEqual(len(inside.PACKS["VBF"](Path(r["result"]["package"])).rows),len(rows));self.assertIn("not replaced",r["result"]["restore"][0])
+        with self.assertRaisesRegex(ValueError,"made for a .vbf"):graphics.plan(self.p,"texturas 2x",self.dir/"p",loose=True,authorized=True)
     def test_what_changed_meanwhile_is_not_used(self):
         self.plan();f=self.dir/"work"/graphics.PLAN;t=f.read_text(encoding="utf-8");f.write_text(t.replace('"scale": 2','"scale": 4'),encoding="utf-8")
         with self.assertRaisesRegex(ValueError,"changed by hand"):graphics.run(self.dir/"work",authorized=True)

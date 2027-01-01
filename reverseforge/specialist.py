@@ -59,6 +59,7 @@ def advice(root,rows,goal,*,guard=(),seconds=5):
     d["packages"]=[x for x in packs if x["kind"]!="UNITYFS"]
     if not _find(d,root,(),end):return {**out,**({"not_possible":no+d["not_possible"]} if d["steps"][0]["found"].get("packed_with_oodle") else {}),"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
     f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change","params":{"put":{"PATH":"id of the changed file"},"only_changed":True}}
+    if kind=="VBF":job["params"]["loose"]=True  # the changed files alone, and no second package of tens of gigabytes
     at=root/f["package"];more=[x.relative_to(root).as_posix() for x in sorted(at.parent.iterdir()) if re.fullmatch(re.escape(at.stem)+r"(_s\d+)?\.ucas",x.name,re.I)] if kind=="UTOC" else []
     return {**out,"package":f["package"],**({"take_too":more} if more else {}),"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take",**({"take_out":{"type":"package-study","params":{"take":f["such_as"][:1],"as":"png" if what=="texture" else "glb"}}} if way=="edit" else {}),"job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
 def _packages(root,rows,most=MOST_PACKAGES):
@@ -178,6 +179,21 @@ def _changed(d,folder):
         if p.is_file() and not is_link(p) and stream_hash(p)["sha256"]!=t["sha256"]:out[t["path"]]=p
     return out
 def _small(d):return d["package"]["kind"] in ("PAK","UTOC")
+def _by_loader(d):
+    """A .vbf has tens of gigabytes, and a loader of the game's players reads open files before it. So only the changed files are made."""
+    return d["package"]["kind"]=="VBF"
+def _lies(d,root,deep=5):
+    """Where the person put the open files, found by their paths and hashes: no folder of a loader is taken for granted. A loader may leave out the first folder of the path."""
+    files=d["result"]["open_files"];todo=[(root,0)];seen=0
+    while todo:
+        at,n=todo.pop();seen+=1
+        for cut in range(3):
+            short=[x["path"].split("/",cut)[-1] for x in files]
+            if all((at/s).is_file() and stream_hash(at/s)["sha256"]==x["sha256"] for s,x in zip(short,files)):return at
+        if n<deep and seen<20_000:
+            try:todo+=[(p,n+1) for p in at.iterdir() if p.is_dir() and not is_link(p)]
+            except OSError:pass
+    return None
 def _loose(d,root):
     """Skyrim takes a file that lies open in its folder Data before the one in an archive. So nothing of the game is replaced, and going back means deleting. Other games of this family need settings for that."""
     p=Path(d["package"]["path"]);return d["package"]["kind"]=="BSA" and p.parent.name.casefold()=="data" and any((root/p.parent/n).is_file() for n in ("Skyrim.esm","skyrim.esm"))
@@ -193,6 +209,7 @@ def _open_files(d,root,folder):
     d["result"]["open_files"]=got;return bool(got)
 def _there(d,root):
     """Whether the result lies in the game, by its hash."""
+    if _by_loader(d):return _lies(d,root) is not None
     if files:=d["result"].get("open_files"):at=root/Path(d["package"]["path"]).parent;return all((at/x["path"]).is_file() and stream_hash(at/x["path"])["sha256"]==x["sha256"] for x in files)
     p=_place(d,root);return all((p.parent/n).is_file() and stream_hash(p.parent/n)["sha256"]==sha for n,sha in ((p.name,d["result"]["sha256"]),*((x["name"],x["sha256"]) for x in load_object(Path(d["result"]["receipt"]),64*MIB)["to"].get("with",()))))
 def _with(receipt):return [x["name"] for x in load_object(Path(receipt),64*MIB)["to"].get("with",())]  # a container of Unreal is three files
@@ -233,13 +250,13 @@ def _plan(d,root,folder):
         # A case that was cut off between the plan and its note: what the plan says still holds.
         try:r=graphics.show(work)
         except ValueError:raise ValueError("The folder work of this case is damaged. Start a new case") from None
-    else:r=graphics.plan(pack,d["wish"],work,beside=_beside(d,root),put=put or None,authorized=True)
+    else:r=graphics.plan(pack,d["wish"],work,beside=_beside(d,root),put=put or None,authorized=True,loose=_by_loader(d))
     if r["feasible"]=="no":
         f=r["steps"][4]["found"];d["not_possible"].append({"what":"plan","why":f["why"],"instead":f["instead"]});_step(d,"plan","no",**f);return False
     _step(d,"plan","done",textures=r["textures"],given=len(r.get("given",[])),how_sure=r["how_sure"],left_out=r["left_out"][:6]);return True
 def _keep(d,root,folder):
     """A copy of the old package in the case, so that going back never hangs on the person."""
-    if _small(d) or _loose(d,root):_step(d,"keep","done",why="The result lies beside the package of the game, which is not replaced");return
+    if _small(d) or _loose(d,root) or _by_loader(d):_step(d,"keep","done",why="The result lies beside the package of the game, which is not replaced");return
     pack=root/d["package"]["path"];size=pack.stat().st_size;sha=stream_hash(pack)["sha256"];to=folder/"original"/pack.name
     if shutil.disk_usage(folder).free<3*size+256*MIB:_step(d,"keep","part",why="Too little room on this disk for a copy. Copy the package yourself before it is replaced",sha256=sha);return
     to.parent.mkdir(exist_ok=True)
@@ -256,7 +273,7 @@ def _make(d,root,folder,device):
     else:
         r=graphics.run(folder/"work",authorized=True,device=device);last={s["step"]:s for s in r["steps"]};fine=last["check"]["state"]=="done"
         if "result" not in r:_step(d,"make","waiting",why=last["change"]["state"]);return False
-        d["result"]={"package":r["result"]["package"],"sha256":last["rebuild"]["found"]["sha256"],"receipt":r["result"]["receipt"],"with":_with(r["result"]["receipt"])}
+        d["result"]={"package":r["result"]["package"],"sha256":last["rebuild"]["found"]["sha256"],"receipt":r["result"]["receipt"],"with":_with(r["result"]["receipt"]),**({"open_files":r["result"]["open_files"]} if "open_files" in r["result"] else {})}
         if r["failed"]:d["result"]["failed"]=r["failed"][:10]
         if fine and _loose(d,root) and not _open_files(d,root,folder):d["result"].pop("open_files",None);_step(d,"make","no");d["not_possible"].append({"what":"path","why":"A file of this package has a path that is not written outside of it","instead":["pack-edit makes a whole new package"]});return False
     _step(d,"make","done" if fine else "no",file=Path(d["result"]["package"]).name,sha256=d["result"]["sha256"],**({"failed":d["result"]["failed"]} if d["result"].get("failed") else {}))
@@ -276,7 +293,9 @@ def _next(d):
     if d["way"]=="no":
         x=d["not_possible"][0];return {"step":"advise","who":"person","say":"O motor não faz isso neste jogo. O motivo e o que as pessoas usam no lugar estão em not_possible e em tools.","why":x["why"]}
     s=next((s for s in d["steps"] if s["state"] in ("waiting","no")),None);root=Path(d["game"]);old=f"Para voltar: feche o jogo e ponha de volta a cópia que está em {d['kept']}, na pasta deste caso." if d.get("kept") else "Para voltar: feche o jogo e apague o pacote novo." if d.get("result") and _small(d) else "Para voltar: feche o jogo e ponha de volta a cópia que você guardou."
-    if files:=(d.get("result") or {}).get("open_files"):
+    if (files:=(d.get("result") or {}).get("open_files")) and _by_loader(d):
+        old="Para voltar: feche o jogo e apague só os arquivos que você copiou, os de result.open_files. Se algum já estava lá, de outro mod, ponha de volta a sua cópia dele."
+    elif files:
         old="Para voltar: feche o jogo e apague só os arquivos que você copiou, os de result.open_files."+(" Os que já estavam lá, de outro mod, estão guardados em original, na pasta deste caso: ponha-os de volta." if any(x.get("was_there") for x in files) else "")
     if s is None:return {"step":None,"who":None,"say":"Pronto: a mudança foi vista no jogo. "+old}
     n=s["step"]
@@ -285,6 +304,7 @@ def _next(d):
     if n=="take" and d.get("shown") and not d["files"]:return {"step":"take","who":"person","say":"Há arquivos demais para escolher sozinho. Diga qual você quer mudar, com --pick e o caminho dele.","choose_from":d["shown"],"command":"reverseforge specialist-go PASTA --pick CAMINHO --authorized"}
     if n=="change":return {"step":n,"who":"person","say":("Abra a imagem em um editor, mude e salve no mesmo arquivo PNG." if d["what"]=="texture" else "Abra o arquivo no Blender (Arquivo, Importar, glTF), mude e exporte por cima do mesmo arquivo, em glTF binário (.glb). Não troque os nomes dos objetos.")+" Não precisa mudar todos.","files":[t["file"] for t in d["taken"]],"then":"reverseforge specialist-go PASTA --authorized"}
     if n=="install":
+        if files and _by_loader(d):return {"step":n,"who":"person","say":"Este jogo precisa de um carregador de arquivos soltos, como o External File Loader dos jogadores de FINAL FANTASY XII. Instale-o pela página dele, se ainda não tiver. Feche o jogo e copie o que está em work/result/open, na pasta deste caso, com todas as pastas, para a pasta de onde o carregador lê: a página dele diz qual é. Se o Windows perguntar se troca um arquivo, guarde antes uma cópia do antigo.","from":"work/result/open","back":old,"without_a_loader":"pack-edit grava um pacote inteiro, do tamanho do original. Isso ainda não foi visto funcionar no jogo","then":"reverseforge specialist-go PASTA --authorized"}
         if files:return {"step":n,"who":"person","say":f"Feche o jogo. Copie a pasta Data que está em mod, na pasta deste caso, para dentro de {(root/d['package']['path']).parent.parent}. O Windows vai dizer que a pasta já existe: aceite juntar."+(" Alguns arquivos são de outro mod e serão trocados; eles já estão guardados." if any(x.get("was_there") for x in files) else " Se ele perguntar se troca algum arquivo, cancele e avise."),"from":"mod/Data","back":old,"then":"reverseforge specialist-go PASTA --authorized"}
         p=_place(d,root);more=d["result"]["with"]
         return {"step":n,"who":"person","say":f"Feche o jogo. Copie {Path(d['result']['package']).name}"+(" e os arquivos "+", ".join(more) if more else "")+f" para a pasta {p.parent}"+("." if _small(d) else ", no lugar do antigo."),"from":str(Path(d["result"]["package"]).parent),"back":old,"then":"reverseforge specialist-go PASTA --authorized"}

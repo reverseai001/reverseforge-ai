@@ -1,8 +1,8 @@
 # Enlarging textures 2 or 4 times
 
-Works on own or authorized textures, on Windows and Linux. Colors can use the Real-ESRGAN model on an NVIDIA card or on the CPU; everything else uses exact resampling.
+Works on own or authorized textures, on Windows and Linux. Colors can use one of 14 AI models and normal maps one of three, on an NVIDIA card or on the CPU; everything else uses exact resampling.
 
-**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the owner's RTX 5070 the whole check passed on 2026-12-28 (`UPSCALE_OK (gpu)`): both models, `fp16`, recovery from a lack of memory and a job; times and memory are in [STATUS.md](STATUS.md). **Still open:** textures of a real project.
+**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the owner's RTX 5070 the whole check passed on 2026-12-28 (`UPSCALE_OK (gpu)`): both models, `fp16`, recovery from a lack of memory and a job; times and memory are in [STATUS.md](STATUS.md). On 2027-01-01 the owner enlarged a real texture of FINAL FANTASY XII there too: Lanczos 1.14 s, `x2plus` 7.22 s, `x4plus` 10.85 s. **Still open:** the other models on that card, and which result people prefer.
 
 ## Set up
 ```bash
@@ -26,21 +26,33 @@ Use the job for many files: it can be cancelled and continued, and with a store 
 | --- | --- | --- |
 | `color` | model or Lanczos; alpha on its own with Lanczos | alpha as an independent value |
 | `cutout` | the same, after filling invisible pixels | covered area at alpha 128; no dark borders around holes |
-| `normal`, `normal-xy` | vectors, bicubic, unit length again | directions; `normal-xy` leaves blue as a separate value |
+| `normal`, `normal-xy` | vectors, bicubic, unit length again; or a model made for normal maps, if you ask for it | directions; `normal-xy` leaves blue as a separate value |
 | `data` | bicubic for each channel | independence of packed masks |
 | `ui` | Lanczos | |
 
-The model is refused for everything except `color` and `cutout`, because it invents details that are wrong in normal maps and masks. `texture-classify` gives a class only if name and pixels agree; you decide the rest.
+A model is only taken for what it was made for: one for colors is refused for normal maps, and no model is taken for data, because it would invent wrong values. `texture-classify` gives a class only if name and pixels agree; you decide the rest.
 
 | Parameter | Values |
 | --- | --- |
 | `scale` | `2` (default), `4` |
-| `backend` | `lanczos` (default), `realesrgan` |
-| `model` | `x4plus` (default; halved for scale 2), `x2plus` (faster, only scale 2) |
+| `backend` | `lanczos` (default), `realesrgan` (`x4plus`, `x2plus`), `model` (any other of `texture-models`) |
+| `model` | `x4plus` (default; halved for scale 2), `x2plus` (faster, only scale 2), or an id of `texture-models` |
 | `tones` | `source` (default) brings back the original colors over areas of 8 pixels; `model` leaves them |
 | `edges` | `mirror` (default), `wrap` for textures that repeat |
 | `device`, `precision` | `auto`, `cpu`, `gpu`; `fp32`, or `fp16` with `gpu` for less memory |
 | `memory_percent`, `tile` | share of the free GPU memory (80); largest tile |
+
+## Which method for which texture
+```bash
+$rf texture-models                                                 # all models: author, license, origin, and what was measured of each
+$rf texture-models --download --authorized --only pbrify-v4        # only the ones you name; the license stands in the list
+$rf texture-advice wall.dds --goal detailed --authorized           # the method for this texture, why, and how sure that is
+$rf texture-trial wall.png NEW-FOLDER --scale 2 --format bc3 --authorized   # all methods that are here, as the game stores them, on one lit surface
+$rf normal-convention GAME/normals --authorized                    # does the green point up (OpenGL) or down (DirectX)?
+```
+- **Three goals:** `faithful` keeps the same values (signs, writing, data), `detailed` looks like a real surface of that size, `fast` is the cheapest that is clearly better than an exact method.
+- **How sure:** `confirmed` was measured on this computer, `inferred` on public textures of the same kind, `hypothesis` in the nearest case that was measured. After four comparisons of a kind here, your own numbers are taken.
+- **You decide the looks.** `preview.html` of `texture-trial` shows every result with the same light and zoom, and can hide the names. Numbers: [BENCHMARK.md](BENCHMARK.md), 38 and 39.
 
 ## A whole folder
 ```bash
@@ -70,7 +82,7 @@ So `x4plus` is the default for scale 2 as well. These are smooth, computed textu
 
 On 16 public materials, also stored as BC1 first as games do, no model came closer to the original on average than Lanczos ([BENCHMARK.md](BENCHMARK.md), section 26). A model is worth it only when your eyes prefer the result.
 
-**Defects.** When a model was used, or the texture has holes, the receipt lists what is wrong under `defects`: changed colors, blur, invented detail on flat areas, halos, seams, borders that no longer repeat, blank blocks, turned normals. An empty list is no proof of a good picture.
+**Defects.** When a model was used, or the texture has holes, the receipt lists what is wrong under `defects`: changed colors, blur, invented detail on flat areas, halos, seams, borders that no longer repeat, blank blocks, turned normals. An empty list is no proof of a good picture, and a named defect is no proof of a bad one: real fine detail that the small texture never had is named as a halo, a seam or invented detail too.
 
 **The same comparison on your card** (public CC0 textures, about 1 GB of models and textures; nothing of a game):
 ```bash
