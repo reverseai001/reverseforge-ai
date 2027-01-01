@@ -146,6 +146,7 @@ def k_with(k,p,files):
 def safely(s,p,tool,work,program,blender):
     try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender),"movements":moves(s,p,Path(work),program,blender)}
     except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
+def _few(v):return [v[round(i*(len(v)-1)/7)] for i in range(8)] if len(v)>8 else v
 def moves(s,p,work,program,blender):
     """Every movement to .glb and back: untouched; with every place 1 up, every turning 20 degrees on and every scale doubled; and through Blender. AssetStudio then opens the bundle with the changed clips."""
     import subprocess
@@ -175,21 +176,20 @@ def moves(s,p,work,program,blender):
         for e,r in zip(out,rows):
             if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},f)
         if program:
-            # AssetStudio reads the curves of the bundle of the author by itself, and Blender says where each object stands in its .fbx. It takes the three axes of a place for one
-            # key, so only lines whose axes have their keys at the same moments can be compared; and it writes degrees in another order than Unity turns them.
+            # AssetStudio reads the curves of the bundle of the author by itself, and Blender says where each object stands in its .fbx. It keeps the values at
+            # the keys and not the way between them, and leaves out the value before the first key. So both are held against each other at up to eight keys of each line.
             subprocess.run([program,str(p),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600)
             for x in sorted((w/"fbx").rglob("*.fbx"))[:4] if blender else ():
-                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(k,r)[1] for r in rows if r["path"] in new};when={n:[round(c.start+(c.stop-c.start)*z/40,5) for z in range(41)] for n,c in clips.items()};(w/"fbx-job.json").write_text(json.dumps({"in":str(x),"out":str(w/"fbx.json"),"clips":when}))
-                subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=900);z=json.loads((w/"fbx.json").read_text());e={"fbx":x.name,"error":z.get("error"),"lines":0,"the_same":0,"axes_with_own_moments":0,"degrees":0,"not_in_the_fbx":0,"apart":[]};out.append(e)
+                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(k,r)[1] for r in rows if r["path"] in new};spots={n:{m:_few(sorted({q for j in range(m[2],m[2]+m[3]) if j<c.streamed for q,_ in c.curves[j] if q>=c.start})) for m in c.moves} for n,c in clips.items()};when={n:sorted({q for v in x_.values() for q in v}) for n,x_ in spots.items()};(w/"fbx-job.json").write_text(json.dumps({"in":str(x),"out":str(w/"fbx.json"),"clips":when}))
+                subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=900);z=json.loads((w/"fbx.json").read_text());e={"fbx":x.name,"error":z.get("error"),"lines":0,"the_same":0,"never_keyed":0,"degrees":0,"degrees_the_same":0,"not_in_the_fbx":0,"apart":[]};out.append(e)
                 for n,c in clips.items():
                     parts=u.below(u._world(k,k.objects[u.NAME+n+".object"]),c);many=Counter(v[0] for v in parts.values())
                     for m in c.moves:
-                        name=parts[m[0]][0] if m[0] in parts else None;seen_=z["clips"].get(n,{}).get(name);axes=[[q for q,_ in c.curves[j]] if isinstance(c.curves[j],list) and j<c.streamed else None for j in range(m[2],m[2]+m[3])]
-                        if m[4]:e["degrees"]+=1;continue
-                        if any(a!=axes[0] for a in axes):e["axes_with_own_moments"]+=1;continue
+                        name=parts[m[0]][0] if m[0] in parts else None;seen_=dict(zip(when[n],z["clips"].get(n,{}).get(name,())));mine=spots[n][m]
+                        if not mine:e["never_keyed"]+=1;continue
                         if not seen_ or many[name]>1:e["not_in_the_fbx"]+=1;continue
-                        line=c.line(m);which=("at","turn","scale").index(m[1]);d=max((max(abs(a-b) for a,b in zip(nifmove.value(line,q,m[1]=="turn"),v[which])),q) for q,v in zip(when[n],seen_));e["lines"]+=1;e["the_same"]+=d[0]<2e-3*max(1,*(abs(v) for _,y in line[1] for v in y))
-                        if d[0]>=2e-3*max(1,*(abs(v) for _,y in line[1] for v in y)):e["apart"].append([n,name,m[1],round(d[0],4),d[1]])
+                        line=c.line(m);which=("at","turn","scale").index(m[1]);size=max(1,*(abs(v) for _,y in line[1] for v in y));d=max(((nifmove._angle(a,b)/50 if m[1]=="turn" else max(abs(y-v) for y,v in zip(a,b))),q,a,b) for q in mine for a,b in ((nifmove.value(line,q,m[1]=="turn"),seen_[q][which]),));ok=d[0]<2e-3*size;e["degrees" if m[4] else "lines"]+=1;e["degrees_the_same" if m[4] else "the_same"]+=ok
+                        if not ok:e["apart"].append([n,name,m[1],round(d[0],4),*d[1:],mine])
     if jobs:
         (w/"job.json").write_text(json.dumps([j for *_,j in jobs]));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(w/"job.json")],capture_output=True,timeout=900);said=json.loads((w/"job.json.out.json").read_text())["rows"]
         for (i,old,j),x in zip(jobs,said):
