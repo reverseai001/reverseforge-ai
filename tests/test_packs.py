@@ -110,6 +110,20 @@ OWN=[("Own/Content/a.uasset",NOISE),("Own/Content/Maps/b.umap",TEXT),("Own/Confi
 def sums(files):return {n:(len(c),hashlib.sha256(c).hexdigest(),None) for n,c in files}
 def seen(d):return {x["path"]:(x["size"],x["sha256"],x["note"]) for x in d["files"]}
 class Unreal(Base):
+    def test_an_empty_vbf_file_needs_no_place_and_odd_entries_are_told_apart(self):
+        from reverseforge import repack,vbf as v
+        rec=lambda i:16+5*16+32*i
+        def lie(h,*marks):
+            h=bytearray(h)
+            for at,fmt,x in marks:struct.pack_into(fmt,h,at,x)
+            return bytes(h)
+        def whole(*marks):b=vbf(FILES,tail=False,spoil=lambda h:lie(h,*marks));n=struct.unpack_from("<I",b,4)[0];return b+hashlib.md5(b[:n]).digest()
+        for place in (0,2**63):
+            p=self.put(whole((rec(2)+16,"<Q",place),(rec(2),"<I",9999)),f"empty{place}.vbf");d=inside.look(p);self.assertEqual((d["damaged"],d["header_agrees"]),(0,True));self.assertEqual(next(x["sha256"] for x in d["files"] if "empty" in x["path"]),hashlib.sha256(b"").hexdigest())
+            out=self.dir/f"new{place}.vbf";repack.change(p,out,{"ffx_data/text/b.txt":TEXT*3});n=v.Pack(out);self.assertEqual([b"".join(n.pieces(r)) for r in n.rows],[TEXT*3 if "/b.txt" in a else c for a,c in FILES]);self.assertEqual(n.rows[2]["offset"],place)
+            self.assertEqual(v.odd(p)["empty_without_a_place"],1)
+        end=len(whole())-16;p=self.put(whole((rec(0)+16,"<Q",0),(rec(1)+16,"<Q",end+70),(rec(3),"<I",500)),"odd.vbf");d=v.odd(p);self.assertEqual({k:x["files"] for k,x in d["why"].items()},{"no place":1,"place behind the end":1,"blocks beyond the list":1});self.assertNotIn("ffx_data",json.dumps(d));self.assertIn("ffx_data/text/b.txt",json.dumps(v.odd(p,names=True)))
+        with self.assertRaisesRegex(ValueError,"written again safely"):repack.change(p,self.dir/"no.vbf",{"ffx_data/exact.bin":b"x"})
     def test_every_file_is_read_to_its_end(self):
         for v in (3,4,5,7,9,10,11):
             for how in (None,"Zlib","Gzip"):

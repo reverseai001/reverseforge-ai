@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 
-COMMANDS=("pack-list","pack-take","pack-assets","pack-study","pack-shaders","pack-plan","pack-edit","pack-carry","pack-check","graphics-plan","graphics-run","graphics-show","specialist-start","specialist-go","specialist-tell","specialist-show")
+COMMANDS=("pack-list","pack-odd","pack-take","pack-assets","pack-study","pack-shaders","pack-plan","pack-edit","pack-carry","pack-check","graphics-plan","graphics-run","graphics-show","specialist-start","specialist-go","specialist-tell","specialist-show")
 def register(sub):
     p=sub.add_parser("pack-list",help="What lies in a package of a game (VBF, PAK and UTOC of Unreal Engine, .archive of REDengine 4, BSA and BA2 of Bethesda, bundles of Unity), from its index. Nothing is unpacked");p.add_argument("file",type=Path);p.add_argument("--find",help="Only paths with this text. In an archive without names, a whole path finds its file");p.add_argument("--limit",type=int,default=50);p.add_argument("--hash",action="store_true",help="Also read the files shown to their end and give their SHA-256")
+    p=sub.add_parser("pack-odd",help="Why some files of a .vbf cannot be read: counts only, without a path of the game, so the answer can be shown to others");p.add_argument("file",type=Path);p.add_argument("--names",action="store_true",help="Also the paths, for your own eyes")
     p=sub.add_parser("pack-take",help="Copy one file out of a package of a game to a folder, as a new file");p.add_argument("file",type=Path);p.add_argument("path",help="As pack-list shows it");p.add_argument("folder",type=Path);p.add_argument("--as",dest="form",choices=("png","dds","glb","json"),help="A texture as a picture (.dds, and textures of Unreal Engine 4 and 5), or a model as .glb for Blender (.nif of the Creation Engine with its movements, animations of Skyrim and Fallout 4 in .hkx, meshes and animations of Unity, and .uasset of Unreal with the program of docs/PACOTES.md)");p.add_argument("--textures",type=Path,action="append",default=[],help="With glb: another package that holds its textures; for a mod of Unreal, the global.utoc of the game");p.add_argument("--engine",help="With glb: the version of Unreal, such as 5.1, when the game does not say it");p.add_argument("--names",type=Path,help="With glb: a .usmap of this game, when you have one");p.add_argument("--authorized",action="store_true",help="You may read this package")
     p=sub.add_parser("pack-assets",help="Which files of a package are textures, materials, models and shaders, by their bytes: formats, sizes, classes, and what each one names");p.add_argument("file",type=Path);p.add_argument("--find",help="Only paths with this text");p.add_argument("--limit",type=int,default=30,help="Rows shown. The counts are of everything that was read");p.add_argument("--global",dest="shared",type=Path,help="The global.utoc of the game, for a mod that comes without it")
     p=sub.add_parser("pack-study",help="Everything about a package: what each file is and who uses it. What was read before comes from memory, so a second look or a new version costs little");p.add_argument("file",type=Path);p.add_argument("--find",help="Show only paths with this text");p.add_argument("--limit",type=int,default=20);p.add_argument("--global",dest="shared",type=Path,help="global.utoc of the game");p.add_argument("--fresh",action="store_true",help="Read it all again")
@@ -30,6 +31,9 @@ def run(args,parser):
             from . import graphics
             if args.command=="graphics-plan" and len(dict(args.put))!=len(args.put):raise ValueError("The same file of the package is named twice")
             r=graphics.plan(args.file,args.wish,args.folder,beside=args.beside,put=dict(args.put),authorized=args.authorized,most=args.largest) if args.command=="graphics-plan" else graphics.run(args.folder,authorized=args.authorized,device=args.device) if args.command=="graphics-run" else graphics.show(args.folder)
+        elif args.command=="pack-odd":
+            from . import vbf
+            r=vbf.odd(args.file,names=args.names)
         elif args.command=="pack-take" and args.form:
             from . import rework
             r=rework.picture(args.file,args.path,args.folder.absolute(),args.form,authorized=args.authorized,beside=args.textures,engine=args.engine,names=args.names)

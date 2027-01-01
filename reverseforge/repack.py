@@ -197,6 +197,7 @@ def _change_vbf(path,out,pack,files,used):
         if id(r) in mine:
             size=len(files[id(r)])
             if id(r) not in stay:first=behind;behind+=len(mine[id(r)]);to=end+len(late);late+=b"".join(mine[id(r)])
+        elif not size and not pack.length<=r["offset"]<=pack.end:continue  # empty, and its entry names no real place: it stays as it is
         struct.pack_into("<I",head,r["rec"],first);struct.pack_into("<QQ",head,r["rec"]+8,size,to)
     struct.pack_into("<I",head,4,pack.length+grow);head+=struct.pack(f"<{len(listed)}H",*listed)
     _write(path,out,pack.length,cuts,bytes(head),tail,late)
