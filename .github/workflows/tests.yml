@@ -510,6 +510,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: |
+          (for n in 1 2 3; do sudo timeout -k 5 100 sh -c 'apt-get -o Acquire::http::Timeout=20 update -q && apt-get -o Acquire::http::Timeout=20 install -y --no-install-recommends blender python3-numpy' && break; done) >/dev/null 2>&1 & blender=$!
           python -m pip install -q --only-binary=':all:' numpy==2.3.5 marauder==1.0.0 & pip=$!
           (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -1) & ooz=$!
@@ -517,7 +518,7 @@ jobs:
           cmake -S CUE4Parse-Natives -B build -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build build -j4 2>&1 | tail -2) & acl=$!
           (python scripts/samples.py get "$RUNNER_TEMP/unreal" --only Origami-Siege && python scripts/samples.py get "$RUNNER_TEMP/unreal" --only excavator) & samples=$!
           dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly; built=$?
-          wait $pip && wait $ooz && wait $acl && wait $samples && cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/" && exit $built
+          wait $pip && wait $ooz && wait $acl && wait $samples && wait $blender && cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/" && exit $built
       # The program of the excavator is only read, never started: marauder takes the names of the properties out of it.
       - run: |
           exe="$RUNNER_TEMP/game/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe"; mkdir -p "$(dirname "$exe")"  # marauder wants it where the game has it
@@ -526,8 +527,8 @@ jobs:
           siege="$(find "$RUNNER_TEMP/unreal" -name OrigamiSiege-Windows.utoc)"; dig="$(find "$RUNNER_TEMP/unreal" -name AutonomousExcavator-Windows.utoc)"; ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
           REVERSEFORGE_OODLE="$ooz" python scripts/study-unreal-levels.py study-unreal-levels.json "$siege" "$dig" > levels.txt & levels=$!
           marauder generate "$exe" --paks "$(dirname "$dig")" -q -o "$RUNNER_TEMP/unreal/found.usmap" --report "$RUNNER_TEMP/found.json"
-          python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --siege --oodle "$ooz" --out study-unreal-siege.json
-          python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/unreal/found.usmap" --game GAME_UE5_0 --only Models/Enemies --oodle "$ooz" --out study-unreal-names.json
+          python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --siege --oodle "$ooz" --blender "$(command -v blender)" --out study-unreal-siege.json
+          python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/unreal/found.usmap" --game GAME_UE5_0 --only Models/Enemies --minutes 1.5 --oodle "$ooz" --out study-unreal-names.json
           wait $levels; cat levels.txt
           curl -fsSL -o "$RUNNER_TEMP/retoc.tar.xz" https://github.com/trumank/retoc/releases/download/v0.1.5/retoc_cli-x86_64-unknown-linux-gnu.tar.xz
           echo "3c309a4aea0c6d0a5c6ee31b1d1b32768eb86ac67e3a1890d677eabe6ce26b36  $RUNNER_TEMP/retoc.tar.xz" | sha256sum -c && tar -xJf "$RUNNER_TEMP/retoc.tar.xz" -C "$RUNNER_TEMP"

@@ -44,6 +44,9 @@ def tangents(parts):
         t,bi=nif.tangents(s.at,s.uv,s.normals,s.faces);now=bytearray(parts[end]);s.put({i:{"tangent":t[i],"bi":bi[i],"normal":s.normals[i]} for i in s.twins},now);z=uemesh.Level(bytes(now),s.start);keep=[i for i in s.twins if any(s.tangents[i][:3])]
         if keep:out=[len(keep),sum(sum(a*b for a,b in zip(gltf._unit(s.tangents[i][:3]),gltf._unit(z.tangents[i][:3])))>math.cos(math.radians(10)) for i in keep),sum((s.sign[i]>0)==(z.sign[i]>0) for i in keep)]
     return out
+def off(old,now):
+    """How far the first level of an asset lies from what it was, as a share of its size: the farthest point, and the middle one of those that moved."""
+    a,b=(np.array(uemesh.levels(x)[0][1].at) for x in (old,now));d=np.abs(a-b).max(1)/max(float(np.ptp(a,axis=0).max()),1e-9);return {"farthest":float(d.max()),"middle":float(np.median(d[d>0])) if (d>0).any() else 0}
 def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     """All models of one container there and back."""
     work.mkdir(parents=True,exist_ok=True);t=time.monotonic();row={"models":len(glbs)};no=Counter();files={};want={};old={};said={};side=[0,0,0];pack=inside.PACKS["UTOC"](box);root=pack.about["mount"].removeprefix("../../../");rows={root+r["path"]:r for r in pack.rows};stay=0;odd=[];flags=[0,0]
@@ -106,10 +109,10 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
             for do in ("nothing","move"):
                 p=work/f"b/{i}-{do}.glb"
                 if not p.is_file():c["not written by Blender"]+=1;continue
-                try:r=uemesh.put(old[n],p.read_bytes())[1];c[f"{do}: {r['state']}"]+=1
+                try:now,r=uemesh.put(old[n],p.read_bytes());c[f"{do}: {r['state']}"]+=1
                 except ValueError as e:c[do+": refused"]+=1;why[str(e)[:160]]+=1
                 else:
-                    if do=="nothing" and r["state"]!="the same" and len(odd)<8:odd.append({"path":n,**r})
+                    if do=="nothing" and r["state"]!="the same" and len(odd)<8:odd.append({"path":n,**r,"off":off(old[n],now),"bones":[len(x["where"]) for x in gltf.read(p.read_bytes())]})
         row["blender"]={"models":len(pick),**c,"why":dict(why),"odd":odd}
     for p in uesmall.beside(out):p.unlink()
     row["_can"]=[*want];return row
