@@ -113,8 +113,9 @@ def _movement(x,b,engine,source):
         for k in ueanim.KINDS:
             a=mine.get(bone,{}).get(k);c=t[k]
             if a is not None and (len(a)!=len(c) or any(abs(p-q)>1e-3*max(1,abs(p)) for (_,v),w in zip(a,c) for p,q in zip(v,w if k!="rotation" or sum(m*n for m,n in zip(v,w))>=0 else [-n for n in w]))):raise ValueError("The keys of this movement are read differently by the two readers, so it is not given out")
-    if set(theirs)!=set(mine):raise ValueError("The bones of this movement are read differently by the two readers, so it is not given out")
-    out,facts=ueanim.glb(b,x["name"],about);return out,{"movement":x["name"],**facts,"engine":engine,"skeleton":about.get("skeleton"),"names_of_properties":source,"read_by":"ReverseForge, and compared with CUE4Parse key by key"}
+    both=about.get("keys") is not None  # a project may leave out the asset that names its compression, and then only we read the keys
+    if both and set(theirs)!=set(mine):raise ValueError("The bones of this movement are read differently by the two readers, so it is not given out")
+    out,facts=ueanim.glb(b,x["name"],about);return out,{"movement":x["name"],**facts,"engine":engine,"skeleton":about.get("skeleton"),"names_of_properties":source,"read_by":"ReverseForge, and compared with CUE4Parse key by key" if both else "ReverseForge alone: CUE4Parse reads the skeleton, but not these keys"}
 def to_glb(container,name,*,shared=None,engine=None,mappings=None,content=None,_source=None):
     """(.glb, what is in it) of one .uasset with a model, or with a movement when content gives the bytes of it. engine: '5.1', when the program file of the game does not say it. mappings: a .usmap of the person."""
     tool=here()

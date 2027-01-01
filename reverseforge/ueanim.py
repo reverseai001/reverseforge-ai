@@ -168,6 +168,16 @@ def longer(b,start,end,new):
     if not front<=start<=end<=len(b):return None
     a=bytearray(b[:start]+new+b[end:]);struct.pack_into("<Q",a,at+8,len(a)-front-less);a=bytes(a)
     return a if uetex.same_front(b,a) else None
+class Apart:
+    """The same for an asset of a .pak, whose lists lie in a file of their own: call it as longer(), and then take head. Only for one object, whose length and end are told where they have to be."""
+    def __init__(self,head):self.head=head
+    def __call__(self,b,start,end,new):
+        from . import assets
+        rows=assets.lists(self.head);whole=len(self.head)+len(b)-4
+        if rows is None or len(rows[1])!=1 or b[-4:]!=b"\xc1\x83\x2a\x9e" or end>len(b)-4:return None
+        o,wide=rows[1][0][4:6];form="<q" if wide==8 else "<i";size=struct.unpack_from(form,self.head,o)[0];first=struct.unpack_from(form,self.head,o+wide)[0];hits=[m.start() for m in re.finditer(re.escape(struct.pack("<q",whole)),self.head)]
+        if size+first!=whole or len(hits)!=1:return None
+        by=len(new)-(end-start);a=bytearray(self.head);struct.pack_into(form,a,o,size+by);struct.pack_into("<q",a,hits[0],whole+by);self.head=bytes(a);return b[:start]+new+b[end:]
 WAY={"translation":"at","rotation":"turn","scale":"scale"};SAYS={"translation":"place","rotation":"turning","scale":"scale"};_ROOT="Unreal"
 def _swap(kind,v):
     """Between the axes of Unreal (left-handed, Z up, centimetres) and those of glTF. The same way there and back, but for the hundred."""

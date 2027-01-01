@@ -1,7 +1,7 @@
 """The guided specialist, from an installed game to what the person saw. The games are folders written by the tests; no game was started."""
 import contextlib,io,json,shutil,unittest,unittest.mock
 from pathlib import Path
-from reverseforge import assets,cli,engine_profile,inside,memory,nif,phyre_mesh,repack,specialist
+from reverseforge import assets,cli,engine_profile,inside,memory,nif,phyre_mesh,repack,specialist,ueanim,unreal_models
 from tests.phyre_files import model
 from tests.test_creation import bsa
 from tests.test_graphics import files
@@ -54,6 +54,14 @@ class Cases(Base):
         g=self.dir/"Irreal";(g/"Own/Content/Paks").mkdir(parents=True);p=g/"Own/Content/Paks/pakchunk0-Windows.pak";b,q=asset("DXT5",64,64,7,2);repack.make(p,{"Own/T_Wall.uasset":b"the names","Own/T_Wall.uexp":b,"Own/T_Wall.ubulk":q,"Own/other.txt":b"x"},"pak-11");before=p.read_bytes();r=self.start("trocar a textura da parede",g);self.assertEqual((r["engine"],r["way"]),("unreal","edit"));r=self.go();self.assertEqual(r["next"]["step"],"change",r)
         from PIL import Image,ImageOps
         f=self.case/r["next"]["files"][0];i=Image.open(f);i.load();ImageOps.mirror(i).save(f);r=self.go();self.assertEqual(r["next"]["step"],"install",r);self.assertIn("ReverseForge_P.pak",r["next"]["say"]);shutil.copy(r["result"]["package"],p.parent);r=self.go();self.assertEqual(r["next"]["step"],"see");self.assertIn("apague o pacote novo",specialist.tell(self.case,True)["next"]["say"]);self.assertEqual(p.read_bytes(),before)
+    def test_a_movement_of_unreal(self):
+        """The reader of Unreal is a stand-in; the keys, the way back and the small package are ours."""
+        from tests import test_ueanim as T
+        b=T.own();name="Own/Content/Anims/AS_Walk";g=self.dir/"Irreal";(g/"Own/Content/Paks").mkdir(parents=True);p=g/"Own/Content/Paks/pakchunk0-Windows.pak";repack.make(p,{name+".uasset":b"the names",name+".uexp":b,"Own/Content/T_Wall.uasset":b"x"},"pak-11")
+        def reads(container,asset,*,content=None,**k):x,facts=ueanim.glb(content(),"AS_Walk",T.Movement.about(None));return x,{"movement":"AS_Walk",**facts}
+        with unittest.mock.patch.object(unreal_models,"to_glb",reads):
+            self.start("mudar a animação",g);r=self.go();self.assertEqual((r["next"]["step"],r["next"]["files"]),("change",["edit/01/AS_Walk.glb"]),r);f=self.case/"edit/01/AS_Walk.glb";f.write_bytes(T.Movement.turned(None,f.read_bytes(),{("b0#0","translation"):lambda v:(.5,0,0)}));r=self.go()
+        self.assertEqual(r["next"]["step"],"install",r);pack=inside.PACKS["PAK"](Path(r["result"]["package"]));now=next(b"".join(pack.pieces(x)) for x in pack.rows if x["path"].endswith(".uexp"));self.assertEqual(ueanim.read(now)["tracks"][0]["translation"],[(0.0,(50.0,0.0,0.0))])
     def test_many_files_are_for_the_person_to_choose(self):
         p=self.game/"Data"/"many.bsa";p.write_bytes(bsa([(f"meshes\\own\\m{i}.nif",plain()) for i in range(12)],105));self.start("mudar um modelo 3D");r=self.go();self.assertEqual((r["next"]["step"],len(r["next"]["choose_from"])),("take",12));self.assertEqual(self.go()["next"]["step"],"take")
         r=self.go(pick=["meshes/own/none.nif"]);self.assertEqual(r["next"]["step"],"find");r=self.go(pick=["Meshes\\own\\m7.nif"]);self.assertEqual((r["next"]["step"],r["steps"][3]["found"]["files"]),("change",[{"path":"meshes/own/m7.nif","file":"edit/01/m7.glb"}]))
@@ -66,7 +74,7 @@ class Cases(Base):
         # The name of the game lies in every path, so it is no word for anything.
         _,f=found("change the 3D model of the crane","a");self.assertEqual((f["found"]["files"],f["found"]["subjects"]["only"],f["found"]["such_as"],f["found"]["only_by_name"]),(2,["crane"],["Own/Content/Props/SM_Crane_01.uasset","Own/Content/Props/SM_Crane_02.uasset"],2))
         _,f=found("change the 3D model of the teapot","b");self.assertEqual((f["found"]["files"],f["found"]["by_words"]),(4,False));_,f=found("trocar a textura crane","c");self.assertEqual(f["found"]["such_as"],["Own/Content/Textures/T_Crane.uasset"])
-        r,f=found("change an animation","d");self.assertEqual(f["state"],"no");self.assertIn("Movements of Unreal",r["not_possible"][0]["why"])
+        r,f=found("change an animation","d");self.assertEqual(f["state"],"no");self.assertIn("None of the packages",r["not_possible"][0]["why"])
         whole=inside.PACKS["PAK"]
         class Shut(whole):
             def __init__(self,path):

@@ -23,7 +23,7 @@ TITLE={"look":"Conhecer o jogo","know":"Consultar o que já se sabe","find":"Ach
 TECHNOLOGY={"creation":"creation","unity":"unity","unreal":"unreal","redengine":"redengine","phyreengine":"jrpg","godot":"godot","rage":"rage"};OF={"BSA":"creation","BA2":"creation","UNITYFS":"unity","UTOC":"unreal","PAK":"unreal","RDAR":"redengine","VBF":"phyreengine"}
 _NO={n:re.compile(p) for n,p,_,_ in graphics.UNABLE};_MODEL=re.compile(_NO["models"].pattern+r"|\bmodelos?\b|\bmodels?\b|\bmesh\b|\bmalhas?\b");_MOVE=re.compile(_NO["animations"].pattern+r"|\bmoviment\w*|\bmovements?\b");_PICTURE=re.compile(r"textur\w*|imag\w+|\bícones?\b|\bicones?\b|pictures?|\bicons?\b");_PAINT=re.compile(r"\b(?:troc\w+|edit\w*|pint\w+|substitu\w+|redesenh\w+|replace\w*|paint\w*|redraw\w*|swap\w*)\b")
 # How a file of each kind is called in the lists of the packages. What it really is, is seen when it is opened.
-ENDS={"model":(".nif",".mesh",".uasset"),"movement":(".hkx",".nif"),"texture":(".dds",".dds.phyre",".xbm",".uasset")};CLASS={"texture":("Texture2D",),"model":("StaticMesh","SkeletalMesh")}
+ENDS={"model":(".nif",".mesh",".uasset"),"movement":(".hkx",".nif",".uasset"),"texture":(".dds",".dds.phyre",".xbm",".uasset")};CLASS={"texture":("Texture2D",),"model":("StaticMesh","SkeletalMesh"),"movement":("AnimSequence",)}
 OODLE={"why":"These files are packed with Oodle, a compression. Its reader is not on this computer","instead":["Install ooz, which is free: docs/PACOTES.md says how. Then ask for the next step again"]};STARTS={"model":("mesh/",),"movement":("animationclip/",),"texture":("texture2d/",)}
 
 def _save(folder,d):
@@ -153,8 +153,7 @@ def _find(d,root,pick,end=None):
     if best is None:
         why="None of the packages holds a file with a name that fits"
         if lost:why="No texture of this game has a name with: "+", ".join(lost)
-        if what=="movement" and any(x["kind"] in ("PAK","UTOC") for x in d["packages"]):why="Movements of Unreal are not put back here"
-        d["not_possible"].append({"what":d["what"],"why":why,"instead":["Change a texture or a model of this game instead"] if "Unreal" in why else ["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
+        d["not_possible"].append({"what":d["what"],"why":why,"instead":["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
     _,x,mine,chosen,subjects,sealed,guessed,nothing=best;found={"package":x["path"],"kind":x["kind"],"files":len(mine),"by_words":chosen,"subjects":subjects,"such_as":mine[:5],**({"words_without_a_file":nothing} if nothing else {}),**({"only_by_name":guessed} if guessed else {}),**({"packed_with_oodle":len(sealed)} if sealed else {})}
     if sealed and len(sealed)==len(mine):d["not_possible"].append({"what":what,**OODLE});_step(d,"find","no",**found,why=OODLE["why"]);d["package"]=x;return False
     _step(d,"find","done",**found,**({"left":left} if left else {}),**({"closed":closed[:10]} if closed else {}));d["package"]=x;d["files"]=mine if len(mine)<=MOST_TAKEN else [];d["shown"]=mine[:MOST_SHOWN];return True

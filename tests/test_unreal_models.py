@@ -43,7 +43,7 @@ class Models(Base):
         g.write_bytes(Movement.turned(None,g.read_bytes(),{(place,"translation"):lambda v:(.5,0,0)}));out=self.dir/"mine_P.pak";z=rework.patch(box,out,{name:g},authorized=True)
         from reverseforge import inside
         pack=inside.PACKS["PAK"](out);now=next(b"".join(pack.pieces(q)) for q in pack.rows if q["path"].endswith(".uexp"));self.assertEqual(ueanim.read(now)["tracks"][0]["translation"],[(0.0,(50.0,0.0,0.0))]);self.assertEqual(ueanim.read(now)["tracks"][1],r["tracks"][1])
-        keys[0]["translation"][0]=(5,0,0);say(about)
+        say({**about,"keys":None});self.assertIn("alone",um.to_glb(box,name,content=lambda:b)[1]["read_by"]);keys[0]["translation"][0]=(5,0,0);say(about)
         with self.assertRaisesRegex(ValueError,"differently"):rework.picture(box,name,self.dir,"glb",authorized=True)
     def test_the_place_that_the_paths_start_from_is_told(self):
         deep=self.paks/"deep.pak";repack.make(deep,{"Meshes/SM_Box.uasset":b"asset"},"pak-11",mount="../../../Game/Content/");rework.picture(deep,"Meshes/SM_Box.uasset",self.out,"glb",authorized=True);a=self.asked();self.assertEqual(a[a.index("--exact")+1],NAME)

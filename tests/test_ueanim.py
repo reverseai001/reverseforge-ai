@@ -1,5 +1,6 @@
 import math,struct,unittest
-from reverseforge import gltf,ueanim,uetex
+from reverseforge import assets,gltf,ueanim,uetex
+from tests.test_assets_old import header
 from tests.test_uetex import early
 
 def text(s):return struct.pack("<i",len(s)+1)+s.encode()+b"\0"
@@ -20,6 +21,11 @@ def asset(bones,places,sizes,s,frames=5,key=2,kinds=(6,6,6),codec="AnimCompress_
 def head(form,mask,n,times=False):return struct.pack("<I",form<<28|(mask|8*times)<<24|n)
 def boxed(content):
     a,_=early(levels=1);z=uetex._early(a);b=bytearray(a[:z["front"]]+content);struct.pack_into("<Q",b,z["object"]+8,len(content));return bytes(b)
+def split(content,others=()):
+    """(.uasset, .uexp) as a .pak holds them, each length with its true value."""
+    def make(start,size):
+        top=bytearray(header("AnimSequence","AS_Walk",more=1,known=False,start=start,others=others));at,wide=assets.lists(bytes(top))[1][0][4:];struct.pack_into("<2i" if wide==4 else "<2q",top,at,size,len(top));return bytes(top)
+    n=len(make(0,0));return make(n+len(content),len(content)),content+b"\xc1\x83\x2a\x9e"
 HALF=math.sqrt(.5);TURN=head(1,7,2)+struct.pack("<6f",0,0,0,HALF,0,0);PLACE=head(1,1,3,True)+struct.pack("<3f",1,2,3)+bytes([0,1,4,0])
 def own():return asset([0,4],*stream([(PLACE,TURN),(None,head(2,2,2)+struct.pack("<2H",32767,65534))]))
 class Movement(unittest.TestCase):
@@ -49,6 +55,10 @@ class Movement(unittest.TestCase):
         many=[(float(i),(0,0,math.sin(i/9),-math.cos(i/9))) for i in range(5)];new={(4,"rotation"):many,(4,"translation"):[(float(i),(i,0,0)) for i in range(5)],(0,"scale"):[(0.0,(2,2,2))]};b=boxed(own())
         with self.assertRaisesRegex(ValueError,"cannot grow"):ueanim.put(own(),new)
         now=ueanim.put(b,new,grow=ueanim.longer);self.assertGreater(len(now),len(b));z=uetex._early(now);self.assertIsNotNone(z);a,c=ueanim.read(now)["tracks"];self.near(c["rotation"],[(t,tuple(x*(-1 if v[3]<0 else 1) for x in v)) for t,v in many]);self.assertEqual(c["translation"][4],(4.0,(4.0,0.0,0.0)));self.assertEqual(a["scale"],[(0.0,(2.0,2.0,2.0))]);self.assertIsNone(c["scale"]);self.assertEqual(a["translation"],ueanim.read(b)["tracks"][0]["translation"])
+    def test_in_the_two_files_of_a_pak(self):
+        top,b=split(own());new={(4,"rotation"):[(float(i),(0,0,math.sin(i/9),math.cos(i/9))) for i in range(5)]};grow=ueanim.Apart(top);now=ueanim.put(b,new,grow=grow);self.assertGreater(len(now),len(b));self.assertEqual((grow.head,now),split(now[:-4]));self.near(ueanim.read(now)["tracks"][1]["rotation"],new[4,"rotation"])
+        for bad in (top[:-70],split(own()+b"more")[0],split(own(),(("Texture2D","T",0,3),))[0]):
+            with self.assertRaisesRegex(ValueError,"cannot grow"):ueanim.put(b,new,grow=ueanim.Apart(bad))
     def test_what_is_refused(self):
         for b,why in ((b"nothing"*40,"no movement"),(own().replace(b"AnimCompress_Per",b"ACL_Compress_Per",1)[:-40],"ACL")):
             with self.assertRaisesRegex(ValueError,why):ueanim.read(b)

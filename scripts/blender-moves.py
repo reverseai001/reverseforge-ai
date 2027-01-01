@@ -1,5 +1,5 @@
 """Runs inside Blender (blender -b --factory-startup -P this -- JOB.json): opens each .glb with movements, changes them as asked, and writes it again.
-Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|shift|slow","rate":pictures a second}]. The answers go beside the job as .out.json."""
+Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|shift|slow|bones","rate":pictures a second}]. The answers go beside the job as .out.json."""
 import json,sys
 import bpy
 job=sys.argv[sys.argv.index("--")+1];said=[]
@@ -17,6 +17,10 @@ for j in json.load(open(job)):
                 if j["do"]=="shift" and c.data_path=="location" and c.array_index==0:
                     r["shifted"].append(a.name)
                     for k in c.keyframe_points:k.co.y+=10;k.handle_left.y+=10;k.handle_right.y+=10
+                # Every bone that the movement places goes a tenth further along an axis of its own. Which way that is in the file, its rest says; how far does not change.
+                if j["do"]=="bones" and c.data_path.startswith("pose.bones") and c.data_path.endswith("location") and c.array_index==1:
+                    r["shifted"].append(c.data_path)
+                    for k in c.keyframe_points:k.co.y+=.1;k.handle_left.y+=.1;k.handle_right.y+=.1
                 if j["do"]=="slow":
                     for k in reversed(c.keyframe_points):x=k.co.x*2;k.co.x=round(x) if abs(x-round(x))<1e-3 else x;k.handle_left.x*=2;k.handle_right.x*=2
                 c.update()

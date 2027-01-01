@@ -133,7 +133,7 @@ def zen(b,known):
     out["what"]=_what(c)
     if out["what"]=="texture":out|=pixels(b,size) or {}
     return out
-def _what(c):return "texture" if re.match(r"(Volume)?Texture|CurveLinearColorAtlas|LightMapTexture|ShadowMapTexture",c) and "Collection" not in c else "material" if c.startswith(("Material","SubsurfaceProfile")) else "model" if c in ("StaticMesh","SkeletalMesh","GeometryCollection","DynamicMesh","GeometryCache") else "map" if c=="World" else "sound" if c.startswith(("Sound","MetaSound")) else "asset"
+def _what(c):return "texture" if re.match(r"(Volume)?Texture|CurveLinearColorAtlas|LightMapTexture|ShadowMapTexture",c) and "Collection" not in c else "material" if c.startswith(("Material","SubsurfaceProfile")) else "model" if c in ("StaticMesh","SkeletalMesh","GeometryCollection","DynamicMesh","GeometryCache") else "movement" if c=="AnimSequence" else "map" if c=="World" else "sound" if c.startswith(("Sound","MetaSound")) else "asset"
 def lists(b):
     """The lists in front of an asset in the form of Unreal Engine 4, which 5 still writes into a .pak. A published game leaves the version out, so the lists are found by how they close: each begins where the one before it ends.
     (what it brings: [(kind, name)], its objects: [(name, class, what it lies in, marks, where its size stands, in how many bytes)]), or None."""

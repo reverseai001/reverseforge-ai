@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/"scripts"))
 import subprocess
-from reverseforge import inside,ueanim,uesmall
+from reverseforge import inside,nifmove,ueanim,uesmall
 KINDS=ueanim.KINDS
 def read(tool,paks,to,game,*more,oodle=None):
     r=subprocess.run(["dotnet",str(tool),str(paks),"--game",game,"--list","--keys","--out",str(to),*map(str,more)],capture_output=True,text=True,env={**os.environ,**({"REVERSEFORGE_OODLE":str(oodle.resolve())} if oodle else {})},timeout=900)
@@ -80,12 +80,15 @@ def main():
         (o.work/"b").mkdir(exist_ok=True);jobs=[]
         for i,(name,(b,g,about)) in enumerate(glbs.items()):
             (o.work/f"b/{i}.glb").write_bytes(g)
-            for do in ("nothing","shift","slow"):jobs.append({"in":str(o.work/f"b/{i}.glb"),"out":str(o.work/f"b/{i}-{do}.glb"),"do":do,"rate":max(1,round((about["frames"]-1)/about["seconds"]))})
+            for do in ("nothing","bones","slow"):jobs.append({"in":str(o.work/f"b/{i}.glb"),"out":str(o.work/f"b/{i}-{do}.glb"),"do":do,"rate":max(1,round((about["frames"]-1)/about["seconds"]))})
         job=o.work/"job.json";job.write_text(json.dumps(jobs));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(job)],capture_output=True,timeout=900);said=json.loads(Path(str(job)+".out.json").read_text());out["blender"]={"version":said["blender"],"errors":[x.get("error") for x in said["rows"] if x.get("error")],"each":[]}
         for i,(name,(b,_,about)) in enumerate(glbs.items()):
-            for do in ("nothing","shift","slow"):
+            for do in ("nothing","bones","slow"):
                 e={"path":name,"do":do};out["blender"]["each"].append(e)
                 try:now,x=ueanim.back(b,(o.work/f"b/{i}-{do}.glb").read_bytes());e.update({k:v for k,v in x.items() if k!="changed"},what=dict(Counter(c["what"] for c in x.get("changed",[]))),first=x.get("changed",[])[:3],same_bytes=now==b)
+                    if do=="bones":
+                        # a tenth of a metre is ten of the centimetres of Unreal, for every key of every bone that was moved
+                        was={t["bone"]:t for t in ueanim.read(b)["tracks"]};steps=[math.dist(v,nifmove.value((False,was[t["bone"]]["translation"]),f,False)) for t in ueanim.read(now)["tracks"] if t["translation"] and t["translation"]!=was[t["bone"]]["translation"] for f,v in t["translation"]];e["moved_by_centimetres"]=[min(steps),max(steps)] if steps else None;e["turns_kept"]=all(t["rotation"]==was[t["bone"]]["rotation"] for t in ueanim.read(now)["tracks"])
                 except (ValueError,OSError) as w:e["refused"]=str(w)[:200]
     if files:
         box=o.box.parent/"own_moves_P.utoc"

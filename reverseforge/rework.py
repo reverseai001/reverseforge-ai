@@ -267,7 +267,7 @@ def _new(path,files,use,mips):
 def _asset(parts,source,name,use,mips):
     """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its format stays, and its size too unless the asset is in the form of Unreal 4. A model keeps its vertices."""
     if source.suffix.lower()==".glb" and ueanim.find(_pixels(parts)[1]):
-        end,b,_=_pixels(parts);now,said=ueanim.back(b,source.read_bytes());return [(p,was,now if e==end else was,{"what":"model","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
+        end,b,_=_pixels(parts);grow=ueanim.Apart(parts[".uasset"][1]) if end==".uexp" else ueanim.longer;now,said=ueanim.back(b,source.read_bytes(),grow=grow);return [(p,was,now if e==end else grow.head if end==".uexp" and e==".uasset" else was,{"what":"movement","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
     if source.suffix.lower()==".glb":
         now,said=uemesh.put({k:b for k,(_,b) in parts.items()},source.read_bytes());end=".uexp" if ".uexp" in parts else ".uasset";return [(p,was,now[e],{"what":"model","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
     end,b,bulk=_pixels(parts);old=uetex.dds(b,bulk);is_=assets.dds(old)

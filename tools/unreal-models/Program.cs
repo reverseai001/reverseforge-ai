@@ -55,7 +55,7 @@ object[]? Rest(FTransform[] pose) => keys ? pose.Select(t => (object)new { trans
 // The keys as CUE4Parse unpacks them. A time of its own only where the animation has one; otherwise the keys lie evenly.
 object? Keys(UAnimSequence a)
 {
-    if (!keys || a.Skeleton is null || !a.Skeleton.TryLoad<USkeleton>(out var skeleton)) return null;
+    if (!keys || a.CompressedDataStructure is null || a.Skeleton is null || !a.Skeleton.TryLoad<USkeleton>(out var skeleton)) return null;
     var set = skeleton.ConvertAnims(a);
     if (set.Sequences.Count == 0) return null;
     return set.Sequences[0].Tracks.Select((t, bone) => new { bone, t }).Where(x => a.FindTrackForBoneIndex(x.bone) >= 0).Select(x => new { x.bone, translation = x.t.KeyPos.Select(Three).ToArray(), translation_times = x.t.KeyPosTime, rotation = x.t.KeyQuat.Select(Four).ToArray(), rotation_times = x.t.KeyQuatTime, scale = x.t.KeyScale.Select(Three).ToArray(), scale_times = x.t.KeyScaleTime }).ToArray();
