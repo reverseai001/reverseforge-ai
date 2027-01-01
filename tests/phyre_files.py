@@ -117,7 +117,7 @@ class Cluster:
         return phyre.MAGIC+struct.pack("<20I",*(head[k] for k in phyre.HEAD))+table+lists+data+text+b"".join(struct.pack("<3I",*u) for u in users)+a+p+s+index+vertex
 ONE=[1.0,0,0,0,0,1.0,0,0,0,0,1.0,0,0,0,0,1.0]
 def moved(x,y,z):return ONE[:12]+[x,y,z,1.0]
-def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False):
+def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False,wide=False):
     """Two bodies under two nodes: a plain square that stands aside, and a pole of three rings on two bones, with a movement. together: the streams of a vertex lie side by side, as others keep them."""
     c=Cluster(ways,flagged=flagged);index=b"";vertex=b"";path=c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id="own/other.dds");c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id=picture)
     w=[c.add("PWorldMatrix") for _ in range(3)];top=c.add("PNode",m_worldMatrix=("to",w[0],1),m_localMatrix=moved(0,1,0),m_name="Root");side=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[1],1),m_localMatrix=[0,0,-1.0,0,0,1.0,0,0,1.0,0,0,0,2,0,0,1.0],m_name="Board");pole=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[2],1),m_localMatrix=ONE,m_name="Pole")
@@ -129,7 +129,7 @@ def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=F
         buffer=c.add(f"PParameterBuffer#{k}",struct.pack("<4f",1,.5,.25,1)+bytes(20),m_parameterBufferSize=68,m_tweakableShaderParameterDefinitions=("to",d[0],2),**{"@64":("user","PAssetReferenceImport",bytes([0,k]))});mats.append(c.add("PMaterial",m_effectVariant=("user","PAssetReferenceImport",b"\0\0"),m_parameterBuffer=("to",buffer,1)))
     def body(points,normals,uvs,faces,colors=None,held=None,material=0,remap=None):
         nonlocal index,vertex
-        n=len(points);rows=[("SkinnableVertex" if held else "Vertex",2,"3f",points),("SkinnableNormal" if held else "Normal",2,"3f",normals),("ST",1,"2f",uvs)]
+        n=len(points);rows=[("SkinnableVertex" if held else "Vertex",2,"3f",points),("SkinnableNormal" if held else "Normal",2,"3f",normals),("ST",2,"3f",[(*x,0) for x in uvs]) if wide else ("ST",1,"2f",uvs)]
         if colors:rows.append(("Color",paint-1,f"{paint}f",[x[:paint] for x in colors]))
         if held:weights,joints=held;wk,jk=form;rows+=[("SkinWeights",3,"4f",weights) if wk==2 else ("SkinWeights",0x1b,"4B",[[round(x*255) for x in y] for y in weights]),("SkinIndices",jk,"4B" if jk==0x13 else "4H",joints)]
         first=None;blocks=0

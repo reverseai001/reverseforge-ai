@@ -26,7 +26,7 @@ WAYS=((0,),(1,),(2,),(3,),(4,),(5,),(6,),(1,4,2,6,3))
 class Models(unittest.TestCase):
     def test_every_way_to_bind_objects_goes_out_and_back_as_it_was(self):
         for ways in WAYS:
-            for more in ({},{"together":True,"form":(3,15)},{"strip":True,"bones":False},{"moves":False},{"flagged":True}):
+            for more in ({},{"together":True,"form":(3,15)},{"strip":True,"bones":False},{"moves":False},{"flagged":True,"wide":True}):
                 with self.subTest(ways=ways,**more):
                     b=model(ways=ways,**more);self.assertEqual(bytes(phyre.File(b)),b);g,said=phyre_mesh.to_glb(b);self.assertEqual([(x["name"],x["vertices"],x["faces"]) for x in said["shapes"]],[("Board#0",4,2),("Pole#1",12,16)]);self.assertNotIn("not_read",said)
                     back,r=phyre_mesh.from_glb(b,g);self.assertEqual(back,b);self.assertEqual({x["state"] for x in r},{"the same"})

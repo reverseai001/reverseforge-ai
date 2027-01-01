@@ -11,7 +11,7 @@ from reverseforge import gltf,phyre,phyre_mesh
 from tests.phyre_files import model,texture
 from tests.test_phyre_mesh import edit
 # Every way to write the tables that bind objects, with the streams of a vertex apart and side by side, with and without bones.
-MODELS={f"{'-'.join(map(str,ways))}.{name}":model(ways=ways,paint=3,**more) for ways in ((0,),(1,),(2,),(3,),(4,),(5,),(6,),(1,4,2,6,3)) for name,more in (("apart",{}),("beside",{"together":True,"form":(3,15)}),("strip",{"strip":True,"bones":False}))}
+MODELS={f"{'-'.join(map(str,ways))}.{name}":model(ways=ways,paint=3,wide=True,**more) for ways in ((0,),(1,),(2,),(3,),(4,),(5,),(6,),(1,4,2,6,3)) for name,more in (("apart",{}),("beside",{"together":True,"form":(3,15)}),("strip",{"strip":True,"bones":False}))}
 def bent(name,what,rows):
     """A change as an editor makes it: a point, a place on the picture and the weights of a bone."""
     if name=="Board#0" and what=="POSITION":rows[2]=[1.5,1.25,-.5]
@@ -30,7 +30,7 @@ def parts(b):
 def some(form,w,h,n,seed):return bytes((i*i//7+i*13+seed)%256 for i in range(phyre._chain(form,w,h,n)))
 def rows(b,w):return b"".join(reversed([b[i:i+w] for i in range(0,len(b),w)]))
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--witness",required=True);a.add_argument("--out",type=Path);a=a.parse_args();a.folder.mkdir(parents=True);made={};bad=[];count={};out=[]
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--witness",required=True);a.add_argument("--out",type=Path);a=a.parse_args();a.folder.mkdir(parents=True);made={};bad=[];count={};unseen={};out=[]
     def seen(ok,what,*more):
         count[what]=count.get(what,0)+1
         if not ok:bad.append([what,*map(str,more)])
@@ -55,8 +55,11 @@ def main():
             theirs=[x[2:] for x in lines if x[0]==name and x[1]=="part"];mine=parts(b);seen(len(theirs)==len(mine)==2,"as many parts",name,len(theirs),len(mine))
             for x,y in zip(mine,theirs):
                 for j,what in enumerate(("name of the node","name of the material","textures of the material","whether it has bones")):seen(x[j]==y[j],what,name,x[j],y[j])
-                for j,what in enumerate(("faces","places in the scene","normals in the scene","uv","colors"),4):t=[float(v) for v in y[j].split()];seen(len(t)==len(x[j]) and all(abs(p-q)<1e-5 for p,q in zip(t,x[j])),what,name,x[j][:6],t[:6])
-    result={"schema_version":1,"kind":"phyre","witness":"smbedit-core 4f201cf0 (MIT)","files":len(made)*2+2*len(MODELS),"checked":sum(count.values()),"wrong":len(bad),"by_kind":count,"first_wrong":bad[:10],"rows":out,"scope":"Files of the tests. No file of Final Fantasy was opened."}
+                for j,what in enumerate(("faces","places in the scene","normals in the scene","uv","colors"),4):
+                    # It looks at the first stream alone when several lie side by side.
+                    if j>5 and ".beside." in name and not y[j]:unseen[what]=unseen.get(what,0)+1;continue
+                    t=[float(v) for v in y[j].split()];seen(len(t)==len(x[j]) and all(abs(p-q)<1e-5 for p,q in zip(t,x[j])),what,name,x[j][:6],t[:6])
+    result={"schema_version":1,"kind":"phyre","witness":"smbedit-core 4f201cf0 (MIT)","files":len(made)*2+2*len(MODELS),"checked":sum(count.values()),"wrong":len(bad),"by_kind":count,"not_read_by_the_other_program":unseen,"first_wrong":bad[:10],"rows":out,"scope":"Files of the tests. No file of Final Fantasy was opened."}
     print(json.dumps({k:v for k,v in result.items() if k!="rows"},indent=1))
     if a.out:a.out.write_text(json.dumps(result,indent=1)+"\n",encoding="utf-8",newline="\n")
     return bool(bad)
