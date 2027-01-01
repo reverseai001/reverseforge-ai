@@ -282,6 +282,195 @@
    "path": "HotFixData/StandaloneOSX/contentupdate_assets_all_5e7442577d79163ca8dc25c25a84216a.bundle",
    "size": 54721,
    "git_blob": "43223f5e39a749dbd9ce97832e5309e5e8bbac21"
+  },
+  {
+   "repo": "piotrulos/MSCModLoader",
+   "license": "gpl-3.0",
+   "path": "MSCLoader/MSCLoader/CoreAssets/core_msc.unity3d",
+   "size": 125942,
+   "git_blob": "630da7280ba9b59be94597b51a606fba61cb471e"
+  },
+  {
+   "repo": "piotrulos/MSCModLoader",
+   "license": "gpl-3.0",
+   "path": "MSCLoader/MSCLoader/CoreAssets/core_mwc.unity3d",
+   "size": 126306,
+   "git_blob": "020d8741cd743c7869a617e877611b6f29462f2a"
+  },
+  {
+   "repo": "MarvinBeym/MscModApi",
+   "license": "mit",
+   "path": "project files/Unity Asset Bundle/AssetBundles/msc-mod-api.unity3d",
+   "size": 533654,
+   "git_blob": "95a78cc6bae64036bac6df73844f23e74008f183"
+  },
+  {
+   "repo": "Athlon007/MOP",
+   "license": "gpl-3.0",
+   "path": "AssetBundle/AssetBundles/mop.bundle",
+   "size": 63766,
+   "git_blob": "4c5778d7770e4bd3b67cbf2b9d4233041e3fafa8"
+  },
+  {
+   "repo": "Wampa842/MySummerMods",
+   "license": "gpl-3.0",
+   "path": "Floodlight/Assets/floodlight.unity3d",
+   "size": 286184,
+   "git_blob": "5e68504764ca9ab0c490ded659dbc3b35107beb6"
+  },
+  {
+   "repo": "Wampa842/MySummerMods",
+   "license": "gpl-3.0",
+   "path": "RailRoadCrossing/Assets/railway_crossing.unity3d",
+   "size": 474919,
+   "git_blob": "4e5e68319669153f5694e25abc25da5aa7ca1000"
+  },
+  {
+   "repo": "Wampa842/MySummerMods",
+   "license": "gpl-3.0",
+   "path": "SleepingPills/Assets/pills.unity3d",
+   "size": 50045,
+   "git_blob": "e7a3bc513f71ca0eb0465e8661ed8df964d914a9"
+  },
+  {
+   "repo": "zamp/MSC-Mods",
+   "license": "mit",
+   "path": "Dynamite/AssetBundle/Assets/AssetBundles/hrt4vy97nsvgy9h7sbgy9h7bdg597y",
+   "size": 2121189,
+   "git_blob": "59fe3b8f8932e74e9721e1801c4028020d111100"
+  },
+  {
+   "repo": "zamp/MSC-Mods",
+   "license": "mit",
+   "path": "WoodCarrier/AssetBundle/Assets/AssetBundles/9htv59hy5btsy9h7svg59y7hjsegv9h7",
+   "size": 887580,
+   "git_blob": "0fb5bc4442d611a149324335530356fa30ac0f4e"
+  },
+  {
+   "repo": "tommojphillips/ModAPI",
+   "license": "mit",
+   "path": "ModAPI/Resources/modapi.unity3d",
+   "size": 78309,
+   "git_blob": "05a02c7563f57cb285941384d6b10a025276cf73"
+  },
+  {
+   "repo": "MarvinBeym/ScrewablePartAPI",
+   "license": "gpl-3.0",
+   "path": "Project Files/ScrewablePartAPI Asset Bundle/AssetBundles/screwableapi.unity3d",
+   "size": 143049,
+   "git_blob": "601ca6abd2ccdf84b43e80325925f996e53aed9e"
+  },
+  {
+   "repo": "MarvinBeym/ScrewablePartAPI",
+   "license": "gpl-3.0",
+   "path": "other project files/needed Unity files/screwableapi.unity3d",
+   "size": 80724,
+   "git_blob": "f2ec1afcdb1a040d2e516cccad994acd0c3ce92c"
+  },
+  {
+   "repo": "Komornikk/AchievementCore",
+   "license": "gpl-3.0",
+   "path": "Assets/achcore.unity3d",
+   "size": 77597,
+   "git_blob": "c3d2670fd4f5eb84b22eebc1d6574d2e787ade28"
+  },
+  {
+   "repo": "DVLightSniper/DVLightSniper",
+   "license": "mit",
+   "path": "Resources/meshes_decoration_lights_1.1.assetbundle",
+   "size": 1343950,
+   "git_blob": "2648e978939312c90b3a3212c9cc5f6f9e93ee26"
+  },
+  {
+   "repo": "DVLightSniper/DVLightSniper",
+   "license": "mit",
+   "path": "Resources/meshes_lampposts_1.0.assetbundle",
+   "size": 638807,
+   "git_blob": "2cb36c61b8349a60e19c443039c57040f57ddcc8"
+  },
+  {
+   "repo": "DVLightSniper/DVLightSniper",
+   "license": "mit",
+   "path": "Resources/meshes_levelcrossings_1.1.assetbundle",
+   "size": 1072194,
+   "git_blob": "f28df60279307a56e476a9e9a4e276a694d207c0"
+  },
+  {
+   "repo": "DVLightSniper/DVLightSniper",
+   "license": "mit",
+   "path": "Resources/meshes_signs_1.0.assetbundle",
+   "size": 500304,
+   "git_blob": "c3cded6bfe4bdf9c7b3497bcdcd2a98dadb00991"
+  },
+  {
+   "repo": "HAHAYOUDEAD/Architect",
+   "license": "mit",
+   "path": "unity/ArchitectMC/Assets/_ModComponent/Architect/bundle/architect_assets_all.bundle",
+   "size": 4097421,
+   "git_blob": "ecf29cbcec5a809c841ff1709da2c8ac3ed1fea8"
+  },
+  {
+   "repo": "ds5678/Better-Water-Management",
+   "license": "mit",
+   "path": "Distributable/auto-mapped/better-water-management.unity3d",
+   "size": 1150307,
+   "git_blob": "aec7708ac057959f8663a0b70a91a28b8aa0ae0e"
+  },
+  {
+   "repo": "ds5678/Binoculars",
+   "license": "mit",
+   "path": "Distributable/auto-mapped/binoculars.unity3d",
+   "size": 4078622,
+   "git_blob": "33cb7aae78b256e2c22af94c21e1fca3624c045a"
+  },
+  {
+   "repo": "ds5678/Clothing-Pack",
+   "license": "mit",
+   "path": "Distributable/auto-mapped/clothing-pack.unity3d",
+   "size": 1496581,
+   "git_blob": "28a9a5af11b73a44c5870a40c4ab50f8dd0e4822"
+  },
+  {
+   "repo": "WulfMarius/ModComponent",
+   "license": "mit",
+   "path": "Example/Distributable/auto-mapped/Rubber-Duck/Rubber-Duck.unity3d",
+   "size": 167212,
+   "git_blob": "9a2323143ca2980fff95b877c95415452689b951"
+  },
+  {
+   "repo": "ds5678/Better-Fuel-Management",
+   "license": "mit",
+   "path": "Distributable/auto-mapped/betterfuelmanagement.unity3d",
+   "size": 470747,
+   "git_blob": "77f17785232ec12f16ba7131b962f90f21201d36"
+  },
+  {
+   "repo": "Deaadman/watches",
+   "license": "gpl-3.0",
+   "path": "Unity/AssetBundles/watches_assets_all.bundle",
+   "size": 2554861,
+   "git_blob": "5554ebdeff11b6dcfe7ff19d44baed730398f674"
+  },
+  {
+   "repo": "Sm4rtBoyTom/AmmunitionCraftingTools",
+   "license": "mit",
+   "path": "AmmunitionCraftingTools/bundle/ammotools_assets_all.bundle",
+   "size": 4368529,
+   "git_blob": "e86c4fff64891aedfb7bc7083c1a0ff07016056a"
+  },
+  {
+   "repo": "dpull/AssetBundleParser",
+   "license": "mit",
+   "path": "TestData/4.6_ios_player/sharedassets0.assets",
+   "size": 3062117,
+   "git_blob": "3dc54e4bf894e9da89c795fffcb1ea1b75313c87"
+  },
+  {
+   "repo": "dpull/AssetBundleParser",
+   "license": "mit",
+   "path": "TestData/iPhone/Client/Payload/ProductName.app/Data/sharedassets0.assets",
+   "size": 19773,
+   "git_blob": "d71b503c08a5293ed4dd59f91ce24cf4317b37a8"
   }
  ]
 }

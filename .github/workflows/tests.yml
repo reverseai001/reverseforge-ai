@@ -443,12 +443,21 @@ jobs:
       - run: python -m pip install -q --only-binary=':all:' UnityPy==1.25.0
       - env:
           GITHUB_TOKEN: ${{ github.token }} # only to read public files without the limit for strangers
-        run: python scripts/find-unity-clips.py "$RUNNER_TEMP/unity" unity-hunt.json
+        run: |
+          (for n in 1 2 3; do sudo timeout -k 5 100 sh -c 'apt-get -o Acquire::http::Timeout=20 update -q && apt-get -o Acquire::http::Timeout=20 install -y --no-install-recommends blender python3-numpy' && break; done) >/dev/null 2>&1 & blender=$!
+          python scripts/find-unity-clips.py "$RUNNER_TEMP/unity" unity-hunt.json
+          # The figure of valheim-armorstand as its author posed it, before Unity made muscles of it (GPL-3.0). Scripts inside the file stay off.
+          curl -sSfL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/stand.blend" https://api.github.com/repos/ceko/valheim-armorstand/git/blobs/b3ae6802a3daab420520dc52a58886a413fad4ce
+          test "$(git hash-object "$RUNNER_TEMP/stand.blend")" = b3ae6802a3daab420520dc52a58886a413fad4ce; wait $blender
+          blender -b --factory-startup --disable-autoexec "$RUNNER_TEMP/stand.blend" -P scripts/blender-poses.py -- stand-poses.json | tail -5
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unity-hunt
-          path: unity-hunt.json
+          path: |
+            unity-hunt.json
+            unity-hunt.json.trees
+            stand-poses.json
 
   # Textures of PhyreEngine (Final Fantasy X/X-2 HD and XII) against smbedit-core (MIT), a reader of others. Only files of the tests. Only when asked for.
   phyre:
