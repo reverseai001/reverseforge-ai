@@ -1,6 +1,6 @@
 """The way of the window, with the Python of the engine and another one for the worker, as on the owner's computer.
 
-    python scripts/verify-studio-worker.py --env FOLDER --backend realesrgan --device cpu --authorized
+    python scripts/verify-studio-worker.py --env FOLDER --backend model --device cpu --authorized
 
 FOLDER is an environment that is there. It is started and not changed. The list of projects, the choice of the environment and the
 project of this check are made in a temporary folder. The models are used where they are; none is downloaded.
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--env",type=Path,required=True);p.add_argument("--backend",choices=("lanczos","realesrgan"),default="realesrgan");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");p.add_argument("--authorized",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--env",type=Path,required=True);p.add_argument("--backend",choices=("lanczos","model"),default="model");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");p.add_argument("--authorized",action="store_true");a=p.parse_args()
     if not a.authorized:p.error("Add --authorized to allow starting the Python of that folder")
     from reverseforge import upscale
     os.environ["REVERSEFORGE_MODELS"]=str(upscale.models_home());out=None
@@ -32,7 +32,7 @@ def main():
         try:
             call("tools.use",folder=str(a.env.resolve()));tools=call("tools.list",again=True,probe=a.device=="gpu");print(f"engine: Python {platform.python_version()}; worker: Python {tools['worker']['python']}, starts: {tools['worker']['ok']}")
             pid=call("projects.create",parent=t,slug="check",title="Check")["id"];image=Path(t)/"original.png";im=Image.new("RGB",(64,64));im.putdata([((x*7)%256,(y*5)%256,(x*y)%256) for y in range(64) for x in range(64)]);im.save(image)
-            f=call("files.import",project=pid,path=str(image))["id"];params={"class":"color","scale":2,"backend":a.backend,**({"device":a.device} if a.backend=="realesrgan" else {})}
+            f=call("files.import",project=pid,path=str(image))["id"];params={"class":"color","scale":2,"backend":a.backend,**({"device":a.device,"model":"pbrify-span-v4"} if a.backend=="model" else {})}
             job=call("jobs.start",project=pid,type="texture-upscale",files=[f],params=params)["job_id"];start=time.monotonic();print("start of the worker:",call("workers.start",project=pid)["status"]);end=start+600
             while (r:=call("jobs.show",project=pid,job=job))["state"] in ("queued","running") and time.monotonic()<end:time.sleep(0.5)
             if r["state"]!="done":raise SystemExit(f"The job ended as {r['state']}: {r.get('error')}\n{r.get('log')}")

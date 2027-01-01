@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "kind": "texture-pack",
+ "id": "hedgehog2",
+ "name": "Hedgehog Engine 2 (Sonic Frontiers and others of Sega)",
+ "engine": "Hedgehog Engine 2",
+ "about": "Endings only. _prm holds specular, smoothness, metallic and ambient occlusion in red, green, blue and alpha; in Sonic Forces and Mario & Sonic at the Rio 2016 Olympic Games blue and alpha are the other way round.",
+ "sources": [
+  {
+   "what": "Hedgedocs, Hedgehog Engine 2, Textures",
+   "url": "https://hedgedocs.com/index.php/Hedgehog_Engine_2_-_Textures",
+   "license": "facts only, nothing copied",
+   "use": "meaning of the endings and channels"
+  }
+ ],
+ "marks": [],
+ "rules": [],
+ "endings": {
+  "_abd": "color",
+  "_alp": "opacity",
+  "_ems": "emissive",
+  "_prm": "packed",
+  "_nrm": "normal",
+  "_fal": "other",
+  "_flw": "other"
+ }
+}

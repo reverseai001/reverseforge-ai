@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "kind": "texture-pack",
+ "id": "unreal",
+ "name": "Unreal Engine 4 and 5, by the common style guide",
+ "engine": "Unreal Engine",
+ "about": "A habit of many makers, not a rule of the engine, and a studio may use other endings. _M stays open: the guide uses it for a mask and for metallic. _ARM is packed like _ORM.",
+ "sources": [
+  {
+   "what": "Gamemakin UE Style Guide (Allar/ue5-style-guide)",
+   "url": "https://github.com/Allar/ue5-style-guide",
+   "license": "MIT; facts only, nothing copied",
+   "use": "meaning of the endings"
+  },
+  {
+   "what": "Glossary of a Spyro Reignited Trilogy modding guide",
+   "url": "https://franklygd.github.io/Spyro-Reignited-Trilogy-Asset-Replacement/Resources/Unreal-Reignited-Glossary",
+   "license": "facts only, nothing copied",
+   "use": "order of the packed channels"
+  }
+ ],
+ "marks": [],
+ "rules": [],
+ "endings": {
+  "_d": "color",
+  "_n": "normal",
+  "_r": "roughness",
+  "_o": "ao",
+  "_b": "height",
+  "_e": "emissive",
+  "_s": "specular",
+  "_orm": "packed",
+  "_arm": "packed"
+ }
+}

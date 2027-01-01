@@ -1,4 +1,4 @@
-"""Check the real Real-ESRGAN models on this computer, with an original image. Also the pilot for a graphics card.
+"""Check the real models on this computer, PBRify V4 and SPAN V4 first and the two of Real-ESRGAN, with an original image. Also the pilot for a graphics card.
 
     python scripts/verify-upscale.py --device cpu --authorized
     python scripts/verify-upscale.py --device gpu --authorized     (NVIDIA; prints speed and memory)
@@ -39,12 +39,14 @@ def whole_folder(base,image,device):
     f=base/"folder";(f/"wall").mkdir(parents=True);root=base/"set";projects.init(root,"folder","Folder check",authorized=True)
     for i,s in enumerate((32,48,64,64,40)):image.crop((i,i,i+s,i+s)).save(f/f"wall/stone{i}_albedo.png")
     Image.new("RGB",(32,32),(128,128,255)).save(f/"wall/stone0_n.png");Image.new("RGB",(32,32),(20,200,30)).save(f/"wall/stone0_orm.png");(f/"broken_d.png").write_bytes(b"none");i=texture_sets.add(root,f,authorized=True)["id"];texture_sets.scan(root,i,authorized=True)
+    p=texture_sets.plan(root,i,ai=True);assert {g["model"] for g in p["groups"]}=={"pbrify-v4"} and {x["why"] for x in p["left_out"]}=={"map_kept","unreadable"},p  # the profile, without a word of the person
+    texture_sets.settle(root,i,model="pbrify-span-v4",maps="exact")
     go=lambda **k:(texture_runs.begin(root,i,authorized=True,device=device,ai=True,**k),worker.work(root,location="local",authorized=True,keep_free=0,probe=device=="gpu"))[0];state=lambda:texture_runs.state(root,i,ai=True,device=device);first=go(sample=True);s=state();assert s["ready"]==first["files"]==5 and s["missing"]==2 and not s["time"]["without"],s
-    go();done=state();assert (done["ready"],done["missing"],done["failed_count"])==(7,0,0),done;rows=texture_runs.pairs(root,i)["results"];assert {r["class"]:(r["backend"],r["device"]) for r in rows}=={"color":("realesrgan",device),"normal":("lanczos","cpu"),"data":("lanczos","cpu")},rows
+    go();done=state();assert (done["ready"],done["missing"],done["failed_count"])==(7,0,0),done;rows=texture_runs.pairs(root,i)["results"];assert {r["class"]:(r["backend"],r["device"]) for r in rows}=={"color":("model",device),"normal":("lanczos","cpu"),"data":("lanczos","cpu")},rows
     for r in rows:
         if r["class"]=="color":
             a=np.asarray(Image.open(f/r["path"])).astype(float);b=np.asarray(Image.open(root/"runs/jobs"/r["job"]/"out/files"/r["output"])).astype(float);h,w=a.shape[:2];assert abs(b.reshape(h,2,w,2,3).mean((1,3)).mean((0,1))-a.mean((0,1))).max()<2
-    texture_runs.begin(root,i,authorized=True,device=device,ai=True,compare=True,control=True);worker.work(root,location="local",authorized=True,keep_free=0,probe=device=="gpu");c=texture_runs.compared(root,i);assert {"lanczos","x4plus","x4plus-tones","x2plus"}=={m["name"] for m in c["methods"]} and all(m["mean_difference"] for m in c["methods"]),c
+    texture_runs.begin(root,i,authorized=True,device=device,ai=True,compare=True,control=True,models=["pbrify-span-v4","x4plus","x2plus"]);worker.work(root,location="local",authorized=True,keep_free=0,probe=device=="gpu");c=texture_runs.compared(root,i);assert {"lanczos","pbrify-span-v4","x4plus","x4plus-tones","x2plus"}=={m["name"] for m in c["methods"]} and all(m["mean_difference"] for m in c["methods"]),c
     for m in c["methods"]:print(f"  {m['name']}: {m['seconds_per_megapixel']} s for a megapixel, difference to the original {m['mean_difference']} of 255, on {m['device']}")
     peak=max((j["gpu_memory_peak_bytes"] or 0) for x in done["runs"] for j in x["jobs"]);print(f"whole folder: {done['ready']} textures, first {first['files']} as a sample; the rest was expected in {s['time']['low_seconds']} to {s['time']['high_seconds']} s and took {sum(r['seconds'] for r in rows if r['job']!=first['jobs'][0]):.1f} s"+(f"; peak {peak/2**30:.2f} GiB" if peak else ""))
 
@@ -52,11 +54,11 @@ def main():
     import numpy as np
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--device",choices=("cpu","gpu"),required=True);p.add_argument("--size",type=int,help="Side of the test image");p.add_argument("--authorized",action="store_true");a=p.parse_args()
     if not a.authorized:p.error("Add --authorized to allow the download of missing models")
-    u.download(authorized=True);gpu=a.device=="gpu";size=a.size or (512 if gpu else 96);image=picture(size);caps=capabilities.discover(probe=gpu)
+    u.download(authorized=True,only=["pbrify-v4","pbrify-span-v4","x4plus","x2plus"]);gpu=a.device=="gpu";size=a.size or (512 if gpu else 96);image=picture(size);caps=capabilities.discover(probe=gpu)
     if gpu:
         print("GPU check:",caps["gpu_check"]["status"],"-",caps["gpu_check"]["reason"]);print("card:",json.dumps(caps["gpus"]))
         if not caps["gpu_check"]["usable"]:raise SystemExit("The GPU cannot be used; nothing else was tested")
-    for name,scale in (("x2plus",2),("x4plus",2),("x4plus",4)):
+    for name,scale in (("x2plus",2),("x4plus",4),("pbrify-span-v4",2),("pbrify-span-v4",4),("pbrify-v4",2)):
         m=u.Model(name,scale,device=a.device);limit=tiles.budget(m);start=time.monotonic();big,facts=u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap");seconds=time.monotonic()-start;b=np.asarray(big).astype(int)
         src=np.asarray(image).astype(int);small=b.reshape(size,scale,size,scale,3).mean((1,3))
         # Swapped channels or a shifted image would fail here. How much the model changes details is printed, not judged.
@@ -71,7 +73,7 @@ def main():
             limit,room=recover(m.torch.cuda,lambda limit:u.enlarge(image,kind="color",scale=scale,model=m,limit=limit,edges="wrap")[0].size==(size*scale,)*2);print(f"  with about {room:.2f} GiB allowed: {json.dumps(limit.state())}")
         del m
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
-        root=Path(t)/"p";projects.init(root,"upscale","Upscale check",authorized=True);image.crop((0,0,64,64)).save(root/"inputs/a.png");i=artifacts.add(root,"inputs/a.png",authorized=True,origin="original test image")["id"];s=jobs.describe(root,"texture-upscale",[i],params={"class":"color","scale":4,"backend":"realesrgan","device":a.device},mode="local");q=jobs.Queue(root);q.submit(s)
+        root=Path(t)/"p";projects.init(root,"upscale","Upscale check",authorized=True);image.crop((0,0,64,64)).save(root/"inputs/a.png");i=artifacts.add(root,"inputs/a.png",authorized=True,origin="original test image")["id"];s=jobs.describe(root,"texture-upscale",[i],params={"class":"color","scale":4,"backend":"model","model":"pbrify-v4","device":a.device},mode="local");q=jobs.Queue(root);q.submit(s)
         r=worker.work(root,location="local",authorized=True,keep_free=0,probe=gpu);assert r["status"]=="ok" and r["jobs"],(r,q.show(s["job_id"]));worker.check_result(root,s["job_id"]);print("job with the model: done and checked")
         whole_folder(Path(t),image,a.device)
     print(f"UPSCALE_OK ({a.device})")

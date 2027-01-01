@@ -35,6 +35,9 @@ class Patterns(unittest.TestCase):
         r=kinds.tell(ART+"map/sav01/sav0101/tex/a01_spec.dds",game="ffxii");self.assertEqual((None,"unknown","specular"),(r["object"]["value"],r["object"]["trust"],r["map"]["value"]),"the place of a map does not say what the picture shows")
         r=kinds.tell("textures/landscape/trees/bark_n.dds",game="skyrim");self.assertEqual(("vegetation","normal"),(r["object"]["value"],r["map"]["value"]))
         r=kinds.tell("base/x/wall_n01.png",game="redengine");self.assertEqual("normal",r["map"]["value"]);self.assertEqual("color",kinds.tell("a/em01_ALBM.png",game="reengine")["map"]["value"])
+        for g,n,m in (("hedgehog2","chr_body_abd.dds","color"),("hedgehog2","chr_body_prm.dds","packed"),("source2","wall_selfillum.png","emissive"),("source2","wall_trans.png","opacity"),("unreal","T_Wall_ARM.png","packed"),("unreal","T_Wall_S.png","specular")):
+            with self.subTest(n):self.assertEqual(m,kinds.tell("a/"+n,game=g)["map"]["value"])
+        self.assertNotEqual("sure",kinds.tell("a/T_Wall_M.png",game="unreal")["map"]["trust"],"a mask for some, metallic for others")
         r=kinds.tell("stuff/door_water.png");self.assertIsNone(r["object"]["value"],"two words that disagree leave it open")
         r=kinds.tell("env/wood_floor.png");self.assertEqual(("ground","wood","likely"),(r["object"]["value"],r["stuff"]["value"],r["stuff"]["trust"]))
 

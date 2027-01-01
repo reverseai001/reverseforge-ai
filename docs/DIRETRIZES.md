@@ -551,3 +551,68 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 > Não utilizar a pesquisa como justificativa para paralisar o desenvolvimento. Trabalhar incrementalmente, preservar os avanços atuais e continuar autonomamente nas tarefas que não dependam de validação humana.
 >
 > O objetivo não é apenas criar um upscaler, mas construir um motor inteligente de produção, organização, remasterização e distribuição de mods, capaz de aproveitar o conhecimento acumulado pelas comunidades de modding.
+
+# Pedido do dono de 01/01/2027: validação independente do GPT e as texturas em três dimensões
+
+> Continue o desenvolvimento do ReverseForge a partir da implementação existente, sem reconstruir funcionalidades que já estão operacionais.
+> Validação independente realizada pelo GPT
+> Foram analisados os arquivos reais produzidos pelo ReverseForge 5.2.0 no pacote integration-20270101-190001.zip.
+> Confirmado:
+>
+> * RTX 5070 com execução CUDA.
+> * PBRify Upscaler V4 DAT e PBRify SPAN V4 funcionando em 2x e 4x.
+> * Quatro execuções de IA bem-sucedidas.
+> * Seis arquivos DDS BC3 verificados, incluindo cabeçalhos, dimensões e tamanho das cadeias de mipmaps.
+> * 512×512 com 10 níveis e 1024×1024 com 11 níveis.
+> * Integridade SHA-256 das seis texturas originais preservada.
+> * Visualizador 3D operacional.
+> * Banco SQLite íntegro.
+>
+> Desempenho registrado:
+>
+> * DAT 2x: 1,03 s.
+> * DAT 4x: 1,20 s.
+> * SPAN 2x: 0,11 s.
+> * SPAN 4x: 0,27 s.
+> * VRAM reservada DAT: aproximadamente 3.310 MiB.
+> * VRAM reservada SPAN: aproximadamente 470 MiB.
+>
+> Problemas identificados
+>
+> 1. O classificador em lote reduz roughness, metalness, AO e height à classe genérica data.
+> 2. Os seis mapas pertencentes ao mesmo material procedural foram registrados com identificadores de materiais separados.
+> 3. O planejamento padrão ainda utiliza x4plus, contrariando as preferências estabelecidas nos benchmarks do usuário.
+> 4. UltraSharp V2 e RealisticRescaler ainda não estão disponíveis no mesmo fluxo integrado.
+> 5. O comparador inclui Lanczos obrigatoriamente. O usuário não deseja utilizá-lo como opção de produção ou comparação visual obrigatória.
+>
+> Implementar ou corrigir
+>
+> * Classificação em três dimensões independentes: finalidade do mapa, tipo de material e categoria de conteúdo.
+> * Finalidades: albedo, diffuse, normal, roughness, AO, height, metalness, emissive, opacity, máscaras e mapas empacotados.
+> * Materiais: pedra, madeira, tecido, metal, pele, vegetação, vidro e outros.
+> * Categorias: chão, paredes, arquitetura, céu, personagens, roupas, armas, objetos, vegetação, interface e efeitos.
+> * Agrupamento correto dos mapas pertencentes ao mesmo material.
+> * Perfis editáveis por categoria, material, finalidade e objetivo, respeitando as avaliações visuais realizadas pelo usuário.
+> * Suporte local aos quatro modelos prioritários: PBRify Upscaler V4 DAT, PBRify SPAN V4, UltraSharp V2 e RealisticRescaler.
+> * Respeitar licenças, especialmente para modelos importados localmente pelo usuário. Não redistribuir pesos sem permissão.
+> * Manter PBRify Normal V3 como gerador especializado, fora da categoria dos upscalers.
+> * Permitir escolher resolução final 2x ou 4x, informando quando 2x é produzido por inferência nativa 4x seguida de redução.
+> * Não utilizar Lanczos ou Real-ESRGAN silenciosamente como fallback dos perfis personalizados. Se não houver modelo adequado, preservar o original e informar ao usuário.
+> * Preservar canais, alpha, convenções de normal maps, espaço de cor, mipmaps e formatos do destino.
+> * Implementar planejamento, estimativa de espaço, processamento em lote retomável e ZIPs modulares com manifesto, dependências e detecção de conflitos.
+> * Permitir exclusão seletiva dos resultados temporários após a validação.
+>
+> Antes de definir classificações específicas de jogos e engines, pesquisar profundamente documentação, GitHub, Reddit, Nexus Mods e projetos de modding existentes. Aproveitar conhecimentos verificáveis sobre nomenclatura, formatos e organização sem redistribuir assets protegidos.
+> Não substituir os resultados visuais dos benchmarks do usuário por rankings exclusivamente baseados em PSNR ou SSIM.
+> Atualizar ROADMAP, STATUS, TESTES_REAIS, TEXTURE_UPSCALE e os documentos pertinentes, distinguindo explicitamente:
+>
+> * Implementado.
+> * Testado automaticamente.
+> * Testado em hardware real.
+> * Validado independentemente.
+> * Validado dentro do jogo.
+> * Parcialmente funcionando.
+> * Pendente.
+>
+> Criar testes de regressão para os problemas encontrados e fornecer um comando PowerShell único para a próxima validação local.
+> Manter o trabalho na branch de desenvolvimento. Não publicar release nem realizar merge na main automaticamente.

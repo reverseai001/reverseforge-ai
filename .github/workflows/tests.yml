@@ -243,7 +243,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/verify-tools.py --into "$RUNNER_TEMP/My Tools" --authorized
-  # Real Real-ESRGAN models with an original image, on the CPU. Hosted runners have no GPU.
+  # Real models with an original image, on the CPU. Hosted runners have no GPU.
   upscale:
     if: inputs.only == '' || inputs.only == 'upscale'
     strategy:
@@ -275,7 +275,7 @@ jobs:
       - run: |
           export REVERSEFORGE_MODELS="$RUNNER_TEMP/rf/models"
           python -m pip install -e ".[textures]"
-          python scripts/verify-studio-worker.py --env "$RUNNER_TEMP/rf/venv" --backend realesrgan --device cpu --authorized
+          python scripts/verify-studio-worker.py --env "$RUNNER_TEMP/rf/venv" --backend model --device cpu --authorized
 
   # One graphic change in an open game, from the archive to the picture that a real engine draws (scripts/pilot-openmw.py). Only by its name, never with all the others.
   openmw:

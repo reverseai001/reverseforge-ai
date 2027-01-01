@@ -1,0 +1,30 @@
+{
+ "schema_version": 1,
+ "kind": "texture-pack",
+ "id": "source2",
+ "name": "Source 2 (s&box)",
+ "engine": "Source 2",
+ "about": "Endings that the shaders of s&box take by default. A shader may ask for others.",
+ "sources": [
+  {
+   "what": "s&box, naming conventions for assets",
+   "url": "https://sbox.game/dev/doc/assets/naming-conventions.md",
+   "license": "facts only, nothing copied",
+   "use": "meaning of the endings"
+  }
+ ],
+ "marks": [],
+ "rules": [],
+ "endings": {
+  "_color": "color",
+  "_normal": "normal",
+  "_rough": "roughness",
+  "_metal": "metallic",
+  "_ao": "ao",
+  "_trans": "opacity",
+  "_selfillum": "emissive",
+  "_mask": "mask",
+  "_blend": "mask",
+  "_height": "height"
+ }
+}
