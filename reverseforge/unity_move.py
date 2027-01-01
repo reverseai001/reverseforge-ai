@@ -163,6 +163,19 @@ def glb(c,name,parts):
         if m[0] not in parts:n[at[m[0]]][WAY[m[1]]]=list(keys[0][1])
     g.motion(name,[(at[m[0]],WAY[m[1]],False,[t for t,_ in keys],[v for _,v in keys]) for m,(_,keys) in lines.items()])
     return bytes(g),{**facts(c),"keys":sum(len(k) for _,k in lines.values()),**({"not_found_in_the_bundle":lost,"note":"The objects that it moves and that are not in this bundle come side by side, with a number for a name"} if lost else {})}
+def _above(mark,parts):
+    out=[]
+    while mark in parts and parts[mark][1] is not None and len(out)<500:mark=parts[mark][1];out.append(mark)
+    return out
+def _jumps(c,m,old,keys):
+    """An editor writes one value for each picture, and a jump between two of them becomes a way. Where the old curve jumped, the new one waits until that moment too."""
+    _,what,i,n,degrees=m;turn=what=="turn";out=list(keys)
+    for t in sorted(c._moments(i,n,degrees)[1]):
+        s=t-1e-3;j=next((j for j,(x,_) in enumerate(out) if x>=s-1e-5),0)
+        if not j or out[j][0]<t-1e-4 or out[j][0]-out[j-1][0]>2.5/c.rate:continue
+        p,v=out[j-1];a,b=nifmove.value(old,p,turn),nifmove.value(old,s,turn);hold=nifmove._one(nifmove._mul(nifmove._mul(b,(-a[0],-a[1],-a[2],a[3])),v)) if turn else tuple(x+y-z for x,y,z in zip(v,b,a))
+        if s>p:out.insert(j,(s,hold))
+    return out
 def back(c,parts,new):
     """(whether it changed, what changed). The fields of c are changed in place."""
     come=gltf.motions(new)
@@ -181,14 +194,15 @@ def back(c,parts,new):
         mark,what,i,n,degrees=m;now=by.get(names[mark],{}).get(what)
         if now is None:missing.add(names[mark]);continue
         old=c.line(m)
-        # An object that is shrunk to nothing has no turning that an editor could give back.
-        if what=="turn" and mark in sizes:now=(now[0],[(t,nifmove.value(old,t,True) if min(map(abs,nifmove.value(sizes[mark],t,False)))<1e-5 else v) for t,v in now[1]])
+        # An object that is shrunk to nothing has no turning that an editor could give back, and below it nothing has a place.
+        over=[sizes[q] for q in ([mark] if what=="turn" else [])+_above(mark,parts) if q in sizes]
+        if over:now=(now[0],[(t,nifmove.value(old,t,what=="turn") if any(min(map(abs,nifmove.value(z,t,False)))<1e-5 for z in over) else v) for t,v in now[1]])
         if nifmove._same(old,now,what=="turn"):continue
         if now[1][-1][0]>c.stop+1.5/c.rate:raise ValueError("The new movement is longer. Only a change within the same time can go back")
         step,keys=now;keys=[(max(c.start,min(c.stop,t)),v) for t,v in keys];keys=[k for j,k in enumerate(keys) if not j or k[0]>keys[j-1][0]]
         if step:keys=[x for j,(t,v) in enumerate(keys) for x in ([(max(keys[j-1][0],t-1e-3),keys[j-1][1])] if j and t-keys[j-1][0]>1e-3 else [])+[(t,v)]]
         if what=="turn":keys=nifmove._fine(keys)
-        rows=[];last=None
+        keys=_jumps(c,m,old,keys);rows=[];last=None
         for t,v in keys:
             v=mirror(what,v)
             if degrees:was=[c.value(j,t) for j in range(i,i+3)];v=was if nifmove._angle(_turned(was),v)<.02 else _degrees(v,was if last is None else last)

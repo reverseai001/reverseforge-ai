@@ -45,8 +45,11 @@ async function removeDialog(pid, files, results, named = {}, textures = []) {
   if (!await modal("", close => [h("h2", {}, title), h("p", {}, text), (n > 1 || !only) && list(p.remove), kept, h("div.dialog-actions", {}, button("Voltar", null, () => close(false)), button(`Excluir e liberar ${bytes(p.bytes)}`, "trash-2", () => close(true), "danger"))]).answer) return null;
   const r = await busy(null, () => rf.change("files.remove", { ...want, approve: p.approve }), "Excluir arquivos e resultados"); if (!r) { App.tick(); return null; }
   const after = r.kept.filter(x => !p.kept.some(y => y.id === x.id)); toast(`${plural(r.removed.reduce((k, x) => k + (x.names ? x.names.length : 1), 0), "item excluído", "itens excluídos")} · ${bytes(r.bytes)} liberados.` + (after.length ? ` ${plural(after.length, "item ficou", "itens ficaram")}: ${STAYS[after[0].reason] || after[0].reason}` : r.left ? " Um arquivo ainda está aberto em outro programa; o resto sai na próxima exclusão." : ""), after.length > 0 || r.left > 0);
-  await App.tick(); return r.removed.map(x => x.id);
+  Gone.times++; await App.tick(); return r.removed.map(x => x.id);
 }
+
+// What tells a page that the files of a project are others than the ones it shows. Their number alone does not: one that came in while the page opened and one that was removed leave it the same.
+const Gone = { times: 0 }, filesMark = p => p ? `${p.id} ${p.files} ${p.bytes} ${Gone.times}` : "";
 
 // Copies result files into a folder of the person, one at a time, so that it can be stopped. items: [{job, output}]
 async function exportFiles(pid, items) {

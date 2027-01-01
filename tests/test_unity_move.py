@@ -52,6 +52,16 @@ class Move(unittest.TestCase):
         for after,yes in (((0.,0.,0.,1.),False),(None,True)):
             c=unity_move.Clip(copy.deepcopy(t));g,_=unity_move.glb(c,"walk",{});name=next(iter(gltf.motions(g)["walk"]));G=gltf.Glb({});G.d["nodes"].append({"name":name})
             lines=gltf.motions(g)["walk"][name]["lines"];G.motion("walk",[(0,unity_move.WAY[k],False,[a for a,_ in keys],[((0.,0.,0.,1.) if a<.498 or yes and k=="turn" else v) if k=="turn" else v for a,v in keys]) for k,(_,keys) in lines.items()]);self.assertEqual(unity_move.back(c,{},bytes(G))[0],yes)
+    def test_below_an_object_without_size_nothing_has_a_place(self):
+        """The lid hangs on the box. While the box is nothing, an editor gives the lid any place and turning."""
+        flat=lambda v:[(FIRST,(0,0,0,v))];size=[(FIRST,(0,0,0,0)),(.5,(0,0,0,1))];t=clip([flat(1),flat(2),[(FIRST,(0,0,0,3)),(0.0,(1.0,0,0,3)),(1.0,(0,0,0,4))],size,size,size],[],[],[("box/lid",1,4,0),("box",3,4,0)])
+        for limit,yes in ((.498,False),(.8,True)):
+            c=unity_move.Clip(copy.deepcopy(t));p=unity_move.below(world(),c);g,_=unity_move.glb(c,"walk",p);self.assertEqual(unity_move.back(c,p,moved(g,{("lid","at"):lambda t,v:(0.,0.,0.) if t<limit else v}))[0],yes)
+    def test_a_jump_stays_a_jump(self):
+        """An editor gives one value for each thirtieth of a second. y goes from 1 to 3 at .5, and not on the way from the picture before."""
+        c,p,g,_=made();line=gltf.motions(g)["walk"]["box"]["lines"]["at"];G=gltf.Glb({});G.d["nodes"].append({"name":"box"});when=[i/30 for i in range(31)];G.motion("walk",[(0,"translation",False,when,[(v[0],v[1]+1,v[2]) for v in (nifmove.value(line,t,False) for t in when)])])
+        self.assertTrue(unity_move.back(c,p,bytes(G))[0]);z=unity_move.Clip(c.tree)
+        for t,y in ((.48,2),(.498,2),(.5,4),(.6,4)):self.assertAlmostEqual(z.value(1,t),y,3,msg=t)
     def test_curves_behind_the_stream_move_into_it(self):
         """What a curve moves is told by its number alone, so none may change its number."""
         old=unity_move.Clip(own())

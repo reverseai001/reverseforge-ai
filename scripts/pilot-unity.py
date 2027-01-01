@@ -175,13 +175,21 @@ def moves(s,p,work,program,blender):
         for e,r in zip(out,rows):
             if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},f)
         if program:
-            subprocess.run([program,str(dest),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600)
+            # AssetStudio reads the curves of the bundle of the author by itself, and Blender says where each object stands in its .fbx. It takes the three axes of a place for one
+            # key, so only lines whose axes have their keys at the same moments can be compared; and it writes degrees in another order than Unity turns them.
+            subprocess.run([program,str(p),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600)
             for x in sorted((w/"fbx").rglob("*.fbx"))[:4] if blender else ():
-                # AssetStudio reads the curves of the new bundle by itself, and Blender says where each object stands in its .fbx.
-                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(q,seen[r["path"]])[1] for r in rows if r["path"] in new};job={"in":str(x),"out":str(w/"fbx.json"),"clips":{n:[round(c.start+(c.stop-c.start)*z/40,5) for z in range(41)] for n,c in clips.items()}};(w/"fbx-job.json").write_text(json.dumps(job))
-                subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=900);z=json.loads((w/"fbx.json").read_text());ours_={}
-                for n,c in clips.items():parts=u.below(u._world(q,q.objects[u.NAME+n+".object"]),c);ours_[n]=[[parts[m[0]][0] if m[0] in parts else None,m[1],[nifmove.value(c.line(m),a,m[1]=="turn") for a in job["clips"][n]]] for m in c.moves]
-                out.append({"fbx":x.name,"size":x.stat().st_size,"assetstudio":z,"times":job["clips"],"engine":ours_})
+                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(k,r)[1] for r in rows if r["path"] in new};when={n:[round(c.start+(c.stop-c.start)*z/40,5) for z in range(41)] for n,c in clips.items()};(w/"fbx-job.json").write_text(json.dumps({"in":str(x),"out":str(w/"fbx.json"),"clips":when}))
+                subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=900);z=json.loads((w/"fbx.json").read_text());e={"fbx":x.name,"error":z.get("error"),"lines":0,"the_same":0,"axes_with_own_moments":0,"degrees":0,"not_in_the_fbx":0,"apart":[]};out.append(e)
+                for n,c in clips.items():
+                    parts=u.below(u._world(k,k.objects[u.NAME+n+".object"]),c);many=Counter(v[0] for v in parts.values())
+                    for m in c.moves:
+                        name=parts[m[0]][0] if m[0] in parts else None;seen_=z["clips"].get(n,{}).get(name);axes=[[q for q,_ in c.curves[j]] if isinstance(c.curves[j],list) and j<c.streamed else None for j in range(m[2],m[2]+m[3])]
+                        if m[4]:e["degrees"]+=1;continue
+                        if any(a!=axes[0] for a in axes):e["axes_with_own_moments"]+=1;continue
+                        if not seen_ or many[name]>1:e["not_in_the_fbx"]+=1;continue
+                        line=c.line(m);which=("at","turn","scale").index(m[1]);d=max((max(abs(a-b) for a,b in zip(nifmove.value(line,q,m[1]=="turn"),v[which])),q) for q,v in zip(when[n],seen_));e["lines"]+=1;e["the_same"]+=d[0]<2e-3*max(1,*(abs(v) for _,y in line[1] for v in y))
+                        if d[0]>=2e-3*max(1,*(abs(v) for _,y in line[1] for v in y)):e["apart"].append([n,name,m[1],round(d[0],4),d[1]])
     if jobs:
         (w/"job.json").write_text(json.dumps([j for *_,j in jobs]));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(w/"job.json")],capture_output=True,timeout=900);said=json.loads((w/"job.json.out.json").read_text())["rows"]
         for (i,old,j),x in zip(jobs,said):
