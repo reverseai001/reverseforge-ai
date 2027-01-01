@@ -19,9 +19,7 @@ def pyffi(b=None):
     d=N.Data();d.read(io.BytesIO(b));return d
 def made(seed):
     """(a file by PyFFI, what is in it: {name: {what: the points or keys}})"""
-    N=pyffi();rnd=random.Random(seed);d=N.Data(version=0x14020007,user_version=11);d._user_version_2_value_=34
-    try:d.header.user_version_2=34
-    except AttributeError:pass
+    N=pyffi();rnd=random.Random(seed);d=N.Data(version=0x14020007,user_version=11,user_version_2=34)
     s=N.NiControllerSequence();s.name=b"Seq%d"%seed;s.start_time=0.0;s.stop_time=rnd.uniform(.5,4);s.frequency=1.0;s.weight=1.0;s.cycle_type=rnd.choice((0,2));keys=N.NiTextKeyExtraData();keys.num_text_keys=2;keys.text_keys.update_size()
     for k,(t,v) in zip(keys.text_keys,((0.0,b"start"),(s.stop_time,b"end"))):k.time=t;k.value=v
     s.text_keys=keys;want={};bones=rnd.randint(2,12);points=rnd.randint(4,40);shared=N.NiBSplineData();basis=N.NiBSplineBasisData();basis.num_control_points=points;shorts=[]
