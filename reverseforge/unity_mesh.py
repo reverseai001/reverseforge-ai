@@ -80,14 +80,9 @@ class Mesh:
         return cut
     def paint(self,m):
         """Gives the same vertices the weights of m, where they are others. {} when none is."""
-        if not (self.bones and m.get("held")):return {}
-        todo=[];was=self.weights,self.joints
-        for i in range(self.count):
-            self.weights,self.joints=[was[0][i]],[was[1][i]]
-            if nifskin.moved(None,self,{"held":[m["held"][i]]},self.names):todo.append(i)
-        self.weights,self.joints=map(list,was)
-        if not todo:return {}
-        held=dict(zip(todo,nifskin.weights(self,{"at":todo,"held":[m["held"][i] for i in todo]},self.names)));cut=self.hold(held);self._now(m["at"],held);return {"weights":len(todo),**({"weights_cut":cut} if cut else {})}
+        held=nifskin.painted(self,m,self.names) if self.bones else {}
+        if not held:return {}
+        self.weights,self.joints=list(self.weights),list(self.joints);cut=self.hold(held);self._now(m["at"],held);return {"weights":len(held),**({"weights_cut":cut} if cut else {})}
     def _now(self,at,held):
         """What the boxes of the bones are counted from, after a change."""
         self.at=at

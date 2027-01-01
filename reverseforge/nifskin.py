@@ -59,6 +59,16 @@ def moved(n,s,m,names):
         if new is None:m["held"][i]=was;continue
         count+=any(abs(new.get(k,0)-was.get(k,0))>.02 for k in new.keys()|was.keys())
     return count
+def painted(s,m,names):
+    """{vertex: [(number of the bone, weight)]} of the same vertices that hang otherwise on the bones now."""
+    if not (s.skin and m.get("held")):return {}
+    was=s.weights,s.joints;todo=[]
+    try:
+        for i in range(len(was[0])):
+            s.weights,s.joints=[was[0][i]],[was[1][i]]
+            if moved(None,s,{"held":[m["held"][i]]},names):todo.append(i)
+    finally:s.weights,s.joints=was
+    return dict(zip(todo,weights(s,{"at":todo,"held":[m["held"][i] for i in todo]},names))) if todo else {}
 def _near(p,a,b,c):
     """The distance from a point to a triangle, squared."""
     sub=lambda x,y:(x[0]-y[0],x[1]-y[1],x[2]-y[2]);dot=lambda x,y:x[0]*y[0]+x[1]*y[1]+x[2]*y[2]

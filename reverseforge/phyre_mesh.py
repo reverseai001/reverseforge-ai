@@ -116,15 +116,10 @@ class Part:
                     a,form,step,one,k=self.places[name];old=struct.unpack_from("<3"+form,self.px,a+step*i);s=-1 if sum(p*q for p,q in zip(old,x[key]))<0 else 1;self._put(name,i,[s*v for v in x[key]])
     def paint(self,m):
         """Gives the same vertices the weights of m, where they are others. {} when none is."""
-        if not (self.skin and m.get("held")):return {}
-        was=self.weights,self.joints;todo=[]
-        for i in range(self.count):
-            self.weights,self.joints=[was[0][i]],[was[1][i]]
-            if nifskin.moved(None,self,{"held":[m["held"][i]]},self.names):todo.append(i)
-        self.weights,self.joints=was
+        todo=nifskin.painted(self,m,self.names) if self.skin else {};cut=0
         if not todo:return {}
-        rows=nifskin.weights(self,{"at":todo,"held":[m["held"][i] for i in todo]},self.names);room=min(self.places["weight"][4],self.places["bone"][4]);cut=0
-        for i,row in zip(todo,rows):cut+=self._hold(i,row,room)
+        room=min(self.places["weight"][4],self.places["bone"][4])
+        for i,row in todo.items():cut+=self._hold(i,row,room)
         return {"weights":len(todo),**({"weights_cut":cut} if cut else {})}
     def _hold(self,i,row,room):
         best=row[:room];total=sum(w for _,w in best);w=[w/total for _,w in best]+[0.0]*(room-len(best));one=self.places["weight"][3]

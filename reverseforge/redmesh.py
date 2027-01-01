@@ -2,14 +2,16 @@
 
 The resource says for each part which numbers a vertex has, in which form and in which stream, so nothing is guessed from a version. Places are kept as 16 bits between two
 corners that all parts share. The engine has z up, turns its faces the other way and starts v at the bottom; the .glb has all three as glTF wants them. What is written is only
-the numbers that changed. Axes, faces and numbers were held against the .glb that WolvenKit makes of the same model (scripts/pilot-red.py)."""
+the numbers that changed. A model names its own bones and says where each one stood when it was bound; which one hangs on which only its .rig knows, so here they stand side by side.
+Axes, faces and numbers were held against the .glb that WolvenKit makes of the same model (scripts/pilot-red.py)."""
 import struct
-from . import cr2w,gltf,nif
+from . import cr2w,gltf,nif,nifskin
 from .cr2w import Node
 
 ODD="This model of REDengine is kept in a way that is not handled here"
 SIZE={"PT_Float1":4,"PT_Float2":8,"PT_Float3":12,"PT_Float4":16,"PT_Float16_2":4,"PT_Float16_4":8,"PT_UShort1":2,"PT_UShort2":4,"PT_UShort4":8,"PT_UShort4N":8,"PT_Short1":2,"PT_Short2":4,"PT_Short4":8,"PT_Short4N":8,"PT_UInt1":4,"PT_UInt2":8,"PT_UInt3":12,"PT_UInt4":16,"PT_Int1":4,"PT_Int2":8,"PT_Int3":12,"PT_Int4":16,"PT_Color":4,"PT_UByte1":1,"PT_UByte4":4,"PT_UByte4N":4,"PT_Byte4N":4,"PT_Dec4":4}
-KNOWN={("PS_Position",0):("place",("PT_Short4N",)),("PS_Normal",0):("normal",("PT_Dec4",)),("PS_Tangent",0):("tangent",("PT_Dec4",)),("PS_TexCoord",0):("uv",("PT_Float16_2",)),("PS_Color",0):("color",("PT_Color",))}
+KNOWN={("PS_Position",0):("place",("PT_Short4N",)),("PS_Normal",0):("normal",("PT_Dec4",)),("PS_Tangent",0):("tangent",("PT_Dec4",)),("PS_TexCoord",0):("uv",("PT_Float16_2",)),("PS_Color",0):("color",("PT_Color",)),("PS_SkinIndices",0):("bone",("PT_UByte4",)),("PS_SkinWeights",0):("weight",("PT_UByte4N",)),("PS_SkinIndices",1):("bone 2",("PT_UByte4",)),("PS_SkinWeights",1):("weight 2",("PT_UByte4N",))}
+_AXES=[1,0,0,0,0,0,-1,0,0,1,0,0,0,0,0,1]
 _out=lambda p:(p[0],p[2],-p[1]);_in=lambda p:(p[0],-p[2],p[1])
 def _dec(v):return tuple((v>>s&1023)/1023*2-1 for s in (0,10,20))
 def _enc(p,old):return sum(max(0,min(1023,round((x+1)/2*1023)))<<s for x,s in zip(p,(0,10,20)))|old&0xc0000000
@@ -45,7 +47,16 @@ class Part:
         if name not in self.places:return []
         a,_,w=self.places[name];r=struct.Struct("<"+form);return [r.unpack_from(self.model.data,a+w*i) for i in range(self.count)]
     def read(self):
-        s,o=self.model.scale,self.model.offset;self.at=[_out([max(-1,x/32767)*a+b for x,a,b in zip(p,s,o)]) for p in self._rows("place","3h")];self.normals=[_out(_dec(x)) for x,in self._rows("normal","I")];self.uv=[(u,1-v) for u,v in self._rows("uv","2e")];self.colors=self._rows("color","4B")
+        s,o=self.model.scale,self.model.offset;self.at=[_out([max(-1,x/32767)*a+b for x,a,b in zip(p,s,o)]) for p in self._rows("place","3h")];self.normals=[_out(_dec(x)) for x,in self._rows("normal","I")];self.uv=[(u,1-v) for u,v in self._rows("uv","2e")];self.colors=self._rows("color","4B");self.hold()
+    def hold(self):
+        """The bones of each vertex. A .glb takes four; of eight, the strongest four are shown."""
+        m=self.model;self.names=m.names;self.bones=();self.skin=None;self.weights=self.joints=();self.most=0;four=("bone","weight"),("bone 2","weight 2")
+        if not m.names or not set(four[0])<=self.places.keys() or len(set(four[1])&self.places.keys())==1:return
+        rows=[[] for _ in range(self.count)]
+        for bone,weight in four:
+            for row,j,w in zip(rows,self._rows(bone,"4B"),self._rows(weight,"4B")):row+=[(y/255,x) for x,y in zip(j,w) if y]
+        if any(j>=len(m.names) for r in rows for _,j in r):return
+        self.most=max(map(len,rows));rows=[(sorted(r,key=lambda x:-x[0])+[(0.0,0)]*4)[:4] for r in rows];self.bones=tuple(range(len(m.names)));self.skin={"bones":self.bones};self.weights=[tuple(w for w,_ in r) for r in rows];self.joints=[tuple(j for _,j in r) for r in rows]
     def as_uv(self,uv):u,v=struct.unpack("<2e",struct.pack("<2e",uv[0],1-uv[1]));return u,1-v
     def set(self,i,x):
         b=self.model.data
@@ -55,6 +66,9 @@ class Part:
         if "normal" in x:k=to("normal");struct.pack_into("<I",b,k,_enc(_in(x["normal"]),struct.unpack_from("<I",b,k)[0]))
         if "bi" in x and self.tangents:k=to("tangent");struct.pack_into("<I",b,k,_enc(_in(x["bi"]),struct.unpack_from("<I",b,k)[0]))  # kept along u, as Unity does
         if "color" in x:struct.pack_into("<4B",b,to("color"),*(max(0,min(255,round(v*255))) for v in x["color"]))
+        if "held" in x:
+            row=(x["held"]+[(0,0.0)]*4)[:4];w=[round(v*255) for _,v in row];w[0]+=255-sum(w);struct.pack_into("<4B",b,to("bone"),*(j for j,_ in row));struct.pack_into("<4B",b,to("weight"),*w)
+            if "bone 2" in self.places:struct.pack_into("<4B",b,to("bone 2"),*bytes(4));struct.pack_into("<4B",b,to("weight 2"),*bytes(4))
     def put(self,todo,_,at=None):
         if at:self.model.room([_in(p) for p in at])
         for i,x in todo.items():self.set(i,x)
@@ -71,8 +85,15 @@ class Model:
         if blob.type!="rendRenderMeshBlob" or blob.kind!="class":raise ValueError(ODD)
         self.head=h=blob["header"];self.buffer=blob.get("renderBuffer");self.data=bytearray(f.buffers[self.buffer][1]);self.faces_at=h.get("indexBufferOffset",default=0);q=lambda n,d:[h.get(n,a,default=d) for a in "XYZ"];self.scale=q("quantizationScale",1.0);self.offset=q("quantizationOffset",0.0)
         if self.faces_at+h.get("indexBufferSize",default=0)>len(self.data) or h.get("vertexBufferSize",default=0)>self.faces_at:raise ValueError("This model is damaged")
-        self.parts=[Part(self,i,c) for i,c in enumerate(h["renderChunkInfos"].v)]
+        self._bones(root);self.parts=[Part(self,i,c) for i,c in enumerate(h["renderChunkInfos"].v)]
         if not self.parts:raise ValueError("This model holds no geometry that is read here")
+    def _bones(self,root):
+        """names: {number of a bone: its name in the .glb}. stands: where each one stood when the model was bound to it, as glTF has it."""
+        names=[str(x.v) for x in root["boneNames"].v] if "boneNames" in root.v else [];ways=root["boneRigMatrices"].v if "boneRigMatrices" in root.v else [];self.names={};self.stands=[]
+        if not names or len(names)!=len(ways) or len(names)>256:return
+        turn=lambda m:gltf.times(_AXES,gltf.times(m,gltf.back(_AXES)));stands=[gltf.back(turn([float(m.get(r,c,default=0.0)) for r in "XYZW" for c in "XYZW"])) for m in ways]
+        if None in stands:return
+        self.stands=stands;self.names={j:n if names.count(n)==1 else f"{n}#{j}" for j,n in enumerate(names)}
     def small(self,p):return [max(-32767,min(32767,round((x-o)/s*32767) if s else 0)) for x,s,o in zip(p,self.scale,self.offset)]
     def room(self,points):
         """The two corners moved apart when a point lies outside. Every place of every part is then written again."""
@@ -99,11 +120,11 @@ class Model:
     def anew(self,s,m):
         """Another geometry in the place of one part. The buffer is laid out again, each list at the next 16."""
         nv,nt=len(m["at"]),len(m["faces"])
-        if "parameters" in self.root.v and self.root["parameters"].v or any(k[0] in ("PS_SkinIndices","PS_SkinWeights") for k in s.more):raise ValueError("Other vertices or faces are only written for a model without bones and without further data about its vertices. Move, or paint, the vertices that are there")
+        if "parameters" in self.root.v and self.root["parameters"].v or not s.skin and any(k in s.places for k in ("bone","bone 2")) or any(k[0] in ("PS_SkinIndices","PS_SkinWeights") for k in s.more):raise ValueError("Other vertices or faces are only written for a model without bones, or with bones that are read here, and without further data about its vertices. Move, or paint, the vertices that are there")
         if nv>65535:raise ValueError("A part of a model of REDengine takes 65535 vertices")
         for name,key in (("uv","uv"),("normal","normals")):
             if name in s.places and not m[key]:raise ValueError(f"The new mesh has no {key}. Export them too")
-        fill={}
+        held=nifskin.weights(s,m,self.names) if s.skin else None;fill={}
         for k,(a,kind,w) in s.more.items():
             seen={bytes(self.data[a+w*i:a+w*i+SIZE[kind]]) for i in range(s.count)}
             if len(seen)!=1:raise ValueError(f"The vertices of this model carry a number of their own ({k[0]}) that a new vertex would not have. Move, or paint, the vertices that are there")
@@ -134,7 +155,7 @@ class Model:
         self.faces_at=first;i=s.i;self.parts=[Part(self,j,p.c) for j,p in enumerate(self.parts)];s=self.parts[i]
         normals=[gltf._unit(x) for x in m["normals"]];tangents=nif.tangents(m["at"],m["uv"],normals,m["faces"]) if s.tangents and m["uv"] and normals else None;paint=m["colors"]
         if s.tangents and not tangents:raise ValueError("The new mesh needs normals and uv")
-        for j in range(nv):s.set(j,{"at":m["at"][j],**({"uv":m["uv"][j]} if "uv" in s.places else {}),**({"normal":normals[j]} if "normal" in s.places else {}),**({"bi":tangents[1][j]} if tangents else {}),**({"color":paint[j] if paint else (1.0,)*4} if "color" in s.places else {})})
+        for j in range(nv):s.set(j,{"at":m["at"][j],**({"held":held[j]} if held else {}),**({"uv":m["uv"][j]} if "uv" in s.places else {}),**({"normal":normals[j]} if "normal" in s.places else {}),**({"bi":tangents[1][j]} if tangents else {}),**({"color":paint[j] if paint else (1.0,)*4} if "color" in s.places else {})})
         return {"state":"built anew","vertices":nv,"faces":nt}
     def __bytes__(self):self.f.buffers[self.buffer][1:]=[bytes(self.data),len(self.data)];return bytes(self.f)
 @_sure
@@ -165,13 +186,15 @@ def to_glb(b,picture=lambda name:None):
     s=Model(b);g=gltf.Glb({"model":"redengine","version":s.f.version});names=_wears(s);shown={};said=[]
     try:mats=materials(s.f)
     except ValueError:mats={}
+    if any(p.skin for p in s.parts):g.d["nodes"].append({"name":"Skeleton"});skin=g.bones(s.stands,s.names,{})
+    first=len(g.d["nodes"])
     for p in s.parts:
         name=names[p.i] if p.i<len(names) else f"part {p.i+1}";use=mats.get(name,{});mat={"name":name,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.8}};path=next((t for k,t in use.items() if RED.get(k)=="color"),None)
         if path:
             if path not in shown:png=picture(path);shown[path]=None if png is None else g.picture(png,path.replace("\\","/").rsplit("/",1)[-1])
             if shown[path] is not None:mat["pbrMetallicRoughness"]["baseColorTexture"]={"index":shown[path]}
-        g.d["nodes"].append({"name":p.name,"mesh":g.mesh(p.name,at=nif._clean(p.at),faces=p.faces,uv=nif._clean(p.uv),normals=p.normals,colors=p.colors,material=mat,numbers=True)});said.append({"name":p.name,"vertices":p.count,"faces":len(p.faces),"material":name,"textures":use,**({"bones":"they stay as they are and are not shown"} if ("PS_SkinIndices",0) in p.more else {})})
-    g.d["scenes"][0]["nodes"]=list(range(len(s.parts)));return bytes(g),{"shapes":said,"pictures":sum(v is not None for v in shown.values())}
+        g.d["nodes"].append({"name":p.name,"mesh":g.mesh(p.name,at=nif._clean(p.at),faces=p.faces,uv=nif._clean(p.uv),normals=p.normals,colors=p.colors,material=mat,numbers=True,joints=p.joints,weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in p.weights]),**({"skin":skin} if p.skin else {})});said.append({"name":p.name,"vertices":p.count,"faces":len(p.faces),"material":name,"textures":use,**({"bones":len(p.bones),**({"more_than_four_bones":True} if p.most>4 else {})} if p.skin else {"bones":"they stay as they are and are not shown"} if "bone" in p.places or ("PS_SkinIndices",0) in p.more else {})})
+    g.d["scenes"][0]["nodes"]=[*([0] if first else []),*range(first,first+len(s.parts))];return bytes(g),{"shapes":said,"pictures":sum(v is not None for v in shown.values())}
 def from_glb(b,new):
     """(the resource, [what changed in each part]) with the geometry of a .glb that to_glb made and an editor changed."""
     s=Model(b);old=s.corners();all_=gltf.read(new);said=[];plain=lambda x:gltf.plain(x);used=0
@@ -181,9 +204,14 @@ def from_glb(b,new):
         if not mine:said.append({"shape":p.name,"state":"not in the .glb, stays as it was"});continue
         m=mine[0];used+=1
         if not m["at"] or not m["faces"]:raise ValueError("The new mesh is empty")
-        whole=nif._home(p.name,m,{"":gltf.SAME});m["loose"]=max(2e-6,*(x*1.01/32767 for x in s.scale));back=nif._back(p,m)
+        whole=nif._home(p.name,m,{n:gltf.SAME for n in s.names.values()} if p.skin and m.get("held") else {"":gltf.SAME});m["loose"]=max(2e-6,*((max(abs(v) for x in m["at"] for v in x)*4e-6,) if p.skin else ()),*(x*1.01/32767 for x in s.scale));back=nif._back(p,m)
         # A point that an editor wrote a little beside its step of 16 bits is the same point.
-        r=s.anew(p,m) if back is None else nif._same(None,p,back,None);said.append({"shape":p.name,**r,**({"moved_as_a_whole":True} if whole else {})})
+        if back is None:r=s.anew(p,m)
+        else:
+            r=nif._same(None,p,back,None);todo=nifskin.painted(p,back,s.names)
+            for j,row in todo.items():p.set(j,{"held":row})
+            if todo:r={**r,"state":"changed in place","weights":len(todo)}
+        said.append({"shape":p.name,**r,**({"moved_as_a_whole":True} if whole else {})})
         for q in s.parts:q.read()
     if not used:raise ValueError("The .glb holds no mesh with the name of a part of this model. Keep the names in the editor")
     if all(x["state"] in ("the same","not in the .glb, stays as it was") for x in said):return b,said

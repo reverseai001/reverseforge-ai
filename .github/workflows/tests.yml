@@ -747,7 +747,7 @@ jobs:
           name: red-${{ matrix.os }}
           path: pilot-red.json
 
-  # Movements of REDengine 4: public ones of a mod (MIT), and ours held against WolvenKit. Only when asked for.
+  # Movements of REDengine 4, and models with bones: public ones of mods (MIT), and ours held against WolvenKit. Only when asked for.
   redmove:
     if: inputs.only == 'redmove'
     runs-on: ubuntu-24.04
@@ -767,16 +767,22 @@ jobs:
           (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -1) & ooz=$!
           (git clone -q --filter=blob:none --no-checkout https://github.com/andreaolivato/cyberpunk-codes "$RUNNER_TEMP/mod" && cd "$RUNNER_TEMP/mod" && git sparse-checkout set --no-cone '**/lipsync/**/*.anims' && git checkout -q aabd58d1bfbe685cf07502be43ae004cd3fc4c2b) & mod=$!
+          get() { git clone -q --filter=blob:none --no-checkout "https://github.com/$1" "$RUNNER_TEMP/models/${1##*/}"; git -C "$RUNNER_TEMP/models/${1##*/}" sparse-checkout set --no-cone "${@:3}"; git -C "$RUNNER_TEMP/models/${1##*/}" checkout -q "$2"; }
+          mkdir "$RUNNER_TEMP/models"
+          # Only what its author made: the parts of cars in let_there_be_flight stay out, as nobody says where they come from.
+          (get 0xra0/boogu-dsx-smg ed62e994206f53a4c88657a72c9366d61c76c209 '*.mesh' && get spuddeh/cp2077-juice edd2f6ae5741fa7098bf330476b1736633cd9c4b '*.mesh' && get jackhumbert/let_there_be_flight e7264b34547fbedbbc7384f58be306f377a062e4 '**/pads/*.mesh' '**/meshes/flight_ui*.mesh') & models=$!
           python -m pip install -q --only-binary=':all:' numpy==2.3.5 & pip=$!
           curl -fsSL -o "$RUNNER_TEMP/wolven.zip" https://github.com/WolvenKit/WolvenKit/releases/download/9.1.1/WolvenKit.ConsoleLinux-9.1.1.zip
           (cd "$RUNNER_TEMP" && echo "e6b7bcd109318e6762294bbf859bae31ab907c344815afe007b61a0abb80c2cc  wolven.zip" | sha256sum -c && python -m zipfile -e wolven.zip wolven)
-          wait $ooz && wait $mod && wait $blender && wait $pip
+          wait $ooz && wait $mod && wait $models && wait $blender && wait $pip
       - run: python scripts/pilot-redmove.py "$RUNNER_TEMP/work" pilot-redmove.json --wolvenkit "dotnet $(find "$RUNNER_TEMP/wolven" -name WolvenKit.CLI.dll | head -1)" --samples "$RUNNER_TEMP/mod" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name 'liblibooz.so')" --blender "$(command -v blender)"
+      - if: always()
+        run: python scripts/pilot-redmesh.py "$RUNNER_TEMP/work2" pilot-redmesh.json --wolvenkit "dotnet $(find "$RUNNER_TEMP/wolven" -name WolvenKit.CLI.dll | head -1)" --samples "$RUNNER_TEMP/models" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name 'liblibooz.so')" --blender "$(command -v blender)"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: redmove
-          path: pilot-redmove.json
+          path: pilot-red*.json
 
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:
