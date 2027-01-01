@@ -13,9 +13,10 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-def get(folder):
-    out=[]
-    for s in json.loads((ROOT/"benchmarks/unity.json").read_text(encoding="utf-8"))["samples"]:
+def get(folder,part="0/1"):
+    """part: 1/3 is every third bundle from the second on, by size, so that several machines share the work."""
+    out=[];i,n=map(int,part.split("/"))
+    for s in sorted(json.loads((ROOT/"benchmarks/unity.json").read_text(encoding="utf-8"))["samples"],key=lambda s:-s["size"])[i::n]:
         p=folder/s["git_blob"]
         if not p.is_file():
             q=urllib.request.Request(f"https://api.github.com/repos/{s['repo']}/git/blobs/{s['git_blob']}",headers={"Accept":"application/vnd.github.raw+json",**({"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
@@ -167,7 +168,7 @@ def skins(s,p,work,program,blender):
         except LookupError:e["weights_as_unitypy"]="streamed, not held against it"
         except Exception as x:e["weights_as_unitypy"]=f"UnityPy: {type(x).__name__}"
         if m.d.m_BonesAABB:
-            old=[[getattr(q,a) for q in (x.m_Min,x.m_Max) for a in "xyz"] for x in m.d.m_BonesAABB];m._reach();new=[[getattr(q,a) for q in (x.m_Min,x.m_Max) for a in "xyz"] for x in m.d.m_BonesAABB];size=max(abs(v) for x in old for v in x if abs(v)<1e30) or 1;e["boxes"]=len(old);e["boxes_as_unity"]=sum(max(abs(a-b) for a,b in zip(x,y))<1e-3*size for x,y in zip(old,new))
+            old=[[getattr(q,a) for q in (x.m_Min,x.m_Max) for a in "xyz"] for x in m.d.m_BonesAABB];m._reach();new=[[getattr(q,a) for q in (x.m_Min,x.m_Max) for a in "xyz"] for x in m.d.m_BonesAABB];size=max(abs(v) for x in old for v in x if abs(v)<1e30) or 1;e["boxes"]=len(old);e["boxes_as_unity"]=sum(all(a==b or abs(a-b)<1e-3*size for a,b in zip(x,y)) for x,y in zip(old,new))  # a bone that holds nothing has an endless box
         if m.count<30000 and len(good)<5:good.append((r,g,e))
     if not good or not blender:return out
     for i,(r,g,_) in enumerate(good):
@@ -200,7 +201,7 @@ def skins(s,p,work,program,blender):
                 (w/"fbx-job.json").write_text(json.dumps({"in":str(f),"out":str(w/"fbx.json"),"skins":True}));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=600);seen=json.loads((w/"fbx.json").read_text())
                 for r,_,e in good:
                     if r["path"] not in painted and what=="painted":continue
-                    m=u._open(q,next(y for y in q.rows if y["path"]==r["path"]));plain={j:n_.rpartition("#")[0] or n_ for j,n_ in m.names.items()};mine=[_holds(m,i,plain) for i in range(m.count)]
+                    m=u._open(q,next(y for y in q.rows if y["path"]==r["path"]));plain={j:(n_.rpartition("#")[0] or n_).split(".0")[0] for j,n_ in m.names.items()};mine=[_holds(m,i,plain) for i in range(m.count)]
                     for x in seen.get("skins",()):
                         bones=[b_.split(".0")[0] for b_ in x["bones"]];theirs=[{} for _ in x["held"]]
                         for t,h in zip(theirs,x["held"]):
@@ -278,8 +279,8 @@ def moves(s,p,work,program,blender):
                 one_=w/f"{i}-{j['do']}.bundle";repack.change(p,one_,{rows[i]["path"]:b});q=unity.Pack(one_);c=u._of(q,next(z for z in q.rows if z["path"]==rows[i]["path"]))[1];e["far"]=far(c,old,lambda q,v:(v[0]+10,*v[1:]) if q=="at" else v);one_.unlink()
     return out
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a.add_argument("--blender");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a.add_argument("--blender");a.add_argument("--part",default="0/1");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
     with ProcessPoolExecutor(os.cpu_count()) as pool:
-        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name,a.witness,a.blender) for s,p in get(a.folder)])):rows.append(r);print(json.dumps(r),flush=True)
+        for r in pool.map(safely,*zip(*[(s,p,a.tool,made.name,a.witness,a.blender) for s,p in get(a.folder,a.part)])):rows.append(r);print(json.dumps(r),flush=True)
     if a.out:a.out.write_text(json.dumps({"schema_version":1,"kind":"unity" if a.tool else "unity-engine","tool":"UnityPy "+UnityPy.__version__,"rows":rows},indent=1)+"\n",encoding="utf-8",newline="\n")
 if __name__=="__main__":sys.exit(main())

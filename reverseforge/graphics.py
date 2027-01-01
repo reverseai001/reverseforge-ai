@@ -64,7 +64,7 @@ def _head(pack,row):
     b=b""
     for c in pack.pieces(row):
         b+=c
-        if len(b)>=148 and b[:4]!=b"CR2W":break
+        if len(b)>=148 and b[:4] not in (b"CR2W",b"RYHP"):break
     return rework._dds(b)
 def _wish(text,rows):
     """(settings, what was understood, rows that belong, what cannot be done)"""

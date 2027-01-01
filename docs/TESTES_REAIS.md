@@ -473,6 +473,8 @@ Precisa de 5 GB livres. Se um jogo não for achado, acrescente `--folder "CAMINH
 | Um BSA grande com LZ4 é lido inteiro, e em quanto tempo? | Passo 1, Skyrim |
 | O Skyrim mostra uma textura que o motor gravou? | Passo 3 |
 | O Skyrim carrega um **BSA** gravado por nós? | Depois do passo 3, com um plugin de teste |
+| O motor lê as texturas `.phyre` do FFXII? | Passo 1: em `phyre`, `same_bytes` é igual a `looked_at` e `textures_back` é o total de texturas |
+| A imagem de uma textura do FFXII sai em pé ou virada? | Depois do passo 1, com uma textura tirada em PNG |
 | O FFXII aceita um VBF regravado? | Depois do passo 1, e só com uma cópia do jogo |
 
 ## 6m. Pacotes de um jogo seu (branch `claude/advanced-engine-a`, sem instalador ainda)

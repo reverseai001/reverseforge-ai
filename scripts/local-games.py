@@ -29,6 +29,7 @@ def game(folder,title,work,limit):
         if why:out["study"]={"error":why}
         else:
             b,t,_=timed(studies.study,pick[1],seconds=600);k=studies.short(a,most=0);out["study"]={"package_bytes":pick[0],"seconds_first":s,"seconds_again":t,"from_memory_again":b["from_memory"]["whole"],"counts":k["counts"],"textures":k["textures"],"partial":a.get("partial")};say(f"estudo: {s} s na primeira vez, {t} s na segunda")
+    if y:=phyres([(p,kind) for _,p,kind in good if kind=="VBF"]):out["phyre"]={k:dict(v) if isinstance(v,Counter) else v for k,v in y.items()};say(f"PhyreEngine: {y['same_bytes']} de {y['looked_at']} arquivos lidos por inteiro, {y['textures_back']} texturas vão e voltam iguais")
     did=None
     for size,p,kind in good:
         if kind not in ("BSA","BA2","VBF") or size>limit:continue
@@ -39,6 +40,21 @@ def game(folder,title,work,limit):
     if did:out["change"]=change(*did,work,title);say("troca de uma textura em uma cópia: "+("certa" if out["change"].get("right") else "não deu certo: "+out["change"].get("error","")))
     else:out["change"]={"right":None,"why":"no archive up to the limit has a texture that can be written here"}
     return {k:dict(v) if isinstance(v,Counter) else v for k,v in out.items()}
+def phyres(packages,most=400,seconds=120):
+    """Files of PhyreEngine in the packages of a game, spread over each list: how many are read, in which formats, and whether they come back byte for byte. Only counts."""
+    from reverseforge import assets,inside,phyre
+    out={"listed":0,"looked_at":0,"kinds":Counter(),"formats":Counter(),"same_bytes":0,"textures_back":0,"size_told_as":Counter(),"not_read":Counter()};end=time.monotonic()+seconds
+    for p,kind in packages:
+        pack=inside.PACKS[kind](p);rows=[r for r in pack.rows if r["path"].lower().endswith(".phyre") and not r["problem"] and r["size"]<=64*1024**2];out["listed"]+=len(rows)
+        for r in rows[::max(1,len(rows)//most)][:most]:
+            if time.monotonic()>end:out["stopped_by_time"]=True;break
+            b=b"".join(pack.pieces(r));out["looked_at"]+=1;x=assets.one(b,{}) or {"what":"unknown"};out["kinds"][x["what"]]+=1
+            try:
+                f=phyre.File(b);out["same_bytes"]+=bytes(f)==b
+                if x["what"]!="texture":continue
+                t=phyre.find(f);out["formats"][t["format"]]+=1;n=f.head["texture_bytes"];out["size_told_as"]["all levels" if n==phyre._chain(t["format"],t["width"],t["height"],t["levels"]) else "first level" if n==phyre._chain(t["format"],t["width"],t["height"],1) else "another way"]+=1;out["textures_back"]+=bytes(phyre.put(f,phyre.dds(f)))==b
+            except ValueError as e:out["not_read"][str(e)[:120]]+=1
+    return out if out["listed"] else None
 def change(p,name,work,title):
     """One texture turned red in a copy of the archive. The same file, loose, is the mod to look at."""
     from reverseforge import dds,rework

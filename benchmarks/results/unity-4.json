@@ -1,0 +1,7245 @@
+{
+ "schema_version": 1,
+ "kind": "unity-engine",
+ "tool": "UnityPy 1.25.0",
+ "rows": [
+  {
+   "repo": "Alec1017/Alecs-Cool-Mod",
+   "file": "assetbundle",
+   "license": "CC0-1.0",
+   "size": 28661,
+   "unity": "2022.3.16f1",
+   "objects": 12,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.1,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "file": "bundle_windows2019_853015874",
+   "license": "MIT",
+   "size": 15702625,
+   "unity": "2019.4.28f1",
+   "objects": 2106,
+   "textures": 50,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 1,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 4
+   },
+   "purposes": {
+    "color": 27,
+    "None": 18,
+    "normal": 4,
+    "None+color": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 48,
+   "textures_compared": 48,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 2106,
+     "mean_difference": 0.06,
+     "assetstudio": {
+      "pictures": 48,
+      "of": 48,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 4
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 2106,
+     "mean_difference": 1.33,
+     "assetstudio": {
+      "pictures": 48,
+      "of": 48,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 4
+     }
+    }
+   ],
+   "seconds": 113.42,
+   "models": {
+    "meshes": 144,
+    "read": 142,
+    "untouched_same_bytes": 142,
+    "as_unitypy": 105,
+    "vertices": 94233,
+    "streamed": 37,
+    "skins": 0,
+    "several_parts": 2,
+    "further_channels": 1,
+    "tangents_as_kept": 0.9534,
+    "faces_that_look_where_their_normals_look": 0.996,
+    "tangents_looked_at": 4832,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 2
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 8332,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 8332,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 5043,
+      "normals": 5,
+      "farthest_from_the_right_place": 1.1175870923141318e-09,
+      "size": 0.08207627385854721
+     },
+     {
+      "vertices": 8332,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 68,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 0.8256944417953491
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 46,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 94,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 128,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 128,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 60,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 128,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 76,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 76,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 30,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 1.3075522184371948
+     },
+     {
+      "vertices": 76,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 4.455713284888289e-07
+   },
+   "skins": [],
+   "movements": [
+    {
+     "name": "AnimationClip/Menu_Intro.object",
+     "size": 6409684,
+     "seconds": 310.3667,
+     "objects": 101,
+     "curves": 1181,
+     "keys": 125269,
+     "also_changes": {
+      "materials": 774,
+      "switches": 33,
+      "other values": 2
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 124,
+     "lists": 124,
+     "seconds_here": 52.9,
+     "far_from_what_was_asked": {
+      "at": 0.001149,
+      "turn": 20.0002,
+      "scale": 0.000492
+     }
+    },
+    {
+     "name": "AnimationClip/Menu_Basic.object",
+     "size": 1239952,
+     "seconds": 184.8167,
+     "objects": 8,
+     "curves": 176,
+     "keys": 57258,
+     "also_changes": {
+      "materials": 132,
+      "other values": 3,
+      "switches": 2
+     },
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 13,
+     "lists": 13,
+     "seconds_here": 15.2,
+     "far_from_what_was_asked": {
+      "at": 0.000556,
+      "turn": 0.002207,
+      "scale": 5.9e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "EXSII_Logo#43e96989",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "SwifterFog#abf69707",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "RightNearBuilding_0#8b340cd6",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "LeftNearBuilding_0#862b9f42",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "Volume Light Left",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "Volume Light Right",
+         "what": "place",
+         "keys": 11090
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Menu_Outro.object",
+     "size": 1033908,
+     "seconds": 147.9833,
+     "objects": 12,
+     "curves": 74,
+     "keys": 25366,
+     "also_changes": {
+      "switches": 8,
+      "materials": 24
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 14,
+     "lists": 14,
+     "seconds_here": 10.1,
+     "far_from_what_was_asked": {
+      "at": 1e-05,
+      "turn": 20.000248,
+      "scale": 2.9e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Credits",
+         "what": "place",
+         "keys": 8880
+        },
+        {
+         "object": "Scout",
+         "what": "place",
+         "keys": 8880
+        },
+        {
+         "object": "42 flux Metalheart",
+         "what": "place",
+         "keys": 8880
+        }
+       ],
+       "far": {
+        "at": 2e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "EXSII Menu.fbx",
+     "error": null,
+     "lines": 69,
+     "the_same": 68,
+     "never_keyed": 12,
+     "degrees": 12,
+     "degrees_the_same": 3,
+     "not_in_the_fbx": 58,
+     "apart": [
+      [
+       "Menu_Intro",
+       "Demonstration Note",
+       "turn",
+       2.0798,
+       102.36666870117188,
+       [
+        0.06962765862179122,
+        -0.7754462653578601,
+        0.12125054395372223,
+        0.6157380809145404
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        98.18333435058594,
+        102.36666870117188
+       ]
+      ],
+      [
+       "Menu_Intro",
+       "Generated Geometry",
+       "turn",
+       0.8006,
+       127.18333435058594,
+       [
+        -0.15177732946558992,
+        0.3064091268118559,
+        0.0148724774668407,
+        -0.9396041180628617
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        121.30000305175781,
+        127.18333435058594
+       ]
+      ],
+      [
+       "Menu_Intro",
+       "ShaderDemo",
+       "turn",
+       1.1317,
+       144.10000610351562,
+       [
+        -0.20550840594579092,
+        0.6713237612133495,
+        -0.2854004278895132,
+        0.6524088430397497
+       ],
+       [
+        0.282438,
+        0.642758,
+        -0.285401,
+        0.652409
+       ],
+       [
+        144.10000610351562,
+        160.0
+       ]
+      ],
+      [
+       "Menu_Intro",
+       "Highway Construction",
+       "scale",
+       2.0,
+       53.04999923706055,
+       [
+        1.0,
+        1.0,
+        -0.007232666015625
+       ],
+       [
+        -1.0,
+        -1.0,
+        -0.007233
+       ],
+       [
+        53.04999923706055,
+        59.849998474121094,
+        68.91666412353516
+       ]
+      ],
+      [
+       "Menu_Basic",
+       "Volume Light Left",
+       "turn",
+       3.0193,
+       34.5,
+       [
+        0.516738982923245,
+        -0.6964212294234562,
+        -0.4811041623879817,
+        0.12851879111138012
+       ],
+       [
+        -0.694555,
+        -0.519245,
+        -0.481104,
+        0.128519
+       ],
+       [
+        0.0,
+        34.5,
+        42.400001525878906,
+        50.28333282470703,
+        154.0,
+        161.88333129882812,
+        169.78334045410156,
+        177.6666717529297
+       ]
+      ],
+      [
+       "Menu_Basic",
+       "Volume Light Right",
+       "turn",
+       3.0193,
+       34.5,
+       [
+        -0.6945546393023618,
+        0.5192452246382826,
+        -0.12678424414396852,
+        0.48156412361257583
+       ],
+       [
+        0.516739,
+        0.696421,
+        -0.126784,
+        0.481564
+       ],
+       [
+        0.0,
+        34.5,
+        42.400001525878906,
+        50.28333282470703,
+        154.0,
+        161.88333129882812,
+        169.78334045410156,
+        177.6666717529297
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "Scout",
+       "turn",
+       0.8404,
+       42.33333206176758,
+       [
+        0.3024596901052343,
+        -0.046595275111045276,
+        0.5340299087738543,
+        0.7881364556558468
+       ],
+       [
+        0.132345,
+        0.275931,
+        0.53403,
+        0.788137
+       ],
+       [
+        24.33333396911621,
+        42.33333206176758
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "Rpivot",
+       "turn",
+       0.6112,
+       39.61666488647461,
+       [
+        -0.22892354251467553,
+        0.12699908009639616,
+        0.03013835612861143,
+        0.9646537849545119
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        39.61666488647461,
+        47.400001525878906,
+        55.266666412353516,
+        63.04999923706055,
+        74.03333282470703,
+        81.81666564941406,
+        89.6500015258789,
+        97.43333435058594
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "Lpivot",
+       "turn",
+       0.6586,
+       39.63333511352539,
+       [
+        0.2515870069989458,
+        -0.12625377673734314,
+        0.03312205783194885,
+        0.9589926438997572
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        39.63333511352539,
+        47.56666564941406,
+        55.38333511352539,
+        63.04999923706055,
+        74.03333282470703,
+        81.8499984741211,
+        89.91666412353516,
+        97.73332977294922
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "CARpivot",
+       "turn",
+       1.815,
+       42.11666488647461,
+       [
+        0.012850970360954308,
+        -0.7115857084752554,
+        0.0052674952984495755,
+        0.7024620171566799
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        42.11666488647461,
+        49.66666793823242,
+        57.516666412353516,
+        65.06666564941406,
+        75.88333129882812,
+        82.86666870117188,
+        91.86666870117188,
+        98.8499984741211
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "file": "takeover_windows2021_2910218729",
+   "license": "MIT",
+   "size": 5224636,
+   "unity": "2019.4.28f1",
+   "objects": 334,
+   "textures": 27,
+   "not_read": {
+    "empty": 1
+   },
+   "only_read": 0,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 2
+   },
+   "purposes": {
+    "color": 19,
+    "None": 4,
+    "None+color": 1,
+    "normal": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 26,
+   "textures_compared": 26,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 334,
+     "mean_difference": 0.06,
+     "assetstudio": {
+      "pictures": 26,
+      "of": 26,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 334,
+     "mean_difference": 1.33,
+     "assetstudio": {
+      "pictures": 26,
+      "of": 26,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     }
+    }
+   ],
+   "seconds": 43.98,
+   "models": {
+    "meshes": 20,
+    "read": 18,
+    "untouched_same_bytes": 18,
+    "as_unitypy": 0,
+    "vertices": 60902,
+    "streamed": 18,
+    "skins": 0,
+    "several_parts": 1,
+    "further_channels": 0,
+    "tangents_as_kept": 0.9551,
+    "faces_that_look_where_their_normals_look": 0.985,
+    "tangents_looked_at": 4679,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 2
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 5348,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 1
+     },
+     {
+      "vertices": 5348,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 3608,
+      "normals": 779,
+      "farthest_from_the_right_place": 2.0861625649182258e-08,
+      "size": 0.940062016248703
+     },
+     {
+      "vertices": 5348,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 1016,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1016,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 432,
+      "farthest_from_the_right_place": 9.313225746154785e-10,
+      "size": 0.07569958455860615
+     },
+     {
+      "vertices": 1016,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 769,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 769,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 422,
+      "farthest_from_the_right_place": 1.9073486328125e-06,
+      "size": 123.7501335144043
+     },
+     {
+      "vertices": 769,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 3.76097048669245e-06
+   },
+   "skins": [],
+   "movements": [
+    {
+     "name": "AnimationClip/MenuTakeover_BackroomsOpen.object",
+     "size": 42016,
+     "seconds": 11.25,
+     "objects": 2,
+     "curves": 11,
+     "keys": 1910,
+     "also_changes": {
+      "other values": 1,
+      "switches": 1
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 3,
+     "lists": 3,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 8e-06,
+      "turn": 0.000562,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "br",
+         "what": "place",
+         "keys": 676
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuTakeover_Glitch.object",
+     "size": 4664,
+     "seconds": 1.8833,
+     "objects": 1,
+     "curves": 7,
+     "keys": 42,
+     "also_changes": {
+      "materials": 1,
+      "switches": 3
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 1,
+     "lists": 1,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 6.9e-05,
+      "turn": 0,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "aiai",
+         "what": "place",
+         "keys": 114
+        }
+       ],
+       "far": {
+        "at": 1.9e-05,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuTakeover_ScoutFly.object",
+     "size": 27472,
+     "seconds": 5.05,
+     "objects": 3,
+     "curves": 16,
+     "keys": 511,
+     "also_changes": {
+      "switches": 4
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 4,
+     "lists": 4,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0,
+      "scale": 7e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Scout",
+         "what": "place",
+         "keys": 304
+        }
+       ],
+       "far": {
+        "at": 2e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuTakeover_Virus.object",
+     "size": 64672,
+     "seconds": 5.1,
+     "objects": 8,
+     "curves": 66,
+     "keys": 1003,
+     "also_changes": {
+      "switches": 9
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 19,
+     "lists": 19,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 20.0,
+      "scale": 1.5e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Error5",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error4",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error3",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error2",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error1",
+         "what": "place",
+         "keys": 307
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "MenuTakeover.fbx",
+     "error": null,
+     "lines": 19,
+     "the_same": 19,
+     "never_keyed": 0,
+     "degrees": 8,
+     "degrees_the_same": 2,
+     "not_in_the_fbx": 0,
+     "apart": [
+      [
+       "MenuTakeover_BackroomsOpen",
+       "br",
+       "turn",
+       0.8762,
+       4.900000095367432,
+       [
+        -0.18799722069410119,
+        -0.6877077010945549,
+        0.18889511989556523,
+        0.6753027443644634
+       ],
+       [
+        0.191984,
+        -0.686605,
+        0.188895,
+        0.675303
+       ],
+       [
+        0.0,
+        4.550000190734863,
+        4.900000095367432,
+        7.050000190734863,
+        8.033333778381348,
+        8.733333587646484,
+        10.716666221618652,
+        11.183333396911621
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error5",
+       "turn",
+       0.0036,
+       3.4833333492279053,
+       [
+        -0.05377893599525766,
+        -0.005279474524821048,
+        0.014328199568642069,
+        0.9984361050608502
+       ],
+       [
+        -0.053601,
+        -0.006856,
+        0.014328,
+        0.998436
+       ],
+       [
+        3.316666603088379,
+        3.3499999046325684,
+        3.366666555404663,
+        3.4000000953674316,
+        3.433333396911621,
+        3.4666666984558105,
+        3.4833333492279053,
+        3.5166666507720947
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error4",
+       "turn",
+       0.0036,
+       3.549999952316284,
+       [
+        -0.05378652896394775,
+        -0.0052801054609466005,
+        0.014330168438786125,
+        0.9984356644575793
+       ],
+       [
+        -0.053608,
+        -0.006857,
+        0.01433,
+        0.998436
+       ],
+       [
+        3.316666603088379,
+        3.3499999046325684,
+        3.4000000953674316,
+        3.433333396911621,
+        3.4666666984558105,
+        3.5,
+        3.549999952316284,
+        3.5833332538604736
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error3",
+       "turn",
+       0.0069,
+       3.700000047683716,
+       [
+        0.00051752012624268,
+        0.12577962726328468,
+        -0.012181212589925145,
+        0.9919832839308671
+       ],
+       [
+        0.003541,
+        0.125731,
+        -0.012181,
+        0.991983
+       ],
+       [
+        3.4000000953674316,
+        3.4666666984558105,
+        3.5166666507720947,
+        3.5833332538604736,
+        3.633333444595337,
+        3.700000047683716,
+        3.75,
+        3.816666603088379
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error2",
+       "turn",
+       0.0033,
+       3.6500000953674316,
+       [
+        0.043202893163296896,
+        -0.12189492837517191,
+        0.010936550482709754,
+        0.9915419952388661
+       ],
+       [
+        0.044565,
+        -0.121403,
+        0.010937,
+        0.991542
+       ],
+       [
+        3.5,
+        3.5166666507720947,
+        3.549999952316284,
+        3.566666603088379,
+        3.5999999046325684,
+        3.616666555404663,
+        3.6500000953674316,
+        3.6666667461395264
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error1",
+       "turn",
+       0.0029,
+       3.5,
+       [
+        -0.001063034811664814,
+        -0.01925245752406014,
+        -0.033232694532732254,
+        0.999261627828452
+       ],
+       [
+        -0.002339,
+        -0.019139,
+        -0.033233,
+        0.999262
+       ],
+       [
+        3.316666603088379,
+        3.3499999046325684,
+        3.383333444595337,
+        3.4166667461395264,
+        3.433333396911621,
+        3.4666666984558105,
+        3.5,
+        3.5333333015441895
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "MLIMG/valheim_diving_mod_src_code",
+   "file": "vhdv.assets",
+   "license": "Apache-2.0",
+   "size": 455684,
+   "unity": "2019.3.5f1",
+   "objects": 4,
+   "textures": 1,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 1,
+   "textures_compared": 1,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 11,
+     "checked_by_the_engine": 4,
+     "mean_difference": 0.37,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 4,
+     "mean_difference": 1.4,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     }
+    }
+   ],
+   "seconds": 15.03,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "Taffeeko/Nya",
+   "file": "nya.bundle",
+   "license": "MIT",
+   "size": 54311,
+   "unity": "2019.4.28f1",
+   "objects": 4,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.02,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "Zaggy1024/LC_OpenBodyCams",
+   "file": "openbodycams",
+   "license": "MIT",
+   "size": 650958,
+   "unity": "2022.3.9f1",
+   "objects": 71,
+   "textures": 6,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {
+    "green and alpha": 2
+   },
+   "purposes": {
+    "color": 3,
+    "packed": 2,
+    "normal": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 6,
+   "textures_compared": 6,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 10,
+     "levels_before": 10,
+     "checked_by_the_engine": 71,
+     "mean_difference": 0.53,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 10,
+     "checked_by_the_engine": 71,
+     "mean_difference": 1.54,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     }
+    }
+   ],
+   "seconds": 10.26,
+   "models": {
+    "meshes": 2,
+    "read": 2,
+    "untouched_same_bytes": 2,
+    "as_unitypy": 0,
+    "vertices": 1788,
+    "streamed": 2,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "tangents_as_kept": 1.0,
+    "faces_that_look_where_their_normals_look": 1.0,
+    "tangents_looked_at": 256,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 1256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 430,
+      "normals": 74,
+      "farthest_from_the_right_place": 0.0,
+      "size": 1.3991641998291016
+     },
+     {
+      "vertices": 1256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 532,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 532,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 151,
+      "normals": 44,
+      "farthest_from_the_right_place": 2.2351741790771484e-08,
+      "size": 1.400177702307701
+     },
+     {
+      "vertices": 532,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 2,
+    "assetstudio_saw": 2,
+    "assetstudio_farthest": 5.820932775689768e-08
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "brett-taylor/SubnauticaResourceMonitorMod",
+   "file": "resources",
+   "license": "MIT",
+   "size": 128622,
+   "unity": "2019.2.17f1",
+   "objects": 177,
+   "textures": 1,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 1,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 1,
+   "textures_compared": 1,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "4",
+     "size": [
+      32,
+      32
+     ],
+     "levels": 6,
+     "levels_before": 6,
+     "checked_by_the_engine": 177,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 1.55,
+   "models": {
+    "meshes": 2,
+    "read": 2,
+    "untouched_same_bytes": 2,
+    "as_unitypy": 1,
+    "vertices": 4888,
+    "streamed": 1,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "tangents_as_kept": 0.7386,
+    "faces_that_look_where_their_normals_look": 0.9949,
+    "tangents_looked_at": 700,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 2444,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2444,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 1795,
+      "normals": 170,
+      "farthest_from_the_right_place": 4.656612877414201e-11,
+      "size": 0.001124582369811833
+     },
+     {
+      "vertices": 2444,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 2444,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2444,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 1795,
+      "normals": 170,
+      "farthest_from_the_right_place": 3.166496759243742e-09,
+      "size": 0.11245823837816715
+     },
+     {
+      "vertices": 2444,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 2,
+    "assetstudio_saw": 2,
+    "assetstudio_farthest": 3.499440514487286e-08
+   },
+   "skins": [],
+   "movements": [
+    {
+     "name": "AnimationClip/Welcome.object",
+     "size": 3856,
+     "refused": "This movement moves no object: it changes only switches, scripts, other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/Reset.object",
+     "size": 3140,
+     "refused": "This movement moves no object: it changes only switches, scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/ShowMainScreen.object",
+     "size": 2628,
+     "refused": "This movement moves no object: it changes only scripts, switches. That is not shown in an editor"
+    }
+   ]
+  },
+  {
+   "repo": "skarab42/ValheimTwitch",
+   "file": "valheimtwitchgui",
+   "license": "MIT",
+   "size": 379295,
+   "unity": "2019.4.20f1",
+   "objects": 1167,
+   "textures": 18,
+   "not_read": {
+    "empty": 8
+   },
+   "only_read": 0,
+   "used_by_sprites": 10,
+   "normal_maps": {},
+   "purposes": {
+    "color": 8
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 10,
+   "textures_compared": 10,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 1167,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 10,
+      "of": 10,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 3.2,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "tinyhoot/Deathrun-Remade",
+   "file": "highscoreswindow",
+   "license": "MIT",
+   "size": 375327,
+   "unity": "2019.4.36f1",
+   "objects": 278,
+   "textures": 8,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 0,
+   "used_by_sprites": 5,
+   "normal_maps": {},
+   "purposes": {
+    "color": 3
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 6,
+   "textures_compared": 6,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      128,
+      128
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 278,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 3.01,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "zorgesho/SubnauticaMods",
+   "file": "habitatplatform.assets",
+   "license": "MIT",
+   "size": 774158,
+   "unity": "2019.2.8f1",
+   "objects": 11,
+   "textures": 3,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {
+    "green and alpha": 1
+   },
+   "purposes": {
+    "normal": 1,
+    "color": 1
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 3,
+   "textures_compared": 3,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 11,
+     "mean_difference": 0.99,
+     "assetstudio": {
+      "pictures": 3,
+      "of": 3,
+      "farthest": 3,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      256,
+      256
+     ],
+     "levels": 9,
+     "levels_before": 8,
+     "checked_by_the_engine": 11,
+     "mean_difference": 1.75,
+     "assetstudio": {
+      "pictures": 3,
+      "of": 3,
+      "farthest": 3,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     }
+    }
+   ],
+   "seconds": 12.67,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "skins": [],
+   "movements": []
+  },
+  {
+   "repo": "Hamunii/ToiletLeechIsReal",
+   "file": "toiletleech",
+   "license": "MIT",
+   "size": 3726687,
+   "unity": "2022.3.9f1",
+   "objects": 133,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.64,
+   "models": {
+    "meshes": 4,
+    "read": 4,
+    "untouched_same_bytes": 4,
+    "as_unitypy": 2,
+    "vertices": 6577,
+    "streamed": 2,
+    "skins": 2,
+    "several_parts": 1,
+    "further_channels": 0,
+    "tangents_as_kept": 0.2072,
+    "faces_that_look_where_their_normals_look": 0.9994,
+    "tangents_looked_at": 941,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 4815,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 4815,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 2208,
+      "normals": 374,
+      "farthest_from_the_right_place": 5.04535194326251e-09,
+      "size": 0.03735043480992317
+     },
+     {
+      "vertices": 4815,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 911,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 911,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 255,
+      "normals": 47,
+      "farthest_from_the_right_place": 1.5668377909455622e-08,
+      "size": 0.08259514160454273
+     },
+     {
+      "vertices": 911,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 460,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 460,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 96,
+      "normals": 80,
+      "farthest_from_the_right_place": 5.587935461570659e-10,
+      "size": 0.03383416309952736
+     },
+     {
+      "vertices": 460,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh with one material"
+     },
+     {
+      "vertices": 391,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 391,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 252,
+      "normals": 77,
+      "farthest_from_the_right_place": 2.7939677307853295e-10,
+      "size": 0.01836333144456148
+     },
+     {
+      "vertices": 391,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 4,
+    "assetstudio_saw": 4,
+    "assetstudio_farthest": 3.519105913230328e-09
+   },
+   "skins": [
+    {
+     "name": "Mesh/leg-center.L.002.object",
+     "vertices": 4815,
+     "bones": 12,
+     "room": 2,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 6,
+     "skin_at_rest_moves_a_point_by": 3.957636152129851e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 12,
+     "boxes_as_unity": 12,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 4815
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 4815,
+       "weights": 928,
+       "weights_cut": 394,
+       "more_bones_than_there_is_room": 394,
+       "weights_farthest": 0.0036701012509539137,
+       "asked": 534
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 4815,
+       "moved": 2208,
+       "normals": 374,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 5.04535194326251e-09,
+       "size": 0.03735043480992317
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 22571,
+       "faces": 37296,
+       "old_places_found": 5042,
+       "weights_farthest_there": 1.4607537845989782e-08
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 4815,
+       "apart": 4651,
+       "farthest": 1.00001
+      },
+      "painted": {
+       "vertices": 4815,
+       "apart": 4651,
+       "farthest": 1.00001
+      }
+     }
+    },
+    {
+     "name": "Mesh/head.object",
+     "vertices": 911,
+     "bones": 3,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 2,
+     "skin_at_rest_moves_a_point_by": 1.9561952724345133e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 3,
+     "boxes_as_unity": 3,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 911
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 911,
+       "weights": 169,
+       "weights_farthest": 0.017745605807947852,
+       "asked": 169
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 911,
+       "moved": 255,
+       "normals": 47,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.5668377909455622e-08,
+       "size": 0.08259514160454273
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 3676,
+       "faces": 5400,
+       "old_places_found": 964,
+       "weights_farthest_there": 5.368276656536608e-09
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 911,
+       "apart": 0,
+       "farthest": 1e-05
+      },
+      "painted": {
+       "vertices": 911,
+       "apart": 0,
+       "farthest": 1e-05
+      }
+     }
+    }
+   ],
+   "movements": [
+    {
+     "name": "AnimationClip/die-Toilet.object",
+     "size": 7608,
+     "seconds": 4.1667,
+     "objects": 21,
+     "curves": 210,
+     "keys": 164,
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 63,
+     "lists": 63,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 4e-06,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Bone#c99ba2a6",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "head-armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.body",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.neck",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.head",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "hat",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/walkCycle.object",
+     "size": 14132,
+     "seconds": 0.5833,
+     "objects": 21,
+     "curves": 210,
+     "keys": 175,
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 63,
+     "lists": 63,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.004092,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "head-armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.body",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.neck",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.head",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "hat",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "leg-armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/die-Legs.object",
+     "size": 15336,
+     "seconds": 4.1667,
+     "objects": 21,
+     "curves": 210,
+     "keys": 2469,
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 63,
+     "lists": 63,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.010856,
+      "scale": 3.7e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Bone#ec4a518e",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "Bone.002#918109a1",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "Bone.004#78e2ac94",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "Bone.006#96eccdb8",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "Bone.008#7154e0bf",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "Bone.010#669459cc",
+         "what": "place",
+         "keys": 101
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/HeadBop.object",
+     "size": 45984,
+     "seconds": 29.1667,
+     "objects": 21,
+     "curves": 210,
+     "keys": 2163,
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 63,
+     "lists": 63,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.007063,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "head-armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.body",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "b.neck",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "b.head",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "hat",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "leg-armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/swingAttack.object",
+     "size": 10532,
+     "seconds": 1.2083,
+     "objects": 21,
+     "curves": 210,
+     "keys": 150,
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 63,
+     "lists": 63,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.005615,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "head-armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.body",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "b.neck",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "b.head",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "hat",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "leg-armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/die-Head.object",
+     "size": 10828,
+     "seconds": 4.1667,
+     "objects": 21,
+     "curves": 210,
+     "keys": 564,
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 63,
+     "lists": 63,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.010408,
+      "scale": 3.2e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "b.body",
+         "what": "place",
+         "keys": 101
+        },
+        {
+         "object": "head-armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "b.neck",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "b.head",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "hat",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "leg-armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "toilet-leech-obj-1.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 334,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 44,
+     "apart": []
+    }
+   ]
+  },
+  {
+   "repo": "Vapok/AdventureBackpacks",
+   "file": "hd_backpack_mountains",
+   "license": "MIT",
+   "size": 2645304,
+   "unity": "6000.0.75f1",
+   "objects": 152,
+   "textures": 11,
+   "not_read": {},
+   "only_read": 1,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 3
+   },
+   "purposes": {
+    "color": 6,
+    "packed": 1,
+    "normal": 3
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 11,
+   "textures_compared": 11,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 11,
+     "checked_by_the_engine": 152,
+     "mean_difference": 0.01,
+     "assetstudio": {
+      "pictures": 11,
+      "of": 11,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 3
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 152,
+     "mean_difference": 1.85,
+     "assetstudio": {
+      "pictures": 11,
+      "of": 11,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 3
+     }
+    }
+   ],
+   "seconds": 14.96,
+   "models": {
+    "meshes": 1,
+    "read": 1,
+    "untouched_same_bytes": 1,
+    "as_unitypy": 1,
+    "vertices": 3002,
+    "streamed": 0,
+    "skins": 1,
+    "several_parts": 1,
+    "further_channels": 0,
+    "tangents_as_kept": 0.6527,
+    "faces_that_look_where_their_normals_look": 1.0,
+    "tangents_looked_at": 429,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 3002,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 3002,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 2482,
+      "normals": 80,
+      "farthest_from_the_right_place": 1.9909743011308443e-09,
+      "size": 0.006726975203491747
+     },
+     {
+      "vertices": 3002,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh with one material"
+     }
+    ],
+    "put_in": 1,
+    "assetstudio_saw": 1,
+    "assetstudio_farthest": 8.369511387923021e-10
+   },
+   "skins": [
+    {
+     "name": "Mesh/SM_Backpack_04.object",
+     "vertices": 3002,
+     "bones": 53,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 52,
+     "skin_at_rest_moves_a_point_by": 3.90303647179735e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 53,
+     "boxes_as_unity": 13,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 3002
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 3002,
+       "weights": 601,
+       "more_bones_than_there_is_room": 600,
+       "weights_farthest": 1.726142273561493e-08,
+       "asked": 1
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 3002,
+       "moved": 2482,
+       "normals": 80,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.9909743011308443e-09,
+       "size": 0.006726975203491747
+      },
+      "more": {
+       "refused": "Other vertices or faces are only written for a mesh with one material"
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 3002,
+       "apart": 0,
+       "farthest": 1e-05
+      },
+      "painted": {
+       "vertices": 3002,
+       "apart": 0,
+       "farthest": 1e-05
+      }
+     }
+    }
+   ],
+   "movements": []
+  },
+  {
+   "repo": "Vale-X/Manipulator",
+   "file": "manipulatorassetbundle",
+   "license": "MIT",
+   "size": 1322218,
+   "unity": "2018.4.16f1",
+   "objects": 1164,
+   "textures": 27,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 23,
+   "normal_maps": {},
+   "purposes": {
+    "color+emissive": 1,
+    "emissive": 1,
+    "color": 1
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 27,
+   "textures_compared": 27,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "3",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 10,
+     "levels_before": 10,
+     "checked_by_the_engine": 1164,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 27,
+      "of": 27,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 10,
+     "checked_by_the_engine": 1164,
+     "mean_difference": 2.7,
+     "assetstudio": {
+      "pictures": 27,
+      "of": 27,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     }
+    }
+   ],
+   "seconds": 10.2,
+   "models": {
+    "meshes": 7,
+    "read": 7,
+    "untouched_same_bytes": 7,
+    "as_unitypy": 7,
+    "vertices": 24243,
+    "streamed": 0,
+    "skins": 6,
+    "several_parts": 0,
+    "further_channels": 2,
+    "faces_that_look_where_their_normals_look": 1.0,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 10897,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 1
+     },
+     {
+      "vertices": 10897,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 8861,
+      "normals": 85,
+      "farthest_from_the_right_place": 1.2970431562652415e-06,
+      "size": 1.9486894458532333
+     },
+     {
+      "vertices": 10897,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 10897,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 1
+     },
+     {
+      "vertices": 10897,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 8861,
+      "normals": 85,
+      "farthest_from_the_right_place": 9.497663962827595e-07,
+      "size": 1.9486894458532333
+     },
+     {
+      "vertices": 10897,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 618,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 618,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 386,
+      "normals": 56,
+      "farthest_from_the_right_place": 1.8849232681166835e-07,
+      "size": 0.863119900226593
+     },
+     {
+      "vertices": 618,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 618,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 618,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 386,
+      "normals": 56,
+      "farthest_from_the_right_place": 1.7365447809994291e-07,
+      "size": 0.863119900226593
+     },
+     {
+      "vertices": 618,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 524,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 524,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 183,
+      "normals": 75,
+      "farthest_from_the_right_place": 0.005463706329464912,
+      "size": 0.054637063294649124
+     },
+     {
+      "vertices": 524,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 524,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 524,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 325,
+      "normals": 78,
+      "farthest_from_the_right_place": 0.005463706329464918,
+      "size": 0.054637063294649124
+     },
+     {
+      "vertices": 524,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 8.488810472614139e-08
+   },
+   "skins": [
+    {
+     "name": "Mesh/meshManipulatorSword (-6883021692837460678).object",
+     "vertices": 524,
+     "bones": 7,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 6,
+     "skin_at_rest_moves_a_point_by": 1.426828966227818e-14,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 524
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 524,
+       "weights": 5,
+       "weights_farthest": 0.0,
+       "asked": 5
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 524,
+       "moved": 183,
+       "normals": 75,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 0.005463706329464912,
+       "size": 0.054637063294649124
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 2202,
+       "faces": 3540,
+       "old_places_found": 524,
+       "weights_farthest_there": 0.0
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 524,
+       "apart": 0,
+       "farthest": 0.0
+      },
+      "painted": {
+       "vertices": 524,
+       "apart": 0,
+       "farthest": 0.0
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshManipulatorBelt (-5808317729461544004).object",
+     "vertices": 618,
+     "bones": 11,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 10,
+     "skin_at_rest_moves_a_point_by": 5.5947378695727756e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 618
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 618,
+       "weights": 94,
+       "weights_farthest": 2.020466460805892e-08,
+       "asked": 94
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 618,
+       "moved": 386,
+       "normals": 56,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.8849232681166835e-07,
+       "size": 0.863119900226593
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 2874,
+       "faces": 4956,
+       "old_places_found": 616,
+       "weights_farthest_there": 2.0693830177220818e-08
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 618,
+       "apart": 0,
+       "farthest": 1e-05
+      },
+      "painted": {
+       "vertices": 618,
+       "apart": 0,
+       "farthest": 1e-05
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshManipulatorSword (-5611426999875185878).object",
+     "vertices": 524,
+     "bones": 7,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 6,
+     "skin_at_rest_moves_a_point_by": 7.996939321884555e-09,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 524
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 524,
+       "weights": 5,
+       "weights_farthest": 0.0,
+       "asked": 5
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 524,
+       "moved": 325,
+       "normals": 78,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 0.005463706329464918,
+       "size": 0.054637063294649124
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 2202,
+       "faces": 3540,
+       "old_places_found": 524,
+       "weights_farthest_there": 0.0
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 524,
+       "apart": 0,
+       "farthest": 0.0
+      },
+      "painted": {
+       "vertices": 524,
+       "apart": 0,
+       "farthest": 0.0
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshManipulator (2329544826354974247).object",
+     "vertices": 10897,
+     "bones": 60,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 59,
+     "skin_at_rest_moves_a_point_by": 5.60980498231561e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "blender": {
+      "nothing": {
+       "state": "changed in place",
+       "vertices": 10897,
+       "normals": 1
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 10897,
+       "normals": 1,
+       "weights": 2180,
+       "more_bones_than_there_is_room": 153,
+       "weights_farthest": 2.0717044080242886e-08,
+       "asked": 2027
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 10897,
+       "moved": 8861,
+       "normals": 85,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.2970431562652415e-06,
+       "size": 1.9486894458532333
+      },
+      "more": {
+       "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 10897,
+       "apart": 0,
+       "farthest": 1e-05
+      },
+      "painted": {
+       "vertices": 10897,
+       "apart": 0,
+       "farthest": 1e-05
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshManipulator (7718247965112624284).object",
+     "vertices": 10897,
+     "bones": 60,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 59,
+     "skin_at_rest_moves_a_point_by": 5.866560329886861e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "blender": {
+      "nothing": {
+       "state": "changed in place",
+       "vertices": 10897,
+       "normals": 1
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 10897,
+       "normals": 1,
+       "weights": 2180,
+       "more_bones_than_there_is_room": 153,
+       "weights_farthest": 2.0717044080242886e-08,
+       "asked": 2027
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 10897,
+       "moved": 8861,
+       "normals": 85,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 9.497663962827595e-07,
+       "size": 1.9486894458532333
+      },
+      "more": {
+       "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 10897,
+       "apart": 0,
+       "farthest": 1e-05
+      },
+      "painted": {
+       "vertices": 10897,
+       "apart": 0,
+       "farthest": 1e-05
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshManipulatorBelt (7758254425101149179).object",
+     "vertices": 618,
+     "bones": 11,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 10,
+     "skin_at_rest_moves_a_point_by": 5.51396774932573e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true
+    }
+   ],
+   "movements": [
+    {
+     "name": "AnimationClip/Slash1.object",
+     "size": 149616,
+     "seconds": 1.7333,
+     "objects": 72,
+     "curves": 675,
+     "keys": 4106,
+     "untouched_same_bytes": true,
+     "changed_lists": 201,
+     "lists": 201,
+     "seconds_here": 1.1,
+     "far_from_what_was_asked": {
+      "at": 1.7e-05,
+      "turn": 0.009343,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine1",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine2",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RunL.object",
+     "size": 24480,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 213,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 6e-06,
+      "turn": 0.005445,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/AimPitch.object",
+     "size": 69440,
+     "seconds": 0.6667,
+     "objects": 60,
+     "curves": 600,
+     "keys": 1326,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 4e-06,
+      "turn": 0.010644,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Descend.object",
+     "size": 23820,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 206,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.005593,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftHand",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/IdleAdditive.object",
+     "size": 251352,
+     "seconds": 3.3,
+     "objects": 60,
+     "curves": 600,
+     "keys": 7407,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 2.3,
+     "far_from_what_was_asked": {
+      "at": 5.3e-05,
+      "turn": 0.011289,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 100
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 100
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 2e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Slash2.object",
+     "size": 136224,
+     "seconds": 1.7667,
+     "objects": 60,
+     "curves": 600,
+     "keys": 3425,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.9,
+     "far_from_what_was_asked": {
+      "at": 5.3e-05,
+      "turn": 0.009307,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Spine1",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine2",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftForeArm",
+         "what": "place",
+         "keys": 53
+        },
+        {
+         "object": "Manipulator_LeftHand",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftThumbB",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/IdleIn.object",
+     "size": 143208,
+     "seconds": 1.6333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 4090,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 1.1,
+     "far_from_what_was_asked": {
+      "at": 5.2e-05,
+      "turn": 0.011474,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 49
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 49
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 49
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/AimYaw.object",
+     "size": 65636,
+     "seconds": 0.6667,
+     "objects": 60,
+     "curves": 600,
+     "keys": 1334,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.010536,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Spine1",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine2",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftForeArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftHand",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftThumbB",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RunF.object",
+     "size": 23360,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 213,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.005858,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_Spine1",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/DescendFast.object",
+     "size": 24096,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 215,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.002866,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightToeBase",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Switch.object",
+     "size": 70056,
+     "seconds": 0.7667,
+     "objects": 60,
+     "curves": 600,
+     "keys": 1744,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 1e-06,
+      "turn": 0.009632,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftForeArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftHand",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Idle.object",
+     "size": 23296,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 187,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.005947,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_Spine",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftArm",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Ascend.object",
+     "size": 24148,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 192,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.006295,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_Spine",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine1",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/IdleInMenu.object",
+     "size": 120940,
+     "seconds": 1.0333,
+     "objects": 72,
+     "curves": 675,
+     "keys": 3120,
+     "untouched_same_bytes": true,
+     "changed_lists": 201,
+     "lists": 201,
+     "seconds_here": 0.6,
+     "far_from_what_was_asked": {
+      "at": 5.2e-05,
+      "turn": 0.010567,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 32
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 32
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 9e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/SprintF.object",
+     "size": 158312,
+     "seconds": 1.7,
+     "objects": 60,
+     "curves": 600,
+     "keys": 4124,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 1.1,
+     "far_from_what_was_asked": {
+      "at": 2.7e-05,
+      "turn": 0.011583,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 52
+        },
+        {
+         "object": "Manipulator_LeftLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightLeg",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_RightFoot",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RunB.object",
+     "size": 23136,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 187,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.003902,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftFoot",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_RightToeBase",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine2",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftArm",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftHand",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RunR.object",
+     "size": 23472,
+     "seconds": 0.0333,
+     "objects": 60,
+     "curves": 600,
+     "keys": 190,
+     "untouched_same_bytes": true,
+     "changed_lists": 180,
+     "lists": 180,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.004827,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Manipulator_Hips",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftToeBase",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_Spine",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_Spine2",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "Manipulator_LeftForeArm",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "Manipulator_LeftHand",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "ManipulatorDisplay.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 2061,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 1041,
+     "apart": []
+    },
+    {
+     "fbx": "ManipulatorNewDisplay.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 2061,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 1041,
+     "apart": []
+    },
+    {
+     "fbx": "mdlManipulator.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 2061,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 1041,
+     "apart": []
+    },
+    {
+     "fbx": "mdlManipulatorNew.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 2061,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 1041,
+     "apart": []
+    }
+   ]
+  },
+  {
+   "repo": "salattwav/ProjectSynth",
+   "file": "projectsynth_bundle",
+   "license": "MIT",
+   "size": 3759871,
+   "unity": "2021.3.45f1",
+   "objects": 2139,
+   "textures": 95,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 45,
+   "normal_maps": {},
+   "purposes": {
+    "color": 25,
+    "None": 12,
+    "color+emissive": 4,
+    "emissive": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 95,
+   "textures_compared": 95,
+   "changes": [
+    {
+     "what": "marked",
+     "left_out": "its size is no multiple of 4"
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 10,
+     "checked_by_the_engine": 2139,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 95,
+      "of": 95,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     }
+    }
+   ],
+   "seconds": 15.94,
+   "models": {
+    "meshes": 25,
+    "read": 24,
+    "untouched_same_bytes": 24,
+    "as_unitypy": 23,
+    "vertices": 119374,
+    "streamed": 1,
+    "skins": 19,
+    "several_parts": 1,
+    "further_channels": 4,
+    "tangents_as_kept": 0.0403,
+    "faces_that_look_where_their_normals_look": 0.9984,
+    "tangents_looked_at": 10515,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 1
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 18020,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 7
+     },
+     {
+      "vertices": 18020,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 2641,
+      "normals": 413,
+      "farthest_from_the_right_place": 6.012218071223408e-07,
+      "size": 0.6784289628267288
+     },
+     {
+      "vertices": 18020,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh with one material"
+     },
+     {
+      "vertices": 8806,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 1
+     },
+     {
+      "vertices": 8806,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 3933,
+      "normals": 1342,
+      "farthest_from_the_right_place": 1.379947293151725e-07,
+      "size": 0.42279937863349915
+     },
+     {
+      "vertices": 8806,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 6681,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 6681,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 3714,
+      "normals": 987,
+      "farthest_from_the_right_place": 3.577085741690881e-07,
+      "size": 0.35660623013973236
+     },
+     {
+      "vertices": 6681,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 2205,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2205,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 759,
+      "normals": 113,
+      "farthest_from_the_right_place": 1.4991042146655595e-07,
+      "size": 0.35230448842048645
+     },
+     {
+      "vertices": 2205,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 996,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 996,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 448,
+      "normals": 78,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 1.0
+     },
+     {
+      "vertices": 996,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 422,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 422,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 166,
+      "normals": 133,
+      "farthest_from_the_right_place": 3.576278695405222e-08,
+      "size": 2.652450442314148
+     },
+     {
+      "vertices": 422,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 9.274691560228665e-08
+   },
+   "skins": [
+    {
+     "name": "Mesh/meshNeoCoat.object",
+     "vertices": 334,
+     "bones": 21,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 2.8976142374403935e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 21,
+     "boxes_as_unity": 15,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 334
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 334,
+       "weights": 61,
+       "more_bones_than_there_is_room": 9,
+       "weights_farthest": 1.834794260968664e-08,
+       "asked": 52
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 334,
+       "moved": 198,
+       "normals": 70,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 6.802506571779062e-08,
+       "size": 0.4198499321937561
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 1681,
+       "faces": 3048,
+       "old_places_found": 333,
+       "weights_farthest_there": 2.3677746041617098e-08
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshRebellion.object",
+     "vertices": 32378,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.900913305717872e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 3
+    },
+    {
+     "name": "Mesh/meshHenryAlt.object",
+     "vertices": 6738,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.900913305717872e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 13,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 6738
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 6738,
+       "weights": 1348,
+       "weights_farthest": 8.514949689786278e-09,
+       "asked": 1348
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 6738,
+       "moved": 3178,
+       "normals": 1082,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.385908129614535e-07,
+       "size": 0.451668456196785
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 40063,
+       "faces": 79776,
+       "old_places_found": 6728,
+       "weights_farthest_there": 8.514950300408941e-09
+      }
+     }
+    },
+    {
+     "name": "Mesh/MeshHenryGun.object",
+     "vertices": 2205,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.900913305717872e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 2,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 2205
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 2205,
+       "weights": 441,
+       "weights_farthest": 0.0,
+       "asked": 441
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 2205,
+       "moved": 759,
+       "normals": 113,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.2302260065433632e-07,
+       "size": 0.35230448842048645
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 10865,
+       "faces": 12228,
+       "old_places_found": 2855,
+       "weights_farthest_there": 0.0
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshHenrySword.object",
+     "vertices": 1323,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 43,
+     "skin_at_rest_moves_a_point_by": 2.9431780866092636e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 9,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 1323
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 1323,
+       "weights": 265,
+       "weights_farthest": 7.833544757307465e-09,
+       "asked": 265
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 1323,
+       "moved": 864,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.356109606929056e-07,
+       "size": 1.0914214551448822
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 5782,
+       "faces": 9456,
+       "old_places_found": 1320,
+       "weights_farthest_there": 9.929723404633606e-09
+      }
+     },
+     "assetstudio": {
+      "original": {
+       "vertices": 1323,
+       "apart": 291,
+       "farthest": 1.0
+      },
+      "painted": {
+       "vertices": 1323,
+       "apart": 290,
+       "farthest": 1.0
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshYamato.object",
+     "vertices": 376,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.95140073684459e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 7,
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "vertices": 376
+      },
+      "paint": {
+       "state": "changed in place",
+       "vertices": 376,
+       "weights": 76,
+       "weights_farthest": 7.45058070794613e-09,
+       "asked": 76
+      },
+      "move": {
+       "state": "changed in place",
+       "vertices": 376,
+       "moved": 172,
+       "normals": 92,
+       "weights_farthest": 0.0,
+       "asked": 0,
+       "places_farthest": 1.233903652082952e-07,
+       "size": 0.1644238755106926
+      },
+      "more": {
+       "state": "built anew",
+       "vertices": 2044,
+       "faces": 3888,
+       "old_places_found": 380,
+       "weights_farthest_there": 5.595774232047823e-05
+      }
+     }
+    },
+    {
+     "name": "Mesh/meshSynthBodyMerged.object",
+     "vertices": 18020,
+     "bones": 127,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 126,
+     "skin_at_rest_moves_a_point_by": 5.8219552479768015e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 127,
+     "boxes_as_unity": 125
+    },
+    {
+     "name": "Mesh/meshPistol.object",
+     "vertices": 2205,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 43,
+     "skin_at_rest_moves_a_point_by": 5.9009133511635616e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 2
+    },
+    {
+     "name": "Mesh/meshDanteCoat.object",
+     "vertices": 334,
+     "bones": 21,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 2.8976142374403935e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 21,
+     "boxes_as_unity": 15
+    },
+    {
+     "name": "Mesh/meshVergilCoat.object",
+     "vertices": 2256,
+     "bones": 21,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 2.9591378156862413e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 21,
+     "boxes_as_unity": 21
+    },
+    {
+     "name": "Mesh/meshHenry.object",
+     "vertices": 6681,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 43,
+     "skin_at_rest_moves_a_point_by": 5.875750941557927e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 19
+    },
+    {
+     "name": "Mesh/meshHenryNeo.object",
+     "vertices": 7231,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.900913305717872e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 11
+    },
+    {
+     "name": "Mesh/meshDante.object",
+     "vertices": 8806,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.900913305717872e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 13
+    },
+    {
+     "name": "Mesh/meshSynthBody.object",
+     "vertices": 14903,
+     "bones": 127,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 126,
+     "skin_at_rest_moves_a_point_by": 5.8820091953356234e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 127,
+     "boxes_as_unity": 125
+    },
+    {
+     "name": "Mesh/meshSynthScreen.object",
+     "vertices": 26,
+     "bones": 127,
+     "room": 1,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 126,
+     "skin_at_rest_moves_a_point_by": 5.8820091953356234e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 127,
+     "boxes_as_unity": 1
+    },
+    {
+     "name": "Mesh/meshVergil.object",
+     "vertices": 11075,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 5.900913305717872e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 11
+    },
+    {
+     "name": "Mesh/meshUzi.object",
+     "vertices": 522,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 8.470110274827469e-07,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 1
+    },
+    {
+     "name": "Mesh/meshBomb.object",
+     "vertices": 598,
+     "bones": 9,
+     "room": 2,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": true,
+     "hang_together": 8,
+     "skin_at_rest_moves_a_point_by": 5.8680020842416525e-09,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 9,
+     "boxes_as_unity": 9
+    },
+    {
+     "name": "Mesh/meshHenrySwordAlt.object",
+     "vertices": 1317,
+     "bones": 44,
+     "room": 4,
+     "more_than_four": false,
+     "shape_keys": 0,
+     "held": true,
+     "named": false,
+     "hang_together": 0,
+     "skin_at_rest_moves_a_point_by": 2.9431780865082972e-08,
+     "untouched_same_bytes": true,
+     "weights_as_unitypy": true,
+     "boxes": 44,
+     "boxes_as_unity": 9
+    }
+   ],
+   "movements": [
+    {
+     "name": "AnimationClip/animSynthCrosshairIndicatorOffBeatMove.object",
+     "size": 2772,
+     "refused": "This movement moves no object: it changes only other values, scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairIndicatorOnBeatMove.object",
+     "size": 3244,
+     "seconds": 1.0,
+     "objects": 2,
+     "curves": 12,
+     "keys": 94,
+     "also_changes": {
+      "other values": 4,
+      "scripts": 2
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 0,
+      "scale": 0.0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animDivaIdle.object",
+     "size": 2636,
+     "seconds": 1.0,
+     "objects": 1,
+     "curves": 6,
+     "keys": 62,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 1.7e-05,
+      "turn": 0,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "mdlDivaHologram",
+         "what": "place",
+         "keys": 61
+        }
+       ],
+       "far": {
+        "at": 0,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairSquarePulse.object",
+     "size": 2416,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairIndicatorOnBeatEnd.object",
+     "size": 3256,
+     "seconds": 0.1667,
+     "objects": 2,
+     "curves": 8,
+     "keys": 18,
+     "also_changes": {
+      "other values": 2
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 0,
+      "scale": 0.0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animDivaDeploy.object",
+     "size": 2876,
+     "seconds": 1.0,
+     "objects": 1,
+     "curves": 6,
+     "keys": 122,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 1.6e-05,
+      "turn": 0,
+      "scale": 0.0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "mdlDivaHologram",
+         "what": "place",
+         "keys": 61
+        }
+       ],
+       "far": {
+        "at": 0,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Idle.object",
+     "size": 20712,
+     "seconds": 1.875,
+     "objects": 45,
+     "curves": 450,
+     "keys": 990,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 4.3e-05,
+      "turn": 0.011213,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 46
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 46
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 46
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 9e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Slash1.object",
+     "size": 67788,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1897,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 4.6e-05,
+      "turn": 0.009543,
+      "scale": 0.0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "BandanaR.001#2eba0d23",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "BandanaL",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 3e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RestIdle.object",
+     "size": 15680,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 655,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.010993,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/SprintF.object",
+     "size": 53904,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1849,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 3.8e-05,
+      "turn": 0.010698,
+      "scale": 7e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/WalkR.object",
+     "size": 40236,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1440,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 5.2e-05,
+      "turn": 0.008462,
+      "scale": 4e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/SprintL.object",
+     "size": 53280,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1806,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.4,
+     "far_from_what_was_asked": {
+      "at": 3.8e-05,
+      "turn": 0.010192,
+      "scale": 7e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/LightImpact.object",
+     "size": 20068,
+     "seconds": 0.4167,
+     "objects": 45,
+     "curves": 450,
+     "keys": 317,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.007779,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 11
+        },
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 11
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "chest",
+         "what": "place",
+         "keys": 2
+        },
+        {
+         "object": "upper_arm.l",
+         "what": "place",
+         "keys": 2
+        }
+       ],
+       "far": {
+        "at": 8e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Descend.object",
+     "size": 16308,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 645,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 5.5e-05,
+      "turn": 0.010153,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "FootIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/IdleIn.object",
+     "size": 29424,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 945,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 4.7e-05,
+      "turn": 0.008022,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "BandanaR.001#2eba0d23",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "BandanaL",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        }
+       ],
+       "far": {
+        "at": 7e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/AimYaw.object",
+     "size": 2884,
+     "seconds": 0.3667,
+     "objects": 2,
+     "curves": 6,
+     "keys": 46,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 4.1e-05,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/ShootGun.object",
+     "size": 25772,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 418,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.003615,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "GunTop",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/DefaultPose.object",
+     "size": 11428,
+     "seconds": 0.0417,
+     "objects": 45,
+     "curves": 450,
+     "keys": 135,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 4e-06,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "chest",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "upper_arm.l",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairIdle.object",
+     "size": 2420,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/DescendFast.object",
+     "size": 20648,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 885,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 5.3e-05,
+      "turn": 0.01075,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "FootIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Ascend.object",
+     "size": 17340,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 615,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 5e-05,
+      "turn": 0.009962,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "FootIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/WalkL.object",
+     "size": 43400,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1359,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 5e-05,
+      "turn": 0.010153,
+      "scale": 2e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuIdle.object",
+     "size": 17540,
+     "seconds": 1.25,
+     "objects": 47,
+     "curves": 470,
+     "keys": 741,
+     "not_found_in_the_bundle": 2,
+     "untouched_same_bytes": true,
+     "changed_lists": 141,
+     "lists": 141,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 4.6e-05,
+      "turn": 0.011619,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "GunBase",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "SwordBase",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/SprintR.object",
+     "size": 55120,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1808,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 3.8e-05,
+      "turn": 0.010571,
+      "scale": 7e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Slash2.object",
+     "size": 63676,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1822,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 4.5e-05,
+      "turn": 0.008956,
+      "scale": 0.0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "BandanaR.001#2eba0d23",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "BandanaL",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "ElbowIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/WalkF.object",
+     "size": 41980,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1606,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 3.7e-05,
+      "turn": 0.007761,
+      "scale": 7e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/AimPitch.object",
+     "size": 2580,
+     "seconds": 0.3667,
+     "objects": 1,
+     "curves": 3,
+     "keys": 23,
+     "untouched_same_bytes": true,
+     "changed_lists": 1,
+     "lists": 1,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 8.6e-05,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairOngoing.object",
+     "size": 2424,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/IdleAdditive.object",
+     "size": 16948,
+     "seconds": 2.5,
+     "objects": 45,
+     "curves": 450,
+     "keys": 615,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.010998,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "chest",
+         "what": "place",
+         "keys": 1
+        },
+        {
+         "object": "upper_arm.l",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairRechargeTimer.object",
+     "size": 2724,
+     "refused": "This movement moves no object: it changes only scripts, other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/Jump.object",
+     "size": 36292,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 901,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 3.8e-05,
+      "turn": 0.009543,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "ROOT",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "KneeIK.r",
+         "what": "place",
+         "keys": 31
+        }
+       ],
+       "far": {
+        "at": 9e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RestIdleIn.object",
+     "size": 30124,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1260,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 4.8e-05,
+      "turn": 0.010269,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/ThrowBomb.object",
+     "size": 34952,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 601,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 1.0,
+      "turn": 20.0,
+      "scale": 2e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "GunTop",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "Armature",
+         "what": "place",
+         "keys": 1
+        }
+       ],
+       "far": {
+        "at": 10.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Roll.object",
+     "size": 66412,
+     "seconds": 1.25,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1095,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0.007127,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 31
+        }
+       ],
+       "far": {
+        "at": 8e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuIdleIn.object",
+     "size": 51644,
+     "seconds": 1.25,
+     "objects": 47,
+     "curves": 470,
+     "keys": 1131,
+     "not_found_in_the_bundle": 2,
+     "untouched_same_bytes": true,
+     "changed_lists": 141,
+     "lists": 141,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 3e-05,
+      "turn": 0.009652,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "base",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "GunBase",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "SwordBase",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.l",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "ElbowIK.r",
+         "what": "place",
+         "keys": 31
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 31
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/animSynthCrosshairIndicatorOffBeatEnd.object",
+     "size": 3260,
+     "seconds": 0.1667,
+     "objects": 2,
+     "curves": 8,
+     "keys": 18,
+     "also_changes": {
+      "other values": 2
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 0,
+      "scale": 0.0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/WalkB.object",
+     "size": 39792,
+     "seconds": 1.6667,
+     "objects": 45,
+     "curves": 450,
+     "keys": 1393,
+     "untouched_same_bytes": true,
+     "changed_lists": 135,
+     "lists": 135,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 4e-05,
+      "turn": 0.007672,
+      "scale": 5e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "stomach",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "HandIK.r",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "KneeIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.l",
+         "what": "place",
+         "keys": 41
+        },
+        {
+         "object": "FootIK.r",
+         "what": "place",
+         "keys": 41
+        }
+       ],
+       "far": {
+        "at": 9e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "Bomb.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 2738,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 662,
+     "apart": []
+    },
+    {
+     "fbx": "HenryDisplay.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 2738,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 662,
+     "apart": []
+    },
+    {
+     "fbx": "Hologram.fbx",
+     "error": null,
+     "lines": 3,
+     "the_same": 3,
+     "never_keyed": 2738,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 659,
+     "apart": []
+    },
+    {
+     "fbx": "MetroOverlay.fbx",
+     "error": null,
+     "lines": 6,
+     "the_same": 6,
+     "never_keyed": 2738,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 656,
+     "apart": []
+    }
+   ]
+  },
+  {
+   "repo": "CassCoffey/LethalPhones",
+   "file": "lethalphonesassets",
+   "license": "MIT",
+   "size": 2889896,
+   "unity": "2022.3.9f1",
+   "objects": 820,
+   "textures": 29,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 0,
+   "used_by_sprites": 17,
+   "normal_maps": {
+    "green and alpha": 1
+   },
+   "purposes": {
+    "color": 9,
+    "normal": 1,
+    "emissive": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 27,
+   "textures_compared": 27,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "25",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 820,
+     "mean_difference": 0.08,
+     "assetstudio": {
+      "pictures": 27,
+      "of": 27,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "25",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 10,
+     "checked_by_the_engine": 820,
+     "mean_difference": 0.34,
+     "assetstudio": {
+      "pictures": 27,
+      "of": 27,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     }
+    }
+   ],
+   "seconds": 21.98,
+   "models": {
+    "meshes": 10,
+    "read": 10,
+    "untouched_same_bytes": 10,
+    "as_unitypy": 4,
+    "vertices": 33416,
+    "streamed": 6,
+    "skins": 0,
+    "several_parts": 6,
+    "further_channels": 0,
+    "tangents_as_kept": 0.9588,
+    "faces_that_look_where_their_normals_look": 1.0,
+    "tangents_looked_at": 4778,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 14435,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 14435,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 7427,
+      "normals": 758,
+      "farthest_from_the_right_place": 2.8610229563241774e-07,
+      "size": 9.704626083374023
+     },
+     {
+      "vertices": 14435,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 14352,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 14352,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 7392,
+      "normals": 758,
+      "farthest_from_the_right_place": 2.8610229563241774e-07,
+      "size": 9.704626083374023
+     },
+     {
+      "vertices": 14352,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh with one material"
+     },
+     {
+      "vertices": 1200,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1200,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 614,
+      "normals": 24,
+      "farthest_from_the_right_place": 2.7939677307853295e-10,
+      "size": 0.018190408125519753
+     },
+     {
+      "vertices": 1200,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without shape keys, further channels and bones that hold nothing. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 826,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 826,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 413,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 1.0309704542160034
+     },
+     {
+      "vertices": 826,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh with one material"
+     },
+     {
+      "vertices": 739,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 739,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 342,
+      "normals": 41,
+      "farthest_from_the_right_place": 2.3283064365386963e-10,
+      "size": 0.011795875616371632
+     },
+     {
+      "vertices": 739,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 712,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 712,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 303,
+      "normals": 142,
+      "farthest_from_the_right_place": 1.9073486345888568e-07,
+      "size": 1.150390625
+     },
+     {
+      "vertices": 712,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 4.789757164169966e-07
+   },
+   "skins": [],
+   "movements": [
+    {
+     "name": "AnimationClip/CharmDisplayRotate.object",
+     "size": 2580,
+     "seconds": 10.0,
+     "objects": 1,
+     "curves": 3,
+     "keys": 601,
+     "untouched_same_bytes": true,
+     "changed_lists": 1,
+     "lists": 1,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 0.0,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/GreenButtonPress.object",
+     "size": 2428,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/PhoneFlipClosed.object",
+     "size": 2876,
+     "seconds": 1.0833,
+     "objects": 2,
+     "curves": 6,
+     "keys": 24,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 6e-06,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Highlighted.object",
+     "size": 2904,
+     "refused": "This movement moves no object: it changes only scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/PhoneFlipRest.object",
+     "size": 2244,
+     "refused": "This movement moves no object: it changes only nothing. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/Pressed.object",
+     "size": 2444,
+     "refused": "This movement moves no object: it changes only scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/PhoneDisplayRotate.object",
+     "size": 2580,
+     "seconds": 10.0,
+     "objects": 1,
+     "curves": 3,
+     "keys": 601,
+     "untouched_same_bytes": true,
+     "changed_lists": 1,
+     "lists": 1,
+     "seconds_here": 0.3,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 5e-06,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/RingerOn.object",
+     "size": 2284,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/Disabled.object",
+     "size": 2484,
+     "refused": "This movement moves no object: it changes only scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/Normal.object",
+     "size": 2564,
+     "refused": "This movement moves no object: it changes only scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/RingerRing.object",
+     "size": 19748,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/RingerOff.object",
+     "size": 2288,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/ServerPhoneFlipRest.object",
+     "size": 2248,
+     "refused": "This movement moves no object: it changes only nothing. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/RingerRest.object",
+     "size": 2448,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/ServerPhoneFlipClosed.object",
+     "size": 2884,
+     "seconds": 1.0833,
+     "objects": 2,
+     "curves": 6,
+     "keys": 24,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 1.1e-05,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/SwitchboardRest.object",
+     "size": 2244,
+     "refused": "This movement moves no object: it changes only nothing. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/YellowButtonPress.object",
+     "size": 2432,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/RedButtonPress.object",
+     "size": 2428,
+     "refused": "This movement moves no object: it changes only other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/PhoneFlipOpen.object",
+     "size": 2952,
+     "seconds": 0.55,
+     "objects": 2,
+     "curves": 6,
+     "keys": 35,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 2.5e-05,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/ServerPhoneFlipOpen.object",
+     "size": 3016,
+     "seconds": 0.55,
+     "objects": 2,
+     "curves": 6,
+     "keys": 35,
+     "untouched_same_bytes": true,
+     "changed_lists": 2,
+     "lists": 2,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 0,
+      "turn": 5.9e-05,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "the same",
+       "changed": [],
+       "far": {
+        "at": 0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Selected.object",
+     "size": 2908,
+     "refused": "This movement moves no object: it changes only scripts. That is not shown in an editor"
+    },
+    {
+     "fbx": "CharmButton.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 0,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 10,
+     "apart": []
+    },
+    {
+     "fbx": "CharmRotatePoint.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 0,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 10,
+     "apart": []
+    },
+    {
+     "fbx": "LocalPhoneModel.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 0,
+     "degrees": 4,
+     "degrees_the_same": 4,
+     "not_in_the_fbx": 6,
+     "apart": []
+    },
+    {
+     "fbx": "NextButton.fbx",
+     "error": null,
+     "lines": 0,
+     "the_same": 0,
+     "never_keyed": 0,
+     "degrees": 0,
+     "degrees_the_same": 0,
+     "not_in_the_fbx": 10,
+     "apart": []
+    }
+   ]
+  }
+ ]
+}

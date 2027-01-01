@@ -890,8 +890,23 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 | Cada triângulo dividido em seis (geometria nova) | 15 de 16 gravadas; uma recusada, por ter um canal a mais. Só o nosso leitor viu estas |
 
 - **Falha achada e corrigida:** a tolerância do NIF (0,0002) apagava em silêncio um movimento de 0,1 mm em um objeto de 1 mm. A Unity conta em metros. Agora a tolerância segue o tamanho.
-- **Só com os vértices que já existem:** malhas com ossos, formas de rosto, mais de um material ou canais a mais. Nenhuma das 164 tem ossos, então **isso não foi provado em um pacote público**.
-- O esqueleto não vai no GLB. Os pesos ficam no pacote, intactos.
+- **Só com os vértices que já existem:** formas de rosto, mais de um material, canais a mais ou mais de quatro ossos por vértice.
+
+### Malhas com ossos
+`benchmarks/results/unity-4.json`. Cinco pacotes públicos a mais (MIT), da Unity 2018.4, 2021.3, 2022.3 e **6000.0 (Unity 6)**; quatro deles trazem 28 malhas com ossos. O esqueleto sai no GLB, e pesos pintados e vértices novos voltam.
+
+| Medida | Resultado |
+| --- | --- |
+| Ossos e pesos iguais aos que o UnityPy lê | 28 de 28 |
+| Sem mudança, voltam aos mesmos bytes | 28 de 28 |
+| Pelo Blender sem mudança: “nada mudou” | 11 de 13. Nas outras duas, uma normal de 10.897 veio diferente |
+| Pesos pintados em um de cada cinco vértices | 13 de 13 gravadas; a maior diferença do pedido é 0,018 |
+| Metade de cima movida | 13 de 13 gravadas. Em duas, um ponto bem no meio ficou do outro lado do corte do teste |
+| Cada triângulo dividido (geometria nova) | 10 de 13. Uma recusada por ter dois materiais, duas por canais a mais |
+| O AssetStudio vê os mesmos pesos, no original e no pintado | 7 de 9 |
+
+- **Em aberto:** nas outras duas o AssetStudio difere também no **original**. Os nomes dos ossos terminam em `.001`, `.002`, e a comparação os cortava de um lado só. Ela foi corrigida, mas ainda não rodou de novo.
+- Vértice com lugar para dois ossos guarda os dois mais fortes, e o recibo conta os cortados.
 
 ### Animações
 Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/unity_move.py`: `benchmarks/results/unity-3.json`. Saem em GLB, passam pelo Blender 4.0.2 e voltam. São 10 clipes de dois autores (Unity 2019.2 e 2019.4), de 2 a 310 segundos.

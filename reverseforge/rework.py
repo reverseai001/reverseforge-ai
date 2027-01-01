@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,cr2w,dds,hkx,inside,memory,nif,purpose,redmesh,redtex,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,hkx,inside,memory,nif,phyre,purpose,redmesh,redtex,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -50,8 +50,15 @@ def _unreal(path,name):
 def _pixels(parts):
     """(end of the file with the texture, its content, the .ubulk)"""
     end=".uexp" if ".uexp" in parts else ".uasset";return end,parts[end][1],parts.get(".ubulk",("",b""))[1]
-def _dds(b):"""A texture as a .dds, also one that lies in a resource of REDengine.""";return redtex.dds(cr2w.File(b)) if b[:4]==cr2w.MAGIC else b
-def _turned(row,b):"""Whether the first row of this texture is the bottom one of the picture.""";return bool(row.get("flip")) or b[:4]==cr2w.MAGIC
+def _dds(b):
+    """A texture as a .dds, also one that lies in a resource of REDengine or in a file of PhyreEngine."""
+    return redtex.dds(cr2w.File(b)) if b[:4]==cr2w.MAGIC else phyre.dds(phyre.File(b)) if b[:4]==phyre.MAGIC else b
+def _kept(old,new):
+    """The file that old is, with the pixels of a .dds."""
+    return bytes(redtex.put(cr2w.File(old),new)) if old[:4]==cr2w.MAGIC else bytes(phyre.put(phyre.File(old),new)) if old[:4]==phyre.MAGIC else new
+def _turned(row,b):
+    """Whether the first row of this texture is the bottom one of the picture."""
+    return bool(row.get("flip")) or b[:4]==cr2w.MAGIC
 def _png(b,flip=False):
     """The largest level of a .dds as a PNG. flip: the first row of the texture is the bottom one, as in Unity."""
     from PIL import Image
@@ -168,7 +175,7 @@ def plan(path,name,*,beside=(),shared=None):
     if row.get("same_size"):out["same_size"]=row["same_size"]
     if is_.get("what")=="texture":
         f=_form(b) if b[:4]==b"DDS " else None
-        if b[:4]==cr2w.MAGIC:
+        if b[:4] in (cr2w.MAGIC,phyre.MAGIC):
             try:f=_form(_dds(b))
             except ValueError:pass
         out["texture"]={"as":f[0],"header":f[1],"for":_swapped(row) or guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
@@ -219,14 +226,14 @@ def _new(path,files,use,mips):
         was=assets.one(old,{}) or {};shaped={}
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":
             b,facts=texture(source,_dds(old),name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=_turned(row,old))
-            if old[:4]==cr2w.MAGIC:b=bytes(redtex.put(cr2w.File(old),b))
+            b=_kept(old,b)
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:4]==cr2w.MAGIC:b,said=redmesh.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=(unity_move if row["path"].startswith(unity_move.NAME) else unity_mesh).from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
         elif old[:4]==cr2w.MAGIC and source.suffix.lower()==".json" and source.stat().st_size<=256*MIB and source.read_bytes()[:4]!=cr2w.MAGIC:
             f=cr2w.File(cr2w.ready(old));said=cr2w.plant(f,load_object(source,256*MIB));b=bytes(f);shaped={"values":said[:200],**({"values_more":len(said)-200} if len(said)>200 else {})}
-        elif old[:4]==cr2w.MAGIC and was.get("what")=="texture" and source.suffix.lower()==".dds":b=bytes(redtex.put(cr2w.File(old),source.read_bytes()))
+        elif old[:4] in (cr2w.MAGIC,phyre.MAGIC) and was.get("what")=="texture" and source.suffix.lower()==".dds":b=_kept(old,source.read_bytes())
         else:b=source.read_bytes();b=cr2w.ready(b) if kind=="RDAR" and b[:4]==cr2w.MAGIC else b
         now=assets.one(b,{}) or {}
         if was.get("what")!=now.get("what"):raise ValueError(f"{name} is {was.get('what','a file of an unknown kind')}, and the new file is {now.get('what','of an unknown kind')}. Nothing was written"[:300])

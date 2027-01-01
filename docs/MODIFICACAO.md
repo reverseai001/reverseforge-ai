@@ -49,7 +49,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7 e BGRA8 | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, com **o mesmo tamanho**, em um pacote pequeno (PAK ou UTOC) |
 | Textura da Unity, plana: BC1, BC3, BC4, BC5, BC7 e 8 bits por canal | Sim | Formato, tamanho, níveis, uso nos materiais, normal com o x no alfa | PNG ou DDS | Sim, também maior, se nenhum sprite a recorta |
 | Outras texturas da Unity (Crunch, ETC, ASTC, BC6H) | Sim | Igual | PNG ou DDS | Não |
-| Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos, formas ou canais a mais |
+| Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes, materiais, ossos e pesos | GLB, com texturas e esqueleto | Sim, com pesos. Vértices novos só com um material e sem formas ou canais a mais |
 | Animação da Unity (`AnimationClip`; testada em 2019) | Sim | Lugar, giro e tamanho de cada objeto; o resto só contado | GLB, sem a malha | Sim, as curvas que já existem e com a mesma duração |
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
@@ -59,6 +59,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Recurso da REDengine 4 (CR2W: `.mi`, `.ent`, `.app`, `.inkwidget` e outros) | Sim | Todos os campos, com nome e tipo | JSON (`--as json`) | Sim: valores mudados, novos e retirados; o resto fica como estava |
 | Textura da REDengine 4 (`.xbm`), plana: BC1, BC3, BC4, BC5, BC7 e 8 bits | Sim | Formato, tamanho, níveis e uso nos materiais | PNG ou DDS | Sim, também maior |
 | Modelo da REDengine 4 (`.mesh`) | Sim | Pontos, normais, UV, cores, partes, níveis e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos |
+| Textura do PhyreEngine no Windows (`.dds.phyre`, de FFX/X-2 HD e FFXII): BC1 a BC5, BC7 e 8 bits | Sim | Formato, tamanho e níveis | PNG ou DDS, na posição em que o jogo a guarda (BC2, cinza e só alfa: DDS) | Sim, também maior. **Só testado com arquivos nossos** |
 | Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
 | Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
 | Animação de personagem do Fallout 4 (`.hkx`) | Sim | Todos os quadros, só em *splines* | GLB, com o esqueleto se ele estiver no pacote | Sim, em *splines*; o osso que ninguém mudou fica com os mesmos bytes |

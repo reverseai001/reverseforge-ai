@@ -22,6 +22,7 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | 31/12/2026 | Achar um VBF publicado por outros | Nenhum. Os `.vbf` do GitHub são de outros formatos (Volvo, Ford, VisualAge) | Só o FFXII do dono responde (TESTES_REAIS 6n) |
 | 31/12/2026 | Ler o shader DXBC que aparece logo depois do começo de uma peça em Oodle | O começo parece inteiro, mas o resto está comprimido | A peça é só contada como shader em Oodle |
 | 31/12/2026 | Importar textura PNG com o WolvenKit 9.1.1 no Linux | Recusa a imagem: a conversão dele só existe no Windows | O motor faz a textura, e o WolvenKit a confere no Windows do GitHub |
+| 01/01/2027 | Achar um `.phyre` público com licença | Nenhum: os que existem são de jogos à venda. Um repositório com o PhyreEngine vazado não foi aberto | Arquivos nossos, e a conferência no FFXII do dono (TESTES_REAIS 6n) |
 | 01/01/2027 | Comparar o `.dds` que o WolvenKit tira com os blocos guardados no jogo | Não serve: ele abre os blocos, vira a imagem e, sem compressão, entrega um nível só | Comparar pixel a pixel, com a imagem virada |
 | 31/12/2026 | Dar ao Ghidra só os inícios das funções, sem as tabelas de saltos | Todas as funções achadas, mas a análise de saltos continuou em 310 s e as chamadas achadas caíram de 54 para 40% | Só vale junto com as tabelas (seção 16) |
 | 31/12/2026 | Rodar a análise de saltos uma vez só, no fim | Não terminou em 430 s | Abandonado |
