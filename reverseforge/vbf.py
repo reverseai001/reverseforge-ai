@@ -60,7 +60,20 @@ class Pack:
                     except zlib.error as e:raise ValueError("A block of this file is damaged") from e
                     if len(b)!=want or not z.eof:raise ValueError("A block of this file is damaged")
                 yield b;left-=want;k+=1
-def odd(path,*,names=False):
+def unread(pack,words,most=500):
+    """Files of PhyreEngine with these words in their path: how many are textures that are read, and the reasons of the others. Counts only."""
+    from collections import Counter
+    from . import phyre
+    words=words.casefold().split();rows=[r for r in pack.rows if r["path"].lower().endswith(".phyre") and all(w in r["path"].casefold() for w in words)];formats=Counter();why={}
+    for r in rows[:most]:
+        kind="".join(Path(r["path"]).suffixes[-2:]).lower()[:20];reason=None
+        try:
+            if r["problem"] or r["size"]>64*MIB:raise ValueError("It cannot be taken out of the package" if r["problem"] else "It is larger than 64 MiB")
+            formats[phyre.find(phyre.File(b"".join(pack.pieces(r))))["format"]]+=1
+        except (ValueError,OSError) as e:reason=str(e)[:160]
+        if reason:why.setdefault(reason,Counter())[kind]+=1
+    return {"found":len(rows),"looked_at":min(most,len(rows)),"textures_read":sum(formats.values()),"formats":dict(formats),"others":{k:dict(v) for k,v in why.items()}}
+def odd(path,*,names=False,look=None):
     """Why files of a package cannot be read, as counts that may be shown to others: no path, unless names is asked for. The bytes of the files are not read."""
     from collections import Counter
     pack=Pack(path);bad=[r for r in pack.rows if r["problem"]];paths=Counter(r["path"].casefold() for r in pack.rows);groups={}
@@ -73,4 +86,4 @@ def odd(path,*,names=False):
                 over=r["offset"]-pack.end+(sum(pack._stored(first+k,r["size"]-k*BLOCK) for k in range(n)));old=g["bytes_behind_the_end"];g["bytes_behind_the_end"]=[over,over] if old is None else [min(old[0],over),max(old[1],over)]
             if names:g.setdefault("paths",[]).append(r["path"])
     empty=sum(not r["size"] for r in pack.rows)
-    return {"schema_version":1,"kind":"vbf-odd","files":len(pack.rows),"empty":empty,"empty_without_a_place":sum(not r["size"] and not pack.length<=r["offset"]<=pack.end for r in pack.rows),"header_agrees":pack.agrees,"blocks":len(pack.blocks),"cannot_be_read":len(bad),"why":{k:{a:dict(b) if isinstance(b,Counter) else b for a,b in v.items()} for k,v in groups.items()},"scope":"From the index alone. An entry without a readable place says nothing about the other files, and does not prove that the package is broken."}
+    return {"schema_version":1,"kind":"vbf-odd","files":len(pack.rows),"empty":empty,"empty_without_a_place":sum(not r["size"] and not pack.length<=r["offset"]<=pack.end for r in pack.rows),"header_agrees":pack.agrees,"blocks":len(pack.blocks),"cannot_be_read":len(bad),**({"phyre":unread(pack,look)} if look is not None else {}),"why":{k:{a:dict(b) if isinstance(b,Counter) else b for a,b in v.items()} for k,v in groups.items()},"scope":"From the index alone. An entry without a readable place says nothing about the other files, and does not prove that the package is broken."}

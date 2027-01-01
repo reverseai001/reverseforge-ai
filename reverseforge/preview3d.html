@@ -70,6 +70,6 @@ else {
   document.querySelectorAll("#tools input").forEach(x => { x.oninput = draw; }); $("#shape").onchange = shape; $("#home").onclick = () => { Object.assign(cam, start); one = null; draw(); };
   $("#blind").onclick = e => { blind = !blind; order = D.methods.map((_, i) => i); if (blind) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } one = null; e.target.textContent = blind ? "Mostrar os nomes" : "Esconder os nomes"; e.target.setAttribute("aria-pressed", blind); table(); draw(); };
   new ResizeObserver(draw).observe(canvas); table();
-  (async () => { pictures = await Promise.all(D.methods.map(m => load(m.picture))); if (D.normal) normal = await load(D.normal); else $("#bumps").parentElement.remove(); if (D.rough) { rough = await load(D.rough); $("#gloss").parentElement.remove(); } shape(); document.body.dataset.ready = "yes"; })().catch(e => { $("#view").replaceChildren(el("div", { id: "bad" }, "A prévia não pôde ser desenhada: " + e.message)); });
+  (async () => { pictures = await Promise.all(D.methods.map(m => load(m.picture))); if (D.normal) normal = await load(D.normal); else $("#bumps").parentElement.remove(); if (D.rough) { rough = await load(D.rough); $("#gloss").parentElement.remove(); } shape(); requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.ready = "yes"; })); })().catch(e => { $("#view").replaceChildren(el("div", { id: "bad" }, "A prévia não pôde ser desenhada: " + e.message)); });
 }
 </script></body></html>

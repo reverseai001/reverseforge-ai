@@ -35,6 +35,10 @@ class Files(Base):
             except ValueError:pass
 class InAPackage(Base):
     @unittest.skipUnless(pillow(),"needs Pillow and NumPy")
+    def test_why_some_are_no_texture_is_told_in_counts(self):
+        px=some("DXT5",32,16,6);p=self.put(vbf([("a/secret_crystal.dds.phyre",texture("DXT5",32,16,6,px)),("a/crystal2.dds.phyre",texture("DXT5",32,16,6,px,platform=b"\0MNG")),("a/crystal.dae.phyre",texture("DXT5",32,16,6,px,more=(("PTexture2D",22),))),("a/other.dds.phyre",b"RYHP")]),"odd.vbf")
+        from reverseforge import vbf as v
+        d=v.odd(p,look="crystal")["phyre"];self.assertEqual((d["found"],d["looked_at"],d["textures_read"],d["formats"],sorted(sum(x.values()) for x in d["others"].values())),(3,3,1,{"DXT5":1},[1,1]));self.assertNotIn("secret",json.dumps(d));self.assertIn(".dds.phyre",json.dumps(d["others"]));self.assertNotIn("phyre",v.odd(p))
     def test_from_a_vbf_to_a_picture_and_back(self):
         from PIL import Image
         t=Path(self.dir/"t.dds");dds.write(Image.open(paint(self.dir/"c.png","color")).convert("RGBA"),t,kind="color",format="bc3",header="legacy",mips=True);d=t.read_bytes();x=assets.dds(d);px=d[128:];b=texture("DXT5",x["width"],x["height"],x["mips"],px);name="gamedata/ps3data/own/picture.dds.phyre";p=self.put(vbf([(name,b),("own/other.txt",b"words")]),"own.vbf")
