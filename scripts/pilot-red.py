@@ -158,7 +158,7 @@ def main():
     began=time.monotonic();a.work=a.work.resolve();a.work.mkdir(parents=True,exist_ok=True)
     if any(a.work.iterdir()):raise SystemExit("WORK has to be empty")
     if a.oodle:os.environ["REVERSEFORGE_OODLE"]=str(Path(a.oodle).resolve())
-    w=Wolven(a.wolvenkit,a.work);can=oodle.here() is not None;out={"system":platform.system(),"wolvenkit":w("--version",out=False).strip()[:40],"ooz":can,"archives":[]};note=Count();content=Count();taken={};texture=material=None
+    w=Wolven(a.wolvenkit,a.work);can=oodle.here() is not None;out={"system":platform.system(),"wolvenkit":w("--version",out=False).strip()[:40],"ooz":can,"archives":[]};note=Count();content=Count();taken={};texture=material=None;kinds={}
     mods=files(a.samples,".archive")
     def first(p):d=w("unbundle",p);return d,asked(w,d)
     with ThreadPoolExecutor(3) as pool:ready=list(pool.map(first,mods))
@@ -172,7 +172,9 @@ def main():
             if c[:4]!=b"CR2W":
                 if r and not r["problem"]:content(b"".join(k.pieces(r))==c,"file",name)
                 continue
-            f=cr2w.File(c);note(bytes(f)==c,"resource written again",name);plain=all(x[1] is None or len(x[1])==x[2] for x in f.buffers) or can
+            f=cr2w.File(c);note(bytes(f)==c,"resource written again",name);note(cr2w.plant(f,json.loads(json.dumps(cr2w.tree(f))))==[] and bytes(f)==c,"through JSON unchanged",name)
+            if q.suffix not in kinds or len(c)<len(kinds[q.suffix]) and f.objects[0].kind=="class" and len(c)>900:kinds[q.suffix]=c
+            plain=all(x[1] is None or len(x[1])==x[2] for x in f.buffers) or can
             if plain and r and not r["problem"]:m=cr2w.ready(c);content(cr2w.ready(b"".join(k.pieces(r)))==m,"resource",name)
             if plain:f.unpacked()
             j=js.get(q.as_posix().casefold())
@@ -192,6 +194,21 @@ def main():
         gamma=bool(how) and redtex.PACKED[how][2]!=redtex.PACKED[how][3]
         for g in ((False,True) if gamma else (False,)):
             im=grid(*sizes[i%3],i+2);name=f"reverseforge\\pilot\\t_{(how or 'plain').lower()}{'_srgb' if g else ''}.xbm";made[name],pictures[name]=xbm(texture,how,im,small,mips=i%2==0 or g,gamma=g)
+    for end,c in sorted(kinds.items()):
+        # one resource of each kind of the public mods, one number, one word and one list of it changed through JSON
+        f=cr2w.File(c)
+        if not all(x[1] is not None and len(x[1])==x[2] for x in f.buffers):
+            if not can:continue
+            f.unpacked()
+        t=json.loads(json.dumps(cr2w.tree(f)));left={float:1,str:1};todo=t["objects"][:];touched=0
+        while todo and any(left.values()):
+            x=todo.pop(0)
+            for k,v in (list(x.items()) if isinstance(x,dict) else []):
+                if type(v) is float and left[float]:x[k]=0.375 if v!=0.375 else 0.5;left[float]=0;touched+=1
+                elif k=="name" and isinstance(v,str) and v and left[str]:x[k]="reverseforge_"+v[:20];left[str]=0;touched+=1
+            todo+=[v for v in (x.values() if isinstance(x,dict) else x if isinstance(x,list) else ()) if isinstance(v,(dict,list))]
+        said=cr2w.plant(f,t);wrote(len(said)==touched,"changed through JSON",end,said)
+        if touched:made[f"reverseforge\\pilot\\own{end}"]=bytes(f)
     f=cr2w.File(material);values=f.objects[0]["(values)"].v;k,n=next((k,n) for k,n in values.items() if n.kind=="file" and n.v is not None);f.uses[n.v][0]="reverseforge\\pilot\\t_plain.xbm"
     for x in values.values():
         if x.kind=="number" and x.type=="Float":x.v=0.625
@@ -215,13 +232,13 @@ def main():
             for name,b in pictures.items():
                 q=got.get(name.rsplit("\\",1)[1][:-4]);seen(q is not None,form+" made",name)
                 if q is None:continue
+                o=dds.decode(dds.parse(b));o=(o if isinstance(o,Image.Image) else Image.fromarray(o)).convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM);y=assets.dds(b);one=y["format"][:3]=="BC4";count=1 if one else 2 if y["format"][:3]=="BC5" else 4
                 if form=="dds":
-                    c=q.read_bytes();x,y=assets.dds(c),assets.dds(b);ten=c[84:88]==b"DX10";rows.append({"name":name,"ours":y["format"],"theirs":x["format"],"levels":[y["mips"],x["mips"]],"pixels":c[148 if ten else 128:]==b[148:]});seen((x["width"],x["height"],x["mips"])==(y["width"],y["height"],y["mips"]),"size and levels",x,y);seen(x["format"].replace("_SRGB","")==y["format"].replace("_SRGB",""),"format",x,y)
-                    seen(rows[-1]["pixels"],"pixels byte for byte",name)
+                    # WolvenKit opens the blocks and turns the picture, so its .dds holds plain pixels.
+                    c=q.read_bytes();x=assets.dds(c);ten=c[84:88]==b"DX10";plain={"BC4":"R8_UNORM","BC5":"R8G8_UNORM"}.get(y["format"][:3],"R8G8B8A8_UNORM"+("_SRGB" if "SRGB" in y["format"] else ""));w_,h_=y["width"],y["height"];px=c[148 if ten else 128:][:w_*h_*count]
+                    seen((x["width"],x["height"],x["format"])==(w_,h_,plain),"size and format",name,x,y);mine=b"".join(bytes(p[:count]) for p in o.getdata());far=max(abs(s-t) for s,t in zip(mine,px));rows.append({"name":name,"ours":y["format"],"theirs":x["format"],"levels":[y["mips"],x["mips"]],"largest_difference":far});seen(len(px)==len(mine) and far<=3,"every pixel, turned",name,far)
                 else:
-                    o=dds.decode(dds.parse(b));i=Image.open(q).convert("RGBA");i2=o if isinstance(o,Image.Image) else Image.fromarray(o);i2=i2.convert("RGBA")
-                    way=lambda u:sum(abs(s-t) for m,n in zip(i.resize((16,16)).getdata(),u.resize((16,16)).getdata()) for s,t in zip(m[:2],n[:2]))/512
-                    rows.append({"name":name,"png_as_ours":round(way(i2),2),"png_upside_down":round(way(i2.transpose(Image.Transpose.FLIP_TOP_BOTTOM)),2)})
+                    i=Image.open(q).convert("RGBA");far=max(abs(s-t) for p,r in zip(i.getdata(),o.getdata()) for s,t in zip(p[:count],r[:count]));rows.append({"name":name,"png_largest_difference":far});seen(i.size==o.size and far<=3,"every pixel of the .png",name,far)
         src=a.work/"raw";src.mkdir();im=grid(64,32,3)
         for n in ("own_d","own_n","own_r"):im.convert("RGB").save(src/f"{n}.png")
         d=w("import",src);out["said_import"]=w.said[-400:]
@@ -229,7 +246,7 @@ def main():
             f=cr2w.File(q.read_bytes());r={"name":q.name,"setup":f.objects[0]["setup"].plain() if "setup" in f.objects[0].v else None,**assets.one(q.read_bytes(),{})};seen(bytes(f)==q.read_bytes(),"made by WolvenKit, written again",q.name);seen("format" in r,"made by WolvenKit, read",r)
             if can and "format" in r:
                 o=dds.decode(dds.parse(redtex.dds(f))) if r["format"].startswith(("BC1","BC3","BC4","BC5","BC7","R8G8B8A8")) else None
-                if o is not None:o=(o if isinstance(o,Image.Image) else Image.fromarray(o)).convert("RGBA");m=lambda u:sum(abs(s-t) for x,y in zip(o.getdata(),u.getdata()) for s,t in zip(x[:2],y[:2]))/(2*64*32);r["as_the_picture"]=round(m(im),2);r["upside_down"]=round(m(im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)),2)
+                if o is not None:o=(o if isinstance(o,Image.Image) else Image.fromarray(o)).convert("RGBA");m=lambda u:sum(abs(s-t) for x,y in zip(o.getdata(),u.getdata()) for s,t in zip(x[:2],y[:2]))/(2*64*32);r["difference_when_turned"]=round(m(im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)),3);seen(r["difference_when_turned"]<2,"made by WolvenKit, pixels",q.name,r["difference_when_turned"])
             rows.append(r)
         out["pictures"]={**seen.told(),"rows":rows}
     out["seconds"]=round(time.monotonic()-began,1);out["scope"]="WolvenKit is no game. That Cyberpunk 2077 loads these files is not shown here."

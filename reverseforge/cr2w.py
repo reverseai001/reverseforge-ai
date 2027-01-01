@@ -221,10 +221,10 @@ class File:
         """[the file without its buffers, each buffer]: an archive keeps them apart."""
         self._at={}
         for i,s in enumerate(self.names):self._at.setdefault(s,i)
-        old=len(self.names);body=[self._bytes(n) for n in self.objects];classes=[self.number(n.type) for n in self.objects];strings=self._strings;names=list(self._names)
+        old=len(self.names);body=[self._bytes(n) for n in self.objects];classes=[self.number(n.type) for n in self.objects];fresh=[(0,self.number(k),0) for _,k,_ in self.uses[len(self._uses):]];strings=self._strings;names=list(self._names)
         for s in self.names[old:]:names.append((len(strings),name_hash(s)));strings+=s.encode("latin-1")+b"\0"
         uses=[]
-        for (path,kind,f),(o,c,_) in zip(self.uses,self._uses):
+        for (path,kind,f),(o,c,_) in zip(self.uses,[*self._uses,*fresh]):
             if strings[o:strings.index(b"\0",o)].decode("latin-1")!=path:o=len(strings);strings+=path.encode("latin-1")+b"\0"
             uses.append((o,c,f))
         pack=lambda f,rows:b"".join(struct.pack("<"+f,*r) for r in rows);at=160+len(strings);table=[(160,len(strings),zlib.crc32(strings))];out=[strings];later=[]
@@ -239,6 +239,111 @@ class File:
             b=pack(f,rows);table.append((at if rows else 0,len(rows),zlib.crc32(b) if rows else 0));out.append(b);at+=len(b)
         table+=[(0,0,0)]*3;head=lambda crc:MAGIC+struct.pack("<IIQIIIII",self.version,self.flags,self.time,self.build,end,start,crc,self.count)+pack("III",table)
         return [b"".join([head(zlib.crc32(head(0xDEADBEEF))),*out,*body]),*(b for _,b,_ in self.buffers if b is not None)]
+# ---- as JSON, for a person or an agent
+FORM="reverseforge-cr2w-1"
+def tree(f):
+    """Everything that a resource says, as values that JSON can hold. Files by their path, other objects by their number, buffers by number and size."""
+    def one(n):
+        k,v=n.kind,n.v
+        if k in ("class","values"):return {**({"$type":n.type} if k=="class" else {}),**{str(a):one(x) for a,x in v.items()}}
+        if k=="list":return [one(x) for x in v]
+        if k=="file":return None if v is None else f.uses[v][0]
+        if k=="object":return None if v is None else {"$object":v}
+        if k=="buffer":return None if v is None else {"$buffer":v,"size":f.buffers[v][2]}
+        if k in ("bytes","raw"):return {"$bytes":v.hex()}
+        if k=="number" and v!=v or v in (float("inf"),float("-inf")):return {"$number":str(v)}
+        return [str(x) for x in v] if k=="names" else str(v) if k in ("name","text") else v
+    return {"form":FORM,"objects":[one(o) for o in f.objects]}
+def plant(f,new):
+    """The values of a changed tree() put into the resource. Returns [[where, before, now]]. What has no place in the file is refused by name.
+
+    A property that the file leaves out, because it has the value of the engine, is added with its type behind the name: "roughness:Float": 0.4. A list may get longer (each new entry starts as a
+    copy of the last one) or shorter."""
+    said=[]
+    if not isinstance(new,dict) or new.get("form")!=FORM or not isinstance(new.get("objects"),list) or len(new["objects"])!=len(f.objects):raise ValueError("This is no JSON that came from this resource")
+    def walk(n):
+        if n.kind=="file" and n.v is not None:held[n.v]=held.get(n.v,0)+1
+        for x in n.v.values() if n.kind in ("class","values") else n.v if n.kind=="list" else ():walk(x)
+    held={}
+    for o in f.objects:walk(o)
+    def copy(n):return Node(n.type,n.kind,{k:copy(x) for k,x in n.v.items()} if n.kind in ("class","values") else [copy(x) for x in n.v] if n.kind=="list" else list(n.v) if n.kind=="names" else n.v,n.more)
+    def no(where,why):raise ValueError(f"{where}: {why}"[:400])
+    def put(n,j,at,deep=0):
+        k=n.kind;old=n.v
+        if deep>DEEP:no(at,"too deep")
+        if k in ("class","values"):
+            if not isinstance(j,dict) or k=="class" and j.get("$type",n.type)!=n.type:no(at,f"expected {n.type} with its properties")
+            if gone:=[a for a in old if a not in j]:no(at,f"{gone[0]} is missing. Set a value instead of taking it out")
+            for a,x in j.items():
+                if a=="$type":continue
+                if a in old:put(old[a],x,f"{at}/{a}",deep+1);continue
+                name,_,t=a.partition(":");simple=t in _NUM or t in ("CName","String") or t.startswith(("rRef:","raRef:")) or t[:1]=="E" and t.isidentifier()
+                if not t or not name or name in old:no(at,f"{a} is not in the file. To add a value, write its type behind the name, as in \"{name}:Float\"")
+                if not simple:no(at,f"a value of the type {t} is not added here")
+                m=Node(t,"number",0) if t in _NUM else Node(t,"file",None) if t.startswith(("rRef:","raRef:")) else Node(t,"text","",True) if t=="String" else Node(t,"name","");put(m,x,f"{at}/{name}",deep+1);old[name]=m
+                if k=="class" and "(values)" in old:old["(values)"]=old.pop("(values)")
+            return
+        if k=="list":
+            if not isinstance(j,list):no(at,"expected a list")
+            if len(j)!=len(old):
+                if _split(n.type)[0]!="array":no(at,f"this list always has {len(old)} entries")
+                if len(j)>len(old) and not old:no(at,"this list is empty, so there is no entry to start from")
+                said.append([at,f"{len(old)} entries",f"{len(j)} entries"]);del old[len(j):]
+                while len(old)<len(j):old.append(copy(old[-1]))
+            for i,(x,y) in enumerate(zip(old,j)):put(x,y,f"{at}[{i}]",deep+1)
+            return
+        before=None
+        if k=="number":
+            if isinstance(j,dict) and set(j)=={"$number"}:
+                try:j=float(j["$number"])
+                except (TypeError,ValueError):no(at,"expected a number")
+                if j!=j and old!=old:return
+            real=n.type in ("Float","Double")
+            if n.type=="Bool" and not isinstance(j,bool) or n.type!="Bool" and (isinstance(j,bool) or not isinstance(j,(int,float) if real else int)):no(at,f"expected a value of the type {n.type}")
+            if j==old:return
+            try:now,=struct.unpack("<"+_NUM[n.type],struct.pack("<"+_NUM[n.type],j))
+            except (struct.error,OverflowError):no(at,f"{j} does not fit into {n.type}")
+            if now==old:return
+            before,n.v,n.more=old,now,None
+        elif k=="name":
+            if not isinstance(j,str):no(at,"expected a name")
+            if j==old:return
+            before,n.v=str(old),j
+        elif k=="text":
+            if not isinstance(j,str):no(at,"expected a text")
+            if j==old:return
+            before,n.v=old,j
+        elif k=="names":
+            if not isinstance(j,list) or not all(isinstance(x,str) and x for x in j):no(at,"expected a list of names")
+            if j==[str(x) for x in old]:return
+            before,n.v=[str(x) for x in old],j
+        elif k=="file":
+            was=None if old is None else f.uses[old][0]
+            if j is not None and (not isinstance(j,str) or not j):no(at,"expected the path of a file, or null")
+            j=j and j.replace("/","\\")
+            if j==was:return
+            before=was or "nothing"
+            if j is None:n.v=None
+            elif old is not None and held[old]==1:f.uses[old][0]=j
+            else:
+                kind,flags=f.uses[old][1:] if old is not None else ("",4)
+                try:n.v=f.uses.index([j,kind,flags])
+                except ValueError:f.uses.append([j,kind,flags]);n.v=len(f.uses)-1
+                held[n.v]=held.get(n.v,0)+1
+                if old is not None:held[old]-=1
+        else:
+            if j!=(None if old is None else {"$object":old} if k=="object" else {"$buffer":old,"size":f.buffers[old][2]} if k=="buffer" else {"$bytes":old.hex()}):no(at,"this kind of value cannot be changed here")
+            return
+        for s in ([n.v] if k=="name" else n.v if k=="names" else [j] if k=="file" and j else ()):
+            try:s.encode("latin-1")
+            except UnicodeEncodeError:no(at,"a name or path of this format takes no such letters")
+            if "\0" in s:no(at,"a name holds no zero")
+        said.append([at,before if before is not None else "nothing",n.v if k!="file" else j])
+    for i,(o,j) in enumerate(zip(f.objects,new["objects"])):
+        if o.kind=="raw":
+            if j!={"$bytes":o.v.hex()}:no(f"{i}","this object is not understood, so it stays as it is")
+        else:put(o,j,f"{i} {o.type}")
+    return said
 def _text(s,small):
     if small:
         b=s.encode("utf-8");n=len(b);sign=128

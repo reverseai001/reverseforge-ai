@@ -50,6 +50,8 @@ def _unreal(path,name):
 def _pixels(parts):
     """(end of the file with the texture, its content, the .ubulk)"""
     end=".uexp" if ".uexp" in parts else ".uasset";return end,parts[end][1],parts.get(".ubulk",("",b""))[1]
+def _dds(b):"""A texture as a .dds, also one that lies in a resource of REDengine.""";return redtex.dds(cr2w.File(b)) if b[:4]==cr2w.MAGIC else b
+def _turned(row,b):"""Whether the first row of this texture is the bottom one of the picture.""";return bool(row.get("flip")) or b[:4]==cr2w.MAGIC
 def _png(b,flip=False):
     """The largest level of a .dds as a PNG. flip: the first row of the texture is the bottom one, as in Unity."""
     from PIL import Image
@@ -81,7 +83,7 @@ def _model(path,name,folder,beside,**unreal):
         want=studies.plain(texture)
         for pack,rows in packs:
             if r:=rows.get(want) or rows.get("textures/"+want) or red and hasattr(pack,"alias") and rows.get(studies.plain(pack.alias(texture))):
-                try:t=b"".join(pack.pieces(r));return _png(redtex.dds(cr2w.File(t)) if red else t)
+                try:t=b"".join(pack.pieces(r));return _png(_dds(t),_turned(r,t))
                 except ValueError:break
         missing.append(texture);return None
     out,facts=(redmesh if red else nif).to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
@@ -118,16 +120,19 @@ def picture(path,name,folder,form="png",*,authorized,beside=(),engine=None,names
     if not authorized:raise ValueError("Explicit authorization required")
     folder=Path(folder)
     if form=="glb" and folder.is_absolute() and folder.is_dir():row,b,facts=_model(path,name,folder,beside,engine=engine,mappings=names);return {**_place(folder,row,form,b),**facts}
-    if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png, dds or glb, and a folder that exists")
+    if form not in ("png","dds","json") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png, dds, glb or json, and a folder that exists")
     _,row,b=_one(path,name)
-    if b[:4]==cr2w.MAGIC:b=redtex.dds(cr2w.File(b))
+    if form=="json":
+        if b[:4]!=cr2w.MAGIC:raise ValueError("Only resources of REDengine 4 become JSON here")
+        f=cr2w.File(b);return {**_place(folder,row,form,(json.dumps(cr2w.tree(f),indent=1,ensure_ascii=False)+"\n").encode()),"class":f.objects[0].type if f.objects else None,"objects":len(f.objects)}
+    flip=_turned(row,b);b=_dds(b)
     if b[:4]!=b"DDS ":
         parts=_unreal(path,name)
         if parts is None:raise ValueError("This file is no texture that is read here")
         _,b,bulk=_pixels(parts);b=uetex.dds(b,bulk)
     is_=assets.dds(b)
     if is_ is None:raise ValueError("This file is no texture that is read here")
-    if form=="png":b=_png(b,row.get("flip"))
+    if form=="png":b=_png(b,flip)
     return {**_place(folder,row,form,b),**{k:is_[k] for k in ("format","width","height","mips")}}
 def _form(b):
     """(name in dds.py, header, DXGI number or None, the four letters) of a texture, or None when it cannot be written here."""
@@ -164,7 +169,7 @@ def plan(path,name,*,beside=(),shared=None):
     if is_.get("what")=="texture":
         f=_form(b) if b[:4]==b"DDS " else None
         if b[:4]==cr2w.MAGIC:
-            try:f=_form(redtex.dds(cr2w.File(b)))
+            try:f=_form(_dds(b))
             except ValueError:pass
         out["texture"]={"as":f[0],"header":f[1],"for":_swapped(row) or guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
     elif parts:=_unreal(path,name):
@@ -213,12 +218,14 @@ def _new(path,files,use,mips):
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
         was=assets.one(old,{}) or {};shaped={}
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":
-            b,facts=texture(source,redtex.dds(cr2w.File(old)) if old[:4]==cr2w.MAGIC else old,name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=bool(row.get("flip")))
+            b,facts=texture(source,_dds(old),name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=_turned(row,old))
             if old[:4]==cr2w.MAGIC:b=bytes(redtex.put(cr2w.File(old),b))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:4]==cr2w.MAGIC:b,said=redmesh.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=(unity_move if row["path"].startswith(unity_move.NAME) else unity_mesh).from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
+        elif old[:4]==cr2w.MAGIC and source.suffix.lower()==".json" and source.stat().st_size<=256*MIB and source.read_bytes()[:4]!=cr2w.MAGIC:
+            f=cr2w.File(cr2w.ready(old));said=cr2w.plant(f,load_object(source,256*MIB));b=bytes(f);shaped={"values":said[:200],**({"values_more":len(said)-200} if len(said)>200 else {})}
         elif old[:4]==cr2w.MAGIC and was.get("what")=="texture" and source.suffix.lower()==".dds":b=bytes(redtex.put(cr2w.File(old),source.read_bytes()))
         else:b=source.read_bytes();b=cr2w.ready(b) if kind=="RDAR" and b[:4]==cr2w.MAGIC else b
         now=assets.one(b,{}) or {}

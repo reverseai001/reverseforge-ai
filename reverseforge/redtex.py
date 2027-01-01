@@ -2,6 +2,7 @@
 
 The resource says its format by two names (how it is compressed, and what a pixel is when it is not), and tells for each level where it lies in the one buffer, how long a row is and
 how large the level is. Nothing is taken on trust: every level has to have exactly the size that format, width and height give, one behind the other, up to the end of the buffer.
+The first row of the pixels is the bottom one of the picture, as in Unity: a .png gets turned on its way out and in, a .dds stays as the game keeps it.
 What the file leaves out has the value that the engine gives it (no compression, colours of 8 bits). Which name is which format was held against WolvenKit (scripts/pilot-red.py)."""
 import struct
 from . import cr2w

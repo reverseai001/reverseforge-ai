@@ -85,25 +85,27 @@ def _nif(files,text):
         try:good,_=nif.shapes(nif.Nif(read()))
         except (ValueError,IndexError,OSError):continue
         for s in good:yield from ((Path(t.replace("\\","/")),NIF[k],"creation") for k,t in s.material().get("textures",{}).items() if k in NIF)
-def _red(files,text):
-    """Materials of REDengine 4, on their own (.mi) or inside a model (.mesh)."""
-    from . import cr2w,inside,redmesh
-    def resources():
-        for p in (*files.get(".mi",()),*files.get(".mesh",())):yield p.read_bytes
-        for p in files.get(".archive",()):
-            try:pack=inside.PACKS[inside.pack_kind(p)](p)
+def red(pack):
+    """The content of each material and model of an .archive, and of each row without a name: its own first bytes say whether it is one."""
+    for r in pack.rows:
+        if (r["path"].lower().endswith((".mi",".mesh")) or r["path"].startswith("(no name)/")) and not r["problem"] and r["size"]<=MOST_TEXT:
+            try:yield b"".join(pack.pieces(r))
             except (ValueError,OSError):continue
-            for r in pack.rows:
-                # A row without a name can be a material too. Its own first bytes say that.
-                if r["path"].lower().endswith((".mi",".mesh")) or r["path"].startswith("(no name)/"):
-                    if not r["problem"] and r["size"]<=MOST_TEXT:yield lambda:b"".join(pack.pieces(r))
-    for read in itertools.islice(resources(),MOST_MODELS):
-        try:
-            b=read()
-            if b[:4]!=cr2w.MAGIC:continue
-            f=cr2w.File(b);kind=f.objects[0].type if f.objects else None;all_=[redmesh.textures(f)] if kind=="CMaterialInstance" else list(redmesh.materials(f.unpacked()).values()) if kind=="CMesh" else []
-        except (ValueError,OSError):continue
-        for use in all_:yield from ((Path(t.replace("\\","/")),RED[k],"redengine") for k,t in use.items() if k in RED)
+def worn(b):
+    """[(path of a texture, what for)] of a material of REDengine 4, on its own (.mi) or inside a model (.mesh); None when it is neither or cannot be read."""
+    from . import cr2w,redmesh
+    if b[:4]!=cr2w.MAGIC:return None
+    try:f=cr2w.File(b);kind=f.objects[0].type if f.objects else None;all_=[redmesh.textures(f)] if kind=="CMaterialInstance" else list(redmesh.materials(f.unpacked()).values()) if kind=="CMesh" else None
+    except ValueError:return None
+    return None if all_ is None else [(t.replace("\\","/"),RED[k]) for use in all_ for k,t in use.items() if k in RED]
+def _red(files,text):
+    from . import inside
+    def all_():
+        for p in (*files.get(".mi",()),*files.get(".mesh",())):yield p.read_bytes()
+        for p in files.get(".archive",()):
+            try:yield from red(inside.PACKS[inside.pack_kind(p)](p))
+            except (ValueError,OSError):continue
+    for b in itertools.islice(all_(),MOST_MODELS):yield from ((Path(t),k,"redengine") for t,k in worn(b) or ())
 def slots(folder):
     """{(folder in lower case, name): (purpose, engine)} of the textures that materials in this folder name in one way only, and how many are named in two."""
     folder=Path(folder);files=defaultdict(list)

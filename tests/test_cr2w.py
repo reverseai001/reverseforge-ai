@@ -1,7 +1,7 @@
 import hashlib,json,struct,tempfile,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import assets,cr2w,creation,gltf,redmesh,purpose,inside,oodle,redarchive,redtex,repack,rework,studies
+from reverseforge import assets,cr2w,creation,gltf,graphics,redmesh,purpose,inside,oodle,redarchive,redtex,repack,rework,studies
 from tests import red_files as R
 from tests.test_packs import rdar
 def chain(w,h,block):
@@ -47,6 +47,23 @@ class Resources(Case):
         k=b"KARK"+struct.pack("<I",len(px))+b"squeezed";whole=cr2w.File(R.texture(px,4,4,l));whole.buffers[0][1]=k;packed=bytes(whole)
         with mock.patch.object(oodle,"unpack",lambda b,n:px if b==b"squeezed" and n==len(px) else b""):self.assertEqual(cr2w.ready(packed),r)
         with mock.patch.object(oodle,"here",lambda:None),self.assertRaisesRegex(ValueError,"Oodle"):cr2w.ready(packed)
+class Values(Case):
+    def change(self,b,do):f=cr2w.File(b);t=json.loads(json.dumps(cr2w.tree(f)));do(t["objects"]);return cr2w.plant(f,t),bytes(f)
+    def test_a_material_as_json_goes_back_with_only_the_changed_values(self):
+        b=R.material({"Normal":"base\\n.xbm","BaseColor":"base\\c.xbm"});self.assertEqual(self.change(b,lambda o:None),([],b))
+        def do(o):v=o[0]["(values)"];v["Normal"]="my/own.xbm";v["roughness:Float"]=.4;v["Mask:rRef:ITexture"]="my\\mask.xbm";o[0]["resourceVersion:Uint32"]=3;o[0]["cookingPlatform"]="PLATFORM_None"
+        said,n=self.change(b,do);f=cr2w.File(n);t=cr2w.tree(f)["objects"][0];self.assertEqual([x[0].rsplit("/",1)[1] for x in said],["cookingPlatform","Normal","roughness","Mask","resourceVersion"]);self.assertEqual({k:v if isinstance(v,str) else round(v,3) for k,v in t["(values)"].items()},{"Normal":"my\\own.xbm","BaseColor":"base\\c.xbm","roughness":.4,"Mask":"my\\mask.xbm"});self.assertEqual((t["resourceVersion"],t["baseMaterial"],list(t)[-1]),(3,"base\\metal.mt","(values)"));self.assertEqual([u[0] for u in f.uses],["base\\metal.mt","my\\own.xbm","base\\c.xbm","my\\mask.xbm"]);self.assertEqual(self.change(n,lambda o:None),([],n))
+        self.assertEqual(redmesh.textures(f)["Mask"],"my\\mask.xbm")
+    def test_lists_grow_and_shrink_and_a_shared_path_changes_in_one_place_only(self):
+        m=R.Made();one=lambda x:m.obj({"x":("Float",struct.pack("<f",x)),"f":("rRef:CMesh",struct.pack("<H",1))});b=m.file([("CThing",m.obj({"many":("array:Thing",struct.pack("<I",2)+one(1)+one(2)),"fixed":("[2]Uint8",struct.pack("<I",2)+b"\7\7"),"flags":("EFlags",m.n("K_One")+m.n("K_Two")+b"\0\0"),"on":("Bool",b"\1"),"nan":("Float",struct.pack("<I",0x7fc00000)),"data":("DataBuffer",struct.pack("<I",1)+b"z")}))],[("a.mesh","CMesh",4)])
+        def do(o):o=o[0];o["many"].append({"$type":"Thing","x":5.,"f":"b.mesh"});o["flags"]=["K_Two"];o["on"]=False;o["fixed"][1]=9
+        _,n=self.change(b,do);f=cr2w.File(n);t=cr2w.tree(f)["objects"][0];self.assertEqual(([(x["x"],x["f"]) for x in t["many"]],t["flags"],t["on"],t["fixed"]),([(1,"a.mesh"),(2,"a.mesh"),(5,"b.mesh")],["K_Two"],False,[7,9]));self.assertEqual(f.uses,[["a.mesh","CMesh",4],["b.mesh","CMesh",4]])
+        _,n=self.change(n,lambda o:o[0]["many"].pop(0));self.assertEqual([x["x"] for x in cr2w.tree(cr2w.File(n))["objects"][0]["many"]],[2,5])
+        for do,why in ((lambda o:o[0].pop("on"),"on is missing"),(lambda o:o[0].update(fixed=[1]),"always has 2"),(lambda o:o[0].update(on=1),"type Bool"),(lambda o:o[0]["fixed"].__setitem__(0,300),"does not fit"),(lambda o:o[0].update(new=1),"write its type behind"),(lambda o:o[0].update({"new:Thing":{}}),"not added here"),(lambda o:o[0].update(data={"$bytes":"00"}),"cannot be changed here"),(lambda o:o[0]["many"].__setitem__(0,4),"expected Thing"),(lambda o:o[0].update(flags="K_One"),"list of names"),(lambda o:o[0]["many"][0].update(f=""),"path of a file"),(lambda o:o[0]["many"][0].update(f="日本"),"no such letters"),(lambda o:o.pop(),"no JSON that came"),(lambda o:o[0]["many"][0].update(x="1"),"type Float")):
+            with self.assertRaisesRegex(ValueError,why):self.change(b,do)
+    def test_json_goes_through_an_archive(self):
+        p=self.put(rdar([("own\\rust.mi",[R.material({"Normal":"base\\n.xbm"})])]),"g.archive");r=rework.picture(p,"own/rust.mi",self.dir,"json",authorized=True);j=Path(r["path"]);t=json.loads(j.read_text(encoding="utf-8"));t["objects"][0]["(values)"]["Normal"]="my\\n.xbm";j.write_text(json.dumps(t));o=self.dir/"m.archive";d=rework.patch(p,o,{"own/rust.mi":j},authorized=True);self.assertEqual(d["changed"][0]["values"],[["0 CMaterialInstance/(values)/Normal","base\\n.xbm","my\\n.xbm"]])
+        with self.assertRaisesRegex(ValueError,"Only resources"):rework.picture(self.put(rdar([("a.txt",[b"x"])]),"t.archive"),"a.txt",self.dir,"json",authorized=True)
 class Textures(Case):
     def test_every_format_says_itself_and_goes_out_and_in(self):
         for how,(block,_,number,srgb,name) in redtex.PACKED.items():
@@ -121,6 +138,15 @@ class Archives(Case):
         Image.new("RGBA",(32,32),(200,90,20,255)).save(self.dir/"new.png");o=self.dir/"zz_mod.archive";r=rework.patch(p,o,{"own/rust_d.xbm":self.dir/"new.png"},authorized=True);self.assertEqual((r["changed"][0]["differs_in"]["width"],r["changed"][0]["texture"]["format"],r["checks"]["files"]),([16,32],"BC7_UNORM_SRGB",1))
         self.assertEqual(rework.again(r["receipt"],p),{"result":True,"original":True,"files":{"own/rust_d.xbm":True}});x=rework.picture(o,"own/rust_d.xbm",self.sub,"png",authorized=True);im=Image.open(x["path"]).convert("RGB");self.assertEqual(im.size,(32,32));self.assertTrue(all(abs(a-b)<4 for a,b in zip(im.getpixel((9,9)),(200,90,20))))
         e=self.dir/"whole.archive";r=rework.edit(p,e,{"own/rust_d.xbm":Path(got["path"])},authorized=True);self.assertEqual((r["checks"]["files"],r["checks"]["changed"]),(3,1));self.assertEqual(p.read_bytes(),before)
+    def test_a_picture_stands_upright_although_the_game_keeps_it_upside_down(self):
+        from PIL import Image
+        l=plain(4,4);rows=b"".join(bytes([40*y,0,0,255])*4 for y in range(4));px=rows+sheet(l[1:]);p=self.put(rdar([("own\\a.xbm",redarchive.split(R.texture(px,4,4,l))[0]),("own\\m.mesh",redarchive.split(R.mesh([SQUARE],own=[R.material({"DiffuseTexture":"own\\a.xbm"})]))[0])]),"u.archive");i=Image.open(rework.picture(p,"own/a.xbm",self.dir,authorized=True)["path"]).convert("RGB");self.assertEqual([i.getpixel((0,y))[0] for y in range(4)],[120,80,40,0])
+        n=self.dir/"n.png";i.save(n);o=self.dir/"o.archive";rework.patch(p,o,{"own/a.xbm":n},authorized=True);self.assertEqual(redtex.dds(cr2w.File(rework._one(o,"own/a.xbm")[2]))[148:212],rows)
+        g=Path(rework.picture(p,"own/m.mesh",self.dir,"glb",authorized=True)["path"]).read_bytes();d,_=gltf._open(g);v=d["bufferViews"][d["images"][0]["bufferView"]];n,=struct.unpack_from("<I",g,12);png=g[28+n+v["byteOffset"]:][:v["byteLength"]];import io;self.assertEqual(Image.open(io.BytesIO(png)).convert("RGB").getpixel((0,0))[0],120)
+    def test_a_wish_in_words_enlarges_textures_by_what_their_materials_say(self):
+        l=chain(16,16,16);make=lambda how,seed:R.texture(sheet(l,seed),16,16,l,compression=how);files=[("own\\rust.mi",[R.material({"BaseColor":"own\\x1.xbm","Normal":"own\\x2.xbm"})]),("own\\x1.xbm",redarchive.split(make("TCM_QualityColor",b"a"))[0]),("own\\x2.xbm",redarchive.split(make("TCM_Normalmap",b"b"))[0]),("base\\gui\\i.xbm",redarchive.split(make("TCM_QualityColor",b"c"))[0]),("own\\odd.xbm",redarchive.split(R.texture(sheet(l),16,16,l,compression="TCM_Strange"))[0])]
+        p=self.put(rdar(files),"w.archive");d=graphics.plan(p,"2x todas as texturas",self.dir/"plan",authorized=True);self.assertEqual({x["path"]:(x["class"],x["trust"]) for x in d["examples"]},{"own/x1.xbm":("color","sure"),"own/x2.xbm":("normal-xy","sure")});self.assertEqual([x["files"] for x in d["left_out"]],[1]);r=graphics.run(self.dir/"plan",authorized=True)
+        out=Path(r["result"]["package"]);self.assertEqual({x["path"]:(x["is"].get("width"),x["is"].get("mips")) for x in studies.study(out)["rows"] if x["is"]["what"]=="texture" and "width" in x["is"]},{"own/x1.xbm":(32,6),"own/x2.xbm":(32,6),"base/gui/i.xbm":(16,5)});self.assertEqual([s["state"] for s in r["steps"] if s["n"]==11],["done"])
     def test_names_packed_with_oodle_are_read_when_they_can_be(self):
         text=b"own\\a.txt\0";h=redarchive.key("own\\a.txt");b=bytearray(rdar([("own\\a.txt",[b"x"])],names=False));extra=b"SRXL"+struct.pack("<IIII",1,len(text),3,1)+b"\x8c\6z";room=bytes(b[172:172+len(extra)])
         out=self.dir/"k.archive";redarchive.make(out,{"own\\a.txt":b"x"});k=redarchive.Pack(out);redarchive._put(self.dir/"p.archive",None,extra,[b"x"],172+len(extra)+1,redarchive._index([(h,0,0,0,1,0,0,bytes(20))],[(172+len(extra),1,1)],[]),len(extra))

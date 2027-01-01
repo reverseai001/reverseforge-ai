@@ -25,7 +25,7 @@ UNABLE=(("light",r"ilumina\w*|sombras?\b|reflexos?|ray ?trac\w*|lighting|shadows
 
 def _save(folder,d):
     d={k:v for k,v in d.items() if k!="sha256"};p=folder/PLAN;t=folder/(PLAN+".new");t.write_text(json.dumps({**d,"sha256":digest_object(d)},indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");t.replace(p)
-ENGINE={"BSA":"creation","BA2":"creation","UNITYFS":"unity"}
+ENGINE={"BSA":"creation","BA2":"creation","UNITYFS":"unity","RDAR":"redengine"}
 def load(folder):
     p=Path(folder)/PLAN
     if is_link(p) or not p.is_file():raise ValueError("There is no plan in this folder")
@@ -42,6 +42,13 @@ def _uses(path,beside):
             found=pack.uses()
             if p==path:out|={studies.plain(k):[set(v[0]),v[1]] for k,v in found.items()}  # the materials of Unity name textures of their own bundle
             read+=pack.about["objects"].get("Material",0);continue
+        if inside.pack_kind(p)=="RDAR":
+            for b in purpose.red(pack):
+                if (worn:=purpose.worn(b)) is None:continue
+                if read>=MOST_MODELS:left+=1;continue
+                read+=1
+                for t,k in worn:out.setdefault(studies.plain(t).removeprefix("textures/"),[set(),False])[0].add(k)
+            continue
         for r in pack.rows:
             if not r["path"].lower().endswith(".nif") or r["problem"] or r["size"]>64*MIB:continue
             if read>=MOST_MODELS:left+=1;continue
@@ -57,8 +64,8 @@ def _head(pack,row):
     b=b""
     for c in pack.pieces(row):
         b+=c
-        if len(b)>=148:break
-    return b
+        if len(b)>=148 and b[:4]!=b"CR2W":break
+    return rework._dds(b)
 def _wish(text,rows):
     """(settings, what was understood, rows that belong, what cannot be done)"""
     from .texture_sets import _wish as words
@@ -82,7 +89,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
     what={};rows=[]
     for x in s["rows"]:
         w=x.get("is",{}).get("what") or ("not read" if "note" in x else "not recognised");what[w]=what.get(w,0)+1
-        if w=="texture":rows.append(x)
+        if w=="texture" and "format" in x["is"]:rows.append(x)
     _step(d,3,"done" if not s.get("partial") else "partial",**what);uses,models,left=_uses(path,beside);links=studies.links(s,());taught=[(n.rsplit("/",1)[-1],next(iter(u-{None}))) for n,(u,_) in sorted(uses.items()) if len(u-{None})==1]
     if taught:purpose.keep(path,{ENGINE.get(kind,"creation"):taught})  # words and counts: another package without its models is told by them
     _step(d,4,"done" if not left else "partial",models_read=models,textures_with_a_material=sum(studies.plain(x["path"]).removeprefix("textures/") in uses for x in rows),named_but_elsewhere=len(links["elsewhere"]),names_learned_from=len(taught),**({"models_left_out":left} if left else {}))
@@ -121,7 +128,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
             if is_["format"].split("_")[0].split(" ")[0] not in WRITTEN or rework._form(_head(pack,by[x["path"]])) is None:out(x,f"its format is not written here ({is_['format']})");continue
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
-            if "/interface/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
+            if "/interface/" in "/"+name or kind=="RDAR" and "/gui/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
             a,cls=told(x);net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
             new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"][0]=="R" else 1)*(4/3 if is_["mips"]>1 else 1))+148
@@ -169,7 +176,7 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
         if stop():_step(d,9,"stopped",ready=ready,of=len(d["textures"]));_save(folder,d);return brief(d)
         to=made/(hashlib.sha256(t["path"].encode()).hexdigest()[:20]+".dds");t.pop("problem",None)
         try:
-            old=b"".join(pack.pieces(by[t["path"]]));was=opens(old);clear=was.getextrema()[3][0]==255;source=was.convert("RGB") if clear else was
+            old=rework._dds(b"".join(pack.pieces(by[t["path"]])));was=opens(old);clear=was.getextrema()[3][0]==255;source=was.convert("RGB") if clear else was
             big,facts=upscale.enlarge(source,kind=t["class"],scale=d["scale"],tones=d["tones"],**(model(t) if t["method"]=="realesrgan" else {}));png=to.with_suffix(".png");big.save(png);b,wrote=rework.texture(png,old,t["path"],use=t["class"]);png.unlink();to.write_bytes(b)
             now=opens(b);seen=facts.get("defects",[]);packed=defects.look(source,now.convert(source.mode),t["class"],packed=True) if now.size==tuple(t["to"]) else [{"defect":"size"}]
             if now.size!=tuple(t["to"]):raise ValueError("The new texture has another size than planned")
