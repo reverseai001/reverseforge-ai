@@ -417,7 +417,7 @@ jobs:
         run: |
           python -m unittest tests.test_unity & tests=$!
           python scripts/pilot-unity.py "$RUNNER_TEMP/unity" --out pilot-unity.json --witness "$(find "$RUNNER_TEMP/seer" -name AssetStudioModCLI -type f)" --blender blender & pilot=$!
-          python scripts/show-unity-clips.py "$RUNNER_TEMP/clips" unity-clips.json; wait $tests; wait $pilot
+          python scripts/show-unity-clips.py "$RUNNER_TEMP/clips" unity-clips.json; wait $pilot; wait $tests
       - if: always()
         uses: actions/upload-artifact@v4
         with:
