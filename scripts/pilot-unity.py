@@ -91,12 +91,16 @@ def ours(s,p,work,program=None):
         except ValueError as e:c={"what":what,"refused":str(e)[:300]}
         row["changes"].append(c)
     row["seconds"]=round(time.monotonic()-t,2);return row
+def unpacked(m,h):
+    """A mesh that Unity kept in the packed form: the largest difference from what UnityPy unpacks by itself, list by list. None where only one of both has the list."""
+    far=lambda a,b:None if len(a or ())!=len(b or ()) else max((abs(x-y) for p,q in zip(a or (),b or ()) for x,y in zip(p,q)),default=0);side=lambda v:[(-x,*r) for x,*r in v or ()]
+    return {"vertices":m.count,"bones":len(m.d.m_BindPose or ()),"places":far(m.at,side(h.m_Vertices)),"normals":far(m.normals,side(h.m_Normals)),"tangents":far(m._column("tangent"),h.m_Tangents),"uv":far(m.uv,[(u,1-v) for u,v,*_ in h.m_UV0 or ()]),"colors_of_255":far(m.colors,[tuple(255*x for x in c) for c in h.m_Colors or ()]),"faces":[tuple(reversed(f)) for t in h.get_triangles() for f in t]==m.faces,"lists":sorted(m.places)+sorted(f"channel {i}" for i in m.more)}
 def meshes(s,p,work,program,blender):
     """Every mesh to .glb and back untouched; what UnityPy reads of it against what the engine reads; and a few through Blender, put in by the engine and read by AssetStudio."""
     import math,re,subprocess
     from UnityPy.helpers.MeshHelper import MeshHandler
     from reverseforge import gltf,nif,repack,unity,unity_mesh
-    k=unity.Pack(p);rows=[r for r in k.rows if r["path"].startswith("Mesh/")];out={"meshes":len(rows),"read":0,"untouched_same_bytes":0,"as_unitypy":0,"vertices":0,"streamed":0,"skins":0,"several_parts":0,"further_channels":0};no=Counter();good=[];front=sides=turned=0
+    k=unity.Pack(p);rows=[r for r in k.rows if r["path"].startswith("Mesh/")];out={"meshes":len(rows),"read":0,"untouched_same_bytes":0,"as_unitypy":0,"vertices":0,"streamed":0,"skins":0,"several_parts":0,"further_channels":0};no=Counter();good=[];few=[];front=sides=turned=0
     for r in rows:
         try:g,d=unity_mesh.to_glb(k,r);m=unity_mesh._open(k,r)
         except ValueError as e:no[str(e)]+=1;continue
@@ -104,7 +108,7 @@ def meshes(s,p,work,program,blender):
         try:b,said=unity_mesh.from_glb(k,r,g);out["untouched_same_bytes"]+=said["state"]=="the same" and b==b"".join(k.pieces(r))
         except ValueError as e:no["back: "+str(e)]+=1
         h=MeshHandler(k.objects[r["path"]].read()) if not (m.d.m_StreamData and m.d.m_StreamData.path) else None
-        if h:h.process();same=[(-x,y,z) for x,y,z,*_ in h.m_Vertices]==m.at and [tuple(reversed(f)) for t in h.get_triangles() for f in t]==m.faces;out["as_unitypy"]+=same
+        if h:h.process();z=unpacked(m,h) if m.packed else None;same=z["places"] is not None and z["places"]<1e-5 and z["faces"] if z else [(-x,y,z) for x,y,z,*_ in h.m_Vertices]==m.at and [tuple(reversed(f)) for t in h.get_triangles() for f in t]==m.faces;out["as_unitypy"]+=same;out.setdefault("packed",[]).append({"name":r["path"],**z}) if z else None
         for f in m.faces[:400]:
             a,b,c=(m.at[i] for i in f);u=[b[i]-a[i] for i in range(3)];v=[c[i]-a[i] for i in range(3)];n=(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])
             if m.normals and math.hypot(*n)>1e-9:front+=sum(x*y for x,y in zip(n,[sum(m.normals[i][j] for i in f) for j in range(3)]))>0;turned+=1
@@ -112,10 +116,10 @@ def meshes(s,p,work,program,blender):
             t=nif.tangents(m.at,m.uv,[gltf._unit(x) for x in m.normals],m.faces);old=m._column("tangent")
             for i in range(0,m.count,7):
                 n=gltf._unit(m.normals[i]);a=t[1][i];c=(n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]);w=-1 if sum(x*y for x,y in zip(c,t[0][i]))<0 else 1;sides+=1;out["tangents_as_kept"]=out.get("tangents_as_kept",0)+(w==(1 if old[i][3]>0 else -1) and sum(x*y for x,y in zip((-old[i][0],old[i][1],old[i][2]),a))>.7)
-        if m.count<20000:good.append((m.count,r,g))
+        if m.count<20000:good.append((m.count,r,g));few.append(good[-1]) if m.packed else None
     if turned:out["faces_that_look_where_their_normals_look"]=round(front/turned,4)
     if sides:out["tangents_as_kept"]=round(out["tangents_as_kept"]/sides,4);out["tangents_looked_at"]=sides
-    out["not_read"]=dict(no);good.sort(key=lambda x:-x[0]);good=good[::max(1,len(good)//6)][:6]
+    out["not_read"]=dict(no);good.sort(key=lambda x:-x[0]);good=good[::max(1,len(good)//6)][:6];good+=[x for x in few[:4] if x not in good]
     if not good or not blender:return out
     jobs=[];w=work/(s["git_blob"][:10]+"-m");w.mkdir()
     for i,(_,r,g) in enumerate(good):
@@ -156,8 +160,7 @@ def skins(s,p,work,program,blender):
     for r in [r for r in k.rows if r["path"].startswith("Mesh/")]:
         try:m=u._open(k,r)
         except ValueError as e:
-            if "packed form" not in str(e):out.append({"name":r["path"],"refused":str(e)})
-            continue
+            out.append({"name":r["path"],"refused":str(e)});continue
         if not m.d.m_BindPose:continue
         e={"name":r["path"],"vertices":m.count,"bones":len(m.d.m_BindPose),"room":m.most,"more_than_four":m.many,"shape_keys":len(getattr(m.d.m_Shapes,"channels",None) or ()),"held":bool(m.bones)};out.append(e)
         if not m.bones:continue

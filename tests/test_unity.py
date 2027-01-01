@@ -1,5 +1,5 @@
 """Bundles of Unity. The small ones here are written by the tests, and UnityPy opens them where it is installed. Unity itself opens none of them here."""
-import contextlib,importlib.util,io,json,lzma,struct,unittest
+import contextlib,importlib.util,io,json,lzma,math,struct,unittest
 from pathlib import Path
 from unittest import mock
 from reverseforge import cli,gltf,graphics,identify,inside,rework,studies,unity,unity_mesh
@@ -253,6 +253,50 @@ class Bones(Base):
         with self.assertRaisesRegex(ValueError,"damaged"):unity_mesh.to_glb(_Few(figure(d)),self.row)
     def test_without_the_object_that_shows_it_the_bones_have_numbers(self):
         k=_Few([(3,"Mesh",skinned("body"))]);g,_=unity_mesh.to_glb(k,self.row);self.assertEqual([x["name"] for x in gltf._open(g)[0]["nodes"]][2:],["bone 0","bone 1","bone 2"]);self.assertEqual(unity_mesh.from_glb(k,self.row,g)[1]["state"],"the same")
+def bits(x,k):
+    """Whole numbers of k bits in a row, the lowest bit first, as Unity packs them."""
+    return sum(v<<i*k for i,v in enumerate(x)).to_bytes((len(x)*k+7)//8,"little")
+def shares(x,k):low=min(x,default=0.0);size=max(x,default=0.0)-low;return {"m_NumItems":len(x),"m_Range":size,"m_Start":low,"m_Data":bits([round((v-low)/(size or 1)*((1<<k)-1)) for v in x],k),"m_BitSize":k}
+def numbers(x):k=max(1,max(x,default=0).bit_length());return {"m_NumItems":len(x),"m_Data":bits(x,k),"m_BitSize":k}
+def packed(name,*,held=True,old=False,info=True,two=True,k=16):
+    """The six points in the packed form. The second and the fifth normal look back."""
+    turned=[(.6,0,.8),(0,.6,-.8),(0,0,1),(1,0,0),(.6,.48,-.64),(0,1,0)];d=skinned(name,old=old);d.pop("m_Skin",None);flat=[i for f in FACES for i in f];w=[];j=[]
+    if not held:[d.pop(x,None) for x in ("m_BindPose","m_BoneNameHashes","m_BonesAABB")]
+    for row in HOLDS if held else ():
+        parts=[round(31*y) for _,y in row];parts[0]+=31-sum(parts);full=[*zip(parts,(x for x,_ in row))];w+=[x for x,_ in full[:3]];j+=[y for _,y in full]
+    return {**d,"m_MeshCompression":2,"m_IndexBuffer":[],"m_VertexData":{"m_VertexCount":0,"m_Channels":[{"stream":0,"offset":0,"format":0,"dimension":0} for _ in range(8 if old else 14)],"m_DataSize":b""},"m_CompressedMesh":{"m_Vertices":shares([c for p in AT for c in p],k),"m_UV":shares([c for p in UV for c in p]+[c for p in UV for c in p[::-1]]*two,k),"m_Normals":shares([c for p in turned for c in p[:2]],k),"m_NormalSigns":numbers([int(p[2]>=0) for p in turned]),
+        "m_Tangents":shares([0.0]*12,k),"m_TangentSigns":numbers([1,0]*6),"m_FloatColors":shares([c/255 for i in range(6) for c in (i,i,i,255)],k),"m_Weights":numbers(w),"m_BoneIndices":numbers(j),"m_Triangles":numbers(flat),**({"m_UVInfo":5|(5<<4)*two} if info else {})}},turned
+class Packed(Base):
+    """The same figure, kept by Unity in fewer bits."""
+    row=Bones.row;again=Bones.again;put=Bones.put
+    def both(self):return (("new",_Few(figure(packed("body")[0]))),("2018",_Few(figure(packed("body",info=False)[0]),(2018,4,1))))
+    def near(self,a,b,far=2e-4):self.assertEqual(len(a),len(b));self.assertLess(max(abs(x-y) for p,q in zip(a,b) for x,y in zip(p,q)),far)
+    def test_what_was_packed_is_read(self):
+        for held,old in ((True,False),(False,False),(False,True)):
+            with self.subTest(held=held,old=old):
+                d,turned=packed("body",held=held,old=old);k=_Few(figure(d),(2017,4,1) if old else (2022,3,16));s=unity_mesh._open(k,self.row);self.near(s.at,[(-x,y,z) for x,y,z in AT]);self.near(s.normals,[(-x,y,z) for x,y,z in turned],.01);self.near(s.uv,[(u,1-v) for u,v in UV]);self.assertEqual(s.colors,[(i,i,i,255) for i in range(6)])
+                self.assertEqual((s.faces,s.more,s.d.m_MeshCompression,s.d.m_CompressedMesh.m_Vertices.m_NumItems),([f[::-1] for f in FACES],{4 if old else 5},0,0));self.assertEqual(s._column("tangent")[0],(0.0,0.0,1.0,-1.0))
+                if held:self.near([[dict(zip(x,y)).get(b,0) if b else sum(w for j,w in zip(x,y) if j==0) for b in range(3)] for x,y in zip(s.joints,s.weights)],[[dict(h).get(b,0) for b in range(3)] for h in HOLDS],.03)
+    def test_a_moved_point_makes_it_plain(self):
+        for age,k in self.both():
+            with self.subTest(age):
+                def up(m):x,y,z=m["at"][5];m["at"][5]=(x,y+3,z)
+                g,said=unity_mesh.to_glb(k,self.row);self.assertTrue(said["shapes"][0]["packed"]);was=unity_mesh._open(k,self.row);b,r=unity_mesh.from_glb(k,self.row,self.again(g,up));self.assertEqual((r["moved"],r["no_longer_packed"]),(1,True));s=self.put(k,b);self.assertFalse(s.packed);self.near(s.at[:5],was.at[:5],1e-6);self.assertAlmostEqual(s.at[5][1],was.at[5][1]+3,5);self.assertEqual((s.faces,s.joints,s.weights,s.normals),(was.faces,was.joints,was.weights,was.normals))
+    def test_untouched_painted_and_another_geometry(self):
+        for age,k in self.both():
+            with self.subTest(age):
+                def paint(m):m["held"][5]={"Spine#1":.3,"Spine#2":.7}
+                g,_=unity_mesh.to_glb(k,self.row);o=k.objects["Mesh/body.object"];raw=o.data
+                for x in (g,self.again(g,lambda m:None)):b,r=unity_mesh.from_glb(k,self.row,x);self.assertEqual((b,r["state"]),(raw,"the same"))
+                b,r=unity_mesh.from_glb(k,self.row,self.again(g,paint));self.assertEqual((r["state"],r["weights"]),("changed in place",1));s=self.put(k,b);self.near([[w for _,w in sorted(zip(s.joints[5],s.weights[5])) if w]],[[.3,.7]])
+        def more(m):m["at"].append((-1,6,1));m["faces"].append((4,5,6));m["uv"].append((.5,-.5));m["normals"].append((0,0,-1));m["colors"].append((0,0,0,1));m["numbers"]=[];m["held"].append({"Spine#2":1.0})
+        k=_Few(figure(packed("body",two=False)[0]));b,r=unity_mesh.from_glb(k,self.row,self.again(unity_mesh.to_glb(k,self.row)[0],more));self.assertEqual((r["state"],r["vertices"]),("built anew",7));s=self.put(k,b);self.assertEqual((len(s.faces),s.at[6],s.joints[6][0],s.weights[6][0]),(5,(-1,6,1),2,1.0))
+    def test_what_is_damaged(self):
+        from reverseforge import unity_packed
+        for part,field,v in (("m_Vertices","m_NumItems",17),("m_Vertices","m_Data",b""),("m_Vertices","m_BitSize",40),("m_Triangles","m_NumItems",11),("m_Weights","m_NumItems",3),("m_Normals","m_NumItems",10),("m_Vertices","m_Range",math.nan),("m_UV","m_NumItems",22)):
+            d,_=packed("body");d["m_CompressedMesh"][part][field]=v
+            with self.subTest(part=part,field=field),self.assertRaisesRegex(ValueError,"damaged"):unity_packed.plain(_told(d),2022)
+        with self.assertRaisesRegex(ValueError,"2017"):unity_packed.plain(_told(packed("body",old=True)[0]),2017)
 @unittest.skipUnless(unity.here(),"needs UnityPy")
 class Movements(Base):
     def test_a_movement_goes_out_and_comes_back(self):

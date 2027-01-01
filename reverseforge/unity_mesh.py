@@ -9,7 +9,7 @@ and the matrices that bind them are never written: the objects that move them be
 import copy
 import math
 import struct
-from . import gltf,nif,nifskin,unity
+from . import gltf,nif,nifskin,unity,unity_packed
 
 # number of a format -> (letter of struct, what 1.0 is)
 _NEW={0:("f",None),1:("e",None),2:("B",255),3:("b",127),4:("H",65535),5:("h",32767),6:("B",1),7:("b",1),8:("H",1),9:("h",1),10:("I",1),11:("i",1)}
@@ -23,7 +23,8 @@ class Mesh:
     def __init__(self,o,env):
         d=self.d=unity._safe(o.read);v=d.m_VertexData;year=o.version[0]
         if year<2017 or v is None or v.m_Channels is None:raise ValueError("Meshes of Unity before 2017 are not read here")
-        if d.m_MeshCompression and d.m_CompressedMesh.m_Vertices.m_NumItems:raise ValueError("This mesh is kept in the packed form of Unity, which is not read here")
+        self.packed=unity_packed.packed(d)
+        if self.packed:unity_packed.plain(d,year)
         self.count=n=v.m_VertexCount;self.data=bytearray(unity._pixels(_Streamed(d),env));table=_NEW if year>=2019 else _OLD;order=_ORDER["new" if year>=2018 else "old"];self.places={};self.more=set()
         if not 0<n<=MOST:raise ValueError("This mesh holds no vertices, or too many")
         steps={}
@@ -32,7 +33,7 @@ class Mesh:
             if k:=c.dimension&15:
                 if c.format not in table:raise ValueError("This mesh holds numbers of a kind that is not read here")
                 steps[c.stream]=steps.get(c.stream,0)+k*struct.calcsize(table[c.format][0])
-        starts={};at=0;seen=d if year>=2018 else unity._safe(o.read);self.d=seen  # the channels are written back as they were
+        starts={};at=0;seen=d if year>=2018 else unity._safe(o.read);self.d=seen if year>=2018 or not self.packed else unity_packed.plain(seen,year)  # the channels are written back as they were
         for s in range(max(steps,default=-1)+1):starts[s]=at;at=at+n*steps.get(s,0)+15&~15
         for i,c in enumerate(v.m_Channels):
             if not (k:=c.dimension&15):continue
@@ -247,7 +248,7 @@ def to_glb(pack,row,picture=lambda name:None):
     g.d["nodes"].append(root)
     if good:g.d["nodes"].append(body);body["skin"]=_bones(g,s)
     body["mesh"]=g.mesh(key,at=nif._clean(s.at),faces=s.faces,parts=list(zip(s.parts,mats)),uv=nif._clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints,weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in s.weights])
-    return bytes(g),{"shapes":[{"name":key,"vertices":s.count,"faces":len(s.faces),"parts":said,"bones":len(s.d.m_BindPose or ()),**({"more_than_four_bones":True} if s.many else {})}],"pictures":sum(v is not None for v in shown.values())}
+    return bytes(g),{"shapes":[{"name":key,"vertices":s.count,"faces":len(s.faces),"parts":said,"bones":len(s.d.m_BindPose or ()),**({"more_than_four_bones":True} if s.many else {}),**({"packed":True} if s.packed else {})}],"pictures":sum(v is not None for v in shown.values())}
 def from_glb(pack,row,new):
     """(the bytes of the object, what changed) with the geometry of a .glb that to_glb made and an editor changed."""
     s=_open(pack,row);o=pack.objects[row["path"]];d=s.d;key=row["path"][len(NAME):].rsplit(".",1)[0];raw=bytes(o.get_raw_data());all_=gltf.read(new);mine=[m for m in all_ if any(x==key or x.rpartition(".")[0]==key and x.rpartition(".")[2].isdigit() for x in (m["node"],m["name"]))]
@@ -255,7 +256,7 @@ def from_glb(pack,row,new):
     m=mine[0];kept=o.data
     if not m["at"] or not m["faces"]:raise ValueError("The new mesh is empty")
     try:
-        unity._safe(d.save)
+        unity._safe((unity._safe(o.read) if s.packed else d).save)
         if o.data!=raw:raise ValueError("UnityPy does not write this mesh back as it was, so it is not changed")
         whole=nif._home(key,m,{n:gltf.SAME for n in s.names.values()} if s.bones else {"":gltf.SAME});m["loose"]=max(abs(v) for p in m["at"] for v in p)*4e-6  # meters: a small thing moves by little
         back=nif._back(s,m);r=s.anew(m) if back is None else nif._same(None,s,back,None)
@@ -263,5 +264,5 @@ def from_glb(pack,row,new):
         if r["state"]=="the same":return raw,{**r,"left_out":len(all_)-1}
         v=d.m_VertexData;v.m_VertexCount=s.count;v.m_DataSize=bytes(s.data)
         if d.m_StreamData:d.m_StreamData.path="";d.m_StreamData.offset=0;d.m_StreamData.size=0
-        unity._safe(d.save);return bytes(o.data),{**r,"left_out":len(all_)-1,**({"moved_as_a_whole":True} if whole else {})}
+        unity._safe(d.save);return bytes(o.data),{**r,"left_out":len(all_)-1,**({"moved_as_a_whole":True} if whole else {}),**({"no_longer_packed":True} if s.packed else {})}
     finally:o.data=kept
