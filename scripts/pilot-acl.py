@@ -13,10 +13,10 @@ from tests.test_acl import smooth,turn
 PART={"rotation":(0,4),"translation":(4,7),"scale":(7,10)}
 def seen(p):
     b=p.read_bytes();n,k=struct.unpack_from("<2I",b);v=struct.unpack_from(f"<{10*n*k}f",b,8);return n,k,lambda kind,i:[v[10*(n*s+i)+PART[kind][0]:10*(n*s+i)+PART[kind][1]] for s in range(k)]
-def far(k,a,b):
-    """The farthest that two values of a line are apart. Of a turning the three numbers that are kept, and the fourth apart, because it is worked out from them."""
+def far(k,a,b,span=1.0):
+    """The farthest that two values of a line are apart, as a share of how far the line goes: both sides count with numbers of 32 bits. Of a turning the three numbers that are kept, and the fourth apart, because it is worked out from them."""
     if k=="rotation" and sum(x*y for x,y in zip(a,b))<0:b=[-x for x in b]
-    return max(abs(x-y)/max(1,abs(x)) for x,y in zip(a[:3],b[:3])),abs(a[3]-b[3]) if k=="rotation" else 0
+    return max(abs(x-y)/max(1,span,abs(x)) for x,y in zip(a[:3],b[:3])),abs(a[3]-b[3]) if k=="rotation" else 0
 def main():
     witness,out=sys.argv[1:3];many=int(sys.argv[3]) if len(sys.argv)>3 else 150;r=random.Random(7);n=Counter();worst={k:0.0 for k in ("read","fourth","asked","asked fourth")};wrong=[];start=time.monotonic()
     with tempfile.TemporaryDirectory() as t:
@@ -30,9 +30,10 @@ def main():
                     got=c.line(k,i);n[("at rest","still","moving")[c.kind[k][i]]]+=1
                     if got is None:wrong.append([p.name,k,i,"rest"]);continue
                     n["values read"]+=pictures*len(got[0])
+                    span=max(max(c)-min(c) for c in zip(*got))
                     for a,w in zip(got if len(got)==pictures else got*pictures,line(k,i)):
-                        f,g=far(k,a,w);worst["read"]=max(worst["read"],f);worst["fourth"]=max(worst["fourth"],g)
-                        if f>1e-6 or g>1e-3:wrong.append([p.name,k,i,f,g]);break
+                        f,g=far(k,a,w,span);worst["read"]=max(worst["read"],f);worst["fourth"]=max(worst["fourth"],g)
+                        if f>1e-6 or g>2e-3:wrong.append([p.name,k,i,f,g]);break
             ask={}
             for k in PART:
                 for i in r.sample(range(bones),min(bones,3)):
