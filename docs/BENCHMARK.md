@@ -1266,78 +1266,96 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 - **Nenhum motor da Unreal abriu o resultado.**
 
 ## 38. Texturas maiores com IA: fidelidade e aparência em separado
-`scripts/bench-texture-ai.py`; `benchmarks/results/texture-ai-1.json`; o que o motor usa vem em `reverseforge/texture_results.json`. Execução 53184776870 (`-f only=texture-ai`), no processador. Seis das 40 partes caíram por recusa do site das texturas e foram feitas na VM; uma parte repetida nas duas deu 75 de 76 linhas iguais, e a outra mudou 0,0001. O tempo da VM não entra.
+`scripts/bench-texture-ai.py`; `benchmarks/results/texture-ai-1.json`; o que o motor usa vem em `reverseforge/texture_results.json`. Execuções 53184776870, 53203751151, 53206070559 e 53206073780 no GitHub (`-f only=texture-ai` e `texture-ai-families`), no processador. Seis partes da primeira caíram por recusa do site das texturas e foram feitas na VM, que repetiu 75 de 76 linhas iguais. O tempo da VM não entra.
 
-**Como foi medido.** 12 materiais CC0 do ambientCG e do Poly Haven, publicados depois de 19/05/2025, a data do modelo mais novo da lista. Nenhum modelo pode ter treinado com eles, nem os que não dizem de onde vieram as suas imagens (os HDcube). O original tem 512 de lado. Ele é reduzido, gravado como o jogo gravaria, ampliado por cada método e comparado com o original. Todos recebem os mesmos arquivos, também os métodos sem IA.
-- **Fidelidade** (erro, PSNR, SSIM): os mesmos valores nos mesmos lugares.
+**Como foi medido.** 27 materiais CC0 do ambientCG e do Poly Haven, publicados depois de 19/05/2025, a data do modelo mais novo treinado nesses dois sites. O UltraSharpV2 foi treinado com imagens do próprio autor, que não são públicas. O original tem 512 de lado. Ele é reduzido, gravado como o jogo gravaria, ampliado por cada método e comparado com o original. O Lanczos e o bicúbico são **só o controle**: recebem os mesmos arquivos e mostram quanto um modelo acrescenta. Não são opção de remaster.
+- **Fidelidade** (erro, SSIM): os mesmos valores nos mesmos lugares.
 - **Aparência** (diferença de aparência, LPIPS, DISTS; menor é melhor): o mesmo tipo de superfície, mesmo com os grãos em outro lugar.
 
 **Cores, 2x, a partir de BC1** (o caso comum em jogos de computador):
 
 | Método | Diferença de aparência | LPIPS | DISTS | Detalhe fino | Erro | SSIM | Mais perto que o Lanczos em | Com defeito que o original não tem |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HDcube 3 | 0,084 | 0,17 | 0,17 | 85% | 5,0 | 0,78 | 12 de 12 | emenda 1, borrão 1 |
-| PBRify Upscaler V4 | 0,092 | 0,18 | 0,15 | 95% | 4,6 | 0,81 | 11 de 12 | borrão 1, emenda 2, halo 1 |
-| HDcube | 0,092 | 0,19 | 0,18 | 82% | 5,2 | 0,77 | 9 de 12 | borrão 3, emenda 1 |
-| PBRify RPLKSRd V3 | 0,099 | 0,19 | 0,16 | 81% | 4,7 | 0,80 | 9 de 12 | emenda 3, borrão 3, halo 1 |
-| NomosUniDAT2 box | 0,104 | 0,18 | 0,20 | 80% | 4,7 | 0,80 | 12 de 12 | nenhum |
-| PBRify SPAN V4 | 0,107 | 0,17 | 0,16 | 69% | 4,4 | 0,81 | 6 de 12 | borrão 4 |
-| LSDIRplusC | 0,108 | 0,20 | 0,18 | 109% | 5,7 | 0,75 | 8 de 12 | cores 1, halo 1, borrão 1 |
-| HDcube Compact | 0,109 | 0,19 | 0,17 | 62% | 4,3 | 0,83 | 9 de 12 | borrão 5 |
-| HDcube 4 Compact | 0,109 | 0,18 | 0,16 | 76% | 4,5 | 0,81 | 7 de 12 | borrão 6 |
-| PBRify SPAN Neutral | 0,112 | 0,17 | 0,16 | 67% | 4,4 | 0,81 | 6 de 12 | borrão 7 |
-| **Lanczos** (sem IA) | 0,115 | 0,41 | 0,21 | 57% | 4,1 | 0,85 | – | nenhum |
-| Bicúbico (sem IA) | 0,123 | 0,36 | 0,21 | 52% | 4,0 | 0,85 | 0 de 12 | nenhum |
-| RealisticRescaler | 0,130 | 0,23 | 0,23 | 78% | 5,2 | 0,75 | 4 de 12 | borrão 8, emenda 2, cores 2, detalhe inventado 1 |
-| NomosUniDAT2 multijpg | 0,132 | 0,20 | 0,17 | 62% | 4,5 | 0,81 | 4 de 12 | borrão 7, emenda 1, cores 1 |
-| RealESRGAN_x2plus | 0,142 | 0,29 | 0,21 | 67% | 4,9 | 0,77 | 5 de 12 | borrão 6, detalhe inventado 1, halo 1, emenda 2, cores 1 |
-| RealESRGAN_x4plus | 0,157 | 0,27 | 0,21 | 56% | 4,6 | 0,80 | 1 de 12 | borrão 8, emenda 1 |
+| HDcube 3 | 0,097 | 0,17 | 0,18 | 86% | 4,8 | 0,77 | 26 de 27 | borrão 3, emenda 1 |
+| PBRify Upscaler V4 | 0,104 | 0,17 | 0,17 | 98% | 4,5 | 0,81 | 24 de 27 | borrão 2, halo 2, detalhe inventado 2, emenda 2 |
+| PBRify RPLKSRd V3 | 0,105 | 0,18 | 0,18 | 77% | 4,5 | 0,81 | 22 de 27 | borrão 6, emenda 3, halo 1 |
+| HDcube | 0,114 | 0,20 | 0,20 | 75% | 5,0 | 0,77 | 19 de 27 | borrão 7, emenda 1 |
+| PBRify SPAN V4 | 0,120 | 0,18 | 0,18 | 66% | 4,3 | 0,81 | 16 de 27 | borrão 10 |
+| LSDIRplusC | 0,121 | 0,19 | 0,20 | 97% | 5,3 | 0,76 | 18 de 27 | borrão 1, cores 1, halo 1 |
+| NomosUniDAT2 box | 0,121 | 0,20 | 0,22 | 74% | 4,6 | 0,81 | 22 de 27 | nenhum |
+| UltraSharpV2 | 0,122 | 0,20 | 0,19 | 58% | 4,0 | 0,85 | 16 de 27 | borrão 9, emenda 1 |
+| HDcube Compact | 0,123 | 0,20 | 0,18 | 58% | 4,2 | 0,83 | 22 de 27 | borrão 11 |
+| HDcube 4 Compact | 0,127 | 0,19 | 0,18 | 68% | 4,3 | 0,82 | 15 de 27 | borrão 15 |
+| PBRify SPAN Neutral | 0,129 | 0,19 | 0,19 | 61% | 4,2 | 0,81 | 14 de 27 | borrão 17 |
+| UltraSharpV2 Lite | 0,132 | 0,22 | 0,20 | 67% | 4,4 | 0,82 | 15 de 27 | borrão 5, halo 1 |
+| **Lanczos** (controle, sem IA) | 0,133 | 0,37 | 0,23 | 52% | 4,0 | 0,85 | – | nenhum |
+| NomosUniDAT2 multijpg | 0,133 | 0,20 | 0,19 | 62% | 4,4 | 0,82 | 14 de 27 | borrão 12, cores 1, emenda 1 |
+| Bicúbico (controle, sem IA) | 0,141 | 0,33 | 0,23 | 46% | 4,0 | 0,85 | 2 de 27 | nenhum |
+| RealisticRescaler | 0,143 | 0,23 | 0,24 | 76% | 4,9 | 0,76 | 10 de 27 | borrão 16, emenda 3, cores 2, halo 1, detalhe inventado 1 |
+| RealESRGAN_x2plus | 0,159 | 0,28 | 0,23 | 68% | 5,0 | 0,77 | 10 de 27 | borrão 13, emenda 3, cores 2, halo 1, detalhe inventado 1 |
+| RealESRGAN_x4plus | 0,165 | 0,26 | 0,23 | 61% | 4,8 | 0,80 | 8 de 27 | borrão 13, cores 1, emenda 1 |
 
-- **As duas notas discordam, e por isso nunca viram uma.** Em erro e SSIM, nenhum modelo passa dos métodos sem IA. Em aparência, cinco modelos passam do Lanczos com folga, cinco por pouco, e quatro ficam atrás. Ordenar por PSNR daria a vitória ao bicúbico, que perde metade do detalhe.
-- A nossa medida de aparência ordena os métodos parecido com o LPIPS (0,63) e o DISTS (0,56), feitos com a opinião de pessoas. O erro não tem relação com eles (-0,09 e -0,06).
-- **O Real-ESRGAN, o padrão até aqui, é o pior da lista em 2x:** mais perto que o Lanczos em 1 de 12. O LPIPS discorda dessa comparação e prefere qualquer modelo ao Lanczos, também este. Entre os modelos, as três medidas o põem nos últimos lugares. O padrão da instalação não mudou: trocar depende da placa e dos olhos do dono. Um plano já recomenda outro modelo e diz qual falta.
+- **O PBRify V4 é o mais equilibrado:** segundo em aparência no 2x, primeiro no 4x em BC1, primeiro no LPIPS, e com licença livre (CC0). O HDcube 3 vence no 2x pela nossa medida, mas o autor não diz com que treinou.
+- **O UltraSharpV2, o preferido do dono a olho, é o modelo mais fiel aos valores** (erro e SSIM quase iguais aos do controle em 2x), e por isso fica no meio da lista em aparência: muda pouco, acrescenta pouco. A medida não confirma o primeiro lugar que os olhos deram a ele, e também não o desmente: nenhuma textura daqui é do FFXII. O perfil `remaster` mantém a ordem do dono.
+- **O UltraSharpV2 Lite é o melhor em 4x sem compressão**, com folga e em cerca de um nono do tempo do V2. Em BC1 ele cai para o meio: os blocos do BC1 o atrapalham.
+- **As duas notas discordam, e por isso nunca viram uma.** Ordenar por erro daria a vitória a quem não acrescenta nada.
+- A nossa medida de aparência ordena os métodos parecido com o LPIPS (0,69) e o DISTS (0,63), feitos com a opinião de pessoas. O erro não tem relação com eles (-0,11 e -0,06).
+- **O Real-ESRGAN x4plus, o padrão da instalação, é o último em 2x:** mais perto que o controle em 8 de 27. O padrão não mudou: trocar depende da placa e dos olhos do dono. Os planos já recomendam outro modelo e dizem qual falta.
 
 **Diferença de aparência em 4x, e o tempo:**
 
 | Método | 4x, BC1 | 4x, sem compressão | 4x, 256 cores | Segundos por megapixel, 4x | 2x |
 | --- | --- | --- | --- | --- | --- |
-| HDcube 3 | 0,116 | 0,124 | 0,125 | 32 | 239 |
-| NomosUniDAT2 box | 0,122 | 0,089 | 0,092 | 72 | 632 |
-| HDcube | 0,126 | 0,123 | 0,123 | 18 | 141 |
-| LSDIRplusC | 0,127 | 0,091 | 0,091 | 30 | 233 |
-| PBRify Upscaler V4 | 0,131 | 0,103 | 0,108 | 85 | 741 |
-| HDcube 4 Compact | 0,131 | 0,135 | 0,138 | 1,24 | 7 |
-| PBRify SPAN V4 | 0,134 | 0,145 | 0,149 | 0,67 | 4 |
-| PBRify RPLKSRd V3 | 0,140 | 0,131 | 0,135 | 13 | 103 |
-| RealisticRescaler | 0,140 | 0,144 | 0,145 | 27 | 211 |
-| PBRify SPAN Neutral | 0,144 | 0,158 | 0,162 | 0,79 | 4 |
-| NomosUniDAT2 multijpg | 0,145 | 0,146 | 0,144 | 71 | 633 |
-| **Lanczos** (sem IA) | 0,185 | 0,164 | 0,168 | 0,06 | 0,07 |
-| RealESRGAN_x4plus | 0,186 | 0,183 | 0,187 | 32 | 237 |
-| Bicúbico (sem IA) | 0,198 | 0,178 | 0,182 | 0,02 | 0,02 |
+| PBRify Upscaler V4 | 0,138 | 0,119 | 0,122 | 65 | 561 |
+| HDcube 3 | 0,147 | 0,140 | 0,141 | 25 | 194 |
+| NomosUniDAT2 box | 0,147 | 0,091 | 0,093 | 76 | 671 |
+| PBRify SPAN V4 | 0,150 | 0,145 | 0,148 | 0,97 | 5,47 |
+| PBRify RPLKSRd V3 | 0,151 | 0,130 | 0,132 | 11 | 91 |
+| LSDIRplusC | 0,154 | 0,095 | 0,095 | 26 | 206 |
+| HDcube 4 Compact | 0,155 | 0,142 | 0,144 | 1,11 | 6,36 |
+| NomosUniDAT2 multijpg | 0,157 | 0,169 | 0,171 | 82 | 707 |
+| UltraSharpV2 Lite | 0,157 | 0,078 | 0,081 | 9,00 | 72 |
+| HDcube | 0,160 | 0,150 | 0,150 | 21 | 164 |
+| PBRify SPAN Neutral | 0,165 | 0,166 | 0,169 | 0,90 | 4,94 |
+| UltraSharpV2 | 0,171 | 0,112 | 0,122 | 84 | 722 |
+| RealisticRescaler | 0,173 | 0,169 | 0,170 | 19 | 156 |
+| RealESRGAN_x4plus | 0,201 | 0,198 | 0,200 | 24 | 188 |
+| **Lanczos** (controle, sem IA) | 0,203 | 0,168 | 0,171 | 0,07 | 0,08 |
+| Bicúbico (controle, sem IA) | 0,215 | 0,181 | 0,184 | 0,02 | 0,02 |
 
-- Sem compressão e com 256 cores (jogos antigos), o Nomos Uni DAT2 e o LSDIR+C ficam na frente. Em BC1, o HDcube 3 e o Nomos Uni DAT2.
 - O PBRify SPAN V4 (8 MB) entrega boa parte do ganho de 4x em cerca de 1% do tempo do PBRify V4. É a escolha para lotes grandes sem placa de vídeo.
+
+**Por material** (os três modelos mais próximos; por último, o controle nos três casos):
+
+| Material | Texturas | 2x, BC1 | 4x, BC1 | 4x, sem compressão | Lanczos |
+| --- | --- | --- | --- | --- | --- |
+| Alvenaria | 10 | HDcube 3 0,078; HDcube 0,085; PBRify Upscaler V4 0,086 | HDcube 3 0,111; HDcube 0,118; NomosUniDAT2 box 0,120 | UltraSharpV2 Lite 0,069; NomosUniDAT2 box 0,089; LSDIRplusC 0,090 | 0,109 / 0,183 / 0,165 |
+| Chão | 7 | PBRify RPLKSRd V3 0,087; HDcube 3 0,105; HDcube 4 Compact 0,112 | HDcube 4 Compact 0,125; PBRify SPAN V4 0,131; PBRify SPAN Neutral 0,136 | UltraSharpV2 Lite 0,069; NomosUniDAT2 box 0,088; LSDIRplusC 0,088 | 0,140 / 0,183 / 0,137 |
+| Madeira | 6 | PBRify RPLKSRd V3 0,088; PBRify Upscaler V4 0,091; HDcube 3 0,098 | PBRify Upscaler V4 0,138; PBRify RPLKSRd V3 0,141; NomosUniDAT2 box 0,150 | UltraSharpV2 0,085; UltraSharpV2 Lite 0,087; NomosUniDAT2 box 0,091 | 0,133 / 0,217 / 0,175 |
+| Tecido | 4 | HDcube 3 0,130; LSDIRplusC 0,132; PBRify Upscaler V4 0,139 | PBRify Upscaler V4 0,147; UltraSharpV2 Lite 0,176; NomosUniDAT2 multijpg 0,186 | NomosUniDAT2 box 0,103; UltraSharpV2 Lite 0,104; LSDIRplusC 0,121 | 0,178 / 0,270 / 0,222 |
+
+- A ordem muda com o material e com a compactação. Por isso `auto` escolhe textura por textura quando o nome diz o material. Com quatro a dez texturas de cada, diferenças pequenas não decidem nada.
 
 **Mapas normais** (erro das direções / diferença de aparência):
 
 | Método | 2x, BC7 | 4x, sem compressão | 4x, BC5 | 4x, BC7 | 4x, BC1 |
 | --- | --- | --- | --- | --- | --- |
-| Regras (sem IA) | 4,6° / 0,13 | 6,2° / 0,25 | 6,7° / 0,31 | 6,4° / 0,27 | 8,9° / 0,31 |
-| Normal RG0 | 6,2° / 0,05 | 8,1° / 0,08 | 8,8° / 0,11 | 8,9° / 0,10 | 11,4° / 0,17 |
-| Normal RG0 BC7 | 6,3° / 0,07 | 8,0° / 0,11 | 8,3° / 0,12 | 8,5° / 0,11 | 12,8° / 0,18 |
-| Normal RG0 BC1 | 6,8° / 0,09 | 9,0° / 0,15 | 8,7° / 0,15 | 9,1° / 0,14 | 12,4° / 0,19 |
+| Normal RG0 | 4,8° / 0,06 | 6,2° / 0,09 | 6,5° / 0,11 | 6,7° / 0,10 | 8,2° / 0,16 |
+| Normal RG0 BC7 | 5,1° / 0,07 | 6,6° / 0,11 | 6,7° / 0,14 | 6,9° / 0,12 | 9,6° / 0,18 |
+| Normal RG0 BC1 | 5,8° / 0,10 | 7,1° / 0,15 | 6,8° / 0,15 | 7,1° / 0,14 | 9,2° / 0,17 |
+| Regras (sem IA) | 3,6° / 0,13 | 4,6° / 0,23 | 4,9° / 0,28 | 4,7° / 0,25 | 6,3° / 0,28 |
 
-- Os modelos devolvem relevo fino, e as direções ficam menos exatas em todos os casos. Por isso `faithful` fica com as regras, e `detailed` propõe o RG0 com esse aviso. O LPIPS e o DISTS não servem para mapas normais, e nada aqui confirma a nossa medida neles.
+- Os modelos devolvem relevo fino, e as direções ficam menos exatas em todos os casos. Por isso `faithful` e `remaster` ficam com as regras, e `detailed` propõe o RG0 com esse aviso. O LPIPS e o DISTS não servem para mapas normais, e nada aqui confirma a nossa medida neles.
 
 **O que não deu certo ou mudou uma decisão**
-- **Contar todo defeito apontado.** O próprio original, olhado do mesmo jeito, recebe os avisos: halo em 67 a 100% das texturas, emenda em 22 a 72%, detalhe inventado em 17 a 61%. Agora só conta o que o original não mostra.
-- **Deixar as cores do modelo** (`tones=model`): não aproxima a aparência e muda as cores em até 10 de 12 texturas (HDcube). Continua sendo opção, nunca recomendação.
+- **Contar todo defeito apontado.** O próprio original, olhado do mesmo jeito, recebe os avisos: halo em 70 a 88% das texturas, emenda em 21 a 48%, detalhe inventado em 24 a 55%. Agora só conta o que o original não mostra.
+- **Deixar as cores do modelo** (`tones=model`): não aproxima a aparência e muda as cores em até 22 de 27 texturas (HDcube). Continua sendo opção, nunca recomendação.
+- **Escolher para `creative` só pelo detalhe:** o Nomos Uni DAT2 multijpg dava 207% do detalhe de uma superfície real em 4x, porque ruído também é detalhe. Agora só entra quem fica mais perto de uma superfície real que o controle.
 - **Folhas com vários materiais:** o erro junto das divisas é parecido com o de dentro em todos os métodos (só duas folhas).
 - **Gravar o resultado em BC7** quase não muda a ordem dos métodos.
 - **Texturas que o modelo pode ter visto no treino** (6 materiais antigos): nenhum ganho visível sobre as novas. Seis são poucas para excluir o efeito.
 
-**Limites.** 10 dos 12 materiais são de alvenaria e 2 de chão. Madeira, metal, tecido, personagens, folhagem e interface não foram medidos, e o conselho para eles sai como hipótese. Nenhuma textura é de um jogo. Nenhuma pessoa julgou os resultados: LPIPS e DISTS são substitutos. Os tempos são de um processador; os da RTX 5070 dependem do dono (TESTES_REAIS 6p).
+**Limites.** Dez materiais são de alvenaria, sete de chão, seis de madeira e quatro de tecido. Metal, personagens, folhagem e interface não foram medidos, e o conselho para eles sai como hipótese. Nenhuma textura é de um jogo. Nenhuma pessoa julgou estes resultados: LPIPS e DISTS são substitutos. Os tempos são de um processador; os da RTX 5070 dependem do dono (TESTES_REAIS 6p).
 
 ## 39. Mapas de material: o verde dos mapas normais, e mapas feitos só da cor
 `scripts/bench-texture-ai.py green` e `maps`; `benchmarks/results/texture-green-1.json` e `texture-maps-1.json` (execução 53184776870). Materiais CC0 do ambientCG e do Poly Haven.

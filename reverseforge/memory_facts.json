@@ -742,7 +742,7 @@
   {
    "level": "technology",
    "topic": "models that enlarge textures",
-   "text": "On 12 public textures of stone and ground stored as BC1, no model had smaller errors than Lanczos, but HDcube 3, PBRify V4 and Nomos Uni DAT2 looked more like a real surface, also to LPIPS. Real-ESRGAN x4plus did so in 1 of 12. Without block compression Nomos Uni DAT2 led. Wood, metal, fabric and textures of games were not measured.",
+   "text": "On 27 public textures (stone, ground, wood, fabric) stored as BC1, HDcube 3 and PBRify V4 looked most like a real surface at 2x and PBRify V4 at 4x, also to LPIPS. UltraSharpV2 moved the values least of all models and added least. Without block compression UltraSharpV2 Lite led. Real-ESRGAN x4plus beat Lanczos in 8 of 27. Metal and textures of games were not measured.",
    "applies": {
     "technology": "graphics"
    },

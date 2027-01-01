@@ -53,8 +53,8 @@ $rf normal-convention GAME/normals --authorized                    # does the gr
 - **Goals:** `remaster` takes the owner's order, chosen by eye: UltraSharpV2, PBRify V4, PBRify SPAN V4. `faithful` is the model that changes the values least, `detailed` looks like a real surface of that size, `fast` is the cheapest that is clearly better than an exact method, `creative` adds the most detail, also detail that was not there.
 - **Exact methods (Lanczos) are no remaster.** They are the control of the measurements, and the method for data, interface and normal maps. For colors they are left only when no model is here.
 - **UltraSharpV2 and V2 Lite** are CC-BY-NC-SA-4.0: not for commercial use, with credit, and the result keeps those terms in the texts of a mod.
-- **How sure:** `confirmed` was measured on this computer, `inferred` on public textures of the same kind, `hypothesis` in the nearest case that was measured. After four comparisons of a kind here, your own numbers are taken. The public textures are stone, brick, concrete and ground; for wood, metal or fabric the advice is a `hypothesis`.
-- **In short, from public textures:** `detailed` is HDcube 3 at 2x and Nomos Uni DAT2 at 4x; PBRify V4 is close behind and CC0. `fast` is HDcube Compact at 2x and PBRify SPAN V4 at 4x. Normal maps: an exact method for true directions, Normal RG0 for fine bumps.
+- **How sure:** `confirmed` was measured on this computer, `inferred` on public textures of the same kind, `hypothesis` in the nearest case that was measured. After four comparisons of a kind here, your own numbers are taken. The public textures are stone, brick, concrete, ground, wood and fabric; for metal the advice is a `hypothesis`.
+- **In short, from 27 public textures:** `detailed` is HDcube 3 at 2x (PBRify V4 is close behind and CC0), PBRify V4 at 4x from BC1, and UltraSharpV2 Lite at 4x from files without compression. `faithful` is UltraSharpV2 for BC1. `fast` is HDcube Compact at 2x and a PBRify SPAN at 4x. Wood and fabric have their own order. Normal maps: an exact method for true directions, Normal RG0 for fine bumps.
 - **You decide the looks.** `preview.html` of `texture-trial` shows every result with the same light and zoom, and can hide the names. Numbers: [BENCHMARK.md](BENCHMARK.md), 38 and 39.
 
 ## A whole folder
@@ -81,7 +81,7 @@ Look at it before you use it. The model draws plausible details, not recovered o
 | Brushed metal | 46.8 | 12.9 | 10.7 |
 | Shapes with noise | 27.3 | 23.9 | 20.7 |
 
-So `x4plus` stayed the default for scale 2 as well. **Newer and wider measurements say otherwise:** on 12 public materials stored as BC1, other models of `texture-models` look much more like a real surface ([BENCHMARK.md](BENCHMARK.md), section 38); `texture-advice` names them. The default stays until they ran on the owner's card and somebody looked at the results. These four are smooth, computed textures, where exact resampling has an advantage; photographs and compressed game textures were not compared. Fine regular stripes, as in the metal, are a bad case for the model.
+So `x4plus` stayed the default for scale 2 as well. **Newer and wider measurements say otherwise:** on 27 public materials stored as BC1, other models of `texture-models` look much more like a real surface ([BENCHMARK.md](BENCHMARK.md), section 38); `texture-advice` names them. The default stays until they ran on the owner's card and somebody looked at the results. These four are smooth, computed textures, where exact resampling has an advantage; photographs and compressed game textures were not compared. Fine regular stripes, as in the metal, are a bad case for the model.
 
 On 16 public materials, also stored as BC1 first as games do, no model came closer to the original on average than Lanczos ([BENCHMARK.md](BENCHMARK.md), section 26). A model is worth it only when your eyes prefer the result.
 

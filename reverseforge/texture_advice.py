@@ -9,7 +9,7 @@ Different wishes lead to different methods, so the wish is asked and never guess
     detailed   a surface that looks like one of this size. Grains may lie elsewhere than in any original
     fast       the cheapest model that is clearly nearer to such a surface than an exact method
     remaster   the models that the eyes of a person put first (texture_models.json, preferred), with their license
-    creative   the most fine detail, also where it is not the one of the original
+    creative   the most fine detail, also where it is not the one of the original. Noise is detail too, so only of the models nearer to a real surface than an exact method
 An exact method (Lanczos) adds nothing that was not there. For colors it is the control that every number stands beside, and no remaster; it is the answer only
 for data, for writing and signs (ui), for normal maps whose directions count, and where no model is on this computer.
 `confirmed` is measured for this case here. `inferred` was measured on public textures of the same kind. `hypothesis` comes from the nearest case that was measured.
@@ -131,7 +131,7 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
         if not nets:return out(base,"No model for this is on this computer, so only the exact method is left. It is a control and no remaster")
         whole=[r for r in nets if r["faults"]<=MOST_FAULTS] or nets
         if goal in ("faithful","remaster"):best=min(whole,key=lambda r:r["error"]);return out(best,f"Of the models, it changes the values least: {best['error']} on average, and the exact method {base['error']}, which adds no detail")
-        if goal=="creative":best=max(whole,key=lambda r:r["detail"]);notes.append("It makes up more than the others: what it adds was not in the original");return out(best,f"The most fine detail: {round(best['detail']*100)}% of a real surface of this size, the exact method {round(base['detail']*100)}%")
+        if goal=="creative":best=max([r for r in whole if r["unlike"]<base["unlike"]] or whole,key=lambda r:r["detail"]);notes.append("It makes up more than the others: what it adds was not in the original");return out(best,f"The most fine detail: {round(best['detail']*100)}% of a real surface of this size, the exact method {round(base['detail']*100)}%")
     good=[r for r in table if r["method"]!="lanczos" and r["unlike"]<base["unlike"]-EVEN and (r["degrees"]<=base["degrees"]*MOST_ERROR if kind_=="normal" else r["error"]<=base["error"]*MOST_ERROR) and r["faults"]<=MOST_FAULTS and (r.get("closer") is None or kind_=="normal" or r["closer"]>=OFTEN)]
     if not good and kind_=="color":state="hypothesis";best=min(whole,key=lambda r:r["unlike"]);return out(best,"The least unlike a real surface among the models, but none of them is clearly better than the exact method here: compare some textures first")
     if not good:return out(base,"No model is nearer to a surface of this size without changing its colors or leaving faults")

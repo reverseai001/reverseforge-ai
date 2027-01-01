@@ -3998,7 +3998,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_models.json, command texture-models: 20 models (PBRify, HDcube, RealisticRescaler, LSDIRplusC, NomosUni, Real-ESRGAN) with architecture, scale, license, training data as its maker states it, and SHA-256. Weights are loaded as data only, after the person agrees. Every model works in jobs, plans and packages. Open: run them on the owner's card.",
+      "note": "texture_models.json, command texture-models: 22 models (UltraSharpV2, PBRify, HDcube, RealisticRescaler, LSDIRplusC, NomosUni, Real-ESRGAN) with architecture, scale, license, training data as its maker states it, and SHA-256. Weights are loaded as data only, after the person agrees. Every model works in jobs, plans and packages. Open: run them on the owner's card.",
       "proof": "partial",
       "evidence": [
         "implemented",

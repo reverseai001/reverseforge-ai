@@ -54,7 +54,7 @@ Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Pa
 
 | `--goal` | O que `auto` procura |
 | --- | --- |
-| `remaster` | UltraSharpV2, PBRify V4, PBRify SPAN V4, nesta ordem: a preferência do dono, a olho. Não é uma medida |
+| `remaster` | UltraSharpV2, PBRify V4, PBRify SPAN V4, nesta ordem: a preferência do dono, a olho. Nas medidas com texturas públicas o PBRify V4 fica na frente ([BENCHMARK.md](BENCHMARK.md), 38) |
 | `faithful` | O modelo que menos muda os valores |
 | `detailed` | O mais parecido com uma superfície real |
 | `fast` | O mais barato que ainda ganha com folga |
