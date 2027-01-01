@@ -112,7 +112,7 @@ def by_words(rel):
     return out
 def decide(said):
     """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open."""
-    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model","same-picture") else 5 if s["by"]!="eye" else 6)
+    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model","same-picture","agent") else 5 if s["by"]!="eye" else 6)
     if not said:return {"value":None,"trust":"unknown","by":None,"why":"nothing says it"}
     top=min(map(rank,said));first=[s for s in said if rank(s)==top];values={s["value"] for s in first};rest=[s for s in said if s["value"]!=first[0]["value"]]
     if len(values)>1:return {"value":None,"trust":"unknown","by":None,"why":"two sources disagree","against":first}
@@ -186,6 +186,10 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
                 elif r["own"] in ("color","cutout"):said["map"].append(_say("color","sure","person","you said it"))
                 elif r["own"]=="ui":said["object"].append(_say("interface","sure","person","you said it"))
             elif r["kind"]=="ui":said["object"].append(_say("interface","likely","name","a word for an interface"))
+            for s in d.get("agent",()):
+                if fits(p,s["path"]):
+                    for ask in ("object","stuff"):
+                        if ask in s:said[ask].append(_say(s[ask],"likely","agent","an agent said it of "+s["path"]))
             old=json.loads(r["seen"] or "{}")
             if eye is not None:old["eye"]={"sha":r["sha"],"said":eye[p]} if p in eye else None
             if users is not None:old["users"]=users.get(p)
@@ -256,6 +260,29 @@ def listed(root,ident,*,limit=50,offset=0,find=None,**which):
     for r in rows:
         t=json.loads(r["told"] or "{}");out.append({"path":r["path"],**{k:{"value":r[k],**t.get(k,{"trust":"unknown"})} for k in ASKS},**{k:t[k] for k in ("group","what") if k in t},"material":r["material"],**({"copy_of":r["copy"]} if r["copy"] else {})})
     return {"total":n,"files":out,**({"next_offset":offset+limit} if offset+limit<n else {})}
+MOST_SAID=200
+def folders(root,ident,*,object=None,find=None,limit=20,offset=0):
+    """For an agent: the textures with one answer (without it: the open ones), by folder with each digit as #, with one name. One row for many files."""
+    d=sets.load(root,ident);kind=object or "unknown";s,v=where(object=kind);a,b=sets._where(find=find);by=defaultdict(list)
+    with closing(sets._db(root,ident)) as db:
+        for r in db.execute(f"SELECT path,map FROM files WHERE looked=1 AND skip<2 AND problem IS NULL AND {s} AND {a} ORDER BY path",v+b):by[re.sub(r"\d","#",r["path"].rpartition("/")[0])+"/*"].append(r)
+    rows=sorted(by.items(),key=lambda x:(-len(x[1]),x[0]));end=offset+limit;g=d.get("game")
+    return {"set":d["id"],"game":g,"object":kind,"textures":sum(map(len,by.values())),"folders":[{"path":k.removeprefix("/"),"files":len(x),"such_as":[r["path"].rpartition("/")[2] for r in x[:3]]} for k,x in rows[offset:end]],**({"next_offset":end} if end<len(rows) else {}),"your_suggestions":len(d.get("agent",())),**({"your_proposal":d["proposed"]} if d.get("proposed") else {})}
+def suggest(root,ident,said):
+    """What an agent thinks of textures: {pattern: {"object": ..., "stuff": ...}}. It counts as a hint beside names and folders, is told as the word of an agent, teaches no later project, and a null takes it back."""
+    if not isinstance(said,dict) or not 0<len(said)<=MOST_SAID:raise ValueError("Say {pattern: {object, stuff}} for some textures")
+    for g,x in said.items():
+        check_choice({"path":g})
+        if x is not None and (not isinstance(x,dict) or not x or any(k not in ("object","stuff") or v not in ASKS[k] for k,v in x.items())):raise ValueError("object: "+", ".join(OBJECTS)+". stuff: "+", ".join(STUFF))
+    with sets.projects._lock(root):
+        d=sets.load(root,ident);now={s["path"]:s for s in d.get("agent",())}
+        for g,x in said.items():
+            now.pop(g,None)
+            if x:now[g]={"path":g,**x}
+        if len(now)>MOST_SAID:raise ValueError(f"At most {MOST_SAID} suggestions for a folder")
+        d["agent"]=list(now.values());sets._save(root,d)
+    with closing(sets._db(root,ident)) as db:paths=[r[0] for r in db.execute("SELECT path FROM files WHERE looked=1")]
+    k=sort(root,ident)["kinds"]["object"];return {"kept":len(d["agent"]),"fit_no_texture":[g for g,x in said.items() if x and not any(fits(p,g) for p in paths)],"still_open":k.get("unknown",{}).get("files",0),"note":"Kept as hints of an agent. The person can correct each of them."}
 def correct(root,ident,answers,*,paths=None,choice=None,learn=True):
     """The person says what textures are: {object, map, stuff} with a value, or "auto" to take it back. learn: the same bytes get the answer in later projects, and folders like this one of the same game a hint."""
     if not isinstance(answers,dict) or not answers or any(k not in ASKS or v not in (*ASKS[k],"auto") for k,v in answers.items()):raise ValueError("Say object, map or stuff with a word of its list, or auto")

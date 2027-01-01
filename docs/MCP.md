@@ -58,6 +58,14 @@ If a game is linked to the project (*Mods & jogos*, 4.2.0), these tools appear w
 
 - The folder of the game is never told, only paths inside it. `mcp-allow` cannot allow `game_take`, since another client may not ask the person.
 
+If a folder of game textures is in the project (`texture-set add`), one more tool appears with the data:
+
+| Tool | Answer |
+|---|---|
+| `textures` | what is not recognized yet, by folder. With the job type `texture-set` allowed, also `say` (what textures show, as the hint of an agent) and `propose` (scale, goal, model and rules) |
+
+- Neither changes a texture or the plan. The person sees the suggestions in `texture-kinds list`, corrects them with `texture-kinds correct`, and takes a proposed plan with `texture-set settle PROJECT T-... --proposed`.
+
 With at least one allowed job type and without `--data`, three more tools appear:
 
 | Tool | Answer |

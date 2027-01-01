@@ -710,7 +710,7 @@ class Turn:
             a=_codex_account(v);_need(a,"codex");self.who=a["who"]
             if self._stopped():return
             write=s["mode"]=="autonomous";ours=self._mcp();shell=bool(s.get("commands")) and s["mode"]!="chat"
-            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit","game_take","research"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
+            config={"web_search":"disabled",**self.context["codex"],"features":{**self.context["codex"].get("features",{}),**({"view_image":True} if pictures and self.context["codex"] else {}),"shell_tool":shell,"unified_exec":shell},**({"mcp_servers":{k:{**x,"enabled_tools":[*READING,"job_submit","textures","game_take","research"],"default_tools_approval_mode":"writes"} for k,x in ours.items()}} if ours else {})}
             common={"cwd":str(self.cwd),"approvalPolicy":"on-request" if write else "untrusted","approvalsReviewer":"user","sandbox":"workspace-write" if write else "read-only","config":config,**({"model":s["model"]} if s.get("model") else {})}
             r=v.call("thread/resume",60,threadId=self.session,excludeTurns=True,**common) if self.session else v.call("thread/start",60,**common)
             self.session=r["thread"]["id"];self.emit("session",id=self.session,model=str(r.get("model") or s.get("model") or "")[:100]);items={};files=[]

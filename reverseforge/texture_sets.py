@@ -313,6 +313,21 @@ def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,t
         except (ValueError,OSError):pass  # the plan is changed all the same
     return d["plan"]
 
+def propose(root,ident,what):
+    """A plan of an agent for the person to look at. It changes nothing until the person takes it (texture-set settle --proposed)."""
+    from .texture_advice import GOALS
+    from .upscale import MODELS
+    if not isinstance(what,dict) or not what or set(what)-{"scale","goal","model","rules"} or what.get("scale",2) not in (1,2,4) or type(what.get("scale",2)) is bool or what.get("goal","remaster") not in GOALS or what.get("model","auto") not in ("auto","none",*MODELS):raise ValueError("Propose scale (1, 2, 4), goal ("+", ".join(GOALS)+"), model (auto, none or an id) or rules [{where, scale, model, keep}]")
+    check_rules(what.get("rules",[]))
+    with projects._lock(root):d=load(root,ident);d["proposed"]=what;_save(root,d)
+    return {"proposed":what,"note":f"Nothing is changed yet. The person looks at it and takes it with: texture-set settle PROJECT {ident} --proposed"}
+def accept(root,ident):
+    d=load(root,ident)
+    if not d.get("proposed"):raise ValueError("No agent proposed a plan for this folder")
+    plan=settle(root,ident,**d["proposed"])
+    with projects._lock(root):d=load(root,ident);d.pop("proposed",None);_save(root,d)
+    return plan
+
 # ---- a wish in plain words
 
 # subject: (words of a wish, words of folders and file names). A name is a clue, so what it finds is likely and never certain.
@@ -438,6 +453,6 @@ def main(args):
             from .stdio import take_input
             source=os.fdopen(take_input(),"rb");threading.Thread(target=lambda:(source.read(),stop.set()),daemon=True).start()  # see stdio: a plain read here stops NumPy from loading on Windows
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
-    if a=="settle":return settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None)
+    if a=="settle":return accept(args.root,args.what) if args.proposed else settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None)
     if a=="add":return add(args.root,args.what,authorized=args.authorized)
     return listing(args.root) if a=="list" else show(args.root,args.what)

@@ -4052,7 +4052,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_kinds.py and texture_packs/. Knowledge packs for FFXII (names of ffxii-tza-tools, MIT) and Skyrim, endings of REDengine and RE Engine. The same bytes keep an answer across projects, a folder of the same game gives a hint. Open: the real folders of the owner's two games, and packs for more games.",
+      "note": "texture_kinds.py and texture_packs/. Knowledge packs for FFXII (names of ffxii-tza-tools, MIT) and Skyrim, endings of REDengine and RE Engine. The same bytes keep an answer across projects, a folder of the same game gives a hint. The same picture in another size shares its answer (texture_same.py, BENCHMARK 42). Agents suggest kinds and a plan by the MCP tool textures, and the person decides. Open: the real folders of the owner's two games, and packs for more games.",
       "proof": "partial",
       "evidence": [
         "implemented",

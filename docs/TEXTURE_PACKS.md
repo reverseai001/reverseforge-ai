@@ -37,6 +37,8 @@ Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Pa
 
 **Perguntar aos modelos** também é opcional: `sort --models PASTA-OU-PACOTE ... --authorized` lê os modelos do jogo (`.nif`, glTF, PhyreEngine, REDengine; soltos, em BSA, BA2, VBF ou `.archive`) e vê quais usam cada textura. Dois ou mais precisam concordar ([BENCHMARK.md](BENCHMARK.md), 41). A resposta fica guardada para os próximos `sort`.
 
+**Um agente de IA conectado** vê o que ficou em aberto, por pasta, e pode sugerir (ferramenta `textures`, [MCP.md](MCP.md)). A sugestão entra como dica, com o nome de quem disse. O plano que ele propõe só vale depois de `texture-set settle C:\projeto T-... --proposed`.
+
 ## Pacotes de conhecimento
 `texture-kinds packs` mostra os que há: `ffxii`, `skyrim`, `redengine`, `reengine`. Um pacote é um JSON com fontes e licenças, padrões de pasta, finais de nome, nomes de coisas e o lugar de um mod. Não tem código: nos padrões, `*` vale dentro de um nome, `**` vale qualquer pasta e `#` um algarismo. O seu entra com `texture-kinds packs --file meu.json --authorized`. O modelo a seguir é `reverseforge/texture_packs/skyrim.json`.
 

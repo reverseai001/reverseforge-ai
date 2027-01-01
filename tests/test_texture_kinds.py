@@ -114,6 +114,18 @@ class Folder(unittest.TestCase):
             r=self.rows();self.assertEqual(("weapons","likely","model"),tuple(r["own/a.png"]["object"][k] for k in ("value","trust","by")));self.assertIn("2 of 2 models",r["own/a.png"]["object"]["why"]);self.assertIsNone(r["own/b.png"]["object"]["value"]);self.assertEqual("eye",r["own/other.png"]["stuff"]["by"])
             kinds.correct(self.root,self.ident,{"object":"ground"},paths=["own/other.png"])
         kinds.sort(self.root,self.ident,users={});self.assertIsNone(self.rows()["own/a.png"]["object"]["value"],"and new models take the place of the old ones")
+    def test_an_agent_suggests_and_the_person_decides(self):
+        from reverseforge import mcp_server as m
+        kinds.sort(self.root,self.ident,game="ffxii");g=m.Grants(self.base/"g");only=lambda:m.Grants(self.base/"g",only=g.rows()[0]["id"]);ask=lambda **a:(lambda r:(json.loads(r["content"][0]["text"]) if not r["isError"] else r["content"][0]["text"]))(m._call(only(),{"name":"textures","arguments":a}))
+        g.allow(self.root,index=False,data=True,authorized=True);t=next(x for x in m._listed(only()) if x["name"]=="textures");self.assertLess(len(json.dumps(t)),1500)
+        r=ask();self.assertEqual((5,[("gamedata/d#d##/artdata/map/sav##/sav####/*",5)]),(r["textures"],[(x["path"],x["files"]) for x in r["folders"]]));self.assertLess(len(json.dumps(r)),500);self.assertNotIn(str(self.base),json.dumps(r));where=r["folders"][0]["path"]
+        self.assertIn("only to read",ask(say={where:{"object":"ground"}}));g.allow(self.root,index=False,data=True,types=("texture-set",),authorized=True);before=sets.load(self.root,self.ident)["plan"]
+        r=ask(say={where:{"object":"architecture","stuff":"stone"},"**/none/**":{"object":"sky"}});self.assertEqual((2,["**/none/**"],0),(r["kept"],r["fit_no_texture"],r["still_open"]));v=self.rows()["map/sav01/sav0101/a01.png"]["object"];self.assertEqual(("architecture","likely","agent"),tuple(v[k] for k in ("value","trust","by")))
+        self.assertIn("rule",ask(propose={"rules":[{"where":{"object":"castle"},"scale":4}]})+ask(propose={"rules":[{"scale":4}]}));self.assertIn("Propose",ask(propose={"run":True}));plan={"scale":2,"goal":"remaster","model":"auto","rules":[{"where":{"object":"architecture"},"scale":4}]};self.assertEqual(plan,ask(propose=plan)["proposed"]);self.assertEqual(before,sets.load(self.root,self.ident)["plan"],"nothing is changed yet");self.assertEqual(plan,ask()["your_proposal"])
+        # The person: another answer, and the plan.
+        kinds.correct(self.root,self.ident,{"object":"ground"},choice={"path":"**/a01.png"});self.assertEqual(("ground","person"),tuple(self.rows()["map/sav01/sav0101/a01.png"]["object"][k] for k in ("value","by")));p=sets.accept(self.root,self.ident);self.assertEqual((2,"remaster","auto",1),(p["scale"],p["goal"],p["model"],len(p["rules"])))
+        with self.assertRaisesRegex(ValueError,"No agent"):sets.accept(self.root,self.ident)
+        self.assertEqual(1,ask(say={where:None})["kept"]);self.assertIsNone(self.rows()["map/sav01/sav0101/a02.png"]["object"]["value"]);other=self.base/"leer";projects.init(other,"leer","leer",authorized=True);g.deny(g.rows()[0]["id"]);g.allow(other,index=False,data=True,authorized=True);self.assertNotIn("textures",[x["name"] for x in m._listed(only())],"no folder, no tool")
     def test_a_smaller_copy_shows_the_same(self):
         from reverseforge import texture_same as same
         def picture(seed,side):return Image.fromarray(np.random.default_rng(seed).integers(0,255,(8,8,3),np.uint8)).resize((side,side),Image.Resampling.BICUBIC)
