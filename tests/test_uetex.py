@@ -77,14 +77,14 @@ def game(to):
 class Larger(unittest.TestCase):
     def test_a_larger_texture_gives_the_asset_that_would_have_been_written_for_it(self):
         """The asset of the small one, grown, is byte for byte the one that is written for the large one, and the other way round."""
-        for form in ("DXT1","DXT5","BC5","B8G8R8A8"):
+        for form in ("DXT1","DXT5","BC5","B8G8R8A8","G8","FloatRGBA"):
             for one,away,more in ((False,0,0),(False,2,1),(False,3,2),(True,0,0)):
                 by=max(1,more);small=whole(form,away=away,one=one);large=whole(form,64<<by,32<<by,7+by,away+by if away else 0,one=one,seed=2)
                 with self.subTest(form,one=one,away=away,by=by):
                     dds=lambda p:uetex.dds(p[".uasset" if one else ".uexp"],p.get(".ubulk",b""));self.assertEqual(grow(small,dds(large)),large);self.assertEqual(grow(large,dds(small)),small);self.assertEqual(grow(small,dds(small)),small)
     def test_an_asset_of_a_container_as_it_would_have_been_written(self):
         """In the form that Unreal 5.3 and later loads, the list in front grows with the levels, and every place behind it with the list."""
-        for form in ("DXT1","BC5","BC7","B8G8R8A8"):
+        for form in ("DXT1","BC5","BC7","B8G8R8A8","G8","G16","R16F","FloatRGBA"):
             for how in ({},{"late":True},{"late":True,"said":True},{"said":True}):
                 for away,by in ((0,1),(2,1),(3,2)):
                     with self.subTest(form,away=away,by=by,**how):
@@ -97,7 +97,7 @@ class Larger(unittest.TestCase):
             with self.subTest(at=at),self.assertRaisesRegex(ValueError,"same size"):uetex.resize(None,bytes(b),bulk,big)
         b=bytearray(a);b[z["off"][1]]^=1;self.assertFalse(uetex.same_front(a,bytes(b)))
     def test_an_asset_of_unreal_5_0_as_it_would_have_been_written(self):
-        for form in ("DXT1","DXT5","BC7","B8G8R8A8"):
+        for form in ("DXT1","DXT5","BC7","B8G8R8A8","G8","FloatRGBA"):
             for away,by in ((0,1),(2,1),(3,2)):
                 with self.subTest(form,away=away,by=by):
                     small=early(form,away=away);large=early(form,64<<by,32<<by,7+by,away+by if away else 0,seed=2);self.assertIsNone(uetex._zen(small[0]))
@@ -178,6 +178,15 @@ class Flow(unittest.TestCase):
         rework.picture(self.pak,"Own/T_Wall.uexp",to,"dds",authorized=True);self.assertEqual((to/"T_Wall.dds").read_bytes(),uetex.dds(self.files["Own/T_Wall.uexp"],self.files["Own/T_Wall.ubulk"]))
         with self.assertRaisesRegex(ValueError,"already"):rework.picture(self.pak,"Own/T_Wall.uasset",to,"dds",authorized=True)
         with self.assertRaisesRegex(ValueError,"no texture|do not lie"):rework.picture(self.pak,"Own/other.uasset",to,authorized=True)
+    def test_a_mask_of_one_channel_goes_out_and_back_as_a_picture(self):
+        from PIL import Image
+        from reverseforge import graphics,inside,repack,rework
+        n="Own/Content/Wall/T_Wall_M";p=self.dir/"mask.pak";grey=lambda k:bytes(i*7%251 for i in range(k));repack.make(p,{n+e:b for e,b in whole("G8",64,64,7,pixels=grey).items()},"pak-8");out=self.dir/"mask";out.mkdir()
+        q=Path(rework.picture(p,n+".uasset",out,"png",authorized=True)["path"]);i=Image.open(q);i.load();self.assertEqual((i.mode,i.tobytes()),("L",grey(4096)));i.point(lambda v:255-v).resize((128,128),0).save(out/"new.png")
+        r=rework.patch(p,out/"Own_P.pak",{n+".uasset":out/"new.png"},authorized=True);self.assertEqual([(x["texture"]["format"],x["texture"]["mean_error"]) for x in r["changed"] if "texture" in x],[("R8_UNORM",0)]);k=inside.PACKS["PAK"](out/"Own_P.pak");b=next(b"".join(k.pieces(x)) for x in k.rows if x["path"].endswith(".uexp"));t=uetex.find(b);self.assertEqual((t["format"],t["width"],b[t["levels"][0][1]]),("G8",128,255))
+        Image.new("RGB",(128,128),(1,2,3)).save(out/"red.png")
+        with self.assertRaisesRegex(ValueError,"one channel"):rework.patch(p,out/"Red_P.pak",{n+".uasset":out/"red.png"},authorized=True)
+        d=graphics.plan(p,"textures of the wall 2x",self.dir/"grow",authorized=True);self.assertEqual(d["textures"],1,d["left_out"]);self.assertTrue(graphics.run(self.dir/"grow",authorized=True)["result"]["package"])
     def test_the_plan_says_what_the_picture_needs(self):
         t=rework.plan(self.pak,"Own/T_Wall.uasset")["texture"];self.assertEqual((t["as"],t["width"],t["levels"],t["levels_in_ubulk"]),("bc3",64,7,2))
     def test_refused_and_nothing_left(self):

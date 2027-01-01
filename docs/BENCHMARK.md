@@ -1085,4 +1085,6 @@ Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mat
 | Não entraram, para o pacote não passar de 700 MB | 34 | 117 |
 | Contêiner novo no retoc | conferido | conferido |
 
+Depois dessa medição entraram quatro formatos sem blocos: `G8` (também como PNG e no pedido em palavras), `G16`, `R16F` e `FloatRGBA` (só como DDS). Nas amostras da 5.8 e da 6.0 e em dois jogos da Unreal 4, as 18 texturas desses formatos voltam com os mesmos bytes. O CUE4Parse ainda não conferiu esses quatro.
+
 A 5.2 usa a mesma forma, pelo que se sabe, mas nenhum jogo dela foi medido. Se os registros forem outros, a textura é recusada.

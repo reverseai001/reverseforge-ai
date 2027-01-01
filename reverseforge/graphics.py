@@ -13,7 +13,7 @@ from . import inside,memory,nif,phyre,purpose,repack,rework,studies,uesmall,uete
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
-PLAN="plan.json";MOST_SIDE=4096;MOST_MODELS=5000;MOST_NEW=1536*MIB;WRITTEN={"BC1","BC3","BC4","BC5","BC7","R8G8B8A8"}
+PLAN="plan.json";MOST_SIDE=4096;MOST_MODELS=5000;MOST_NEW=1536*MIB;WRITTEN={"BC1","BC3","BC4","BC5","BC7","R8G8B8A8","R8"}
 STEPS=(("technology","inside.pack_kind, studies.study"),("knowledge","memory.look, memory.expect, studies.recall"),("resources","studies.study"),("dependencies","studies.links, nif.shapes, purpose.keep"),("feasible","graphics.plan"),("methods","purpose.tell, upscale.CLASSES, memory.look"),("plan","graphics.plan"),
     ("extract","rework._one"),("change","upscale.enlarge, rework.texture"),("rebuild","rework.edit"),("check","rework.again, defects.look"),("install","graphics.run"),("learn","memory.ran"))
 # what a wish may ask for and is not done here: (name, words, why, what can be done instead)
@@ -121,7 +121,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
     settings,said,subjects,mine,chosen,no=_wish(text,rows);scale=settings.get("scale");own_pak=kind=="UTOC" or kind=="PAK" and rework.small(s["version"]) is not None;writes=kind in repack.WRITES or own_pak;pack=inside.PACKS[kind](path) if writes else None;by={r["path"].replace("\\","/"):r for r in pack.rows} if writes else {};known=purpose.sources();kin=purpose.families(by,known)
     def told(x):
         """What a texture is for: (answer, how it is treated)"""
-        is_=x["is"];name=studies.plain(x["path"]);use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_.get("format","")[:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine=ENGINE.get(kind),known=known,family=purpose.plain(x["path"]) in kin)
+        is_=x["is"];name=studies.plain(x["path"]);use=uses.get(name.removeprefix("textures/"));said_=use[0]-{None} if use else set();form=is_.get("format","");form="bc4" if form in ("R8","R8_UNORM") else form[:3].lower();a=purpose.tell(x["path"],slot=next(iter(said_)) if len(said_)==1 else None,format=form if form in ("bc4","bc5") else None,engine=ENGINE.get(kind),known=known,family=purpose.plain(x["path"]) in kin)
         if by[x["path"]].get("normals"):a=a|{"purpose":"normal","treat":"data" if rework._swapped(by[x["path"]]) else "normal","trust":"sure","by":["the mark of Unity on a normal map"]}
         treat=a["treat"] or "data";return a,"normal-xy" if treat=="normal" and form=="bc5" else "cutout" if treat=="color" and use and use[1] else treat
     given=[]
@@ -163,7 +163,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
             if "/interface/" in "/"+name or kind in SMALL and re.search(r"/(?:ui|hud|umg|slate|editor\w*)/","/"+name) or kind=="RDAR" and "/gui/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
             a,cls=told(x);net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
-            new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"][0]=="R" else 1)*(4/3 if is_["mips"]>1 else 1))+148
+            new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"].startswith("R8G8") else 1)*(4/3 if is_["mips"]>1 else 1))+148
             if new>room[0]:out(x,"the new package would become too large. Plan a part of the textures, and then the rest on the result");continue
             room[0]-=new
             todo.append({"path":x["path"],"class":cls,"purpose":a["purpose"],"trust":a["trust"],"by":a["by"],"method":"realesrgan" if net_ else "lanczos",**({"model":net} if net_ else {}),"format":is_["format"],"from":[is_["width"],is_["height"]],"to":[is_["width"]*scale,is_["height"]*scale],"used_by":links["used_by"].get(x["path"],[])[:20]})
@@ -202,7 +202,7 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
     given=d.get("given",[])
     for g in given:
         if not Path(g["from"]).is_file() or stream_hash(g["from"])["sha256"]!=g["sha256"]:raise ValueError(f"A file that you gave is not the one of the plan any more: {g['name']}. Make a new plan"[:300])
-    kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};pak=kind in SMALL;parts=rework.parts_of(pack) if pak else None;made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(b),formats=("DDS",)).convert("RGBA")
+    kind=d["package"]["kind"];pack=inside.PACKS[kind](path);by={r["path"].replace("\\","/"):r for r in pack.rows};pak=kind in SMALL;parts=rework.parts_of(pack) if pak else None;made=folder/"new";made.mkdir(exist_ok=True);nets={};limits={};opens=lambda b:Image.open(io.BytesIO(rework._png(b) if rework._grey(b) else b),formats=("DDS","PNG")).convert("RGBA")
     def model(t):
         k=(t["model"],d["scale"])
         if k not in nets:

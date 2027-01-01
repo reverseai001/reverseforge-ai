@@ -15,8 +15,9 @@ from .evidence import is_link,read_bounded
 MAX_FILE=512*1024*1024
 MAX_SIDE=16384
 # DXGI numbers: linear, sRGB; bytes per block or pixel; legacy name
-FORMATS={"rgba8":(28,29,4,None),"bc1":(71,72,8,b"DXT1"),"bc3":(77,78,16,b"DXT5"),"bc4":(80,None,8,None),"bc5":(83,None,16,None),"bc7":(98,99,16,None)}
+FORMATS={"rgba8":(28,29,4,None),"r8":(61,None,1,None),"bc1":(71,72,8,b"DXT1"),"bc3":(77,78,16,b"DXT5"),"bc4":(80,None,8,None),"bc5":(83,None,16,None),"bc7":(98,99,16,None)}
 _LEGACY={b"DXT1":"bc1",b"DXT5":"bc3",b"ATI1":"bc4",b"BC4U":"bc4",b"ATI2":"bc5",b"BC5U":"bc5"}
+PLAIN=("rgba8","r8")  # one pixel after the other, no blocks
 ENCODERS=("etcpak","texconv")
 COLORS=("color","cutout","ui")
 # The release of 2025-10; the hash is of the file downloaded on 2026-12-28.
@@ -26,7 +27,7 @@ def check(kind,format,*,header="auto",encoder="etcpak"):
     if format not in FORMATS:raise ValueError("DDS formats: "+", ".join(FORMATS))
     if header not in ("auto","legacy","dx10") or encoder not in ENCODERS:raise ValueError("Header: auto, legacy or dx10. Encoder for bc7: etcpak or texconv")
     if format=="bc5" and kind not in ("normal","normal-xy"):raise ValueError("bc5 keeps only red and green; use it for normal maps")
-    if format=="bc4" and kind!="data":raise ValueError("bc4 keeps only one channel; use it for data")
+    if format in ("bc4","r8") and kind!="data":raise ValueError(format+" keeps only one channel; use it for data")
     if header=="legacy" and FORMATS[format][3] is None:raise ValueError("Only bc1 and bc3 have a legacy header here")
 
 # ---- mipmaps
@@ -80,6 +81,7 @@ def _encode(levels,format,encoder,srgb):
     import numpy as np
     from PIL import Image
     if format=="rgba8":return [a.tobytes() for a in levels]
+    if format=="r8":return [a[...,0].tobytes() for a in levels]
     if format=="bc7" and encoder=="texconv":return _texconv(levels,srgb)
     out=[]
     for a in levels:
@@ -125,15 +127,15 @@ def _texconv(levels,srgb):
 # ---- files
 
 def _size(format,w,h):
-    unit=FORMATS[format][2];return w*h*unit if format=="rgba8" else ((w+3)//4)*((h+3)//4)*unit
+    unit=FORMATS[format][2];return w*h*unit if format in PLAIN else ((w+3)//4)*((h+3)//4)*unit
 
 def build(levels,format,*,header="auto",encoder="etcpak",srgb=False):
     """The bytes of a DDS file."""
     h,w=levels[0].shape[:2];dx10=header=="dx10" or FORMATS[format][3] is None;data=_encode(levels,format,encoder,srgb)
     for a,d in zip(levels,data):
         if len(d)!=_size(format,a.shape[1],a.shape[0]):raise ValueError("The encoder returned another size than expected")
-    linear,s,unit,legacy=FORMATS[format];n=len(levels);block=format!="rgba8";flags=0x1007|(0x80000 if block else 8)|(0x20000 if n>1 else 0)
-    head=struct.pack("<7I",124,flags,h,w,len(data[0]) if block else w*4,0,n)+bytes(44)+struct.pack("<2I4s5I",32,4,b"DX10" if dx10 else legacy,0,0,0,0,0)+struct.pack("<5I",0x1000|(0x400008 if n>1 else 0),0,0,0,0)
+    linear,s,unit,legacy=FORMATS[format];n=len(levels);block=format not in PLAIN;flags=0x1007|(0x80000 if block else 8)|(0x20000 if n>1 else 0)
+    head=struct.pack("<7I",124,flags,h,w,len(data[0]) if block else w*unit,0,n)+bytes(44)+struct.pack("<2I4s5I",32,4,b"DX10" if dx10 else legacy,0,0,0,0,0)+struct.pack("<5I",0x1000|(0x400008 if n>1 else 0),0,0,0,0)
     return b"DDS "+head+(struct.pack("<5I",s if srgb and s else linear,3,0,1,0) if dx10 else b"")+b"".join(data)
 
 def parse(raw):
@@ -167,6 +169,7 @@ def decode(d,index=0):
     from PIL import Image
     x=d["levels"][index];w,h=x["width"],x["height"]
     if d["format"]=="rgba8":return np.frombuffer(x["data"],np.uint8).reshape(h,w,4)
+    if d["format"]=="r8":out=np.zeros((h,w,4),np.uint8);out[...,3]=255;out[...,0]=np.frombuffer(x["data"],np.uint8).reshape(h,w);return out
     # The numbers of Pillow's block decoder are the numbers of the formats.
     n=int(d["format"][2]);W,H=(w+3)//4*4,(h+3)//4*4;mode={4:"L",5:"RGB"}.get(n,"RGBA");a=np.asarray(Image.frombytes(mode,(W,H),x["data"],"bcn",n,{1:"DXT1",3:"DXT5",4:"BC4",5:"BC5",7:"BC7"}[n]))[:h,:w];out=np.zeros((h,w,4),np.uint8);out[...,3]=255
     if n==4:out[...,0]=a
@@ -188,17 +191,17 @@ def write(image,path,*,kind,format,header="auto",encoder="etcpak",mips=True):
     """Write a DDS file, read it again and measure what the compression changed."""
     import numpy as np
     check(kind,format,header=header,encoder=encoder);w,h=image.size;path=Path(path)
-    if format!="rgba8" and (w%4 or h%4):raise ValueError(f"{w} x {h} is not a multiple of 4, which block compression needs")
+    if format not in PLAIN and (w%4 or h%4):raise ValueError(f"{w} x {h} is not a multiple of 4, which block compression needs")
     if max(w,h)>MAX_SIDE:raise ValueError("Too large for DDS here")
     a=np.asarray(image.convert("RGBA"));opaque=a[...,3].min()==255
-    if format in ("bc1","bc4","bc5") and not opaque:raise ValueError(format+" would lose the alpha channel; use bc3 or bc7")
-    if format=="bc4" and (a[...,0]!=a[...,1]).any() | (a[...,0]!=a[...,2]).any():raise ValueError("bc4 keeps one channel, but red, green and blue differ")
+    if format in ("bc1","bc4","bc5","r8") and not opaque:raise ValueError(format+" would lose the alpha channel; use bc3 or bc7")
+    if format in ("bc4","r8") and (a[...,0]!=a[...,1]).any() | (a[...,0]!=a[...,2]).any():raise ValueError(format+" keeps one channel, but red, green and blue differ")
     levels=mipmaps(image,kind,full=mips);srgb=kind in COLORS and FORMATS[format][1] is not None;raw=build(levels,format,header=header,encoder=encoder,srgb=srgb)
     if len(raw)>MAX_FILE:raise ValueError("The file would be larger than 512 MiB")
     with path.open("xb") as f:f.write(raw)
     d=read(path)
     if (d["format"],d["width"],d["height"],len(d["levels"]))!=(format,w,h,len(levels)):raise ValueError("The written file is not what was asked for")
-    used={"bc4":1,"bc5":2,"bc1":3}.get(format,4);worst=[];first=None;bad=False
+    used={"bc4":1,"r8":1,"bc5":2,"bc1":3}.get(format,4);worst=[];first=None;bad=False
     for i,x in enumerate(levels):
         off=abs(decode(d,i)[...,:used].astype(np.int16)-x[...,:used]);worst.append(round(float(off.mean()),2));first=off if i==0 else first
         # Even one flat color would be closer: wrong channel order or a damaged level, not ordinary compression.
@@ -207,7 +210,7 @@ def write(image,path,*,kind,format,header="auto",encoder="etcpak",mips=True):
     if bad:raise ValueError("The compressed file differs too much from the texture; it was not accepted")
     if kind in ("normal","normal-xy"):
         n=lambda b:_unit(b,format=="bc5" or kind=="normal-xy");angle=np.degrees(np.arccos(np.clip((n(decode(d))*n(levels[0])).sum(-1),-1,1)));facts["angle_degrees"]={"mean":round(float(angle.mean()),3),"p99":round(float(np.quantile(angle,.99)),3)}
-    return {"format":format,"header":d["header"],"srgb":d["srgb"],"mipmaps":len(levels),"encoder":encoder if format=="bc7" else "none" if format=="rgba8" else "pillow","gpu_memory_bytes":sum(len(x["data"]) for x in d["levels"]),"measured":facts}
+    return {"format":format,"header":d["header"],"srgb":d["srgb"],"mipmaps":len(levels),"encoder":encoder if format=="bc7" else "none" if format in PLAIN else "pillow","gpu_memory_bytes":sum(len(x["data"]) for x in d["levels"]),"measured":facts}
 
 def _unit(a,xy):
     from .upscale import _vectors

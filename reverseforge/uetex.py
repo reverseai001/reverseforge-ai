@@ -9,10 +9,11 @@ import re
 import struct
 
 # Name in Unreal -> (bytes of a block of 4x4 or None, name in dds.py or None, DXGI number)
-FORMATS={"DXT1":(8,"bc1",71),"DXT3":(16,None,74),"DXT5":(16,"bc3",77),"BC4":(8,"bc4",80),"BC5":(16,"bc5",83),"BC6H":(16,None,95),"BC7":(16,"bc7",98),"B8G8R8A8":(None,"rgba8",28)}  # a DDS gets it as RGBA, which more programs open
+FORMATS={"DXT1":(8,"bc1",71),"DXT3":(16,None,74),"DXT5":(16,"bc3",77),"BC4":(8,"bc4",80),"BC5":(16,"bc5",83),"BC6H":(16,None,95),"BC7":(16,"bc7",98),"B8G8R8A8":(None,"rgba8",28),"G8":(None,"r8",61),"G16":(None,None,56),"R16F":(None,None,54),"FloatRGBA":(None,None,10)}  # a DDS gets B8G8R8A8 as RGBA, which more programs open
+PIXEL={"B8G8R8A8":4,"G8":1,"G16":2,"R16F":2,"FloatRGBA":8}  # bytes of one pixel where there are no blocks
 _u=lambda b,at:struct.unpack_from("<I",b,at)[0]
 def size(form,w,h):
-    n=FORMATS[form][0];return w*h*4 if n is None else ((w+3)//4)*((h+3)//4)*n
+    n=FORMATS[form][0];return w*h*PIXEL[form] if n is None else ((w+3)//4)*((h+3)//4)*n
 def _chain(b,at,form,wide,high,count,spent,bulk):
     """Every way in which the levels from here on can lie: lists of (where, offset, size, w, h)."""
     if not count:
@@ -237,10 +238,10 @@ def header(number,wide,high,mips,row,blocks):
 def dds(b,bulk=b""):
     """The texture as a DDS with all its levels. The asset keeps apart whether its colours are sRGB; that is not told here."""
     t=find(b,len(bulk));number=FORMATS[t["format"]][2];n=len(t["levels"]);blocks=FORMATS[t["format"]][0]
-    return header(number,t["width"],t["height"],n,t["levels"][0][2] if blocks else t["width"]*4,blocks)+b"".join(_pieces(t,b,bulk))
+    return header(number,t["width"],t["height"],n,t["levels"][0][2] if blocks else t["width"]*PIXEL[t["format"]],blocks)+b"".join(_pieces(t,b,bulk))
 def _same(new,form):
     """Whether a DDS has this format."""
-    return (_u(new,128) if new[84:88]==b"DX10" else new[84:88]) in {"DXT1":{71,72,b"DXT1"},"DXT3":{74,75,b"DXT3"},"DXT5":{77,78,b"DXT5"},"BC4":{80,b"ATI1",b"BC4U"},"BC5":{83,b"ATI2",b"BC5U"},"BC6H":{95},"BC7":{98,99},"B8G8R8A8":{87,91,28,29}}[form]
+    return (_u(new,128) if new[84:88]==b"DX10" else new[84:88]) in {"DXT1":{71,72,b"DXT1"},"DXT3":{74,75,b"DXT3"},"DXT5":{77,78,b"DXT5"},"BC4":{80,b"ATI1",b"BC4U"},"BC5":{83,b"ATI2",b"BC5U"},"BC6H":{95},"BC7":{98,99},"B8G8R8A8":{87,91,28,29},"G8":{61},"G16":{56},"R16F":{54},"FloatRGBA":{10}}[form]
 def put(b,bulk,new):
     """(asset, .ubulk) with the levels of a DDS in the places of the old ones. new: a DDS of the same format and size, with at least as many levels."""
     t=find(b,len(bulk));form=t["format"];n,name,number=FORMATS[form]

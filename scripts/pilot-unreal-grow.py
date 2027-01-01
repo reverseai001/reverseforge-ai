@@ -18,7 +18,7 @@ def read(tool,paks,out,game,*more):
     r=subprocess.run(["dotnet",str(tool),str(paks),"--game",game,"--textures","--list","--out",str(out),*map(str,more)],capture_output=True,text=True,timeout=900)
     if not (out/"models.json").is_file():raise SystemExit("the reader failed: "+(r.stderr or r.stdout)[-900:])
     d=json.loads((out/"models.json").read_text(encoding="utf-8"));return {x["path"]:x for x in d["models"] if x["kind"]=="Texture2D"},d["not_read"]
-def dds(form,wide,high,levels):b=uetex.FORMATS[form][0];return uetex.header(NUMBER[form],wide,high,len(levels),len(levels[0]) if b else wide*4,b)+b"".join(levels)
+def dds(form,wide,high,levels):b=uetex.FORMATS[form][0];return uetex.header(NUMBER[form],wide,high,len(levels),len(levels[0]) if b else wide*uetex.PIXEL[form],b)+b"".join(levels)
 def one(tool,source,game,work,path=None,more=(),retoc=None):
     began=time.monotonic();path=path or next(source.rglob("*.pak"));box=path.suffix==".utoc";pack=inside.PACKS["UTOC" if box else "PAK"](path);parts=rework.parts_of(pack);files={};want={};old={};small={};no=Counter();r=random.Random(7);total=0
     for row in pack.rows:

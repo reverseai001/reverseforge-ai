@@ -24,7 +24,7 @@ from .largefiles import MIB,stream_hash
 
 PICTURES=(".png",".tif",".tiff",".tga",".bmp");MOST_FILE=1024*MIB
 # DXGI number and old four letters -> the name in dds.py; the texture gets back exactly the mark that the old one had.
-_DXGI={71:"bc1",72:"bc1",77:"bc3",78:"bc3",80:"bc4",83:"bc5",98:"bc7",99:"bc7",28:"rgba8",29:"rgba8"};_OLD={b"DXT1":"bc1",b"DXT5":"bc3",b"ATI1":"bc4",b"BC4U":"bc4",b"ATI2":"bc5",b"BC5U":"bc5"}
+_DXGI={71:"bc1",72:"bc1",77:"bc3",78:"bc3",80:"bc4",83:"bc5",98:"bc7",99:"bc7",28:"rgba8",29:"rgba8",61:"r8"};_OLD={b"DXT1":"bc1",b"DXT5":"bc3",b"ATI1":"bc4",b"BC4U":"bc4",b"ATI2":"bc5",b"BC5U":"bc5"}
 SCOPE="The archive was opened again and holds what it should. Whether the game loads and shows it is only known from the running game."
 
 def _one(path,name):
@@ -66,12 +66,15 @@ def _kept(old,new):
 def _turned(row,b):
     """Whether the first row of this texture is the bottom one of the picture."""
     return bool(row.get("flip")) or b[:4]==cr2w.MAGIC
+def _grey(b):return b[84:88]==b"DX10" and struct.unpack_from("<I",b,128)[0]==61  # a .dds of one channel without blocks, which Pillow does not open
 def _png(b,flip=False):
     """The largest level of a .dds as a PNG. flip: the first row of the texture is the bottom one, as in Unity."""
     from PIL import Image
     is_=assets.dds(b)
     if is_ is None or is_["format"].startswith("BC6") or is_["cube"]:raise ValueError("This texture does not fit into a PNG. Take it as dds")
     try:
+        if _grey(b):
+            d=dds.parse(b);x=d["levels"][0];i=Image.frombytes("L",(x["width"],x["height"]),x["data"]);out=io.BytesIO();(i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i).save(out,"PNG");return out.getvalue()
         with Image.open(io.BytesIO(b),formats=("DDS",)) as i:i.load();out=io.BytesIO();i=i if i.mode in ("L","RGB","RGBA") else i.convert("RGBA");(i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i).save(out,"PNG")
     except (OSError,NotImplementedError,ValueError) as e:raise ValueError("This texture cannot be turned into a PNG here. Take it as dds") from e
     return out.getvalue()
@@ -170,7 +173,7 @@ def guess(name,form):
     """What a texture is for, from its format and its name. A guess that the person can overrule."""
     stem=Path(name.replace("\\","/")).stem.casefold()
     if form=="bc5" or stem.endswith(("_n","_normal","_msn")):return "normal"
-    return "data" if form=="bc4" or stem.endswith(("_m","_s","_spec","_g","_p","_r","_l")) else "color"
+    return "data" if form in ("bc4","r8") or stem.endswith(("_m","_s","_spec","_g","_p","_r","_l")) else "color"
 def plan(path,name,*,beside=(),shared=None):
     """What there is to know before anything is changed. The study comes from memory when this package was read before."""
     path=Path(path);s=studies.study(path,shared=shared);kind,row,b=_one(path,name);is_=next((x.get("is") or {} for x in s["rows"] if studies.plain(x["path"])==studies.plain(name)),{});l=studies.links(s,beside);shown=row["path"].replace("\\","/")
@@ -207,7 +210,7 @@ def texture(source,old,name,*,use=None,mips=None,flip=False):
     form,header,n,code=f;use=use or guess(name,form);is_=assets.dds(old)
     if is_["cube"]:raise ValueError("This texture is a cube map. Put in a finished .dds")
     image=_picture(source,flip);full=(is_["mips"]>1 if mips is None else mips)
-    if form in ("bc1","bc4","bc5") and image.mode in ("RGBA","LA") and image.getextrema()[-1][0]==255:image=image.convert("RGB")
+    if form in ("bc1","bc4","bc5","r8") and image.mode in ("RGBA","LA") and image.getextrema()[-1][0]==255:image=image.convert("RGB")
     with tempfile.TemporaryDirectory(prefix="reverseforge-") as t:
         out=Path(t)/"new.dds";facts=dds.write(image,out,kind=use,format=form,header="dx10" if header=="dx10" or dds.FORMATS[form][3] is None else "legacy",mips=full);b=bytearray(out.read_bytes())
     if header=="dx10":struct.pack_into("<I",b,128,n)
