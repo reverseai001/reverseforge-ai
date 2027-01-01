@@ -9,8 +9,9 @@
   blender  the sets of ours to an editor and back
 
 Nothing of the public files is kept: the result holds numbers. No game has shown one: that is no part of this."""
-import argparse,json,math,os,random,shlex,struct,subprocess,sys,time
+import argparse,json,math,os,random,re,shlex,struct,subprocess,sys,time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from reverseforge import gltf,nifmove,redmove
@@ -83,7 +84,9 @@ def main():
         for c in s.clips:c.put(new_keys(r,c))
         z=bytes(s)
         for what,x in (("as it is",b),("changed",z)):f=source/f"set_{i}_{what.split()[0]}.anims";f.write_bytes(x);sets.append((what,f,x,rig,[m for _,m in made] if x is b else None))
-    (content/"basegame_1_engine.archive").write_bytes(rdar(rigs));to=o.work/"out";to.mkdir(exist_ok=True);run=subprocess.run([*shlex.split(o.wolvenkit),"export",str(source),"-o",str(to),"-gp",str(game)],capture_output=True,text=True,timeout=600);said=(run.stdout+run.stderr)
+    (content/"basegame_1_engine.archive").write_bytes(rdar(rigs));to=o.work/"out";to.mkdir(exist_ok=True);
+    def turn_out(f):q=subprocess.run([*shlex.split(o.wolvenkit),"export",str(f),"-o",str(to),"-gp",str(game)],capture_output=True,text=True,timeout=120);return q.stdout+q.stderr
+    with ThreadPoolExecutor(4) as pool:said="\n".join(pool.map(turn_out,[f for _,f,*_ in sets]))  # one file each: given a folder, it takes many at once from one archive, and some get lost
     n=Counter();worst={"place":0.0,"turning in degrees":0.0,"scale":0.0,"second":0.0};theirs={p.name.split(".")[0]:p for p in to.rglob("*.glb")};kinds=dict(zip(NAMES,("place","turning in degrees","scale")))
     # glTF has y up. WolvenKit turns every bone: (x, y, z) becomes (x, z, -y), a turning goes the same way, and a scale only changes its places.
     turned={"at":lambda v:(v[0],v[2],-v[1]),"turn":lambda v:(v[0],v[2],-v[1],v[3]),"scale":lambda v:(v[0],v[2],v[1])}
@@ -113,7 +116,7 @@ def main():
         # Which of its steps does not like what it gets.
         rig_=o.work/"rigs";rig_.mkdir();[(rig_/Path(p.replace("\\","/")).name).write_bytes(b[0]) for p,b in rigs[:2]]
         for what,c in (("the archive",["archive",str(content/"basegame_1_engine.archive"),"--list"]),("a skeleton",["convert","serialize",str(rig_),"-o",str(to)]),("a set",["convert","serialize",str(source/"set_0_as.anims"),"-o",str(to)]),("a set without a game",["export",str(source/"set_0_as.anims"),"-o",str(to)])):q=subprocess.run([*shlex.split(o.wolvenkit),*c],capture_output=True,text=True,timeout=120);e.setdefault("step_by_step",{})[what]=(q.stdout+q.stderr)[-900:]
-    e["wolvenkit"]={**n,"farthest":worst,"says":"" if theirs else said[-1500:],"seconds":round(time.monotonic()-t,1)}
+    e["wolvenkit"]={**n,"farthest":worst,"says":[f"{k} times: {x}" for x,k in Counter(re.sub(r"\d+","N",x)[:300] for x in said.splitlines() if "Error" in x or "Warning" in x or "xception" in x).most_common(12)],"seconds":round(time.monotonic()-t,1)}
     # ---- Blender
     if o.blender:
         t=time.monotonic();n=Counter();jobs=[];bl=o.work/"b";bl.mkdir(exist_ok=True);mine=[]

@@ -26,7 +26,7 @@ class Clip:
     def __init__(self,f,entry,chunks):
         bad=ValueError(ODD);self.f=f;at=entry.get("animation");a=f.objects[at] if at is not None else None
         if a is None or a.kind!="class" or a.type!="animAnimation" or a.get("animBuffer") is None:raise bad
-        self.about=a;self.name=str(a.get("name",default=""));self.seconds=a.get("duration",default=1.0);self.way=a.get("animationType",default="Normal");self.head=h=f.objects[a.get("animBuffer")];self.form=h.type;self.frames=h.get("numFrames",default=0);self.bones=h.get("numJoints",default=0);self.tracks=h.get("numTracks",default=0);self.lists=None
+        self.about=a;self.name=str(a.get("name",default=""));self.seconds=a.get("duration",default=1.0);self.way=a.get("animationType",default="Normal");self.head=h=f.objects[a.get("animBuffer")];self.form=h.type;self.travels=a.get("motionExtraction") is not None;self.frames=h.get("numFrames",default=0);self.bones=h.get("numJoints",default=0);self.tracks=h.get("numTracks",default=0);self.lists=None
         if h.kind!="class":raise bad
         if h.type!="animAnimationBufferCompressed":return
         d=h.v.get("dataAddress");which=d.get("unkIndex") if d is not None else None;start=d.get("fsetInBytes") if d is not None else None  # a zero is written there: what is left out is no zero
@@ -149,7 +149,7 @@ def to_glb(b,rig=None,only=None):
     g.d["skins"].append({"name":"Skeleton","joints":list(range(1,len(n)))});said=[]
     for c,l in zip(clips,lines):
         g.motion(c.called,[(bone+1,{"at":"translation","turn":"rotation","scale":"scale"}[k],False,*map(list,zip(*(nifmove._fine(keys) if k=="turn" else keys)))) for (bone,k),(_,keys) in sorted(l.items())])
-        said.append({"name":c.called,"seconds":round(c.seconds,4),"frames":c.frames,"bones":c.bones,"bones_that_move":len({bone for (bone,_),(_,keys) in l.items() if len(keys)>1}),**({"numbers_of_its_own":c.tracks,"these":"They move no bone (a face, for one). They stay as they are and are not shown"} if c.tracks else {}),**({"note":"This movement is added to another one. In an editor it looks bent, because it holds only the difference"} if c.way!="Normal" else {})})
+        said.append({"name":c.called,"seconds":round(c.seconds,4),"frames":c.frames,"bones":c.bones,"bones_that_move":len({bone for (bone,_),(_,keys) in l.items() if len(keys)>1}),**({"numbers_of_its_own":c.tracks,"these":"They move no bone (a face, for one). They stay as they are and are not shown"} if c.tracks else {}),**({"travels":"The way that the character goes is kept apart from its bones. It stays as it is and is not shown"} if c.travels else {}),**({"note":"This movement is added to another one. In an editor it looks bent, because it holds only the difference"} if c.way!="Normal" else {})})
     return bytes(g),{"kind":"movements of REDengine","movements":said,"skeleton":s.rig,"has_skeleton":bool(bones),**({"not_read":s.odd} if s.odd else {}),**({} if bones else {"note":"Without the .rig the bones come side by side, with numbers for names"})}
 @_guard
 def from_glb(b,new):
