@@ -68,7 +68,7 @@ def _group(rows,n,way,lead,entry):
     return 1,lead+b"".join(bytes([4])+e+bits(some) if k%2 else bytes([2])+e+_leb(len(some))+b"".join(map(one,some)) for k,(e,some) in enumerate(same.items()))
 class Cluster:
     """Objects by class. add() gives (list, object). A field is a number, numbers, a text, ("to", target, how many), ("each", [targets]), ("user", type, text or bytes) or ("list", form, numbers)."""
-    def __init__(self,ways=(0,),classes=MODEL):self.ways=ways;self.classes=classes;self.rows={};self.order=[]
+    def __init__(self,ways=(0,),classes=MODEL,flagged=False):self.flagged=flagged;self.ways=ways;self.classes=classes;self.rows={};self.order=[]
     def add(self,cls,tail=b"",**fields):
         if cls not in self.rows:self.rows[cls]=[];self.order.append(cls)
         self.rows[cls].append((fields,tail));return self.order.index(cls),len(self.rows[cls])-1
@@ -92,7 +92,9 @@ class Cluster:
                     if isinstance(v,str):found[2].setdefault((at,True),[]).append((j,(keep(v.encode()+b"\0",2),)))
                     elif isinstance(v,tuple) and v[0]=="to":found[1].setdefault((at,v[1][0],v[2]!=1 or kind[:3]=="PAr",False),[]).append((j,(v[1][1],v[2])))
                     elif isinstance(v,tuple) and v[0]=="each":
-                        if len(v[1])==1 and here=="PMaterialSet":found[1].setdefault((at,v[1][0][0],False,False),[]).append((j,(v[1][0][1],1)));continue
+                        if len(v[1])==1 and here=="PMaterialSet":
+                            # Beside objects with a list in the same field, smbedit expects the step (0) and the other reader goes by the flag: with the step and no flag, both read it.
+                            beside=any(isinstance(w,tuple) and w[0]=="each" and len(w[1])>1 for w in (r.get(path) for r,_ in rows));found[1].setdefault((at,v[1][0][0],beside and not self.flagged,False),[]).append((j,(v[1][0][1],0 if beside and not self.flagged else 1)));continue
                         found[0].setdefault((at,),[]).append((j,(len(v[1]),keep(bytes(4*len(v[1])),4))))
                         for k,t in enumerate(v[1]):found[1].setdefault((at,t[0],True,k),[]).append((j,(t[1],k)))
                     elif isinstance(v,tuple) and v[0]=="user":
@@ -115,9 +117,9 @@ class Cluster:
         return phyre.MAGIC+struct.pack("<20I",*(head[k] for k in phyre.HEAD))+table+lists+data+text+b"".join(struct.pack("<3I",*u) for u in users)+a+p+s+index+vertex
 ONE=[1.0,0,0,0,0,1.0,0,0,0,0,1.0,0,0,0,0,1.0]
 def moved(x,y,z):return ONE[:12]+[x,y,z,1.0]
-def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4):
+def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False):
     """Two bodies under two nodes: a plain square that stands aside, and a pole of three rings on two bones, with a movement. together: the streams of a vertex lie side by side, as others keep them."""
-    c=Cluster(ways);index=b"";vertex=b"";path=c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id="own/other.dds");c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id=picture)
+    c=Cluster(ways,flagged=flagged);index=b"";vertex=b"";path=c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id="own/other.dds");c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id=picture)
     w=[c.add("PWorldMatrix") for _ in range(3)];top=c.add("PNode",m_worldMatrix=("to",w[0],1),m_localMatrix=moved(0,1,0),m_name="Root");side=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[1],1),m_localMatrix=[0,0,-1.0,0,0,1.0,0,0,1.0,0,0,0,2,0,0,1.0],m_name="Board");pole=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[2],1),m_localMatrix=ONE,m_name="Pole")
     if bones:lower=c.add("PNode",m_parent=("to",pole,1),m_worldMatrix=("to",c.add("PWorldMatrix"),1),m_localMatrix=ONE,m_name="Lower");c.add("PNode",m_parent=("to",lower,1),m_worldMatrix=("to",c.add("PWorldMatrix"),1),m_localMatrix=moved(0,1,0),m_name="Upper")
     mats=[]

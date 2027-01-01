@@ -148,7 +148,7 @@ class File:
             for place,to,c in rows:
                 inside=place in many
                 if isinstance(to,tuple):
-                    to=(*to[:2],1 if inside else c)
+                    to=(*to[:2],1 if inside else c or 1)  # 0: the step of a single one whose neighbours have lists
                     if to[0]>=len(self.lists) or to[1]+to[2]>self.lists[to[0]][0][1]:raise ValueError("damaged")
                 elif to>=len(self.users):raise ValueError("damaged")
                 out[k].append((place,c if inside else 0,to))
