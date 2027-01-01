@@ -24,10 +24,8 @@ def find(b,start=0):
     return None
 def _f(v):return struct.unpack("<f",struct.pack("<f",v))[0]
 def _w(v):
-    """The fourth number of a turning. When the rounding of the other three made them too long, they give way."""
-    s=sum(x*x for x in v)
-    if s>1:q=math.sqrt(s);return (*(x/q for x in v),0.0)
-    return (*v,math.sqrt(1-s))
+    """The fourth number of a turning, as ACL works it out: also where rounding made the other three too long."""
+    v=(*v,math.sqrt(abs(1-sum(x*x for x in v))));q=math.sqrt(sum(x*x for x in v));return tuple(x/q for x in v) if q>1+1e-6 else v
 def _between(a,b,f,turn):
     """What a game shows between two pictures, where one was left out."""
     if turn and sum(x*y for x,y in zip(a,b))<0:b=[-x for x in b]
@@ -41,6 +39,17 @@ def _code(v,low,span,bits):
     x=0;top=(1<<bits)-1
     for y,l,s in zip(v,low,span):x=x<<bits|(max(0,min(top,round((y-l)/s*top))) if s else 0)
     return x
+def _packed(rows,low,span,sizes,close,own):
+    """[bits, range, codes] of a stretch, with the fewest bits that keep every number close enough."""
+    for bits in sizes:
+        if bits>23:break
+        top=(1<<bits)-1;codes=[]
+        for v in rows:
+            x=_code(v,low,span,bits)
+            if any(abs(l+s*(x>>bits*(2-c)&top)/top-y)>close for c,(y,l,s) in enumerate(zip(v,low,span))):break
+            codes.append(x)
+        else:return [bits,own,codes]
+    return [sizes[-1],own and bytes(6),[_raw(v) for v in rows]]
 def _raw(v):return int.from_bytes(struct.pack(f">{len(v)}f",*v),"big")
 class Clip:
     """A block. lines(kind, track) gives its values; set() gives it others; bytes() writes it."""
@@ -55,7 +64,7 @@ class Clip:
         self.form=x>>4&15
         if self.form not in (0,2,3):raise ValueError("The turnings of this movement are kept in a form that is not known here")
         if not 0<self.tracks<=65535 or not 0<self.samples<=MOST:raise ValueError("The movement packed with ACL is damaged")
-        self.scaled=bool(x&1);self.rest=float(x>>1&1);self.loops=bool(x>>30&1);self.named=bool(x>>31);self.known=self.version==7 or bool(x>>9&1);self.b=b
+        self.scaled=bool(x&1);self.rest=float(x>>1&1);self.loops=bool(x>>30&1);self.named=bool(x>>31);self.known=self.version==7 or bool(x>>9&1);self.b=b;self.sizes=_BITS.get(self.version,(*range(3,20),31))
         self.spread={"rotation":self.form==3,"translation":bool(x>>3&1),"scale":bool(x>>2&1)};self.wide={"rotation":4 if self.form==0 else 3,"translation":3,"scale":3}
         try:self._read()
         except (struct.error,IndexError):raise ValueError("The movement packed with ACL is damaged") from None
@@ -188,8 +197,13 @@ class Clip:
         for (k,i),(ends,parts) in self.move.items():
             whole=self.line(k,i)
             for s,part in enumerate(parts):
-                old=dict(zip(self.keep[s],part[2]));bits,own=part[:2];a=self.starts[s]
-                part[2]=[old[c] if c in old else 0 if not bits else _raw([_f(x) for x in whole[a+c][:self.wide[k]]]) if bits==_PLAIN or bits>23 else _code(whole[a+c],*_range(ends,own),bits) for c in range(self._count(s))]
+                bits,own,codes=part;a=self.starts[s];rows=[[_f(x) for x in v[:self.wide[k]]] for v in whole[a:a+self._count(s)]]
+                if not bits:part[2]=[0]*len(rows)
+                elif bits==_PLAIN or bits>23:part[2]=[_raw(v) for v in rows]
+                else:
+                    part[:]=_packed(rows,*_range(ends,own),[bits]+[x for x in self.sizes if x>bits],CLOSE[k],own)
+                    if part[0]==bits:
+                        for c,x in zip(self.keep[s],codes):part[2][c]=x
         self.keep=[list(range(self._count(s))) for s in range(len(self.starts))];self.flags&=~(1<<10)
     def set(self,k,i,line):
         """Gives a bone other values: one, or one for each picture."""
@@ -215,13 +229,5 @@ class Clip:
             if len(parts)>1:
                 u=[[(x-l)/s if s else 0.0 for x in c] for c,l,s in zip(zip(*p),low,span)];first=[max(0,min(255,math.floor(min(c)*255+1e-9))) for c in u];size=[max(0,min(255,math.ceil(max(c)*255-f-1e-9))) for c,f in zip(u,first)]
                 own=bytes(first+size);a,e=_range((*low,*span),own)
-            for bits in _BITS.get(self.version,(*range(3,20),31)):
-                if bits>23:codes=plain(p);own=bytes(6) if own is not None else None;break
-                codes=[];good=True;top=(1<<bits)-1
-                for v in p:
-                    x=_code(v,a,e,bits)
-                    if any(abs(l+s*(x>>bits*(2-c)&top)/top-y)>close for c,(y,l,s) in enumerate(zip(v,a,e))):good=False;break
-                    codes.append(x)
-                if good:break
-            out.append([bits,own,codes])
+            out.append(_packed(p,a,e,self.sizes,close,own))
         self.move[k,i]=[(*low,*span),out]

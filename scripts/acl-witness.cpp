@@ -85,7 +85,7 @@ int main(int n, char** a)
 			for (uint32_t s = 0; s < pictures; ++s)
 			{
 				auto at = [&](int k, int j) {
-					const float w = how[k] == 1 ? 0.0F : float(how[k] == 3 ? std::min(s, pictures / 3) : s);
+					const float w = how[k] == 1 ? 0.0F : float(how[k] == 3 ? std::min(s, pictures / 3) : c % 9 == 4 && s + 1 == pictures ? 0 : s);	// some end where they began
 					return how[k] == 4 ? u(-1, 1) : p[k][j][0] * std::sin(p[k][j][1] * w + p[k][j][2]);
 				};
 				rtm::quatf q = how[0] == 0 ? rtm::quatf(rtm::quat_identity()) : rtm::quat_normalize(rtm::quat_set(at(0, 0), at(0, 1), at(0, 2), at(0, 3) + 0.3F));
