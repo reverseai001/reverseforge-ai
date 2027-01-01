@@ -23,12 +23,12 @@ def body(r,n):return [(f"bone_{i}",-1 if not i else r.randrange(max(0,i-4),i),tu
 def three(q):
     """The three numbers for a turning, worked out here again: q = (v * sqrt(2 - |v|²), 1 - |v|²)."""
     k=1/math.sqrt(1+abs(q[3]));return [x*k for x in q[:3]],int(q[3]<0)
-def clip(r,bones,name,i):
-    """A movement of ours, and what it means: {(bone, kind): [(second, value)]}."""
+def clip(r,bones,name,i,even=False):
+    """A movement of ours, and what it means: {(bone, kind): [(second, value)]}. even: its keys lie on pictures, as in a movement that came out of an editor."""
     seconds=r.choice((.5,1.0,2.4,7.0));frames=round(seconds*30)+1;plain=i%3==2;raw=[];keys=[];still=[];means={}
     for b in range(bones):
         for k in range(3):
-            n=1 if r.random()<.5 or k==2 and i%4 else r.randrange(2,12);times=[0] if n==1 else sorted({0,65535,*(r.randrange(1,65535) for _ in range(n-2))});rows=means[b,NAMES[k]]=[]
+            n=1 if r.random()<.5 or k==2 and i%4 else r.randrange(2,12);times=[0] if n==1 else sorted({0,65535,*(round(r.randrange(1,frames-1)/(frames-1)*65535) if even else r.randrange(1,65535) for _ in range(n-2))});rows=means[b,NAMES[k]]=[]
             at=[r.uniform(-1,1) for _ in range(3)];turn=some(r)
             for t in times:
                 if k==1:
@@ -83,7 +83,7 @@ def main():
         for c in s.clips:c.put(new_keys(r,c))
         z=bytes(s)
         for what,x in (("as it is",b),("changed",z)):f=source/f"set_{i}_{what.split()[0]}.anims";f.write_bytes(x);sets.append((what,f,x,rig,[m for _,m in made] if x is b else None))
-    (content/"own.archive").write_bytes(rdar(rigs));to=o.work/"out";to.mkdir(exist_ok=True);run=subprocess.run([*shlex.split(o.wolvenkit),"export",str(source),"-o",str(to),"-gp",str(game)],capture_output=True,text=True,timeout=600);said=(run.stdout+run.stderr)
+    (content/"basegame_1_engine.archive").write_bytes(rdar(rigs));to=o.work/"out";to.mkdir(exist_ok=True);run=subprocess.run([*shlex.split(o.wolvenkit),"export",str(source),"-o",str(to),"-gp",str(game)],capture_output=True,text=True,timeout=600);said=(run.stdout+run.stderr)
     n=Counter();worst={"place":0.0,"turning in degrees":0.0,"scale":0.0,"second":0.0};theirs={p.name.split(".")[0]:p for p in to.rglob("*.glb")};kinds=dict(zip(NAMES,("place","turning in degrees","scale")))
     # glTF has y up. WolvenKit turns every bone: (x, y, z) becomes (x, z, -y), a turning goes the same way, and a scale only changes its places.
     turned={"at":lambda v:(v[0],v[2],-v[1]),"turn":lambda v:(v[0],v[2],-v[1],v[3]),"scale":lambda v:(v[0],v[2],v[1])}
@@ -112,11 +112,13 @@ def main():
     if not theirs:
         # Which of its steps does not like what it gets.
         rig_=o.work/"rigs";rig_.mkdir();[(rig_/Path(p.replace("\\","/")).name).write_bytes(b[0]) for p,b in rigs[:2]]
-        for what,c in (("the archive",["archive",str(content/"own.archive"),"--list"]),("a skeleton",["convert","serialize",str(rig_),"-o",str(to)]),("a set",["convert","serialize",str(source/"set_0_as.anims"),"-o",str(to)]),("a set without a game",["export",str(source/"set_0_as.anims"),"-o",str(to)])):q=subprocess.run([*shlex.split(o.wolvenkit),*c],capture_output=True,text=True,timeout=120);e.setdefault("step_by_step",{})[what]=(q.stdout+q.stderr)[-900:]
+        for what,c in (("the archive",["archive",str(content/"basegame_1_engine.archive"),"--list"]),("a skeleton",["convert","serialize",str(rig_),"-o",str(to)]),("a set",["convert","serialize",str(source/"set_0_as.anims"),"-o",str(to)]),("a set without a game",["export",str(source/"set_0_as.anims"),"-o",str(to)])):q=subprocess.run([*shlex.split(o.wolvenkit),*c],capture_output=True,text=True,timeout=120);e.setdefault("step_by_step",{})[what]=(q.stdout+q.stderr)[-900:]
     e["wolvenkit"]={**n,"farthest":worst,"says":"" if theirs else said[-1500:],"seconds":round(time.monotonic()-t,1)}
     # ---- Blender
     if o.blender:
-        t=time.monotonic();n=Counter();jobs=[];bl=o.work/"b";bl.mkdir(exist_ok=True);mine=[(f,b,rig) for what,f,b,rig,_ in sets if what=="as it is" and len(rig)>1][:10];worst=[9e9,0.0]
+        t=time.monotonic();n=Counter();jobs=[];bl=o.work/"b";bl.mkdir(exist_ok=True);mine=[]
+        for i in range(10):rig=body(r,r.choice((3,12,40,90)));mine.append((bl/f"set_{i}",R.anims([clip(r,len(rig),f"move_{i}_{j}",i+j,True)[0] for j in range(1+i%3)],"own\\rig.rig"),rig))
+        worst=[9e9,0.0]
         for f,b,rig in mine:
             (bl/f"{f.stem}.glb").write_bytes(redmove.to_glb(b,R.rig(rig))[0])
             for do in ("nothing","bones"):jobs.append({"in":str(bl/f"{f.stem}.glb"),"out":str(bl/f"{f.stem}-{do}.glb"),"do":do,"rate":30})
