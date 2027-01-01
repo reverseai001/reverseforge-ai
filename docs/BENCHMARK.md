@@ -1393,3 +1393,18 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 - Os dois erros que sobram são a cor e o normal de um machado que fica na pasta de objetos. Chamar de arma também faz sentido.
 - **Ajuda pouco nestes mods:** só 3 respostas eram novas, porque as pastas das texturas já dizem quase tudo. O ganho esperado é em jogos com pastas que não dizem nada, e isso **não foi medido**.
 - **Limites:** o mínimo de dois foi escolhido nestes mesmos mods. No FFXII os mapas e os modelos deles ficam na mesma pasta, então nada muda ali.
+
+## 42. A mesma imagem em outro tamanho ou compactação
+`scripts/bench-texture-same.py`; `benchmarks/results/texture-same-1.json`. 199 texturas CC0, com cópias menores feitas por nós. Cada imagem vira 16 por 16 tons e uma cor média; a cópia precisa ter tons parecidos (0,95), cor próxima e a mesma proporção.
+
+| Cópia | Achadas, de 157 | Ligadas à imagem errada |
+| --- | --- | --- |
+| Metade ou um quarto do tamanho | 157 | 0 |
+| Metade, em BC1 | 153 | 0 |
+| Um quarto, em BC1 | 148 | 0 |
+| Um oitavo, em BC1 | 118 | 0 |
+
+- **42 das 199 ficam sem resposta**: são lisas demais, e duas paredes lisas não são a mesma imagem. Nenhuma textura diferente foi ligada a outra.
+- Comparar 30 mil imagens leva 6 segundos na VM.
+- Serve de dica para objeto e material. Nada é apagado nem deixado de fora por ser cópia. Os mesmos bytes já eram achados pelo hash, e só são ampliados uma vez.
+- **Limite:** cópias recortadas, giradas ou com outra cor não são achadas. Nenhuma textura é de um jogo.

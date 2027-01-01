@@ -152,9 +152,10 @@ class Model:
 _NAMES={"normal":{"n","nrm","norm","normal","normals","nmap","nml","normalmap"},"color":{"albedo","diffuse","diff","dif","d","basecolor","base","color","colour","col"},
         "data":{"rough","roughness","metal","metallic","metalness","ao","occlusion","height","disp","displacement","gloss","mask","orm","rma","arm","specular","spec"},"ui":{"ui","hud","icon","icons","font","logo","cursor"}}
 
-def suggest(path):
+def suggest(path,mark=False):
     """A suggestion for the kind of a texture, only if its name and its pixels agree. Everything else is for a person to decide."""
     import numpy as np
+    from . import texture_same
     from .textureforge import _read
     image,meta=_read(path);a=np.asarray(image.convert("RGBA")).reshape(-1,4);a=a[::max(1,len(a)//65536)];v=a[:,:3]/127.5-1;length=np.sqrt((v**2).sum(1));spread=(a[:,:3].max(1).astype(int)-a[:,:3].min(1)).max()
     full=float((abs(length-1)<0.1).mean())>0.9 and float((v[:,2]>0).mean())>0.95
@@ -168,7 +169,7 @@ def suggest(path):
     else:
         kind=named[0];why="by name"
         if kind=="color" and meta["transparent_pixels"] and float(((a[:,3]<=8)|(a[:,3]>=247)).mean())>0.98:kind="cutout";why="by name; alpha is almost only on or off"
-    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=2}
+    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=2,**({"mark":texture_same.mark(image)} if mark else {})}
 
 def classify(folder,*,authorized):
     from .largefiles import inventory

@@ -24,7 +24,7 @@ Três respostas por textura, cada uma com valor, confiança (`sure`, `likely`, `
 - **map:** color, normal, roughness, metallic, ao, height, specular, emissive, opacity, subsurface, packed, mask, other.
 - **stuff:** stone, wood, fabric, metal, skin, hair, leather, glass, sand, earth, water, plant, other.
 
-Quem fala, do mais forte ao mais fraco: você; os mesmos bytes, já respondidos; o pacote de conhecimento do jogo; materiais do projeto, pastas iguais do mesmo jogo e os modelos que usam a textura; palavras do caminho e pixels; outras texturas do mesmo material; o modelo que olha a imagem. Duas fontes da mesma força que discordam deixam a resposta **em aberto**, com as duas à vista.
+Quem fala, do mais forte ao mais fraco: você; os mesmos bytes, já respondidos; o pacote de conhecimento do jogo; materiais do projeto, pastas iguais do mesmo jogo e os modelos que usam a textura; palavras do caminho e pixels; a mesma imagem em outro tamanho; outras texturas do mesmo material; o modelo que olha a imagem. Duas fontes da mesma força que discordam deixam a resposta **em aberto**, com as duas à vista.
 
 ```powershell
 $rf texture-kinds list C:\projeto T-... --where object=unknown

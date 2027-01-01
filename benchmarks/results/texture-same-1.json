@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "kind": "texture-same",
+ "textures": 199,
+ "too_even_to_say": 42,
+ "different_ones_joined": 0,
+ "rows": [
+  {
+   "copy": "half",
+   "found": 157,
+   "wrong": 0
+  },
+  {
+   "copy": "quarter",
+   "found": 157,
+   "wrong": 0
+  },
+  {
+   "copy": "half, BC1",
+   "found": 153,
+   "wrong": 0
+  },
+  {
+   "copy": "quarter, BC1",
+   "found": 148,
+   "wrong": 0
+  },
+  {
+   "copy": "an eighth, BC1",
+   "found": 118,
+   "wrong": 0
+  }
+ ],
+ "alike": 0.95
+}

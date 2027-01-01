@@ -5,8 +5,8 @@
     packs() / bring(file)               knowledge about the files of one game, engine or family of games: paths, endings, names, where a mod goes
     tell(path, ...)                     the same for one path
 
-Who speaks, the strongest first: the person; the same bytes, answered before; the knowledge pack of the game; the materials of the project and the models that
-use the texture; then words of the path, the other maps of the same material, and, when it was asked, a model that looks at the picture. Two of the same strength that disagree leave the
+Who speaks, the strongest first: the person; the same bytes, answered before; the knowledge pack of the game; the materials of the project the models that
+use the texture, and a copy of the picture in another size; then words of the path, the other maps of the same material, and, when it was asked, a model that looks at the picture. Two of the same strength that disagree leave the
 answer open, and both are shown. Nothing is forced: an open answer is an answer. A wish of a person is kept for that game and never becomes a rule for all."""
 import json
 import re
@@ -112,7 +112,7 @@ def by_words(rel):
     return out
 def decide(said):
     """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open."""
-    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model") else 5 if s["by"]!="eye" else 6)
+    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model","same-picture") else 5 if s["by"]!="eye" else 6)
     if not said:return {"value":None,"trust":"unknown","by":None,"why":"nothing says it"}
     top=min(map(rank,said));first=[s for s in said if rank(s)==top];values={s["value"] for s in first};rest=[s for s in said if s["value"]!=first[0]["value"]]
     if len(values)>1:return {"value":None,"trust":"unknown","by":None,"why":"two sources disagree","against":first}
@@ -157,15 +157,21 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
     d=sets.load(root,ident);known=packs();up=_above(d["folder"]);now=game or d.get("game")
     if now not in (None,"none") and now not in known:raise ValueError("Unknown knowledge pack. There are: "+", ".join(known))
     with closing(sets._db(root,ident)) as db:
-        rows=[dict(r) for r in db.execute("SELECT path,sha,kind,own,why,gray,form,alpha,material,own_kinds,problem,seen FROM files WHERE looked=1 ORDER BY path")];guess=None
+        rows=[dict(r) for r in db.execute("SELECT path,sha,kind,own,why,gray,form,alpha,material,own_kinds,problem,seen,copy FROM files WHERE looked=1 ORDER BY path")];guess=None
         if now is None:guess=found(d["folder"],[r["path"] for r in rows],known)
-        pack=known.get(now or guess);scope=pack["id"] if pack else "";sha,seats=_remembered(scope);habits=purpose.sources();kin=purpose.families((r["path"] for r in rows),habits);told={}
+        pack=known.get(now or guess);scope=pack["id"] if pack else "";sha,seats=_remembered(scope);heads={r["path"]:r["copy"] or r["path"] for r in rows};yours=defaultdict(lambda:defaultdict(dict))
+        for r in rows:
+            for ask,v in json.loads(r["own_kinds"] or "{}").items():yours[heads[r["path"]]][ask][v]=r["path"]
+        habits=purpose.sources();kin=purpose.families((r["path"] for r in rows),habits);told={}
         for r in rows:
             said=defaultdict(list);p=r["path"];group=what=None
             for ask,v in json.loads(r["own_kinds"] or "{}").items():said[ask].append(_say(v,"sure","person","you said it"))
             for ask in ASKS:
                 if (r["sha"],ask) in sha:said[ask].append(_say(sha[(r["sha"],ask)],"sure","same-bytes","you said it of the same picture before"))
                 if scope and (v:=seats.get((_seat(up,p),ask))):said[ask].append(_say(v,"likely","same-folder","you said it of others in such a folder of this game"))
+            for ask in ("object","stuff"):
+                x=yours[heads[p]][ask]
+                if len(x)==1 and p not in x.values():v,q=next(iter(x.items()));said[ask].append(_say(v,"likely","same-picture","you said it of the same picture in another size: "+q.rsplit("/",1)[-1]))
             if pack:
                 a,group,what=by_pack(pack,up+"/"+p,sure=bool(now))
                 for ask,v in a.items():said[ask].append(v)
@@ -186,16 +192,17 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
             for ask,(v,why) in (old.get("users") or {}).items():said[ask].append(_say(v,"likely","model",why))
             for ask,(v,share) in ((old.get("eye") or {}).get("said") or {}).items() if (old.get("eye") or {}).get("sha")==r["sha"] else ():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
             told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":r["material"]}
-        # The maps of one material show one thing: what is known of one holds for the others as a hint.
+        # Copies of one picture, and the maps of one material, show one thing: what is known of one holds for the others as a hint.
         kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
-        for p,x in told.items():by[x["material"]].append(p)
-        for v in by.values():
+        for p in told:by[("same-picture",heads[p])].append(p)  # first: a smaller copy shows the same
+        for p,x in told.items():by[("same-material",x["material"])].append(p)
+        for (how,_),v in by.items():
             for ask in ("object","stuff"):
                 have={kinds[p][ask]["value"]:p for p in v if kinds[p][ask]["value"]}
                 if len(have)==1 and len(v)>1:
                     value,who=next(iter(have.items()))
                     for p in v:
-                        if kinds[p][ask]["value"] is None and not kinds[p][ask].get("against"):kinds[p][ask]=_say(value,"likely","same-material","as "+who.rsplit("/",1)[-1])
+                        if kinds[p][ask]["value"] is None and not kinds[p][ask].get("against"):kinds[p][ask]=_say(value,"likely",how,"as "+who.rsplit("/",1)[-1])
         db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why='pack'")
         for p,k in kinds.items():
             x=told[p];db.execute("UPDATE files SET object=?,map=?,stuff=?,told=?,game=?,seen=? WHERE path=?",(*(k[a]["value"] for a in ASKS),json.dumps({**{a:{b:c for b,c in k[a].items() if b!="value"} for a in ASKS},**{a:x[a] for a in ("group","what") if x[a]}},ensure_ascii=False),scope or None,x["seen"],p))
@@ -210,13 +217,13 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
 def overview(root,ident):
     """How many textures of each kind, how sure, and what is open."""
     sets.load(root,ident)
-    with closing(sets._db(root,ident)) as db:rows=db.execute("SELECT object,map,stuff,told FROM files WHERE looked=1 AND skip<2 AND problem IS NULL").fetchall()
+    with closing(sets._db(root,ident)) as db:rows=db.execute("SELECT object,map,stuff,told,copy FROM files WHERE looked=1 AND skip<2 AND problem IS NULL").fetchall()
     out={}
     for ask in ASKS:
         n=defaultdict(Counter)
         for r in rows:n[r[ask] or "unknown"][json.loads(r["told"] or "{}").get(ask,{}).get("trust","unknown")]+=1
         out[ask]={k:{"files":sum(c.values()),**{t:c[t] for t in ("sure","likely") if c[t]}} for k,c in sorted(n.items(),key=lambda x:-sum(x[1].values()))}
-    return {"files":len(rows),"kinds":out}
+    return {"files":len(rows),"copies_in_another_size":sum(r["copy"] is not None for r in rows),"kinds":out}
 def where(d=None,**which):
     """SQL for a choice of textures. object, map, stuff: a value or a list; "unknown" is an open answer. path: a pattern. group and trust too."""
     s=["1=1"];v=[]
@@ -244,10 +251,10 @@ def listed(root,ident,*,limit=50,offset=0,find=None,**which):
     if type(limit) is not int or not 1<=limit<=sets.AT_ONCE or type(offset) is not int or offset<0:raise ValueError("Invalid search options")
     sets.load(root,ident);s,v=where(**which);a,b=sets._where(find=find)
     with closing(sets._db(root,ident)) as db:
-        n=db.execute(f"SELECT count(*) FROM files WHERE {s} AND {a}",v+b).fetchone()[0];rows=db.execute(f"SELECT path,object,map,stuff,told,material FROM files WHERE {s} AND {a} ORDER BY path LIMIT ? OFFSET ?",(*v,*b,limit,offset)).fetchall()
+        n=db.execute(f"SELECT count(*) FROM files WHERE {s} AND {a}",v+b).fetchone()[0];rows=db.execute(f"SELECT path,object,map,stuff,told,material,copy FROM files WHERE {s} AND {a} ORDER BY path LIMIT ? OFFSET ?",(*v,*b,limit,offset)).fetchall()
     out=[]
     for r in rows:
-        t=json.loads(r["told"] or "{}");out.append({"path":r["path"],**{k:{"value":r[k],**t.get(k,{"trust":"unknown"})} for k in ASKS},**{k:t[k] for k in ("group","what") if k in t},"material":r["material"]})
+        t=json.loads(r["told"] or "{}");out.append({"path":r["path"],**{k:{"value":r[k],**t.get(k,{"trust":"unknown"})} for k in ASKS},**{k:t[k] for k in ("group","what") if k in t},"material":r["material"],**({"copy_of":r["copy"]} if r["copy"] else {})})
     return {"total":n,"files":out,**({"next_offset":offset+limit} if offset+limit<n else {})}
 def correct(root,ident,answers,*,paths=None,choice=None,learn=True):
     """The person says what textures are: {object, map, stuff} with a value, or "auto" to take it back. learn: the same bytes get the answer in later projects, and folders like this one of the same game a hint."""

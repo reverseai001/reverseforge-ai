@@ -21,7 +21,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
-from . import diagnostics,filecare,needs,projects,purpose,stores
+from . import diagnostics,filecare,needs,projects,purpose,stores,texture_same
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
@@ -48,7 +48,7 @@ def _db(root,ident):
     try:
         db.execute(_TABLE)
         have={r["name"] for r in db.execute("PRAGMA table_info(files)")}
-        for c in ("way","object","map","stuff","told","game","own_kinds","seen"):  # way: lists of 4.9; the others: texture_kinds
+        for c in ("way","object","map","stuff","told","game","own_kinds","seen","mark","copy"):  # way: lists of 4.9; the others: texture_kinds
             if c not in have:db.execute(f"ALTER TABLE files ADD COLUMN {c} TEXT")
         return db
     except sqlite3.DatabaseError as e:
@@ -124,11 +124,11 @@ def _look(folder,rel):
     if _linked(folder,rel):return {"problem":"Links are not followed"}
     try:
         from .upscale import suggest
-        head=filecare.picture_facts(p) or {};h=stream_hash(p);r=suggest(p);why={"name and vectors agree":"agrees","by name":"name","by name; alpha is almost only on or off":"name"}.get(r["reason"]);kind=r["class"];form=head.get("format","")
+        head=filecare.picture_facts(p) or {};h=stream_hash(p);r=suggest(p,mark=True);why={"name and vectors agree":"agrees","by name":"name","by name; alpha is almost only on or off":"name"}.get(r["reason"]);kind=r["class"];form=head.get("format","")
         # A format can say what the name does not: BC5 stores two channels, as normal maps do, and BC4 one.
         if kind is None and form=="DDS BC5":kind,why="normal-xy","format"
         elif kind is None and form=="DDS BC4":kind,why="data","format"
-        return {"sha":h["sha256"],"width":r["width"],"height":r["height"],"form":form,"mips":head.get("mipmaps"),"alpha":int(r["alpha"]),"gray":int(r["gray"]),"kind":kind,"why":why if kind else r["reason"][:200]}
+        return {"sha":h["sha256"],"width":r["width"],"height":r["height"],"form":form,"mips":head.get("mipmaps"),"alpha":int(r["alpha"]),"gray":int(r["gray"]),"mark":r["mark"],"kind":kind,"why":why if kind else r["reason"][:200]}
     except (ValueError,OSError,SyntaxError,MemoryError) as e:return {"problem":(str(e) or type(e).__name__)[:300]}
 def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=None):
     """Look at every texture that is new or changed since the last time."""
@@ -155,8 +155,11 @@ def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=N
                 if stop():return {"status":"stopped","done":done,"total":total}
                 part=todo[i:i+16]
                 for n,r in zip(part,pool.map(lambda n:_look(folder,n),part)):
-                    db.execute("UPDATE files SET sha=:sha,width=:width,height=:height,form=:form,mips=:mips,alpha=:alpha,gray=:gray,kind=:kind,why=:why,problem=:problem,looked=1 WHERE path=:path",{k:r.get(k) for k in ("sha","width","height","form","mips","alpha","gray","kind","why","problem")}|{"path":n})
+                    db.execute("UPDATE files SET sha=:sha,width=:width,height=:height,form=:form,mips=:mips,alpha=:alpha,gray=:gray,mark=:mark,kind=:kind,why=:why,problem=:problem,looked=1 WHERE path=:path",{k:r.get(k) for k in ("sha","width","height","form","mips","alpha","gray","mark","kind","why","problem")}|{"path":n})
                 db.commit();done+=len(part);say(phase="look",done=done,total=total)
+        # The same picture in another size or compression. The same bytes are known by their hash.
+        if todo or len(old)!=len(now):
+            db.execute("UPDATE files SET copy=NULL");db.executemany("UPDATE files SET copy=? WHERE path=?",[(b,a) for a,b in texture_same.groups([tuple(r) for r in db.execute("SELECT path,width,height,mark FROM files WHERE mark IS NOT NULL AND problem IS NULL")]).items()])
         # Neighbours: wood.png beside wood_n.png is the color of that material. This is likely and no proof.
         db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why IN ('siblings','habit','pack')")
         db.execute("UPDATE files SET kind='color',why='siblings' WHERE kind IS NULL AND problem IS NULL AND gray=0 AND why='the name does not say what it is' AND EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('normal','normal-xy','data')) AND NOT EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('color','cutout'))")

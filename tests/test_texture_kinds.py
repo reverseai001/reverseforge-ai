@@ -114,6 +114,15 @@ class Folder(unittest.TestCase):
             r=self.rows();self.assertEqual(("weapons","likely","model"),tuple(r["own/a.png"]["object"][k] for k in ("value","trust","by")));self.assertIn("2 of 2 models",r["own/a.png"]["object"]["why"]);self.assertIsNone(r["own/b.png"]["object"]["value"]);self.assertEqual("eye",r["own/other.png"]["stuff"]["by"])
             kinds.correct(self.root,self.ident,{"object":"ground"},paths=["own/other.png"])
         kinds.sort(self.root,self.ident,users={});self.assertIsNone(self.rows()["own/a.png"]["object"]["value"],"and new models take the place of the old ones")
+    def test_a_smaller_copy_shows_the_same(self):
+        from reverseforge import texture_same as same
+        def picture(seed,side):return Image.fromarray(np.random.default_rng(seed).integers(0,255,(8,8,3),np.uint8)).resize((side,side),Image.Resampling.BICUBIC)
+        f=self.base/"oito/x";f.mkdir(parents=True)
+        for name,seed,side in (("aaa/q1.png",1,128),("bbb/q2.png",1,32),("ccc/q3.png",2,128),("ddd/door9.png",3,64),("eee/q9.png",3,32)):p=f/name;p.parent.mkdir();picture(seed,side).save(p)
+        flat(f/"fff.png",(90,90,90));flat(f/"ggg.png",(90,90,90)).write_bytes((f/"fff.png").read_bytes()+b"x");self.ident=self.take("oito",f);r=kinds.sort(self.root,self.ident);self.assertEqual(2,r["copies_in_another_size"],"an even picture is never a copy");v=self.rows();self.assertEqual("aaa/q1.png",v["bbb/q2.png"]["copy_of"]);self.assertNotIn("copy_of",v["ccc/q3.png"])
+        self.assertEqual(("architecture","same-picture"),tuple(v["eee/q9.png"]["object"][k] for k in ("value","by")))
+        kinds.correct(self.root,self.ident,{"object":"sky"},paths=["bbb/q2.png"]);v=self.rows();self.assertEqual(("sky","likely","same-picture"),tuple(v["aaa/q1.png"]["object"][k] for k in ("value","trust","by")));self.assertIsNone(v["ccc/q3.png"]["object"]["value"]);self.assertEqual({},same.groups([]))
+        self.assertEqual({},same.groups([("a",64,64,same.mark(picture(5,64))),("b",64,32,same.mark(picture(5,64)))]),"another shape is another picture")
     def test_rules_for_some_textures(self):
         kinds.sort(self.root,self.ident,game="ffxii");sets.settle(self.root,self.ident,scale=2,model="auto",goal="remaster",rules=[{"where":{"object":"characters"},"scale":4,"model":"pbrify-v4"},{"where":{"group":"map"},"keep":True},{"where":{"path":"**/a02.png"},"keep":False,"model":"none"}])
         with patch("reverseforge.upscale.found",lambda:["pbrify-v4","pbrify-span-v4"]):p=sets.plan(self.root,self.ident,ai=True)
