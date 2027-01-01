@@ -121,7 +121,7 @@ def main():
     if o.blender:
         t=time.monotonic();n=Counter();jobs=[];bl=o.work/"b";bl.mkdir(exist_ok=True);mine=[]
         for i in range(10):rig=body(r,r.choice((3,12,40,90)));mine.append((bl/f"set_{i}",R.anims([clip(r,len(rig),f"move_{i}_{j}",i+j,True)[0] for j in range(1+i%3)],"own\\rig.rig"),rig))
-        worst=[9e9,0.0]
+        worst=[9e9,0.0];off=dict.fromkeys(NAMES,0.0);seen=[]
         for f,b,rig in mine:
             (bl/f"{f.stem}.glb").write_bytes(redmove.to_glb(b,R.rig(rig))[0])
             for do in ("nothing","bones"):jobs.append({"in":str(bl/f"{f.stem}.glb"),"out":str(bl/f"{f.stem}-{do}.glb"),"do":do,"rate":30})
@@ -130,13 +130,20 @@ def main():
             for do in ("nothing","bones"):
                 try:now,x=redmove.from_glb(b,(bl/f"{f.stem}-{do}.glb").read_bytes())
                 except (ValueError,OSError) as w:why[f"{do}: {w}"[:200]]+=1;bad(f.name,do,str(w)[:200]);continue
-                if do=="nothing":n["files"]+=1;n["the same bytes"]+=now==b;n["lists that changed though nobody touched them"]+=sum(y.get("changed_lists",0) for y in x);n.update({f"touched {c['what']}":1 for y in x for c in y.get("changed",[])});continue
+                if do=="nothing":n["files"]+=1;n["the same bytes"]+=now==b;n["lists that changed though nobody touched them"]+=sum(y.get("changed_lists",0) for y in x);n.update({f"touched {c['what']}":1 for y in x for c in y.get("changed",[])})
+                if do=="nothing":
+                    for c,z in zip(redmove.Set(b).clips,redmove.Set(now).clips):
+                        p,q=c.lines(),z.lines()
+                        for k,line in p.items():
+                            d=max(far(v,nifmove.value(q[k],second,k[1]=="turn"),k[1]=="turn") for second,v in line[1]);off[k[1]]=max(off[k[1]],d)
+                            if d>(.1 if k[1]=="turn" else 1e-3):n["lines that differ by more than a thousandth or a tenth of a degree"]+=1;seen.append([f.name,c.name,c.seconds,*k,len(line[1]),len(q[k][1]),round(d,5)])
+                    continue
                 old=redmove.Set(b)
                 for c,z in zip(old.clips,redmove.Set(now).clips):
                     p,q=c.lines(),z.lines();n["movements with bones moved"]+=1
                     for (bone,k),line in q.items():
                         if k!="at":continue
                         for second,v in line[1]:d=math.dist(v,nifmove.value(p[bone,k],second,False));worst=[min(worst[0],d),max(worst[1],d)];n["places"]+=1
-        e["blender"]={"version":said["blender"],**n,"moved_by":worst,"errors":[x["error"] for x in said["rows"] if x.get("error")][:5],"why_not":dict(why),"seconds":round(time.monotonic()-t,1)}
+        e["blender"]={"version":said["blender"],**n,"moved_by":worst,"farthest_when_untouched":off,"examples":seen[:20],"errors":[x["error"] for x in said["rows"] if x.get("error")][:5],"why_not":dict(why),"seconds":round(time.monotonic()-t,1)}
     e.update(ok=not wrong,wrong=wrong[:30],how_many_wrong=len(wrong),seconds=round(time.monotonic()-began,1));o.out.write_text(json.dumps(e,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(e,indent=1)[:6000]);return 0 if e["ok"] else 1
 if __name__=="__main__":raise SystemExit(main())
