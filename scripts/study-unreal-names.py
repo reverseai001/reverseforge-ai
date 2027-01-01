@@ -43,7 +43,7 @@ def main():
                 row["fills"].append({"at":begin,"places":f[:80],"zero":z[:80],"values":b[v:v+400].hex()})
     drop={};stop=time.monotonic()+60*o.minutes
     for kind in ("Skeleton","SkeletalMesh","AnimSequence"):
-        want=sum(k==kind for k in paths.values());own=list(dict.fromkeys((c,n) for c,n,_ in names.places(kind) if n))  # of the classes above it too;good=[];most=(0,[]);done=0
+        want=sum(k==kind for k in paths.values());own=list(dict.fromkeys((c,n) for c,n,_ in names.places(kind) if n));good=[];most=(0,[]);done=0
         for many in (0,1,2):
             tries=[list(t) for t in itertools.combinations(own,many)]
             def go(t):return (t,sum(x["kind"]==kind and fine(x) for x in read(both(t)))) if time.monotonic()<stop else (t,None)

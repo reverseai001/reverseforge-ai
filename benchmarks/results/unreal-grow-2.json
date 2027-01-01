@@ -1,0 +1,70 @@
+[
+ {
+  "game": "Chuchocoronel/Origami-Siege",
+  "textures_read_here": 156,
+  "levels": 726,
+  "the_game_as_it_is": {
+   "textures": 156,
+   "as_asked": 156,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 121,
+   "as_asked": 121,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 121
+  },
+  "not_possible": {
+   "The format of this texture (FloatRGBA) is not handled here": 4,
+   "The records of this texture are not in the form of Unreal Engine 5. It can only be changed for one of the same size": 1,
+   "The format of this texture (G8) is not handled here": 3,
+   "left out, so that the package stays small": 34
+  },
+  "package": {
+   "form": "utoc",
+   "bytes": 734045909
+  },
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "seconds": 60.6
+ },
+ {
+  "game": "mathworks-robotics/autonomous-excavator",
+  "textures_read_here": 230,
+  "levels": 2134,
+  "the_game_as_it_is": {
+   "textures": 230,
+   "as_asked": 230,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 112,
+   "as_asked": 112,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 112
+  },
+  "not_possible": {
+   "The format of this texture (G8) is not handled here": 5,
+   "The format of this texture (FloatRGBA) is not handled here": 3,
+   "The records of this texture are not in the form of Unreal Engine 5. It can only be changed for one of the same size": 1,
+   "left out, so that the package stays small": 117
+  },
+  "package": {
+   "form": "utoc",
+   "bytes": 734162637
+  },
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "seconds": 67.3
+ }
+]

@@ -3887,7 +3887,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps; goes on after a stop. Shown with a public mod of Skyrim SE, without the AI model. Larger textures in BSA, BA2, VBF, bundles of Unity and, as a small package, Unreal 4 (PAK) and 5.3+ (UTOC); with put, models, movements and pictures changed in an editor go into the same package. Missing: a game that shows it.",
+      "note": "graphics.py, commands graphics-plan, graphics-run and graphics-show, job type package-graphics; in the Studio, Texturas IA, Pacote de jogo (gamepack.js), which starts the same jobs. 13 steps; goes on after a stop. Shown with a public mod of Skyrim SE, without the AI model. Larger textures in BSA, BA2, VBF, bundles of Unity and, as a small package, Unreal 4 (PAK) and 5 (UTOC); with put, models, movements and pictures changed in an editor go into the same package. Missing: a game that shows it.",
       "accept": "One sentence leads to a changed package of an open project with a receipt, and an agent can follow and resume it.",
       "proof": "partial"
     }

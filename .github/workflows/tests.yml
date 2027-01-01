@@ -526,8 +526,8 @@ jobs:
           siege="$(find "$RUNNER_TEMP/unreal" -name OrigamiSiege-Windows.utoc)"; dig="$(find "$RUNNER_TEMP/unreal" -name AutonomousExcavator-Windows.utoc)"; ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
           REVERSEFORGE_OODLE="$ooz" python scripts/study-unreal-levels.py study-unreal-levels.json "$siege" "$dig" > levels.txt & levels=$!
           marauder generate "$exe" --paks "$(dirname "$dig")" -q -o "$RUNNER_TEMP/unreal/found.usmap" --report "$RUNNER_TEMP/found.json"
-          python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/unreal/found.usmap" --game GAME_UE5_0 --only Models/Enemies --oodle "$ooz" --out study-unreal-names.json
           python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --siege --oodle "$ooz" --out study-unreal-siege.json
+          python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/unreal/found.usmap" --game GAME_UE5_0 --only Models/Enemies --oodle "$ooz" --out study-unreal-names.json
           wait $levels; cat levels.txt
           curl -fsSL -o "$RUNNER_TEMP/retoc.tar.xz" https://github.com/trumank/retoc/releases/download/v0.1.5/retoc_cli-x86_64-unknown-linux-gnu.tar.xz
           echo "3c309a4aea0c6d0a5c6ee31b1d1b32768eb86ac67e3a1890d677eabe6ce26b36  $RUNNER_TEMP/retoc.tar.xz" | sha256sum -c && tar -xJf "$RUNNER_TEMP/retoc.tar.xz" -C "$RUNNER_TEMP"
