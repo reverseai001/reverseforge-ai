@@ -75,12 +75,12 @@ _COMMON=set("""para pelo pela como mais menos muito todo toda todos todas este e
     textura texturas texture textures imagem imagens image images picture pictures material materials material modelo modelos model models mesh meshes malha malhas static skeletal asset assets file files arquivo arquivos folder pasta pastas pacote package animação animações animacao animacoes animation animations movimento
     movimentos movement movements edit editar edite replace paint pintar double twice dobro times vezes without except exceto upscale real esrgan only apenas somente""".split())
 def _own(text,rows):
-    """(words, paths) of a wish that names a thing of this very game: words that are in few of the names, and the files that hold most of them."""
+    """(words, paths) of a wish that names a thing of this very game: words that are in some of the names and not in all, and the files that hold most of them."""
     from .texture_sets import _NOT,_words
     low=text.lower();cut=_NOT.search(low);want=[w for w in dict.fromkeys(re.findall(r"[^\W\d_]{4,}",low[:cut.start()] if cut else low)) if w not in _COMMON]
     if not want or not rows:return [],set()
     # In Unreal the folder before Content has the name of the game, which says nothing.
-    names={r["path"]:_words(re.sub(r"(?i)^.*?/content/","",r["path"])) for r in rows};has={w:{p for p,x in names.items() if x&{w,w+"s",w.removesuffix("s")}} for w in want};has={w:v for w,v in has.items() if v and (len(v)<=len(rows)/2 or len(rows)<4)}
+    names={r["path"]:_words(re.sub(r"(?i)^.*?/content/","",r["path"])) for r in rows};has={w:{p for p,x in names.items() if x&{w,w+"s",w.removesuffix("s")}} for w in want};has={w:v for w,v in has.items() if v and len(v)<len(names)}
     score=Counter(p for v in has.values() for p in v);most=max(score.values(),default=0);return list(has),{p for p,n in score.items() if n==most}
 def _wish(text,rows):
     """(settings, what was understood, rows that belong, what cannot be done)"""

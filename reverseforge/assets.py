@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
-ANALYSIS=9  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
+ANALYSIS=10  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.
@@ -130,8 +130,49 @@ def zen(b,known):
         except (ValueError,struct.error):pass
     if needs:out["needs"]=[x for x in needs if not x.startswith("/Script/")][:60]
     c=out["class"] or ""
-    out["what"]="texture" if re.match(r"(Volume)?Texture|CurveLinearColorAtlas|LightMapTexture|ShadowMapTexture",c) and "Collection" not in c else "material" if c.startswith(("Material","SubsurfaceProfile")) else "model" if c in ("StaticMesh","SkeletalMesh","GeometryCollection","DynamicMesh","GeometryCache") else "map" if c=="World" else "sound" if c.startswith(("Sound","MetaSound")) else "asset"
+    out["what"]=_what(c)
     if out["what"]=="texture":out|=pixels(b,size) or {}
+    return out
+def _what(c):return "texture" if re.match(r"(Volume)?Texture|CurveLinearColorAtlas|LightMapTexture|ShadowMapTexture",c) and "Collection" not in c else "material" if c.startswith(("Material","SubsurfaceProfile")) else "model" if c in ("StaticMesh","SkeletalMesh","GeometryCollection","DynamicMesh","GeometryCache") else "map" if c=="World" else "sound" if c.startswith(("Sound","MetaSound")) else "asset"
+def old(b):
+    """An asset in the form of Unreal Engine 4, which 5 still writes into a .pak: its class and what it needs. A published game leaves the version out, so the lists are found by how they close: each begins where the one before it ends."""
+    u=lambda o:struct.unpack_from("<i",b,o)[0]
+    def text(o):
+        n=u(o)
+        if not -1024<=n<=1024 or o+4+abs(n)*(2 if n<0 else 1)>len(b):raise ValueError("no text")
+        return (b[o+4:o+3+n].decode("utf-8","replace"),o+4+n) if n>0 else (b[o+4:o+2-2*n].decode("utf-16-le","replace"),o+4-2*n) if n else ("",o+4)
+    try:
+        form=u(4)
+        if b[:4]!=b"\xc1\x83\x2a\x9e" or not -9<=form<=-5:return None
+        at=8+4+4+(4 if form<=-8 else 0)+4+(24 if form<=-9 else 0);n=u(at);at+=4
+        if not 0<=n<=500:return None
+        for _ in range(n):at+=20;at=text(at)[1] if form==-5 else at
+        _,at=text(at+(4 if form>-9 else 0));count,start=u(at+4),u(at+8);at+=12
+        if not 0<count<=200_000 or not at<start<len(b):return None
+        for i in range(at,min(at+40,len(b)-16),4):
+            ours,own,theirs,far=struct.unpack_from("<4i",b,i)
+            # A record of an import has 28 bytes, and up to 12 more in newer versions.
+            if 0<ours<=100_000 and 0<theirs<=100_000 and start<far<own<len(b) and own-far in [theirs*k for k in (28,32,36,40)]:break
+        else:return None
+        long=(own-far)//theirs;ends=[(x-own)//ours for k in range(i+16,min(i+44,len(b)-4),4) if (x:=u(k))>own and x<=len(b) and not (x-own)%ours and 60<=(x-own)//ours<=140]
+        if not ends:return None
+        size=ends[0]
+        for more in (4,0):  # the hash of each name, which came later
+            names=[];o=start
+            try:
+                for _ in range(count):t,o=text(o);o+=more;names.append(t)
+            except (ValueError,struct.error):continue
+            if o<=far:break
+        else:return None
+        name=lambda o:names[k] if 0<=(k:=u(o))<count else "?";brought=[(name(far+j*long+8),name(far+j*long+20)) for j in range(theirs)];own_=[]
+        for j in range(ours):
+            e=own+j*size;late=4 if size>72 else 0;c=u(e);own_.append((name(e+12+late),brought[-c-1][1] if 0<-c<=theirs else None,u(e+8+late),u(e+20+late)))
+    except (ValueError,struct.error,IndexError):return None
+    # What others may use (public) and what stays by itself (standalone) is the asset; its parts lie in it.
+    top=[x for x in own_ if x[2]==0];main=top[0] if len(top)==1 else next((x for x in top if x[3]&3==3),None) or next((x for x in top if (x[1] or "").endswith("GeneratedClass")),None);c=main[1] if main else None
+    out={"what":_what(c or ""),"by":"the lists of a .uasset of Unreal Engine 4 and 5","class":c,"objects":ours};needs=[n for k,n in brought if k=="Package" and not n.startswith("/Script/")]
+    if needs:out["needs"]=needs[:60]
+    if out["what"]=="texture":out|=pixels(b) or {}
     return out
 # How makers of Unreal name their files. Only for what is not opened: the class is the answer, a name is a guess.
 _CALLED={"texture":"t tx tex","model":"sm sk skm","movement":"as anim","material":"m mi mat mf mpc mx","other":"bp wbp abp am bs s sfx cue sc mus ns p fx phat pa phys pm c crv cv dt da e f st ga ge lvl map skel rig controlrig"};_CALLED={x:k for k,v in _CALLED.items() for x in v.split()}
@@ -176,7 +217,7 @@ def one(b,known,name=""):
         return r or {"what":"shader","by":"the kind of the piece in the container","group":True,"note":"packed with Oodle" if b[0]==0x8c else "its form is not read here"}
     r=dds(b) or nif(b) or shader(b) or zen(b,known) or open_model(b) or plugin(b)
     if r:return r
-    if b[:4]==b"\xc1\x83\x2a\x9e":return {"what":"asset","by":"the signature of a .uasset","note":"in the form of the editor or of an older engine. Its class is not read here"}
+    if b[:4]==b"\xc1\x83\x2a\x9e":return old(b) or {"what":"asset","by":"the signature of a .uasset","note":"in the form of the editor or of an older engine. Its class is not read here"}
     if b[:8]==b"\x57\xe0\xe0\x57\x10\xc0\xc0\x10":
         from . import hkx
         return hkx.what(b)

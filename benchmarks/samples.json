@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "about": "Packages that others made and published with a licence. Only their addresses and hashes are here, never the files. python scripts/samples.py get FOLDER downloads them.",
- "checked": "2026-12-31",
+ "checked": "2027-01-01",
  "sources": [
   {
    "repo": "adiakella07-web/Cyberpunk-2077-radiomod",
@@ -187,6 +187,14 @@
    ]
   },
   {
+   "repo": "menchelab/vrnetzer_old",
+   "license": "MIT",
+   "ref": "2fe60d33d33f51fccecc46f82120095e398b259b",
+   "files": [
+    ["Executables/VRnetzer_full_executable/WindowsNoEditor/viveNet/Content/Paks/viveNet-WindowsNoEditor.pak",129169577,"e194c553b963ccf42d52942ff1b84710b286a79259722e5e689247228b7cf0cd","lfs"]
+   ]
+  },
+  {
    "repo": "monster-cookie/starfield-encounters-overhaul",
    "license": "GPL-3.0",
    "ref": "v3.0.3",
@@ -348,6 +356,14 @@
     ["data/tes4_xmem_test/data/Share/License.txt",574,"87a46d2969d0709a4f46935d4a8b8e88cd62b95ad07f260f6a404fe8ed323406"],
     ["data/tes4_xmem_test/data/Tilemap/tiles.png",6185,"b2860c7ee9d046abcc00c2e6c8c98099a54bca2bb44c5299ee41e8fa0a0e9347"],
     ["data/tes4_xmem_test/data/Tiles/tile_0013.png",180,"b451412192587f33693ce939dbd587cfb330cf4d8ecf1cecacd20f67750a91a2"]
+   ]
+  },
+  {
+   "repo": "SwiftMJ/FirstGame",
+   "license": "GPL-3.0",
+   "ref": "17e14ce4499001308ab940b0222ad2ee24e91283",
+   "files": [
+    ["WindowsNoEditor/sidescroller/Content/Paks/sidescroller-WindowsNoEditor.pak",58708553,"bd7ad904b0fcf95b8753ffae97c2d03119012dc05b105df2d4a1dbe4ea2ccc2e","lfs"]
    ]
   },
   {

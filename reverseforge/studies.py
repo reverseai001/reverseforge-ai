@@ -29,10 +29,10 @@ _SQL="CREATE TABLE IF NOT EXISTS about(key TEXT PRIMARY KEY,value TEXT);CREATE T
 def _open():
     d=home()/"memory"
     if is_link(d) or is_link(d/"studies.db"):raise ValueError("The memory of the engine is not a normal folder")
-    d.mkdir(parents=True,exist_ok=True);db=sqlite3.connect(d/"studies.db",timeout=10)
+    d.mkdir(parents=True,exist_ok=True);db=sqlite3.connect(d/"studies.db",timeout=30)
     try:
         for s in _SQL.split(";"):db.execute(s)
-        if (v:=db.execute("SELECT value FROM about WHERE key='schema'").fetchone()) is None:db.execute("INSERT INTO about VALUES('schema',?)",(SCHEMA,))
+        if (v:=db.execute("SELECT value FROM about WHERE key='schema'").fetchone()) is None:db.execute("INSERT OR IGNORE INTO about VALUES('schema',?)",(SCHEMA,));db.commit()
         elif v[0]!=SCHEMA:raise ValueError("The studies of packages were kept by another version of the engine")
         with db:yield db
     except sqlite3.DatabaseError as e:raise ValueError(f"The studies of packages cannot be used: {e}") from e
@@ -110,6 +110,7 @@ def study(path,*,shared=None,fresh=False,seconds=MOST_SECONDS):
             rows.append(x)
             if total>MOST_READ:cut="read"
             elif time.monotonic()-began>seconds:cut="time"
+        db.execute("BEGIN IMMEDIATE")  # as a writer from here on: who begins as a reader is turned away when another one writes
         now=int(time.time());db.executemany("INSERT OR REPLACE INTO pieces VALUES(?,?,?,?)",[(k,assets.ANALYSIS,now,v[0]) for k,v in new.items()])
         near=_close(db,rows,sha);took=round(time.monotonic()-began,3);version=str(pack.about.get("version",""))
         if not cut:db.execute("INSERT OR REPLACE INTO packs VALUES(?,?,?,?,?,?,?,?,?)",(sha,assets.ANALYSIS,now,kind,version,path.stat().st_size,len(rows),took,_squeeze(rows)))

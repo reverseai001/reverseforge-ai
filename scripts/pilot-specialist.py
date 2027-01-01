@@ -1,8 +1,9 @@
-"""Pilot: the guided specialist on a published game of Unreal that others made, from a wish to a package that lies in the game.
+"""Pilot: the guided specialist on published games of Unreal that others made, from a wish to a package that lies in the game.
 
     python scripts/pilot-specialist.py UNREAL_MODELS.dll FOLDER --oodle LIBRARY [--retoc retoc] [--out RESULT.json]     FOLDER: the one of pilot-unreal-models.py, after it ran; needs: numpy, pillow
 
-The game is the simulator of an excavator of MathWorks (BSD-3-Clause), whole, with its program file, which is never started. A script does here what a person would do: it changes the file that was
+The games are the simulator of an excavator of MathWorks (BSD-3-Clause, Unreal 5.1), whole, with its program file, which is never started, and two of Unreal 4 out of benchmarks/samples.json: FirstGame
+(GPL-3.0, 4.7) and VRnetzer (MIT, 4.2x). Of these two the program files are not fetched, so the version is told. A script does here what a person would do: it changes the file that was
 taken out, and copies the result into the game. Nobody looked at a screen, so each case has to stop at the step "see", and nothing is told to it. What does not come from the program under test:
 the classes that CUE4Parse (Apache-2.0) gives the files that were found, the changed model as it reads it, and what retoc (MIT) says about the hashes of the new container."""
 import argparse,importlib.util,json,os,shutil,subprocess,sys,time
@@ -19,10 +20,10 @@ def names(box):
         c=(assets.zen(b"".join(pack.pieces(r)),known) or {}).get("class") or "not read";says=assets.called(r["path"])[0] or "nothing";is_=next((k for k,v in specialist.CLASS.items() if c in v),"movement" if c=="AnimSequence" else "not read" if c=="not read" else "something else")
         out.setdefault(says,Counter())[is_]+=1
     return {k:dict(v) for k,v in sorted(out.items())}
-def case(game,wish,folder,change,choose=None):
+def case(game,wish,folder,change,choose=None,**told):
     """One wish as far as it goes without a person who looks."""
-    t=time.monotonic();r=specialist.start(game,wish,folder,authorized=True);r=specialist.go(folder,authorized=True);out={"wish":wish}
-    if r["next"]["step"]=="take" and choose and (rows:=r["next"].get("choose_from")):out["asked_to_choose_from"]=len(rows);pick=next(n for n in rows if choose(n));r=specialist.go(folder,pick=[pick],authorized=True)
+    t=time.monotonic();r=specialist.start(game,wish,folder,authorized=True);r=specialist.go(folder,authorized=True,**told);out={"wish":wish}
+    if r["next"]["step"]=="take" and choose and (rows:=r["next"].get("choose_from")):out["asked_to_choose_from"]=len(rows);pick=next(n for n in rows if choose(n));r=specialist.go(folder,pick=[pick],authorized=True,**told)
     find=next(s for s in r["steps"] if s["step"]=="find");out["found"]=find.get("found")
     if r["next"]["step"]=="change":
         files=r["next"]["files"];out["taken"]=len(files);out["changed"]=change([folder/f for f in files]);r=specialist.go(folder,authorized=True)
@@ -58,9 +59,17 @@ def main():
         x["cue4parse_reads_what_was_asked"]=back.agree((here/"read"/next(f for f in got["files"] if f.endswith(".glb"))).read_bytes(),want["model"]) if got and got["files"] else got
         for p in Path(x["package"]).parent.glob("ReverseForge_P.*"):p.unlink()
     end["a_texture"]=checked(case(game,"edit the scaffolding texture",here/"c",dark,lambda n:n.endswith("_BC.uasset")));end["larger"]=case(game,"textures of the ground 2x",here/"d",None);end["a_movement"]=case(game,"change an animation",here/"e",None)
+    for name,part,version,wishes in (("unreal_4_7","SwiftMJ","4.7",(("edit the texture of the background",lambda n:n.endswith("blue_desert.uasset")),)),("unreal_4_2x","menchelab","4.24",(("edit the texture of the controller",lambda n:True),("change the 3D model of the controller",lambda n:True)))):
+        subprocess.run([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only",part],check=True);source=next(p for p in o.folder.glob(part+"__*"))
+        for i,(wish,choose) in enumerate(wishes):
+            own=here/f"{name}-{i}";own.mkdir()
+            for p in source.rglob("*.pak"):to=own/"game"/p.relative_to(source);to.parent.mkdir(parents=True,exist_ok=True);os.link(p,to)
+            model="model" in wish;x=end[name+("_model" if model else "_texture")]=case(own/"game",wish,own/"case",(lambda files:[f.write_bytes(back.moved(f.read_bytes(),lambda v:(v[0],v[1]*1.2,v[2]))) for f in files] and files[0].name) if model else dark,choose,**({"engine":version} if model else {}))
+            if model and "package" in x:
+                m=specialist.load(own/"case")["files"][0];got=back.read(o.tool,Path(x["package"]).parent,own/"read","GAME_UE4_24","--exact",m).get(m);x["cue4parse_reads_what_was_asked"]=back.agree((own/"read"/next(f for f in got["files"] if f.endswith(".glb"))).read_bytes(),next((own/"case/edit").rglob("*.glb")).read_bytes()) if got and got["files"] else got
     for x in end.values():
         if isinstance(x,dict):x.pop("package",None)
     o.out.write_text(json.dumps(end,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(end,indent=1))
-    good=all(end[k]["stopped_at"]=="see" and end[k].get("retoc",{"ended":0})["ended"]==0 for k in ("a_model","a_texture")) and (d:=end["a_model"].get("cue4parse_reads_what_was_asked")) and d.get("places",1)<1e-4 and end["without_a_reader_of_oodle"]["stopped_at"]=="find" and end["the_same_case_with_the_reader"]["stopped_at"]=="change"
+    good=all(end[k]["stopped_at"]=="see" and end[k].get("retoc",{"ended":0})["ended"]==0 for k in ("a_model","a_texture","unreal_4_7_texture","unreal_4_2x_texture")) and (d:=end["a_model"].get("cue4parse_reads_what_was_asked")) and d.get("places",1)<1e-4 and end["without_a_reader_of_oodle"]["stopped_at"]=="find" and end["the_same_case_with_the_reader"]["stopped_at"]=="change"
     raise SystemExit(0 if good else 1)
 if __name__=="__main__":main()

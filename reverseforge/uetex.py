@@ -32,6 +32,38 @@ def _chain(b,at,form,wide,high,count,spent,bulk):
             found+=[[here,*rest] for rest in _chain(b,end+12,form,max(1,wide//2),max(1,high//2),count-1,spent+(0 if inside else n),bulk)]
             if len(found)>1:return found
     return found
+def _older(b,at,form,wide,high,count,bulk):
+    """The levels as Unreal Engine 4 wrote them, or None. Each begins with a 1, and its record tells by its marks where the pixels lie, and at which offset:
+    right here, in the .ubulk, or at the end of this very file, which is how it was before there were two files."""
+    begin=at
+    for deep in (3,2):  # the depth came with 4.20
+        at=begin;out=[];spent=0;first=None;last=0
+        for k in range(count):
+            w,h=max(1,wide>>k),max(1,high>>k);n=size(form,w,h);sizes={(w,h,1)[:deep]}|({(max(4,w),max(4,h),1)[:deep]} if FORMATS[form][0] else set())
+            if at+24+4*deep>len(b):break
+            one,marks,have,disk,far=struct.unpack_from("<4Iq",b,at);at+=24
+            # 2: packed by itself; 0x800: in a file of its own that need not be there; 0x2000: with longer numbers.
+            if one!=1 or have!=n or disk!=n or marks&0x2802:break
+            if marks&0x40:out.append(("asset",at,n,w,h));at+=n
+            elif marks&0x100:
+                first=far if first is None else first
+                if far-first!=spent:break
+                out.append(("bulk",spent,n,w,h));spent+=n
+            elif marks&1:
+                if far!=last:break
+                out.append(("end",last,n,w,h));last+=n
+            else:break
+            if at+4*deep>len(b) or struct.unpack_from(f"<{deep}I",b,at) not in sizes:break
+            at+=4*deep
+        else:
+            if spent!=bulk or at+8>len(b) or _u(b,at) and _u(b,at+4):continue  # 0 for no virtual texture, or the name that ends the list
+            if last:
+                # Where the pixels at the end begin also stands in front of the asset, in the list of its parts.
+                base=len(b)-4-last
+                if base<at or b[-4:]!=b"\xc1\x83\x2a\x9e" or struct.pack("<q",base) not in b[:begin]:continue
+                out=[("asset",base+x[1],*x[2:]) if x[0]=="end" else x for x in out]
+            return out
+    return None
 def find(b,bulk=0):
     """The one flat texture of an asset (.uexp, or .uasset where the two are one file): format, size and where each level lies. bulk: size of the .ubulk, or 0."""
     hits=[]
@@ -44,7 +76,7 @@ def find(b,bulk=0):
         first,count=struct.unpack_from("<ii",b,at)
         if form not in FORMATS:raise ValueError(f"The format of this texture ({form[:20]}) is not handled here")
         if not 0<=first<16 or not 0<count<=16:continue
-        for levels in _chain(b,at+8,form,wide>>first or 1,high>>first or 1,count,0,bulk):hits.append({"format":form,"width":wide>>first or 1,"height":high>>first or 1,"levels":levels})
+        for levels in _chain(b,at+8,form,wide>>first or 1,high>>first or 1,count,0,bulk) or [x for x in (_older(b,at+8,form,wide>>first or 1,high>>first or 1,count,bulk),) if x]:hits.append({"format":form,"width":wide>>first or 1,"height":high>>first or 1,"levels":levels})
     if len(hits)!=1:raise ValueError("The levels of this texture do not lie in a way that is known here" if not hits else "The levels of this texture could lie in more than one way")
     return hits[0]
 def _turned(b):b=bytearray(b);b[0::4],b[2::4]=b[2::4],b[0::4];return bytes(b)  # BGRA and RGBA, either way

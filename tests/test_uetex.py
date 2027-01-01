@@ -14,7 +14,35 @@ def asset(form="DXT1",w=64,h=32,levels=7,away=0,*,head=4,block=False,seed=1,fron
         else:b+=d
         b+=struct.pack("<III",max(4,x) if block else x,max(4,y) if block else y,1)
     return b+struct.pack("<I",end)+b"\xc1\x83\x2a\x9e",bulk
+def older(form="DXT1",w=64,h=32,levels=7,away=0,*,deep=3,ends=False,block=False,seed=1,marks=0x48,off=0):
+    """(asset, .ubulk) as Unreal Engine 4 wrote it, as two public games showed it. ends: all pixels at the end of the one file (4.7). deep 2: without the depth (before 4.20)."""
+    r=random.Random(seed);name=f"PF_{form}\0".encode();rows=[r.randbytes(uetex.size(form,max(1,w>>i),max(1,h>>i))) for i in range(levels)];bulk=b"";tail=b"";at=0
+    def make(base):
+        nonlocal bulk,tail
+        bulk=tail=b"";b=b"parts"+struct.pack("<q",base)+b"name table"+struct.pack("<IIII",w,h,1,len(name))+name+struct.pack("<ii",0,levels)
+        for i,d in enumerate(rows):
+            x,y=max(1,w>>i),max(1,h>>i);out=i<away;b+=struct.pack("<4Iq",1,1 if ends else 0x501 if out else marks,len(d),len(d),len(tail)+off*(i==1) if ends else len(bulk)-6849+off*(i==1) if out else 900)
+            if ends:tail+=d
+            elif out:bulk+=d
+            else:b+=d
+            b+=struct.pack("<III",max(4,x) if block else x,max(4,y) if block else y,1)[:4*deep]
+        return b+(struct.pack("<I",0) if deep==3 else b"")+struct.pack("<II",11,0)+b"what else an asset says"
+    return make(len(make(0)))+tail+b"\xc1\x83\x2a\x9e",bulk
 class Levels(unittest.TestCase):
+    def test_the_forms_of_unreal_4(self):
+        """Found with two public games of Unreal 4, of which not one texture was read before."""
+        for form in uetex.FORMATS:
+            for how in ({},{"away":3},{"deep":2},{"deep":2,"away":2},{"deep":2,"ends":True},{"block":uetex.FORMATS[form][0] is not None,"away":1}):
+                with self.subTest(form,**how):
+                    b,q=older(form,**how);t=uetex.find(b,len(q));self.assertEqual((t["format"],t["width"],t["height"],len(t["levels"]),sum(x[0]=="bulk" for x in t["levels"])),(form,64,32,7,how.get("away",0)));self.assertEqual(uetex.put(b,q,uetex.dds(b,q)),(b,q));c,p=older(form,**how,seed=2);self.assertEqual(uetex.put(b,q,uetex.dds(c,p)),(c,p))
+        b,q=older(away=2);e,_=older(deep=2,ends=True);base=len(e)-4-sum(uetex.size("DXT1",max(1,64>>i),max(1,32>>i)) for i in range(7))
+        for bad,bulk in ((b,q[:-1]),(b,q+b"x"),(older(away=2,off=8)[0],q),(older(marks=0x4a)[0],b""),(older(marks=0x848)[0],b""),(older(deep=2,ends=True,off=8)[0],b""),(e+b"x",b""),(e.replace(struct.pack("<q",base),struct.pack("<q",base+1)),b"")):
+            with self.assertRaises(ValueError):uetex.find(bad,len(bulk))
+        r=random.Random(6)
+        for _ in range(300):
+            x=bytearray(e);x[r.randrange(300)]=r.randrange(256)
+            try:uetex.find(bytes(x),0)
+            except ValueError:pass
     def test_every_form_comes_back_to_the_same_bytes(self):
         for form in uetex.FORMATS:
             for head in (4,20):

@@ -10,7 +10,7 @@ editor has another hash, and an installed package has the hash of the result. Th
 reason and with what people use instead. The sentences for the person are in Portuguese; no model is asked."""
 import hashlib,json,re,shutil,struct,time
 from pathlib import Path
-from . import assets,gamefind,graphics,inside,integrations,memory,repack,rework,survey
+from . import assets,gamefind,graphics,inside,integrations,memory,repack,rework,survey,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -112,12 +112,17 @@ def _advise(d):
         for p in ("optional","manual"):got+=[{"name":r["name"],"does":r["does"],"license":r["license"]} for r in integrations.look(technology=t,plan=p,limit=20)["rows"]]
     _step(d,"advise","done",tools=got[:12])
 def _classed(pack,path,what,names,end):
-    """(files of an Unreal package that are what was asked for, how many of them only by their names). Every file there ends in .uasset, so each is opened for its class. What is packed with Oodle, and the older form, is told by its name."""
-    known=assets.classes(path) if pack.__class__.__module__.endswith("uestore") else None;rows={r["path"].replace("\\","/"):r for r in pack.rows};out=[];guessed=0;end=min(end or 1e18,time.monotonic()+LOOKING)
+    """(files of an Unreal package that are what was asked for, how many of them only by their names). Every file there ends in .uasset, so each is opened for its class. What is packed with Oodle is told by its name."""
+    known=assets.classes(path) if pack.__class__.__module__.endswith("uestore") else {};rows={r["path"].replace("\\","/"):r for r in pack.rows};out=[];guessed=0;end=min(end or 1e18,time.monotonic()+LOOKING)
     for i,n in enumerate(names):
         r=rows[n];c=None
-        if known is not None and not r["problem"] and r["size"]<=assets.MOST_ONE and i<MOST_OPENED and time.monotonic()<end:
-            try:c=(assets.zen(b"".join(pack.pieces(r)),known) or {}).get("class")
+        if not r["problem"] and i<MOST_OPENED and time.monotonic()<end:
+            try:
+                b=b""
+                for part in pack.pieces(r):  # the lists lie at the beginning
+                    b+=part
+                    if len(b)>=assets.MOST_ONE:break
+                c=(assets.zen(b,known) or assets.old(b) or {}).get("class")
             except (ValueError,OSError,struct.error,IndexError):pass
         if c:
             if c in CLASS[what]:out.append(n)
@@ -132,22 +137,22 @@ def _find(d,root,pick,end=None):
         try:pack=inside.PACKS[x["kind"]](root/x["path"])
         except (ValueError,OSError) as e:closed.append({"package":x["path"],"why":str(e)[:300]});continue
         unreal=x["kind"] in ("PAK","UTOC");shut={r["path"].replace("\\","/") for r in pack.rows if r["problem"]=="unsupported"} if unreal else ()
-        rows=[{"path":r["path"].replace("\\","/")} for r in pack.rows if (not r["problem"] or unreal and r["problem"]=="unsupported") and _fits(what,r["path"]) and (not unreal or assets.called(r["path"])[0] in (what,None) or r["path"].replace("\\","/").casefold() in want)];x["files"]=len(rows)
+        rows=[{"path":r["path"].replace("\\","/")} for r in pack.rows if (not r["problem"] or unreal and r["problem"]=="unsupported") and _fits(what,r["path"]) and (not r["problem"] or assets.called(r["path"])[0]==what or r["path"].replace("\\","/").casefold() in want)];x["files"]=len(rows)
         if not rows:continue
-        _,_,subjects,mine,chosen,_=graphics._wish(d["wish"],rows);named=[r["path"] for r in rows if r["path"].casefold() in want];mine=named if want else sorted(r["path"] for r in mine);guessed=0
+        _,_,subjects,mine,chosen,_=graphics._wish(d["wish"],rows);named=[r["path"] for r in rows if r["path"].casefold() in want];first=lambda n:(n.startswith("Engine/"),n);mine=named if want else sorted((r["path"] for r in mine),key=first);guessed=0;nothing=[]  # what every game of Unreal brings comes last
         if unreal and mine and not want:
             mine,guessed=_classed(pack,root/x["path"],what,mine,end)
             # Words that fit only other things are no words for this: all files of the kind are shown.
-            if not mine and chosen and not end:mine,guessed=_classed(pack,root/x["path"],what,sorted(r["path"] for r in rows),end);chosen=False
+            if not mine and chosen and not end:mine,guessed=_classed(pack,root/x["path"],what,sorted((r["path"] for r in rows),key=first),end);chosen=False;nothing=subjects["only"];subjects={"only":[],"not":[]}
         sealed=[n for n in mine if n in shut];mine=[n for n in mine if n not in shut] or mine
         # What can be written goes before what can only be read, then the words of the wish, then the number of files.
         rank=(x["kind"] in writes,chosen or bool(want),len(sealed)<len(mine) or not sealed,len(mine))
-        if mine and (best is None or rank>best[0]):best=(rank,x,mine,chosen or bool(want),subjects,sealed,guessed)
+        if mine and (best is None or rank>best[0]):best=(rank,x,mine,chosen or bool(want),subjects,sealed,guessed,nothing)
     if best is None:
         why="None of the packages holds a file with a name that fits"
         if what=="movement" and any(x["kind"] in ("PAK","UTOC") for x in d["packages"]):why="Movements of Unreal are not put back here"
         d["not_possible"].append({"what":d["what"],"why":why,"instead":["Change a texture or a model of this game instead"] if "Unreal" in why else ["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
-    _,x,mine,chosen,subjects,sealed,guessed=best;found={"package":x["path"],"kind":x["kind"],"files":len(mine),"by_words":chosen,"subjects":subjects,"such_as":mine[:5],**({"only_by_name":guessed} if guessed else {}),**({"packed_with_oodle":len(sealed)} if sealed else {})}
+    _,x,mine,chosen,subjects,sealed,guessed,nothing=best;found={"package":x["path"],"kind":x["kind"],"files":len(mine),"by_words":chosen,"subjects":subjects,"such_as":mine[:5],**({"words_without_a_file":nothing} if nothing else {}),**({"only_by_name":guessed} if guessed else {}),**({"packed_with_oodle":len(sealed)} if sealed else {})}
     if sealed and len(sealed)==len(mine):d["not_possible"].append({"what":what,**OODLE});_step(d,"find","no",**found,why=OODLE["why"]);d["package"]=x;return False
     _step(d,"find","done",**found,**({"left":left} if left else {}),**({"closed":closed[:10]} if closed else {}));d["package"]=x;d["files"]=mine if len(mine)<=MOST_TAKEN else [];d["shown"]=mine[:MOST_SHOWN];return True
 def _beside(d,root):
@@ -162,7 +167,7 @@ def _take(d,root,folder):
         except (ValueError,OSError) as e:bad.append({"path":n,"why":str(e)[:300]});continue
         d["taken"].append({"path":n,"file":Path(r["path"]).relative_to(folder).as_posix(),"sha256":r["sha256"]})
     _step(d,"take","done" if d["taken"] and not bad else "part" if d["taken"] else "no",files=[{k:t[k] for k in ("path","file")} for t in d["taken"]],**({"failed":bad} if bad else {}))
-    if not d["taken"]:d["not_possible"].append({"what":d["what"],"why":bad[0]["why"],"instead":["Choose another file with --pick"]+(["Say the version of Unreal with --engine, such as 5.1"] if "Which version" in bad[0]["why"] else [])})
+    if not d["taken"]:d["not_possible"].append({"what":d["what"],"why":bad[0]["why"],"instead":["Build that program, then ask for the next step again","A texture of this game needs no such program"] if bad[0]["why"]==unreal_models.MISSING else ["Choose another file with --pick"]+(["Say the version of Unreal with --engine, such as 5.1"] if "Which version" in bad[0]["why"] else [])})
     return bool(d["taken"])
 def _changed(d,folder):
     out={}
