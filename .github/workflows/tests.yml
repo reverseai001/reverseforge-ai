@@ -632,7 +632,7 @@ jobs:
         include:
           - {game: GAME_UE5_4, zip: 'https://github.com/knapeczadam/dae-game-engine-fundamentals-unreal-engine/releases/download/1.0.0/game_engine_fundamentals-unreal_engine-1.0.0-windows-x64.zip', sha: 594c7bff90ac27a112c2eed85cff37cd3012243157ef92d0c1ec29b136579eca}
           - {game: GAME_UE5_5, zip: 'https://github.com/FahimKamal/UE5_MazeEscape/releases/download/V-1.00/Blackout.Facility.zip', sha: 17aa77241adf43e6616fd774330aa4d976c6c74dc0031b573601f2dffa7fd0a9}
-          - {game: GAME_UE5_5, zip: 'https://github.com/FahimKamal/UE5_CastleBlockout/releases/download/v-1.0/CastleBlockout.zip', sha: fce5a4524eb269ed48cfe3600bb43d675f6fbd876c16b88d371852351379cb55, only: M_Neutral_Walk}
+          - {game: GAME_UE5_5, zip: 'https://github.com/FahimKamal/UE5_CastleBlockout/releases/download/v-1.0/CastleBlockout.zip', sha: fce5a4524eb269ed48cfe3600bb43d675f6fbd876c16b88d371852351379cb55, only: M_Neutral_Walk_Loop}
           - {game: GAME_UE5_8, zip: 'https://github.com/miguelrg14/UE_Lab/releases/download/v1.0.1/03_Pawn-Change-Windows.zip', sha: 55bbc3ab5f108b784321d58e47b6ec67dbdb2ed936cf6825985c23df4341d805}
     steps:
       - uses: actions/checkout@v4
@@ -661,8 +661,9 @@ jobs:
           ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"; box="$(find "$RUNNER_TEMP/game" -name "*.utoc" ! -name global.utoc -size +1k | head -1)"; found="$(find "$RUNNER_TEMP/game" -name "*-Win64-Shipping.exe" | head -1)"; exe="$(dirname "$box")/../../Binaries/Win64/$(basename "$found")"; mkdir -p "$(dirname "$exe")"; [ -e "$exe" ] || cp "$found" "$exe"; exe="$(realpath "$exe")";  # marauder wants it where a game has it
            find "$RUNNER_TEMP/game" -type f -size +1k | head -20
           mine=0; marauder generate "$exe" --paks "$(dirname "$box")" -q -o "$RUNNER_TEMP/names.usmap" --report unreal-names.json & names=$!
-          python scripts/pilot-unreal-acl.py "$box" "$RUNNER_TEMP/witness" unreal-acl.json --oodle "$ooz" || mine=1
-          wait $names; python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$box" "$RUNNER_TEMP/names.usmap" --game ${{ matrix.game }} --work "$RUNNER_TEMP/moves" --oodle "$ooz" --only "${{ matrix.only }}" --blender "$(command -v blender)" --out unreal-moves.json
+          python scripts/pilot-unreal-acl.py "$box" "$RUNNER_TEMP/witness" unreal-acl.json --oodle "$ooz" & blocks=$!
+          wait $names; python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$box" "$RUNNER_TEMP/names.usmap" --game ${{ matrix.game }} --work "$RUNNER_TEMP/moves" --oodle "$ooz" --only "${{ matrix.only }}" --blender "$(command -v blender)" --out unreal-moves.json || mine=1
+          wait $blocks || mine=1
           exit $mine
       - if: always()
         uses: actions/upload-artifact@v4

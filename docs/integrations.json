@@ -843,6 +843,28 @@
    ]
   },
   {
+   "id": "acl",
+   "name": "Animation Compression Library (ACL)",
+   "technology": "unreal",
+   "does": "Compacta movimentos em muitos jogos da Unreal; confere os que o nosso leitor abre e grava",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/nfrechette/acl",
+   "version": "2.1.0",
+   "released": "2023-12-07",
+   "commit": "414689d5cff4286a7898487a46dc5e48005d38da",
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "risk": "Só na máquina do teste, pela versão fixa; o leitor do motor (acl.py) é nosso e não precisa dela. A 2.2.0 não compila com o nosso programa de conferência",
+   "criterion": "Os mesmos valores nos dois sentidos",
+   "evidence": "benchmarks/results/acl-1.json: 5,2 milhões de valores lidos e 300 movimentos mudados",
+   "stage": "E"
+  },
+  {
    "id": "marauder",
    "name": "marauder",
    "technology": "unreal",
