@@ -49,7 +49,7 @@ def check_pack(d):
     for g in d.get("marks",[]):glob(g)
     if any(not isinstance(k,str) or not 0<len(k)<=30 or v not in MAPS for k,v in ends.items()) or d.get("plain") not in (None,*MAPS) or any(not isinstance(k,str) or not isinstance(v,str) or len(k)>60 or len(v)>120 or not v.isprintable() for k,v in names.items()):raise ValueError("An ending or a name of this pack cannot be used")
     if (i:=d.get("install")) is not None:
-        if not isinstance(i,dict) or not isinstance(i.get("to"),str) or not isinstance(i.get("from"),list) or not all(isinstance(x,str) and _PARTS.fullmatch(x.lower()) for x in i["from"]) or i.get("files") not in ("dds","phyre","any") or any(x in ("..",".") or ":" in x or "\\" in x for x in i["to"].split("/")) or i["to"].startswith("/"):raise ValueError("The place for mods in this pack cannot be used")
+        if not isinstance(i,dict) or not isinstance(i.get("to"),str) or not isinstance(i.get("from"),list) or not all(isinstance(x,str) and _PARTS.fullmatch(x.lower()) for x in i["from"]) or i.get("files") not in ("dds","phyre","any") or any(not isinstance(t,str) or t.startswith("/") or any(x in ("..",".") or ":" in x or "\\" in x for x in t.split("/")) for t in (i["to"],i.get("root",""))) or not isinstance(i.get("needs",[]),list) or not isinstance(i.get("note",""),str):raise ValueError("The place for mods in this pack cannot be used")
     return d
 def _own():return memory._place().parent/"texture-packs"
 def packs():
@@ -225,7 +225,7 @@ def match(r,w):
     """Whether a row of the list belongs to a choice {object, map, stuff, path, group}."""
     for ask in ASKS:
         if (x:=w.get(ask)) is not None and (r[ask] or "unknown") not in ([x] if isinstance(x,str) else x):return False
-    if (x:=w.get("group")) is not None and json.loads(r["told"] or "{}").get("group")!=x:return False
+    if (x:=w.get("group")) is not None and (json.loads(r["told"] or "{}").get("group") or "unknown")!=x:return False
     return (x:=w.get("path")) is None or r["path"].lower()==x.lower() or fits(r["path"],x)
 def check_choice(w):
     if not isinstance(w,dict) or not w or set(w)-{*ASKS,"path","group"}:raise ValueError("A choice of textures names object, map, stuff, group or path")

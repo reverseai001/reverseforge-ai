@@ -269,6 +269,7 @@
    "textures"
   ],
   "to": "",
+  "root": "Data",
   "files": "dds",
   "needs": [],
   "note": "Install it with Mod Organizer 2 or Vortex, or put the folder textures into Data. Loose files win over the archives of the game, which stay as they are. Textures inside of .bsa archives are not touched."

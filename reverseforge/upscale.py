@@ -38,6 +38,10 @@ def found():
         except OSError:pass
     return out
 
+def ready(packages):
+    """Whether a model for pictures can work here: its weights and its packages. Which one is for the plan to say."""
+    return {"torch","spandrel"}<=set(packages) and any(m in MODELS for m in found())
+
 def weights(name):
     m=known()[name];p=models_home()/m["file"]
     if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized"+("" if name in FIRST else f" --only {name}"))

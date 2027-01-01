@@ -25,7 +25,7 @@ from .evidence import digest_object,is_link,load_object,patient
 from .largefiles import MIB,stream_hash
 
 FOLDER="private/installs";IDENT=re.compile("I-[0-9a-f]{16}");MOST=10000;MOST_INSTALLS=500;SPARE=512*MIB
-NOISE={"manifest.json","icon.png","readme.md","readme.txt","readme","changelog.md","changelog.txt","fomod","screenshots"}  # of a package, not of the mod
+NOISE={"manifest.json","icon.png","readme.md","readme.txt","readme","changelog.md","changelog.txt","fomod","screenshots","reverseforge"}  # of a package, not of the mod
 PACKED={".zip",".7z",".rar"}
 
 # ---- where the files of a mod go
@@ -56,6 +56,10 @@ def ways(p,names,profile,have):
     out=[];low=lambda s:s.casefold();loaders={x.split(" ")[0] for x in profile.get("loaders",[])};own=_own(p);mod=compat._mod(p,p.name);wants={g["loader"].split(" ")[0] for g in mod["plugins"] if g.get("loader")}|({"BepInEx"} if any("bepinex" in low(n) for n in mod["needs"]) else set())
     def add(ident,m,why):
         if m and not any(m==x["map"] for x in out):n=sum(x["id"].split("-")[0]==ident for x in out);out.append({"id":f"{ident}-{n}" if n else ident,"map":m,"why":why})
+    if any(n.startswith("reverseforge/") for n in names):
+        from . import modpacks
+        try:at=modpacks.manifest(p).get("game_root") or "";add("root",{n:f"{at}/{n}" if at else n for n in _clean({n:n for n in names})},"pack_says")
+        except (ValueError,OSError,zipfile.BadZipFile):pass
     if p.suffix.lower()==".jar":add("mods",{p.name:"mods/"+p.name},"jar")
     # The Godot Mod Loader reads the ZIP itself, from a folder beside the program. "" is the whole file.
     if p.suffix.lower()==".zip" and any(n.startswith("mods-unpacked/") and n.endswith("/mod_main.gd") for n in names):add("godot",{"":(PurePosixPath(profile.get("exe") or "x").parent/"mods"/(own+".zip")).as_posix()},"whole_zip")

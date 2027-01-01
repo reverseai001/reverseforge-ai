@@ -427,7 +427,8 @@ def main(args):
     a=args.action
     if a in ("run","status","files","methods"):
         from . import capabilities,texture_runs
-        c=capabilities.discover(args.root);ai="x4plus" in c["tools"] and {"torch","spandrel"}<=set(c["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
+        from .upscale import ready
+        ai=ready(capabilities.discover(args.root)["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:
