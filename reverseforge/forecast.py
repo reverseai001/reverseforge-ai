@@ -9,10 +9,12 @@ from .artifacts import _inside
 # Bytes of memory for each pixel of the largest result, rounded up from 13 measurements with results of 4096 and 8192 pixels.
 PER_PIXEL={("lanczos","png"):50,("lanczos","dds"):72,("realesrgan","png"):62,("realesrgan","dds"):100}
 # What the method needs before the size of the picture counts. gpu: one task of the owner on Windows, which counts what CUDA reserves.
+# Another model of the list is told with the numbers of Real-ESRGAN until this computer has measured it.
 BASE={("lanczos","cpu"):80_000_000,("realesrgan","cpu"):1_100_000_000,("realesrgan","gpu"):8_600_000_000}
 MOST=60  # finished tasks that are looked at
 
-def _rate(p):return PER_PIXEL[p["backend"],"png" if p["format"]=="png" else "dds"]
+def _like(b):return "realesrgan" if b=="model" else b
+def _rate(p):return PER_PIXEL[_like(p["backend"]),"png" if p["format"]=="png" else "dds"]
 def samples(root):
     """What finished texture tasks of a project used: only those that ran on this computer and still have their numbers."""
     out=[]
@@ -34,14 +36,14 @@ def look(roots,places,params,device,gpus=None,ram=None):
     """places: the pictures. device: where it would calculate. gpus and ram: what this computer has now."""
     from .upscale import MODELS
     p=params;sizes=[(f["width"]*f["height"]*p["scale"]**2,[f["width"]*p["scale"],f["height"]*p["scale"]]) for f in map(filecare.picture_facts,places) if f and f.get("width") and f.get("height")]
-    largest=max(sizes,default=None);model=MODELS[p["model"]]["name"] if p["backend"]=="realesrgan" else None
+    largest=max(sizes,default=None);model=MODELS[p["model"]]["name"] if p["backend"]!="lanczos" else None
     same=[s for r in roots for s in samples(r) if (s["backend"],s["model"],s["device"])==(p["backend"],model,device)]
     out={"device":device,"largest":largest and largest[1],"unknown":len(places)-len(sizes),"measured":len(same),"ram_bytes":None,"ram_free_bytes":None,"vram":None,"seconds":None,"output_bytes":None,"tight":[]}
     if largest:
         from .texture_runs import _out
         if not out["unknown"]:out["output_bytes"]=sum(_out(x,p["format"]) for x,_ in sizes)  # at most, for all pictures together
         # The part of the picture is taken off each measurement, so a small texture tells something about a large one too.
-        base=max((max(0,s["ram"]-s["rate"]*s["largest"]) for s in same),default=BASE[p["backend"],device]);out["ram_bytes"]=int(base+_rate(p)*largest[0])
+        base=max((max(0,s["ram"]-s["rate"]*s["largest"]) for s in same),default=BASE[_like(p["backend"]),device]);out["ram_bytes"]=int(base+_rate(p)*largest[0])
         total=sum(x for x,_ in sizes);near=[s["seconds"]/s["pixels"]*total for s in same if s["seconds"] and s["format"]==p["format"] and total/4<=s["pixels"]<=total*4]
         if near and not out["unknown"]:out["seconds"]=[round(min(near)*(.5 if len(near)==1 else .8),1),round(max(near)*(2 if len(near)==1 else 1.25),1)]
     ram=ram or (monitor.memory(),monitor.ram_used())

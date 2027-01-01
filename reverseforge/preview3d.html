@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparar texturas em 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#12161c;--panel:#1a2029;--line:#2c3542;--text:#e6ebf2;--dim:#9aa7b8;--accent:#4fd1c5}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+#view{position:relative;flex:1;min-height:240px}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-2px}
+#names{position:absolute;inset:0;pointer-events:none}#names button{position:absolute;pointer-events:auto;max-width:45%;text-align:left;background:#0b0e13d9}
+button,select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent)}button[aria-pressed=true]{border-color:var(--accent)}
+#tools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 12px;background:var(--panel);border-top:1px solid var(--line)}label{display:inline-flex;gap:6px;align-items:center;color:var(--dim)}input[type=range]{width:110px}
+#more{padding:8px 12px;border-top:1px solid var(--line);color:var(--dim);max-height:32vh;overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:3px 14px 3px 0;text-align:left;white-space:nowrap}th{color:var(--text);font-weight:600}p{margin:6px 0;max-width:95ch}#bad{padding:20px}
+</style></head><body>
+<div id="view"><canvas tabindex="0" role="img" aria-label="A mesma superfície com cada método. Arraste para girar, roda do mouse para o zoom, Shift e arrastar para mover a luz, números para ver um método só, 0 para ver todos."></canvas><div id="names"></div></div>
+<div id="tools">
+<label>Forma <select id="shape"><option value="plane">Parede</option><option value="ball">Esfera</option><option value="box">Cubo</option></select></label>
+<label>Luz <input id="sun" type="range" min="-80" max="80" value="35"></label><label>Altura da luz <input id="high" type="range" min="5" max="85" value="45"></label>
+<label>Brilho <input id="gloss" type="range" min="0" max="100" value="25"></label><label>Repetir <input id="times" type="range" min="1" max="8" value="1"></label>
+<label><input id="lit" type="checkbox" checked> Com luz</label><label><input id="bumps" type="checkbox" checked> Mapa normal</label>
+<button id="blind" aria-pressed="false">Esconder os nomes</button><button id="home">Posição inicial</button>
+</div>
+<div id="more"></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent), $ = s => document.querySelector(s), canvas = $("canvas"), gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true }), el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+const num = (x, n = 1) => x == null ? "–" : x.toLocaleString("pt-BR", { maximumFractionDigits: n });
+let order = D.methods.map((_, i) => i), blind = false, one = null; const start = { rx: 0, ry: 0, zoom: 1, px: 0, py: 0 }, cam = { ...start };
+const nameOf = i => blind ? "Opção " + "ABCDEFGHIJKL"[order.indexOf(i)] : D.methods[i].name;
+function table() {
+  const m = $("#more"); m.replaceChildren(el("p", {}, blind ? "Os nomes estão escondidos e a ordem foi sorteada. Escolha a que você prefere e depois mostre os nomes." : D.note));
+  if (!blind && D.methods.some(x => x.numbers)) m.append(el("table", {}, el("tr", {}, ...["Método", "Segundos", "Distância da aparência", "Detalhe fino", "Diferença dos valores", "Avisos"].map(x => el("th", { textContent: x }))), ...D.methods.map(x => { const n = x.numbers || {}; return el("tr", {}, ...[x.name, num(n.seconds, 2), n.unlike == null ? "–" : num(n.unlike * 100) + "%", n.detail == null ? "–" : num(n.detail * 100, 0) + "%", num(n.error, 2), (n.defects || []).join(", ") || "nenhum"].map(t => el("td", { textContent: t }))); })));
+}
+if (!gl) { $("#view").replaceChildren(el("div", { id: "bad" }, "Este navegador não tem WebGL 2, que desenha a prévia. Atualize o navegador ou ative a aceleração de vídeo.")); table(); }
+else {
+  const V = `#version 300 es
+  in vec3 p; in vec3 n; in vec3 t; in vec2 u; uniform mat3 turn; uniform vec4 see; uniform float aspect, times; out vec3 P, N, T; out vec2 U;
+  void main(){ P = turn * p; N = turn * n; T = turn * t; U = u * times; float w = 3.2 - P.z; gl_Position = vec4((P.x + see.x) * see.z * 2.6 / max(aspect, 1.0), (P.y + see.y) * see.z * 2.6 * min(aspect, 1.0), (w - 1.0) * .4, w); }`;
+  const F = `#version 300 es
+  precision highp float; in vec3 P, N, T; in vec2 U; uniform sampler2D color, normal, rough; uniform vec3 sun; uniform float gloss, lit, bumps, green, maps; out vec4 o;
+  vec3 open(vec3 c){ return pow(c, vec3(2.2)); }
+  void main(){ vec4 c = texture(color, U); if (c.a < .5) discard; if (lit < .5) { o = vec4(c.rgb, 1); return; }
+    vec3 n = normalize(N); if (bumps > .5) { vec2 v = texture(normal, U).rg * 2. - 1.; v.y *= green; float z = sqrt(max(.01, 1. - dot(v, v))); vec3 t = normalize(T - n * dot(n, T)); n = normalize(t * v.x + cross(n, t) * v.y + n * z); }
+    vec3 l = normalize(sun), e = normalize(vec3(0, 0, 3.2) - P), h = normalize(l + e); float r = maps > .5 ? texture(rough, U).r : 1. - gloss * .9; r = clamp(r, .08, 1.); float a = r * r, q = max(dot(n, h), 0.), d = q * q * (a * a - 1.) + 1., s = a * a / (3.14 * d * d) * .04 / max(.1, 4. * pow(max(dot(l, h), .1), 2.) * (r + .5)), f = max(dot(n, l), 0.);
+    vec3 x = open(c.rgb) * (f * 2.4 + .22 + .1 * n.y) + vec3(s * f * 3.); x = x / (1. + x * .25) * 1.1; o = vec4(pow(clamp(x, 0., 1.), vec3(1. / 2.2)), 1); }`;
+  const make = (k, s) => { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }, prog = gl.createProgram();
+  gl.attachShader(prog, make(gl.VERTEX_SHADER, V)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, F)); gl.linkProgram(prog); gl.useProgram(prog); const at = n => gl.getUniformLocation(prog, n);
+  const shapes = { plane: () => face([0, 0, 0], [1, 0, 0], [0, 1, 0]), box: () => [[1, 0, 0, 0, 1, 0, 0, 0, 1], [-1, 0, 0, 0, 1, 0, 0, 0, -1], [0, 0, -1, 0, 1, 0, 1, 0, 0], [0, 0, 1, 0, 1, 0, -1, 0, 0], [1, 0, 0, 0, 0, -1, 0, 1, 0], [1, 0, 0, 0, 0, 1, 0, -1, 0]].flatMap(f => face(f.slice(6).map(x => x * .7), f.slice(0, 3), f.slice(3, 6), .7)),
+    ball: () => { const o = [], n = 64, v = (i, j) => { const a = i / n * 2 * Math.PI, b = (j / n - .5) * Math.PI, c = Math.cos(b), x = [c * Math.sin(a), Math.sin(b), c * Math.cos(a)]; return [...x, ...x, Math.cos(a), 0, -Math.sin(a), i / n * 2, 1 - j / n]; }; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) o.push(...v(i, j), ...v(i + 1, j), ...v(i + 1, j + 1), ...v(i, j), ...v(i + 1, j + 1), ...v(i, j + 1)); return o; } };
+  function face(c, x, y, s = 1) { const n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], v = (a, b) => [...[0, 1, 2].map(i => c[i] + (x[i] * a + y[i] * b) * s), ...n, ...x, (a + 1) / 2, (1 - b) / 2]; return [v(-1, -1), v(1, -1), v(1, 1), v(-1, -1), v(1, 1), v(-1, 1)].flat(); }
+  const buffer = gl.createBuffer(); let count = 0; gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  ["p", "n", "t", "u"].forEach((k, i) => { const a = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, k === "u" ? 2 : 3, gl.FLOAT, false, 44, i * 12); });
+  const shape = () => { const v = new Float32Array(shapes[$("#shape").value]()); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); count = v.length / 11; draw(); };
+  const load = async src => { const i = new Image(); i.src = src; await i.decode(); const t = gl.createTexture(), any = gl.getExtension("EXT_texture_filter_anisotropic"); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (any) gl.texParameterf(gl.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t; };
+  let pictures = [], normal = null, rough = null, waiting = false;
+  const cells = () => { const v = one == null ? order : [one], n = v.length, w = canvas.clientWidth, h = canvas.clientHeight; let best = [1, 0]; for (let c = 1; c <= n; c++) { const s = Math.min(w / c, h / Math.ceil(n / c)); if (s > best[1]) best = [c, s]; } const c = best[0], r = Math.ceil(n / c); return v.map((i, k) => ({ i, x: k % c * w / c, y: Math.floor(k / c) * h / r, w: w / c, h: h / r })); };
+  const paint = () => {
+    waiting = false; const s = devicePixelRatio || 1, W = Math.round(canvas.clientWidth * s), H = Math.round(canvas.clientHeight * s); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    gl.disable(gl.SCISSOR_TEST); gl.clearColor(.07, .086, .11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST);
+    const a = cam.rx, b = cam.ry, [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)], az = $("#sun").value * Math.PI / 180, hi = $("#high").value * Math.PI / 180; gl.uniformMatrix3fv(at("turn"), false, [cb, sa * sb, -ca * sb, 0, ca, sa, sb, -sa * cb, ca * cb]); gl.uniform4f(at("see"), cam.px, cam.py, cam.zoom, 0); gl.uniform3f(at("sun"), Math.sin(az) * Math.cos(hi), Math.sin(hi), Math.cos(az) * Math.cos(hi));
+    gl.uniform1f(at("times"), +$("#times").value); gl.uniform1f(at("gloss"), $("#gloss").value / 100); gl.uniform1f(at("lit"), +$("#lit").checked); gl.uniform1f(at("bumps"), +($("#bumps").checked && !!normal)); gl.uniform1f(at("green"), D.green === "down" ? -1 : 1); gl.uniform1f(at("maps"), +!!rough);
+    [["color", 0], ["normal", 1], ["rough", 2]].forEach(([k, n]) => gl.uniform1i(at(k), n)); if (normal) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, normal); } if (rough) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rough); }
+    for (const c of cells()) { const m = s, box = [Math.round(c.x * m), Math.round(H - (c.y + c.h) * m), Math.round(c.w * m) - 2, Math.round(c.h * m) - 2]; gl.viewport(...box); gl.scissor(...box); gl.uniform1f(at("aspect"), c.w / c.h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pictures[c.i]); gl.drawArrays(gl.TRIANGLES, 0, count); }
+    const labels = $("#names"), v = cells(), key = JSON.stringify([v, blind, one]); if (labels.dataset.key !== key) { labels.dataset.key = key; labels.replaceChildren(...v.map(c => { const b = el("button", { textContent: nameOf(c.i), title: one == null ? "Ver só este" : "Ver todos" }); b.style.left = c.x + 8 + "px"; b.style.top = c.y + 8 + "px"; b.onclick = () => { one = one == null ? c.i : null; draw(); }; return b; })); }
+  };
+  const draw = () => { if (!waiting && pictures.length) { waiting = true; requestAnimationFrame(paint); } };
+  const move = (dx, dy, light) => { if (light) { $("#sun").value = +$("#sun").value + dx * 57; $("#high").value = +$("#high").value - dy * 57; } else { cam.ry += dx; cam.rx = Math.max(-1.5, Math.min(1.5, cam.rx + dy)); } draw(); }; let held = null;
+  canvas.onpointerdown = e => { held = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); }; canvas.onpointerup = canvas.onpointercancel = () => { held = null; };
+  canvas.onpointermove = e => { if (!held) return; const dx = (e.clientX - held[0]) / 200, dy = (e.clientY - held[1]) / 200; held = [e.clientX, e.clientY]; if (e.buttons & 2 || e.ctrlKey) { cam.px += dx / cam.zoom * .8; cam.py -= dy / cam.zoom * .8; draw(); } else move(dx, dy, e.shiftKey); };
+  canvas.oncontextmenu = e => e.preventDefault(); canvas.addEventListener("wheel", e => { e.preventDefault(); cam.zoom = Math.max(.3, Math.min(24, cam.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); draw(); }, { passive: false });
+  addEventListener("keydown", e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const s = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[e.key]; if (s) { move(...s, e.shiftKey); e.preventDefault(); } else if (/^[0-9]$/.test(e.key)) { one = e.key === "0" ? null : order[+e.key - 1] ?? one; draw(); } else if ("+=-".includes(e.key)) { cam.zoom = Math.max(.3, Math.min(24, cam.zoom * (e.key === "-" ? 1 / 1.15 : 1.15))); draw(); } });
+  document.querySelectorAll("#tools input").forEach(x => { x.oninput = draw; }); $("#shape").onchange = shape; $("#home").onclick = () => { Object.assign(cam, start); one = null; draw(); };
+  $("#blind").onclick = e => { blind = !blind; order = D.methods.map((_, i) => i); if (blind) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } one = null; e.target.textContent = blind ? "Mostrar os nomes" : "Esconder os nomes"; e.target.setAttribute("aria-pressed", blind); table(); draw(); };
+  new ResizeObserver(draw).observe(canvas); table();
+  (async () => { pictures = await Promise.all(D.methods.map(m => load(m.picture))); if (D.normal) normal = await load(D.normal); else $("#bumps").parentElement.remove(); if (D.rough) { rough = await load(D.rough); $("#gloss").parentElement.remove(); } shape(); document.body.dataset.ready = "yes"; })().catch(e => { $("#view").replaceChildren(el("div", { id: "bad" }, "A prévia não pôde ser desenhada: " + e.message)); });
+}
+</script></body></html>

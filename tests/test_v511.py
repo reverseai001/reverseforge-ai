@@ -98,7 +98,11 @@ class RunTests(unittest.TestCase):
         self.assertEqual([None,5000,5000,5000],[x["gpu_peak_bytes"] for x in c["methods"]]);self.assertEqual(2,len(seen),"the memory of the card is counted anew for each model")
         for x in c["methods"]:self.assertIsInstance(x["mean_shift"],float);self.assertTrue(x["ram_peak_bytes"] is None or x["ram_peak_bytes"]>10**6)
         self.assertTrue([x for x in m._lines(done/"out"/m.ROWS) if x.get("reference")]);self.assertEqual(0,m.pairs(self.root,self.ident)["total"],"a comparison is not a result of the plan")
-        sets.settle(self.root,self.ident,model="x2plus");s=m.state(self.root,self.ident,ai=True);self.assertEqual(4,s["ready"],"but what it made is not made twice")
+        from reverseforge import memory,texture_trial
+        self.assertTrue(all(0<=x["unlike"]<1 and x["detail"]>0 for x in c["methods"]));kept=[r for r in memory.of_job("texture-compare")];self.assertEqual({"lanczos","x4plus","x2plus"},{r["tool"] for r in kept});self.assertNotIn("albedo",json.dumps(kept))
+        t=c["textures"][0]["path"];page=texture_trial.of_set(self.root,self.ident,t).read_text(encoding="utf-8");self.assertEqual(4,page.count('"picture": "data:image/png'));self.assertNotIn(str(self.root),page)
+        with self.assertRaises(ValueError):texture_trial.of_set(self.root,self.ident,"../x.png")
+        sets.settle(self.root,self.ident,model="x2plus");s=m.state(self.root,self.ident,ai=True);self.assertEqual(4,s["ready"],"but what it made is not made twice");self.assertEqual(["x2plus"],[r["tool"] for r in memory.of_job("texture-chosen")])
     def test_single_textures_go_back_to_the_classic_method(self):
         sets.decide(self.root,self.ident,"classic",paths=["casa/parede1_albedo.png"]);g=lambda:{x["backend"]:x["files"] for x in sets.plan(self.root,self.ident,ai=True)["groups"] if x["class"]=="color"};self.assertEqual({"realesrgan":6,"lanczos":1},g());self.assertEqual("classic",sets.files(self.root,self.ident,paths=["casa/parede1_albedo.png"])["files"][0]["way"]);sets.decide(self.root,self.ident,"plan",kind="color");self.assertEqual({"realesrgan":7},g())
     def test_a_plan_reads_only_the_folder_of_the_person(self):

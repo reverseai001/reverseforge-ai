@@ -9,7 +9,7 @@ Two things are carried out from end to end in the packages that are written here
 import hashlib,importlib.util,json,re,time
 from collections import Counter
 from pathlib import Path
-from . import inside,memory,nif,phyre,purpose,repack,rework,studies,uesmall,uetex,upscale
+from . import inside,memory,nif,phyre,purpose,repack,rework,studies,texture_advice,uesmall,uetex,upscale
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -103,12 +103,14 @@ def _given(path,put,use):
     except ValueError as e:rework.learn(path,at=at,why=str(e));raise
     for source,r in zip(put.values(),rows):out.append({"path":r["path"],"what":r["what"] or "file","name":Path(source).name,"from":str(source),"sha256":stream_hash(source)["sha256"],"gives":r["after"]["sha256"],"size":r["after"]["size"],"use":use.get(r["path"]),"changed":r["after"]!=r["before"],"differs_in":r["differs_in"],**({"names_new":r["names_new"][:20]} if r.get("names_new") else {})})
     return out
-def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
-    """Steps 1 to 7. folder must not exist yet: it gets the plan and later everything that is made. put is {path in the package: a file that the person changed}."""
+def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE,model=None,goal="detailed"):
+    """Steps 1 to 7. folder must not exist yet: it gets the plan and later everything that is made. put is {path in the package: a file that the person changed}.
+    model: one of the list, for every color texture. Without it, each texture gets the one that was measured as nearest for its kind, form and goal, of those on this computer."""
     if not authorized:raise ValueError("Explicit authorization required")
     path=Path(path).absolute();folder=Path(folder).absolute();beside=[Path(p).absolute() for p in beside]
     if folder.exists() or not folder.parent.is_dir():raise ValueError("Name a new folder, in one that exists")
     if type(most) is not int or not 64<=most<=upscale.MAX_OUT:raise ValueError(f"The largest side goes from 64 to {upscale.MAX_OUT}")
+    if model is not None and "color" not in upscale.MODELS.get(model,{}).get("for",()) or goal not in texture_advice.GOALS:raise ValueError("Name a model for colors of texture-models, and a goal: "+", ".join(texture_advice.GOALS))
     kind=inside.pack_kind(path);s=studies.study(path);d={"schema_version":1,"kind":"graphics-plan","wish":text,"package":{"path":str(path),"kind":kind,"version":s["version"],"size":s["size"],"files":s["files"],"sha256":s["sha256"],"file_sha256":stream_hash(path)["sha256"]},"beside":[str(p) for p in beside],"steps":[{"n":i,"step":n,"by":by,"state":"waiting"} for i,(n,by) in enumerate(STEPS,1)]}
     games=sorted({x["is"].get("game") for x in s["rows"] if x.get("is",{}).get("what")=="model"}-{None});_step(d,1,"done",package=kind,version=s["version"],**({"models_written_for":games[:5]} if games else {}))
     about={"format":kind,"technology":ENGINE.get(kind,"unreal" if kind in ("PAK","UTOC") else "graphics"),"technology_version":s["version"],"size":s["size"]};facts=memory.look(about=about,limit=6)["facts"];before=memory.expect("graphics","enlarge",size=s["size"],format=kind)
@@ -144,7 +146,17 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
     if given:larger=larger and not why;why=None  # the files of the person go in, whatever the words are
     todo=[];leave={};own={g["path"] for g in given}
     if not why and larger:
-        scale=scale or 2;ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net="x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else None
+        scale=scale or 2;ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net=model if model else "x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else next((m for m in have if m in upscale.MODELS and "color" in upscale.MODELS[m]["for"] and upscale.MODELS[m]["scale"]>=scale),None);ai=ai or bool(model);told_of={};lacks={}
+        if model and (model not in have or upscale.MODELS[model]["scale"]<scale):raise ValueError(f"{model} is not ready on this computer, or cannot reach {scale}x. texture-models shows what is here")
+        def pick(cls,form):
+            """The model for one kind of texture in one form, and what it rests on. Who asked for AI gets it for colors even where an exact method was nearer, and is told so."""
+            k=(cls,texture_advice.stored(form)[0])
+            if k not in told_of:
+                a=texture_advice.advise(cls,scale=scale,form=form,goal=goal,here=have,only_here=True);m=a["model"];best=texture_advice.advise(cls,scale=scale,form=form,goal=goal,here=have)
+                if best["model"] and best["model"]!=m:lacks[best["model"]]={"model":best["model"],"for":cls,"why":best["why"],"state":best["state"]}
+                if cls in upscale.WITH_MODEL and (model or not m):m,a=net,{"state":"confirmed" if model else a["state"],"why":"You chose it" if model else "You asked for AI. "+a["why"]}
+                told_of[k]=(m,{"class":cls,"stored":k[1],"model":m,"state":a["state"],"why":a["why"],"textures":0})
+            told_of[k][1]["textures"]+=1;return told_of[k][0]
         if ai and not net:no.append({"what":"model","words":"ai","why":"The model, or PyTorch that runs it, is not on this computer","instead":["texture-models --download --authorized fetches the model; docs/TEXTURE_UPSCALE.md sets up PyTorch","Without it the rules for each kind of texture are used, as planned here"]})
         room=[(min(MOST_NEW,2**31-1-s["size"]) if kind=="BSA" else MOST_NEW)-sum(g["size"] for g in given)]
         parts=rework.parts_of(pack) if own_pak else None
@@ -163,12 +175,13 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
             if "/interface/" in "/"+name or kind in SMALL and re.search(r"/(?:ui|hud|umg|slate|editor\w*)/","/"+name) or kind=="RDAR" and "/gui/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
-            a,cls=told(x);net_=ai and net and cls in upscale.WITH_MODEL and a["trust"] in ("sure","likely")
+            a,cls=told(x);net_=pick(cls,is_["format"]) if ai and net and a["trust"] in ("sure","likely") and cls in (*upscale.WITH_MODEL,"normal","normal-xy") else None
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
             new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"].startswith("R8G8") else 1)*(4/3 if is_["mips"]>1 else 1))+148
             if new>room[0]:out(x,"the new package would become too large. Plan a part of the textures, and then the rest on the result");continue
             room[0]-=new
-            todo.append({"path":x["path"],"class":cls,"purpose":a["purpose"],"trust":a["trust"],"by":a["by"],"method":"realesrgan" if net_ else "lanczos",**({"model":net} if net_ else {}),"format":is_["format"],"from":[is_["width"],is_["height"]],"to":[is_["width"]*scale,is_["height"]*scale],"used_by":links["used_by"].get(x["path"],[])[:20]})
+            todo.append({"path":x["path"],"class":cls,"purpose":a["purpose"],"trust":a["trust"],"by":a["by"],"method":upscale.backend_of(net_) if net_ else "lanczos",**({"model":net_} if net_ else {}),"format":is_["format"],"from":[is_["width"],is_["height"]],"to":[is_["width"]*scale,is_["height"]*scale],"used_by":links["used_by"].get(x["path"],[])[:20]})
+        if ai and net:d["models"]=[x for _,x in told_of.values()];d["better_models"]=list(lacks.values())
         if not todo and not given:why={"why":"Every texture that fits had to be left out","instead":["See left_out for the reason of each"]}
     d|={"scale":scale if todo else None,"tones":settings.get("tones") or "source","textures":todo,"left_out":[{"why":k,"files":len(v),"such_as":v[:3]} for k,v in leave.items()]}
     _step(d,5,"no" if why else "part" if no or leave else "done",**(why or {"textures":len(todo),**({"given":len(given)} if given else {}),"left_out":sum(map(len,leave.values())),"not_possible":[x["what"] for x in no]}))
@@ -183,7 +196,7 @@ def brief(d):
     """The plan for a person or an agent: counts, reasons and a few examples."""
     done=sum(t.get("state")=="done" for t in d["textures"]);trust={}
     for t in d["textures"]:trust[t["trust"]]=trust.get(t["trust"],0)+1
-    return {"kind":"graphics-plan","classification":"observed",**({"given":[{k:g[k] for k in ("path","what","name","changed","differs_in","names_new") if k in g} for g in d["given"]]} if d.get("given") else {}),"wish":d["wish"],"understood":d["understood"],"subjects":d["subjects"],"scale":d["scale"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","from","to")} for t in d["textures"][:5]],"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
+    return {"kind":"graphics-plan","classification":"observed",**({"given":[{k:g[k] for k in ("path","what","name","changed","differs_in","names_new") if k in g} for g in d["given"]]} if d.get("given") else {}),"wish":d["wish"],"understood":d["understood"],"subjects":d["subjects"],"scale":d["scale"],"feasible":d["steps"][4]["state"],"steps":d["steps"],"textures":len(d["textures"]),"ready":done,"failed":[{"path":t["path"],"problem":t["problem"]} for t in d["textures"] if t.get("problem")][:20],"how_sure":trust,"examples":[{k:t[k] for k in ("path","class","trust","method","model","from","to") if k in t} for t in d["textures"][:5]],**{k:d[k] for k in ("models","better_models") if d.get(k)},"not_possible":d["not_possible"],"left_out":d["left_out"],**({"result":d["result"]} if "result" in d else {})}
 def show(folder):return brief(load(folder))
 def _read_back(out,good):
     pack=inside.PACKS[inside.pack_kind(out)](out);parts=rework.parts_of(pack);got={}
@@ -217,7 +230,7 @@ def run(folder,*,authorized=False,device="auto",stop=lambda:False,say=lambda don
         to=made/(hashlib.sha256(t["path"].encode()).hexdigest()[:20]+".dds");t.pop("problem",None)
         try:
             old=uetex.dds(*rework._pixels(rework._unreal(path,t["path"],pack,parts))[1:]) if pak else rework._dds(b"".join(pack.pieces(by[t["path"]])));was=opens(old);clear=was.getextrema()[3][0]==255;source=was.convert("RGB") if clear else was
-            big,facts=upscale.enlarge(source,kind=t["class"],scale=d["scale"],tones=d["tones"],**(model(t) if t["method"]=="realesrgan" else {}));png=to.with_suffix(".png");big.save(png);b,wrote=rework.texture(png,old,t["path"],use=t["class"]);png.unlink();to.write_bytes(b)
+            big,facts=upscale.enlarge(source,kind=t["class"],scale=d["scale"],tones=d["tones"],**(model(t) if t["method"]!="lanczos" else {}));png=to.with_suffix(".png");big.save(png);b,wrote=rework.texture(png,old,t["path"],use=t["class"]);png.unlink();to.write_bytes(b)
             now=opens(b);seen=facts.get("defects",[]);packed=defects.look(source,now.convert(source.mode),t["class"],packed=True) if now.size==tuple(t["to"]) else [{"defect":"size"}]
             if now.size!=tuple(t["to"]):raise ValueError("The new texture has another size than planned")
             t|={"state":"done","file":to.name,"sha256":hashlib.sha256(b).hexdigest(),"mips":wrote["mips"],"mean_error_of_the_format":wrote["mean_error"],"defects":sorted({x["defect"] for x in (*seen,*packed)})};ready+=1

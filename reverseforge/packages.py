@@ -133,7 +133,7 @@ def _source(root,x):
     return _inside(root,r["path"])[1],{"size":r["size"],"sha256":r["sha256"]}
 
 def _ai(root,job):
-    s=load_object(_inside(root,f"runs/jobs/{job}/job.json")[1],64*MIB)["spec"];return s["params"].get("backend")=="realesrgan"
+    s=load_object(_inside(root,f"runs/jobs/{job}/job.json")[1],64*MIB)["spec"];return s["params"].get("backend") in ("realesrgan","model")
 def pack(root,manifest,entries,*,authorized):
     """Make a package of recorded files. manifest is the one of releases.template, without its files."""
     if not authorized:raise ValueError("Explicit redistribution authorization required")

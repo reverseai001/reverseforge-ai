@@ -82,7 +82,7 @@ def draft(root,entries,games=()):
             top={f["destination"].rsplit("/",1)[0] if "/" in f["destination"] else "" for f in m["files"]};old={**{k:m[k] for k in KEEP if k in m},"folder":top.pop() if len(top)==1 else None,"next":_next(m["id"],m["version"],root),"differs":_differs(m,p["place"],files)}
     for f in files:del f["sha256"]
     return {"project":projects.status(root)["title"],"kind":kind,"files":files,"bytes":sum(f["size"] for f in files),"sizes":[{"from":list(s[:2]),"to":list(s[2:])} for s in sorted(sizes)][:20],
-        "made":[{**dict(k),"count":n} for k,n in made.most_common(20)],"origins":[{"text":k,"count":n} for k,n in origins.most_common(20)],"works":works[:10],"ai":sorted({"Real-ESRGAN" for k in made if dict(k)["method"]=="realesrgan"}|{b for w in works for b in w["by"]}),
+        "made":[{**dict(k),"count":n} for k,n in made.most_common(20)],"origins":[{"text":k,"count":n} for k,n in origins.most_common(20)],"works":works[:10],"ai":sorted({"Real-ESRGAN" if dict(k)["method"]=="realesrgan" else dict(k).get("model") or "AI model" for k in made if dict(k)["method"] in ("realesrgan","model")}|{b for w in works for b in w["by"]}),
         "games":[{"id":g["id"],"title":g["title"],"version":(g.get("version") or {}).get("version"),"platform":"Windows" if str(g.get("exe") or "").lower().endswith(".exe") else None} for g in games],"before":old,"taken":taken}
 def _next(ident,version,root):
     """The next free version after this one."""

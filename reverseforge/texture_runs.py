@@ -24,7 +24,7 @@ HOW=("class","scale","backend","format");NET=("model","tones")
 _BYTES={"png":3,"rgba8":5.4,"bc1":.67,"bc4":.67}
 
 def _key(r):
-    net=r["backend"]=="realesrgan";return (r["sha"],*(r[k] for k in HOW),(r.get("model") or "x4plus") if net else None,(r.get("tones") or "source") if net else None)
+    net=r["backend"]!="lanczos";return (r["sha"],*(r[k] for k in HOW),(r.get("model") or "x4plus") if net else None,(r.get("tones") or "source") if net else None)
 def _out(px,format):return int(px*_BYTES.get(format,1.34))+4096
 def _lines(p):
     out=[]
@@ -69,15 +69,15 @@ def _sample(rows):
 COMPARED=4
 def _recipes(root,d,ai):
     """The same few color textures, once for each method that this computer has for the scale of the plan."""
-    from .upscale import found
-    k=d["plan"]["scale"]
+    from .upscale import MODELS,backend_of,found
+    k=d["plan"]["scale"];here=found() if ai else []
     if k==1:raise ValueError("Choose scale 2 or 4 to compare methods")
-    models=[m for m in (("x4plus","x2plus") if k==2 else ("x4plus",)) if m in found()] if ai else []
+    models=[m for m in MODELS if m in here and MODELS[m]["scale"]>=k and "color" in MODELS[m]["for"] and not (m=="x2plus" and k>2)]
     if not models:raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
     rows=sorted({r["sha"]:r for r in _wanted(root,{**d,"plan":{**d["plan"],"off":[]}},ai).values() if r["class"] in ("color","cutout")}.values(),key=lambda r:(r["pixels"],r["path"]))
     if not rows:raise ValueError("The plan has no color textures to compare")
     n=min(COMPARED,len(rows));some=[rows[i] for i in sorted({round(j*(len(rows)-1)/max(1,n-1)) for j in range(n)})];out=[]
-    for name,how in (("lanczos",{"backend":"lanczos","model":None,"tones":None}),*((m+("" if t=="source" else "-tones"),{"backend":"realesrgan","model":m,"tones":t}) for m in models for t in (("source","model") if m=="x4plus" else ("source",)))):
+    for name,how in (("lanczos",{"backend":"lanczos","model":None,"tones":None}),*((m+("" if t=="source" else "-tones"),{"backend":backend_of(m),"model":m,"tones":t}) for m in models for t in (("source","model") if m=="x4plus" else ("source",)))):
         for r in some:p=PurePosixPath(r["path"]);out.append({**r,**how,"format":"png","to":[f"{name}/{p}.png"]})
     return out
 def compared(root,ident):
@@ -88,21 +88,24 @@ def compared(root,ident):
     for j in run["jobs"]:
         for r in results(root,j):
             if r.get("problem"):continue
-            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[],"shift":[],"ram_peak_bytes":None,"gpu_peak_bytes":None});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
-            if r.get("reference"):m["off"].append(r["reference"]["mean_difference"])
+            name=r["to"][0].split("/",1)[0];m=out.setdefault(name,{"name":name,**{k:r.get(k) for k in ("backend",*NET,"device","scale")},"textures":0,"seconds":0.0,"pixels":0,"off":[],"shift":[],"unlike":[],"detail":[],"ram_peak_bytes":None,"gpu_peak_bytes":None});m["textures"]+=1;m["seconds"]+=r["seconds"];m["pixels"]+=r["pixels"]
+            if x:=r.get("reference"):
+                m["off"].append(x["mean_difference"])
+                for k in ("unlike","detail"):m[k]+=[x[k]] if k in x else []
             if (x:=(r.get("measured") or {}).get("mean_difference_after_shrinking")) is not None:m["shift"].append(x)
             for k in ("ram_peak_bytes","gpu_peak_bytes"):m[k]=max((x for x in (m[k],r.get(k)) if x is not None),default=None)
             files.setdefault(r["path"],{})[name]={"job":j,"output":r["to"][0],"seconds":r["seconds"],"difference":(r.get("reference") or {}).get("mean_difference")}
-    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","shift","seconds","pixels")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None,"mean_shift":round(statistics.mean(m["shift"]),2) if m["shift"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
-            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better. mean_shift: how far the colors of the result, made smaller again, are from the texture. The memory is the most that the job held while the method worked, with everything that was loaded."}
+    return {"at":run["at"],"methods":[{**{k:v for k,v in m.items() if k not in ("off","shift","seconds","pixels","unlike","detail")},"seconds_per_megapixel":round(m["seconds"]/m["pixels"]*1e6,3),"mean_difference":round(statistics.mean(m["off"]),2) if m["off"] else None,**{k:round(statistics.mean(m[k]),3) if m[k] else None for k in ("unlike","detail")},"mean_shift":round(statistics.mean(m["shift"]),2) if m["shift"] else None} for m in out.values()],"textures":[{"path":p,"results":v} for p,v in files.items()],
+            "scope":"mean_difference: each texture was made smaller, enlarged again and compared with itself, 0 to 255 for each channel. Lower is closer for these textures. It does not say what looks better. unlike: whether each area has the same kind and amount of detail, wherever each grain lies; 0 is the same, lower is more alike. detail: the fine detail of the result for that of the texture; 1 is as much. mean_difference and unlike often name different methods, so look at the results. mean_shift: how far the colors of the result, made smaller again, are from the texture. The memory is the most that the job held while the method worked, with everything that was loaded."}
 def _reference(u,path,kind,k,**kw):
     """Make a texture smaller, enlarge it again and compare it with itself. None if it is too small for that."""
     import numpy as np
     from PIL import Image
+    from . import looks
     from .textureforge import _read
     im=_read(path)[0].convert("RGB");w,h=im.width//k*k,im.height//k*k
     if min(w,h)//k<16:return None
-    im=im.crop((0,0,w,h));small=im.resize((w//k,h//k),Image.Resampling.BOX);big=u.enlarge(small,kind="color",scale=k,**kw)[0];return {"mean_difference":round(float(abs(np.asarray(big.convert("RGB")).astype(int)-np.asarray(im).astype(int)).mean()),3),"size":[w//k,h//k]}
+    im=im.crop((0,0,w,h));small=im.resize((w//k,h//k),Image.Resampling.BOX);big=np.asarray(u.enlarge(small,kind="color",scale=k,**kw)[0].convert("RGB"));was=np.asarray(im);return {"mean_difference":round(float(abs(big.astype(int)-was.astype(int)).mean()),3),"size":[w//k,h//k],**{x:v for x,v in looks.both(was,big).items() if x in ("ssim","unlike","detail")}}
 def kept(rows):
     """For each kind of texture, what its results kept of the original, from what was measured when each one was made. Nothing is read again."""
     out={};two=lambda v:{"mean":round(statistics.mean(v),3),"max":round(max(v),3)} if v else None
@@ -140,11 +143,14 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
         if not rows:raise ValueError("Everything in this plan is ready")
     parts=[rows] if compare else [_sample(rows)] if sample else _parts(rows);need=sum(_out(r["pixels"],r["format"])*len(r["to"]) for p in parts for r in p)
     if shutil.disk_usage(root).free<need+GIB:raise ValueError("Not enough free disk space for the results")
+    from .upscale import FIRST,backend_of,found
+    gone=sorted({r.get("model") or "x4plus" for p in parts for r in p if r["backend"]!="lanczos"}-set(found())-set(FIRST))
+    if gone:raise ValueError("Not on this computer: "+", ".join(gone)+". texture-models --download --authorized --only "+" ".join(gone)+" fetches it")
     place=_inside(root,"inputs/texture-plans")[1];artifacts._make(root,place);out=[];stamp=int(time.time())
     for i,p in enumerate(parts):
         plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to")} for r in p],**({"reference":True} if compare else {})};name=f"{ident}-{digest_object(plan)[:12]}.json"
         (place/name).write_text(json.dumps(plan,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");a=artifacts.add(root,"inputs/texture-plans/"+name,authorized=True,origin="Plan of the texture folder "+"".join(c if c.isprintable() else "_" for c in d["name"])[:200])["id"]
-        model=any(r["backend"]=="realesrgan" for r in p);params={"backend":"realesrgan" if model else "lanczos","scale":d["plan"]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
+        used=sorted({r.get("model") or "x4plus" for r in p if r["backend"]!="lanczos"});model=bool(used);params={"backend":"model" if any(backend_of(m)=="model" for m in used) else "realesrgan" if model else "lanczos",**({"models":used} if any(backend_of(m)=="model" for m in used) else {}),"scale":d["plan"]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
     with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
     return {"status":"queued","jobs":out,"files":sum(map(len,parts))}
@@ -184,7 +190,7 @@ def go_on(root,ident):
 
 # ---- how far it is, and what the rest takes
 
-def _kind(r):return (r["backend"],r["format"],(r.get("model") or "x4plus") if r["backend"]=="realesrgan" else None)
+def _kind(r):return (r["backend"],r["format"],(r.get("model") or "x4plus") if r["backend"]!="lanczos" else None)
 def _rates(rows):
     """{(method, format, model): seconds for a million pixels, one number for each texture}"""
     out={}
@@ -283,7 +289,7 @@ def run(ctx):
     def remember(i):ctx.save({"done":i,**(limit.state() if limit else {k:old[k] for k in ("tile","batch","events") if k in old})},i,n)
     def one(i,r):
         """One texture: its row, with a problem instead of a result if it could not be done."""
-        start=time.monotonic();src=folder/r["path"];place=tmp/str(i);ai=r["backend"]=="realesrgan";base={**{k:r[k] for k in ("path","sha",*HOW,"to")},**{k:r.get(k) for k in NET}}
+        start=time.monotonic();src=folder/r["path"];place=tmp/str(i);ai=r["backend"]!="lanczos";base={**{k:r[k] for k in ("path","sha",*HOW,"to")},**{k:r.get(k) for k in NET}}
         try:
             if sets._linked(folder,r["path"]):raise ValueError("Links are not followed")
             if stream_hash(src)["sha256"]!=r["sha"]:raise ValueError("The texture changed since the plan was made. Read the folder again")
@@ -311,12 +317,12 @@ def run(ctx):
     print(f"start: {done} of {n} are ready",flush=True)
     while done<n:
         held=None
-        if rows[done]["backend"]=="realesrgan":
+        if rows[done]["backend"]!="lanczos":
             ready(rows[done].get("model") or "x4plus")
             with usage.Held() if plan.get("reference") else nullcontext() as held:v=[one(done,rows[done])]
         else:
             part=[]
-            while done+len(part)<n and len(part)<8 and rows[done+len(part)]["backend"]!="realesrgan":part.append(rows[done+len(part)])
+            while done+len(part)<n and len(part)<8 and rows[done+len(part)]["backend"]=="lanczos":part.append(rows[done+len(part)])
             part=part[:_crowd([(r,folder/r["path"]) for r in part],(monitor.memory() or 0)-(monitor.ram_used() or 0))]
             begun=time.monotonic()
             with ThreadPoolExecutor(len(part)) as pool,usage.Held() if plan.get("reference") else nullcontext() as held:v=list(pool.map(one,range(done,done+len(part)),part))
@@ -326,7 +332,7 @@ def run(ctx):
                 if "seconds" in r:r["seconds"]=round(r["seconds"]*min(1,real),4)
         if held:
             for i,r in enumerate(v,done):
-                if i in fresh and "seconds" in r:r.update(ram_peak_bytes=held.most,gpu_peak_bytes=model.peak() if r["backend"]=="realesrgan" else None)
+                if i in fresh and "seconds" in r:r.update(ram_peak_bytes=held.most,gpu_peak_bytes=model.peak() if r["backend"]!="lanczos" else None)
         write(v);have+=v;done+=len(v);old.pop("at",None);remember(done)
         for r in v:print(r["path"],"problem: "+r["problem"] if r.get("problem") else f"{r['width']} x {r['height']}",flush=True)
         if keep.exists():shutil.rmtree(keep)
@@ -334,4 +340,10 @@ def run(ctx):
         if x.exists():shutil.rmtree(x)
     bad=[r for r in have if r.get("problem")]
     if len(bad)==n:raise ValueError("No texture could be done. The first: "+bad[0]["problem"])
+    if plan.get("reference"):
+        from . import texture_advice
+        try:
+            with sets.closing(sets._db(ctx.root,plan["set"])) as db:forms=dict(db.execute("SELECT path,form FROM files"))
+            print("remembered:",texture_advice.learned(have,form_of=forms.get),"comparisons, as numbers without names",flush=True)
+        except (ValueError,OSError) as e:print("not remembered:",str(e)[:200],flush=True)  # the comparison itself is done
     (ctx.out/"summary.json").write_text(json.dumps({"schema_version":1,"kind":"texture-set-result","set":plan["set"],"part":plan["part"],"ready":n-len(bad),"failed":len(bad),"model":model.about if model else None,"memory":limit.state() if limit else None},indent=2)+"\n",encoding="utf-8",newline="\n")

@@ -178,7 +178,7 @@ class Texture:
         shutil.rmtree(source)
 
 class Upscale:
-    """Textures of one kind at 2 or 4 times the size, as PNG or DDS. Colors can use the Real-ESRGAN model on the GPU or CPU."""
+    """Textures of one kind at 2 or 4 times the size, as PNG or DDS. Colors can use a model of the list on the GPU or CPU, and normal maps one that was made for them."""
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
@@ -186,22 +186,22 @@ class Upscale:
         from .texture_batch import EXT
         from .tiles import SIDES
         if any(Path(r["path"]).suffix.lower() not in EXT for r in inputs):raise ValueError("Use image files: "+", ".join(sorted(EXT)))
-        p=_options(params,{"class":(None,lambda v:v in u.CLASSES),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"backend":("lanczos",lambda v:v in ("lanczos","realesrgan")),"edges":("mirror",lambda v:v in ("mirror","wrap")),
+        p=_options(params,{"class":(None,lambda v:v in u.CLASSES),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"backend":("lanczos",lambda v:v in ("lanczos",*u.NETS)),"edges":("mirror",lambda v:v in ("mirror","wrap")),
                            "model":("x4plus",lambda v:v in u.MODELS),"tones":("source",lambda v:v in ("source","model")),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"precision":("fp32",lambda v:v in ("fp32","fp16")),"tile":(0,lambda v:type(v) is int and v in (0,*SIDES)),"memory_percent":(80,_whole(10,95)),
                            "format":("png",lambda v:isinstance(v,str)),"header":("auto",lambda v:isinstance(v,str)),"encoder":("etcpak",lambda v:isinstance(v,str)),"mipmaps":(1,_whole(0,1))})
-        u.check(p["class"],p["scale"],p["backend"],p["edges"],p["format"],header=p["header"],encoder=p["encoder"])
+        u.check(p["class"],p["scale"],p["backend"],p["edges"],p["format"],model=p["model"] if p["backend"] in u.NETS else None,header=p["header"],encoder=p["encoder"])
         if p["scale"]!=1:u.match(p["model"],p["scale"])
-        if p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("The classic method calculates on the processor only. Use device=cpu or auto, or backend=realesrgan")
+        if p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("The classic method calculates on the processor only. Use device=cpu or auto, or a backend with a model")
         if p["precision"]=="fp16" and p["device"]!="gpu":raise ValueError("fp16 needs device=gpu")
         return p
     @staticmethod
     def needs(params,inputs):
-        ai=params["backend"]=="realesrgan";bc7=params["encoder"] if params["format"]=="bc7" else None;return _needs(tools=(*((params["model"],) if ai else ()),*(("texconv",) if bc7=="texconv" else ())),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if bc7=="etcpak" else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=GIB+20*params["scale"]**2*sum(r["size"] for r in inputs))
+        ai=params["backend"]!="lanczos";bc7=params["encoder"] if params["format"]=="bc7" else None;return _needs(tools=(*((params["model"],) if ai else ()),*(("texconv",) if bc7=="texconv" else ())),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if bc7=="etcpak" else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=GIB+20*params["scale"]**2*sum(r["size"] for r in inputs))
     @staticmethod
     def run(ctx):
         from . import tiles,upscale as u
         p=ctx.params;old=ctx.checkpoint or {};model=limit=None;keep=ctx.work/"parts"
-        if p["backend"]=="realesrgan":
+        if p["backend"] in u.NETS:
             model=u.Model(p["model"],p["scale"],device=p["device"],precision=p["precision"]);print("model:",json.dumps(model.about))
             if old.get("device") not in (None,model.about.get("device")) and keep.exists():shutil.rmtree(keep)  # no texture from two devices
             # Limits that an earlier attempt had to lower stay lowered.
@@ -225,12 +225,15 @@ class TextureSet:
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1 or not inputs[0]["path"].startswith("inputs/texture-plans/"):raise ValueError("Use the plan of one texture folder")
-        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos","realesrgan")),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95))})
-        if p["backend"]=="realesrgan" and p["scale"]==1 or p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("This plan does not fit its method")
+        from .upscale import MODELS,NETS,backend_of
+        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos",*NETS)),"models":([],lambda v:isinstance(v,list) and len(set(map(str,v)))==len(v)<=len(MODELS) and all(isinstance(x,str) and x in MODELS for x in v)),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95))})
+        ai=p["backend"]!="lanczos"
+        if ai and p["scale"]==1 or not ai and (p["device"]=="gpu" or p["models"]) or p["backend"]=="model" and not any(backend_of(x)=="model" for x in p["models"]):raise ValueError("This plan does not fit its method")
+        if not p["models"]:del p["models"]  # a plan with Real-ESRGAN stays the same job as before
         return p
     @staticmethod
     def needs(params,inputs):
-        ai=params["backend"]=="realesrgan";return _needs(tools=("x4plus",) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if params["bc7"] else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=2*GIB)
+        ai=params["backend"]!="lanczos";return _needs(tools=tuple(params.get("models") or ("x4plus",)) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if params["bc7"] else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=2*GIB)
     @staticmethod
     def run(ctx):
         from .texture_runs import run
@@ -671,7 +674,7 @@ def _attempt(q,claimed,location,log=print):
         _put(base/"spec.json",spec);env={k:v for k,v in os.environ.items() if k.upper() in _ENV};env.update(PYTHONPATH=os.pathsep.join(x for x in sys.path if x),PYTHONUTF8="1",PYTHONDONTWRITEBYTECODE="1")
         with (base/"log.txt").open("ab") as f:f.write(f"--- run {claimed.get('run',1)}, attempt {claimed['attempt']}, {location}, {time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())}\n".encode())
         extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP} if os.name=="nt" else {"start_new_session":True}
-        args=[sys.executable,*ENTRY,str(root),job];extra.update(cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT);card=spec["params"].get("backend")=="realesrgan" and spec["params"].get("device")!="cpu";before=monitor.gpus() if card else None
+        args=[sys.executable,*ENTRY,str(root),job];extra.update(cwd=Path(__file__).parents[1],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT);card=spec["params"].get("backend") in ("realesrgan","model") and spec["params"].get("device")!="cpu";before=monitor.gpus() if card else None
         if os.name=="nt":
             try:group=winjob.Job();p=group.start(args,**extra)
             except OSError:  # without its group a job works as before, and is not measured

@@ -147,7 +147,7 @@ def used(root,job):
 def _receipt(path,stamp):
     try:
         r=load_object(Path(path),MIB);t=r["runtime"];d=t.get("device") or ("cpu" if r["backend"]=="lanczos" else None)
-        return {"method":r["backend"],"model":(t.get("model") if r["backend"]=="realesrgan" else None),"device":None if d is None else "gpu" if d=="cuda" else "cpu","card":t.get("gpu"),"from":[r["input"]["width"],r["input"]["height"]]}
+        return {"method":r["backend"],"model":(t.get("model") if r["backend"]!="lanczos" else None),"device":None if d is None else "gpu" if d=="cuda" else "cpu","card":t.get("gpu"),"from":[r["input"]["width"],r["input"]["height"]]}
     except (ValueError,OSError,KeyError,TypeError,AttributeError):return {}
 def versions(root,*,limit=300):
     """Every texture that single texture jobs made, newest first, with what it was made from and how. Folders of textures have their own list."""
@@ -187,10 +187,10 @@ def place(root,*,file=None,job=None,output=None):
     if not p.exists():raise ValueError("This file is not on this computer now")
     return p
 
-def show(path,reveal=False):
-    """Open a folder in the file manager, or a picture or text with its usual program. No shell, and nothing that could be a program."""
+def show(path,reveal=False,page=False):
+    """Open a folder in the file manager, or a picture or text with its usual program. No shell, and nothing that could be a program. page: a page that this engine just wrote."""
     path=Path(path);folder=path if path.is_dir() else path.parent
-    if not path.is_dir() and not reveal and path.suffix.lower() not in OPENABLE:raise ValueError("Files of this type are not opened from here. Look at it in its folder")
+    if not path.is_dir() and not reveal and path.suffix.lower() not in OPENABLE and not (page and path.suffix==".html"):raise ValueError("Files of this type are not opened from here. Look at it in its folder")
     if os.name=="nt":
         if path.is_dir() or not reveal:
             try:os.startfile(str(path));return

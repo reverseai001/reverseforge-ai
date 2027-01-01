@@ -189,6 +189,10 @@ def came(tool,format):
             if r["why"] and r["why"] not in d["why"] and len(d["why"])<3:d["why"].append(r["why"])
     return {k:{x:y for x,y in d.items() if y} for k,d in sorted(out.items())}
 
+def of_job(job,format=None,most=2000):
+    """The newest finished runs of one kind of work, of every tool and project."""
+    with _open() as db:return [dict(r) for r in db.execute("SELECT tool,format,size,settings,seconds,memory,at FROM runs WHERE job=? AND state='done' AND (? IS NULL OR format=?) ORDER BY at DESC,rowid DESC LIMIT ?",(job,format,format,most))]
+
 # ---- another computer
 
 def export():

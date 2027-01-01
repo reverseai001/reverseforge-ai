@@ -272,9 +272,9 @@ def cuda(version):
 def for_job(type,params=None,tools=()):
     p=params or {}
     if type=="source":return "dotnet" if "ilspycmd" in tools else "android-read"
-    if type=="texture-set":return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("bc7") else "texture"
+    if type=="texture-set":return "texture-ai" if p.get("backend") in ("realesrgan","model") else "texture-bc7" if p.get("bc7") else "texture"
     if type!="texture-upscale":return {"decompile":"decompile","map":"map","texture-2x":"texture","compile":"dotnet-build","android-build":"android-build","package-change":"texture","package-study":"texture","package-graphics":"texture"}.get(type,"inspect")
-    return "texture-ai" if p.get("backend")=="realesrgan" else "texture-bc7" if p.get("format")=="bc7" else "texture"
+    return "texture-ai" if p.get("backend") in ("realesrgan","model") else "texture-bc7" if p.get("format")=="bc7" else "texture"
 
 def plan(task,caps,*,device=None,found=None,environments_here=None,parts=None,again=False):
     """Every part of a task, or of a choice of parts, with its state, the sizes of what is missing and the steps. Nothing is changed.
@@ -409,7 +409,10 @@ def install(task,*,device=None,approve,authorized,log=print,parts=None,again=Fal
 
 def _model(k):
     from . import dds,upscale
-    return upscale.models_home()/(upscale.MODELS[k]["file"] if k in upscale.MODELS else "texconv.exe")
+    m=upscale.known().get(k);return upscale.models_home()/(m["file"] if m else "texconv.exe")
+def _told(k):
+    from .upscale import known
+    m=known().get(k);return {"name":m["name"],"page":m["page"],"license":m["license"]} if m else {"name":PARTS[k]["name"],"page":PARTS[k]["source"],"license":"MIT"}
 _AI=("torch","torchvision","functorch","torchgen","spandrel","nvidia")
 def _ai_files():
     """The large packages of the environment of the setup, by their names. Never those of another environment."""
@@ -425,7 +428,7 @@ def installed():
         if "torch" in have:out.append({"id":"torch","name":"PyTorch","how":"torch","folder":str(_site(v)),"version":have["torch"],"old":False,"bytes":n,"page":PARTS["torch"]["source"],"license":"BSD-3-Clause, parts under others"})
     from .upscale import found
     from .dds import texconv_here
-    for k in [*found(),*(["texconv"] if texconv_here() else [])]:p=_model(k);out.append({"id":k,"name":PARTS[k]["name"],"how":"models","folder":str(p.parent),"version":None,"old":False,"bytes":p.stat().st_size,"page":PARTS[k]["source"],"license":"MIT" if k=="texconv" else "BSD-3-Clause"})
+    for k in [*found(),*(["texconv"] if texconv_here() else [])]:p=_model(k);out.append({"id":k,**_told(k),"how":"models","folder":str(p.parent),"version":None,"old":False,"bytes":p.stat().st_size})
     left=toolbox.leftovers(tools_home())
     if left:out.append({"id":"downloads","name":"Unfinished downloads","how":"left","folder":str(tools_home()),"version":None,"old":False,"bytes":sum(toolbox.size(p) if p.is_dir() else p.stat().st_size for p in left),"page":None,"license":None})
     shown=places();return {"folder":str(home()),"rows":out,"bytes":sum(r["bytes"] for r in out),"shown":[{"id":k,"name":PARTS[k]["name"],"folder":str(p)} for k,p in shown.items()],"can_show":[k for k in SHOWN]}

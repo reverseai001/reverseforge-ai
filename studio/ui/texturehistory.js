@@ -1,6 +1,6 @@
 "use strict";
 // Every result of one texture: a list to compare, open, copy out, make again or remove one by one. The original is only shown.
-const howOf = v => { const ai = (v.method || v.backend) === "realesrgan", s = v.params ? v.params.scale : v.scale, m = v.model && String(v.model).replace("RealESRGAN_", ""); return (s === 1 ? "Só convertida" : ai ? `IA · Real-ESRGAN${m ? " " + m : ""} · saída ${s}×` : `Lanczos ${s}×`) + (ai && v.tones === "model" ? ", cores da IA" : ""); };
+const howOf = v => { const b = v.method || v.backend, ai = isNet(b), s = v.params ? v.params.scale : v.scale, m = v.model && String(v.model).replace("RealESRGAN_", ""); return (s === 1 ? "Só convertida" : ai ? `IA · ${b === "model" ? MODEL[m] || m || "modelo da lista" : `Real-ESRGAN${m ? " " + m : ""}`} · saída ${s}×` : `Lanczos ${s}×`) + (ai && v.tones === "model" ? ", cores da IA" : ""); };
 const madeOn = v => v.device ? DEVICE[v.device] + (v.card ? " · " + v.card : "") : null;
 
 // The results that the window already knew of each project, and those that came since and were not looked at. For as long as the Studio is open.

@@ -412,7 +412,7 @@ class Service:
     def job_plan(self,project,type,files,params=None):
         """What would be queued, and which known workers fit. Nothing is queued."""
         root=self.projects.root(project);mode=flow.settings(root)["mode"];spec=jobs.describe(root,type,files,params=params,mode="local");caps=self.tools();why=jobs.why_not(spec,caps,"local")
-        p=spec["params"];ai=p.get("backend")=="realesrgan"
+        p=spec["params"];ai=p.get("backend") in ("realesrgan","model")
         if ai and p["device"]!="cpu" and caps["gpus"] and "torch" in caps["packages"] and not caps["gpu_check"]:caps=self.tools(probe=True);why=jobs.why_not(spec,caps,"local")
         where=needs.device(caps,p["device"],ai) if type=="texture-upscale" else None
         # The project first, then others of this computer: what a method needs does not depend on the project.
@@ -1051,6 +1051,10 @@ class Service:
     def texture_set_files(self,project,set,limit=50,offset=0,only=None,find=None,kind=None,trust=None,by=None,value=None,paths=None):return texture_runs.listed(self.projects.root(project),set,ai=self._ai(),only=only,limit=limit,offset=offset,find=find,kind=kind,trust=trust,by=by,value=value,paths=paths)
     def texture_set_methods(self,project,set):return texture_runs.methods(self.projects.root(project),set,ai=self._ai())
     def texture_versions(self,project):return filecare.versions(self.projects.root(project))
+    def texture_set_preview(self,project,set,path):
+        """A page with every method of the comparison on a lit surface, in the browser of the person."""
+        from . import texture_trial
+        p=texture_trial.of_set(self.projects.root(project),set,path);filecare.show(p,page=True);return {"path":str(p)}
     def texture_set_open(self,project,set):
         """The folder of the last copy. Only the engine knows it, so no path is taken."""
         w=self.sets.work(self.projects.root(project),set) or {}
@@ -1076,10 +1080,10 @@ class Service:
     def texture_set_decide(self,project,set,what,kind=None,trust=None,by=None,value=None,paths=None):return texture_sets.decide(self.projects.root(project),set,what,kind=kind,trust=trust,by=by,value=value,paths=paths)
     def texture_set_wish(self,project,set,text):return texture_sets.wish(self.projects.root(project),set,text)
     def texture_set_wish_take(self,project,set,text):return texture_sets.wish(self.projects.root(project),set,text,apply=True)
-    def texture_set_settle(self,project,set,scale=None,method=None,format=None,off=None,model=None,tones=None):return texture_sets.settle(self.projects.root(project),set,scale=scale,method=method,format=format,off=off,model=model,tones=tones)
+    def texture_set_settle(self,project,set,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None):return texture_sets.settle(self.projects.root(project),set,scale=scale,method=method,format=format,off=off,model=model,tones=tones,normal_model=normal_model)
     def texture_models(self):
         from . import upscale
-        m=upscale.models();return {"models":[{k:x[k] for k in ("id","scale","name","present","size","license")} for x in m["models"]],"classes":upscale.CLASSES}
+        m=upscale.models();return {"models":[{k:x[k] for k in ("id","does","for","scale","name","present","size","license","made_for")} for x in m["models"]],"classes":upscale.CLASSES}
 
 def picture(path,side,region=None,channel=None):
     try:from PIL import Image
@@ -1311,6 +1315,9 @@ def _several(check,most):
         if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
         return [check(x) for x in v]
     return f
+def _models(kind):
+    from .upscale import MODELS
+    return [k for k,m in MODELS.items() if kind in m["for"]]
 TSET=_match("T-[0-9a-f]{16}","texture folder");_CLASS=("color","cutout","data","normal","normal-xy","ui");_WHICH={"kind":_one(*_CLASS,"unknown"),"trust":_one("sure","likely","unknown","unreadable"),"by":_one("word","folder"),"value":lambda v:v if v=="" else _text(400,"value")(v),"paths":_several(_text(400,"name"),200)}
 def _found(v):
     """A mod as the search told it. modlibrary.py checks the address and the parts again."""
@@ -1399,8 +1406,8 @@ METHODS={
     "guide.steps":Method("guide_steps",project=PROJECT,file=ARTIFACT),"guide.look":Method("guide_look",project=PROJECT,file=ARTIFACT,goal=_one(*explore.GOALS),subject=_text(200)),"knowledge.coverage":Method("coverage",project=PROJECT,binary=BINARY,run=BINARY),"guide.report":Method("guide_report",True,project=PROJECT,file=ARTIFACT),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry"),binary=BINARY,run=BINARY,since=BINARY,offset=_whole(0,10**8)),"knowledge.changes":Method("changes",project=PROJECT,binary=BINARY,since=BINARY,offset=_whole(0,10**6)),"notes.carry":Method("note_carry",True,project=PROJECT,binary=BINARY,since=BINARY),"knowledge.gather":Method("gather",True,project=PROJECT,job=JOB),
     "textures.models":Method("texture_models"),
     "textures.sets":Method("texture_sets",project=PROJECT),"textures.set":Method("texture_set",project=PROJECT,set=TSET),"textures.plan":Method("texture_set_plan",project=PROJECT,set=TSET),"textures.files":Method("texture_set_files",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6),only=_one("planned","ready","missing","failed","out","hidden"),find=_text(200),**_WHICH),
-    "textures.state":Method("texture_set_state",project=PROJECT,set=TSET,device=_one("cpu","gpu")),"textures.results":Method("texture_set_results",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6)),"textures.run":Method("texture_set_run",True,project=PROJECT,set=TSET,device=_one("cpu","gpu"),sample=_flag,compare=_flag),"textures.wish":Method("texture_set_wish",project=PROJECT,set=TSET,text=_text(500)),"textures.wish-take":Method("texture_set_wish_take",True,project=PROJECT,set=TSET,text=_text(500)),"textures.versions":Method("texture_versions",project=PROJECT),"textures.methods":Method("texture_set_methods",project=PROJECT,set=TSET),"textures.open-copy":Method("texture_set_open",project=PROJECT,set=TSET),"textures.compared":Method("texture_set_compared",project=PROJECT,set=TSET),"textures.pause":Method("texture_set_pause",True,project=PROJECT,set=TSET),"textures.go-on":Method("texture_set_go_on",True,project=PROJECT,set=TSET),"textures.export":Method("texture_set_export",True,project=PROJECT,set=TSET,folder=_path),"textures.add":Method("texture_set_add",True,project=PROJECT,path=_path),"textures.scan":Method("texture_set_scan",True,project=PROJECT,set=TSET),"textures.stop":Method("texture_set_stop",True,project=PROJECT,set=TSET),"textures.forget":Method("texture_set_forget",True,project=PROJECT,set=TSET),
-    "textures.decide":Method("texture_set_decide",True,project=PROJECT,set=TSET,what=_one(*_CLASS,"skip","back","hide","auto","classic","plan"),**_WHICH),"textures.settle":Method("texture_set_settle",True,project=PROJECT,set=TSET,scale=_one(1,2,4),method=_one("best","classic"),format=_one("same","png","dds"),off=_several(_one(*_CLASS),6),model=_one("x4plus","x2plus"),tones=_one("source","model")),
+    "textures.preview":Method("texture_set_preview",True,project=PROJECT,set=TSET,path=_text(400,"name")),"textures.state":Method("texture_set_state",project=PROJECT,set=TSET,device=_one("cpu","gpu")),"textures.results":Method("texture_set_results",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6)),"textures.run":Method("texture_set_run",True,project=PROJECT,set=TSET,device=_one("cpu","gpu"),sample=_flag,compare=_flag),"textures.wish":Method("texture_set_wish",project=PROJECT,set=TSET,text=_text(500)),"textures.wish-take":Method("texture_set_wish_take",True,project=PROJECT,set=TSET,text=_text(500)),"textures.versions":Method("texture_versions",project=PROJECT),"textures.methods":Method("texture_set_methods",project=PROJECT,set=TSET),"textures.open-copy":Method("texture_set_open",project=PROJECT,set=TSET),"textures.compared":Method("texture_set_compared",project=PROJECT,set=TSET),"textures.pause":Method("texture_set_pause",True,project=PROJECT,set=TSET),"textures.go-on":Method("texture_set_go_on",True,project=PROJECT,set=TSET),"textures.export":Method("texture_set_export",True,project=PROJECT,set=TSET,folder=_path),"textures.add":Method("texture_set_add",True,project=PROJECT,path=_path),"textures.scan":Method("texture_set_scan",True,project=PROJECT,set=TSET),"textures.stop":Method("texture_set_stop",True,project=PROJECT,set=TSET),"textures.forget":Method("texture_set_forget",True,project=PROJECT,set=TSET),
+    "textures.decide":Method("texture_set_decide",True,project=PROJECT,set=TSET,what=_one(*_CLASS,"skip","back","hide","auto","classic","plan"),**_WHICH),"textures.settle":Method("texture_set_settle",True,project=PROJECT,set=TSET,scale=_one(1,2,4),method=_one("best","classic"),format=_one("same","png","dds"),off=_several(_one(*_CLASS),6),model=_one(*_models("color")),tones=_one("source","model"),normal_model=_one("none",*_models("normal"))),
     "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
     "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),
     **{f"diagnostics.{n}":Method(f"diagnostics_{n.replace('-','_')}",n=="clear",**({"until":_moment} if n=="clear" else {}),level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),older=_whole(1,87600)) for n in ("clear-plan","clear")},

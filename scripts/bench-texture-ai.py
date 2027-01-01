@@ -3,6 +3,7 @@
     python scripts/bench-texture-ai.py enlarge FOLDER --net pbrify-v4 --out pbrify-v4.json     one method: lanczos, bicubic, or a model of the list
     python scripts/bench-texture-ai.py maps FOLDER --out maps.json                             normal, roughness and height made from color, against the real maps
     python scripts/bench-texture-ai.py table RESULT.json ... --out table.json                  one table from the parts
+    python scripts/bench-texture-ai.py package RESULT.json ... --made DAY --out FILE           the numbers that the engine carries for texture-advice
 
 The texture is made smaller, stored as a game stores it (BC1, BC3, BC7, or 256 colors), enlarged, and held against the original in two ways that stay apart: fidelity and
 likeness (looks.py). Each result is also stored as BC7 with its mipmaps, because that is what a game shows. All methods get the same steps behind them, and the exact ones too.
@@ -125,12 +126,29 @@ def table(a):
         for own,sign in (("error",1),("ssim",-1),("unlike",1)):
             c=[np.corrcoef(rank([sign*r[own] for r in v]),rank([r[judge] for r in v]))[0,1] for v in cases.values() if len(v)>=6]
             if c:agree[f"{own} and {judge}"]=round(float(np.mean(c)),3)
-    return {"schema_version":1,"kind":"texture-ai-table","side":parts[0]["side"],"after":parts[0]["after"],"methods":{p["method"]:{k:p[k] for k in ("device","seconds_for_a_megapixel","memory_bytes","gpu_memory_bytes")} for p in parts},"agreement_of_ranks":agree,"table":out,
+    return {"schema_version":1,"kind":"texture-ai-table","side":parts[0]["side"],"after":parts[0]["after"],"methods":costs(parts),"agreement_of_ranks":agree,"table":out,
         "scope":"error, psnr, ssim: fidelity. unlike, detail, lpips, dists: kind of surface; lower is closer, detail 1 is as much as the original. in_bc7: unlike after BC7. far_error: error at a quarter of the side. No number here says what a person prefers."}
+def costs(parts):
+    """Time and memory of each method, over its parts. The computers of the parts are not all the same, so the time is a middle value and no race."""
+    out={}
+    for m in dict.fromkeys(p["method"] for p in parts):
+        v=[p for p in parts if p["method"]==m];most=lambda k:max((p[k] for p in v if p[k]),default=None);out[m]={"device":v[0]["device"],"seconds_for_a_megapixel":{k:round(statistics.median(p["seconds_for_a_megapixel"][k] for p in v),2) for k in v[0]["seconds_for_a_megapixel"]},"memory_bytes":most("memory_bytes"),"gpu_memory_bytes":most("gpu_memory_bytes")}
+    return out
+def package(a):
+    """What the engine carries for its advice (reverseforge/texture_results.json): only materials that no model of the list was trained on, by family too."""
+    from reverseforge.texture_advice import family
+    parts=[json.loads(p.read_text(encoding="utf-8")) for p in a.files];rows=[r for p in parts for r in p["rows"] if r["group"]=="new"];out=[];exact={(r["material"],r["kind"],r["scale"],r["stored"]):r for r in rows if r["method"]=="lanczos"}
+    for r in rows:r["family"]=family(r["material"].split("/")[-1])
+    for k in sorted({(r["kind"],r["scale"],r["stored"],r.get("tones") or "source",r["method"]) for r in rows}):
+        v=[r for r in rows if (r["kind"],r["scale"],r["stored"],r.get("tones") or "source",r["method"])==k];by="degrees" if k[0]=="normal" else "unlike"
+        for f in ("all",*sorted({r["family"] for r in v if r["family"]})) if k[3]=="source" else ("all",):
+            w=[r for r in v if f in ("all",r["family"])];n=len(w);pairs=[(r[by],x[by]) for r in w if (x:=exact.get((r["material"],*k[:3])))]
+            out.append({**dict(zip(("kind","scale","stored","tones","method"),k)),"family":f,"textures":n,**{x:round(statistics.mean(r[x] for r in w),4) for x in ("error","ssim","unlike","detail","in_bc7","far_error","lpips","dists","degrees") if x in w[0]},"closer":round(sum(a<b for a,b in pairs)/len(pairs),2) if pairs and k[4]!="lanczos" else None,"defects":{d:round(c/n,2) for d,c in sorted(Counter(d for r in w for d in r["defects"]).items())}})
+    return {"schema_version":1,"kind":"texture-results","made":a.made,"side":parts[0]["side"],"published_after":parts[0]["after"],"materials":len({r["material"] for r in rows}),"methods":costs(parts),"rows":out}
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("do",choices=("enlarge","maps","table"));p.add_argument("files",type=Path,nargs="+");p.add_argument("--net",default="lanczos",choices=("lanczos","bicubic",*upscale.MODELS));p.add_argument("--out",type=Path,required=True);p.add_argument("--many",type=int,default=12);p.add_argument("--side",type=int,default=512)
-    p.add_argument("--part",default="0/1",help="Which share of the materials: 0/2 and 1/2 for two computers");p.add_argument("--after",default=AFTER);p.add_argument("--judges",action="store_true");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");a=p.parse_args();a.folder=a.files[0]
-    r={"enlarge":enlarge,"maps":maps,"table":table}[a.do](a);a.out.write_text(json.dumps(r,indent=1)+"\n",encoding="utf-8",newline="\n")
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("do",choices=("enlarge","maps","table","package"));p.add_argument("files",type=Path,nargs="+");p.add_argument("--net",default="lanczos",choices=("lanczos","bicubic",*upscale.MODELS));p.add_argument("--out",type=Path,required=True);p.add_argument("--many",type=int,default=12);p.add_argument("--side",type=int,default=512)
+    p.add_argument("--part",default="0/1",help="Which share of the materials: 0/2 and 1/2 for two computers");p.add_argument("--after",default=AFTER);p.add_argument("--made",default="",help="package: the day of the run");p.add_argument("--judges",action="store_true");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");a=p.parse_args();a.folder=a.files[0]
+    r={"enlarge":enlarge,"maps":maps,"table":table,"package":package}[a.do](a);a.out.write_text((json.dumps(r,indent=1) if a.do!="package" else json.dumps({**r,"rows":0},indent=1).replace('"rows": 0','"rows": [\n  '+",\n  ".join(map(json.dumps,r["rows"]))+"\n ]"))+"\n",encoding="utf-8",newline="\n")
     for x in r.get("table",[])[:80]:print(json.dumps(x))
     print({k:v for k,v in r.items() if k not in ("rows","table","methods")});return 0
 if __name__=="__main__":sys.exit(main())

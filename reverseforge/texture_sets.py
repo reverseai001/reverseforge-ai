@@ -190,8 +190,13 @@ def _target(kind,form,alpha,wide,want):
     return "bc7"
 def steps(d,rows,ai):
     """(group key, settings) for every texture; None when it is left out, with the reason. ai: the model can run here."""
-    from .upscale import MAX_OUT,WITH_MODEL
-    p=d["plan"];k=p["scale"];model={"model":p.get("model","x4plus") if k==2 else "x4plus","tones":p.get("tones","source")}
+    from .upscale import MAX_OUT,MODELS,WITH_MODEL,backend_of
+    p=d["plan"];k=p["scale"]
+    def net(kind):
+        """The chosen model for this kind, if it was made for it. One that cannot reach the scale gives way to x4plus."""
+        m=p.get("normal_model") if kind in ("normal","normal-xy") else p.get("model","x4plus")
+        if m and kind in WITH_MODEL and MODELS[m]["scale"]<k:m="x4plus"
+        return m if m and kind in MODELS[m]["for"] and MODELS[m]["scale"]>=k else None
     for r in rows:
         kind=r["own"] or r["kind"]
         if r["skip"]:yield r,None,"left_out" if r["skip"]==1 else "hidden"
@@ -203,7 +208,7 @@ def steps(d,rows,ai):
         else:
             f=_target(kind,r["form"] or "",r["alpha"],(r["width"]*k)%4 or (r["height"]*k)%4,p["format"])
             if k==1 and f=="png":yield r,None,"nothing_to_do";continue
-            net=ai and k>1 and p["method"]=="best" and kind in WITH_MODEL and r["way"]!="classic";yield r,{"class":kind,"scale":k,"backend":"realesrgan" if net else "lanczos","format":f,**(model if net else {"model":None,"tones":None})},None
+            m=net(kind) if ai and k>1 and p["method"]=="best" and r["way"]!="classic" else None;yield r,{"class":kind,"scale":k,"backend":backend_of(m) if m else "lanczos","format":f,"model":m,"tones":(p.get("tones","source") if kind in WITH_MODEL else "source") if m else None},None
 def plan(root,ident,*,ai=False):
     """What would be made, group by group. Equal files count once."""
     d=load(root,ident);groups={};out={};seen=set();whole=0
@@ -252,10 +257,15 @@ def decide(root,ident,what,**which):
     with closing(_db(root,ident)) as db:
         n=db.execute(f"UPDATE files SET {_SAID.get(what,'own=?,skip=0')} WHERE problem IS NULL AND {s}",v if what in _SAID else [what,*v]).rowcount;db.commit()
     return {"changed":n}
-def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None):
+def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None):
     from .upscale import CLASSES,MODELS
+    if model is not None and "color" not in MODELS.get(model,{}).get("for",()) or normal_model not in (None,"none") and "normal" not in MODELS.get(normal_model,{}).get("for",()):raise ValueError("This model is not in the list, or was not made for that (texture-models)")
     if scale not in (None,1,2,4) or type(scale) is bool or method not in (None,"best","classic") or format not in (None,*FORMATS) or model not in (None,*MODELS) or tones not in (None,"source","model") or off is not None and (not isinstance(off,list) or set(off)-set(CLASSES)):raise ValueError("Unknown plan for these textures")
-    with projects._lock(root):d=load(root,ident);d["plan"].update({k:v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones)) if v is not None});_save(root,d)
+    with projects._lock(root):d=load(root,ident);d["plan"].update({k:None if v=="none" else v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones),("normal_model",normal_model)) if v is not None});_save(root,d)
+    if (method=="classic" or model is not None) and any(r.get("compare") for r in d.get("runs",[])):
+        from . import texture_advice
+        try:texture_advice.chosen("lanczos" if method=="classic" else model,d["plan"]["scale"])
+        except (ValueError,OSError):pass  # the plan is changed all the same
     return d["plan"]
 
 # ---- a wish in plain words
