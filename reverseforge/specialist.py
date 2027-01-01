@@ -60,7 +60,7 @@ def advice(root,rows,goal,*,guard=(),seconds=5):
     if not _find(d,root,(),end):return {**out,**({"not_possible":no+d["not_possible"]} if d["steps"][0]["found"].get("packed_with_oodle") else {}),"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
     f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change","params":{"put":{"PATH":"id of the changed file"},"only_changed":True}}
     at=root/f["package"];more=[x.relative_to(root).as_posix() for x in sorted(at.parent.iterdir()) if re.fullmatch(re.escape(at.stem)+r"(_s\d+)?\.ucas",x.name,re.I)] if kind=="UTOC" else []
-    return {**out,"package":f["package"],**({"take_too":more} if more else {}),"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take","job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
+    return {**out,"package":f["package"],**({"take_too":more} if more else {}),"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take",**({"take_out":{"type":"package-study","params":{"take":f["such_as"][:1],"as":"png" if what=="texture" else "glb"}}} if way=="edit" else {}),"job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
 def _packages(root,rows,most=MOST_PACKAGES):
     out=[]
     for n,size in sorted(rows,key=lambda r:(-r[1],r[0])):

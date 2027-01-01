@@ -469,15 +469,19 @@ class PackageChange:
         for x in r["changed"][:100]:print(json.dumps({k:v for k,v in x.items() if k!="used_by" or v},ensure_ascii=False,separators=(",",":"))[:900])
         print(json.dumps({k:r[k] for k in ("job","from","to","checks","undo","scope","seconds")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({},1,1)
 
+def _color_nets():
+    from .upscale import MODELS
+    return [k for k,m in MODELS.items() if "color" in m["for"]]
 class PackageGraphics:
     """From a wish to a changed package (graphics.py): the plan alone, or also the work. The wish is only compared with fixed words; it is never run and reaches no model. A stopped job goes on with the textures that are finished."""
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
         sides=_sides(inputs);inputs=[r for r in inputs if r["id"] not in sides];packs=[r for r in inputs if Path(r["path"]).suffix.lower() in PACKAGES]
-        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192)),"put":({},_puts)})
+        p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192)),"put":({},_puts),"model":("",lambda v:v=="" or v in _color_nets()),"goal":("detailed",lambda v:v in ("faithful","detailed","fast"))})
         if not 1<=len(packs)<=8 or set(p["put"].values())!={r["id"] for r in inputs if r not in packs}:raise ValueError("Use packages of a game ("+", ".join(PACKAGES)+"), and for each other file say in put to which path of the package it goes")
-        if not p["put"]:del p["put"]  # the same task as before there was such a choice
+        for k,plain in (("put",{}),("model",""),("goal","detailed")):
+            if p[k]==plain:del p[k]  # the same task as before there was such a choice
         if not p["package"] and len(packs)==1:p["package"]=packs[0]["id"]
         if p["package"] not in {r["id"] for r in packs}:raise ValueError("package says which of the files is changed, by its id. The models in the others only tell what a texture is for")
         return p
@@ -489,7 +493,7 @@ class PackageGraphics:
         files=_laid(ctx);p=ctx.params;put=p.get("put",{});plan=ctx.work/"graphics"
         if ctx.checkpoint is None or not (plan/graphics.PLAN).is_file():
             if plan.exists():shutil.rmtree(plan)
-            pack=next(q for q,r in files if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in files if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in files if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"]);ctx.save({"planned":True},0,max(1,d["textures"]))
+            pack=next(q for q,r in files if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in files if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in files if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"],model=p.get("model"),goal=p.get("goal","detailed"));ctx.save({"planned":True},0,max(1,d["textures"]))
         else:d=graphics.show(plan)
         if p["change"] and d["feasible"]!="no":d=graphics.run(plan,authorized=True,device=p["device"],say=lambda done,total:ctx.save({"planned":True},done,total))
         if ctx.out.exists() and "result" not in d:shutil.rmtree(ctx.out)

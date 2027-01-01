@@ -114,6 +114,26 @@ class Cases(Base):
         given=ask("game_take",project=name,files=[way["package"]],reason="texturas maiores")["files"];job=ask("job_submit",project=name,type=way["job"]["type"],files=[given[0]["id"]],params={**way["job"]["params"],"change":True})["job_id"]
         self.assertEqual(ask("jobs",project=name,job=job)["state"],"queued");worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1);done=ask("jobs",project=name,job=job);o=done["outcome"];self.assertEqual((done["state"],o["feasible"],o["ready"]>0,o["package"],o["seen_in_the_game"]),("done","part",True,"own.bsa",False));self.assertTrue(o["install"]);self.assertEqual((o["left_out"][0]["files"],bool(o["left_out"][0]["why"])),(1,True));self.assertLess(len(json.dumps(o)),1500)
         t=ask("results",project=name,job=job);self.assertIn("own.bsa.receipt.json",json.dumps(t));self.assertEqual({p:p.read_bytes() for p in self.game.rglob("*") if p.is_file()},before);self.assertNotIn(str(self.dir),json.dumps([done,t]));self.assertLess(sum(said),12000)
+    def led(self,wish,take,change,other=None):
+        """An agent with nothing but its tools, from the wish to the package. The person gives the grant, runs the worker and changes one file in an editor."""
+        from reverseforge import artifacts,games,jobs,mcp_server,projects,worker
+        root=self.dir/"P";projects.init(root,"demo","Demo",authorized=True);games.index(root,games.Games().link(root,self.game,authorized=True)["id"]);g=mcp_server.Grants(self.dir/"grants");g.allow(root,types=("package-study","package-graphics"),data=True,take=True,authorized=True);server=mcp_server.Session(g);server.answer(json.dumps({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}));said=[]
+        def ask(tool,**a):
+            r=server.answer(json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":tool,"arguments":a}}));r=json.loads(r) if isinstance(r,(str,bytes)) else r;t=r["result"]["content"][0]["text"];said.append(t);self.assertFalse(r["result"].get("isError"),t);return json.loads(t)
+        def job(x,files,**params):
+            j=ask("job_submit",project=name,type=x["type"],files=files,params={**x["params"],**params})["job_id"];worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1);d=ask("jobs",project=name,job=j);self.assertEqual(d["state"],"done",d);return j,d
+        before={p:p.read_bytes() for p in self.game.rglob("*") if p.is_file()};name=ask("projects")["projects"][0]["id"];way=ask("state",project=name,goal=wish)["in_the_game"];self.assertEqual((way["way"],way["take_out"]["params"]),("edit",{"take":[take],"as":"glb"}))
+        pack=ask("game_take",project=name,files=[way["package"]],reason=wish)["files"][0]["id"];j,_=job(way["take_out"],[pack]);f=[x for x in ask("results",project=name,job=j)["rows"] if x["name"].endswith(".glb")];self.assertEqual(len(f),1,said[-1])
+        out=root/"runs/jobs"/j/"out";glb_=next(out.rglob("*.glb"));new=root/"inputs"/"changed.glb";new.write_bytes(change(glb_.read_bytes()));changed=artifacts.add(root,"inputs/changed.glb",authorized=True,origin="Blender")["id"]
+        found=[x["id"] for x in ask("files",project=name)["rows"] if x["name"]=="changed.glb"];self.assertEqual(found,[changed]);j,d=job(way["job"],[pack,changed],put={take:changed},change=True);o=d["outcome"];self.assertEqual((o["package"],o["seen_in_the_game"],bool(o["install"])),("own.bsa",False,True))
+        self.assertEqual({p:p.read_bytes() for p in self.game.rglob("*") if p.is_file()},before);self.assertNotIn(str(self.dir),"".join(said));self.assertLess(sum(map(len,said)),16000);p=inside.PACKS["BSA"](root/"runs/jobs"/j/"out"/"own.bsa");return {x["path"].replace("\\","/"):b"".join(p.pieces(x)) for x in p.rows}
+    def test_an_agent_leads_a_model_by_its_tools_alone(self):
+        got=self.led("mudar o modelo 3D","meshes/own/sheet.nif",lambda b:glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})],plain()));self.assertEqual(nif.shapes(nif.Nif(got["meshes/own/sheet.nif"]))[0][0].at[0],(0,0,1));self.assertEqual(got["textures/own/a.dds"],self.all[1][1])
+    def test_an_agent_leads_a_movement_by_its_tools_alone(self):
+        from reverseforge import hkx
+        from tests import test_hkx as H
+        name="meshes/actors/own/animations/walk.hkx";self.p.unlink();repack.make(self.p,{name:H.animation(H.ROWS,names=("","","")),"meshes/actors/own/character assets/skeleton.hkx":H.skeleton(),"docs/readme.txt":b"own"},"bsa-105")
+        got=self.led("mudar a animação de andar",name,lambda b:H.editor(b,lambda n,who,path,t,v:(8,8,8) if who.startswith("Hand") and path=="translation" else v));self.assertEqual(hkx.Animation(got[name]).rows[3][2]["at"],(8,8,8));self.assertEqual(got["docs/readme.txt"],b"own")
     def test_by_command(self):
         def run(*a):
             with contextlib.redirect_stdout(io.StringIO()) as o:self.assertEqual(cli.main([str(x) for x in a]),0)
