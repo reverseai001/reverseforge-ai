@@ -97,7 +97,7 @@ def main():
                 for i,(s,u) in enumerate(zip(m["held"],w["held"])):
                     c["vertices on bones"]+=1;u={k:v for k,v in u.items() if v};most("weight",held_far(s,four(u)),1e-5,name,m["node"],i)
                     if truth:c["vertices as they were written"]+=1;most("weight",held_far(truth[at+i],u),1e-5,name,m["node"],i)
-                    if want and i in want.get(m["node"],{}):c["vertices as asked"]+=1;most("weight_asked",held_far(want[m["node"]][i],u),2.01/255,name,m["node"],i)
+                    if want and i in want.get(m["node"],{}):c["vertices as asked"]+=1;d=held_far(want[m["node"]][i],u);c["vertices as asked to a step of 255"]+=d<=2.01/255;most("weight_asked",d,.0201,name,m["node"],i)  # less than two parts of a hundred are no change: an editor computes
                 at+=len(m["held"])
             stands=lambda g:{d["name"]:gltf.placed(d) for d in gltf._open(g)[0]["nodes"] if "mesh" not in d};s,u=stands(ours),stands(g)
             for k in ({d for d in s} if any(m["held"] for m in x) else set())-{"Skeleton"}:

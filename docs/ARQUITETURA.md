@@ -130,7 +130,7 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | .NET, Java e Android | ILSpy, JADX, leitores próprios | Versões novas das duas ferramentas | Atualizar com o teste que já existe |
 | IL2CPP | Só a detecção | Nomes de métodos | Integrar o Cpp2IL por comando, ligado ao mapa rápido |
 | Pacotes Unreal | Só a detecção | Listar e ler | Integrar CUE4Parse ou repak por comando |
-| Pacotes REDengine | `redarchive.py`, `cr2w.py`, `redtex.py`, `redmesh.py`: ler, mudar e gravar | O jogo abrir o resultado; modelos com ossos | WolvenKit só como testemunha, no GitHub |
+| Pacotes REDengine | `redarchive.py`, `cr2w.py`, `redtex.py`, `redmesh.py`, `redmove.py`: ler, mudar e gravar | O jogo abrir o resultado; um corpo de personagem | WolvenKit só como testemunha, no GitHub |
 | FFX/X-2 e FFXII (VBF) | Nada | Listar e extrair | Desenvolver um leitor pequeno; vbf-fs (BSD-3) como referência |
 | Final Fantasy XVI | Nada | Pacotes e texturas | Nenhum caminho com agentes: o FF16Tools proíbe o uso por IA (AGENTS.md dele, 01/01/2027). Só a pessoa, à mão |
 | Trilogia FFXIII | Nada | Pacotes | WhiteBinTools por comando, processo separado |

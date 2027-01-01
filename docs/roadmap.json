@@ -3327,7 +3327,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models, and redmove.py movements (.anims); eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write (BENCHMARK 33). Open: a public model with bones, and the game itself, which the owner does not have.",
+      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models, and redmove.py movements (.anims); eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write (BENCHMARK 33). Models with bones too: 21 public ones. Open: a body of a person, and the game itself, which the owner does not have.",
       "proof": "partial"
     },
     {

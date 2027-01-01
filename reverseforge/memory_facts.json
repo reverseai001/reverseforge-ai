@@ -556,7 +556,7 @@
   {
    "level": "technology",
    "topic": "models of REDengine 4",
-   "text": "A .mesh of REDengine 4 tells the layout of its own vertices. Places are 16-bit numbers with a size and an offset in the blob beside them, and the axes go to glTF as (x, z, -y). Many .mesh files of mods hold no geometry: they only change materials of a mesh of the game.",
+   "text": "A .mesh of REDengine 4 tells the layout of its own vertices. Places are 16-bit numbers with a size and an offset in the blob beside them, and the axes go to glTF as (x, z, -y). Many .mesh files of mods hold no geometry: they only change materials of a mesh of the game. Bones and weights go to the .glb and back; a bone called neutral_bone may be a real one.",
    "applies": {
     "format": "RDAR",
     "technology": "redengine"

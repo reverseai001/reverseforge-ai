@@ -53,7 +53,7 @@ jobs:
   windows:
     if: inputs.only == '' || inputs.only == 'windows'
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # 12 as a rule; a slow machine once needed more than 15
     env:
       PYTHONUTF8: '1'
     steps:

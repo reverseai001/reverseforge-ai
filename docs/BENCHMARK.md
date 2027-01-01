@@ -1069,7 +1069,21 @@ Arquivos públicos com licença não há: de mais de 400 repositórios, só dois
 
 - **Defeito achado pelo WolvenKit e corrigido** (`a4d7ffd`): a primeira linha de uma textura da REDengine é a de baixo. As nossas PNG saíam de cabeça para baixo, e uma imagem editada teria entrado virada. O ícone “FM” de um mod público confirma. Agora a PNG vira na ida e na volta, e o DDS fica como está no jogo.
 - **Uso das texturas:** os materiais dizem para que cada uma serve, e o fluxo por pedido (`graphics-plan`) usa isso. Imagens de menu ficam de fora, como nos outros jogos.
-- **Limites:** só um dos modelos públicos traz geometria, e sem ossos; modelo com ossos é lido nos testes próprios e não ganha vértices. BC6H não é gravado. Os pacotes do jogo não foram abertos. **O Cyberpunk 2077 não carregou nada disto.**
+- **Limites:** nestes oito pacotes só um modelo traz geometria, e sem ossos; os com ossos estão abaixo. BC6H não é gravado. Os pacotes do jogo não foram abertos. **O Cyberpunk 2077 não carregou nada disto.**
+
+**Modelos com ossos e pesos**, desde `6534722`. `scripts/pilot-redmesh.py`, no trabalho `redmove` do GitHub, no Linux (`benchmarks/results/redmesh-1.json`). As amostras são modelos que os autores fizeram e publicaram com licença MIT: a arma [boogu-dsx-smg](https://github.com/0xra0/boogu-dsx-smg) (`ed62e994`, 1 a 7 ossos), o inalador [cp2077-juice](https://github.com/spuddeh/cp2077-juice) (`edd2f6ae`) e os painéis de [let_there_be_flight](https://github.com/jackhumbert/let_there_be_flight) (`e7264b34`). As peças de carro deste último ficaram de fora, porque não está dito de onde vêm.
+
+| Medida | Resultado |
+| --- | --- |
+| Modelos públicos lidos | 22 de 23. Um tem um bloco Oodle que o `ooz` não abre |
+| Ida e volta pelo nosso GLB, com mais 30 modelos nossos | 52 de 52 nos mesmos bytes |
+| Lidos pelo WolvenKit: como são, com pesos pintados e com vértices novos | 125 modelos, 599.490 vértices com ossos e 1.668 ossos. Pontos, UV, normais, pesos e lugar dos ossos iguais (maior diferença: 0,0000002) |
+| Um dos públicos (`weaponset_muzzle`) | O WolvenKit no Linux também não abre o arquivo do autor, por causa de uma textura que vem dentro |
+| Pelo Blender 4.0 sem mudar nada | 16 de 20 nos mesmos bytes; nos outros quatro, só 7 normais mudam |
+| Um quinto dos vértices repintado no Blender | 20 modelos, 288.880 vértices como pedido (até 0,02) |
+
+- **Três defeitos achados com os arquivos públicos e corrigidos** (`ff396a1`): um osso chamado `neutral_bone`, nome que o exportador do Blender cria, era ignorado mesmo quando o modelo tem um de verdade; um vértice preso a nenhum osso não aceitava pintura; e um campo que o jogo deixa vazio fazia o motor recusar 11 modelos. Os dois primeiros valiam também para Skyrim, Unity e PhyreEngine.
+- **Limites:** uma pintura que muda menos de 2% conta como nenhuma. De oito ossos por vértice, o GLB mostra os quatro mais fortes; isso só foi testado com arquivos nossos. Nenhuma amostra pública é um corpo de personagem. Os limites que o modelo guarda por osso (`boneVertexEpsilons`) não mudam. **O Cyberpunk 2077 não carregou nada disto.**
 
 **Movimentos (`.anims`)**, desde `ce7b1ed`. `scripts/pilot-redmove.py`, trabalho `redmove` do GitHub, no Linux (`benchmarks/results/redmove-1.json`, em `8d9c48d`). As amostras públicas são os 47 arquivos que o [cyberpunk-codes](https://github.com/andreaolivato/cyberpunk-codes) (MIT, `aabd58d1`) fez para a fala dos personagens dele. Os movimentos dele que derivam de uma animação do jogo ficaram de fora.
 
