@@ -45,5 +45,5 @@ class InAPackage(Base):
         import importlib.util
         m=importlib.util.spec_from_file_location("local_games",Path(__file__).resolve().parents[1]/"scripts/local-games.py");g=importlib.util.module_from_spec(m);m.loader.exec_module(g);px=some("DXT5",32,16,6)
         p=self.put(vbf([("a/secret.dds.phyre",texture("DXT5",32,16,6,px)),("a/b.dds.phyre",texture("DXT5",32,16,6,px,whole=False)),("a/c.dae.phyre",texture("DXT1",4,4,1,some("DXT1",4,4,1),more=(("PMesh",8),))),("a/d.dds.phyre",b"PHYR"+bytes(99)),("a/e.txt",b"x")]),"own.vbf");r=g.phyres([(p,"VBF")])
-        self.assertEqual((r["listed"],r["looked_at"],r["same_bytes"],r["textures_back"],dict(r["formats"]),dict(r["size_told_as"]),sum(r["not_read"].values())),(4,4,3,2,{"DXT5":2},{"all levels":1,"first level":1},1));self.assertNotIn("secret",str(r))
+        self.assertEqual((r["models"]["files"],r["models"]["parts"]),(1,0));self.assertEqual((r["listed"],r["looked_at"],r["same_bytes"],r["textures_back"],dict(r["formats"]),dict(r["size_told_as"]),sum(r["not_read"].values())),(4,4,3,2,{"DXT5":2},{"all levels":1,"first level":1},2));self.assertNotIn("secret",str(r))
 if __name__=="__main__":unittest.main()

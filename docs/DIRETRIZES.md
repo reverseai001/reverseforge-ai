@@ -238,3 +238,25 @@ Nossa prioridade é construir um motor de engenharia reversa e modernização gr
 > Evite ciclos intermináveis de otimização quando já houver resultados satisfatórios. Priorize ganhos concretos de capacidade, qualidade, confiabilidade e autonomia.
 >
 > Publique checkpoints frequentes, atualize a documentação e continue com as próximas tarefas autorizadas, sem merge na main, releases ou gastos adicionais.
+
+# Pedido do dono de 01/01/2027: PhyreEngine, Unity e as próximas tarefas
+
+> Autorizo o commit das alterações descritas, o envio para a branch claude/advanced-engine-a e a execução dos testes da PhyreEngine e da Unity no GitHub, incluindo a compilação e execução do smbedit.
+>
+> Antes disso, confira o diff, a procedência, a licença, a versão fixa e a integridade das dependências externas, bem como as permissões dos workflows. Utilize os mecanismos oficiais de aprovação e não contorne bloqueios de segurança. Se o bloqueio persistir, informe exatamente o que depende da minha intervenção.
+>
+> Priorize a VM para desenvolvimento, compilação e testes experimentais, utilizando o GitHub principalmente para validação de integração e compatibilidade entre Linux e Windows.
+>
+> Após a validação, continue autonomamente com as próximas tarefas autorizadas da issue #78, incluindo:
+>
+> - Ampliação do suporte à PhyreEngine e aos Final Fantasy.
+> - Esqueletos, modelos, materiais e animações.
+> - Reaproveitamento de conhecimento entre jogos e engines.
+> - Memória persistente e aprendizado cumulativo.
+> - Agente especialista, MCP e automação dos fluxos completos.
+>
+> Mantenha a prioridade absoluta no motor, independentemente da interface gráfica.
+>
+> Continue registrando resultados, limitações, evidências e checkpoints no GitHub.
+>
+> Sem merge na main, releases, serviços pagos ou publicação de arquivos proprietários dos jogos.

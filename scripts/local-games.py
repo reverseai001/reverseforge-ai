@@ -41,9 +41,9 @@ def game(folder,title,work,limit):
     else:out["change"]={"right":None,"why":"no archive up to the limit has a texture that can be written here"}
     return {k:dict(v) if isinstance(v,Counter) else v for k,v in out.items()}
 def phyres(packages,most=400,seconds=120):
-    """Files of PhyreEngine in the packages of a game, spread over each list: how many are read, in which formats, and whether they come back byte for byte. Only counts."""
-    from reverseforge import assets,inside,phyre
-    out={"listed":0,"looked_at":0,"kinds":Counter(),"formats":Counter(),"same_bytes":0,"textures_back":0,"size_told_as":Counter(),"not_read":Counter()};end=time.monotonic()+seconds
+    """Files of PhyreEngine in the packages of a game, spread over each list: how many are read, in which formats, and whether they come back byte for byte. Only counts, and the words that the engine uses for streams, curves and samplers."""
+    from reverseforge import assets,inside,phyre,phyre_mesh
+    out={"listed":0,"looked_at":0,"kinds":Counter(),"formats":Counter(),"same_bytes":0,"textures_back":0,"size_told_as":Counter(),"models":Counter(),"streams":Counter(),"samplers":Counter(),"not_read":Counter()};end=time.monotonic()+seconds
     for p,kind in packages:
         pack=inside.PACKS[kind](p);rows=[r for r in pack.rows if r["path"].lower().endswith(".phyre") and not r["problem"] and r["size"]<=64*1024**2];out["listed"]+=len(rows)
         for r in rows[::max(1,len(rows)//most)][:most]:
@@ -51,6 +51,13 @@ def phyres(packages,most=400,seconds=120):
             b=b"".join(pack.pieces(r));out["looked_at"]+=1;x=assets.one(b,{}) or {"what":"unknown"};out["kinds"][x["what"]]+=1
             try:
                 f=phyre.File(b);out["same_bytes"]+=bytes(f)==b
+                if x["what"] in ("model","movement"):
+                    m=out["models"];m["files"]+=1;s=phyre_mesh.Model(f);m["parts"]+=len(s.parts);m["parts_with_bones"]+=sum(bool(q.skin) for q in s.parts);m["parts_not_read"]+=len(s.no)
+                    for _,why in s.no:out["not_read"][why[:120]]+=1
+                    for v in f.all("PVertexStream"):out["streams"][f"{v.user('m_renderDataType')} {v.get('m_type')}"]+=1
+                    for use in phyre_mesh.materials(f).values():out["samplers"].update(list(use))
+                    for c in phyre_mesh.clips(f):m["movements"]+=1;m["curves"]+=len(c.tracks);m["other_curves"]+=c.others
+                    m["came_back_the_same"]+=phyre_mesh.from_glb(b,phyre_mesh.to_glb(b)[0])[0]==b
                 if x["what"]!="texture":continue
                 t=phyre.find(f);out["formats"][t["format"]]+=1;n=f.head["texture_bytes"];out["size_told_as"]["all levels" if n==phyre._chain(t["format"],t["width"],t["height"],t["levels"]) else "first level" if n==phyre._chain(t["format"],t["width"],t["height"],1) else "another way"]+=1;out["textures_back"]+=bytes(phyre.put(f,phyre.dds(f)))==b
             except ValueError as e:out["not_read"][str(e)[:120]]+=1

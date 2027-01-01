@@ -217,14 +217,8 @@ def skeleton(pack,o,count):
         return names,above
     return {j:f"bone {j}" for j in range(count)},{}
 def _bones(g,s):
-    """The skeleton in the pose that the mesh was bound in. A bone gets no size, because Blender drops one at rest. Gives the number of the skin."""
-    n=g.d["nodes"];first=len(n);world=[]
-    for m in s.d.m_BindPose:
-        w=gltf.back(bind(m));t=gltf.placed({"matrix":w}) if w else None;world.append(gltf._own({"translation":t[0],"rotation":t[1]}) if t else [*gltf.SAME[:12],*(w[12:15] if w else (0,0,0)),1])
-    for j,w in enumerate(world):
-        up=s.above.get(j);own=gltf.times(gltf.back(world[up]),w) if up is not None else w;t=gltf.placed({"matrix":own});n.append({"name":s.names[j],"translation":list(t[0]),"rotation":list(t[1])})
-    for j in range(len(world)):(n[first+s.above[j]] if j in s.above else n[0]).setdefault("children",[]).append(first+j)
-    g.d["skins"].append({"joints":list(range(first,first+len(world))),"inverseBindMatrices":g.column([gltf.back(w) for w in world],"MAT4",5126,target=None)});return len(g.d["skins"])-1
+    """The skeleton in the pose that the mesh was bound in. Gives the number of the skin."""
+    return g.bones([gltf.back(bind(m)) for m in s.d.m_BindPose],s.names,s.above)
 def wears(pack,row):
     """[path of the material or None] of the first object of this bundle that shows the mesh, one for each of its parts."""
     o=pack.objects[row["path"]];here=(o.assets_file.name,o.path_id);where={};first=None

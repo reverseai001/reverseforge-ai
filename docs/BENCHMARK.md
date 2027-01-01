@@ -893,7 +893,7 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 - **Só com os vértices que já existem:** formas de rosto, mais de um material, canais a mais ou mais de quatro ossos por vértice.
 
 ### Malhas com ossos
-`benchmarks/results/unity-4.json`. Cinco pacotes públicos a mais (MIT), da Unity 2018.4, 2021.3, 2022.3 e **6000.0 (Unity 6)**; quatro deles trazem 28 malhas com ossos. O esqueleto sai no GLB, e pesos pintados e vértices novos voltam.
+`benchmarks/results/unity-5.json` (a rodada anterior é a `unity-4.json`). Cinco pacotes públicos a mais (MIT), da Unity 2018.4, 2021.3, 2022.3 e **6000.0 (Unity 6)**; quatro deles trazem 28 malhas com ossos. O esqueleto sai no GLB, e pesos pintados e vértices novos voltam.
 
 | Medida | Resultado |
 | --- | --- |
@@ -903,9 +903,9 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 | Pesos pintados em um de cada cinco vértices | 13 de 13 gravadas; a maior diferença do pedido é 0,018 |
 | Metade de cima movida | 13 de 13 gravadas. Em duas, um ponto bem no meio ficou do outro lado do corte do teste |
 | Cada triângulo dividido (geometria nova) | 10 de 13. Uma recusada por ter dois materiais, duas por canais a mais |
-| O AssetStudio vê os mesmos pesos, no original e no pintado | 7 de 9 |
+| O AssetStudio vê os mesmos pesos, no original e no pintado | 9 de 9; a maior diferença é 0,00001 |
 
-- **Em aberto:** nas outras duas o AssetStudio difere também no **original**. Os nomes dos ossos terminam em `.001`, `.002`, e a comparação os cortava de um lado só. Ela foi corrigida, mas ainda não rodou de novo.
+- **Erro da comparação, corrigido:** na primeira rodada duas malhas pareciam diferentes até no original. Os nomes dos ossos terminam em `.001`, `.002`, e o teste os cortava de um lado só.
 - Vértice com lugar para dois ossos guarda os dois mais fortes, e o recibo conta os cortados.
 
 ### Animações

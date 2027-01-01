@@ -8,7 +8,7 @@ A step names the function behind it. What the engine cannot do is said with the 
 Two things are carried out from end to end in the packages that are written here: larger textures, and files that the person changed in an editor (put): models, movements, pictures. Both land in one new package. The wish is read by fixed words, without a model and without tokens."""
 import hashlib,importlib.util,json,re,time
 from pathlib import Path
-from . import inside,memory,nif,purpose,repack,rework,studies,upscale
+from . import inside,memory,nif,phyre,purpose,repack,rework,studies,upscale
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -42,12 +42,15 @@ def _uses(path,beside):
             found=pack.uses()
             if p==path:out|={studies.plain(k):[set(v[0]),v[1]] for k,v in found.items()}  # the materials of Unity name textures of their own bundle
             read+=pack.about["objects"].get("Material",0);continue
-        if inside.pack_kind(p)=="RDAR":
+        if (kind:=inside.pack_kind(p)) in ("RDAR","VBF"):
+            far=phyre.finder(r["path"] for r in inside.PACKS[inside.pack_kind(path)](Path(path)).rows) if kind=="VBF" else None
             for b in purpose.red(pack):
                 if (worn:=purpose.worn(b)) is None:continue
                 if read>=MOST_MODELS:left+=1;continue
                 read+=1
-                for t,k in worn:out.setdefault(studies.plain(t).removeprefix("textures/"),[set(),False])[0].add(k)
+                for t,k in worn:
+                    if far and not (t:=far(t)):continue
+                    out.setdefault(studies.plain(t).removeprefix("textures/"),[set(),False])[0].add(k)
             continue
         for r in pack.rows:
             if not r["path"].lower().endswith(".nif") or r["problem"] or r["size"]>64*MIB:continue

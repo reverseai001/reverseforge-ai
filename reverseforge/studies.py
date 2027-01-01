@@ -18,7 +18,7 @@ from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 from struct import error as struct_error
-from . import assets,inside,memory
+from . import assets,inside,memory,phyre
 from .diagnostics import home
 from .evidence import is_link
 from .largefiles import stream_hash
@@ -141,7 +141,7 @@ def links(s,beside=()):
     """{file: files that name it} within the package, names that point to nothing in it, and the same for loose data files (plugins) beside it."""
     have={}
     for x in s["rows"]:have.setdefault(_tail(x["path"]),x["path"])
-    stem={k.rsplit(".",1)[0]:v for k,v in have.items()};used={};out={}
+    stem={k.rsplit(".",1)[0]:v for k,v in have.items()};used={};out={};far=phyre.finder(have.values())
     sources=[(x["path"],x["is"].get("names",())) for x in s["rows"] if x.get("is",{}).get("names")]
     for p in beside:
         p=Path(p)
@@ -149,7 +149,7 @@ def links(s,beside=()):
     for who,names in sources:
         for n in names:
             # An engine takes the .dds where a model says .tga, so the ending is not compared.
-            t=_tail(n);hit=have.get(t) or stem.get(t.rsplit(".",1)[0])
+            t=_tail(n);hit=have.get(t) or stem.get(t.rsplit(".",1)[0]) or (far(n) if t.endswith(".phyre") else None)
             if hit:used.setdefault(hit,set()).add(who)
             else:out.setdefault(n,set()).add(who)
     return {"used_by":{k:sorted(v) for k,v in used.items()},"elsewhere":{k:sorted(v) for k,v in sorted(out.items())}}

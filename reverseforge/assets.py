@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
-ANALYSIS=8  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
+ANALYSIS=9  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.

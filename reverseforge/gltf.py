@@ -70,6 +70,14 @@ class Glb:
             i=self.column(times,"SCALAR",5126,target=None);self.d["accessors"][i].update(min=[struct.unpack("<f",struct.pack("<f",min(times)))[0]],max=[struct.unpack("<f",struct.pack("<f",max(times)))[0]])
             a["samplers"].append({"input":i,"output":self.column(values,"VEC4" if path=="rotation" else "VEC3",5126,target=None),"interpolation":"STEP" if step else "LINEAR"});a["channels"].append({"sampler":len(a["samplers"])-1,"target":{"node":node,"path":path}})
         self.d.setdefault("animations",[]).append(a)
+    def bones(self,world,names,above,under=0):
+        """A skeleton that stands as the matrices say, each bone below the one that above names, and the others below a node. A bone gets no size, because Blender drops one at rest. Gives the
+        number of the skin."""
+        n=self.d["nodes"];first=len(n);world=[_own({"translation":t[0],"rotation":t[1]}) if (t:=placed({"matrix":w}) if w else None) else [*SAME[:12],*(w[12:15] if w else (0,0,0)),1] for w in world]
+        for j,w in enumerate(world):
+            up=above.get(j);own=times(back(world[up]),w) if up is not None else w;t=placed({"matrix":own});n.append({"name":names[j],"translation":list(t[0]),"rotation":list(t[1])})
+        for j in range(len(world)):(n[first+above[j]] if j in above else n[under]).setdefault("children",[]).append(first+j)
+        self.d["skins"].append({"joints":list(range(first,first+len(world))),"inverseBindMatrices":self.column([back(w) for w in world],"MAT4",5126,target=None)});return len(self.d["skins"])-1
     def __bytes__(self):
         while len(self.b)%4:self.b.append(0)
         d={k:v for k,v in self.d.items() if v!=[]};d["buffers"]=[{"byteLength":len(self.b)}];j=json.dumps(d,ensure_ascii=False,separators=(",",":")).encode();j+=b" "*(-len(j)%4)

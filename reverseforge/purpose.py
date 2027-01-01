@@ -35,6 +35,8 @@ GODOT={"albedo":"color","detail_albedo":"color","normal":"normal","detail_normal
 NIF={"color":"color","normal":"normal","glow":"emissive","height":"height","environment mask":"mask"}
 # The names that materials of REDengine 4 give to their textures: the first of each row stand in public mods, the others are words of the engine that say themselves what they are.
 RED={"color":"DiffuseTexture Diffuse SecondaryDiffuseAlpha BaseColor BaseColorTexture Albedo","normal":"NormalTexture Normal GlobalNormal","mask":"MaskTexture SecondaryMask AlphaMask Strand_Alpha","roughness":"Roughness RoughnessTexture","metallic":"Metalness MetalnessTexture","emissive":"Emissive EmissiveTexture"};RED={w:k for k,v in RED.items() for w in v.split()}
+# PhyreEngine: the samplers that public readers of two games name. A game may call its own otherwise, and then nothing is said.
+PHYRE={"DiffuseMapSampler":"color","TextureSampler":"color","DiffuseSampler":"color","NormalMapSampler":"normal","NormalSampler":"normal","SpecularMapSampler":"specular","GlowMapSampler":"emissive"}
 
 # ---- what materials say
 
@@ -86,14 +88,18 @@ def _nif(files,text):
         except (ValueError,IndexError,OSError):continue
         for s in good:yield from ((Path(t.replace("\\","/")),NIF[k],"creation") for k,t in s.material().get("textures",{}).items() if k in NIF)
 def red(pack):
-    """The content of each material and model of an .archive, and of each row without a name: its own first bytes say whether it is one."""
+    """The content of each material and model of an .archive or of a game of PhyreEngine, and of each row without a name: its own first bytes say whether it is one."""
     for r in pack.rows:
-        if (r["path"].lower().endswith((".mi",".mesh")) or r["path"].startswith("(no name)/")) and not r["problem"] and r["size"]<=MOST_TEXT:
+        if (r["path"].lower().endswith((".mi",".mesh",".phyre")) and not r["path"].lower().endswith(".dds.phyre") or r["path"].startswith("(no name)/")) and not r["problem"] and r["size"]<=MOST_TEXT:
             try:yield b"".join(pack.pieces(r))
             except (ValueError,OSError):continue
 def worn(b):
-    """[(path of a texture, what for)] of a material of REDengine 4, on its own (.mi) or inside a model (.mesh); None when it is neither or cannot be read."""
-    from . import cr2w,redmesh
+    """[(path of a texture, what for)] of a material of REDengine 4, on its own (.mi) or inside a model (.mesh), or of a model of PhyreEngine; None when it is none of them or cannot be read."""
+    from . import cr2w,phyre,phyre_mesh,redmesh
+    if b[:4]==phyre.MAGIC:
+        try:f=phyre.File(b);all_=list(phyre_mesh.materials(f).values()) if f.all("PMaterial") else None
+        except ValueError:return None
+        return None if all_ is None else [(t.replace("\\","/"),PHYRE[k]) for use in all_ for k,t in use.items() if k in PHYRE]
     if b[:4]!=cr2w.MAGIC:return None
     try:f=cr2w.File(b);kind=f.objects[0].type if f.objects else None;all_=[redmesh.textures(f)] if kind=="CMaterialInstance" else list(redmesh.materials(f.unpacked()).values()) if kind=="CMesh" else None
     except ValueError:return None

@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,cr2w,dds,hkx,inside,memory,nif,phyre,purpose,redmesh,redtex,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,hkx,inside,memory,nif,phyre,phyre_mesh,purpose,redmesh,redtex,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -82,18 +82,19 @@ def _model(path,name,folder,beside,**unreal):
         shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
     if b[:8]==hkx.MARK:return row,*hkx.to_glb(b,_skeleton(path,row["path"],beside))
-    red=b[:4]==cr2w.MAGIC
-    if not red and not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
-    for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB}))
+    red=b[:4]==cr2w.MAGIC;own=b[:4]==phyre.MAGIC
+    if not red and not own and not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
+    for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB},phyre.finder(r["path"] for r in pack.rows) if own else None))
     missing=[]
     def look(texture):
         want=studies.plain(texture)
-        for pack,rows in packs:
+        for pack,rows,far in packs:
+            if own:want=studies.plain(far(texture) or "")
             if r:=rows.get(want) or rows.get("textures/"+want) or red and hasattr(pack,"alias") and rows.get(studies.plain(pack.alias(texture))):
                 try:t=b"".join(pack.pieces(r));return _png(_dds(t),_turned(r,t))
                 except ValueError:break
         missing.append(texture);return None
-    out,facts=(redmesh if red else nif).to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
+    out,facts=(redmesh if red else phyre_mesh if own else nif).to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
 def _skeleton(path,name,beside):
     """The skeleton of the character whose folder an animation lies in, out of this package or one beside it, or None."""
     plain=lambda p:p.replace("\\","/").lower();m=re.search(r"(?:^|/)(actors/[^/]+/)",plain(name))
@@ -229,6 +230,7 @@ def _new(path,files,use,mips):
             b=_kept(old,b)
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:4]==cr2w.MAGIC:b,said=redmesh.from_glb(old,source.read_bytes());shaped={"model":said}
+        elif source.suffix.lower()==".glb" and old[:4]==phyre.MAGIC:b,said=phyre_mesh.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=(unity_move if row["path"].startswith(unity_move.NAME) else unity_mesh).from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
         elif old[:4]==cr2w.MAGIC and source.suffix.lower()==".json" and source.stat().st_size<=256*MIB and source.read_bytes()[:4]!=cr2w.MAGIC:

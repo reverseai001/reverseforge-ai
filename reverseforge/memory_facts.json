@@ -599,6 +599,38 @@
      "tool": "PyNifly"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "files of PhyreEngine",
+   "text": "A .phyre of a computer (RYHP, DX11) names its own classes and fields. Objects are bound by three tables behind them: lists of pointers, pointers, lists and texts. The pixels, or the indices and then the vertices, come last.",
+   "applies": {
+    "technology": "graphics",
+    "format": "PHYRE"
+   },
+   "evidence": [
+    {
+     "kind": "observed",
+     "ref": "smbedit and ed8pkg2glb, both MIT, describe it alike; docs/BENCHMARK.md 34",
+     "tool": "smbedit-core"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "bones of PhyreEngine",
+   "text": "A mesh names all its bones, but only some have a matrix in the skeleton. The others carry them, and a movement turns each bone against the one right above it, so none may be left out.",
+   "applies": {
+    "technology": "graphics",
+    "format": "PHYRE"
+   },
+   "evidence": [
+    {
+     "kind": "observed",
+     "ref": "ed8pkg2glb (MIT); own files in tests/test_phyre_mesh.py",
+     "tool": "phyre_mesh.py"
+    }
+   ]
   }
  ]
 }
