@@ -485,6 +485,7 @@ jobs:
           python -m pip install -q --only-binary=':all:' pillow
           python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --blender "$(command -v blender)" --out pilot-unreal-back.json
           python scripts/pilot-specialist.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --out pilot-specialist.json
+          REVERSEFORGE_OODLE="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" python scripts/study-unreal-levels.py study-unreal-levels.json "$(find "$RUNNER_TEMP/unreal/Chuchocoronel__Origami-Siege" -name OrigamiSiege-Windows.utoc)" "$(find "$RUNNER_TEMP/unreal/mathworks-robotics__autonomous-excavator" -name AutonomousExcavator-Windows.utoc)"
           python scripts/pilot-unreal-grow.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --out pilot-unreal-grow.json
       - if: always()
         uses: actions/upload-artifact@v4
@@ -495,6 +496,7 @@ jobs:
             pilot-unreal-back.json
             pilot-specialist.json
             pilot-unreal-grow.json
+            study-unreal-levels.json
 
   # The same on Windows, where most of these games are: the program built there, ooz built there, and the engine around both.
   unreal-windows:
