@@ -29,9 +29,9 @@ class Clip:
         self.about=a;self.name=str(a.get("name",default=""));self.seconds=a.get("duration",default=1.0);self.way=a.get("animationType",default="Normal");self.head=h=f.objects[a.get("animBuffer")];self.form=h.type;self.frames=h.get("numFrames",default=0);self.bones=h.get("numJoints",default=0);self.tracks=h.get("numTracks",default=0);self.lists=None
         if h.kind!="class":raise bad
         if h.type!="animAnimationBufferCompressed":return
-        d=h.v.get("dataAddress");which=d.get("unkIndex",default=0) if d is not None else None
-        if which is None or which>=len(chunks) or chunks[which] is None or not(math.isfinite(self.seconds) and 0<=self.seconds<36000):raise bad
-        self.where=chunks[which];self.start=d.get("fsetInBytes",default=0);self.size=d.get("zeInBytes",default=0);b=f.buffers[self.where][1];many=[h.get(n,default=0) for n,_,_ in LISTS];sizes=[struct.calcsize(form) for _,form,_ in LISTS]
+        d=h.v.get("dataAddress");which=d.get("unkIndex") if d is not None else None;start=d.get("fsetInBytes") if d is not None else None  # a zero is written there: what is left out is no zero
+        if which is None or start is None or which>=len(chunks) or chunks[which] is None or not(math.isfinite(self.seconds) and 0<=self.seconds<36000):raise bad
+        self.where=chunks[which];self.start=start;self.size=d.get("zeInBytes",default=0);b=f.buffers[self.where][1];many=[h.get(n,default=0) for n,_,_ in LISTS];sizes=[struct.calcsize(form) for _,form,_ in LISTS]
         if b is None or self.start+self.size>len(b) or sum(n*s for n,s in zip(many,sizes))!=self.size or h.get("numExtraJoints",default=0) or h.get("numExtraTracks",default=0):raise bad
         self.lists=[];p=self.start
         for (name,form,first),n,size in zip(LISTS,many,sizes):
@@ -115,7 +115,7 @@ class Set:
                 for name,v in (("fsetInBytes",c.start),("zeInBytes",c.size)):
                     d=c.head.v["dataAddress"].v
                     if name in d:d[name].v=v
-                    elif v:d[name]=Node("Uint32","number",v)
+                    else:d[name]=Node("Uint32","number",v)
             out+=b[at:];self.f.buffers[where][1]=bytes(out);self.f.buffers[where][2]=len(out)
         return bytes(self.f)
 @_guard

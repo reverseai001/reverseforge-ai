@@ -767,9 +767,10 @@ jobs:
           (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -1) & ooz=$!
           (git clone -q --filter=blob:none --no-checkout https://github.com/andreaolivato/cyberpunk-codes "$RUNNER_TEMP/mod" && cd "$RUNNER_TEMP/mod" && git sparse-checkout set --no-cone '**/lipsync/**/*.anims' && git checkout -q aabd58d1bfbe685cf07502be43ae004cd3fc4c2b) & mod=$!
+          python -m pip install -q --only-binary=':all:' numpy==2.3.5 & pip=$!
           curl -fsSL -o "$RUNNER_TEMP/wolven.zip" https://github.com/WolvenKit/WolvenKit/releases/download/9.1.1/WolvenKit.ConsoleLinux-9.1.1.zip
           (cd "$RUNNER_TEMP" && echo "e6b7bcd109318e6762294bbf859bae31ab907c344815afe007b61a0abb80c2cc  wolven.zip" | sha256sum -c && python -m zipfile -e wolven.zip wolven)
-          wait $ooz && wait $mod && wait $blender
+          wait $ooz && wait $mod && wait $blender && wait $pip
       - run: python scripts/pilot-redmove.py "$RUNNER_TEMP/work" pilot-redmove.json --wolvenkit "dotnet $(find "$RUNNER_TEMP/wolven" -name WolvenKit.CLI.dll | head -1)" --samples "$RUNNER_TEMP/mod" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name 'liblibooz.so')" --blender "$(command -v blender)"
       - if: always()
         uses: actions/upload-artifact@v4

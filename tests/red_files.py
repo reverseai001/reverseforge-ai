@@ -78,7 +78,7 @@ def anims(clips,path,*,together=False,simd=0):
         objects.append(("animAnimSetEntry",m.obj({"animation":handle("animAnimation",at+1),"events":handle("animEventsContainer",0)})))
         objects.append(("animAnimation",m.obj({"name":name("CName",c["name"]),"duration":real,**({"animationType":name("animAnimationType",c["way"])} if "way" in c else {}),"animBuffer":handle("animIAnimationBuffer",at+2)})))
         many={k:u32(len(c[w])) for k,w in (("numAnimKeysRaw","raw"),("numAnimKeys","keys"),("numConstAnimKeys","still"),("numTrackKeys","numbers"),("numConstTrackKeys","own")) if c.get(w)}
-        if i<len(clips):k,o,size=where[i];place={"dataAddress":("animAnimDataAddress",m.obj({"unkIndex":u32(k),**({"fsetInBytes":u32(o)} if o else {}),"zeInBytes":u32(size)}))}
+        if i<len(clips):k,o,size=where[i];place={"dataAddress":("animAnimDataAddress",m.obj({"unkIndex":u32(k),"fsetInBytes":u32(o),"zeInBytes":u32(size)}))}
         else:place={}
         objects.append(("animAnimationBufferCompressed" if i<len(clips) else "animAnimationBufferSimd",m.obj({"duration":real,"numFrames":u32(c["frames"]),"numJoints":short(c["bones"]),**({"numTracks":short(c["tracks"])} if c.get("tracks") else {}),**many,**{k:("Bool",b"\1") for k in c.get("flags",())},**place})))
     root=m.obj({"cookingPlatform":name("ECookingPlatform","PLATFORM_PC"),"animations":("array:handle:animAnimSetEntry",struct.pack("<I",n)+b"".join(struct.pack("<i",2+3*i) for i in range(n))),"animationDataChunks":("array:animAnimDataChunk",struct.pack("<I",len(data))+b"".join(m.obj({"buffer":("serializationDeferredDataBuffer",struct.pack("<H",i+1))}) for i in range(len(data)))),"rig":("rRef:animRig",struct.pack("<H",1))})
