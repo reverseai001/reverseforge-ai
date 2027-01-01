@@ -122,8 +122,9 @@ def _spline(n,i):
             # An editor goes straight from key to key, so a piece that bends more gets more of them.
             each=first;line=[at(s,s+e/each) for e in range(each+1)]
             while each<256:
-                half=[at(s,s+(e+.5)/each) for e in range(each)]
-                if all((_angle(m,_between(p,q,.5,True)) if turn else max(abs(x-(y+z)/2) for x,y,z in zip(m,p,q)))<=loose for p,m,q in zip(line,half,line[1:])):break
+                # Half way is not enough: a piece that bends one way and then the other meets the straight line there.
+                half=[at(s,s+(e+.5)/each) for e in range(each)];near=lambda v,p,q,w:(_angle if turn else math.dist)(v,_between(p,q,w,turn))<=loose
+                if all(near(m,p,q,.5) and near(at(s,s+(e+.25)/each),p,q,.25) for e,(p,m,q) in enumerate(zip(line,half,line[1:]))):break
                 line=[v for pair in zip(line,half) for v in pair]+line[-1:];each*=2
             keys+=[(start+(stop-start)*(s+e/each)/spans,v) for e,v in enumerate(line if s==spans-1 else line[:-1])]
             if len(keys)>MOST:raise ValueError("unknown spline")
