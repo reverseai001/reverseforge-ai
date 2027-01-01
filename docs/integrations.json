@@ -278,7 +278,6 @@
    "license": "MIT",
    "source": "https://github.com/Z3Prover/z3",
    "version": "z3-5.5.0",
-   "released": "2026-12-05",
    "commit": "a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
    "evidence": "Extra symbolic do projeto, ainda fora do registro de ferramentas",
    "risk": "Só responde perguntas pequenas e bem formuladas",
@@ -443,6 +442,47 @@
    ],
    "risk": "Precisa do jogo do dono. O projeto não aceita contribuições feitas com IA",
    "criterion": "Um mod nosso e mínimo, em repositório próprio, carrega no jogo do dono e é desfeito",
+   "stage": "C"
+  },
+  {
+   "id": "smbedit",
+   "name": "smbedit",
+   "technology": "jrpg",
+   "does": "Lê texturas e modelos do PhyreEngine de outro jogo; confere os que gravamos",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/AxBolduc/smbedit",
+   "version": "4f201cf",
+   "commit": "4f201cf08f6a5055a38f3a55126a5cce87625e08",
+   "reads": [
+    "PHYRE"
+   ],
+   "risk": "Programa novo e sem outros usuários: roda só na máquina do teste, com a versão fixa, e nada dele entra no motor",
+   "criterion": "Os mesmos pontos, faces, materiais e texturas em todos os arquivos dos testes",
+   "evidence": "benchmarks/results/phyre-1.json: 1.404 conferências sem diferença, só com arquivos nossos",
+   "limits": "Não lê pesos nem movimentos, e só vê o primeiro fluxo quando vários ficam lado a lado",
+   "stage": "C"
+  },
+  {
+   "id": "ed8pkg2glb",
+   "name": "ed8pkg2glb",
+   "technology": "jrpg",
+   "does": "Converte modelos do PhyreEngine em GLB; serviu só como descrição do formato",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "researched",
+   "license": "MIT",
+   "source": "https://github.com/uyjulian/ed8pkg2glb",
+   "version": "c076d63",
+   "commit": "c076d638e3f978afe2bb4de0a6f911f03b2afdfd",
+   "reads": [
+    "PHYRE"
+   ],
+   "risk": "Não foi executado: rodar depende de autorização do dono",
+   "criterion": "Os mesmos ossos, pesos e movimentos nos arquivos dos testes",
+   "limits": "Nenhuma medida feita com ele",
    "stage": "C"
   },
   {

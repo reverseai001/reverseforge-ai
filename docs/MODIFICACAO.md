@@ -60,8 +60,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Textura da REDengine 4 (`.xbm`), plana: BC1, BC3, BC4, BC5, BC7 e 8 bits | Sim | Formato, tamanho, níveis e uso nos materiais | PNG ou DDS | Sim, também maior |
 | Modelo da REDengine 4 (`.mesh`) | Sim | Pontos, normais, UV, cores, partes, níveis e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos |
 | Textura do PhyreEngine no Windows (`.dds.phyre`, de FFX/X-2 HD e FFXII): BC1 a BC5, BC7 e 8 bits | Sim | Formato, tamanho e níveis | PNG ou DDS, na posição em que o jogo a guarda (BC2, cinza e só alfa: DDS) | Sim, também maior. **Só testado com arquivos nossos** |
-| Modelo do PhyreEngine no Windows (`.dae.phyre` e parentes) | Sim | Pontos, normais, UV, cores, partes, nós, ossos, pesos e texturas dos materiais | GLB, com texturas e esqueleto | Sim: lugares, UV, normais, cores e pesos dos **mesmos vértices**. **Só testado com arquivos nossos** |
-| Movimento do PhyreEngine (`PAnimationClip`) | Sim | Lugar, giro e tamanho; as outras curvas só contadas | GLB, com o modelo ou sozinho | Sim, nos momentos que o arquivo já tem. **Só testado com arquivos nossos** |
+| Modelo do PhyreEngine no Windows (`.dae.phyre` e parentes) | Sim | Pontos, normais, UV, cores, partes, nós, ossos, pesos e texturas dos materiais | GLB, com texturas e esqueleto | Sim, também com outros vértices e faces. **Só testado com arquivos nossos** |
+| Movimento do PhyreEngine (`PAnimationClip`) | Sim | Lugar, giro e tamanho; as outras curvas só contadas | GLB, com o modelo ou sozinho | Sim, também com outras chaves, dentro da duração que o movimento já tem. **Só testado com arquivos nossos** |
 | Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
 | Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
 | Animação de personagem do Fallout 4 (`.hkx`) | Sim | Todos os quadros, só em *splines* | GLB, com o esqueleto se ele estiver no pacote | Sim, em *splines*; o osso que ninguém mudou fica com os mesmos bytes |
@@ -214,6 +214,20 @@ São 13 passos, e o plano mostra qual parte do motor faz cada um: identificar a 
 - **Nada vai para o jogo.** O pacote novo fica na pasta, com o recibo, os passos para instalar e os passos para voltar.
 
 **Provado:** um mod público do Skyrim SE com quatro texturas, do pedido ao pacote conferido, pelas regras e sem o modelo de IA. **Não provado:** nenhum jogo mostrou o resultado, e o caminho com IA dentro deste fluxo só foi testado por partes.
+
+## O especialista: um passo simples por vez
+Para quem não conhece as ferramentas. A pessoa diz qual é o jogo e o que quer; o motor faz o que dá para fazer sozinho e pede um passo de cada vez, em português (`specialist.py`).
+```bash
+reverseforge specialist-start "C:\caminho\do\jogo" "texturas do chão 2x" C:\meu-caso --authorized
+reverseforge specialist-go C:\meu-caso --authorized      # faz tudo até precisar de você; `next.say` diz o que fazer
+reverseforge specialist-tell C:\meu-caso yes             # você viu a mudança no jogo? yes ou no
+```
+- **O que ele faz sozinho:** reconhece a engine, a versão e os pacotes; consulta a memória, inclusive o que já deu certo ou errado em outros jogos com o mesmo tipo de pacote; escolhe o pacote pelos nomes; tira modelos, movimentos e imagens para o editor; planeja, guarda o original, faz o pacote novo e o confere.
+- **O que ele pede a você:** escolher o arquivo quando há muitos, mudar no editor, copiar o resultado para o jogo e dizer se apareceu. Ele não acredita na palavra: olha o hash do arquivo editado e do que está no jogo. Só “vi no jogo” vem de você.
+- **O jogo nunca é escrito pelo motor.** No Skyrim o resultado são arquivos soltos, que o jogo lê antes do pacote: nada é substituído, e voltar é apagar. Na Unreal é um pacote pequeno ao lado. Nos outros, a cópia do pacote antigo fica no caso.
+- **O que não dá é dito com o motivo** e com o que as pessoas usam no lugar. Em um jogo com programa antitrapaça ele não muda nada.
+- **O caso é um arquivo** (`case.json`): outro agente, ou outro dia, continua dele. Para a memória do motor vai só o tipo do pacote e se deu certo, sem nome nem caminho.
+- **Limites:** testado só com jogos montados pelos testes. Ainda sem tela no Studio e sem tarefa para agentes pelo MCP; um agente com terminal usa os mesmos comandos.
 
 ## Pelos agentes e pela fila
 Três tipos de tarefa fechada fazem o mesmo que os comandos. Nenhum executa texto nem comando:

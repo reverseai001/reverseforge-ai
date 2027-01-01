@@ -2,8 +2,8 @@
  "schema_version": 1,
  "kind": "phyre",
  "witness": "smbedit-core 4f201cf0 (MIT)",
- "files": 88,
- "checked": 972,
+ "files": 112,
+ "checked": 1404,
  "wrong": 0,
  "by_kind": {
   "read by the other program": 20,
@@ -12,22 +12,22 @@
   "pointers, strings, classes and name": 20,
   "another size put in: the same file, byte for byte": 20,
   "every pixel of the first level": 8,
-  "model read by the other program and written again byte for byte": 48,
-  "as many parts": 48,
-  "name of the node": 96,
-  "name of the material": 96,
-  "textures of the material": 96,
-  "whether it has bones": 96,
-  "faces": 96,
-  "places in the scene": 96,
-  "normals in the scene": 64,
-  "uv": 64,
-  "colors": 64
+  "model read by the other program and written again byte for byte": 72,
+  "as many parts": 72,
+  "name of the node": 144,
+  "name of the material": 144,
+  "textures of the material": 144,
+  "whether it has bones": 144,
+  "faces": 144,
+  "places in the scene": 144,
+  "normals in the scene": 96,
+  "uv": 96,
+  "colors": 96
  },
  "not_read_by_the_other_program": {
-  "normals in the scene": 32,
-  "uv": 32,
-  "colors": 32
+  "normals in the scene": 48,
+  "uv": 48,
+  "colors": 48
  },
  "first_wrong": [],
  "rows": [
@@ -348,6 +348,14 @@
    ]
   },
   {
+   "file": "0.apart.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "0.beside.model.phyre",
    "said": [
     "ok",
@@ -357,6 +365,14 @@
   },
   {
    "file": "0.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "0.beside.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -380,6 +396,14 @@
    ]
   },
   {
+   "file": "0.strip.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "1.apart.model.phyre",
    "said": [
     "ok",
@@ -389,6 +413,14 @@
   },
   {
    "file": "1.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.apart.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -412,6 +444,14 @@
    ]
   },
   {
+   "file": "1.beside.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "1.strip.model.phyre",
    "said": [
     "ok",
@@ -421,6 +461,14 @@
   },
   {
    "file": "1.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.strip.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -444,6 +492,14 @@
    ]
   },
   {
+   "file": "2.apart.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "2.beside.model.phyre",
    "said": [
     "ok",
@@ -453,6 +509,14 @@
   },
   {
    "file": "2.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.beside.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -476,6 +540,14 @@
    ]
   },
   {
+   "file": "2.strip.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "3.apart.model.phyre",
    "said": [
     "ok",
@@ -485,6 +557,14 @@
   },
   {
    "file": "3.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.apart.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -508,6 +588,14 @@
    ]
   },
   {
+   "file": "3.beside.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "3.strip.model.phyre",
    "said": [
     "ok",
@@ -517,6 +605,14 @@
   },
   {
    "file": "3.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.strip.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -540,6 +636,14 @@
    ]
   },
   {
+   "file": "4.apart.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "4.beside.model.phyre",
    "said": [
     "ok",
@@ -549,6 +653,14 @@
   },
   {
    "file": "4.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.beside.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -572,6 +684,14 @@
    ]
   },
   {
+   "file": "4.strip.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "5.apart.model.phyre",
    "said": [
     "ok",
@@ -581,6 +701,14 @@
   },
   {
    "file": "5.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.apart.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -604,6 +732,14 @@
    ]
   },
   {
+   "file": "5.beside.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "5.strip.model.phyre",
    "said": [
     "ok",
@@ -613,6 +749,14 @@
   },
   {
    "file": "5.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.strip.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -636,6 +780,14 @@
    ]
   },
   {
+   "file": "6.apart.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "6.beside.model.phyre",
    "said": [
     "ok",
@@ -645,6 +797,14 @@
   },
   {
    "file": "6.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.beside.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -668,6 +828,14 @@
    ]
   },
   {
+   "file": "6.strip.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "1-4-2-6-3.apart.model.phyre",
    "said": [
     "ok",
@@ -677,6 +845,14 @@
   },
   {
    "file": "1-4-2-6-3.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.apart.anew.model.phyre",
    "said": [
     "ok",
     "true",
@@ -700,6 +876,14 @@
    ]
   },
   {
+   "file": "1-4-2-6-3.beside.anew.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
    "file": "1-4-2-6-3.strip.model.phyre",
    "said": [
     "ok",
@@ -709,6 +893,14 @@
   },
   {
    "file": "1-4-2-6-3.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.strip.anew.model.phyre",
    "said": [
     "ok",
     "true",

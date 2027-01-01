@@ -36,7 +36,7 @@ _PACKAGED=(("creation",lambda p:p.startswith("data/") and p.count("/")==1 and p.
     ("redengine",lambda p:p.startswith("archive/pc/content/") and p.endswith(".archive") or p in ("bin/x64/witcher3.exe","bin/x64_dx12/witcher3.exe") or p.startswith("content/content0/")),
     ("source2",lambda p:p.endswith("/gameinfo.gi") and p.count("/")<4),("source",lambda p:p.endswith("/gameinfo.txt") and p.count("/")==1),
     ("reengine",lambda p:p=="re_chunk_000.pak"),("rage",lambda p:p in ("common.rpf","common_0.rpf")),("fromsoft",lambda p:p in ("data0.bdt","regulation.bin","game/data0.bdt","game/regulation.bin")),
-    ("cryengine",lambda p:p in ("engine/engine.pak","engine/shaders.pak")),("gamemaker",lambda p:p=="data.win"),("rpgmaker",lambda p:p in ("www/js/rpg_core.js","js/rpg_core.js","js/rmmz_core.js") or p.count("/")<2 and p.rsplit("/",1)[-1].startswith("rgss") and p.endswith(".dll")),("renpy",lambda p:p.startswith("renpy/") and p.count("/")==1))
+    ("phyreengine",lambda p:p.endswith(".vbf") and p.count("/")<3),("cryengine",lambda p:p in ("engine/engine.pak","engine/shaders.pak")),("gamemaker",lambda p:p=="data.win"),("rpgmaker",lambda p:p in ("www/js/rpg_core.js","js/rpg_core.js","js/rmmz_core.js") or p.count("/")<2 and p.rsplit("/",1)[-1].startswith("rgss") and p.endswith(".dll")),("renpy",lambda p:p.startswith("renpy/") and p.count("/")==1))
 def clues(files):
     """Engine hypotheses from relative file names with forward slashes."""
     files=sorted(files)

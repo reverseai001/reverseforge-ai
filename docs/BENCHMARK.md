@@ -1018,3 +1018,18 @@ Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/u
 - **Defeito achado pelo WolvenKit e corrigido** (`a4d7ffd`): a primeira linha de uma textura da REDengine é a de baixo. As nossas PNG saíam de cabeça para baixo, e uma imagem editada teria entrado virada. O ícone “FM” de um mod público confirma. Agora a PNG vira na ida e na volta, e o DDS fica como está no jogo.
 - **Uso das texturas:** os materiais dizem para que cada uma serve, e o fluxo por pedido (`graphics-plan`) usa isso. Imagens de menu ficam de fora, como nos outros jogos.
 - **Limites:** só um dos modelos públicos traz geometria, e sem ossos; modelo com ossos é lido nos testes próprios e não ganha vértices. BC6H não é gravado. Os pacotes do jogo não foram abertos. **O Cyberpunk 2077 não carregou nada disto.**
+
+## 34. PhyreEngine: texturas, modelos, esqueletos e movimentos
+`scripts/pilot-phyre.py`, trabalho `phyre` do GitHub, no Linux (`benchmarks/results/phyre-1.json`, em `678ca96`). Não há `.phyre` público com licença, então **todos os arquivos são nossos**: 20 pares de texturas e 72 modelos. O juiz é o [smbedit](https://github.com/AxBolduc/smbedit) (MIT, `4f201cf0`), escrito para outro jogo e compilado na máquina do teste. Ele mostra que dois programas sem parte em comum entendem o formato do mesmo jeito. Não mostra que um arquivo do Final Fantasy passa.
+
+| Medida | Resultado |
+| --- | --- |
+| Conferências | 1.404, nenhuma diferença |
+| Arquivos lidos por ele e gravados de novo nos mesmos bytes | 20 texturas e 72 modelos |
+| Textura de outro tamanho, posta por nós e por ele | 20 de 20 com os mesmos bytes |
+| Modelos: 24 como são, 24 com pontos, UV e pesos mudados, 24 com outra geometria e outras chaves | Nós, materiais, texturas, faces e pontos iguais nos 72 |
+| Normais, UV e cores | Iguais em 48. Nos outros 24 os fluxos ficam lado a lado, e ele só lê o primeiro |
+| Arquivos danificados de propósito | Cerca de 20.000 entre leitura e gravação, sem queda; o mais lento levou 0,07 s |
+
+- **O que ele achou:** os nossos arquivos de teste guardavam um material sozinho, ao lado de listas de materiais, em uma forma que as duas descrições públicas leem de modos diferentes. Agora eles usam a forma que as duas leem igual, e o leitor aceita ambas.
+- **Limites:** pesos e movimentos não têm segunda testemunha, porque o smbedit não os lê. Uma geometria nova não muda as caixas que o jogo usa para esconder o que está fora da tela, e o motor avisa. **Nenhum arquivo de um Final Fantasy foi aberto, e nenhum jogo mostrou o resultado** (TESTES_REAIS 6n).

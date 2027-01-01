@@ -134,7 +134,8 @@ class Part:
         """Another geometry in the place of the old one. Each block of vertices keeps the streams that it has."""
         d=self.s;nv=len(m["at"]);faces=m["faces"];width=d.get("m_indexData.m_dataSize")//d.get("m_indexData.m_elementCount")
         if self.more:raise ValueError(f"The shape {self.name} has other vertices or faces now ({self.count} to {nv}), and it carries numbers for its old vertices that a .glb does not have ({', '.join(sorted(set(self.more)))}). Change only the vertices that are there")
-        if any(self.model.often[b.key]>1 for b,*_ in self.blocks):raise ValueError(f"The shape {self.name} shares its vertices with another one, so only the vertices that are there can change")
+        if any(self.model.often.get(b.key)!=1 for b,*_ in self.blocks):raise ValueError(f"The shape {self.name} shares its vertices with another one, so only the vertices that are there can change")
+        if any(self.of[k][1]+v[4]*struct.calcsize(v[1])>self.blocks[self.of[k][0]][1] for k,v in self.places.items()):raise ValueError("This model is damaged")
         if nv>1<<8*min(width,3):raise ValueError(f"The new mesh has too many vertices: this file counts them in {8*width} bits")
         for name,key in (("uv","uv"),("normal","normals")):
             if name in self.places and not m[key]:raise ValueError(f"The new mesh has no {key}. Export them too")

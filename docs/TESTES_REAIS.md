@@ -478,6 +478,19 @@ Precisa de 5 GB livres. Se um jogo não for achado, acrescente `--folder "CAMINH
 | A imagem de uma textura do FFXII sai em pé ou virada? | Depois do passo 1, com uma textura tirada em PNG |
 | O FFXII aceita um VBF regravado? | Depois do passo 1, e só com uma cópia do jogo |
 
+## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
+**Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.
+1. No PowerShell, na pasta do ReverseForge, trocando o caminho pelo do seu Skyrim:
+```powershell
+python -m reverseforge.cli specialist-start "D:\Steam\steamapps\common\Skyrim Special Edition" "mudar o modelo 3D de uma espada" C:\caso-1 --authorized
+python -m reverseforge.cli specialist-go C:\caso-1 --authorized
+```
+2. Siga só o que `next.say` disser, e repita o segundo comando depois de cada passo.
+3. No fim: `python -m reverseforge.cli specialist-tell C:\caso-1 yes` (ou `no`).
+
+**Passa se** cada mensagem bastar para saber o que fazer, a mudança aparecer no jogo e a volta indicada desfizer tudo.
+**Não passa se:** um passo pedir algo que você não entende, o motor disser que está pronto sem estar, ou algum arquivo do jogo mudar sem você copiar. Anote a frase de `next.say` em que travou.
+
 ## 6m. Pacotes de um jogo seu (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** o código da branch (`git fetch`, depois `git switch claude/advanced-engine-a`) e um jogo seu já instalado. Nada é escrito na pasta do jogo.
 1. Escolha um pacote e liste-o, trocando o caminho pelo seu:

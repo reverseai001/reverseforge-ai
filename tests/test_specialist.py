@@ -1,0 +1,79 @@
+"""The guided specialist, from an installed game to what the person saw. The games are folders written by the tests; no game was started."""
+import contextlib,io,json,shutil,unittest
+from pathlib import Path
+from reverseforge import cli,engine_profile,inside,memory,nif,phyre_mesh,repack,specialist
+from tests.phyre_files import model
+from tests.test_creation import bsa
+from tests.test_graphics import files
+from tests.test_nif import AT,FACES,glb,plain
+from tests.test_packs import vbf
+from tests.test_phyre_mesh import remade,taller
+from tests.test_purpose import pillow
+from tests.test_repack import Base
+from tests.test_uetex import asset
+
+state=lambda r:{x["step"]:x["state"] for x in r["steps"]}
+class Words(unittest.TestCase):
+    def test_what_a_wish_asks_for(self):
+        for wish,want in (("texturas do chão 2x",("larger","texture",[])),("ground textures 4x with ai",("larger","texture",[])),("trocar a textura da placa",("edit","texture",[])),("mudar o modelo 3D da espada",("edit","model",[])),("change the mesh of a sword",("edit","model",[])),("mudar a animação de andar",("edit","movement",[])),("ray tracing",("no",None,["light"])),("texturas 2x e DLSS",("larger","texture",["upscaler"])),("2x",("larger","texture",[]))):
+            way,what,no=specialist.asked(wish);self.assertEqual((way,what,[x["what"] for x in no]),want,wish)
+        with self.assertRaisesRegex(ValueError,"was understood"):specialist.asked("bom dia")
+    def test_every_step_names_a_part_that_exists(self):
+        import importlib
+        for by in specialist.BY.values():
+            for x in by.split(", "):m,f=x.split(".");self.assertTrue(hasattr(importlib.import_module("reverseforge."+m),f),x)
+        self.assertEqual({n for v in specialist.STEPS.values() for n in v},set(specialist.TITLE));self.assertEqual(engine_profile.clues(["x64/FFXII.vbf"])[0]["engine"],"phyreengine")
+@unittest.skipUnless(pillow(),"needs Pillow and NumPy")
+class Cases(Base):
+    def setUp(self):
+        super().setUp();self.game=self.dir/"Jogo";(self.game/"Data").mkdir(parents=True);(self.game/"SkyrimSE.exe").write_bytes(b"MZ");(self.game/"Data"/"Skyrim.esm").write_bytes(b"TES4");self.all=files(self.dir);self.p=self.game/"Data"/"own.bsa";self.p.write_bytes(bsa(self.all,105));self.case=self.dir/"caso"
+    def start(self,wish,game=None,name="caso"):return specialist.start(game or self.game,wish,self.dir/name,authorized=True)
+    def go(self,name="caso",**k):return specialist.go(self.dir/name,authorized=True,**k)
+    def copy(self):
+        for x in (self.case/"mod"/"Data").rglob("*"):
+            if x.is_file():to=self.game/"Data"/x.relative_to(self.case/"mod"/"Data");to.parent.mkdir(parents=True,exist_ok=True);shutil.copy(x,to)
+    def test_larger_textures_up_to_the_game(self):
+        before=self.p.read_bytes();r=self.start("texturas 2x");self.assertEqual((r["engine"],r["way"],r["next"]["step"],r["next"]["who"]),("creation","larger","find","engine"));self.assertEqual(r["steps"][0]["found"]["packages"],{"BSA":1});self.assertTrue(r["steps"][1]["found"]["facts"])
+        # Skyrim reads open files first, so its archive is not replaced. One of them lies there already, of another mod.
+        other=self.game/"Data/textures/own/a.dds";other.parent.mkdir(parents=True);other.write_bytes(b"another mod");r=self.go();self.assertEqual(r["next"]["step"],"install");self.assertIn(str(self.game),r["next"]["say"]);self.assertIn("outro mod",r["next"]["say"]);self.assertEqual((self.case/"original/Data/textures/own/a.dds").read_bytes(),b"another mod")
+        self.assertEqual({k:v for k,v in state(r).items() if v!="done"},{"install":"waiting","see":"waiting","learn":"waiting"});self.assertEqual(self.p.read_bytes(),before);self.assertEqual({x["path"] for x in r["result"]["open_files"]},{"textures/own/a.dds","textures/own/a_n.dds","textures/own/lone_big.dds"})
+        # Saying that it is there does not help: the files are looked at.
+        self.assertEqual(self.go()["next"]["step"],"install")
+        with self.assertRaisesRegex(ValueError,"nothing to tell yet"):specialist.tell(self.case,True)
+        self.copy();r=self.go();self.assertEqual((r["next"]["step"],state(r)["install"]),("see","done"));r=specialist.tell(self.case,True,note="no castelo");self.assertEqual((r["next"]["step"],set(state(r).values())),(None,{"done"}));self.assertIn("apague só os arquivos",r["next"]["say"]);self.assertEqual(self.p.read_bytes(),before)
+        with memory._open() as db:kept=json.dumps([dict(x) for x in db.execute("SELECT * FROM runs WHERE tool='game'")])
+        self.assertIn('"done"',kept)
+        for x in ("own","Jogo","castelo"):self.assertNotIn(x,kept)
+        self.assertEqual(self.start("texturas 2x",name="outro")["steps"][1]["found"]["seen_in_games"],{"BSA":{"worked":1,"did_not":0}})
+    def test_a_model_goes_to_an_editor_and_back(self):
+        """In a game that does not take open files, the package is replaced, and its copy lies in the case."""
+        (self.game/"Data"/"Skyrim.esm").rename(self.game/"Data"/"Oblivion.esm");before=self.p.read_bytes();self.start("mudar o modelo 3D");r=self.go();self.assertEqual((r["next"]["step"],r["next"]["files"]),("change",["edit/01/sheet.glb"]));self.assertEqual(self.go()["next"]["step"],"change")
+        (self.case/"edit/01/sheet.glb").write_bytes(glb([("Sheet#1",{"at":[(x,y,z+1) for x,y,z in AT],"faces":FACES})],plain()));r=self.go();self.assertEqual(r["next"]["step"],"install");self.assertEqual((self.case/"original"/"own.bsa").read_bytes(),before);pack=inside.PACKS["BSA"](Path(r["result"]["package"]));got={x["path"].replace("\\","/"):b"".join(pack.pieces(x)) for x in pack.rows};self.assertEqual(nif.shapes(nif.Nif(got["meshes/own/sheet.nif"]))[0][0].at[0],(0,0,1));self.assertEqual(got["textures/own/a.dds"],self.all[1][1])
+        shutil.copy(r["result"]["package"],self.p);self.go();r=specialist.tell(self.case,False,note="o jogo fechou");self.assertEqual((state(r)["see"],r["next"]["step"]),("no","see"));self.assertIn("original/own.bsa",r["next"]["say"]);self.assertEqual(self.start("mudar o modelo 3D",name="outro")["steps"][1]["found"]["seen_in_games"],{"BSA":{"worked":0,"did_not":1}})
+    def test_a_picture_of_unreal_goes_into_a_small_package(self):
+        g=self.dir/"Irreal";(g/"Own/Content/Paks").mkdir(parents=True);p=g/"Own/Content/Paks/pakchunk0-Windows.pak";b,q=asset("DXT5",64,64,7,2);repack.make(p,{"Own/T_Wall.uasset":b"the names","Own/T_Wall.uexp":b,"Own/T_Wall.ubulk":q,"Own/other.txt":b"x"},"pak-11");before=p.read_bytes();r=self.start("trocar a textura da parede",g);self.assertEqual((r["engine"],r["way"]),("unreal","edit"));r=self.go();self.assertEqual(r["next"]["step"],"change",r)
+        from PIL import Image,ImageOps
+        f=self.case/r["next"]["files"][0];i=Image.open(f);i.load();ImageOps.mirror(i).save(f);r=self.go();self.assertEqual(r["next"]["step"],"install",r);self.assertIn("ReverseForge_P.pak",r["next"]["say"]);shutil.copy(r["result"]["package"],p.parent);r=self.go();self.assertEqual(r["next"]["step"],"see");self.assertIn("apague o pacote novo",specialist.tell(self.case,True)["next"]["say"]);self.assertEqual(p.read_bytes(),before)
+    def test_many_files_are_for_the_person_to_choose(self):
+        p=self.game/"Data"/"many.bsa";p.write_bytes(bsa([(f"meshes\\own\\m{i}.nif",plain()) for i in range(12)],105));self.start("mudar um modelo 3D");r=self.go();self.assertEqual((r["next"]["step"],len(r["next"]["choose_from"])),("take",12));self.assertEqual(self.go()["next"]["step"],"take")
+        r=self.go(pick=["meshes/own/none.nif"]);self.assertEqual(r["next"]["step"],"find");r=self.go(pick=["Meshes\\own\\m7.nif"]);self.assertEqual((r["next"]["step"],r["steps"][3]["found"]["files"]),("change",[{"path":"meshes/own/m7.nif","file":"edit/01/m7.glb"}]))
+        with self.assertRaisesRegex(ValueError,"already taken out"):self.go(pick=["meshes/own/m1.nif"])
+    def test_a_game_with_phyreengine(self):
+        g=self.dir/"Doze";g.mkdir();p=g/"FFXII.vbf";b=model();p.write_bytes(vbf([("gamedata/own/pole.dae.phyre",b),("gamedata/own/x.txt",b"x")]));r=self.start("mudar o modelo 3D",g);self.assertEqual(r["engine"],"phyreengine");r=self.go();self.assertEqual(r["next"]["step"],"change",r);f=self.case/r["next"]["files"][0];f.write_bytes(remade(f.read_bytes(),{"Pole#1":taller}));r=self.go();self.assertEqual(r["next"]["step"],"install",r)
+        pack=inside.PACKS["VBF"](Path(r["result"]["package"]));got=b"".join(pack.pieces(next(x for x in pack.rows if x["path"].endswith(".phyre"))));self.assertEqual([x.count for x in phyre_mesh.Model(got).parts],[4,16])
+    def test_what_is_not_done_is_said_with_the_reason(self):
+        r=self.start("ray tracing");self.assertEqual((r["way"],r["next"]["step"],[x["step"] for x in r["steps"]]),("no","advise",["look","know","advise"]));self.assertTrue(r["steps"][2]["found"]["tools"]);self.assertEqual(self.go()["next"]["step"],"advise")
+        (self.game/"EasyAntiCheat").mkdir();(self.game/"EasyAntiCheat"/"a.dll").write_bytes(b"MZ");r=self.start("texturas 2x",name="b");self.assertEqual((r["way"],r["not_possible"][0]["what"]),("no","anticheat"))
+        e=self.dir/"vazio";e.mkdir();r=self.start("texturas 2x",e,"c");self.assertEqual(r["not_possible"][0]["what"],"packages")
+        with self.assertRaisesRegex(ValueError,"outside of the game"):specialist.start(self.game,"2x",self.game/"caso",authorized=True)
+        with self.assertRaisesRegex(ValueError,"authorization"):specialist.start(self.game,"2x",self.dir/"d")
+    def test_a_case_goes_on_from_its_file_and_is_not_changed_by_hand(self):
+        self.start("texturas 2x");self.assertEqual(specialist.show(self.case)["next"]["step"],"find");self.go();self.assertEqual(specialist.show(self.case),self.go());p=self.case/specialist.CASE;p.write_text(p.read_text(encoding="utf-8").replace("waiting","done"),encoding="utf-8")
+        with self.assertRaisesRegex(ValueError,"changed by hand"):specialist.show(self.case)
+    def test_by_command(self):
+        def run(*a):
+            with contextlib.redirect_stdout(io.StringIO()) as o:self.assertEqual(cli.main([str(x) for x in a]),0)
+            return json.loads(o.getvalue())
+        self.assertEqual(run("specialist-start",self.game,"texturas 2x",self.case,"--authorized")["next"]["step"],"find");self.assertEqual(run("specialist-go",self.case,"--authorized")["next"]["step"],"install");self.assertEqual(run("specialist-show",self.case)["next"]["step"],"install")
+        with self.assertRaises(SystemExit),contextlib.redirect_stderr(io.StringIO()):run("specialist-tell",self.case,"yes")
+if __name__=="__main__":unittest.main()

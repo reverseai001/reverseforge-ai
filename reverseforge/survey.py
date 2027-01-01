@@ -11,7 +11,7 @@ from .largefiles import MIB
 
 MOST=200000;DEEP=12;SHOWN=1000
 PROGRAM={".exe",".dll",".so",".dylib",".sys",".asi",".jar",".apk",".dex",".wasm"}
-ARCHIVE={".zip",".7z",".rar",".pak",".ucas",".utoc",".assets",".bundle",".bsa",".ba2",".pck",".vpk",".rpf",".arc"}
+ARCHIVE={".zip",".7z",".rar",".pak",".ucas",".utoc",".assets",".bundle",".bsa",".ba2",".pck",".vpk",".rpf",".arc",".vbf",".archive",".unity3d",".assetbundle"}
 IMAGE={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}
 LANGUAGE={".c":"C",".h":"C/C++",".cpp":"C++",".hpp":"C++",".cs":"C#",".java":"Java",".kt":"Kotlin",".lua":"Lua",".py":"Python",".js":"JavaScript",".ts":"TypeScript",".gd":"GDScript",".rs":"Rust",".psc":"Papyrus",".hlsl":"HLSL",".hlsli":"HLSL",".glsl":"GLSL",".vert":"GLSL",".frag":"GLSL",".fx":"ReShade FX/HLSL",".fxh":"ReShade FX/HLSL",".shader":"ShaderLab",".usf":"Unreal shader",".ush":"Unreal shader"}
 CODE={*LANGUAGE,*mod_scout.CODE,".txt",".md",".cfg",".csproj",".sln",".gradle",".uproject",".uplugin",".asmdef",".properties"}

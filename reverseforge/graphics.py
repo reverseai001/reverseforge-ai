@@ -87,7 +87,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
     if type(most) is not int or not 64<=most<=upscale.MAX_OUT:raise ValueError(f"The largest side goes from 64 to {upscale.MAX_OUT}")
     kind=inside.pack_kind(path);s=studies.study(path);d={"schema_version":1,"kind":"graphics-plan","wish":text,"package":{"path":str(path),"kind":kind,"version":s["version"],"size":s["size"],"files":s["files"],"sha256":s["sha256"],"file_sha256":stream_hash(path)["sha256"]},"beside":[str(p) for p in beside],"steps":[{"n":i,"step":n,"by":by,"state":"waiting"} for i,(n,by) in enumerate(STEPS,1)]}
     games=sorted({x["is"].get("game") for x in s["rows"] if x.get("is",{}).get("what")=="model"}-{None});_step(d,1,"done",package=kind,version=s["version"],**({"models_written_for":games[:5]} if games else {}))
-    about={"format":kind,"technology_version":s["version"],"size":s["size"]};facts=memory.look(about=about,limit=6)["facts"];before=memory.expect("graphics","enlarge",size=s["size"],format=kind)
+    about={"format":kind,"technology":ENGINE.get(kind,"unreal" if kind in ("PAK","UTOC") else "graphics"),"technology_version":s["version"],"size":s["size"]};facts=memory.look(about=about,limit=6)["facts"];before=memory.expect("graphics","enlarge",size=s["size"],format=kind)
     _step(d,2,"done",facts=[{k:f[k] for k in ("id","state","text")} for f in facts],files_known_before=s["from_memory"]["files"],**({"earlier":{k:v for k,v in before.items() if v}} if before["runs"] else {}))
     what={};rows=[]
     for x in s["rows"]:
