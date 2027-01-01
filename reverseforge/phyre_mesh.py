@@ -2,7 +2,7 @@
 (gltf.py) and the same care for vertices (nif.py) as the models of other games.
 
 The file names its own classes and fields, and each stream of vertices says what it is for and which numbers it has, so nothing is guessed from a game. What is written is only the
-numbers that changed, each at its old place: the file keeps its length. Other vertices, and keys at other moments, are refused.
+numbers that changed, each at its old place. Another geometry, or keys at other moments, go to the old place when they fit there, and else behind what is there; only then the file grows.
 Learned from two descriptions under the MIT licence, smbedit (AxBolduc) and ed8pkg2glb (uyjulian), which agree here. No code of theirs is used, and no file of a Final Fantasy was read yet."""
 import math
 import struct
@@ -58,11 +58,11 @@ class Skeleton:
 class Part:
     """What nif._back and nif._same ask of a shape: at, uv, normals, colors, faces, places, tangents, as_uv and put."""
     def __init__(self,model,name,s,i,skeleton):
-        f=model.f;self.f=f;self.s=s;self.i=i;self.name=name;self.px=model.px;self.places={};self.more=[];self.count=None;start=f.head["index_bytes"]
+        f=model.f;self.model=model;self.f=f;self.s=s;self.i=i;self.name=name;self.px=model.px;self.blocks=[];self.places={};self.of={};self.more=[];self.count=None;start=f.head["index_bytes"]
         for b in s.to("m_vertexData"):
             n,step,base,size=(b.get(k) for k in ("m_elementCount","m_stride","m_offsetInVertexBuffer","m_dataSize"));streams=b.items("m_streams")
             if self.count not in (None,n):raise ValueError(f"{ODD} (its streams have different lengths)")
-            self.count=n
+            self.count=n;self.blocks.append((b,step,base,size))
             if base+size>f.head["vertex_bytes"]:raise ValueError("This model is damaged")
             for v in streams:
                 kind,use,off,which=v.get("m_type"),v.user("m_renderDataType") or "?",v.get("m_offset"),v.get("m_streamSet",0)
@@ -70,8 +70,8 @@ class Part:
                 form,one=KINDS[kind//4];k=kind%4+1;key=f"uv{which}" if use=="ST" else USE.get(use)
                 if n and off+step*(n-1)+k*struct.calcsize(form)>size:raise ValueError("This model is damaged")
                 if key is None or key in self.places:self.more.append(use)
-                else:self.places[key]=(start+base+off,form,step,one,k)
-        if uv:=sorted((k for k in self.places if k[:2]=="uv"),key=lambda k:int(k[2:])):self.places["uv"]=self.places.pop(uv[0]);self.more+=["ST"]*(len(uv)-1)
+                else:self.places[key]=(start+base+off,form,step,one,k);self.of[key]=(len(self.blocks)-1,off)
+        if uv:=sorted((k for k in self.places if k[:2]=="uv"),key=lambda k:int(k[2:])):self.places["uv"]=self.places.pop(uv[0]);self.of["uv"]=self.of.pop(uv[0]);self.more+=["ST"]*(len(uv)-1)
         if not self.count or self.places.get("place",(0,)*5)[4]<3:raise ValueError("This model holds no geometry that is read here")
         for k,least in (("uv",2),("normal",3),("color",3),("tangent",3),("bi",3)):
             if k in self.places and self.places[k][4]<least:self.more.append(k);del self.places[k]
@@ -124,11 +124,52 @@ class Part:
         self.weights,self.joints=was
         if not todo:return {}
         rows=nifskin.weights(self,{"at":todo,"held":[m["held"][i] for i in todo]},self.names);room=min(self.places["weight"][4],self.places["bone"][4]);cut=0
-        for i,row in zip(todo,rows):
-            best=row[:room];cut+=len(best)<len(row);total=sum(w for _,w in best);w=[w/total for _,w in best]+[0.0]*(room-len(best));one=self.places["weight"][3]
-            if one:w=[round(x*one) for x in w];w[0]+=one-sum(w);w=[x/one for x in w]
-            self._put("bone",i,[j for j,_ in best]+[0]*(room-len(best)));self._put("weight",i,w)
+        for i,row in zip(todo,rows):cut+=self._hold(i,row,room)
         return {"weights":len(todo),**({"weights_cut":cut} if cut else {})}
+    def _hold(self,i,row,room):
+        best=row[:room];total=sum(w for _,w in best);w=[w/total for _,w in best]+[0.0]*(room-len(best));one=self.places["weight"][3]
+        if one:w=[round(x*one) for x in w];w[0]+=one-sum(w);w=[x/one for x in w]
+        self._put("bone",i,[j for j,_ in best]+[0]*(room-len(best)));self._put("weight",i,w);return len(best)<len(row)
+    def anew(self,m):
+        """Another geometry in the place of the old one. Each block of vertices keeps the streams that it has."""
+        d=self.s;nv=len(m["at"]);faces=m["faces"];width=d.get("m_indexData.m_dataSize")//d.get("m_indexData.m_elementCount")
+        if self.more:raise ValueError(f"The shape {self.name} has other vertices or faces now ({self.count} to {nv}), and it carries numbers for its old vertices that a .glb does not have ({', '.join(sorted(set(self.more)))}). Change only the vertices that are there")
+        if any(self.model.often[b.key]>1 for b,*_ in self.blocks):raise ValueError(f"The shape {self.name} shares its vertices with another one, so only the vertices that are there can change")
+        if nv>1<<8*min(width,3):raise ValueError(f"The new mesh has too many vertices: this file counts them in {8*width} bits")
+        for name,key in (("uv","uv"),("normal","normals")):
+            if name in self.places and not m[key]:raise ValueError(f"The new mesh has no {key}. Export them too")
+        normals=[gltf._unit(x) for x in m["normals"]];paint=m["colors"] or [(1.0,)*4]*nv;held=nifskin.weights(self,m,self.names) if self.skin else None;lines=nif.tangents(m["at"],m["uv"],normals,faces) if self.tangents and m["uv"] and normals else None
+        if self.tangents and not lines:raise ValueError("The new mesh needs normals and uv")
+        cross=lambda a,b:(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]);dot=lambda a,b:sum(x*y for x,y in zip(a,b));sign={};hand=1
+        if lines:
+            # Which way a direction points is for the game to say: the new ones point as most of the old ones do.
+            before=nif.tangents(self.at,self.uv,self.normals,self.faces)
+            for name,j in (("tangent",1),("bi",0)):sign[name]=-1 if sum((dot(a,b)>0)-(dot(a,b)<0) for a,b in zip(self._rows(name),before[j]))<0 else 1
+            if self.places.get("tangent",(0,)*5)[4]==4:hand=-1 if sum((1 if x[3]>0 else -1)*(1 if dot(cross(n,x[:3]),v)>0 else -1) for x,n,v in zip(self._rows("tangent"),self.normals,before[0]))<0 else 1
+        first={k:self._rows(k)[0] for k in self.places};full=lambda k,v:(*v,*first[k][len(v):]);old=self.places,self.px;at=0;begin=[]
+        for _,step,_,_ in self.blocks:begin.append(at);at+=nv*step
+        self.px=bytearray(at);self.places={k:(begin[self.of[k][0]]+self.of[k][1],*v[1:]) for k,v in self.places.items()};cut=0
+        try:
+            for i in range(nv):
+                self._put("place",i,full("place",m["at"][i]))
+                if "uv" in first:self._put("uv",i,full("uv",m["uv"][i]))
+                if "normal" in first:self._put("normal",i,full("normal",normals[i]))
+                if "color" in first:self._put("color",i,paint[i])
+                if lines:
+                    for name,j in (("tangent",1),("bi",0)):
+                        if name in first:
+                            v=tuple(sign[name]*x for x in lines[j][i])
+                            if name=="tangent" and len(first[name])==4:v=(*v,float(hand*(1 if dot(cross(normals[i],v),lines[0][i])>0 else -1)))
+                            self._put(name,i,full(name,v))
+                if held:cut+=self._hold(i,held[i],min(self.places["weight"][4],self.places["bone"][4]))
+            made=bytes(self.px)
+        finally:self.places,self.px=old
+        for (b,step,base,size),start in zip(self.blocks,begin):b.set("m_offsetInVertexBuffer",self.model.room("vertex",base,size,made[start:start+nv*step]));b.set("m_elementCount",nv);b.set("m_dataSize",nv*step)
+        flat=[i for x in faces for i in x];new=struct.pack(f"<{len(flat)}{ {1:'B',2:'H',4:'I'}[width]}",*flat);name="m_indexData."
+        d.set(name+"m_offsetInIndexBuffer",self.model.room("index",d.get(name+"m_offsetInIndexBuffer"),d.get(name+"m_dataSize"),new));d.set(name+"m_dataSize",len(new));d.set(name+"m_elementCount",len(flat));d.set("m_primitiveType",2)
+        for k,v in (("m_minimumIndex",min(flat)),("m_maximumIndex",max(flat))):
+            if d.where(name+k):d.set(name+k,v)
+        return {"state":"built anew","vertices":nv,"faces":len(faces),**({"weights_cut":cut} if cut else {})}
 class Model:
     def __init__(self,b):self.f=f=b if isinstance(b,File) else File(b);self._read(f)
     @_sure
@@ -153,7 +194,19 @@ class Model:
                 except ValueError as e:self.no.append([f"{base}#{i}",str(e)]);p=None
                 if p:p.node=where[0];p.often=len(where);p.mesh=m.key;p.wears=wears[w] if w<len(wears) else None
                 self.parts.append(p)
-        self.parts=[p for p in self.parts if p]
+        self.parts=[p for p in self.parts if p];self.often={};self.taken={"index":[],"vertex":[]}
+        for s in f.all("PMeshSegment"):
+            self.taken["index"].append((s.get("m_indexData.m_offsetInIndexBuffer"),s.get("m_indexData.m_dataSize")))
+            for b in s.to("m_vertexData"):self.often[b.key]=self.often.get(b.key,0)+1
+        for b in f.all("PDataBlock"):self.taken["vertex"].append((b.get("m_offsetInVertexBuffer"),b.get("m_dataSize")))
+    def room(self,kind,at,size,b):
+        """Puts numbers of the graphics card into the file and gives their place: the old one when they fit there and nobody else looks at it, or one behind all others."""
+        h=self.f.head;base=0 if kind=="index" else h["index_bytes"];mine=self.taken[kind]
+        if len(b)<=size and sum(p<at+size and at<p+n for p,n in mine)==1:self.px[base+at:base+at+len(b)]=b;return at
+        end=h[kind+"_bytes"];new=bytes(-end%16)+b;new+=bytes(-len(new)%4);self.px[base+end:base+end]=new;h[kind+"_bytes"]+=len(new);at=end+-end%16;mine.append((at,len(b)))
+        if kind=="index":
+            for p in self.parts:p.places={k:(v[0]+len(new),*v[1:]) for k,v in p.places.items()}
+        return at
     def __bytes__(self):self.f.pixels=bytes(self.px);return bytes(self.f)
 @_sure
 def materials(f):
@@ -189,14 +242,16 @@ class Track:
             if len(t)!=1:raise ValueError(f"{ODD} (a curve without its moments)")
             n=t[0].get("m_keyCount");times=t[0].many("m_timeKeys","f");b=c.behind("m_valueKeys")
             if not n or len(times)<n or b is None or c.get("m_keyCount",n)!=n or b[0] not in (n*w,n*4) or any(q<=p for p,q in zip(times,times[1:n])):raise ValueError(f"{ODD} (a curve)")
-            self.at=b[1];self.wide=b[0]//n;self.keys=[(times[i],struct.unpack_from(f"<{w}f",c.data,self.at+4*self.wide*i)) for i in range(n)]
+            self.at=b[1];self.wide=b[0]//n;self.times=t[0];self.keys=[(times[i],struct.unpack_from(f"<{w}f",c.data,self.at+4*self.wide*i)) for i in range(n)]
         if not all(math.isfinite(x) for t,v in self.keys for x in (t,*v)):raise ValueError("This movement is damaged")
         if self.kind=="turn":self.keys=[(t,nifmove._one(v)) for t,v in self.keys]
     def put(self,now):
-        """Writes the new curve at the moments that the file has. Says no when the new one bends between them."""
+        """Writes the new curve at the moments that the file has. Gives the keys that it needs when it bends between them."""
         turn=self.kind=="turn";v=[nifmove.value(now,t,turn) for t,_ in self.keys];new=(self.step,[(t,x) for (t,_),x in zip(self.keys,v)])
         if self.still and not nifmove._same((False,[(0,v[0])]),now,turn):raise ValueError(f"{self.name} stood still in this movement, and the file has room for one value of it only. Give it one {'turning' if turn else 'place' if self.kind=='at' else 'scale'} for the whole time")
-        if not self.still and not nifmove._same(new,now,turn):raise ValueError(f"The curve of {self.name} bends at moments where the file has no key. Change the values at its {len(self.keys)} old keys; more keys are not written here yet")
+        if not self.still and not nifmove._same(new,now,turn):
+            if now[0]!=self.step:raise ValueError(f"The curve of {self.name} {'jumps from key to key in this file, and glides' if self.step else 'glides in this file, and jumps from key to key'} in the .glb. Keep the kind of the curve in the editor")
+            keys=now[1] if self.step else nifmove._thin(now[1],turn);return keys if len(keys)>1 else [(self.keys[0][0],keys[0][1]),(self.keys[-1][0],keys[0][1])][:len(self.keys)]
         for i,x in enumerate(v[:1] if self.still else v):struct.pack_into(f"<{len(x)}f",self.c.data,self.at+(0 if self.still else 4*self.wide*i),*x)
 class Clip:
     def __init__(self,f,c,name):
@@ -206,6 +261,26 @@ class Clip:
                 t=Track(f,x,still,span)
                 if t.kind is None:self.others+=1
                 else:self.tracks.append(t)
+def rekey(f,want):
+    """Writes curves with other keys: [(track, keys)]. Curves that share their moments with a changed one get the values that they have at the new moments."""
+    by={}
+    for t,keys in want:by.setdefault(t.times.key,[]).append((t,keys))
+    everyone=[x for c in clips(f) for x in c.tracks if not x.still]
+    for key,rows in by.items():
+        times=rows[0][0].times;new={t.c.key:keys for t,keys in rows};beside=[t for t in everyone if t.times.key==key];users=[c for c in f.all("PAnimationChannel") if any(t.key==key for t in c.to("m_times"))]
+        if {c.key for c in users}!={t.c.key for t in beside}:raise ValueError(f"The curve of {rows[0][0].name} shares its moments with one that is not read here, so it gets no other keys. Change the values at its {len(rows[0][0].keys)} old keys")
+        old=[t for t,_ in rows[0][0].keys];all_={t for _,keys in rows for t,_ in keys}|({*old} if len(beside)>len(rows) else {old[0],old[-1]});moments=[]
+        if min(all_)<old[0]-2e-3 or max(all_)>old[-1]+2e-3:raise ValueError(f"The new curve of {rows[0][0].name} starts earlier or ends later than the movement does. Keep it between {old[0]:g} and {old[-1]:g} seconds")
+        for t in sorted({old[0],old[-1],*(x for x in all_ if old[0]<x<old[-1])}):
+            t=struct.unpack("<f",struct.pack("<f",t))[0]
+            if moments and t-moments[-1]<1e-4:
+                if t>=old[-1]:moments[-1]=t
+                continue
+            moments.append(t)
+        for t in beside:
+            turn=t.kind=="turn";line=(t.step,new.get(t.c.key,t.keys));w=4 if turn else 3;rest=struct.unpack_from(f"<{t.wide-w}f",t.c.data,t.at+4*w);n=len(moments);f.relist(t.c,"m_valueKeys",n*t.wide,struct.pack(f"<{n*t.wide}f",*(x for s in moments for x in (*nifmove.value(line,s,turn),*rest))))
+            if t.c.where("m_keyCount"):t.c.set("m_keyCount",n)
+        f.relist(times,"m_timeKeys",n,struct.pack(f"<{n}f",*moments));times.set("m_keyCount",n)
 @_sure
 def clips(f):
     called=assets(f);out=[]
@@ -272,10 +347,11 @@ def from_glb(b,new):
         m=mine[0];used+=1
         if not m["at"] or not m["faces"]:raise ValueError("The new mesh is empty")
         old=nif._ball(nif._clean(p.at));whole=nif._home(p.name,m,first[p.name]["where"]);m.setdefault("loose",max(abs(v) for x in m["at"] for v in x)*4e-6);back=nif._back(p,m)
-        if back is None:raise ValueError(f"The shape {p.name} has other vertices or faces now ({p.count} to {len(m['at'])}). In a file of PhyreEngine only the vertices that are there can change: their places, uv, normals, colors and weights")
-        r=nif._same(None,p,back,None);painted=p.paint(back);r={**r,**({"state":"changed in place"} if painted else {}),**painted};p.read();x,y=struct.unpack("<4f",old),struct.unpack("<4f",nif._ball(nif._clean(p.at)))
+        if back is None:r=p.anew(m);now=m["at"]
+        else:r=nif._same(None,p,back,None);painted=p.paint(back);r={**r,**({"state":"changed in place"} if painted else {}),**painted};p.read();now=nif._clean(p.at)
+        x,y=struct.unpack("<4f",old),struct.unpack("<4f",nif._ball(now))
         said.append({"shape":p.name,**r,**({"moved_as_a_whole":True} if whole else {}),**({"note":"The model reaches further now. The box by which the game hides what is out of sight is not changed"} if math.dist(x[:3],y[:3])+y[3]>x[3]*1.01 else {})})
-    come=gltf.motions(new);moved=0
+    come=gltf.motions(new);moved=0;want=[]
     for c in clips(f):
         theirs=come.get(c.name) or next((v for k,v in come.items() if gltf.plain(k)==c.name),None)
         if theirs is None:said.append({"movement":c.name,"state":"not in the .glb, stays as it was"});continue
@@ -283,8 +359,10 @@ def from_glb(b,new):
         for t in c.tracks:
             now=by.get(t.name,{"lines":{}})["lines"].get(t.kind)
             if now is None or nifmove._same((t.step,t.keys),now,t.kind=="turn"):continue
-            t.put(now);changed.append({"bone":t.name,"what":{"at":"place","turn":"turning","scale":"scale"}[t.kind]})
+            keys=t.put(now);changed.append({"bone":t.name,"what":{"at":"place","turn":"turning","scale":"scale"}[t.kind],**({"other_keys":True} if keys else {})})
+            if keys:want.append((t,keys))
         said.append({"movement":c.name,"state":"changed" if changed else "the same",**({"changed":changed[:200],"changed_lists":len(changed)} if changed else {})})
     if not used and not moved:raise ValueError("The .glb holds no mesh or movement with the name of one in this file. Keep the names in the editor")
-    if not any(x["state"].startswith("changed") for x in said):return bytes(b),said
-    made=bytes(s);Model(made);return made,said
+    if want:rekey(f,want)
+    if not any(x["state"].startswith(("changed","built")) for x in said):return bytes(b),said
+    made=bytes(s);to_glb(made);return made,said

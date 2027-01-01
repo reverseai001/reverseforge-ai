@@ -1,6 +1,6 @@
 """Files of PhyreEngine written by the tests, by the same rules that the reader goes by. Nothing of a game lies in them."""
 import math,struct
-from reverseforge import phyre
+from reverseforge import nif,phyre
 
 CLASSES=[("PBase",0,0,[]),("PAssetReference",1,6,[("m_id","PString",0,1),("m_asset","PBase",1,1),("m_assetType","PClassDescriptor",5,1)]),("PTextureCommonBase",1,14,[("m_format","PTextureFormatBase",0,1),("m_memoryType","PUInt8",1,1),("m_mipmapCount","PUInt32",2,4),("m_maxMipLevel","PUInt32",6,4),("m_textureFlags","PUInt32",10,4)]),("PTexture2DBase",3,22,[("m_width","PUInt32",14,4),("m_height","PUInt32",18,4)]),("PTexture2DD3D11",4,22,[]),("PTexture2D",5,22,[]),("PClassDescriptor",1,1,[]),("PMesh",1,8,[("m_count","PUInt32",0,4)])]
 TYPES=["PChar","PInt32","PTextureFormatBase","PUInt32","PUInt8"]
@@ -117,7 +117,7 @@ class Cluster:
         return phyre.MAGIC+struct.pack("<20I",*(head[k] for k in phyre.HEAD))+table+lists+data+text+b"".join(struct.pack("<3I",*u) for u in users)+a+p+s+index+vertex
 ONE=[1.0,0,0,0,0,1.0,0,0,0,0,1.0,0,0,0,0,1.0]
 def moved(x,y,z):return ONE[:12]+[x,y,z,1.0]
-def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False,wide=False):
+def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False,wide=False,lines=0):
     """Two bodies under two nodes: a plain square that stands aside, and a pole of three rings on two bones, with a movement. together: the streams of a vertex lie side by side, as others keep them."""
     c=Cluster(ways,flagged=flagged);index=b"";vertex=b"";path=c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id="own/other.dds");c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id=picture)
     w=[c.add("PWorldMatrix") for _ in range(3)];top=c.add("PNode",m_worldMatrix=("to",w[0],1),m_localMatrix=moved(0,1,0),m_name="Root");side=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[1],1),m_localMatrix=[0,0,-1.0,0,0,1.0,0,0,1.0,0,0,0,2,0,0,1.0],m_name="Board");pole=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[2],1),m_localMatrix=ONE,m_name="Pole")
@@ -130,6 +130,9 @@ def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=F
     def body(points,normals,uvs,faces,colors=None,held=None,material=0,remap=None):
         nonlocal index,vertex
         n=len(points);rows=[("SkinnableVertex" if held else "Vertex",2,"3f",points),("SkinnableNormal" if held else "Normal",2,"3f",normals),("ST",2,"3f",[(*x,0) for x in uvs]) if wide else ("ST",1,"2f",uvs)]
+        if lines:
+            # As one game may keep them: along u the other way round (lines -1), and the sign of the third direction behind the first.
+            a,o=nif.tangents(points,uvs,normals,faces if not strip else [(0,1,2)])[::-1];cross=lambda p,q:(p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]);a=[tuple(lines*x for x in v) for v in a];rows+=[("Tangent",3,"4f",[(*v,1.0 if sum(x*y for x,y in zip(cross(n_,v),w))>0 else -1.0) for v,n_,w in zip(a,normals,o)]),("Binormal",2,"3f",o)]
         if colors:rows.append(("Color",paint-1,f"{paint}f",[x[:paint] for x in colors]))
         if held:weights,joints=held;wk,jk=form;rows+=[("SkinWeights",3,"4f",weights) if wk==2 else ("SkinWeights",0x1b,"4B",[[round(x*255) for x in y] for y in weights]),("SkinIndices",jk,"4B" if jk==0x13 else "4H",joints)]
         first=None;blocks=0

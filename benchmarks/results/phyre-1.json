@@ -1,0 +1,720 @@
+{
+ "schema_version": 1,
+ "kind": "phyre",
+ "witness": "smbedit-core 4f201cf0 (MIT)",
+ "files": 88,
+ "checked": 972,
+ "wrong": 0,
+ "by_kind": {
+  "read by the other program": 20,
+  "written again byte for byte by it": 20,
+  "format, size and levels": 20,
+  "pointers, strings, classes and name": 20,
+  "another size put in: the same file, byte for byte": 20,
+  "every pixel of the first level": 8,
+  "model read by the other program and written again byte for byte": 48,
+  "as many parts": 48,
+  "name of the node": 96,
+  "name of the material": 96,
+  "textures of the material": 96,
+  "whether it has bones": 96,
+  "faces": 96,
+  "places in the scene": 96,
+  "normals in the scene": 64,
+  "uv": 64,
+  "colors": 64
+ },
+ "not_read_by_the_other_program": {
+  "normals in the scene": 32,
+  "uv": 32,
+  "colors": 32
+ },
+ "first_wrong": [],
+ "rows": [
+  {
+   "file": "dxt1-32x16-6",
+   "said": [
+    "ok",
+    "true",
+    "DXT1",
+    "32",
+    "16",
+    "6",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt1-32x16-6.dds"
+   ]
+  },
+  {
+   "file": "dxt1-64x64-1",
+   "said": [
+    "ok",
+    "true",
+    "DXT1",
+    "64",
+    "64",
+    "1",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt1-64x64-1.dds"
+   ]
+  },
+  {
+   "file": "dxt1-128x32-8",
+   "said": [
+    "ok",
+    "true",
+    "DXT1",
+    "128",
+    "32",
+    "8",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt1-128x32-8.dds"
+   ]
+  },
+  {
+   "file": "dxt1-16x256-9",
+   "said": [
+    "ok",
+    "true",
+    "DXT1",
+    "16",
+    "256",
+    "9",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt1-16x256-9.dds"
+   ]
+  },
+  {
+   "file": "dxt3-32x16-6",
+   "said": [
+    "ok",
+    "true",
+    "DXT3",
+    "32",
+    "16",
+    "6",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt3-32x16-6.dds"
+   ]
+  },
+  {
+   "file": "dxt3-64x64-1",
+   "said": [
+    "ok",
+    "true",
+    "DXT3",
+    "64",
+    "64",
+    "1",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt3-64x64-1.dds"
+   ]
+  },
+  {
+   "file": "dxt3-128x32-8",
+   "said": [
+    "ok",
+    "true",
+    "DXT3",
+    "128",
+    "32",
+    "8",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt3-128x32-8.dds"
+   ]
+  },
+  {
+   "file": "dxt3-16x256-9",
+   "said": [
+    "ok",
+    "true",
+    "DXT3",
+    "16",
+    "256",
+    "9",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt3-16x256-9.dds"
+   ]
+  },
+  {
+   "file": "dxt5-32x16-6",
+   "said": [
+    "ok",
+    "true",
+    "DXT5",
+    "32",
+    "16",
+    "6",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt5-32x16-6.dds"
+   ]
+  },
+  {
+   "file": "dxt5-64x64-1",
+   "said": [
+    "ok",
+    "true",
+    "DXT5",
+    "64",
+    "64",
+    "1",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt5-64x64-1.dds"
+   ]
+  },
+  {
+   "file": "dxt5-128x32-8",
+   "said": [
+    "ok",
+    "true",
+    "DXT5",
+    "128",
+    "32",
+    "8",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt5-128x32-8.dds"
+   ]
+  },
+  {
+   "file": "dxt5-16x256-9",
+   "said": [
+    "ok",
+    "true",
+    "DXT5",
+    "16",
+    "256",
+    "9",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "dxt5-16x256-9.dds"
+   ]
+  },
+  {
+   "file": "rgba8-32x16-6",
+   "said": [
+    "ok",
+    "true",
+    "RGBA8",
+    "32",
+    "16",
+    "6",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "rgba8-32x16-6.dds"
+   ]
+  },
+  {
+   "file": "rgba8-64x64-1",
+   "said": [
+    "ok",
+    "true",
+    "RGBA8",
+    "64",
+    "64",
+    "1",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "rgba8-64x64-1.dds"
+   ]
+  },
+  {
+   "file": "rgba8-128x32-8",
+   "said": [
+    "ok",
+    "true",
+    "RGBA8",
+    "128",
+    "32",
+    "8",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "rgba8-128x32-8.dds"
+   ]
+  },
+  {
+   "file": "rgba8-16x256-9",
+   "said": [
+    "ok",
+    "true",
+    "RGBA8",
+    "16",
+    "256",
+    "9",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "rgba8-16x256-9.dds"
+   ]
+  },
+  {
+   "file": "argb8-32x16-6",
+   "said": [
+    "ok",
+    "true",
+    "ARGB8",
+    "32",
+    "16",
+    "6",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "argb8-32x16-6.dds"
+   ]
+  },
+  {
+   "file": "argb8-64x64-1",
+   "said": [
+    "ok",
+    "true",
+    "ARGB8",
+    "64",
+    "64",
+    "1",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "argb8-64x64-1.dds"
+   ]
+  },
+  {
+   "file": "argb8-128x32-8",
+   "said": [
+    "ok",
+    "true",
+    "ARGB8",
+    "128",
+    "32",
+    "8",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "argb8-128x32-8.dds"
+   ]
+  },
+  {
+   "file": "argb8-16x256-9",
+   "said": [
+    "ok",
+    "true",
+    "ARGB8",
+    "16",
+    "256",
+    "9",
+    "3",
+    "1",
+    "PAssetReference,PTexture2D",
+    "argb8-16x256-9.dds"
+   ]
+  },
+  {
+   "file": "0.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "0.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "0.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "0.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "0.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "0.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "2.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "3.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "4.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "5.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "6.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.apart.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.apart.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.beside.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.beside.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.strip.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  },
+  {
+   "file": "1-4-2-6-3.strip.changed.model.phyre",
+   "said": [
+    "ok",
+    "true",
+    "2"
+   ]
+  }
+ ],
+ "scope": "Files of the tests. No file of Final Fantasy was opened."
+}

@@ -21,6 +21,10 @@ def _chain(form,w,h,n):
     size,blocks=FORMATS[form][:2];out=0
     for i in range(n):a,b=max(1,w>>i),max(1,h>>i);out+=size*((a+3)//4)*((b+3)//4) if blocks else size*a*b
     return out
+def _leb(v):
+    out=bytearray()
+    while v>127:out.append(v&127|128);v>>=7
+    return bytes(out+bytes([v]))
 class File:
     """The parts of a file. bytes() puts them together again."""
     def __init__(self,b):
@@ -90,7 +94,7 @@ class File:
         return self._links
     _links=None
     def _bind(self,small):
-        h=self.head;b=self.tables[4*h["head_objects"]+16*h["head_children"]:];at=h["pointer_array_size"];parts=b[:at],b[at:at+h["pointer_size"]],b[at+h["pointer_size"]:];lists,pointers,arrays={},{},{};left=[2_000_000]
+        h=self.head;b=self.tables[4*h["head_objects"]+16*h["head_children"]:];at=h["pointer_array_size"];parts=b[:at],b[at:at+h["pointer_size"]],b[at+h["pointer_size"]:];lists,pointers,arrays={},{},{};left=[2_000_000];self._groups=[]
         for b,column,out in zip(parts,(8,7,6),(lists,pointers,arrays)):
             p=0
             def num():
@@ -125,7 +129,7 @@ class File:
             for number,(r,_) in enumerate(self.lists):
                 n,todo=r[1],r[column]
                 while todo>0:
-                    way=b[p];p+=1;place=num();place=place>>1 if place&1 else self.places[place>>1];shared=num() if column==7 and way&32 else None;kind=way&7;got=[]
+                    start=p;way=b[p];p+=1;place=num();lead=b[start+1:p];place=place>>1 if place&1 else self.places[place>>1];shared=num() if column==7 and way&32 else None;kind=way&7;got=[]
                     if kind==5:
                         for _ in range(num()):i=num() if n>1 else 0;got.append(((i,),entry()))
                     elif kind==1:
@@ -139,6 +143,7 @@ class File:
                         if left[0]<0 or any(i>=n for i in some):raise ValueError("damaged")
                         for i in some:out.setdefault((number,i),[]).append((place,*e))
                     if not got:raise ValueError("damaged")
+                    if column==6:self._groups.append([start,p,number,place,way,lead,got])
                 if todo:raise ValueError("damaged")
             if p!=len(b):raise ValueError("damaged")
         # The number behind a pointer is its step in a list of pointers, or how many objects it leads to.
@@ -153,6 +158,20 @@ class File:
                 elif to>=len(self.users):raise ValueError("damaged")
                 out[k].append((place,c if inside else 0,to))
         return out,arrays
+    def relist(self,t,name,count,b):
+        """Gives a list of numbers behind an object other numbers, also more of them. What fits goes to the old place, more goes behind the data of its class, and the table that binds it follows."""
+        old=t.behind(name);w=t.where(name)
+        if old is None or not old[0] or len(b)%count:raise ValueError(ODD)
+        row,data=self.lists[t.i];step=len(b)//count;at=old[1]
+        if count>old[0] or sum(x[1:]==(old[0],old[1]-row[3]) for (i,_),v in self.links()[1].items() if i==t.i for x in v)>1:  # another object that leads to the same numbers keeps them
+            data.extend(bytes(-len(data)%16));at=len(data);data.extend(b);data.extend(bytes(-len(data)%16));self.head["data_size"]+=len(data)-row[2];row[2]=len(data);row[4]=row[2]-row[3]
+        else:data[at:at+len(b)]=b
+        if (count,at)!=old:
+            g=next(g for g in self._groups if g[2]==t.i and w[0]<=g[3]<w[0]+w[1] and any(t.j in some for some,_ in g[6]) and not g[4]&8);start,end,_,place,way,lead,got=g
+            rows=sorted((i,(count,at-row[3]) if i==t.j else e) for some,e in got for i in some);new=bytes([way&0xf8|5])+lead+_leb(len(rows))+b"".join((_leb(i) if row[1]>1 else b"")+_leb(e[0])+_leb(e[1]) for i,e in rows)
+            h=self.head;far=4*h["head_objects"]+16*h["head_children"]+h["pointer_array_size"]+h["pointer_size"];self.tables=self.tables[:far+start]+new+self.tables[far+end:];h["array_size"]+=len(new)-(end-start);self._links=None
+            # The object tells the length itself too, in front of the place of its list.
+            if w[1]>=5 and struct.unpack_from("<I",t.data,t.at+w[0])[0]==old[0]:struct.pack_into("<I",t.data,t.at+w[0],count)
     def all(self,name):
         """Every object of a class, or of one that is built on it."""
         good={i+1 for i,(n,*_) in enumerate(self.classes) if n==name}
@@ -193,6 +212,11 @@ class Thing:
         form=NUMBERS.get(self.f.called(w[2])) or {1:"B",2:"H",4:"I"}.get(w[1]);b=self.raw(name)
         if form is None or len(b)%struct.calcsize(form):raise ValueError(f"{ODD} ({self.name}.{name})")
         v=struct.unpack(f"<{len(b)//struct.calcsize(form)}{form}",b);return v[0] if len(v)==1 else v
+    def set(self,name,v):
+        """Writes one number."""
+        w=self.where(name);form=NUMBERS.get(self.f.called(w[2])) or {1:"B",2:"H",4:"I"}.get(w[1])
+        if form is None or struct.calcsize(form)!=w[1]:raise ValueError(f"{ODD} ({self.name}.{name})")
+        struct.pack_into("<"+form,self.data,self.at+w[0],v)
     def _of(self,name,table):
         w=self.where(name)
         if w is None or not self.row:return []
