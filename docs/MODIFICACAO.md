@@ -241,7 +241,7 @@ Três tipos de tarefa fechada fazem o mesmo que os comandos. Nenhum executa text
 
 - **`package-graphics`**: o fluxo acima. No Studio: **Texturas IA**, **Pacote de jogo**. A primeira tarefa só mostra o plano, com os 13 passos, o que não será feito e por quê; **Fazer o pacote novo** cria a segunda. O resultado traz os passos para instalar e para voltar atrás, e lembra que nenhum jogo foi aberto. Um pacote da Unity só entra na fila de um computador com o UnityPy. `wish` é o pedido; sem `change`, sai só o plano, em `graphics.json`. Com mais de um pacote, `package` diz qual muda. `put` junta os arquivos que a pessoa mudou, como em `package-change`; no Studio, **Arquivos que você mudou**.
 
-Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado fica na pasta da tarefa: **colocar no jogo continua sendo um passo do dono**, com cópia de segurança e volta. UTOC não entra como tarefa, porque precisa dos arquivos ao lado dele.
+Um agente só pode pedir o tipo que o dono liberou para o projeto. O resultado fica na pasta da tarefa: **colocar no jogo continua sendo um passo do dono**, com cópia de segurança e volta. Um `.utoc` entra junto com o `.ucas` de mesmo nome (e os `_s1.ucas`…, se houver): cada um é importado, e a tarefa os junta de novo. Sem o `.ucas` ela nem entra na fila, e diz qual falta. O resultado são três arquivos, que vão juntos para a pasta do jogo.
 
 ## A memória dos pacotes
 Antes de ler, `studies.py` pergunta o que já se sabe. Cada arquivo é reconhecido pelo SHA-256 do que está **guardado** no pacote; nada é descompactado só para descobrir que é igual.

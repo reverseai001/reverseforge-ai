@@ -38,6 +38,25 @@ class Small(Base):
         struct.pack_into("<I",toc,84,0);struct.pack_into("<I",toc,96,0);del toc[144+22*n:156+22*n]  # no numbers for a quick search, which older versions do not have
         for i,(_,k,kind,_) in enumerate(files):struct.pack_into("<QHBB",toc,144+12*i,k,0,0,kind)
         struct.pack_into("<QHBB",toc,144+12*len(files),5,0,0,kinds["head"]);(self.dir/(name+".ucas")).write_bytes(cas[0]);return self.put(bytes(toc),name+".utoc")
+    def test_a_container_goes_through_the_queue_with_its_content(self):
+        """The files of a container are imported one by one, and lie together again for the job. Without its content it is not even queued."""
+        import os
+        from reverseforge import artifacts,inside,jobs,projects,uetex,worker
+        from tests.test_uetex import loaded
+        soft=lambda n:(b"\x10\x84\x08\x42\0\0\0\0"*n)[:n];wall=loaded("DXT1",64,64,7,2,late=True,pixels=soft);n="Game/Content/Wall/T_Wall.uasset";p=self.container([(n,7,1,wall[0]),(n[:-6]+"ubulk",7,2,wall[1])])
+        with mock.patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.dir/"home")}):
+            (self.dir/"home").mkdir(exist_ok=True);root=self.dir/"p";projects.init(root,"alvo","Alvo",authorized=True)
+            def add(name,b):(root/"inputs"/name).write_bytes(b);return artifacts.add(root,f"inputs/{name}",authorized=True,origin="own test file")["id"]
+            # The second one came when a file of its name was there already, as the import names it then.
+            a=add("game.utoc",p.read_bytes());b=add("0123456789ab-game.ucas",p.with_suffix(".ucas").read_bytes());other=add("other.ucas",b"x")
+            def run(kind,files,**params):
+                spec=jobs.describe(root,kind,files,params=params,mode="local");jobs.Queue(root).submit(spec);worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1);return next(x for x in jobs.Queue(root).list() if x["job_id"]==spec["job_id"]),root/"runs/jobs"/spec["job_id"]/"out"
+            for files,why in (([a],"lies in game.ucas"),([a,b,other],"not clear")):
+                with self.subTest(why),self.assertRaisesRegex(ValueError,why):run("package-study",files)
+            row,out=run("package-study",[a,b],take=[n],**{"as":"png"});self.assertEqual(row["state"],"done",row);self.assertTrue(any(x.suffix==".png" for x in out.rglob("*")))
+            row,out=run("package-graphics",[b,a],wish="textures of the wall 2x",change=True);self.assertEqual(row["state"],"done",row);self.assertEqual({x.name for x in out.iterdir()},{"graphics.json","ReverseForge_P.utoc.receipt.json",*(x.name for x in uesmall.beside(out/"ReverseForge_P.utoc"))})
+            d=json.loads((out/"graphics.json").read_text(encoding="utf-8"))["result"];self.assertEqual((d["beside"],d["with"]),("game.utoc",["ReverseForge_P.ucas","ReverseForge_P.pak"]));new=inside.PACKS["UTOC"](out/"ReverseForge_P.utoc");r=next(x for x in new.rows if x["path"]==n);self.assertEqual(uetex.find(b"".join(new.pieces(r)),sum(x["size"] for x in new.rows if x["path"].endswith(".ubulk")))["width"],128)
+            i=add("new.dds",uetex.dds(*loaded("DXT1",64,64,7,seed=5)));row,out=run("package-change",[a,b,i],put={n:i},only_changed=True);self.assertEqual(row["state"],"done",row);self.assertEqual({x.name for x in out.iterdir()},{"game_mod_P.utoc.receipt.json",*(x.name for x in uesmall.beside(out/"game_mod_P.utoc"))})
     def test_a_wish_for_larger_textures_of_unreal_5(self):
         """Three small files beside the ones of the game. The .ubulk may only have another size together with its asset, and never where the list of the game tells sizes."""
         from reverseforge import assets,graphics,inside,uetex
@@ -56,6 +75,8 @@ class Small(Base):
             case=self.dir/"case";specialist.start(self.dir/"Own","textures of the wall 2x",case,authorized=True);r=specialist.go(case,authorized=True);self.assertEqual(r["next"]["step"],"install",r)
             for x in uesmall.beside(Path(r["result"]["package"])):self.assertIn(x.name,r["next"]["say"]);self.assertEqual(specialist.go(case,authorized=True)["next"]["step"],"install");shutil.copy(x,paks)
             self.assertEqual(specialist.go(case,authorized=True)["next"]["step"],"see")
+            # An agent is told to ask for the content too, and for a job that exists.
+            (paks/"ReverseForge_P.utoc").unlink();r=specialist.advice(self.dir/"Own",[("Game/Content/Paks/Game-Windows.utoc",1)],"textures of the wall 2x");self.assertEqual((r["package"],r["take_too"],r["job"]["type"]),("Game/Content/Paks/Game-Windows.utoc",["Game/Content/Paks/Game-Windows.ucas"],"package-graphics"))
         big=uetex.resize(None,*wall,uetex.dds(*loaded("DXT1",128,128,8,seed=2)))
         with self.assertRaisesRegex(ValueError,"keeps its size"):uesmall.make(p,self.dir/"a_P.utoc",{n[:-6]+"ubulk":big[2]})
         uesmall.make(p,self.dir/"b_P.utoc",{n:big[1],n[:-6]+"ubulk":big[2]});old=self.container([(a,k,{1:2,2:3}[t],b) for a,k,t,b in files[:2]],version=3,form=0,name="old")

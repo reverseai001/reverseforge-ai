@@ -376,13 +376,43 @@ class AndroidBuild:
         if ctx.out.exists():shutil.rmtree(ctx.out)
         ctx.out.mkdir();print(json.dumps(make([(p,r["path"]) for p,r in ctx.inputs],ctx.out,ctx.work,sdk=sdk(),seconds=ctx.seconds-60)),flush=True);ctx.save({},1,1)
 
-UNITY=(".bundle",".unity3d",".assetbundle");PACKAGES=(".bsa",".ba2",".vbf",".pak",".archive",*UNITY);PLUGINS=(".esm",".esp",".esl",".omwaddon")  # a .utoc needs the files beside it, and an imported file stands alone
+UNITY=(".bundle",".unity3d",".assetbundle");PACKAGES=(".bsa",".ba2",".vbf",".pak",".utoc",".archive",*UNITY);PLUGINS=(".esm",".esp",".esl",".omwaddon")
+def _own(r):return re.sub(r"^[0-9a-f]{12}-","",Path(r["path"]).name)  # an imported file whose name was taken got this in front
+def _boxes(inputs):
+    """{id of a .utoc: {name beside it: id}} of the files that only make one container together: each .ucas, and the small .pak of the same name."""
+    boxes={r["id"]:(Path(_own(r)).stem,{}) for r in inputs if r["path"].lower().endswith(".utoc")}
+    for r in inputs:
+        name=_own(r);stem,end=Path(name).stem,Path(name).suffix.lower()
+        if end not in (".ucas",".pak"):continue
+        of=[i for i,(s,_) in boxes.items() if s.casefold()==(re.sub(r"_s\d+$","",stem) if end==".ucas" and stem.casefold()!=s.casefold() else stem).casefold()]
+        if end==".pak" and not of:continue
+        if len(of)!=1 or name in boxes[of[0]][1]:raise ValueError(f"It is not clear to which .utoc this file belongs: {name}"[:300])
+        boxes[of[0]][1][name]=r["id"]
+    for i,(s,x) in boxes.items():
+        if s.casefold()+".ucas" not in {n.casefold() for n in x}:raise ValueError(f"The content of {s}.utoc lies in {s}.ucas beside it. Use both files, and each {s}_s1.ucas and so on, if there is one"[:300])
+    return {i:x for i,(_,x) in boxes.items()}
+LAID="containers"
+def _sides(inputs):return {i for x in _boxes(inputs).values() for i in x.values()}
+def _laid(ctx):
+    """The inputs as (path, row) without the files that belong to a container. Its files lie together under their own names, because that is how they are found; nothing is copied where a second name will do."""
+    at={r["id"]:(p,r) for p,r in ctx.inputs};boxes=_boxes([r for _,r in ctx.inputs]);beside={i for x in boxes.values() for i in x.values()};out=[]
+    for p,r in ctx.inputs:
+        if r["id"] in beside:continue
+        if r["id"] in boxes:
+            to=ctx.work/LAID/r["id"];to.mkdir(parents=True,exist_ok=True)
+            for name,i in {_own(r):r["id"],**boxes[r["id"]]}.items():
+                if not (to/name).exists():
+                    try:os.link(at[i][0],to/name)
+                    except OSError:shutil.copyfile(at[i][0],to/name)
+            p=to/_own(r)
+        out.append((p,r))
+    return out
 def _reader(inputs):
     """The Python package that a bundle of Unity needs to be opened, when there is one among the files."""
     return ("unitypy",) if any(Path(r["path"]).suffix.lower() in UNITY for r in inputs) else ()
 def _package(inputs,others):
     """(id of the one package, the other inputs), or a clear error."""
-    end=lambda r:Path(r["path"]).suffix.lower();packs=[r for r in inputs if end(r) in PACKAGES];rest=[r for r in inputs if end(r) not in PACKAGES]
+    end=lambda r:Path(r["path"]).suffix.lower();sides=_sides(inputs);inputs=[r for r in inputs if r["id"] not in sides];packs=[r for r in inputs if end(r) in PACKAGES];rest=[r for r in inputs if end(r) not in PACKAGES]
     if len(packs)!=1 or others and any(end(r) not in others for r in rest):raise ValueError("Use one package of a game ("+", ".join(PACKAGES)+")"+(" and, as help, plugins that name its files ("+", ".join(others)+")" if others else " and the new files"))
     return packs[0]["id"],rest
 def _puts(v):return isinstance(v,dict) and len(v)<=200 and all(_inner(k) and isinstance(x,str) for k,x in v.items())
@@ -401,7 +431,7 @@ class PackageStudy:
     def run(ctx):
         from . import inside,rework,studies
         if ctx.out.exists():shutil.rmtree(ctx.out)
-        ctx.out.mkdir();pack=next(p for p,r in ctx.inputs if p.suffix.lower() in PACKAGES);beside=[p for p,_ in ctx.inputs if p!=pack]
+        ctx.out.mkdir();files=_laid(ctx);pack=next(p for p,r in files if p.suffix.lower() in PACKAGES);beside=[p for p,_ in files if p!=pack]
         d=studies.short(studies.study(pack,seconds=max(10,ctx.seconds-30)),find=ctx.params["find"] or None,most=ctx.params["limit"],beside=beside);taken=[]
         if ctx.params["take"]:
             rows=inside.PACKS[inside.pack_kind(pack)](pack).rows
@@ -421,7 +451,7 @@ class PackageChange:
     def check(params,inputs):
         pack,rest=_package(inputs,None);p=_options(params,{"put":(None,lambda v:_puts(v) and len(v)>0),"only_changed":(False,lambda v:type(v) is bool),"mipmaps":("keep",lambda v:v in ("keep","all","none")),"use":("",lambda v:v in ("","color","cutout","normal","normal-xy","data")),"name":("",lambda v:v=="" or isinstance(v,str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,79}",v)))})
         if set(p["put"].values())!={r["id"] for r in rest}:raise ValueError("put says for each path in the package which of the other files goes there, by its id, and every file has a place")
-        own=Path(next(r["path"] for r in inputs if r["id"]==pack)).name;end=Path(own).suffix
+        own=next(r for r in inputs if r["id"]==pack);own=_own(own) if own["path"].lower().endswith(".utoc") else Path(own["path"]).name;end=Path(own).suffix
         if not p["name"]:p["name"]=Path(own).stem[:60]+("_mod_P" if end.lower() in (".pak",".utoc") else "_mod")+end if p["only_changed"] else own
         if Path(p["name"]).suffix.lower()!=end.lower():raise ValueError(f"The name of the new package ends with {end}")
         return p
@@ -431,7 +461,7 @@ class PackageChange:
     def run(ctx):
         from . import rework
         if ctx.out.exists():shutil.rmtree(ctx.out)
-        ctx.out.mkdir();at={r["id"]:p for p,r in ctx.inputs};pack=next(p for p,_ in ctx.inputs if p.suffix.lower() in PACKAGES);p=ctx.params
+        ctx.out.mkdir();files=_laid(ctx);at={r["id"]:p for p,r in files};pack=next(p for p,_ in files if p.suffix.lower() in PACKAGES);p=ctx.params
         r=(rework.patch if p["only_changed"] else rework.edit)(pack,ctx.out/p["name"],{k:at[i] for k,i in p["put"].items()},use=p["use"] or None,mips={"keep":None,"all":True,"none":False}[p["mipmaps"]],authorized=True)
         for x in r["changed"][:100]:print(json.dumps({k:v for k,v in x.items() if k!="used_by" or v},ensure_ascii=False,separators=(",",":"))[:900])
         print(json.dumps({k:r[k] for k in ("job","from","to","checks","undo","scope","seconds")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({},1,1)
@@ -441,7 +471,7 @@ class PackageGraphics:
     may_be_empty=False
     @staticmethod
     def check(params,inputs):
-        packs=[r for r in inputs if Path(r["path"]).suffix.lower() in PACKAGES]
+        sides=_sides(inputs);inputs=[r for r in inputs if r["id"] not in sides];packs=[r for r in inputs if Path(r["path"]).suffix.lower() in PACKAGES]
         p=_options(params,{"wish":(None,_inner),"package":("",lambda v:isinstance(v,str)),"change":(False,lambda v:type(v) is bool),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"largest":(4096,_whole(64,8192)),"put":({},_puts)})
         if not 1<=len(packs)<=8 or set(p["put"].values())!={r["id"] for r in inputs if r not in packs}:raise ValueError("Use packages of a game ("+", ".join(PACKAGES)+"), and for each other file say in put to which path of the package it goes")
         if not p["put"]:del p["put"]  # the same task as before there was such a choice
@@ -453,18 +483,19 @@ class PackageGraphics:
     @staticmethod
     def run(ctx):
         from . import graphics
-        p=ctx.params;put=p.get("put",{});plan=ctx.work/"graphics"
+        files=_laid(ctx);p=ctx.params;put=p.get("put",{});plan=ctx.work/"graphics"
         if ctx.checkpoint is None or not (plan/graphics.PLAN).is_file():
             if plan.exists():shutil.rmtree(plan)
-            pack=next(q for q,r in ctx.inputs if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in ctx.inputs if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in ctx.inputs if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"]);ctx.save({"planned":True},0,max(1,d["textures"]))
+            pack=next(q for q,r in files if r["id"]==p["package"]);d=graphics.plan(pack,p["wish"],plan,beside=[q for q,r in files if r["id"]!=p["package"] and r["id"] not in put.values()],put={k:next(q for q,r in files if r["id"]==i) for k,i in put.items()},authorized=True,most=p["largest"]);ctx.save({"planned":True},0,max(1,d["textures"]))
         else:d=graphics.show(plan)
         if p["change"] and d["feasible"]!="no":d=graphics.run(plan,authorized=True,device=p["device"],say=lambda done,total:ctx.save({"planned":True},done,total))
         if ctx.out.exists() and "result" not in d:shutil.rmtree(ctx.out)
         ctx.out.mkdir(exist_ok=True)
         if "result" in d:
-            for k in ("package","receipt"):
-                q=Path(d["result"][k]);d["result"][k]=q.name
-                if q.is_file():os.replace(q,ctx.out/q.name)  # an attempt that ended here has moved it already
+            at=Path(d["result"]["package"]).parent
+            for k in ("package","receipt"):d["result"][k]=Path(d["result"][k]).name
+            for n in (d["result"]["package"],*d["result"].get("with",()),d["result"]["receipt"]):
+                if (at/n).is_file():os.replace(at/n,ctx.out/n)  # an attempt that ended here has moved it already
         (ctx.out/"graphics.json").write_text(json.dumps(d,indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");shutil.rmtree(plan)
         for x in d["steps"]:print(json.dumps(x,ensure_ascii=False,separators=(",",":"))[:900])
         print(json.dumps({k:v for k,v in d.items() if k not in ("steps","wish")},ensure_ascii=False,separators=(",",":")),flush=True);ctx.save({"planned":True},1,1)
@@ -523,6 +554,7 @@ def child(root,job):
         spec=jobs.check(root,load_object(base/"spec.json",16*MIB),older=True)
         if spec["job_id"]!=job:raise ValueError("spec.json describes another job")
         ctx=Context(root,base,spec);TYPES[spec["type"]].run(ctx)
+        if (ctx.work/LAID).is_dir():shutil.rmtree(ctx.work/LAID)  # second names of the inputs, or copies
     except (ValueError,OSError,KeyError,TypeError) as e:
         _put(base/"error.json",{"error":f"{e}"[:500],"again":isinstance(e,OSError)});print("Error:",e);code=1
     except BaseException:

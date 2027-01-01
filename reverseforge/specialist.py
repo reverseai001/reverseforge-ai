@@ -58,8 +58,9 @@ def advice(root,rows,goal,*,guard=(),seconds=5):
     # A bundle of Unity has to be unpacked to be listed, which takes too long for an answer.
     d["packages"]=[x for x in packs if x["kind"]!="UNITYFS"]
     if not _find(d,root,(),end):return {**out,**({"not_possible":no+d["not_possible"]} if d["steps"][0]["found"].get("packed_with_oodle") else {}),"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
-    f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" and kind in (*repack.WRITES,"PAK") else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change"}
-    return {**out,"package":f["package"],"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take","job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
+    f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change","params":{"put":{"PATH":"id of the changed file"},"only_changed":True}}
+    at=root/f["package"];more=[x.relative_to(root).as_posix() for x in sorted(at.parent.iterdir()) if re.fullmatch(re.escape(at.stem)+r"(_s\d+)?\.ucas",x.name,re.I)] if kind=="UTOC" else []
+    return {**out,"package":f["package"],**({"take_too":more} if more else {}),"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take","job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
 def _packages(root,rows,most=MOST_PACKAGES):
     out=[]
     for n,size in sorted(rows,key=lambda r:(-r[1],r[0])):

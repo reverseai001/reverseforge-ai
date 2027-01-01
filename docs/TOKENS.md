@@ -138,6 +138,8 @@ A team that carries out a plan of the workshop reads the plan once, inside its t
 
 **`package-graphics`** (later the same day) is a third job type, with about 170 characters more in the same description. **Reason:** without it an agent has to list a package, take each texture out, choose a method and write every path into `put`; now it sends one sentence, and the plan, the choice of methods and the checks cost it nothing. The answer has 13 short lines and the reasons for what is not possible. No model took part in a measurement of this. Its `put` (also 31/12/2026) added about 60 characters: with it one job makes one package out of a changed model and larger textures, where before the second job had to start from the result of the first.
 
+**Containers of Unreal 5** (01/01/2027) added about 20 characters: a `.utoc` is used together with its `.ucas`. **Reason:** without these words an agent sends the one file alone, is refused, and has to ask the person for a second copy. In the same way `state` now names the other files to take (`take_too`).
+
 Who allows it: the owner allows each type for each project, and the agent sees no other. A change only makes a new package and its receipt in the folder of the job. The imported one is not touched, and putting the result into a game stays a step of the person.
 
 ## The way in the game (01/01/2027)
