@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,cr2w,dds,hkx,inside,kf,memory,nif,phyre,phyre_mesh,purpose,redmesh,redmove,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,gltf,hkx,inside,kf,memory,nif,phyre,phyre_mesh,purpose,redmesh,redmove,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -200,6 +200,7 @@ def plan(path,name,*,beside=(),shared=None):
     out={"kind":"rework-plan","classification":"observed","package":{k:s[k] for k in ("package","version","files","size","sha256","from_memory","seconds")},"file":{"path":shown,"size":len(b),"sha256":hashlib.sha256(b).hexdigest(),**is_},
         "used_by":l["used_by"].get(shown,[]),"needs":[{"name":n,"here":not n in l["elsewhere"]} for n in is_.get("names",[])],"written":kind in repack.WRITES,"known":[{k:f[k] for k in ("id","state","text")} for f in known]}
     if went["runs"]:out["earlier"]={k:v for k,v in went.items() if v}
+    if came:=memory.came("rework",kind).get(is_.get("what")):out["earlier_changes"]=came
     if not out["written"]:out["why_not"]=f"Packages of this kind ({kind}) are read, but not written here"+(". A new small package with only the changed files can be made (--only-changed)" if kind in repack.MAKES else "")
     if row.get("fixed"):out["written"]=False;out["why_not"]="This texture is not changed: "+row["fixed"]
     if row.get("same_size"):out["same_size"]=row["same_size"]
@@ -245,12 +246,13 @@ def _picture(p,flip=False):
         if max(i.size)>dds.MAX_SIDE:raise ValueError("This picture is too large")
         i.load();i=i.convert("RGBA");return i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i
 def _swapped(row):return "data" if row.get("normals")=="green and alpha" else None  # a normal map of Unity whose x lies in alpha: each channel by itself
-def _new(path,files,use,mips):
-    """{name: new content} and what each one was and is."""
+def _new(path,files,use,mips,at=None):
+    """{name: new content} and what each one was and is. at: a list that holds the name and the source of the file that is worked on, for whoever wants to know which one was refused."""
+    at=[] if at is None else at
     if not files:raise ValueError("Say which file of the package changes, and into what")
     new={};rows=[]
     for name,source in files.items():
-        source=Path(source);facts={};unreal=source.suffix.lower() in (*PICTURES,".dds",".glb") and _unreal(path,name)
+        source=Path(source);at[:]=[name,source];facts={};unreal=source.suffix.lower() in (*PICTURES,".dds",".glb") and _unreal(path,name)
         if unreal:
             if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
             for p,was,b,facts in _asset(unreal,source,name,use,mips):
@@ -278,7 +280,30 @@ def _new(path,files,use,mips):
         rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what") or row.get("is",{}).get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {}),**shaped})
         if row["path"] in new:raise ValueError("The same file of the package is named twice")
         new[row["path"]]=b
-    return new,rows
+    at.clear();return new,rows
+def _nameless(why,at):
+    """A reason without the names of the file, of its parts and of its bones: the memory is there for every project."""
+    if not at:return why
+    name,source=at;source=Path(source);names={studies.plain(name).rsplit("/",1)[-1],str(name),source.name}
+    try:
+        if source.suffix.lower()==".glb":
+            for n,_ in gltf.nodes(source.read_bytes()):names|={n,gltf.plain(n)}
+    except (ValueError,OSError):pass
+    for n in sorted(names-{""},key=len,reverse=True):why=re.sub(rf"(?<!\w){re.escape(n)}(?!\w)","…",why)
+    return why
+def learn(path,*,rows=(),at=(),why=None):
+    """What came of a changed model, movement or picture, for the next project with such a package: the kind of it, its size, and why it was refused. Names of files, parts and bones stay out."""
+    try:
+        kind=inside.pack_kind(Path(path));tell=lambda what,size,state,why=None,**x:memory.ran(tool="rework",job=what,size=size,settings=x,state=state,format=kind,why=why)
+        for r in rows:
+            if ("model" in r or "texture" in r) and r["what"] and r["before"]!=r["after"]:tell(r["what"],r["before"]["size"],"done",**({"built_anew":True} if any(x.get("state")=="built anew" for x in r.get("model",())) else {}))
+        if not at or not Path(at[1]).is_file() or Path(at[1]).suffix.lower() not in (*PICTURES,".dds",".glb"):return
+        name,source=at;glb=Path(source).suffix.lower()==".glb";parts=_unreal(path,name)
+        if parts:old=_pixels(parts)[1];what=("movement" if ueanim.find(old) else "model") if glb else "texture"
+        else:_,row,old=_one(path,name);what=(assets.one(old,{}) or {}).get("what") or row.get("is",{}).get("what")
+        if not what:return
+        tell(what,len(old),"failed",_nameless(why,at))
+    except (ValueError,OSError,KeyError):pass  # what was asked for counts, and not whether it is remembered
 def _asset(parts,source,name,use,mips):
     """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its format stays, and its size too unless the asset is in the form of Unreal 4. A model keeps its vertices."""
     if source.suffix.lower()==".glb" and ueanim.find(_pixels(parts)[1]):
@@ -299,10 +324,10 @@ def _run(job,path,out,files,use,mips,authorized,write,shared=None):
     path=Path(path);out=Path(out).absolute();note=out.with_name(out.name+".receipt.json")
     if out.exists() or note.exists():raise ValueError("The result needs a new name: a file with this name is already there")
     if not out.parent.is_dir():raise ValueError("Choose a folder that exists")
-    began=time.monotonic();made=False;kind=inside.pack_kind(path);before=studies.study(path,shared=shared);size=before["size"];mark=stream_hash(path)["sha256"] if kind=="UTOC" else before["sha256"]
+    began=time.monotonic();made=False;at=[];kind=inside.pack_kind(path);before=studies.study(path,shared=shared);size=before["size"];mark=stream_hash(path)["sha256"] if kind=="UTOC" else before["sha256"]
     if kind not in (repack.WRITES if job=="edit" else repack.MAKES):raise ValueError(f"A package of this kind ({kind}) can be read, but not written here"+(". A new small package with only the changed files can be made" if kind in repack.MAKES else ""))
     try:
-        new,rows=_new(path,files,use,mips);proof=write(path,out,new,before);made=True
+        new,rows=_new(path,files,use,mips,at);proof=write(path,out,new,before);made=True
         after=studies.study(out);l=studies.links(before)["used_by"]
         for r in rows:r["used_by"]=l.get(r["path"],[])[:50]
         want=len(before["rows"]) if job=="edit" else len(rows)
@@ -313,8 +338,8 @@ def _run(job,path,out,files,use,mips,authorized,write,shared=None):
         with note.open("x",encoding="utf-8",newline="\n") as f:json.dump({**d,"sha256":digest_object(d)},f,indent=1,ensure_ascii=False);f.write("\n")
     except (ValueError,OSError) as e:
         for p in uesmall.beside(out) if kind=="UTOC" and made else [out]:p.unlink(missing_ok=True)
-        _went(job,kind,size,files,began,"failed",str(e));raise
-    _went(job,kind,size,files,began,"done");return {**d,"receipt":str(note),"path":str(out),"seconds":round(time.monotonic()-began,2)}
+        _went(job,kind,size,files,began,"failed",_nameless(str(e),at));learn(path,at=at,why=str(e));raise
+    _went(job,kind,size,files,began,"done");learn(path,rows=rows);return {**d,"receipt":str(note),"path":str(out),"seconds":round(time.monotonic()-began,2)}
 def _went(job,kind,size,files,began,state,why=None):
     try:
         for n in files:why=why and why.replace(str(n),"…")

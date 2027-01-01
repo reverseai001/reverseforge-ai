@@ -43,7 +43,8 @@ Guardar uma resposta para não ler o mesmo arquivo duas vezes é cache. Aprender
 - **Medido em mods de sete autores, cada um julgado só com os outros:** de 77% para 96% das 459 texturas sem nome repetido, com um erro nos dois casos. O que ajuda é um hábito da engine: nos mods da Bethesda, o nome sem final é a cor.
 - **Nunca passa por cima do material:** um hábito é “provável”, o material é “certo”.
 - **Corrigir:** `texture-forget` tira uma origem inteira. `memory-export` e `memory-import` levam os hábitos junto.
-- **Limite:** só nomes de texturas, por enquanto. Estruturas e formatos são a tarefa `memory-similar`.
+- **Modelos, movimentos e imagens postos de volta** (desde 01/01/2027): cada mudança feita em um pacote ensina o próximo jogo com o mesmo tipo de pacote: quantas deram certo, quantas com vértices novos, quantas foram recusadas e as três últimas razões. Aparece antes do trabalho, como `earlier_changes`, em `pack-plan`, `graphics-plan` e no especialista. Nomes de arquivo, peça e osso saem das razões. Uma recusa anterior é um aviso, não uma proibição. Provado com dois pacotes nossos sem arquivo em comum; ainda não com jogos.
+- **Limite:** nos hábitos, só nomes de texturas, por enquanto. Estruturas e formatos são a tarefa `memory-similar`.
 
 ## Comandos
 ```

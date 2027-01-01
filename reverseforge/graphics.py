@@ -98,7 +98,9 @@ def _wish(text,rows):
     return settings,said,subjects,[r for r,t in zip(rows,take) if t],chosen,no
 def _given(path,put,use):
     """What the person changed in an editor, tried now as it will be written later: a file that does not fit is said before any work."""
-    new,rows=rework._new(path,put,use,None);out=[]
+    at=[];out=[]
+    try:new,rows=rework._new(path,put,use,None,at)
+    except ValueError as e:rework.learn(path,at=at,why=str(e));raise
     for source,r in zip(put.values(),rows):out.append({"path":r["path"],"what":r["what"] or "file","name":Path(source).name,"from":str(source),"sha256":stream_hash(source)["sha256"],"gives":r["after"]["sha256"],"size":r["after"]["size"],"use":use.get(r["path"]),"changed":r["after"]!=r["before"],"differs_in":r["differs_in"],**({"names_new":r["names_new"][:20]} if r.get("names_new") else {})})
     return out
 def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
@@ -110,7 +112,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE):
     kind=inside.pack_kind(path);s=studies.study(path);d={"schema_version":1,"kind":"graphics-plan","wish":text,"package":{"path":str(path),"kind":kind,"version":s["version"],"size":s["size"],"files":s["files"],"sha256":s["sha256"],"file_sha256":stream_hash(path)["sha256"]},"beside":[str(p) for p in beside],"steps":[{"n":i,"step":n,"by":by,"state":"waiting"} for i,(n,by) in enumerate(STEPS,1)]}
     games=sorted({x["is"].get("game") for x in s["rows"] if x.get("is",{}).get("what")=="model"}-{None});_step(d,1,"done",package=kind,version=s["version"],**({"models_written_for":games[:5]} if games else {}))
     about={"format":kind,"technology":ENGINE.get(kind,"unreal" if kind in ("PAK","UTOC") else "graphics"),"technology_version":s["version"],"size":s["size"]};facts=memory.look(about=about,limit=6)["facts"];before=memory.expect("graphics","enlarge",size=s["size"],format=kind)
-    _step(d,2,"done",facts=[{k:f[k] for k in ("id","state","text")} for f in facts],files_known_before=s["from_memory"]["files"],**({"earlier":{k:v for k,v in before.items() if v}} if before["runs"] else {}))
+    _step(d,2,"done",facts=[{k:f[k] for k in ("id","state","text")} for f in facts],files_known_before=s["from_memory"]["files"],**({"earlier":{k:v for k,v in before.items() if v}} if before["runs"] else {}),**({"earlier_changes":came} if (came:=memory.came("rework",kind)) else {}))
     what={};rows=[]
     for x in s["rows"]:
         w=x.get("is",{}).get("what") or ("not read" if "note" in x else "not recognised");what[w]=what.get(w,0)+1

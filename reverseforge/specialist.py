@@ -103,7 +103,7 @@ def start(game,wish,folder,*,authorized=False):
     for k in kinds:
         for f in [f for about in ({"format":k,"technology":OF[k]},*([{"format":"PHYRE","technology":"graphics"}] if k=="VBF" else [])) for f in memory.look(about=about,limit=4)["facts"]]:
             if f["id"] not in seen:seen.add(f["id"]);facts.append({x:f[x] for x in ("id","state","text")})
-    _step(d,"know","done",facts=facts[:12],seen_in_games={k:{"worked":r["runs"]-r["failed"],"did_not":r["failed"]} for k in kinds if (r:=memory.expect("game",job,size=max(x["size"] for x in packs if x["kind"]==k),format=k))["runs"]});d["packages"]=packs
+    _step(d,"know","done",facts=facts[:12],seen_in_games={k:{"worked":r["runs"]-r["failed"],"did_not":r["failed"]} for k in kinds if (r:=memory.expect("game",job,size=max(x["size"] for x in packs if x["kind"]==k),format=k))["runs"]},**({"earlier_changes":came} if (came:={k:c for k in kinds if (c:=memory.came("rework",k))}) else {}));d["packages"]=packs
     if way=="no":_advise(d)
     folder.mkdir();_save(folder,d);return brief(d)
 def _advise(d):

@@ -177,6 +177,17 @@ def expect(tool,job,*,size,format=None,architecture=None):
     with _open() as db:rows=db.execute("SELECT * FROM runs WHERE tool=? AND job=? AND size BETWEEN ? AND ? AND format IS ? AND architecture IS ? ORDER BY at DESC,rowid DESC LIMIT 50",(tool,job,size//3,size*3,format,architecture)).fetchall()
     good=[r for r in rows if r["state"]=="done"];near=[r["seconds"]*max(.3,size/max(1,r["size"])) for r in good if r["seconds"]]
     return {"runs":len(rows),"failed":len(rows)-len(good),"cut":sum(r["cut"] for r in good),"seconds":[round(min(near)*.7,1),round(max(near)*1.4,1)] if near else None,"memory_bytes":max((r["memory"] for r in good if r["memory"]),default=None),"last_problem":next((r["why"] for r in rows if r["state"]!="done" and r["why"]),None)}
+def came(tool,format):
+    """What came of each kind of work of this tool with this format, in all projects and at any size: {job: {worked, refused, built_anew, why}}. why: the last three reasons that differ."""
+    with _open() as db:rows=db.execute("SELECT job,state,why,settings FROM runs WHERE tool=? AND format IS ? ORDER BY at DESC,rowid DESC LIMIT 2000",(tool,format)).fetchall()
+    out={}
+    for r in rows:
+        d=out.setdefault(r["job"],{"worked":0,"refused":0,"built_anew":0,"why":[]})
+        if r["state"]=="done":d["worked"]+=1;d["built_anew"]+=bool(json.loads(r["settings"]).get("built_anew"))
+        else:
+            d["refused"]+=1
+            if r["why"] and r["why"] not in d["why"] and len(d["why"])<3:d["why"].append(r["why"])
+    return {k:{x:y for x,y in d.items() if y} for k,d in sorted(out.items())}
 
 # ---- another computer
 

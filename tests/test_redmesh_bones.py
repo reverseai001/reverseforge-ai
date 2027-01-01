@@ -1,6 +1,7 @@
 """Models of REDengine 4 with bones, of our own: written by tests/red_files.py without the code that is tested."""
-import struct,unittest
-from reverseforge import cr2w,gltf,graphics,inside,nifmove,redarchive,redmesh,redmove,redtex,rework
+import os,struct,unittest
+from unittest import mock
+from reverseforge import cr2w,gltf,graphics,inside,memory,nifmove,redarchive,redmesh,redmove,redtex,rework
 from tests import red_files as R
 from tests.test_cr2w import Case,SQUARE,chain
 from tests.test_nifmove import editor
@@ -66,4 +67,19 @@ class Flow(Case):
         for t,w in old[1].lines()[2,"at"][1]:self.assertTrue(all(abs(a-b)<1e-4 for a,b in zip(nifmove.value(new[1].lines()[2,"at"],t,False),(w[0],w[1]+5,w[2]))))
         t=redtex.find(cr2w.File(now["own/skin_d.xbm"]));self.assertEqual((t["width"],t["height"]) if isinstance(t,dict) else (t.width,t.height),(32,32))
         for same in ("own/body.rig","own/other.mi"):self.assertEqual(cr2w.ready(now[same]),cr2w.ready(files[same.replace("/","\\")]))
+    def test_what_came_of_a_model_in_one_game_is_known_in_the_next_one_without_any_name(self):
+        own=mock.patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.dir/"memory")});own.start();self.addCleanup(own.stop)
+        box=lambda name,b:self.put(rdar([(k,redarchive.split(v)[0]) for k,v in b.items()]),name);secret=(("SecretSpine",ROOT[1]),ARM,HAND);a=body(bones=secret);p=box("first.archive",{"secret\\hero.mesh":a});g=redmesh.to_glb(a)[0];f=self.dir/"mine.glb"
+        def strange(m):
+            for k in ("at","uv","normals","held","colors"):m[k]=list(m[k])
+            m["at"].append((2.0,1.0,0.0));m["uv"].append((.5,.5));m["normals"].append((0,1,0));m["colors"]+=[m["colors"][0]] if m["colors"] else [];m["held"].append({"SecretSpine":1.0});m["faces"]=[(0,1,4),(1,2,4),(2,3,4),(3,0,4)];m["numbers"]=[]
+        bad=self.dir/"bad.glb";bad.write_bytes(remade(g,{"part 0 lod 1":lambda m:(strange(m),m["held"].__setitem__(4,{}))}))
+        with self.assertRaisesRegex(ValueError,"hang on no bone"):rework.edit(p,self.dir/"n.archive",{"secret/hero.mesh":bad},authorized=True)
+        with self.assertRaisesRegex(ValueError,"hang on no bone"):graphics.plan(p,"os meus modelos",self.dir/"p0",put={"secret/hero.mesh":bad},authorized=True)
+        f.write_bytes(g);rework.edit(p,self.dir/"n0.archive",{"secret/hero.mesh":f},authorized=True)  # nothing changed, so nothing is learned
+        f.write_bytes(remade(g,{"part 0 lod 1":strange}));rework.edit(p,self.dir/"n1.archive",{"secret/hero.mesh":f},authorized=True);f.write_bytes(edit(g,paint({1:[(2,1.0)]})));rework.edit(p,self.dir/"n2.archive",{"secret/hero.mesh":f},authorized=True)
+        q=box("other.archive",{"elsewhere\\door.mesh":body(),"elsewhere\\door.rig":R.rig(BODY)});r=rework.plan(q,"elsewhere/door.mesh")["earlier_changes"];self.assertEqual({k:v for k,v in r.items() if k!="why"},{"worked":2,"refused":2,"built_anew":1});self.assertEqual(len(r["why"]),1);self.assertIn("hang on no bone",r["why"][0])
+        d=graphics.plan(q,"texturas 2x",self.dir/"p1",authorized=True);self.assertEqual(d["steps"][1]["found"]["earlier_changes"],{"model":r});self.assertNotIn("earlier_changes",rework.plan(q,"elsewhere/door.rig"))
+        every=str(memory.export()["runs"])
+        for name in ("Secret","secret","hero","mine","bad.glb","part 0"):self.assertNotIn(name,every)
 if __name__=="__main__":unittest.main()
