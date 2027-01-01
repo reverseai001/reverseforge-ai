@@ -1,8 +1,11 @@
 """Models of REDengine 4 with bones, of our own: written by tests/red_files.py without the code that is tested."""
-import unittest
-from reverseforge import cr2w,gltf,redmesh
+import struct,unittest
+from reverseforge import cr2w,gltf,graphics,inside,nifmove,redarchive,redmesh,redmove,redtex,rework
 from tests import red_files as R
-from tests.test_cr2w import SQUARE
+from tests.test_cr2w import Case,SQUARE,chain
+from tests.test_nifmove import editor
+from tests.test_packs import rdar
+from tests.test_redmove import BODY,walk
 from tests.test_phyre_mesh import edit,remade
 # The opposite of where each bone stood, by rows, worked out by hand. Root stands at (2, 0, .5). Arm stands at (1, 0, 0), turned a quarter about z: x points to y, y to -x.
 ROOT=("Root",[1,0,0,0, 0,1,0,0, 0,0,1,0, -2,0,-.5,1]);ARM=("Arm",[0,-1,0,0, 1,0,0,0, 0,0,1,0, 0,1,0,1]);HAND=("Hand",ROOT[1])
@@ -50,4 +53,17 @@ class Bones(unittest.TestCase):
         for bones,held in (((ROOT,),HELD),((ROOT,ARM,flat),HELD)):
             b=body(held,bones=bones);g,said=redmesh.to_glb(b);self.assertIn("not shown",str(said["shapes"][0]["bones"]));self.assertEqual(gltf.read(g)[0]["held"],[]);self.assertEqual(redmesh.from_glb(b,g)[0],b)
         b=body(bones=(ROOT,("Root",ARM[1]),HAND));g,_=redmesh.to_glb(b);self.assertEqual(sorted(gltf.read(g)[0]["held"][2]),["Root#0","Root#1"]);self.assertEqual(redmesh.from_glb(b,g)[0],b)
+class Flow(Case):
+    def test_one_wish_takes_a_larger_texture_a_painted_model_and_another_movement_into_one_new_package(self):
+        l=chain(16,16,8);files={"own\\skin_d.xbm":R.texture(b"".join(struct.pack("<2HI",0xf800-(i%4<<11),0x1f,0) for i in range(sum(n for _,n in l)//8)),16,16,l,compression="TCM_DXTNoAlpha"),"own\\body.mesh":body(own=[R.material({"DiffuseTexture":"own\\skin_d.xbm"})]),"own\\walk.anims":R.anims([walk(),walk("run",1.0)],"own\\body.rig"),"own\\body.rig":R.rig(BODY),"own\\other.mi":R.material({"DiffuseTexture":"own\\skin_d.xbm"})}
+        p=self.put(rdar([(k,redarchive.split(v)[0]) for k,v in files.items()]),"own.archive");before=p.read_bytes();put={}
+        for name,change in (("own/body.mesh",lambda g:edit(g,paint({1:[(2,1.0)]}))),("own/walk.anims",lambda g:editor(g,lambda name,who,path,t,v:(v[0],v[1]+5,v[2]) if path=="translation" and who=="Hand#2" and name=="run" else v))):
+            r=rework.picture(p,name,self.dir/name[4:8],"glb",authorized=True) if (self.dir/name[4:8]).mkdir() is None else None;f=self.dir/(name[4:8]+".glb");f.write_bytes(change(rework.Path(r["path"]).read_bytes()));put[name]=f
+        r=graphics.plan(p,"texturas 2x, com os meus modelos e animações",self.dir/"w",put=put,authorized=True);self.assertEqual((r["textures"],r["not_possible"],sorted((g["path"],g["what"],g["changed"]) for g in r["given"])),(1,[],[("own/body.mesh","model",True),("own/walk.anims","movement",True)]))
+        r=graphics.run(self.dir/"w",authorized=True);self.assertEqual({x["state"] for x in r["steps"]},{"done"},[x for x in r["steps"] if x["state"]!="done"]);self.assertEqual(p.read_bytes(),before)
+        out=next((self.dir/"w"/"result").glob("*.archive"));k=inside.PACKS["RDAR"](out);now={x["path"].replace("\\","/"):b"".join(k.pieces(x)) for x in k.rows}
+        self.assertEqual(gltf.read(redmesh.to_glb(now["own/body.mesh"])[0])[0]["held"][1],{"Hand":1.0});old,new=(redmove.Set(b).clips for b in (files["own\\walk.anims"],now["own/walk.anims"]));self.assertEqual(old[0].bytes(),new[0].bytes())
+        for t,w in old[1].lines()[2,"at"][1]:self.assertTrue(all(abs(a-b)<1e-4 for a,b in zip(nifmove.value(new[1].lines()[2,"at"],t,False),(w[0],w[1]+5,w[2]))))
+        t=redtex.find(cr2w.File(now["own/skin_d.xbm"]));self.assertEqual((t["width"],t["height"]) if isinstance(t,dict) else (t.width,t.height),(32,32))
+        for same in ("own/body.rig","own/other.mi"):self.assertEqual(cr2w.ready(now[same]),cr2w.ready(files[same.replace("/","\\")]))
 if __name__=="__main__":unittest.main()
