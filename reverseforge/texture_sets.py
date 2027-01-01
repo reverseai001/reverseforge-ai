@@ -48,9 +48,12 @@ def _db(root,ident):
     db=sqlite3.connect(_home(root,ident,"files.db"),timeout=20);db.row_factory=sqlite3.Row
     try:
         db.execute(_TABLE)
-        have={r["name"] for r in db.execute("PRAGMA table_info(files)")}
-        for c in ("way","object","map","stuff","told","game","own_kinds","seen","mark","copy"):  # way: lists of 4.9; the others: texture_kinds
-            if c not in have:db.execute(f"ALTER TABLE files ADD COLUMN {c} TEXT")
+        lost=lambda:[c for c in ("way","object","map","stuff","told","game","own_kinds","seen","mark","copy") if c not in {r["name"] for r in db.execute("PRAGMA table_info(files)")}]  # way: lists of 4.9; the others: texture_kinds
+        if lost():
+            # The window and the program that scans may open a new list in the same moment. One adds the columns, the other waits and looks again.
+            db.execute("BEGIN IMMEDIATE")
+            for c in lost():db.execute(f"ALTER TABLE files ADD COLUMN {c} TEXT")
+            db.commit()
         return db
     except sqlite3.DatabaseError as e:
         db.close()

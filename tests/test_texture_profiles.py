@@ -96,6 +96,12 @@ class Work(unittest.TestCase):
         dds.write(a,f/"a_albedo.dds",kind="color",format="bc1",header="legacy",mips=False);dds.write(a,f/"b_albedo.dds",kind="color",format="bc3",header="dx10",srgb=False);dds.write(a,f/"c_albedo.dds",kind="color",format="bc3",header="dx10",mips=4);dds.write(n,f/"d_n.dds",kind="normal",format="bc5",header="legacy")
         self.assertEqual(("legacy","bc5"),tuple(dds.read(f/"d_n.dds")[k] for k in ("header","format")));i=self.take(f);sets.settle(self.root,i,method="classic");j=runs.begin(self.root,i,authorized=True,device="cpu",ai=False)["jobs"][0];worker.work(self.root,location="local",authorized=True,max_jobs=5,keep_free=1);self.assertEqual("done",jobs.Queue(self.root).show(j)["state"],jobs.Queue(self.root).show(j)["error"]);rows=runs.results(self.root,j);self.assertFalse([r for r in rows if r.get("problem")],rows)
         got={p.stem:(d["format"],d["header"],d["srgb"],len(d["levels"])) for p in (self.root/"runs/jobs"/j/"out/files").iterdir() for d in [dds.read(p)]};self.assertEqual({"a_albedo":("bc1","legacy",None,1),"b_albedo":("bc3","dx10",False,7),"c_albedo":("bc3","dx10",True,5),"d_n":("bc5","legacy",None,7)},got)
+    def test_two_programs_open_a_new_list_at_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        for n in range(8):
+            with self.subTest(n):
+                f=self.base/f"n{n}";noise(f/"a.png",n);i=sets.add(self.root,f,authorized=True)["id"];p=sets._home(self.root,i,"files.db");p.unlink(missing_ok=True)
+                with ThreadPoolExecutor(6) as x:self.assertEqual([None]*6,list(x.map(lambda _:sets._db(self.root,i).close(),range(6))))
     def test_results_are_taken_away_only_from_a_list_that_was_seen(self):
         f=self.material();before={p.name:p.read_bytes() for p in f.iterdir()};i=self.take(f);sets.settle(self.root,i,method="classic");go=lambda:(runs.begin(self.root,i,authorized=True,device="cpu",ai=False),worker.work(self.root,location="local",authorized=True,max_jobs=5,keep_free=1));go();self.assertEqual("nothing",runs.clean(self.root,i,["old"])["status"]);sets.settle(self.root,i,scale=4);go()
         p=runs.clean(self.root,i,["old","comparisons"]);self.assertEqual(("planned",6,{"old":6}),(p["status"],p["results"],p["what"]));self.assertEqual(12,runs.pairs(self.root,i)["total"],"a list removes nothing")
