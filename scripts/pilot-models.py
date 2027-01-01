@@ -66,7 +66,7 @@ def main():
         row={"model":name,"sha256":h,"bytes":len(b)};rows.append(row);t=time.monotonic()
         try:n=nif.Nif(b);g,d=nif.to_glb(b,look)
         except ValueError as e:row["status"]=str(e);continue
-        good=nif.shapes(n)[0];fixed=[w for s in good if s.skin and (w:=nif._fixed(n,s))]
+        good=nif.shapes(n)[0];fixed=[why for s in good if s.skin and (why:=nif._fixed(n,s))]
         if a.skins and (not any(s.skin for s in good) or fixed):
             rows.pop()
             if fixed:rows.append({**row,"status":"a skin that stays as it is: "+fixed[0]})
