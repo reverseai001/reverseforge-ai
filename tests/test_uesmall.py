@@ -2,7 +2,7 @@
 import json,struct,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import blake3,gltf,repack,rework,uemesh,uesmall,uestore,unreal_models as um,witness
+from reverseforge import blake3,gltf,repack,rework,uemesh,ueskin,uesmall,uestore,unreal_models as um,witness
 from tests import test_packs as P
 from tests.test_repack import Base
 
@@ -193,4 +193,34 @@ class Mesh(Base):
         d=gltf._open(now)[0];self.assertNotIn("scale",d["nodes"][1]);self.assertAlmostEqual(d["nodes"][2]["translation"][1],1,places=5);hat=gltf._worlds(d["nodes"],{1:0,2:1,4:1})(4);self.assertAlmostEqual(hat[13],2,places=5);self.assertAlmostEqual(hat[0],100,places=3)
         for m in gltf.read(now)[0]["where"].values():self.assertLess(max(abs(p-q) for p,q in zip(m,gltf.SAME)),1e-5)
         self.assertEqual(uemesh.put(parts,now)[1]["state"],"the same")
+def skinned(rows,parts=((0,3,(4,7)),(3,2,(7,2,9))),*,wide=1,deep=1,flags=2,loose=False,most=4):
+    """The content of a model with bones: sections, numbers, places, and for each vertex its [(place in the list of its section, weight)]."""
+    def section(first,n,own):return b"\5\1"+struct.pack("<h",0)+u(0,1,0)+b"\3"+u(1,1,first,0,len(own))+struct.pack(f"<{len(own)}H",*own)+u(n,2)+b"\xff\xff"+bytes(16)+b"\xff"*4+u(0)
+    data=b"";spots=[];form=("B","H")
+    for r in rows:
+        k=len(r) if loose else most;r=[*r,*[(0,0)]*(k-len(r))];spots.append(len(data)<<8|k);data+=struct.pack(f"<{k}{form[wide-1]}",*(x for x,_ in r))+struct.pack(f"<{k}{form[deep-1]}",*(w for _,w in r))
+    n=len(rows);body=level(bones=True);body=body[:-16]  # what stood for the lists behind the uv
+    return b"".join(section(*p) for p in parts)+u(1)+body+u(loose,max(map(len,rows)) if loose else most,len(data)//(wide+deep),n)+u(*(wide-1,deep-1)[:flags])+u(1,len(data))+data+b"\5\0"+u(n if loose else 0)+(u(4,n)+u(*spots) if loose else u(4,0))+b"\5\0"+bytes(40)
+HOLD=[[(0,255)],[(0,155),(1,100)],[(1,255)],[(0,200),(2,55)],[(0,255)]]
+class Skin(unittest.TestCase):
+    def glb(self,parts,change=lambda i,h:h):
+        """The .glb of another reader, named and numbered, then with other weights."""
+        _,s=uemesh.levels(parts)[0];w=ueskin.Weights(parts[".uasset"],s).rows;bones=[{"name":f"b{i}"} for i in range(10)];used=sorted({i for f in s.faces for i in f});to={i:k for k,i in enumerate(used)};out=[]
+        for f in (lambda i,h:h,change):
+            g=gltf.Glb({});n=g.d["nodes"];n.append({"name":"all","children":list(range(1,11))});n+=[{"name":b["name"]} for b in bones];g.d["skins"].append({"joints":list(range(1,11))});held=[sorted(f(i,{k:x/sum(w[i].values()) for k,x in w[i].items()}).items())[:4] for i in used];held=[h+[(0,0.0)]*(4-len(h)) for h in held]
+            n.append({"name":"SK","skin":0,"mesh":g.mesh("SK",at=[s.at[i] for i in used],uv=[s.uv[i] for i in used],normals=[s.normals[i] for i in used],faces=[tuple(to[i] for i in f) for f in s.faces],joints=[tuple(k for k,_ in h) for h in held],weights=[tuple(x for _,x in h) for h in held])});out.append(uemesh.number(ueskin.named(bytes(g),bones),parts))
+        return out
+    def test_every_form_is_read(self):
+        for how in ({},{"flags":1},{"flags":0},{"wide":2},{"deep":2},{"loose":True},{"loose":True,"wide":2,"deep":2},{"most":8}):
+            b=asset(skinned(HOLD,**how));s=uemesh.levels({".uasset":b})[0][1];w=ueskin.Weights(b,s);self.assertEqual(w.rows,[{4:255},{4:155,7:100},{7:255},{7:200,9:55},{7:255}],how);self.assertEqual([x[:3] for x in w.sections],[(0,3,(4,7)),(3,2,(7,2,9))])
+    def test_weights_go_back(self):
+        for how in ({},{"deep":2},{"wide":2}):
+            parts={".uasset":asset(skinned(HOLD,**how))};same,new=self.glb(parts,lambda i,h:{4:.25,7:.75} if i==1 else h);self.assertEqual(uemesh.put(parts,same),(parts,{"state":"the same","vertices":5}));self.assertEqual(ueskin.agree(same,parts)["as_here"],4)
+            now,r=uemesh.put(parts,new);self.assertEqual((r["weights"],r["state"]),(1,"changed in place"));w=ueskin.Weights(now[".uasset"],uemesh.levels(now)[0][1]);self.assertEqual([round(w.rows[1][k]/w.top,2) for k in (7,4)],[.75,.25]);self.assertEqual([w.rows[i] for i in (0,2,3,4)],[ueskin.Weights(parts[".uasset"],uemesh.levels(parts)[0][1]).rows[i] for i in (0,2,3,4)])
+        _,three=self.glb(parts,lambda i,h:{7:.5,2:.25,9:.25} if i==3 else h);now,_=uemesh.put(parts,three);self.assertEqual(struct.unpack_from("<I",now[".uasset"],ueskin.Weights(now[".uasset"],uemesh.levels(now)[0][1]).sections[1][3])[0],3)
+    def test_what_is_refused(self):
+        parts={".uasset":asset(skinned(HOLD))};_,far=self.glb(parts,lambda i,h:{9:1} if i==0 else h)
+        with self.assertRaisesRegex(ValueError,"bone number 9"):uemesh.put(parts,far)
+        with self.assertRaisesRegex(ValueError,"no number"):uemesh.put(parts,far.replace(b"#",b"_"))
+        odd={".uasset":asset(skinned(HOLD,parts=((0,3,(4,7)),(3,1,(7,2,9)))))};self.assertRaisesRegex(ValueError,"do not lie",ueskin.Weights,odd[".uasset"],uemesh.levels(odd)[0][1])
 if __name__=="__main__":unittest.main()

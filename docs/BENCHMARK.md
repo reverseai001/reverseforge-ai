@@ -1113,4 +1113,5 @@ A 5.2 usa a mesma forma, pelo que se sabe, mas nenhum jogo dela foi medido. Se o
 | O mesmo, com o jogo na frente | 3 de 3 | 77 de 77 |
 
 - O retoc conferiu o contêiner dos 77 em outra execução (53117346367); o dos três com ossos ainda não.
-- **Falta:** comparar os pesos com um segundo programa, gravar movimentos da Unreal, e um motor da Unreal abrir qualquer resultado.
+- **Erro achado e corrigido: o Blender encolhia os modelos com ossos.** Só de passar pelo Blender, sem mudança nenhuma, os pontos voltavam até 62%, 80% e 51% do tamanho do modelo fora do lugar (execução 53122116770), e o motor aceitava isso como uma mudança da pessoa. A causa: o osso raiz desses modelos tem tamanho 100, e o Blender ignora o tamanho de um osso em repouso. Agora o `.glb` sai com os ossos sem tamanho próprio, no mesmo lugar e giro (`uemesh._unsized`). Medido de novo (53124349813): 3 de 3 com ossos e 40 de 40 sem ossos voltam iguais.
+- **Falta:** comparar os pesos com um segundo programa, e um motor da Unreal abrir qualquer resultado.

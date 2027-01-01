@@ -10,7 +10,7 @@ import json
 import math
 import re
 import struct
-from . import gltf,nif
+from . import gltf,nif,ueskin
 
 _LIST=re.compile(rb"(?s)(?=\x0c\0\0\0(....)\x0c\0\0\0\1)");MOST=3_000_000
 _two=lambda b,at:struct.unpack_from("<II",b,at)
@@ -44,7 +44,7 @@ class Level:
         at=self.turn+n*size;size,many=_two(b,at);self.map=at+8;self.whole=full
         # An odd number of sets may get one more vertex.
         if size!=(8 if full else 4) or many not in (n*self.sets,(n+1)*self.sets):raise ValueError("no list")
-        at=self.map+size*many
+        at=self.end=self.map+size*many
         if at+22>len(b):raise ValueError("no list")
         self.step=size*self.sets;numbers=_index(b,at) or _before(b,self.start)
         if not numbers or max(numbers)>=n:raise ValueError("no faces")
@@ -219,10 +219,10 @@ def put(parts,new):
     if any(nanite(b) for b in parts.values()):raise ValueError(NANITE)
     all_=levels(parts)
     if not all_:raise ValueError("The vertices of this model do not lie in a way that is known here")
-    come=gltf.read(new);m={k:[] for k in ("at","uv","normals","colors","numbers","faces")};wide=[len(x["at"]) for x in come]
+    come=gltf.read(new);m={k:[] for k in ("at","uv","normals","colors","numbers","faces","held")};wide=[len(x["at"]) for x in come]
     if not come:raise ValueError("The .glb holds no model")
     # Editors part a model into one mesh for each material. Its vertices know where they belong.
-    for k in ("uv","normals","numbers"):
+    for k in ("uv","normals","numbers","held"):
         if any(len(x[k])!=n for x,n in zip(come,wide)):
             for x in come:x[k]=[]
     if not come[0]["numbers"]:raise ValueError("The .glb lost the numbers of its vertices (_RF_VERTEX). Export it with its attributes; in Blender: Data, Mesh, Attributes")
@@ -232,11 +232,16 @@ def put(parts,new):
         if any(abs(a-b)>1e-3*size for w in ways[1:] for a,b in zip(ways[0],w)):raise ValueError("The bones of the model stand in another pose than before. Export the model in its rest pose")
         if ways:x["where"]={"":ways[0]};nif._home("model",x,{"":gltf.SAME})
         base=len(m["at"]);m["faces"]+=[tuple(i+base for i in f) for f in x["faces"]]
-        for k in ("at","uv","normals","numbers"):m[k]+=x[k]
+        for k in ("at","uv","normals","numbers","held"):m[k]+=x[k]
     if not m["at"] or not m["faces"]:raise ValueError("The new model is empty")
     m["loose"]=max(abs(v) for p in m["at"] for v in p)*4e-6;hits=[(end,s,back) for end,s in all_ if (back:=nif._back(s,m)) is not None]
     if not hits:raise ValueError("The new model has other vertices or faces. In an asset of Unreal only the places, uv and normals of the same vertices can change here")
     end,s,back=hits[0];now={k:bytearray(b) for k,b in parts.items()};r=nif._same(None,s,back,now[end])
+    try:w=ueskin.change(parts[end],s,back.get("held"),now[end])
+    except ValueError as e:
+        if "do not lie" not in str(e):raise
+        w=0;r["weights_left_out"]=str(e)
+    if w:r={**r,"state":"changed in place","weights":w,**({"weights_of_other_levels":"kept as they were"} if len(all_)>1 else {})}
     if r["state"]=="the same":return dict(parts),r
     moved={i for i in range(s.count) if s.first[i]==i and back["at"][i]!=s.at[i]};old=s.at;rows=[back["at"][s.first[i]] for i in range(s.count)];far=[]
     for where,x in all_:

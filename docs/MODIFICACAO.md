@@ -65,7 +65,8 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
 | Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
 | Animação de personagem do Fallout 4 (`.hkx`) | Sim | Todos os quadros, só em *splines* | GLB, com o esqueleto se ele estiver no pacote | Sim, em *splines*; o osso que ninguém mudou fica com os mesmos bytes |
-| Comportamento (`.hkx`), `.kf` e animações da Unreal | Só o tipo | **Não** | Não | Não |
+| Movimento da Unreal (`AnimSequence`, 4.25 ou mais nova) na compactação própria da engine, com o CUE4Parse instalado; testado na 5.0, 5.8 e 6.0 | Sim | Chaves de lugar, giro e tamanho de cada osso, quadros e duração | GLB com o esqueleto | Sim, em um pacote pequeno: os ossos que o movimento **já move**, no **mesmo tempo**. Em ACL, que os jogos mais novos usam muito: não |
+| Comportamento (`.hkx`) e `.kf` | Só o tipo | **Não** | Não | Não |
 
 “Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**
 

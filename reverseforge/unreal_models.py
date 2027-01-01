@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from . import gltf,ueanim
+from . import gltf,ueanim,ueskin
 from .largefiles import MIB,stream_hash
 
 MARAUDER="1.0.0";WAIT=900;MOST=1024*MIB;KEEP=24
@@ -106,7 +106,7 @@ def _agrees(b,about):
 def _movement(x,b,engine,source):
     """(.glb, what is in it) of a movement. The keys are read here; the skeleton, the length and a second look at each key come from the other program."""
     about=x["about"]
-    if not about or not about.get("bones"):raise ValueError("The skeleton of this movement could not be read: "+str(x["error"] or "it is not in this game"))
+    if not about or not about.get("bones"):raise ValueError("The skeleton of this movement could not be read: "+str(x["error"] or "it is not in this game, or tools/unreal-models was built before movements were read. Build it again"))
     mine={t["bone"]:t for t in ueanim.read(b)["tracks"]}  # says why, when it is packed in another way
     theirs={t["bone"]:t for t in about.get("keys") or []}
     for bone,t in theirs.items():
@@ -151,6 +151,7 @@ def to_glb(container,name,*,shared=None,engine=None,mappings=None,content=None,_
         if f[0].stat().st_size>MOST:raise ValueError("This model is too large")
         b=f[0].read_bytes()
     if bad:=_agrees(b,about):raise ValueError("What came out is not what Unreal wrote into this asset, so it is not given out: "+"; ".join(bad))
+    if about.get("bones"):b=ueskin.named(b,about["bones"])
     first=about["levels"][0]
     return b,{"model":x["name"],"kind":x["kind"],"engine":engine,"triangles":first["triangles"],"vertices":first["vertices"],"levels":len(about["levels"]),"materials":about["materials"],**({"bones":len(about["bones"])} if about.get("bones") else {}),"names_of_properties":source,"read_by":"CUE4Parse",
         "scope":"The first level of the model, without its pictures (pack-take --as png takes those). Its triangles and size agree with the numbers of Unreal."}

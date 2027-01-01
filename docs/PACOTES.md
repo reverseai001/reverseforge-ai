@@ -39,7 +39,7 @@ No Studio, um pacote do projeto mostra a mesma lista em **Ver o que há dentro**
 - Um mod da Unreal vem sem o `global.utoc`. As classes comuns são conhecidas mesmo assim; para as outras, `--global CAMINHO\global.utoc` do jogo.
 - **Não lido ainda:** o `.uasset` do editor e, antes da Unreal 5.3, a ligação entre material e textura.
 
-## Modelos da Unreal: opcional, com o CUE4Parse
+## Modelos e movimentos da Unreal: opcional, com o CUE4Parse
 Nada disto vem com o ReverseForge. Precisa do [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) e do código deste repositório:
 
 ```
@@ -51,6 +51,7 @@ python -m reverseforge.cli pack-take JOGO.utoc CAMINHO.uasset PASTA --as glb --a
 - O `marauder` vai no mesmo Python do motor.
 - **A lista de nomes:** quase todo jogo da Unreal 5 guarda os recursos sem os nomes das propriedades. O `marauder` os tira do executável do jogo (`Binaries\Win64\*-Shipping.exe`), sem abrir o jogo nem injetar nada. Isso é feito uma vez por versão e fica só neste computador, em `ReverseForge/unreal-names`, sem o nome do jogo. Se você já tem um `.usmap`, use `--names`. Um jogo sem executável é tentado com a lista de outro jogo já lido neste computador, da mesma versão da Unreal (ou da 5.1, para um jogo da 5.0); nesse caso informe a versão com `--engine`.
 - **Mod sem o `global.utoc`:** dê o do jogo em `--textures`. Se a versão da Unreal não aparece no executável, diga-a em `--engine 5.1`.
+- **Movimentos** saem do mesmo jeito (`--as glb`), com o esqueleto. Quem montou o programa antes de 01/01/2027 precisa montar de novo.
 - **O que está em Oodle** precisa também do `ooz` (abaixo).
 - **Volta em um pacote pequeno à parte**, com os mesmos vértices: [MODIFICACAO.md](MODIFICACAO.md). Conteúdo cifrado e executável protegido continuam fechados.
 

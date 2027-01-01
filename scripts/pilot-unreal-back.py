@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from reverseforge import gltf,inside,nif,rework,uemesh,uenames,uesmall,uestore
+from reverseforge import gltf,inside,nif,rework,uemesh,uenames,ueskin,uesmall,uestore
 def read(tool,folder,to,game,*more,oodle=None):
     r=subprocess.run(["dotnet",str(tool),str(folder),"--game",game,"--first","--out",str(to),*map(str,more)],capture_output=True,text=True,env={**os.environ,**({"REVERSEFORGE_OODLE":str(oodle.resolve())} if oodle else {})},timeout=900)
     if not (to/"models.json").is_file():raise SystemExit("the reader failed: "+(r.stderr or r.stdout)[-900:])
@@ -53,13 +53,29 @@ def stands(b):
     for x in gltf.read(b):
         q=np.array(x["at"]);w=list(x["where"].items());out.append({"node":x["node"],"low":q.min(0).round(4).tolist(),"high":q.max(0).round(4).tolist(),"bones":len(w),"where":[[k,[round(v,4) for v in m]] for k,m in w[:3]]})
     return {"meshes":out,"animations":len(d.get("animations",[])),"skins":len(d.get("skins",[])),"nodes":[{k:n[k] for k in ("name","translation","rotation","scale","matrix","skin","mesh","children") if k in n} for n in nodes[:7]]}
+def painted(b):
+    """The .glb with the two strongest bones of a vertex changed for each other, at every vertex that has two."""
+    d,data=uemesh._doc(b);done=set();n=0
+    for m in d["meshes"]:
+        for p in m["primitives"]:
+            i=p["attributes"].get("WEIGHTS_0")
+            if i is None or i in done:continue
+            done.add(i);a=d["accessors"][i];v=d["bufferViews"][a["bufferView"]];c,top={5126:("f",1),5121:("B",255),5123:("H",65535)}[a["componentType"]];step=v.get("byteStride") or struct.calcsize("<4"+c);off=v.get("byteOffset",0)+a.get("byteOffset",0)
+            for k in range(a["count"]):
+                w=list(struct.unpack_from("<4"+c,data,off+k*step));o=sorted(range(4),key=lambda q:-w[q])[:2]
+                if w[o[1]]>0 and w[o[0]]-w[o[1]]>top/50:w[o[0]],w[o[1]]=w[o[1]],w[o[0]];struct.pack_into("<4"+c,data,off+k*step,*w);n+=1
+    at,=struct.unpack_from("<I",b,12);return b[:28+at]+bytes(data),n
+def holds(a,b):
+    """The largest difference between the weights of two .glb, corner by corner."""
+    rows=lambda g:[{k.rpartition("#")[0] or k:w for k,w in o["held"][i].items()} for o in gltf.read(g) for f in o["faces"] for i in f]
+    a,b=rows(a),rows(b);return None if len(a)!=len(b) else max((abs(x.get(k,0)-y.get(k,0)) for x,y in zip(a,b) for k in {*x,*y}),default=0)
 def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     """All models of one container there and back."""
     work.mkdir(parents=True,exist_ok=True);t=time.monotonic();row={"models":len(glbs)};no=Counter();files={};want={};old={};said={};side=[0,0,0];pack=inside.PACKS["UTOC"](box);root=pack.about["mount"].removeprefix("../../../");rows={root+r["path"]:r for r in pack.rows};stay=0;odd=[];flags=[0,0]
     for name,(x,glb) in list(glbs.items())[:most]:
         parts={"."+e:b"".join(pack.pieces(rows[name[:-6]+e])) for e in ("uasset","ubulk") if name[:-6]+e in rows};b=glb.read_bytes();mine=any(map(uemesh.nanite,parts.values()));flags[0]+=mine;flags[1]+=mine==bool(x["about"].get("nanite"))
         if mine:no["Nanite"]+=1;continue
-        n=uemesh.number(b,parts)
+        bones=x["about"].get("bones");b=ueskin.named(b,bones) if bones else b;n=uemesh.number(b,parts)
         if n is None:
             no["not every vertex was found"]+=1
             if len(odd)<12:odd.append({"path":name,"vertices":len(places(b)[0]),"unreal":x["about"]["levels"][:3],"levels_here":[(s.count,len(s.faces)) for _,s in uemesh.levels(parts)],"lists":sum(len(uemesh._LIST.findall(q)) for q in parts.values())})
@@ -74,6 +90,10 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
         # wider to the side, and bent upwards the farther out a point is
         rule=lambda p,mid=mid,size=size:(p[0]+(p[0]-mid[0])*.1,p[1]+.2*max(size)*((p[0]-mid[0])/max(size[0],1e-6))**2,p[2])
         new=moved(n,rule)
+        if bones:
+            skin=row.setdefault("weights",{"models":0,"vertices":0,"as_cue4parse_reads_them":0,"farthest":0,"vertices_changed":0,"odd":[]})
+            try:z=ueskin.agree(n,parts);new,k=painted(new);skin["models"]+=1;skin["vertices"]+=z["vertices"];skin["as_cue4parse_reads_them"]+=z["as_here"];skin["farthest"]=max(skin["farthest"],z["farthest"]);skin["vertices_changed"]+=k
+            except ValueError as e:skin["odd"].append([name,str(e)])
         try:now,r=uemesh.put(parts,new)
         except ValueError as e:no[str(e)[:120]]+=1;continue
         said[name]=r;want[name]=new;old[name]=parts;files.update({name[:-6]+k[1:]:v for k,v in now.items() if v!=parts[k]})
@@ -97,6 +117,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
             if not f:bad.append({"path":name,"why":(x or {}).get("error","not there"),"notes":(x or {}).get("notes"),"changed":change(name)});continue
             d=agree(f[0].read_bytes(),b)
             if d is None or d["places"]>1e-4 or d["uv"]>2e-3 or d["normals"]>.02:bad.append({"path":name,"off":d});continue
+            if x["about"].get("bones"):row["weights"].setdefault("read_again_"+how,[]).append(holds(f[0].read_bytes(),b))
             far.append(d);q=places(b)[0]
             inside_=[]
             for y in ("bounds","extended"):
@@ -109,7 +130,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
         known=[{x[:x.index("ExportBundleData")].split()[-1]:x[x.index("StoreEntry"):] for x in subprocess.run([retoc,"list",str(q),"--store"],capture_output=True,text=True,encoding="utf-8").stdout.splitlines() if "ExportBundleData" in x and "StoreEntry" in x} for q in (out,box)];row["retoc"]["packages"]=len(known[0]);row["retoc"]["packages_it_reads_in_the_game"]=len(known[1]);row["retoc"]["same_needs_as_in_the_game"]=sum(known[1].get(k)==v for k,v in known[0].items());row["retoc"]["other_needs"]=[{"package":k,"here":v[:600],"in_the_game":(known[1].get(k) or "")[:600]} for k,v in known[0].items() if known[1].get(k)!=v][:3]
     if blender:
         pick=[n for n in want if len(want[n])<4_000_000][:40];(work/"b").mkdir(exist_ok=True);jobs=[];src=[]
-        for i,n in enumerate(pick):a=work/f"b/{i}.glb";a.write_bytes(uemesh.number(glbs[n][1].read_bytes(),old[n]));jobs+=[{"in":str(a),"out":str(work/f"b/{i}-{do}.glb"),"do":do} for do in ("nothing","move")]
+        for i,n in enumerate(pick):a=work/f"b/{i}.glb";x=glbs[n][0]["about"].get("bones");a.write_bytes(uemesh.number(ueskin.named(glbs[n][1].read_bytes(),x) if x else glbs[n][1].read_bytes(),old[n]));jobs+=[{"in":str(a),"out":str(work/f"b/{i}-{do}.glb"),"do":do} for do in ("nothing","move")]
         job=work/"job.json";job.write_text(json.dumps(jobs));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=900);c=Counter();why=Counter();odd=[]
         for i,n in enumerate(pick):
             for do in ("nothing","move"):
