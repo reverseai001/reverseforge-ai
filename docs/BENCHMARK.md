@@ -1206,5 +1206,30 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 
 - **Erro achado e corrigido:** na primeira medida (53125618643), 113 vértices diferiam e voltavam do Blender "mudados" sem ninguém tocar neles. Eles têm mais de quatro ossos, e o `.glb` só leva os quatro mais fortes. Agora isso não conta como mudança, e o recurso guarda todos. Se a pessoa muda um desses vértices, ele fica com os quatro do `.glb`, no máximo.
 - **O modelo e o movimento saem com o mesmo esqueleto**, com os mesmos nomes de osso, para juntar os dois no Blender.
-- **Limites:** só os ossos que o movimento já move, no mesmo tempo; a compactação ACL, comum em jogos mais novos, é recusada. Um vértice só vai para ossos que a parte dele já usa; tecido é recusado; os outros níveis de detalhe ficam com os pesos antigos. Na 5.8 e na 6.0 só houve leitura e regravação de arquivos de teste do CUE4Parse, e ele próprio não abre aqueles movimentos.
+- **Limites:** só os ossos que o movimento já move, no mesmo tempo. Um vértice só vai para ossos que a parte dele já usa; tecido é recusado; os outros níveis de detalhe ficam com os pesos antigos. Na 6.0 só houve leitura e regravação de arquivos de teste do CUE4Parse, e ele próprio não abre aqueles movimentos. ACL: abaixo.
 - **Falta:** um motor da Unreal mostrar qualquer resultado.
+
+**Compactação ACL.** Muitos jogos novos guardam os movimentos com a [Animation Compression Library](https://github.com/nfrechette/acl) (MIT). O leitor e gravador `acl.py` é nosso, sem programa de outros. O juiz é a própria ACL, compilada na máquina do teste (`-f only=acl`, execução 53163811730, `acl-1.json`): 300 movimentos feitos por ela, com trechos, nomes, repetição e quadros deixados de fora.
+
+| Pergunta | ACL 2.0.6 | ACL 2.1.0 |
+| --- | --- | --- |
+| Valores lidos iguais aos dela | 2.611.440; maior diferença 0,0000004 | 2.604.890; maior diferença 0,0000003 |
+| Regravados sem mudança nos mesmos bytes | 150 de 150 | 150 de 150 |
+| Mudados, e a ACL os abre como pedido | 150 de 150 | 150 de 150 |
+| As linhas que ninguém mudou | Bit a bit iguais | Bit a bit iguais, menos em 3 movimentos cujos quadros deixados de fora voltaram |
+
+**Quatro jogos públicos** (MIT, baixados dos Releases deles, só lidos; `-f only=unreal-acl`, execução 53167561061 em `5719ad2`, `unreal-acl-1.json`):
+
+| Jogo | Unreal | Movimentos | Compactação | Mudados e relidos | Chaves iguais às do CUE4Parse | Pelo Blender |
+| --- | --- | --- | --- | --- | --- | --- |
+| `FahimKamal/UE5_CastleBlockout` | 5.5 | 793 | **ACL 2.1 em 782** | 782 de 782, abertos pela ACL | 151.472 em 14 movimentos; 0,0002 cm | 14 de 14 |
+| `FahimKamal/UE5_MazeEscape` | 5.5 | 10 | Da engine | 10 de 10 | 28.997; 0,000003 cm | 10 de 10 |
+| `knapeczadam/dae-game-engine-fundamentals` | 5.4 | 10 | Da engine | 10 de 10 | 28.595; 0,000003 cm | 10 de 10 |
+| `miguelrg14/UE_Lab` (Pawn Change) | 5.8 | 10 | Da engine | 10 de 10, relidos só por nós | **Sem juiz:** ele devolve esses movimentos vazios | Não feito: o esqueleto vem dele |
+
+- **No jogo grande**, a ACL leu 31.476.736 valores dos blocos reais, e o nosso leitor deu os mesmos (maior diferença 0,0000013). Das linhas que ninguém pediu para mudar, 197.646 ficaram bit a bit iguais. Cada movimento muda em cerca de 0,1 s.
+- **Dois defeitos achados por jogos reais e corrigidos.** Um movimento com avisos de passo ao lado (outros objetos no mesmo arquivo) não podia crescer: 53 de 81 eram recusados, agora nenhum (`c035c82`). Na 5.8 o arquivo termina no último objeto, sem a marca de 4 bytes: 8 de 10 eram recusados, agora nenhum, e vale também para texturas (`d35ea7b`).
+- **Espaço curto:** quando a volta do editor não cabe no formato inteiro, os giros vão em 16 bits. A maior diferença medida em um giro que ninguém mudou foi 0,0002 (cerca de 0,02 grau), nos movimentos compactados pela engine.
+- **Recusado, com o motivo:** ACL com banco de dados à parte, versões 2.2 em diante, e qualquer bloco que não volte aos mesmos bytes.
+- **Outros jogos prontos e com licença, para a próxima amostra** (não repetir a busca; 1.269 repositórios vistos): `hutler/SpallUE5` (5.8), `raulcastar/MARE-Lunar-Simulator` (5.7), `miguelrg14/UE_Lab` (outros projetos, 5.8), `knapeczadam/dae-game-design-1`, `dark-dylan-dev/UE_Networking_PvP`, `lucoiso/UEProject_Elementus`, `hon454/unreal-horde-optimization-lab`, `Zilfaan/TopDownZoneGame`. `lootera89/MiSideDietDiary` fica fora: parece trazer arquivos de um jogo vendido.
+- **Nenhum motor da Unreal abriu o resultado.**

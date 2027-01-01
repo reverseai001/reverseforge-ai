@@ -1,0 +1,290 @@
+{
+ "schema_version": 1,
+ "kind": "unreal-movements-of-public-games",
+ "run": "53167561061",
+ "commit": "5719ad2",
+ "rows": [
+  {
+   "game": "knapeczadam/dae-game-engine-fundamentals-unreal-engine",
+   "license": "MIT",
+   "unreal": "5.4",
+   "the_whole_game": {
+    "ok": true,
+    "assets": 617,
+    "movements": 10,
+    "bones": 1610,
+    "pictures": 623,
+    "seconds to read, change and write": 1.3,
+    "kept_as": {
+     "constant steps": 5,
+     "each track its own way": 5
+    },
+    "farthest": {
+     "read": 0.0,
+     "asked": 0.0
+    },
+    "why_not": {},
+    "how_many_wrong": 0,
+    "seconds": 1.3
+   },
+   "against_cue4parse": {
+    "read": {
+     "movements": 10,
+     "keys": 28595,
+     "largest_difference": {
+      "translation": 3.017578123376552e-06,
+      "rotation": 0.00017263349,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 0
+    },
+    "changed_alone": {
+     "movements": 10,
+     "keys": 51674,
+     "largest_difference": {
+      "translation": 3.017578123376552e-06,
+      "rotation": 2.8783646558484376e-05,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 0
+    },
+    "changed_in_the_game": {
+     "movements": 10,
+     "keys": 51674,
+     "largest_difference": {
+      "translation": 3.017578123376552e-06,
+      "rotation": 2.8783646558484376e-05,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 0
+    },
+    "refused": 0
+   },
+   "blender": {
+    "nothing_done_same_bytes": 10,
+    "bones_moved_by_10_cm": 10,
+    "moved_by": [
+     9.999965568320135,
+     10.000033759574812
+    ],
+    "turns_off_by": 0.0,
+    "longer_ones_refused": 10
+   }
+  },
+  {
+   "game": "FahimKamal/UE5_MazeEscape",
+   "license": "MIT",
+   "unreal": "5.5",
+   "the_whole_game": {
+    "ok": true,
+    "assets": 678,
+    "movements": 10,
+    "bones": 1610,
+    "pictures": 623,
+    "seconds to read, change and write": 1.8,
+    "kept_as": {
+     "constant steps": 9,
+     "each track its own way": 1
+    },
+    "farthest": {
+     "read": 0.0,
+     "asked": 0.0
+    },
+    "why_not": {},
+    "how_many_wrong": 0,
+    "seconds": 1.8
+   },
+   "against_cue4parse": {
+    "read": {
+     "movements": 10,
+     "keys": 28997,
+     "largest_difference": {
+      "translation": 3.017578123376552e-06,
+      "rotation": 5.8168304043884514e-05,
+      "scale": 4.632568351148336e-08
+     },
+     "that_do_not_fit": 0
+    },
+    "changed_alone": {
+     "movements": 10,
+     "keys": 52604,
+     "largest_difference": {
+      "translation": 3.017578123376552e-06,
+      "rotation": 2.8783646558484376e-05,
+      "scale": 4.632568351148336e-08
+     },
+     "that_do_not_fit": 0
+    },
+    "changed_in_the_game": {
+     "movements": 10,
+     "keys": 52604,
+     "largest_difference": {
+      "translation": 3.017578123376552e-06,
+      "rotation": 2.8783646558484376e-05,
+      "scale": 4.632568351148336e-08
+     },
+     "that_do_not_fit": 0
+    },
+    "refused": 0
+   },
+   "blender": {
+    "nothing_done_same_bytes": 10,
+    "bones_moved_by_10_cm": 10,
+    "moved_by": [
+     9.999960791873528,
+     10.00002754397793
+    ],
+    "turns_off_by": 0.00019092263491547425,
+    "longer_ones_refused": 10
+   }
+  },
+  {
+   "game": "FahimKamal/UE5_CastleBlockout",
+   "license": "MIT",
+   "unreal": "5.5",
+   "the_whole_game": {
+    "ok": true,
+    "assets": 2236,
+    "movements": 793,
+    "bones": 70468,
+    "pictures": 86734,
+    "with ACL": 782,
+    "that end where they began": 29,
+    "with pictures left out": 47,
+    "in several stretches": 763,
+    "whose rest is that of the skeleton": 764,
+    "untouched, the same bytes": 782,
+    "changed": 782,
+    "seconds to read, change and write": 87.5,
+    "read by ACL too": 782,
+    "values read": 31476736,
+    "changed ones that ACL opens": 782,
+    "other lines bit for bit as before": 197646,
+    "other lines of movements whose pictures were put back": 4110,
+    "kept_as": {
+     "each track its own way": 9,
+     "constant steps": 1,
+     "ACL 2.1": 782,
+     "own times": 1
+    },
+    "farthest": {
+     "read": 1.3e-06,
+     "asked": 0.000996
+    },
+    "why_not": {},
+    "how_many_wrong": 0,
+    "seconds": 132.1
+   },
+   "against_cue4parse": {
+    "read": {
+     "movements": 14,
+     "keys": 151472,
+     "largest_difference": {
+      "translation": 0.0002179760825866692,
+      "rotation": 0.00020249089420115257,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 0
+    },
+    "changed_alone": {
+     "movements": 14,
+     "keys": 151472,
+     "largest_difference": {
+      "translation": 0.00031694189895858926,
+      "rotation": 9.248464416400847e-05,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 0
+    },
+    "changed_in_the_game": {
+     "movements": 14,
+     "keys": 151472,
+     "largest_difference": {
+      "translation": 0.00031694189895858926,
+      "rotation": 9.248464416400847e-05,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 0
+    },
+    "refused": 0
+   },
+   "blender": {
+    "nothing_done_same_bytes": 14,
+    "bones_moved_by_10_cm": 14,
+    "moved_by": [
+     9.998761772092292,
+     10.001209722386275
+    ],
+    "turns_off_by": 0.0,
+    "longer_ones_refused": 14
+   }
+  },
+  {
+   "game": "miguelrg14/UE_Lab (03_Pawn-Change)",
+   "license": "MIT",
+   "unreal": "5.8",
+   "the_whole_game": {
+    "ok": true,
+    "assets": 613,
+    "movements": 10,
+    "bones": 1289,
+    "pictures": 839,
+    "seconds to read, change and write": 3.1,
+    "kept_as": {
+     "each track its own way": 9,
+     "constant steps": 1
+    },
+    "farthest": {
+     "read": 0.0,
+     "asked": 0.0
+    },
+    "why_not": {},
+    "how_many_wrong": 0,
+    "seconds": 3.1
+   },
+   "against_cue4parse": {
+    "read": {
+     "movements": 10,
+     "keys": 0,
+     "largest_difference": {
+      "translation": 0.0,
+      "rotation": 0.0,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 10
+    },
+    "changed_alone": {
+     "movements": 10,
+     "keys": 0,
+     "largest_difference": {
+      "translation": 0.0,
+      "rotation": 0.0,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 10
+    },
+    "changed_in_the_game": {
+     "movements": 10,
+     "keys": 0,
+     "largest_difference": {
+      "translation": 0.0,
+      "rotation": 0.0,
+      "scale": 0.0
+     },
+     "that_do_not_fit": 10
+    },
+    "refused": 0
+   },
+   "blender": {
+    "nothing_done_same_bytes": 0,
+    "bones_moved_by_10_cm": 0,
+    "moved_by": [
+     null,
+     null
+    ],
+    "turns_off_by": null,
+    "longer_ones_refused": 0
+   }
+  }
+ ]
+}
