@@ -42,14 +42,16 @@ const watched = (pid, v) => (S.jobs ? S.jobs.jobs : []).filter(j => j.project ==
 
 // All steps of one file. facts(r) draws what the file is; the page decides. Returns {el, open(file), refresh()}.
 function guidePane(idle, facts, onfacts, where = "abaixo") {
-  const el = h("div", {}, idle()); let file = null, data = null, turn = 0, was = "", states = ""; const again = asksAgain();
+  const el = h("div", {}, idle()); let file = null, data = null, turn = 0, was = "", states = "", ended = 0, had = 0, left = 0; const again = asksAgain();
+  // A task is done a moment before its result is in the index, and the queue says nothing more then: the next few looks ask again.
+  const late = r => { const n = r.analyses.filter(t => t.status === "done").length; if (n > ended) { left = 6; had = data ? data.runs.length : 0; } ended = n; if (r.runs.length > had) left = 0; };
   const draw = () => { const pid = S.current, now = JSON.stringify([pid, file, data, watched(pid, data.analyses)]); if (now === was) return; was = now;
     live(el, now, () => h("div.pad", {}, guideStep(1, "O que é este arquivo", tag("Observado no arquivo", "teal"), facts(data.facts, data)), guideStep(2, "Escolha a análise", data.analyses.length ? data.analyses.map(t => analysisRow(pid, { ...t, file }, load)) : h("p.note", {}, "O Studio não reconhece este formato, então não oferece uma análise."), data.analyses.length > 0 && h("p.note", { role: "status", data: { part: "work" } }, workLine(pid, data.analyses)), h("p.note", {}, "O programa nunca é executado. As análises só leem o arquivo.")), data.others.length > 0 && data.others.map(otherRow),
       guideStep(3, "Leia, anote e gere o relatório", h("p.note", {}, data.runs.length ? `O que foi achado está no índice ${where}. Abra um item para guardar uma evidência ou perguntar a um agente.` : `Quando uma análise termina, o resultado entra sozinho no índice ${where}.`), h("div.actions", {}, data.runs.length > 0 && button("Ver no índice", "search", () => onfacts(data), "small"), button("Gerar relatório", "file", e => makeReport(pid, file, e.currentTarget), "small")))));
   };
-  const load = async () => { const mine = ++turn, pid = S.current, then = S.jobs; try { const r = await rf.call("guide.steps", { project: pid, file }); if (mine !== turn) return; data = r; states = JSON.stringify(moved(pid, r.analyses, then)); draw(); } catch (e) { if (mine === turn) { el._was = null; was = ""; el.replaceChildren(problem(e)); } } };
-  return { el, open(f) { file = f.id; data = null; was = states = ""; el._was = null; el.replaceChildren(waiting()); load(); }, close() { turn++; file = data = null; was = ""; el._was = null; el.replaceChildren(idle()); },
-    refresh() { if (!data) return; const now = JSON.stringify(moved(S.current, data.analyses)); const fresh = again(differs(S.current, data.analyses)); if (states && now !== states || fresh) load(); states = now; draw(); } };
+  const load = async () => { const mine = ++turn, pid = S.current, then = S.jobs; try { const r = await rf.call("guide.steps", { project: pid, file }); if (mine !== turn) return; late(r); data = r; states = JSON.stringify(moved(pid, r.analyses, then)); draw(); } catch (e) { if (mine === turn) { el._was = null; was = ""; el.replaceChildren(problem(e)); } } };
+  return { el, open(f) { file = f.id; data = null; was = states = ""; ended = had = left = 0; el._was = null; el.replaceChildren(waiting()); load(); }, close() { turn++; file = data = null; was = ""; el._was = null; el.replaceChildren(idle()); },
+    refresh() { if (!data) return; const now = JSON.stringify(moved(S.current, data.analyses)); const fresh = again(differs(S.current, data.analyses)); if (states && now !== states || fresh) load(); else if (left > 0) { left--; load(); } states = now; draw(); } };
 }
 async function makeReport(pid, file, el) {
   const r = await busy(el, () => rf.change("guide.report", { project: pid, file })); if (!r) return; App.tick();

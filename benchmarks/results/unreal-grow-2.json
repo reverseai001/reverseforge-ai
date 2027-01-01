@@ -1,70 +1,406 @@
 [
  {
-  "game": "Chuchocoronel/Origami-Siege",
-  "textures_read_here": 156,
-  "levels": 726,
+  "game": "SwiftMJ/FirstGame",
+  "textures_read_here": 413,
+  "levels": 3276,
   "the_game_as_it_is": {
-   "textures": 156,
-   "as_asked": 156,
+   "textures": 413,
+   "as_asked": 413,
    "not_as_asked": []
   },
   "grown": {
-   "textures": 121,
-   "as_asked": 121,
+   "textures": 412,
+   "as_asked": 412,
    "not_as_asked": []
   },
   "not_read": [],
   "small_again": {
-   "the same bytes": 121
+   "the same bytes": 411,
+   "Where the pixels of this asset begin is not told in the way that is known here": 1
   },
   "not_possible": {
-   "The format of this texture (FloatRGBA) is not handled here": 4,
-   "The records of this texture are not in the form of Unreal Engine 5. It can only be changed for one of the same size": 1,
-   "The format of this texture (G8) is not handled here": 3,
-   "left out, so that the package stays small": 34
+   "The records of this texture are not in the form of Unreal Engine 4. It can only be changed for one of the same size": 1
+  },
+  "package": {
+   "form": "pak-3",
+   "bytes": 81273777
+  },
+  "seconds": 1.3
+ },
+ {
+  "game": "menchelab/vrnetzer_old",
+  "textures_read_here": 214,
+  "levels": 797,
+  "the_game_as_it_is": {
+   "textures": 214,
+   "as_asked": 214,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 141,
+   "as_asked": 141,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 141
+  },
+  "not_possible": {
+   "left out, so that the package stays small": 73
+  },
+  "package": {
+   "form": "pak-8",
+   "bytes": 734058102
+  },
+  "seconds": 15.9
+ },
+ {
+  "game": "UE5_8",
+  "textures_read_here": 13,
+  "levels": 28,
+  "the_game_as_it_is": {
+   "textures": 13,
+   "as_asked": 13,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 13,
+   "as_asked": 13,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 13
+  },
+  "not_possible": {
+   "The levels of this texture do not lie in a way that is known here": 2
   },
   "package": {
    "form": "utoc",
-   "bytes": 734045909
+   "bytes": 902261
   },
   "retoc": {
    "ended": 0,
    "said": "verified"
   },
-  "seconds": 60.6
+  "seconds": 0.7
+ },
+ {
+  "game": "UE6_0",
+  "textures_read_here": 13,
+  "levels": 28,
+  "the_game_as_it_is": {
+   "textures": 13,
+   "as_asked": 13,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 13,
+   "as_asked": 13,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 13
+  },
+  "not_possible": {
+   "The levels of this texture do not lie in a way that is known here": 2
+  },
+  "package": {
+   "form": "utoc",
+   "bytes": 902261
+  },
+  "retoc": {
+   "ended": 1,
+   "said": "Error: invalid EIoStoreTocVersion value"
+  },
+  "seconds": 0.7
+ },
+ {
+  "game": "cfa911/Oblivion-Remastered---Mod---Menus-Revamped",
+  "textures_read_here": 284,
+  "levels": 331,
+  "the_game_as_it_is": {
+   "textures": 284,
+   "as_asked": 44,
+   "not_as_asked": [
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_icon_dem01.uasset",
+     "asked": [
+      [
+       256,
+       256
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Stats/T_CircularProgress_bg.uasset",
+     "asked": [
+      [
+       64,
+       64
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Icon_Character/T_CharacterIcon_levelUp.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse05.uasset",
+     "asked": [
+      [
+       256,
+       256
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Enchantment/T_Enchantment_ThinSeparatorLine.uasset",
+     "asked": [
+      [
+       1024,
+       2
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse11.uasset",
+     "asked": [
+      [
+       256,
+       256
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/Quest/T_icon_mythic_dawn.uasset",
+     "asked": [
+      [
+       257,
+       257
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/class/attributes/T_load_image_blunt.uasset",
+     "asked": [
+      [
+       256,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    }
+   ]
+  },
+  "grown": {
+   "textures": 284,
+   "as_asked": 44,
+   "not_as_asked": [
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_icon_dem01.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Stats/T_CircularProgress_bg.uasset",
+     "asked": [
+      [
+       128,
+       128
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Icon_Character/T_CharacterIcon_levelUp.uasset",
+     "asked": [
+      [
+       1024,
+       1024
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse05.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Enchantment/T_Enchantment_ThinSeparatorLine.uasset",
+     "asked": [
+      [
+       2048,
+       4
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse11.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/Quest/T_icon_mythic_dawn.uasset",
+     "asked": [
+      [
+       514,
+       514
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/class/attributes/T_load_image_blunt.uasset",
+     "asked": [
+      [
+       512,
+       1024
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    }
+   ]
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 284
+  },
+  "not_possible": {},
+  "package": {
+   "form": "utoc",
+   "bytes": 180420892
+  },
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "seconds": 15.5
+ },
+ {
+  "game": "Chuchocoronel/Origami-Siege",
+  "textures_read_here": 163,
+  "levels": 743,
+  "the_game_as_it_is": {
+   "textures": 163,
+   "as_asked": 163,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 101,
+   "as_asked": 101,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 101
+  },
+  "not_possible": {
+   "The records of this texture are not in the form of Unreal Engine 5. It can only be changed for one of the same size": 1,
+   "left out, so that the package stays small": 61
+  },
+  "package": {
+   "form": "utoc",
+   "bytes": 734156433
+  },
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "seconds": 60.0
  },
  {
   "game": "mathworks-robotics/autonomous-excavator",
-  "textures_read_here": 230,
-  "levels": 2134,
+  "textures_read_here": 238,
+  "levels": 2152,
   "the_game_as_it_is": {
-   "textures": 230,
-   "as_asked": 230,
+   "textures": 238,
+   "as_asked": 238,
    "not_as_asked": []
   },
   "grown": {
-   "textures": 112,
-   "as_asked": 112,
+   "textures": 108,
+   "as_asked": 108,
    "not_as_asked": []
   },
   "not_read": [],
   "small_again": {
-   "the same bytes": 112
+   "the same bytes": 108
   },
   "not_possible": {
-   "The format of this texture (G8) is not handled here": 5,
-   "The format of this texture (FloatRGBA) is not handled here": 3,
    "The records of this texture are not in the form of Unreal Engine 5. It can only be changed for one of the same size": 1,
-   "left out, so that the package stays small": 117
+   "left out, so that the package stays small": 129
   },
   "package": {
    "form": "utoc",
-   "bytes": 734162637
+   "bytes": 734162353
   },
   "retoc": {
    "ended": 0,
    "said": "verified"
   },
-  "seconds": 67.3
+  "seconds": 66.3
  }
 ]

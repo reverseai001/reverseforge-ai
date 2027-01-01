@@ -1075,17 +1075,17 @@ Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mat
 
 **E na Unreal 5.3 e mais novas, em contêiner** (`uetex._loaded`). O cabeçalho tem uma lista com o lugar e o tamanho de cada nível; o motor a refaz, com tudo o que vem depois dela. Em 320 texturas de cinco contêineres públicos (um mod do Oblivion Remastered e projetos da 5.8 e da 6.0): o mesmo tamanho devolve os mesmos bytes em 320, e 2 e 4 vezes maior e de volta, em 640 de 640. No mesmo piloto, o CUE4Parse lê como pedido as 9 texturas da 5.8 e as 9 da 6.0. O retoc confere os contêineres da 5.3 e da 5.8; a versão 0.1.5 dele não conhece a 6.0. O mod da 5.3 vem sem as listas do jogo: com as de outro projeto, o CUE4Parse só lê 44 das 284 texturas originais, e lê 44 das crescidas. As outras 240 ficam sem segunda testemunha para os pontos. 
 
-**E na 5.0 e na 5.1** (`uetex._first`, `919622b`, `unreal-grow-2.json`, execução 53119168614). Aqui não há lista no cabeçalho: cada nível tem um registro, e o lugar dos pontos é contado como no cabeçalho de antes do empacotamento. Isso saiu de 384 texturas de dois jogos públicos, sem uma exceção (`scripts/study-unreal-levels.py`).
+**E na 5.0 e na 5.1** (`uetex._first`, `919622b`, `unreal-grow-2.json`, execução 53120666294 em `a01fa9e`). Aqui não há lista no cabeçalho: cada nível tem um registro, e o lugar dos pontos é contado como no cabeçalho de antes do empacotamento. Isso saiu de 384 texturas de dois jogos públicos, sem uma exceção (`scripts/study-unreal-levels.py`).
 
 | Pergunta | 5.0, `Chuchocoronel/Origami-Siege` (MIT) | 5.1, escavadeira |
 | --- | --- | --- |
-| Texturas do jogo que o CUE4Parse e nós lemos igual | 156 de 156 | 230 de 230 |
-| Crescidas e lidas como pedido | 121 de 121 | 112 de 112 |
-| Diminuídas de novo: os bytes do jogo | 121 | 112 |
-| Não entraram, para o pacote não passar de 700 MB | 34 | 117 |
+| Texturas do jogo que o CUE4Parse e nós lemos igual | 163 de 163 | 238 de 238 |
+| Crescidas e lidas como pedido | 101 de 101 | 108 de 108 |
+| Diminuídas de novo: os bytes do jogo | 101 | 108 |
+| Não entraram, para o pacote não passar de 700 MB | 61 | 129 |
 | Contêiner novo no retoc | conferido | conferido |
 
-Depois dessa medição entraram quatro formatos sem blocos: `G8` (também como PNG e no pedido em palavras), `G16`, `R16F` e `FloatRGBA` (só como DDS). Nas amostras da 5.8 e da 6.0 e em dois jogos da Unreal 4, as 18 texturas desses formatos voltam com os mesmos bytes. O CUE4Parse ainda não conferiu esses quatro.
+A medição inclui quatro formatos sem blocos: `G8` (também como PNG e no pedido em palavras), `G16`, `R16F` e `FloatRGBA` (só como DDS). Nas amostras da 5.8 e da 6.0 e em dois jogos da Unreal 4, as 18 texturas desses formatos voltam com os mesmos bytes. O CUE4Parse lê como pedido os da 5.8 e da 6.0, também crescidos.
 
 A 5.2 usa a mesma forma, pelo que se sabe, mas nenhum jogo dela foi medido. Se os registros forem outros, a textura é recusada.
 
