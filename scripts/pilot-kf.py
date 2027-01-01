@@ -71,7 +71,7 @@ def own(seeds):
             out["bones"]+=1;out[x["kind"]]+=1
             for k in ("at","turn","scale"):
                 if k in x:
-                    for t in moments:check("values read",k,nifmove.value(lines[who][k],t,k=="turn"),held(x,k,t,stop),{"at":.6,"turn":.3,"scale":.02}[k])
+                    for t in moments:check("values read",k,nifmove.value(lines[who][k],t,k=="turn"),held(x,k,t,stop),{"at":.15,"turn":.15,"scale":.003}[k])
         g,_=kf.to_glb(b);out["untouched, the same bytes"]+=kf.from_glb(b,g)[0]==b;come=next(iter(gltf.motions(g).values()));who=sorted(want)[seed%len(want)];old=lines[who]["at"];G=gltf.Glb({});G.d["nodes"].append({"name":who});G.motion(m["name"],[(0,"translation",False,[t for t in moments],[tuple(a+c*t for a,c in zip(nifmove.value(old,t,False),(3,0,-2))) for t in moments])])
         r,said=kf.from_glb(b,bytes(G));d=pyffi(r);s=d.roots[0];first=pyffi(b).roots[0];out["changed, opened by PyFFI"]+=1
         for c,c0 in zip(s.controlled_blocks,first.controlled_blocks):

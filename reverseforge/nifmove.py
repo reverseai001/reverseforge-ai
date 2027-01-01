@@ -105,21 +105,28 @@ def _spline(n,i):
     if not (0<=data<len(n.blocks) and 0<=basis<len(n.blocks) and n.kinds[data]=="NiBSplineData" and n.kinds[basis]=="NiBSplineBasisData" and math.isfinite(start) and math.isfinite(stop) and 0<=stop-start<36000):raise ValueError("unknown spline")
     r=nif.R(n.blocks[data]);floats=r.many("f",r.one("I"));shorts=r.many("h",r.one("I"));count,=struct.unpack_from("<I",n.blocks[basis]);out={}
     if not 4<=count<=MOST:raise ValueError("unknown spline")
-    spans=count-3;each=max(1,min(8,math.ceil((stop-start)/spans/GRID)));knots=[0.0]*3+[float(x) for x in range(spans+1)]+[float(spans)]*3
+    spans=count-3;first=max(1,min(256,math.ceil((stop-start)/spans/GRID)));knots=[0.0]*3+[float(x) for x in range(spans+1)]+[float(spans)]*3
     for j,(k,wide) in enumerate((("at",3),("turn",4),("scale",1))):
         if put[j]==0xffff or put[j]==0xffffffff:continue
         row=(shorts if packed else floats)[put[j]:put[j]+wide*count]
         if len(row)!=wide*count:raise ValueError("unknown spline")
         if packed:row=[many[2*j]+x/32767*many[2*j+1] for x in row]
-        points=[row[x:x+wide] for x in range(0,len(row),wide)];keys=[]
+        if not all(map(math.isfinite,row)):raise ValueError("unknown spline")
+        turn=k=="turn";points=[row[x:x+wide] for x in range(0,len(row),wide)];keys=[];loose=.05 if turn else 1e-3*max(1e-3,*(max(c)-min(c) for c in zip(*points)))
+        def at(s,u):
+            d=[points[s+x] for x in range(4)]
+            for a in range(1,4):
+                for x in range(3,a-1,-1):lo,hi=knots[s+x],knots[s+x+4-a];w=(u-lo)/(hi-lo);d[x]=[(1-w)*p+w*q for p,q in zip(d[x-1],d[x])]
+            return _one((*d[3][1:],d[3][0])) if turn else tuple(d[3])
         for s in range(spans):
-            for e in range(each+(s==spans-1)):
-                u=s+e/each;d=[points[s+x] for x in range(4)]
-                for a in range(1,4):
-                    for x in range(3,a-1,-1):lo,hi=knots[s+x],knots[s+x+4-a];w=(u-lo)/(hi-lo);d[x]=[(1-w)*p+w*q for p,q in zip(d[x-1],d[x])]
-                v=d[3]
-                if not all(map(math.isfinite,v)):raise ValueError("unknown spline")
-                keys.append((start+(stop-start)*u/spans,_one((*v[1:],v[0])) if k=="turn" else tuple(v)))
+            # An editor goes straight from key to key, so a piece that bends more gets more of them.
+            each=first;line=[at(s,s+e/each) for e in range(each+1)]
+            while each<256:
+                half=[at(s,s+(e+.5)/each) for e in range(each)]
+                if all((_angle(m,_between(p,q,.5,True)) if turn else max(abs(x-(y+z)/2) for x,y,z in zip(m,p,q)))<=loose for p,m,q in zip(line,half,line[1:])):break
+                line=[v for pair in zip(line,half) for v in pair]+line[-1:];each*=2
+            keys+=[(start+(stop-start)*(s+e/each)/spans,v) for e,v in enumerate(line if s==spans-1 else line[:-1])]
+            if len(keys)>MOST:raise ValueError("unknown spline")
         out[k]=(False,keys[:1] if stop==start else keys)
     return out
 class _File:
