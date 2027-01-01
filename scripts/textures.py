@@ -5,7 +5,7 @@
 
 The pictures stay in FOLDER, which must not be in the repository. FOLDER/<maker>/<material>/<purpose>.jpg: the name of the folder and the file are the answer, so a
 test must not read them."""
-import argparse,hashlib,io,json,re,sys,urllib.request,zipfile
+import argparse,hashlib,io,json,re,sys,urllib.error,urllib.request,zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];LIST=ROOT/"benchmarks"/"textures.json"
@@ -34,12 +34,15 @@ def choose(out,many):
         a=list(p.map(poly,ids));r={"schema_version":1,"licence":"CC0-1.0","makers":{"polyhaven":{"site":"https://polyhaven.com/license","materials":a},"ambientcg":{"site":"https://docs.ambientcg.com/license/","materials":[{"id":i,"zip":f"https://ambientcg.com/get?file={i}_1K-JPG.zip"} for i in even(set(found),many)]}}}
     Path(out).write_text(json.dumps(r,indent=0)+"\n",encoding="utf-8",newline="\n")
 def get(folder,learn):
-    d=json.loads(LIST.read_text(encoding="utf-8"));bad=[];sha=lambda b:hashlib.sha256(b).hexdigest()
+    d=json.loads(LIST.read_text(encoding="utf-8"));bad=[];shut=set();sha=lambda b:hashlib.sha256(b).hexdigest()
     def one(x):
         maker,m=x;to=folder/maker/re.sub(r"[^\w-]","_",m["id"]);have={p.stem:sha(p.read_bytes()) for p in to.glob("*.jpg")};want=m.get("sha256")
         if want and have==want:return
+        if maker in shut:bad.append(f"{maker} {m['id']}: not asked for, because the site wants a pause");return
         try:files=dict(parts(ask(m["zip"]))) if "zip" in m else {r:ask(u) for r,u in m["files"]}
-        except (OSError,ValueError,zipfile.BadZipFile) as e:bad.append(f"{maker} {m['id']}: {e}");return
+        except (OSError,ValueError,zipfile.BadZipFile) as e:
+            if isinstance(e,urllib.error.HTTPError) and e.code in (429,503,508):shut.add(maker)
+            bad.append(f"{maker} {m['id']}: {e}");return
         now={r:sha(b) for r,b in files.items()}
         if learn:m["sha256"]=now
         elif want!=now:bad.append(f"{maker} {m['id']}: other bytes than the list names");return

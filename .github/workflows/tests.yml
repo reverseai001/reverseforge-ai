@@ -342,9 +342,23 @@ jobs:
             pilot-shaders.json
             samples-oodle.json
 
+  # The public textures, asked for once and kept. Forty computers that ask at the same time are refused by the site, and rightly so.
+  texture-files:
+    if: contains(fromJSON('["methods", "stored", "texture-ai"]'), inputs.only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tex
+          key: textures-${{ hashFiles('benchmarks/textures.json') }}
+      - run: python3 scripts/textures.py get "$RUNNER_TEMP/tex"
+
   # Every method on every kind of public texture (scripts/bench-upscale.py). Only when asked for: it takes long without a graphics card.
   methods:
     if: inputs.only == 'methods'
+    needs: texture-files
     strategy:
       fail-fast: false
       matrix:
@@ -356,10 +370,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tex
+          key: textures-${{ hashFiles('benchmarks/textures.json') }}
+          fail-on-cache-miss: true
       - run: |
           python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
           python -m pip install -q -e '.[textures]' spandrel==0.4.1
-          python scripts/textures.py get "$RUNNER_TEMP/tex"
       - run: python scripts/bench-upscale.py methods "$RUNNER_TEMP/tex" --maker ${{ matrix.maker }} --many 8 --side 256 --out methods-${{ matrix.maker }}.json
       - if: always()
         uses: actions/upload-artifact@v4
@@ -370,6 +388,7 @@ jobs:
   # Larger colors, also ones that were stored as BC1 before, as in games. Only when asked for.
   stored:
     if: inputs.only == 'stored'
+    needs: texture-files
     strategy:
       fail-fast: false
       matrix:
@@ -382,10 +401,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tex
+          key: textures-${{ hashFiles('benchmarks/textures.json') }}
+          fail-on-cache-miss: true
       - run: |
           python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
           python -m pip install -q -e '.[textures]' spandrel==0.4.1
-          python scripts/textures.py get "$RUNNER_TEMP/tex"
       - run: python scripts/bench-upscale.py methods "$RUNNER_TEMP/tex" --maker ${{ matrix.maker }} --many 8 --side 512 ${{ matrix.how }} --what color --nets x2plus x4plus general-x4v3 swinir-s-x2 swinir-s-x4 --out methods.json
       - if: always()
         uses: actions/upload-artifact@v4
@@ -396,6 +419,7 @@ jobs:
   # Every model of the list on public textures, beside the exact methods, two computers for each. Only when asked for.
   texture-ai:
     if: inputs.only == 'texture-ai'
+    needs: texture-files
     strategy:
       fail-fast: false
       matrix:
@@ -408,12 +432,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/tex
+          key: textures-${{ hashFiles('benchmarks/textures.json') }}
+          fail-on-cache-miss: true
       - env:
           NET: ${{ matrix.net }}
         run: |
           python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
           python -m pip install -q -e '.[textures,bc7]' spandrel==0.4.1 lpips==0.1.4 DISTS-pytorch==0.1
-          python scripts/textures.py get "$RUNNER_TEMP/tex"
           case "$NET" in lanczos|bicubic) ;; maps) python -m reverseforge.cli texture-models --download --only pbrify-normal-v3 pbrify-roughness-v2 pbrify-height --authorized >/dev/null ;; *) python -m reverseforge.cli texture-models --download --only "$NET" --authorized >/dev/null ;; esac
       - env:
           NET: ${{ matrix.net }}
