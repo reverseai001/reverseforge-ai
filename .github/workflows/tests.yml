@@ -485,7 +485,6 @@ jobs:
           python -m pip install -q --only-binary=':all:' pillow
           python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --blender "$(command -v blender)" --out pilot-unreal-back.json
           python scripts/pilot-specialist.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --out pilot-specialist.json
-          REVERSEFORGE_OODLE="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")" python scripts/study-unreal-levels.py study-unreal-levels.json "$(find "$RUNNER_TEMP/unreal/Chuchocoronel__Origami-Siege" -name OrigamiSiege-Windows.utoc)" "$(find "$RUNNER_TEMP/unreal/mathworks-robotics__autonomous-excavator" -name AutonomousExcavator-Windows.utoc)"
           python scripts/pilot-unreal-grow.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --retoc "$(find "$RUNNER_TEMP" -name retoc -type f | head -1)" --out pilot-unreal-grow.json
       - if: always()
         uses: actions/upload-artifact@v4
@@ -496,7 +495,43 @@ jobs:
             pilot-unreal-back.json
             pilot-specialist.json
             pilot-unreal-grow.json
-            study-unreal-levels.json
+
+  # What is not known yet about a public game of Unreal 5.0 (MIT): its list of properties, and how it tells where the levels of a texture lie. Numbers and names of properties only. Only when asked for.
+  unreal-study:
+    if: inputs.only == 'unreal-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          python -m pip install -q --only-binary=':all:' marauder==1.0.0 & pip=$!
+          (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -1) & ooz=$!
+          (git clone -q --filter=blob:none --no-checkout https://github.com/FabianFG/CUE4Parse "$RUNNER_TEMP/cue" && cd "$RUNNER_TEMP/cue" && git sparse-checkout set CUE4Parse-Natives && git checkout -q f2add6564b4b0b0a2e94bec24cdcee25d5281b9c && git submodule -q update --init --recursive --depth 1 CUE4Parse-Natives/ACL/external/acl
+          cmake -S CUE4Parse-Natives -B build -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build build -j4 2>&1 | tail -2) & acl=$!
+          (python scripts/samples.py get "$RUNNER_TEMP/unreal" --only Origami-Siege && python scripts/samples.py get "$RUNNER_TEMP/unreal" --only excavator) & samples=$!
+          dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly; built=$?
+          wait $pip && wait $ooz && wait $acl && wait $samples && cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/" && exit $built
+      # The program of the excavator is only read, never started: marauder takes the names of the properties out of it.
+      - run: |
+          curl -fsSL -o "$RUNNER_TEMP/game.exe" https://media.githubusercontent.com/media/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/Unreal/Build/Windows/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe
+          echo "b08a5292f49dcf35d2d1a1c4e42afa8201d0ee1d780d92b43fb030d03bef8acf  $RUNNER_TEMP/game.exe" | sha256sum -c
+          siege="$(find "$RUNNER_TEMP/unreal" -name OrigamiSiege-Windows.utoc)"; dig="$(find "$RUNNER_TEMP/unreal" -name AutonomousExcavator-Windows.utoc)"; ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
+          REVERSEFORGE_OODLE="$ooz" python scripts/study-unreal-levels.py study-unreal-levels.json "$siege" "$dig" > levels.txt & levels=$!
+          marauder generate "$RUNNER_TEMP/game.exe" --paks "$(dirname "$dig")" -q -o "$RUNNER_TEMP/found.usmap" --report "$RUNNER_TEMP/found.json"
+          python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/found.usmap" --game GAME_UE5_0 --only Models/Enemies --oodle "$ooz" --out study-unreal-names.json
+          wait $levels; cat levels.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unreal-study
+          path: study-unreal-*.json
 
   # The same on Windows, where most of these games are: the program built there, ooz built there, and the engine around both.
   unreal-windows:
