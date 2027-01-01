@@ -91,8 +91,8 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
         rule=lambda p,mid=mid,size=size:(p[0]+(p[0]-mid[0])*.1,p[1]+.2*max(size)*((p[0]-mid[0])/max(size[0],1e-6))**2,p[2])
         new=moved(n,rule)
         if bones:
-            skin=row.setdefault("weights",{"models":0,"vertices":0,"as_cue4parse_reads_them":0,"farthest":0,"vertices_changed":0,"odd":[]})
-            try:z=ueskin.agree(n,parts);new,k=painted(new);skin["models"]+=1;skin["vertices"]+=z["vertices"];skin["as_cue4parse_reads_them"]+=z["as_here"];skin["farthest"]=max(skin["farthest"],z["farthest"]);skin["vertices_changed"]+=k
+            skin=row.setdefault("weights",{"models":0,"vertices":0,"as_cue4parse_reads_them":0,"farthest":0,"more_than_four":0,"vertices_changed":0,"odd":[]})
+            try:z=ueskin.agree(n,parts);new,k=painted(new);skin["models"]+=1;skin["vertices"]+=z["vertices"];skin["as_cue4parse_reads_them"]+=z["as_here"];skin["more_than_four"]+=z["more_than_four"];skin["farthest"]=max(skin["farthest"],z["farthest"]);skin["vertices_changed"]+=k
             except ValueError as e:skin["odd"].append([name,str(e)])
         try:now,r=uemesh.put(parts,new)
         except ValueError as e:no[str(e)[:120]]+=1;continue

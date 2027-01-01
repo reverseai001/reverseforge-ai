@@ -88,8 +88,8 @@ def main():
                 try:
                     now,x=ueanim.back(b,(o.work/f"b/{i}-{do}.glb").read_bytes());e.update({k:v for k,v in x.items() if k!="changed"},what=dict(Counter(c["what"] for c in x.get("changed",[]))),first=x.get("changed",[])[:3],same_bytes=now==b)
                     if do=="bones":
-                        # a tenth of a metre is ten of the centimetres of Unreal, for every key of every bone that was moved
-                        was={t["bone"]:t for t in ueanim.read(b)["tracks"]};steps=[math.dist(v,nifmove.value((False,was[t["bone"]]["translation"]),f,False)) for t in ueanim.read(now)["tracks"] if t["translation"] and t["translation"]!=was[t["bone"]]["translation"] for f,v in t["translation"]];e["moved_by_centimetres"]=[min(steps),max(steps)] if steps else None;e["turns_kept"]=all(t["rotation"]==was[t["bone"]]["rotation"] for t in ueanim.read(now)["tracks"])
+                        # a tenth of a metre is ten of the centimetres of Unreal, for every key of every bone that was moved; below a root that is a hundred times larger it is a hundredth of that
+                        was={t["bone"]:t for t in ueanim.read(b)["tracks"]};by=ueanim._even({i:q["scale"][0] for i,q in enumerate(about["rest"]) if abs(q["scale"][0]-1)>1e-3},{i:q["parent"] for i,q in enumerate(about["bones"]) if q["parent"]>=0});steps=[by(t["bone"],"translation")*math.dist(v,nifmove.value((False,was[t["bone"]]["translation"]),f,False)) for t in ueanim.read(now)["tracks"] if t["translation"] and t["translation"]!=was[t["bone"]]["translation"] for f,v in t["translation"]];e["moved_by_centimetres"]=[min(steps),max(steps)] if steps else None;e["turns_kept"]=all(t["rotation"]==was[t["bone"]]["rotation"] for t in ueanim.read(now)["tracks"])
                 except (ValueError,OSError) as w:e["refused"]=str(w)[:200]
     if files:
         box=o.box.parent/"own_moves_P.utoc"

@@ -184,20 +184,31 @@ def _swap(kind,v):
     return (-v[0],-v[2],-v[1],v[3]) if kind=="rotation" else (v[0],v[2],v[1])
 def _out(kind,v):v=_swap(kind,v);return tuple(x/100 for x in v) if kind=="translation" else v
 def _in(kind,v):v=_swap(kind,v);return tuple(x*100 for x in v) if kind=="translation" else v
-def _seen(r,seconds):
+def _seen(r,seconds,by):
     """{(bone, kind): (False, [(second, value in glTF)])} of a movement."""
-    step=seconds/max(1,r["frames"]-1);return {(t["bone"],k):(False,[(f*step,_out(k,v)) for f,v in t[k]]) for t in r["tracks"] for k in KINDS if t[k]}
+    step=seconds/max(1,r["frames"]-1);return {(t["bone"],k):(False,[(f*step,tuple(x*by(t["bone"],k) for x in _out(k,v))) for f,v in t[k]]) for t in r["tracks"] for k in KINDS if t[k]}
+def _even(sizes,above):
+    """Bones without a size of their own, as the model has them in its .glb (uemesh._unsized), so that both fit together in an editor. Gives what a place or a size of a bone is multiplied by."""
+    def whole(i):
+        k=1.0
+        for _ in range(500):
+            if i is None:break
+            k*=sizes.get(i,1.0);i=above.get(i)
+        return k
+    return lambda i,kind:whole(above.get(i)) if kind=="translation" else 1/sizes.get(i,1.0) if kind=="scale" else 1.0
 def glb(b,name,about):
     """(.glb, what is in it). about: {seconds, bones: [{name, parent}], rest: [{translation, rotation, scale}]} of the skeleton, as the reader of Unreal tells it."""
     from . import gltf,nifmove
     r=read(b);bones=about["bones"];rest=about["rest"];seconds=float(about["seconds"])
     if len(rest)!=len(bones) or max(t["bone"] for t in r["tracks"])>=len(bones):raise ValueError("The skeleton of this movement has fewer bones than it moves")
     if not seconds>0 and r["frames"]>1:raise ValueError("How long this movement takes is not known")
-    lines=_seen(r,seconds);g=gltf.Glb({"model":"unreal-movement"});n=g.d["nodes"];n.append({"name":f"{_ROOT} {seconds:.9g}s","children":[]})
+    sizes={i:t["scale"] for i,t in enumerate(rest) if any(abs(v-1)>1e-3 for v in t["scale"])}
+    sizes={i:v[0] for i,v in sizes.items()} if len(sizes)<4 and all(v[0]>1e-3 and max(v)-min(v)<=1e-3*v[0] for v in sizes.values()) else {};by=_even(sizes,{i:x["parent"] for i,x in enumerate(bones) if x["parent"]>=0})
+    lines=_seen(r,seconds,by);g=gltf.Glb({"model":"unreal-movement"});n=g.d["nodes"];n.append({"name":f"{_ROOT} {seconds:.9g}s"+"".join(f" {i}x{v:.6g}" for i,v in sizes.items()),"children":[]})
     for i,(x,t) in enumerate(zip(bones,rest)):
         up=x["parent"]
         if up>=i:raise ValueError("The skeleton of this movement is damaged")
-        n.append({"name":f"{x['name']}#{i}",**{k:list(_out(k,t[k])) for k in KINDS}});n[up+1 if up>=0 else 0].setdefault("children",[]).append(i+1)
+        n.append({"name":f"{x['name']}#{i}",**{k:[v*by(i,k) for v in _out(k,t[k])] for k in KINDS}});n[up+1 if up>=0 else 0].setdefault("children",[]).append(i+1)
     g.d["skins"].append({"name":"Skeleton","joints":list(range(1,len(bones)+1))})
     g.motion(name,[(bone+1,k,False,[t for t,_ in keys],[v for _,v in keys]) for (bone,k),(_,keys) in ((x,(s,nifmove._fine(y) if x[1]=="rotation" else y)) for x,(s,y) in lines.items())])
     extra=about.get("additive") not in (None,"AAT_None")
@@ -215,11 +226,15 @@ def back(b,new,*,grow=longer):
             for w,line in v["lines"].items():
                 if (int(i),w) in by:raise ValueError("The .glb holds several movements of the same bone. Export only the one that belongs to this file")
                 by[int(i),w]=line
-    for x in gltf.nodes(new):
-        if (m:=re.match(_ROOT+r" ([\d.e+-]+)s(\.\d+)?$",x)):seconds=float(m[1])
+    sizes={};above={};number=lambda x:int(n) if x and "#" in x and (n:=gltf.plain(x).rpartition("#")[2]).isdigit() else None
+    for x,up in gltf.nodes(new):
+        if (m:=re.match(_ROOT+r" ([\d.e+-]+)s((?: \d+x[\d.e+-]+)*)(\.\d+)?$",x)):seconds=float(m[1]);sizes={int(a):float(c) for a,c in (q.split("x") for q in m[2].split())}
+        if number(x) is not None and number(up) is not None:above[number(x)]=number(up)
+    if any(not 1e-6<v<1e9 for v in sizes.values()):raise ValueError("The .glb says an odd size for a bone")
+    by_=_even(sizes,above)
     if not any(t["bone"]==i for t in r["tracks"] for i,_ in by):raise ValueError("No bone of the .glb has the name of a bone that this movement moves")
     if seconds is None:raise ValueError(f"The .glb lost the object that says how long the movement takes ({_ROOT} ...s). Keep it in the editor")
-    n=r["frames"];put_={};changed=[];lines=_seen(r,seconds);missing=set()
+    n=r["frames"];put_={};changed=[];lines=_seen(r,seconds,by_);missing=set()
     for t in r["tracks"]:
         for k in KINDS:
             now=by.get((t["bone"],WAY[k]));turn=k=="rotation"
@@ -230,7 +245,7 @@ def back(b,new,*,grow=longer):
             if old and nifmove._same(old,now,turn):continue
             if not old and len(now[1])>0 and all((nifmove._angle(v,now[1][0][1])<.1 if turn else max(abs(a-c) for a,c in zip(v,now[1][0][1]))<1e-4) for _,v in now[1]):continue  # the movement says nothing of it, and it stands still
             if now[1][-1][0]>seconds+.75*seconds/max(1,n-1)+.05:raise ValueError("The new movement is longer. Only a change within the same time can go back")
-            rows=[(float(f),_in(k,nifmove.value(now,seconds*f/max(1,n-1),turn))) for f in range(n)];first=rows[0][1]
+            rows=[(float(f),_in(k,tuple(x/by_(t["bone"],k) for x in nifmove.value(now,seconds*f/max(1,n-1),turn)))) for f in range(n)];first=rows[0][1]
             if all(nifmove._angle(v,first)<.005 if turn else max(abs(a-c) for a,c in zip(v,first))<(1e-3 if k=="translation" else 1e-5) for _,v in rows):rows=[(0.0,first)]
             put_[t["bone"],k]=rows;changed.append({"bone":t["bone"],"what":SAYS[k],"keys":len(rows)})
     moved={t["bone"] for t in r["tracks"]};other={i for i,_ in by if i not in moved}

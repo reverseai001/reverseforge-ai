@@ -82,6 +82,11 @@ class Movement(unittest.TestCase):
         self.near(m["b0#0"]["lines"]["at"][1],[(0,(.01,0,0)),(.5,(.02,0,0)),(2,(.03,0,0))]);self.assertEqual(ueanim.back(b,g)[0],b);self.assertEqual(ueanim.back(b,g)[1]["state"],"the same")
         now,said=ueanim.back(b,self.turned(g,{("b0#0","translation"):lambda v:(v[0],v[1]+1,v[2])}));self.assertEqual([(x["bone"],x["what"]) for x in said["changed"]],[(0,"place")]);a,c=ueanim.read(now)["tracks"];was=ueanim.read(b)["tracks"];self.assertEqual(a["rotation"],was[0]["rotation"]);self.assertEqual(c,was[1]);self.near(a["translation"],[(0,(1,0,100)),(1,(2,0,100)),(2,(2+1/3,0,100)),(3,(2+2/3,0,100)),(4,(3,0,100))],1e-4)
         flat=self.turned(g,{("b4#4","rotation"):lambda v:(1,0,0,0)});now,_=ueanim.back(b,flat);self.near(ueanim.read(now)["tracks"][1]["rotation"],[(0,(-1,0,0,0))])
+    def test_a_root_that_is_a_hundred_times_larger(self):
+        """The .glb has bones without sizes, like the one of the model, and what comes back counts in the numbers of Unreal again."""
+        b=boxed(own());about=self.about();about["rest"]=[{**t,"scale":[100,100,100] if i==0 else [1,1,1.0000001]} for i,t in enumerate(about["rest"])];g,_=ueanim.glb(b,"Walk",about);d=gltf._open(g)[0];self.assertEqual(d["nodes"][0]["name"],"Unreal 2s 0x100");self.assertEqual([round(v,4) for v in d["nodes"][2]["translation"]],[0,10,0]);self.assertEqual([round(v,4) for v in d["nodes"][1]["scale"]],[1,1,1]);self.assertEqual(ueanim.back(b,g)[0],b)
+        b=ueanim.put(b,{(4,"translation"):[(0.0,(1.0,0,0)),(4.0,(2.0,0,0))],(0,"scale"):[(0.0,(100.0,)*3)]},grow=ueanim.longer);g,_=ueanim.glb(b,"Walk",about);m=gltf.motions(g)["Walk"];self.near(m["b4#4"]["lines"]["at"][1],[(0,(1,0,0)),(2,(2,0,0))]);self.near(m["b0#0"]["lines"]["scale"][1],[(0,(1,1,1))]);self.assertEqual(ueanim.back(b,g)[0],b)
+        now,_=ueanim.back(b,self.turned(g,{("b4#4","translation"):lambda v:(v[0]+1,0,0),("b0#0","scale"):lambda v:(2,2,2)}));a,c=ueanim.read(now)["tracks"];self.near(c["translation"],[(i,(2+i/4,0,0)) for i in range(5)],1e-5);self.near(a["scale"],[(0,(200,200,200))],1e-3)
     def test_what_does_not_come_back(self):
         b=boxed(own());g,_=ueanim.glb(b,"Walk",self.about())
         with self.assertRaisesRegex(ValueError,"fewer bones"):ueanim.glb(b,"Walk",self.about(3))

@@ -207,7 +207,7 @@ class Skin(unittest.TestCase):
         """The .glb of another reader, named and numbered, then with other weights."""
         _,s=uemesh.levels(parts)[0];w=ueskin.Weights(parts[".uasset"],s).rows;bones=[{"name":f"b{i}"} for i in range(10)];used=sorted({i for f in s.faces for i in f});to={i:k for k,i in enumerate(used)};out=[]
         for f in (lambda i,h:h,change):
-            g=gltf.Glb({});n=g.d["nodes"];n.append({"name":"all","children":list(range(1,11))});n+=[{"name":b["name"]} for b in bones];g.d["skins"].append({"joints":list(range(1,11))});held=[sorted(f(i,{k:x/sum(w[i].values()) for k,x in w[i].items()}).items())[:4] for i in used];held=[h+[(0,0.0)]*(4-len(h)) for h in held]
+            g=gltf.Glb({});n=g.d["nodes"];n.append({"name":"all","children":list(range(1,11))});n+=[{"name":b["name"]} for b in bones];g.d["skins"].append({"joints":list(range(1,11))});held=[sorted(f(i,{k:x/sum(w[i].values()) for k,x in w[i].items()}).items(),key=lambda x:-x[1])[:4] for i in used];held=[[(k,x/sum(y for _,y in h)) for k,x in h] for h in held];held=[h+[(0,0.0)]*(4-len(h)) for h in held]
             n.append({"name":"SK","skin":0,"mesh":g.mesh("SK",at=[s.at[i] for i in used],uv=[s.uv[i] for i in used],normals=[s.normals[i] for i in used],faces=[tuple(to[i] for i in f) for f in s.faces],joints=[tuple(k for k,_ in h) for h in held],weights=[tuple(x for _,x in h) for h in held])});out.append(uemesh.number(ueskin.named(bytes(g),bones),parts))
         return out
     def test_every_form_is_read(self):
@@ -218,6 +218,12 @@ class Skin(unittest.TestCase):
             parts={".uasset":asset(skinned(HOLD,**how))};same,new=self.glb(parts,lambda i,h:{4:.25,7:.75} if i==1 else h);self.assertEqual(uemesh.put(parts,same),(parts,{"state":"the same","vertices":5}));self.assertEqual(ueskin.agree(same,parts)["as_here"],4)
             now,r=uemesh.put(parts,new);self.assertEqual((r["weights"],r["state"]),(1,"changed in place"));w=ueskin.Weights(now[".uasset"],uemesh.levels(now)[0][1]);self.assertEqual([round(w.rows[1][k]/w.top,2) for k in (7,4)],[.75,.25]);self.assertEqual([w.rows[i] for i in (0,2,3,4)],[ueskin.Weights(parts[".uasset"],uemesh.levels(parts)[0][1]).rows[i] for i in (0,2,3,4)])
         _,three=self.glb(parts,lambda i,h:{7:.5,2:.25,9:.25} if i==3 else h);now,_=uemesh.put(parts,three);self.assertEqual(struct.unpack_from("<I",now[".uasset"],ueskin.Weights(now[".uasset"],uemesh.levels(now)[0][1]).sections[1][3])[0],3)
+    def test_more_bones_than_a_glb_holds(self):
+        """An editor gives back the strongest four. That alone is no change, and a real one is written."""
+        six=[HOLD[0],[(0,90),(1,60),(2,40),(3,30),(4,20),(5,15)],*HOLD[2:]];parts={".uasset":asset(skinned(six,parts=((0,3,(4,7,1,3,5,6)),(3,2,(7,2,9))),most=8))};same,new=self.glb(parts,lambda i,h:{4:1} if i==1 else h)
+        self.assertEqual(uemesh.put(parts,same),(parts,{"state":"the same","vertices":5}));z=ueskin.agree(same,parts);self.assertEqual((z["as_here"],z["more_than_four"]),(z["vertices"],1))
+        now,r=uemesh.put(parts,new);self.assertEqual((r["weights"],ueskin.Weights(now[".uasset"],uemesh.levels(now)[0][1]).rows[1]),(1,{4:255}))
+        _,weak=self.glb(parts,lambda i,h:{k:h[k] for k in (4,7,1,6)} if i==1 else h);self.assertEqual(uemesh.put(parts,weak)[1]["weights"],1)
     def test_what_is_refused(self):
         parts={".uasset":asset(skinned(HOLD))};_,far=self.glb(parts,lambda i,h:{9:1} if i==0 else h)
         with self.assertRaisesRegex(ValueError,"bone number 9"):uemesh.put(parts,far)

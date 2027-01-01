@@ -94,8 +94,8 @@ def motions(b):
     try:return _motions(b)
     except (struct.error,KeyError,IndexError,TypeError,AttributeError,ZeroDivisionError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
 def nodes(b):
-    """The names of all objects of a .glb."""
-    try:return [str(x.get("name","")) for x in _open(b)[0].get("nodes",[])]
+    """[(name, name of what it lies in or None)] of all objects of a .glb."""
+    try:n=_open(b)[0].get("nodes",[]);up={c:i for i,x in enumerate(n) for c in x.get("children",())};return [(str(x.get("name","")),str(n[up[i]].get("name","")) if i in up else None) for i,x in enumerate(n)]
     except (struct.error,KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
 def _motions(b):
     d,column=_open(b);nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};out={}

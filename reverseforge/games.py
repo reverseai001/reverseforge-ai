@@ -275,11 +275,13 @@ class Games:
         d={"schema_version":1,"id":"G-"+uuid.uuid4().hex[:16],"title":g["title"],"folder":g["folder"],"exe":g["exe"],"store":g["store"],"store_id":g["store_id"],"updating":g["updating"],"linked":now,"checked":now,"found":v,"own_version":None,"mark":None,"changed":None,"profile":None,"given":[]}
         with projects._lock(root):_save(root,d)
         return view(d)
-    def list(self,root):rows_,bad=_all(root);rows_=[fresh(root,d["id"]) for d in rows_];return {"games":[{**view(d),"work":self._work(root,d["id"])} for d in rows_],"damaged":bad}
+    def list(self,root):rows_,bad=_all(root);work={d["id"]:self._work(root,d["id"]) for d in rows_};return {"games":[{**view(fresh(root,d["id"])),"work":work[d["id"]]} for d in rows_],"damaged":bad}
     def _work(self,root,ident):
         """How far the index is, or why it ended without one."""
         r=self.active.get((str(root),ident));why=self.failed.get((str(root),ident));return dict(r["state"]) if r else {"phase":"failed","problem":why} if why else None
-    def show(self,root,ident):return {**view(load(root,ident)),"work":self._work(root,ident)}
+    def show(self,root,ident):
+        """The work is asked first. The other way round it could end in between, and the answer would be a finished look without what it found."""
+        work=self._work(root,ident);return {**view(load(root,ident)),"work":work}
     def set(self,root,ident,*,title=None,own_version=None,seen=False):
         """The person corrects the name or the version. An empty version goes back to what was found."""
         with projects._lock(root):
@@ -289,7 +291,7 @@ class Games:
             if seen:d["changed"]=None
             _save(root,d)
         return self.show(root,ident)
-    def again(self,root,ident):return {**view(_again(root,ident)),"work":self._work(root,ident)}
+    def again(self,root,ident):work=self._work(root,ident);return {**view(_again(root,ident)),"work":work}
     def unlink(self,root,ident):
         """Forget the link and its index. The game and the copies in the project stay."""
         import shutil

@@ -7,7 +7,7 @@ import re
 import struct
 from . import gltf
 
-_TAIL=re.compile(rb"(?s)(?=\xff\xff\0{16}\xff{4})");MOST=12
+_TAIL=re.compile(rb"(?s)(?=\xff\xff\0{16}\xff{4})");MOST=12;FOUR=4
 def _sections(b,end,count):
     """[(first vertex, number of vertices, bones, where it stands how many bones a vertex has at most)] of the level whose lists begin at end, or None. They have no cloth, and together they hold every vertex once."""
     got=None;chain=[];u=lambda at:struct.unpack_from("<I",b,at)[0]
@@ -62,6 +62,10 @@ class Weights:
 def bone(name):
     """The number of a bone that named() wrote behind its name, or None."""
     n=gltf.plain(name).rpartition("#")[2];return int(n) if "#" in name and n.isdigit() else None
+def _four(was,new):
+    """was without the bones that a .glb with room for four left out, or was itself. The ones left out may not be stronger than one that stayed."""
+    kept={x:was[x] for x in new if x in was};out=[w for x,w in was.items() if x not in new]
+    return kept if len(new)==FOUR<len(was) and len(kept)==FOUR and max(out)<=min(kept.values()) else was
 def change(b,s,held,now):
     """How many vertices hang on their bones in another way than in the asset b; they are written into now. held: {name: weight} of each vertex, or None where nothing is known."""
     if not held or all(h is None for h in held):return 0
@@ -73,8 +77,8 @@ def change(b,s,held,now):
             j=bone(name)
             if j is None:raise ValueError(f"The bone {name} has no number of this model. Keep the names of the bones in the editor")
             new[j]=new.get(j,0)+x
-        k=w.spots[i][1];want=w.whole(new,k);was=w.whole(w.rows[i],k)
-        if all(abs(want.get(x,0)-was.get(x,0))<=1+w.top//5000 for x in {*want,*was}):continue
+        k=w.spots[i][1];want=w.whole(new,k);old=_four(w.rows[i],{x:y for x,y in new.items() if y>0});was=w.whole(old,k)
+        if all(abs(want.get(x,0)-was.get(x,0))<=1+(old is not w.rows[i])+w.top//5000 for x in {*want,*was}):continue
         for v in s.twins[i]:
             lost=[x for x in want if x not in w.sections[w.part[v]][2]]
             if lost:raise ValueError(f"A vertex of the new model hangs on bone number {lost[0]}, which this part of the model does not use. In an asset of Unreal a vertex can only go to bones that its part uses already")
@@ -82,14 +86,14 @@ def change(b,s,held,now):
         n+=1
     return n
 def agree(glb,parts):
-    """Whether a .glb of another reader holds the same weights as the asset: {vertices, as_here, farthest}. The .glb is one that uemesh.number() and named() made."""
+    """Whether a .glb of another reader holds the same weights as the asset: {vertices, as_here, farthest, more_than_four: how many of them hang on more bones than such a .glb holds, where the strongest four are compared}. The .glb is one that uemesh.number() and named() made."""
     from . import uemesh
-    rows=[(round(n[0]),h) for o in gltf.read(glb) for n,h in zip(o["numbers"],o["held"])];end,s=uemesh.levels(parts)[0];w=Weights(parts[end],s);far=0.0;good=0
+    rows=[(round(n[0]),h) for o in gltf.read(glb) for n,h in zip(o["numbers"],o["held"])];end,s=uemesh.levels(parts)[0];w=Weights(parts[end],s);far=0.0;good=many=0
     for i,h in rows:
-        new={bone(k):x for k,x in h.items()};best=1.0
-        for v in s.twins[s.first[i]]:was=w.rows[v];all_=sum(was.values());best=min(best,max(abs(new.get(k,0)-was.get(k,0)/all_) for k in {*new,*was}))
+        new={bone(k):x for k,x in h.items()};best=1.0;many+=len(w.rows[s.first[i]])>FOUR
+        for v in s.twins[s.first[i]]:was=_four(w.rows[v],{k:x for k,x in new.items() if x>0});all_=sum(was.values());best=min(best,max(abs(new.get(k,0)-was.get(k,0)/all_) for k in {*new,*was}))
         far=max(far,best);good+=best<=1.5/w.top+1e-4
-    return {"vertices":len(rows),"as_here":good,"farthest":far}
+    return {"vertices":len(rows),"as_here":good,"farthest":far,"more_than_four":many}
 def named(glb,bones):
     """The .glb with the number of each bone behind its name, so that it is known again after an editor. bones: [{name}] in the order of Unreal."""
     from .uemesh import _doc

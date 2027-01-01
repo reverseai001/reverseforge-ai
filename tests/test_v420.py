@@ -84,6 +84,15 @@ class LinkTests(Base):
         self.assertEqual((v["title"],v["store"],v["exe"],p["files"],p["hashed"]),("Lab Game","steam","Lab.exe",9,7));self.assertEqual((p["engines"][0]["engine"],p["engines"][0]["variant"],p["architecture"],p["loaders"]),("unity","mono-candidate","x86_64",["BepInEx"]));self.assertEqual([a["name"] for a in p["apis"]],["Direct3D 11","OpenGL"])
         self.assertEqual(self.tree(self.lab),before);self.assertEqual(self.call("files.list",project=self.p)["files"],[]);self.assertEqual(self.g("link",path=str(self.lab))["id"],i);self.assertEqual(len(self.g("list")["games"]),1)
         self.g("unlink",game=i);self.assertEqual(self.g("list")["games"],[]);self.assertEqual(self.tree(self.lab),before);self.assertEqual([p.name for p in (self.root/"private/games").iterdir()],[])
+    def test_a_look_that_ends_while_it_is_shown(self):
+        """The answer never says that the look is over without what it found."""
+        i=self.g("link",path=str(self.lab))["id"];real=games.load;once=[]
+        def load(root,ident):
+            d=real(root,ident)
+            if not once:once.append(1);games.index(root,ident)
+            return d
+        with patch.object(games,"load",load),patch.object(games.Games,"_work",lambda *a:None if once else {"phase":"reading"}):v=self.g("show",game=i)
+        self.assertTrue(v["work"] or v["profile"],v)
     def test_only_what_changed_is_read_again(self):
         i=self.ready();self.assertEqual(games.index(self.root,i)["read"],0);(self.lab/"BepInEx/config/settings.cfg").write_bytes(b"[Video]\nShadows = 4\n");(self.lab/"UnityCrashHandler64.exe").unlink();write(self.lab,{"novo.json":b"{}"})
         r=games.index(self.root,i);self.assertEqual({k:r[k] for k in ("files","new","changed","gone","read")},{"files":9,"new":1,"changed":1,"gone":1,"read":2});self.assertEqual(self.g("files",game=i,text="crash")["total"],0)
