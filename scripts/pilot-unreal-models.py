@@ -2,7 +2,7 @@
 
     python scripts/pilot-unreal-models.py UNREAL_MODELS.dll FOLDER [--oodle LIBRARY] [--marauder marauder] [--blender blender] [--out RESULT.json]     needs: numpy; for animations usd-core
 
-Two public projects: the test project of CUE4Parse (Unreal 5.8 and 6.0, a few triangles, one skeleton, stored in several ways) and a simulator of an excavator (Unreal 5.1,
+Three public projects: a game of Unreal 5.0 (enemies with bones; no list of its properties is public), the test project of CUE4Parse (Unreal 5.8 and 6.0, a few triangles, one skeleton, stored in several ways) and a simulator of an excavator (Unreal 5.1,
 packed with Oodle; opened by ooz when --oodle names it). That one
 is stored as most published games are, without the names of its properties. --marauder (MIT) reads them out of the program file of the game, which is never started. What does not come from the program under test: the box around every model, which Unreal itself wrote into the asset; the
 excavator as its makers published it for another program (STL); the test project stored plain, zipped and packed, which has to give the same models; Blender and the USD library
@@ -43,7 +43,7 @@ def usd(p):
     s=Usd.Stage.Open(str(p));a=[UsdSkel.Animation(x) for x in s.Traverse() if x.IsA(UsdSkel.Animation)];return {"animations":len(a),"joints":[len(x.GetJointsAttr().Get() or ()) for x in a],"times":[len(x.GetRotationsAttr().GetTimeSamples()) for x in a]}
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--marauder");a.add_argument("--blender");a.add_argument("--out",type=Path,default=Path("pilot-unreal-models.json"));o=a.parse_args();o.folder.mkdir(parents=True,exist_ok=True)
-    jobs=[subprocess.Popen([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only",x]) for x in ("CUE4Parse","excavator")]
+    jobs=[subprocess.Popen([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only",x]) for x in ("CUE4Parse","excavator","Origami-Siege")]
     program="game/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe"
     for n,(url,want) in {**MORE,**({program:EXE} if o.marauder else {})}.items():
         with urllib.request.urlopen(url,timeout=90) as r:b=r.read()
@@ -60,6 +60,10 @@ def main():
     if o.marauder:
         t=time.monotonic();r=subprocess.run([o.marauder,"generate",str(o.folder/program),"--paks",str(dig),"-o",str(o.folder/"found.usmap"),"--report",str(o.folder/"found.json")],capture_output=True,text=True,timeout=900);found={"ended":r.returncode,"seconds":round(time.monotonic()-t,1),"said":(r.stdout+r.stderr)[-2500:]};print(found["said"],flush=True)
         if (o.folder/"found.usmap").is_file():runs.append(("excavator with the list out of its program",[dig,"--game","GAME_UE5_1","--mappings",o.folder/"found.usmap"]))
+    # a game of Unreal 5.0 with enemies that have bones and move. Its program is not public, so the lists of two other versions are tried: what Unreal wrote about each model says which reads it right
+    siege=next(o.folder.rglob("OrigamiSiege-Windows.utoc")).parent
+    for n in ("found.usmap","UE5_8.usmap"):
+        if (o.folder/n).is_file():runs.append((f"siege with {n}",[siege,"--game","GAME_UE5_0","--mappings",o.folder/n]))
     result=[];seen={};shapes={}
     for name,args in runs:
         t=time.monotonic();to=o.folder/"out"/name.replace(" ","_");env={**os.environ};env.pop("REVERSEFORGE_OODLE",None)
@@ -83,6 +87,7 @@ def main():
                     except Exception as e:moves.append({"name":x["name"],"error":f"{type(e).__name__}: {e}"[:200]})
         good=[c for _,_,c in checks if "error" not in c];row["glb"]={"files":len(checks),"read":len(good),"errors":dict(Counter(c["error"] for _,_,c in checks if "error" in c)),"triangles":sum(c["triangles"] for c in good),"triangles_as_unreal_says":sum(bool(c.get("triangles_agree")) for c in good),"box_as_unreal_says":sum(c.get("box_off",9)<.01 for _,n,c in checks if n==0 and "error" not in c),"first_levels":sum(n==0 for _,n,_ in checks),"with_uv":sum(c["uv"] for c in good),"with_normals":sum(c["normals"] for c in good),"faces_to_the_normal":round(float(np.median([c["faces_to_the_normal"] for c in good if "faces_to_the_normal" in c] or [0])),4),"with_bones":sum(c["bones"]>0 for c in good)}
         row["odd"]=[{"file":f,**c} for f,n,c in checks if "error" in c or c.get("triangles_agree") is False or n==0 and c.get("box_off",9)>=.01][:12];row["animations"]=moves[:10];seen[name]=marks
+        if name.startswith("siege"):row["with_bones"]=[{"file":f,**c} for f,n,c in checks if n==0 and c.get("bones_of_unreal")]
         if name.startswith("UE"):row["checks"]=[{"file":f,**c} for f,_,c in checks];row["models"]=[{k:x[k] for k in ("name","kind","about","error")} for x in d["models"]]
         print(json.dumps({k:v for k,v in row.items() if k not in ("checks","models")}),flush=True)
     same={}

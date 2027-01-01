@@ -1063,7 +1063,7 @@ Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mat
 | Recusadas, com o motivo | 126: cubos, listas e volumes, formatos não tratados, e 16 com níveis em uma ordem desconhecida |
 | Trocadas em um pacote pequeno, lidas pelo repak | 10 de 10 |
 
-**Texturas de outro tamanho na Unreal 4** (`scripts/pilot-unreal-grow.py`, `unreal-grow-1.json`, em `e94a157`). Cada textura ganha um nível novo, com o dobro do lado e bytes que nenhuma outra tem. O CUE4Parse lê o jogo como é, e depois só o pacote novo; cada nível precisa ter o tamanho e o SHA-256 pedidos.
+**Texturas de outro tamanho na Unreal 4** (`scripts/pilot-unreal-grow.py`, `unreal-grow-1.json`, em `96da2bb`). Cada textura ganha um nível novo, com o dobro do lado e bytes que nenhuma outra tem. O CUE4Parse lê o jogo como é, e depois só o pacote novo; cada nível precisa ter o tamanho e o SHA-256 pedidos.
 
 | Pergunta | 4.7 | 4.2x |
 | --- | --- | --- |
@@ -1073,4 +1073,4 @@ Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mat
 
 - **O que isto não mostra:** que o jogo carrega ou exibe o nível novo. Um limite de tamanho do próprio jogo pode escondê-lo.
 
-**E na Unreal 5.3 e mais novas, em contêiner** (`uetex._loaded`). O cabeçalho tem uma lista com o lugar e o tamanho de cada nível; o motor a refaz, com tudo o que vem depois dela. Em 320 texturas de cinco contêineres públicos (um mod do Oblivion Remastered e projetos da 5.8 e da 6.0): o mesmo tamanho devolve os mesmos bytes em 320, e 2 e 4 vezes maior e de volta, em 640 de 640. A conferência pelo CUE4Parse e pelo retoc está no mesmo piloto. Nas versões 5.0 a 5.2 a lista não existe, e o tamanho tem de ficar.
+**E na Unreal 5.3 e mais novas, em contêiner** (`uetex._loaded`). O cabeçalho tem uma lista com o lugar e o tamanho de cada nível; o motor a refaz, com tudo o que vem depois dela. Em 320 texturas de cinco contêineres públicos (um mod do Oblivion Remastered e projetos da 5.8 e da 6.0): o mesmo tamanho devolve os mesmos bytes em 320, e 2 e 4 vezes maior e de volta, em 640 de 640. No mesmo piloto, o CUE4Parse lê como pedido as 9 texturas da 5.8 e as 9 da 6.0. O retoc confere os contêineres da 5.3 e da 5.8; a versão 0.1.5 dele não conhece a 6.0. O mod da 5.3 vem sem as listas do jogo: com as de outro projeto, o CUE4Parse só lê 44 das 284 texturas originais, e lê 44 das crescidas. As outras 240 ficam sem segunda testemunha para os pontos. Nas versões 5.0 a 5.2 a lista não existe, e o tamanho tem de ficar.

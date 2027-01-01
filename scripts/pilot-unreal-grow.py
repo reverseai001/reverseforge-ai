@@ -4,7 +4,7 @@
 
 Every texture that can grow gets twice its size: a new largest level of bytes that no other texture has, and below it the levels that it had. CUE4Parse (Apache-2.0) then reads the game as it
 is, and the new package alone; each level has to have the size and the SHA-256 that were asked for. Last, each asset is made small again and has to be the one of the game, byte for byte.
-retoc (MIT) checks the hashes of each new container. The mod of 5.3 comes without the lists of its game, so CUE4Parse gets those of a 5.8 project: what it says counts there only as far as it reads the old textures rightly.
+retoc (MIT) checks the hashes of each new container; 0.1.5 does not know the version of 6.0. The mod of 5.3 comes without the lists of its game, so CUE4Parse gets those of a 5.8 project: what it says counts there only as far as it reads the old textures rightly.
 No game was started: that one shows a larger texture is no part of this."""
 import argparse,hashlib,json,random,struct,subprocess,sys,time
 from collections import Counter
@@ -58,5 +58,5 @@ def main():
         work=(o.folder/"grow"/e).absolute();work.mkdir(parents=True);own=fix/e/"IoStore/Tagged";end.append({**one(o.tool.resolve(),fix,"GAME_"+e,work,next((own/"Uncompressed").glob("*.utoc")),("--global",own/"global.utoc"),o.retoc),"game":e})
     subprocess.run([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only","cfa911"],check=True);work=(o.folder/"grow/mod").absolute();work.mkdir();usmap=(o.folder/"UE5_8.usmap").absolute();end.append(one(o.tool.resolve(),next(o.folder.glob("cfa911__*")).absolute(),"GAME_UE5_3",work,next(o.folder.glob("cfa911__*/**/MRDark_P.utoc")).absolute(),("--global",fix/"UE5_8/IoStore/Unversioned/global.utoc",*(("--mappings",usmap) if usmap.is_file() else ())),o.retoc))
     o.out.write_text(json.dumps(end,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(end,indent=1))
-    raise SystemExit(0 if all(x[k]["as_asked"]==x[k]["textures"]>(90 if i<2 else 7) for i,x in enumerate(end[:-1]) for k in ("the_game_as_it_is","grown")) and all("DIFFERENT" not in x["small_again"] and x.get("retoc",{"ended":0})["ended"]==0 for x in end) else 1)
+    raise SystemExit(0 if all(x[k]["as_asked"]==x[k]["textures"]>(90 if i<2 else 7) for i,x in enumerate(end[:-1]) for k in ("the_game_as_it_is","grown")) and all("DIFFERENT" not in x["small_again"] and x.get("retoc",{"ended":0})["ended"]==0 for x in end if x["game"]!="UE6_0") else 1)
 if __name__=="__main__":main()

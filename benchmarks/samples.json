@@ -22,6 +22,18 @@
    ]
   },
   {
+   "repo": "Chuchocoronel/Origami-Siege",
+   "license": "MIT",
+   "ref": "1177930a927b00ab9125a0fac5ced8bd0f537c36",
+   "files": [
+    ["OrigamiSiege 5.0/Saved/StagedBuilds/Windows/OrigamiSiege/Content/Paks/OrigamiSiege-Windows.pak",8791527,"4a24c5d525ca0e77d3bb2e16b2197c9d4cfb586094806d5df37ed10dd77471de"],
+    ["OrigamiSiege 5.0/Saved/StagedBuilds/Windows/OrigamiSiege/Content/Paks/OrigamiSiege-Windows.ucas",78511392,"d126312245dd9ad8b59f7af981921ac371a3dfa40db80a3d3264e01ec2ec8d43"],
+    ["OrigamiSiege 5.0/Saved/StagedBuilds/Windows/OrigamiSiege/Content/Paks/OrigamiSiege-Windows.utoc",258517,"45a6364683c7c0a050d04546ce669795ae2247f0a3a56226e43d4dc2d97c2b04"],
+    ["OrigamiSiege 5.0/Saved/StagedBuilds/Windows/OrigamiSiege/Content/Paks/global.ucas",1620160,"e4184fd2385532f5214da162661c121c87f052fd743c455b5a738969ad035af6"],
+    ["OrigamiSiege 5.0/Saved/StagedBuilds/Windows/OrigamiSiege/Content/Paks/global.utoc",503,"e59fef8d307a05c80cba4a582d420e1d6ac0b4695b1fe9f3c5d3951f7de775a2"]
+   ]
+  },
+  {
    "repo": "FabianFG/CUE4Parse",
    "license": "Apache-2.0",
    "ref": "2dcbe0b770e21ebce7d9c40a6763d894ad2aae9e",

@@ -132,6 +132,13 @@ def main():
     box=o.folder/"game/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc";names=o.folder/"found.usmap"
     x=read(o.tool,box.parent,o.folder/"back/dig-first","GAME_UE5_1","--mappings",names,oodle=o.oodle);glbs={n:(r,o.folder/"back/dig-first"/next(f for f in r["files"] if f.endswith(".glb"))) for n,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
     end["excavator"]=every(o.tool,box,glbs,"GAME_UE5_1",o.folder/"back/dig-out",names,None,o.oodle,o.retoc,o.blender);print(json.dumps({"excavator":{k:v for k,v in end["excavator"].items() if k!="_can"}}),flush=True)
+    # a game of Unreal 5.0, whose enemies have bones, with the list of properties that reads the most of its models
+    box=next((o.folder/"Chuchocoronel__Origami-Siege").rglob("OrigamiSiege-Windows.utoc"));best=None
+    for n in ("found.usmap","UE5_8.usmap"):
+        x=read(o.tool,box.parent,o.folder/"back"/("siege-"+n),"GAME_UE5_0","--mappings",o.folder/n,oodle=o.oodle);g={k:(r,o.folder/"back"/("siege-"+n)/next(f for f in r["files"] if f.endswith(".glb"))) for k,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
+        if best is None or len(g)>len(best[1]):best=n,g
+    end["siege"]={"list_of_properties":best[0],"with_bones":sum(bool(r["about"].get("bones")) for r,_ in best[1].values()),**(every(o.tool,box,best[1],"GAME_UE5_0",o.folder/"back/siege-out",o.folder/best[0],None,o.oodle,o.retoc,o.blender) if best[1] else {"models":0})};print(json.dumps({"siege":{k:v for k,v in end["siege"].items() if k!="_can"}}),flush=True)
+    box=o.folder/"game/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc"
     # the way of a person: take a model and a texture, change them, one small container, its receipt
     to=o.folder/"back/person";to.mkdir();t=time.monotonic();m=next(n for n in end["excavator"]["_can"] if "Bucket" in n);tex=None
     a=rework.picture(box,m,to,"glb",authorized=True);p=Path(a["path"]);q=places(p.read_bytes())[0].max(0);p.write_bytes(moved(p.read_bytes(),lambda v:(v[0],v[1]*1.2,v[2])));put={m:p}

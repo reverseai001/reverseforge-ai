@@ -26,7 +26,7 @@
    "form": "pak-3",
    "bytes": 81256268
   },
-  "seconds": 1.5
+  "seconds": 1.4
  },
  {
   "game": "menchelab/vrnetzer_old",
@@ -55,6 +55,299 @@
    "form": "pak-8",
    "bytes": 734043291
   },
-  "seconds": 15.5
+  "seconds": 16.5
+ },
+ {
+  "game": "UE5_8",
+  "textures_read_here": 9,
+  "levels": 24,
+  "the_game_as_it_is": {
+   "textures": 9,
+   "as_asked": 9,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 9,
+   "as_asked": 9,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 9
+  },
+  "not_possible": {
+   "The format of this texture (G16) is not handled here": 1,
+   "The format of this texture (FloatRGBA) is not handled here": 1,
+   "The levels of this texture do not lie in a way that is known here": 2,
+   "The format of this texture (G8) is not handled here": 1,
+   "The format of this texture (R16F) is not handled here": 1
+  },
+  "package": {
+   "form": "utoc",
+   "bytes": 868897
+  },
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "seconds": 0.7
+ },
+ {
+  "game": "UE6_0",
+  "textures_read_here": 9,
+  "levels": 24,
+  "the_game_as_it_is": {
+   "textures": 9,
+   "as_asked": 9,
+   "not_as_asked": []
+  },
+  "grown": {
+   "textures": 9,
+   "as_asked": 9,
+   "not_as_asked": []
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 9
+  },
+  "not_possible": {
+   "The format of this texture (G16) is not handled here": 1,
+   "The format of this texture (FloatRGBA) is not handled here": 1,
+   "The levels of this texture do not lie in a way that is known here": 2,
+   "The format of this texture (G8) is not handled here": 1,
+   "The format of this texture (R16F) is not handled here": 1
+  },
+  "package": {
+   "form": "utoc",
+   "bytes": 868897
+  },
+  "retoc": {
+   "ended": 1,
+   "said": "Error: invalid EIoStoreTocVersion value"
+  },
+  "seconds": 0.7
+ },
+ {
+  "game": "cfa911/Oblivion-Remastered---Mod---Menus-Revamped",
+  "textures_read_here": 284,
+  "levels": 331,
+  "the_game_as_it_is": {
+   "textures": 284,
+   "as_asked": 44,
+   "not_as_asked": [
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_icon_dem01.uasset",
+     "asked": [
+      [
+       256,
+       256
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Stats/T_CircularProgress_bg.uasset",
+     "asked": [
+      [
+       64,
+       64
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Icon_Character/T_CharacterIcon_levelUp.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse05.uasset",
+     "asked": [
+      [
+       256,
+       256
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Enchantment/T_Enchantment_ThinSeparatorLine.uasset",
+     "asked": [
+      [
+       1024,
+       2
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse11.uasset",
+     "asked": [
+      [
+       256,
+       256
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/Quest/T_icon_mythic_dawn.uasset",
+     "asked": [
+      [
+       257,
+       257
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/class/attributes/T_load_image_blunt.uasset",
+     "asked": [
+      [
+       256,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    }
+   ]
+  },
+  "grown": {
+   "textures": 284,
+   "as_asked": 44,
+   "not_as_asked": [
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_icon_dem01.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Stats/T_CircularProgress_bg.uasset",
+     "asked": [
+      [
+       128,
+       128
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Icon_Character/T_CharacterIcon_levelUp.uasset",
+     "asked": [
+      [
+       1024,
+       1024
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse05.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Modern/GameMenuLayer/Enchantment/T_Enchantment_ThinSeparatorLine.uasset",
+     "asked": [
+      [
+       2048,
+       4
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/quests/T_iconse11.uasset",
+     "asked": [
+      [
+       512,
+       512
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/Icons/Quest/T_icon_mythic_dawn.uasset",
+     "asked": [
+      [
+       514,
+       514
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    },
+    {
+     "path": "OblivionRemastered/Content/Art/UI/Icons/Dynamic_Icons/menus/class/attributes/T_load_image_blunt.uasset",
+     "asked": [
+      [
+       512,
+       1024
+      ]
+     ],
+     "read": [],
+     "format": "",
+     "same_pixels": []
+    }
+   ]
+  },
+  "not_read": [],
+  "small_again": {
+   "the same bytes": 284
+  },
+  "not_possible": {},
+  "package": {
+   "form": "utoc",
+   "bytes": 180420892
+  },
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "seconds": 15.8
  }
 ]

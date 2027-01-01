@@ -634,7 +634,7 @@
    "technology": "jrpg",
    "does": "Pacotes, texturas e tabelas de Final Fantasy XVI",
    "mode": "cli",
-   "plan": "pilot",
+   "plan": "manual",
    "level": "researched",
    "license": "MIT",
    "source": "https://github.com/Nenkai/FF16Tools",
@@ -650,8 +650,8 @@
    "needs": [
     ".NET"
    ],
-   "risk": "Precisa do jogo do dono",
-   "criterion": "Extrair e repacotar um arquivo da cópia do dono e obter os mesmos bytes",
+   "risk": "O AGENTS.md do projeto proíbe o uso por IA, também ler o código. Nenhum agente o lê, roda ou integra; só a própria pessoa pode usá-lo",
+   "criterion": "A própria pessoa extrai e repacota um arquivo da cópia dela, sem agente",
    "stage": "D"
   },
   {

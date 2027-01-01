@@ -132,7 +132,7 @@ Usa `guide.py`, `explore.py`, `needs.py` e `modplan.py`, que já dão um próxim
 | Pacotes Unreal | Só a detecção | Listar e ler | Integrar CUE4Parse ou repak por comando |
 | Pacotes REDengine | `redarchive.py`, `cr2w.py`, `redtex.py`, `redmesh.py`: ler, mudar e gravar | O jogo abrir o resultado; modelos com ossos | WolvenKit só como testemunha, no GitHub |
 | FFX/X-2 e FFXII (VBF) | Nada | Listar e extrair | Desenvolver um leitor pequeno; vbf-fs (BSD-3) como referência |
-| Final Fantasy XVI | Nada | Pacotes e texturas | Integrar FF16Tools por comando |
+| Final Fantasy XVI | Nada | Pacotes e texturas | Nenhum caminho com agentes: o FF16Tools proíbe o uso por IA (AGENTS.md dele, 01/01/2027). Só a pessoa, à mão |
 | Trilogia FFXIII | Nada | Pacotes | WhiteBinTools por comando, processo separado |
 | Texturas | DDS, BC1 a BC7, ampliação, conjuntos | KTX, material inteiro | KTX-Software e Blender, como pilotos |
 | Modelos 3D | Nada | Ler, converter, conferir | Blender sem janela |
