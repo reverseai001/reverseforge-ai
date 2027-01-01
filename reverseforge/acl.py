@@ -205,6 +205,13 @@ class Clip:
                     if part[0]==bits:
                         for c,x in zip(self.keep[s],codes):part[2][c]=x
         self.keep=[list(range(self._count(s))) for s in range(len(self.starts))];self.flags&=~(1<<10)
+    def open(self):
+        """A movement that ends where it began does without its last picture. This puts it back, so that the end can be another one; each line is then packed anew."""
+        if not self.loops:return
+        lines={key:self.line(*key) for key in self.order}
+        if self._count(len(self.starts)-1)>31:raise ValueError("This movement ends where it began. Keep its first and its last picture the same")
+        self.fill();self.samples+=1;self.keep[-1].append(len(self.keep[-1]));self.loops=False;self.flags&=~(1<<30)
+        for (k,i),line in lines.items():self.set(k,i,line+line[:1])
     def set(self,k,i,line):
         """Gives a bone other values: one, or one for each picture."""
         if len(line) not in (1,self.samples):raise ValueError("The new movement has another number of pictures")

@@ -1,14 +1,15 @@
 """Movements of Unreal (AnimSequence, 4.25 and later) as the game keeps them: one list of keys for each bone and for its place, its turn and its size. Read without the names of the
-properties, and written again with other keys. The compression is the one that comes with Unreal; movements packed with ACL are known by their name and left alone.
+properties, and written again with other keys. Both compressions are read: the one that comes with Unreal, and ACL, which games from 5.3 on use as a rule (acl.py).
 
 The layout is a fact of the format, as the public readers of it show; the code is ours. It knows itself: behind the keys stand two names, and behind them how long each part of the keys
 is, and the sum has to be the length that was said in front."""
 import math
 import re
 import struct
+from . import acl
 
 KINDS=("translation","rotation","scale");FORMS=("none","float96","fixed48","interval32","fixed32","float32","identity");PER_TRACK=2
-ACL="This movement is packed with ACL. Only the compression that comes with Unreal is read here"
+ACL="This movement is packed with ACL in a way that is not read here"
 NONE="This asset holds no movement in a form that is known here"
 MOST=1<<20
 _NAME=re.compile(rb"(?=([\x02-\xff]\0\0\0)([A-Za-z][\w.\-/ ]*)\0)")
@@ -34,6 +35,16 @@ def find(b):
         bones=_bones(b,start-8,tracks//each)
         if bones is None:continue
         return {"start":start,"size":size,"tail":p,"frames":frames,"form":key,"kinds":tuple(kinds),"stream":stream,"tracks":tracks,"sizes":sizes,"strip":strip,"bones":bones,"codec":codec,"curves":curve}
+    return _acl(b)
+def _acl(b):
+    """The same for a movement packed with ACL: its block says itself how long it is."""
+    at=0
+    while (x:=acl.find(b,at)):
+        start,end=x;at=start+9
+        if start<16 or struct.unpack_from("<2i",b,start-8)[0]<end-start:continue
+        size,apart=struct.unpack_from("<2i",b,start-8);c=acl.Clip(b[start:end]);bones=_bones(b,start-8,c.tracks)
+        if apart or bones is None or start+size>len(b):continue
+        m=re.search(rb"[\x02-\xff]\0\0\0([\w.]*ACL[\w.]*)\0",b);return {"start":start,"size":size,"tail":start+size,"frames":c.samples+c.loops,"bones":bones,"codec":m[1].decode() if m else "ACL","acl":c}
     return None
 def _bones(b,end,n):
     """The bone of each track: its list lies in front of the names of the curves, whose number and width say where."""
@@ -93,6 +104,10 @@ def read(b):
     """{frames, codec, form, tracks: [{bone, translation, rotation, scale}]}; each line is [(frame, values)], or None where the movement says nothing."""
     f=find(b)
     if f is None:raise ValueError(ACL if packed(b) else NONE)
+    if "acl" in f:
+        c=f["acl"];one=lambda v:v and [(float(i),x) for i,x in enumerate(v+v[:1] if c.loops and len(v)>1 else v)];out=[{"bone":bone,**{k:one(c.line(k,i)) for k in KINDS}} for i,bone in enumerate(f["bones"])]
+        if any(not math.isfinite(x) for t in out for k in KINDS for _,v in t[k] or () for x in v):raise ValueError("The keys of this movement are damaged")
+        return {"frames":f["frames"],"codec":f["codec"],"form":"ACL "+{7:"2.0",10:"2.1"}.get(c.version,"2.1 before its release"),"tracks":out}
     return {"frames":f["frames"],"codec":f["codec"],"form":("constant steps","own times","each track its own way")[f["form"]],"tracks":[{"bone":bone,**{k:x and x[0] for k,x in t.items()}} for bone,t in zip(f["bones"],_lines(b,f))]}
 def _lines(b,f):
     """For each track {kind: (line, its bytes)}. The bytes only where each track is packed on its own."""
@@ -134,9 +149,11 @@ def put(b,new,*,grow=None):
     shorter, (old, start, end, bytes) -> new; without it, or when it gives None, the new keys have to fit into the room of the old ones."""
     f=find(b)
     if f is None:raise ValueError(ACL if packed(b) else NONE)
-    lines=_lines(b,f);have={(bone,k) for bone in f["bones"] for k in KINDS};wrong=[x for x in new if x not in have]
+    have={(bone,k) for bone in f["bones"] for k in KINDS};wrong=[x for x in new if x not in have]
     if wrong:raise ValueError(f"The movement has no track for bone {wrong[0][0]}. Only bones that it moves already can be changed")
     if not new:return b
+    if "acl" in f:return _again(b,f,new,grow)
+    lines=_lines(b,f)
     sized=f["sizes"] or any(k=="scale" for _,k in new);last=None
     for short in (False,True):
         places=[];sizes=[];s=bytearray()
@@ -156,6 +173,24 @@ def put(b,new,*,grow=None):
     else:raise ValueError(f"The new movement needs {last-f['size']} bytes more than the old one, and this asset cannot grow here")
     g=find(out)
     if g is None or g["bones"]!=f["bones"] or g["frames"]!=f["frames"]:raise ValueError("The new movement does not read back as it was written")
+    return out
+def _again(b,f,new,grow):
+    """put() for a movement packed with ACL: what is not in new keeps its bits."""
+    from .nifmove import value
+    c=f["acl"];n=f["frames"];rows={}
+    for (bone,k),line in new.items():rows[bone,k]=[tuple(v) for _,v in line] if len(line)==1 else [tuple(value((False,line),float(i),k=="rotation")) for i in range(n)]
+    if c.loops:
+        if any(len(v)>1 and max(abs(x-y) for x,y in zip(v[0],v[-1]))>acl.CLOSE[k] and not(k=="rotation" and max(abs(x+y) for x,y in zip(v[0],v[-1]))<=acl.CLOSE[k]) for (_,k),v in rows.items()):c.open()
+        else:rows={x:v[:-1] if len(v)>1 else v for x,v in rows.items()}
+    at={bone:i for i,bone in enumerate(f["bones"])}
+    for (bone,k),v in rows.items():c.set(k,at[bone],v)
+    block=c.bytes();a=f["start"]-8;z=f["tail"]
+    if len(block)<=f["size"]:out=b[:a+8]+block+bytes(f["size"]-len(block))+b[z:]
+    else:
+        out=grow(b,a,z,struct.pack("<2i",len(block),0)+block) if grow else None
+        if out is None:raise ValueError(f"The new movement needs {len(block)-f['size']} bytes more than the old one, and this asset cannot grow here")
+    g=find(out)
+    if g is None or g["bones"]!=f["bones"] or g["frames"]!=n:raise ValueError("The new movement does not read back as it was written")
     return out
 def longer(b,start,end,new):
     """The asset of a container of Unreal 5 with one part replaced by a longer or shorter one. Only when it holds one object that fills all behind its front, so that nothing else has a place to lose."""

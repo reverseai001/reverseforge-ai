@@ -67,6 +67,27 @@ class Movement(unittest.TestCase):
         bad=asset([0],*stream([(PLACE[:-4]+bytes([0,3,2,0]),None)]))
         with self.assertRaisesRegex(ValueError,"times"):ueanim.read(bad)
         with self.assertRaisesRegex(ValueError,"damaged"):ueanim.read(asset([0],[4000,-1],[],PLACE))
+    def packed(self,loops=False):
+        """The same movement packed with ACL: bone 0 moves and turns, bone 4 only stands, and nothing is said of its size."""
+        from reverseforge import acl
+        from tests.test_acl import block
+        c=acl.Clip(block(2,4 if loops else 5,flags=3<<4|1<<3|1<<2|1<<1|loops<<30));c.set("translation",0,[(float(i),2.0,3.0) for i in range(c.samples)]);c.set("rotation",0,[(0,0,math.sin(i/9),math.cos(i/9)) for i in range(c.samples)]);c.set("rotation",1,[(0,0,1,0)]);b=c.bytes()
+        return b"props\x01\x01"+struct.pack("<5i",1,1234,2,0,4)+struct.pack("<i",1)+b"\x07\0\0\0\0\0\0\0"+struct.pack("<2i",len(b),0)+b+text("AnimBoneCompressionCodec_ACL_0")+text("CurveCodec_0")+struct.pack("<2i",0,5)+b"tail"*3
+    def test_packed_with_acl(self):
+        b=boxed(self.packed());r=ueanim.read(b);self.assertEqual((r["frames"],[t["bone"] for t in r["tracks"]],r["codec"],r["form"]),(5,[0,4],"AnimBoneCompressionCodec_ACL_0","ACL 2.1"));a,c=r["tracks"]
+        self.near(a["translation"],[(i,(i,2,3)) for i in range(5)],1e-3);self.assertEqual(c["rotation"],[(0.0,(0.0,0.0,1.0,0.0))]);self.assertIsNone(c["translation"]);self.assertIsNone(a["scale"]);self.assertEqual(ueanim.put(b,{}),b)
+        new={(4,"translation"):[(0.0,(1.0,0,0)),(4.0,(5.0,0,0))],(0,"scale"):[(0.0,(2.0,2.0,2.0))]};now=ueanim.put(b,new,grow=ueanim.longer);self.assertIsNotNone(uetex._early(now));x,y=ueanim.read(now)["tracks"]
+        self.near(y["translation"],[(i,(1+i,0,0)) for i in range(5)],1e-3);self.assertEqual(x["scale"],[(0.0,(2.0,2.0,2.0))]);self.assertEqual(x["translation"],a["translation"]);self.assertEqual(x["rotation"],a["rotation"])
+        with self.assertRaisesRegex(ValueError,"cannot grow"):ueanim.put(b,{(4,k):[(float(i),(i%3,i%2,i,1)[:4 if k=="rotation" else 3]) for i in range(5)] for k in ueanim.KINDS})
+        # Something shorter fits where the old one was.
+        still=ueanim.put(b,{(0,"translation"):[(0.0,(9.0,9.0,9.0))],(0,"rotation"):[(0.0,(0,0,0,1))]});self.assertEqual(len(still),len(b));self.assertEqual(ueanim.read(still)["tracks"][0]["translation"],[(0.0,(9.0,9.0,9.0))])
+        g,facts=ueanim.glb(b,"Walk",self.about());self.assertEqual(facts["kept_as"],"ACL 2.1");self.assertEqual(ueanim.back(b,g),(b,ueanim.back(b,g)[1]));self.assertEqual(ueanim.back(b,g)[1]["state"],"the same")
+        bad=bytearray(b);bad[b.index(b"\x11\xac\x11\xac")+30]^=1
+        with self.assertRaisesRegex(ValueError,"ACL"):ueanim.read(bytes(bad))
+    def test_packed_with_acl_and_ends_where_it_began(self):
+        b=boxed(self.packed(True));a=ueanim.read(b);self.assertEqual((a["frames"],len(a["tracks"][0]["translation"])),(5,5));self.assertEqual(a["tracks"][0]["translation"][0][1],a["tracks"][0]["translation"][4][1])
+        for last,loops in ((0.0,True),(7.0,False)):
+            line=[(float(i),(float(i),0.0,0.0)) for i in range(4)]+[(4.0,(last,0.0,0.0))];now=ueanim.put(b,{(4,"translation"):line},grow=ueanim.longer);r=ueanim.read(now);self.assertEqual(r["frames"],5);self.near(r["tracks"][1]["translation"],line,1e-3);self.near(r["tracks"][0]["translation"],a["tracks"][0]["translation"],3e-3);self.assertEqual(ueanim.find(now)["acl"].loops,loops)
     def about(self,n=5):return {"seconds":2.0,"bones":[{"name":f"b{i}","parent":i-1} for i in range(n)],"rest":[{"translation":[0,0,10],"rotation":[0,0,0,1],"scale":[1,1,1]}]*n,"additive":"AAT_None"}
     def turned(self,g,change):
         """The .glb with the values of its lines changed, as an editor writes it: {(node, path): function of the value}."""

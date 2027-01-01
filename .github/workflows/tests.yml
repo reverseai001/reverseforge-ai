@@ -621,6 +621,56 @@ jobs:
           name: unreal-study
           path: study-unreal-*.json
 
+  # The movements of whole public games (MIT) of Unreal 5.4, 5.5 and 5.8, packed with ACL: read, changed, and read by ACL itself and by CUE4Parse. Only when asked for.
+  unreal-acl:
+    if: inputs.only == 'unreal-acl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {game: GAME_UE5_4, zip: 'https://github.com/knapeczadam/dae-game-engine-fundamentals-unreal-engine/releases/download/1.0.0/game_engine_fundamentals-unreal_engine-1.0.0-windows-x64.zip'}
+          - {game: GAME_UE5_5, zip: 'https://github.com/FahimKamal/UE5_MazeEscape/releases/download/V-1.00/Blackout.Facility.zip'}
+          - {game: GAME_UE5_8, zip: 'https://github.com/miguelrg14/UE_Lab/releases/download/v1.0.1/03_Pawn-Change-Windows.zip'}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # code of others runs here
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          (for n in 1 2 3; do sudo timeout -k 5 100 sh -c 'apt-get -o Acquire::http::Timeout=20 update -q && apt-get -o Acquire::http::Timeout=20 install -y --no-install-recommends blender python3-numpy' && break; done) >/dev/null 2>&1 & blender=$!
+          python -m pip install -q --only-binary=':all:' numpy==2.3.5 marauder==1.0.0 & pip=$!
+          (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -1) & ooz=$!
+          (git clone -q --filter=blob:none --no-checkout https://github.com/FabianFG/CUE4Parse "$RUNNER_TEMP/cue" && cd "$RUNNER_TEMP/cue" && git sparse-checkout set CUE4Parse-Natives && git checkout -q f2add6564b4b0b0a2e94bec24cdcee25d5281b9c && git submodule -q update --init --recursive --depth 1 CUE4Parse-Natives/ACL/external/acl
+          cmake -S CUE4Parse-Natives -B build -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build build -j4 2>&1 | tail -2) & acl=$!
+          (git clone -q --depth 1 --branch v2.2.0 https://github.com/nfrechette/acl.git "$RUNNER_TEMP/acl" && git -C "$RUNNER_TEMP/acl" submodule update -q --init --depth 1 external/rtm
+          g++ -O2 -std=c++17 -msse4.1 -DWITH_LOOPS=0 -I "$RUNNER_TEMP/acl/includes" -I "$RUNNER_TEMP/acl/external/rtm/includes" -o "$RUNNER_TEMP/witness" scripts/acl-witness.cpp 2>/dev/null) & witness=$!
+          # The game is only read, never started: its container, and the names of the properties out of its program.
+          (mkdir "$RUNNER_TEMP/zip" && curl -fsSL -o "$RUNNER_TEMP/zip/game.zip" "${{ matrix.zip }}" && sha256sum "$RUNNER_TEMP/zip/game.zip" && python -I scripts/take-game.py "$RUNNER_TEMP/zip/game.zip" "$RUNNER_TEMP/game") & samples=$!
+          dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly; built=$?
+          wait $pip && wait $ooz && wait $acl && wait $witness && wait $samples && wait $blender && cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/" && exit $built
+      - run: |
+          ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"; box="$(find "$RUNNER_TEMP/game" -name "*.utoc" ! -name global.utoc -size +1k | head -1)"; exe="$(find "$RUNNER_TEMP/game" -name "*.exe" -size +40M | head -1)"; find "$RUNNER_TEMP/game" -type f -size +1k | head -20
+          marauder generate "$exe" --paks "$(dirname "$box")" -q -o "$RUNNER_TEMP/names.usmap" --report unreal-names.json & names=$!
+          python scripts/pilot-unreal-acl.py "$box" "$RUNNER_TEMP/witness" unreal-acl.json --oodle "$ooz"; mine=$?
+          wait $names && python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$box" "$RUNNER_TEMP/names.usmap" --game ${{ matrix.game }} --work "$RUNNER_TEMP/moves" --oodle "$ooz" --blender "$(command -v blender)" --out unreal-moves.json
+          exit $mine
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unreal-acl-${{ matrix.game }}
+          path: |
+            unreal-acl.json
+            unreal-moves.json
+            unreal-names.json
+
   # The same on Windows, where most of these games are: the program built there, ooz built there, and the engine around both.
   unreal-windows:
     if: inputs.only == 'unreal' || inputs.only == 'unreal-windows'
