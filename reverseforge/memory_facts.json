@@ -504,6 +504,101 @@
      "tool": "UnityPy 1.25.0, AssetStudio 0.20.0"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "textures of REDengine 4",
+   "text": "The first row of a texture (.xbm) of REDengine 4 is the bottom one: a PNG is turned over when it goes out and when it comes back, a DDS stays as the game has it. The setup of the texture names its packing (TCM_QualityColor is BC7, TCM_QualityR BC4, TCM_Normalmap BC5, TCM_DXTAlpha BC3), and what equals a default is left out. Materials (.mi, .mesh) say what each texture is for.",
+   "applies": {
+    "format": "RDAR",
+    "technology": "redengine"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 33, benchmarks/results/red-2.json",
+     "tool": "WolvenKit 9.1.1"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "resources of REDengine 4",
+   "text": "A resource of REDengine 4 (CR2W) tells the name and type of each field, so any of them can go out as JSON and back (pack-take --as json). An archive is checked by CRC-64/XZ over its index from byte 16, and its gaps are filled with 0xD9. WolvenKit converts textures only on Windows.",
+   "applies": {
+    "format": "RDAR",
+    "technology": "redengine"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 33, benchmarks/results/red-1.json",
+     "tool": "WolvenKit 9.1.1"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "models of REDengine 4",
+   "text": "A .mesh of REDengine 4 tells the layout of its own vertices. Places are 16-bit numbers with a size and an offset in the blob beside them, and the axes go to glTF as (x, z, -y). Many .mesh files of mods hold no geometry: they only change materials of a mesh of the game.",
+   "applies": {
+    "format": "RDAR",
+    "technology": "redengine"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 33, benchmarks/results/red-1.json",
+     "tool": "WolvenKit 9.1.1"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "movements of Unity",
+   "text": "Turnings that Unity keeps in degrees are applied in the order z, x, y: pairs of both forms in projects of Unity itself decide it, and AssetStudio uses another order. A clip may move nothing and only switch objects or call scripts.",
+   "applies": {
+    "format": "UNITYFS",
+    "technology": "unity"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 28, benchmarks/results/unity-3.json",
+     "tool": "AssetStudio 0.20.0"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "bones at rest in Blender",
+   "text": "Blender drops the size of a bone at rest, so a mesh comes back larger when its skeleton had one. The size belongs in the matrix of the skin, which makes the same product. Names that come twice get .001.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 21",
+     "tool": "Blender 4.0.2"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "animations of Havok",
+   "text": "Turnings of 12 bits in the splines of a .hkx have their zero at 2047, not at 2049: the files decide it. Behaviour files have the same ending and hold no movement.",
+   "applies": {
+    "format": "HKX",
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 32, benchmarks/results/hkx-1.json",
+     "tool": "PyNifly"
+    }
+   ]
   }
  ]
 }

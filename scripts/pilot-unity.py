@@ -138,13 +138,85 @@ def meshes(s,p,work,program,blender):
                 at=[tuple(map(float,l.split()[1:4])) for l in f.read_text().splitlines() if l.startswith("v ")];mine=unity_mesh._open(q,next(x for x in q.rows if x["path"]==n)).at;far.append(max(math.dist(a,b) for a,b in zip(at,mine)) if len(at)==len(mine) else 1e9)
             out["assetstudio_saw"]=len(far);out["assetstudio_farthest"]=max(far,default=None)
     return out
+def _holds(m,i,name=None):
+    """{bone: weight} of one vertex, as the engine reads it."""
+    out={}
+    for j,w in zip(m.joints[i],m.weights[i]):
+        if w>0:q=m.names[j] if name is None else name[j];out[q]=out.get(q,0)+w
+    t=sum(out.values());return {q:w/t for q,w in out.items()} if t>0 else {}
+def _apart(a,b):return max((abs(a.get(q,0)-b.get(q,0)) for q in a.keys()|b.keys()),default=0)
+def skins(s,p,work,program,blender):
+    """Every mesh with bones: its weights against UnityPy, its skeleton in the .glb, the boxes of its bones against the ones that Unity counted; then through Blender untouched, painted, moved and with other
+    vertices. AssetStudio writes the bundle of the author and the one with the painted weights as .fbx, and Blender says which bone holds which vertex there."""
+    import subprocess
+    from UnityPy.helpers.MeshHelper import MeshHandler
+    from reverseforge import gltf,nif,repack,unity,unity_mesh as u
+    k=unity.Pack(p);out=[];good=[];jobs=[];w=work/(s["git_blob"][:10]+"-s");w.mkdir()
+    for r in [r for r in k.rows if r["path"].startswith("Mesh/")]:
+        try:m=u._open(k,r)
+        except ValueError as e:
+            if "packed form" not in str(e):out.append({"name":r["path"],"refused":str(e)})
+            continue
+        if not m.d.m_BindPose:continue
+        e={"name":r["path"],"vertices":m.count,"bones":len(m.d.m_BindPose),"room":m.most,"more_than_four":m.many,"shape_keys":len(getattr(m.d.m_Shapes,"channels",None) or ()),"held":bool(m.bones)};out.append(e)
+        if not m.bones:continue
+        g,_=u.to_glb(k,r);(back,)=gltf.read(g);e["named"]=m.names!={j:f"bone {j}" for j in m.bones};e["hang_together"]=len(m.above);e["skin_at_rest_moves_a_point_by"]=max(max(abs(a-b) for a,b in zip(x,gltf.SAME)) for x in back["where"].values());b,said=u.from_glb(k,r,g);e["untouched_same_bytes"]=said["state"]=="the same" and b==b"".join(k.pieces(r))
+        try:
+            if m.d.m_StreamData and m.d.m_StreamData.path:raise LookupError
+            h=MeshHandler(k.objects[r["path"]].read());h.process();full=lambda x:(*x,0,0,0,0)[:4];e["weights_as_unitypy"]=all(tuple(map(int,full(a)))==b and max(abs(x-y) for x,y in zip(full(c),d))<1e-6 for a,b,c,d in zip(h.m_BoneIndices,m.joints,h.m_BoneWeights or [(1,)]*m.count,m.weights))
+        except LookupError:e["weights_as_unitypy"]="streamed, not held against it"
+        except Exception as x:e["weights_as_unitypy"]=f"UnityPy: {type(x).__name__}"
+        if m.d.m_BonesAABB:
+            old=[[getattr(q,a) for q in (x.m_Min,x.m_Max) for a in "xyz"] for x in m.d.m_BonesAABB];m._reach();new=[[getattr(q,a) for q in (x.m_Min,x.m_Max) for a in "xyz"] for x in m.d.m_BonesAABB];size=max(abs(v) for x in old for v in x if abs(v)<1e30) or 1;e["boxes"]=len(old);e["boxes_as_unity"]=sum(max(abs(a-b) for a,b in zip(x,y))<1e-3*size for x,y in zip(old,new))
+        if m.count<30000 and len(good)<5:good.append((r,g,e))
+    if not good or not blender:return out
+    for i,(r,g,_) in enumerate(good):
+        m=u._open(k,r);(w/f"{i}.glb").write_bytes(g);jobs+=[{"in":str(w/f"{i}.glb"),"out":str(w/f"{i}-{do}.glb"),"do":do,"bone":m.names[0]} for do in ("nothing","paint","move","more")]
+    (w/"job.json").write_text(json.dumps(jobs));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(w/"job.json")],capture_output=True,timeout=600);painted={}
+    for j,x in zip(jobs,json.loads((w/"job.json.out.json").read_text())["rows"]):
+        r,_,e=good[int(Path(j["in"]).stem)];z=e.setdefault("blender",{}).setdefault(j["do"],{})
+        if x.get("error"):z["error"]=x["error"];continue
+        try:b,said=u.from_glb(k,r,Path(j["out"]).read_bytes())
+        except ValueError as err:z["refused"]=str(err)[:300];continue
+        z.update({q:v for q,v in said.items() if q!="left_out"});m=u._open(k,r);q=unity.Pack.of(k_with(k,p,{r["path"]:b}));n=u._open(q,next(y for y in q.rows if y["path"]==r["path"]))
+        if j["do"] in ("paint","move"):
+            want=[_holds(m,i) for i in range(m.count)]
+            if j["do"]=="paint":
+                want=[{b_:sum(y.get(b_,0) for y in (v,{j["bone"]:1.0}))/2 for b_ in {*v,j["bone"]}} if i%5==0 and v else v for i,v in enumerate(want)];painted[r["path"]]=b
+                if m.most<4 or any(len(v)>m.most for v in want):z["more_bones_than_there_is_room"]=sum(len(v)>m.most for v in want);want=[v if len(v)<=m.most else None for v in want]
+            z["weights_farthest"]=max((_apart(_holds(n,i),v) for i,v in enumerate(want) if v),default=0);z["asked"]=sum(v is not None and _apart(_holds(m,i),v)>.02 for i,v in enumerate(want))
+        if j["do"]=="move":y=[v[1] for v in m.at];lo,hi=min(y),max(y);up=(hi-lo)/10 or 1;import math;z["places_farthest"]=max(math.dist(a,(c[0],c[1]+(up if c[1]>(lo+hi)/2 else 0),c[2])) for a,c in zip(n.at,m.at));z["size"]=hi-lo
+        if j["do"]=="more":
+            # Blender halves each edge, so an old place keeps its bones, and a new one in the middle has the mean of two.
+            old={};spot=lambda v:tuple(round(c/(max(map(abs,(*map(max,zip(*m.at)),*map(min,zip(*m.at)))))*1e-5)) for c in v)
+            for i,v in enumerate(m.at):old.setdefault(spot(v),[]).append(_holds(m,i))
+            seen=[min(_apart(_holds(n,i),v) for v in old[spot(a)]) for i,a in enumerate(n.at) if spot(a) in old];z["old_places_found"]=len(seen);z["weights_farthest_there"]=max(seen,default=None)
+    if program:
+        dest=w/"painted.bundle"
+        if painted:repack.change(p,dest,painted)
+        for what,bundle in (("original",p),*((("painted",dest),) if painted else ())):
+            to=w/what;subprocess.run([program,str(bundle),"-m","splitObjects","-o",str(to),"--log-level","warning"],capture_output=True,text=True,timeout=600);q=unity.Pack(bundle);files=sorted(to.rglob("*.fbx"),key=lambda x:-x.stat().st_size)[:6]
+            for f in files:
+                (w/"fbx-job.json").write_text(json.dumps({"in":str(f),"out":str(w/"fbx.json"),"skins":True}));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=600);seen=json.loads((w/"fbx.json").read_text())
+                for r,_,e in good:
+                    if r["path"] not in painted and what=="painted":continue
+                    m=u._open(q,next(y for y in q.rows if y["path"]==r["path"]));plain={j:n_.rpartition("#")[0] or n_ for j,n_ in m.names.items()};mine=[_holds(m,i,plain) for i in range(m.count)]
+                    for x in seen.get("skins",()):
+                        bones=[b_.split(".0")[0] for b_ in x["bones"]];theirs=[{} for _ in x["held"]]
+                        for t,h in zip(theirs,x["held"]):
+                            for g_,v in h:t[bones[g_]]=t.get(bones[g_],0)+v
+                        if len(theirs)!=m.count or not {*plain.values()}&{*bones}:continue
+                        far=sorted(_apart(a,b_) for a,b_ in zip(mine,theirs));e.setdefault("assetstudio",{})[what]={"vertices":len(far),"apart":sum(v>.01 for v in far),"farthest":round(far[-1],5)}
+            e_=seen.get("error") if files else "no .fbx"
+            if e_:out.append({"assetstudio_said":str(e_)[:300],"of":what})
+    return out
 def k_with(k,p,files):
     """The bytes of the bundle with other objects, as repack.change writes them."""
     import tempfile
     from reverseforge import unity
     with tempfile.TemporaryDirectory() as t:q=Path(t)/"x";unity.change(p,q,files);return q.read_bytes()
 def safely(s,p,tool,work,program,blender):
-    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender),"movements":moves(s,p,Path(work),program,blender)}
+    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender),"skins":skins(s,p,Path(work),program,blender),"movements":moves(s,p,Path(work),program,blender)}
     except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
 def _few(v):return [v[round(i*(len(v)-1)/7)] for i in range(8)] if len(v)>8 else v
 def moves(s,p,work,program,blender):

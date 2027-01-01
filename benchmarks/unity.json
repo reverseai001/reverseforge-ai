@@ -72,6 +72,41 @@
    "path": "HabitatPlatform/assets/habitatplatform.assets",
    "size": 774158,
    "git_blob": "7735d36552ec0e22af60afeb290ee8b8227f3274"
+  },
+  {
+   "repo": "Hamunii/ToiletLeechIsReal",
+   "license": "MIT",
+   "path": "UnityProject/AssetBundles/StandaloneWindows/toiletleech",
+   "size": 3726687,
+   "git_blob": "804dd21fac6d1619a39219897034d29f0744579d"
+  },
+  {
+   "repo": "Vapok/AdventureBackpacks",
+   "license": "MIT",
+   "path": "UnityProjects/vapoksbackpacks/vapoksbackpacks/Assets/StreamingAssets/HD/hd_backpack_mountains",
+   "size": 2645304,
+   "git_blob": "b34e6cc515c23eaa5ac40e4f56f7c887f63e8949"
+  },
+  {
+   "repo": "Vale-X/Manipulator",
+   "license": "MIT",
+   "path": "ManipulatorMod/manipulatorassetbundle",
+   "size": 1322218,
+   "git_blob": "3295aaf7cd0b19291e5cff1607a103821a142002"
+  },
+  {
+   "repo": "salattwav/ProjectSynth",
+   "license": "MIT",
+   "path": "Build/plugins/AssetBundles/projectsynth_bundle",
+   "size": 3759871,
+   "git_blob": "bca2eb10148083a0a137dc57992c6eea5f83c835"
+  },
+  {
+   "repo": "CassCoffey/LethalPhones",
+   "license": "MIT",
+   "path": "LethalPhones/assetBundles/lethalphonesassets",
+   "size": 2889896,
+   "git_blob": "bf6d82221821716d99d41e1880b13a5b422490d7"
   }
  ]
 }

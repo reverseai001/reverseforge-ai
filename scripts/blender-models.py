@@ -1,5 +1,5 @@
 """Runs inside Blender (blender -b --factory-startup -P this -- JOB.json): opens each .glb, says what Blender sees, changes it as asked, and writes it again.
-Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|move|more","picture":..}]. The answers go beside the job as .out.json."""
+Only the public scripting interface of Blender is used. JOB: [{"in":..,"out":..,"do":"nothing|move|more|paint","picture":..}]. The answers go beside the job as .out.json."""
 import json,math,sys
 import bpy
 job=sys.argv[sys.argv.index("--")+1];said=[]
@@ -23,6 +23,16 @@ for j in json.load(open(job)):
                 for v in o.data.vertices:
                     if v.co.z>(lo+hi)/2:v.co.z+=(hi-lo)/10 or 1;n+=1
                 o.data.update();r.setdefault("moved",[]).append(n)
+        if j["do"]=="paint":
+            # Every fifth vertex (by the number that the .glb gave it) gives half of its weight to the first bone of the list.
+            for o in mesh:
+                own=o.data.attributes.get("_RF_VERTEX");first=o.vertex_groups.get(j["bone"]);n=0
+                if own is None or first is None:continue
+                for v in o.data.vertices:
+                    if round(own.data[v.index].value)%5:continue
+                    for g in [(x.group,x.weight) for x in v.groups]:o.vertex_groups[g[0]].add([v.index],g[1]/2,"REPLACE")
+                    first.add([v.index],.5,"ADD");n+=1
+                r.setdefault("painted",[]).append(n)
         if j["do"]=="more":
             for o in mesh:m=o.modifiers.new("s","SUBSURF");m.subdivision_type="SIMPLE";m.levels=m.render_levels=1
         if j.get("picture"):shown(j["picture"])
