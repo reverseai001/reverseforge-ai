@@ -16,10 +16,13 @@ MAX_OUT=8192
 CLASSES={"color":"colors; alpha is enlarged on its own","cutout":"colors with holes such as leaves or fences; the covered area is kept","data":"roughness, height, masks and other values for each channel",
          "normal":"normal map with X, Y and Z","normal-xy":"normal map with only X and Y in red and green","ui":"text and symbols"}
 WITH_MODEL=("color","cutout")
-_URL="https://github.com/xinntao/Real-ESRGAN/releases/download/"
-# License of code and weights: BSD-3-Clause, https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE
-MODELS={"x2plus":{"id":"x2plus","scale":2,"name":"RealESRGAN_x2plus","file":"RealESRGAN_x2plus.pth","url":_URL+"v0.2.1/RealESRGAN_x2plus.pth","sha256":"49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb","size":67061725},
-        "x4plus":{"id":"x4plus","scale":4,"name":"RealESRGAN_x4plus","file":"RealESRGAN_x4plus.pth","url":_URL+"v0.1.0/RealESRGAN_x4plus.pth","sha256":"4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1","size":67040989}}
+# Every model that may be used, with its origin, license, purpose and pinned hash. Weights are no part of the program. Before one is loaded, its bytes are checked.
+CATALOG=Path(__file__).with_name("texture_models.json");_LIST=json.loads(CATALOG.read_text(encoding="utf-8"))
+MODELS={m["id"]:m for m in _LIST["models"] if m["does"]=="upscale"};MAPS={m["id"]:m for m in _LIST["models"] if m["does"]!="upscale"}
+def known():return {**MODELS,**MAPS}
+FIRST=("x4plus","x2plus")  # what a setup gets; every other one only by its name
+NETS=("realesrgan","model")  # the two backends that calculate with a model: Real-ESRGAN keeps the name that older plans and receipts have
+def backend_of(name):return "realesrgan" if name in FIRST else "model"
 
 # ---- models
 
@@ -28,7 +31,7 @@ def models_home():return Path(os.environ.get("REVERSEFORGE_MODELS") or Path.home
 def found():
     """IDs of the models that are here. The hash is checked when a model is loaded."""
     out=[]
-    for m in MODELS.values():
+    for m in known().values():
         p=models_home()/m["file"]
         try:
             if not is_link(p) and p.is_file() and p.stat().st_size==m["size"]:out.append(m["id"])
@@ -36,8 +39,8 @@ def found():
     return out
 
 def weights(name):
-    m=MODELS[name];p=models_home()/m["file"]
-    if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized")
+    m=known()[name];p=models_home()/m["file"]
+    if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized"+("" if name in FIRST else f" --only {name}"))
     if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(f"{m['file']} does not have the pinned SHA-256; delete it and download it again")
     return p
 
@@ -47,7 +50,8 @@ def download(*,authorized,only=None,stop=None,out=None,index=0,of=None):
     from . import toolbox
     home=models_home();home.mkdir(parents=True,exist_ok=True)
     from .dds import TEXCONV,texconv_here
-    rows=[m for m in (*MODELS.values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())) if (only is None or m.get("id","texconv") in only) and not (m.get("id") in found() or "id" not in m and texconv_here())]
+    if only is not None and set(only)-{*known(),"texconv"}:raise ValueError("No model of the list: "+", ".join(sorted(set(only)-{*known(),"texconv"})))
+    rows=[m for m in (*known().values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())) if m.get("id","texconv") in (only if only is not None else (*FIRST,"texconv")) and not (m.get("id") in found() or "id" not in m and texconv_here())]
     for n,m in enumerate(rows,1):
         say=toolbox.Teller(m.get("id","texconv"),m.get("name","texconv"),index+n,of or index+len(rows),out) if out else toolbox._quiet
         try:toolbox.download(m["url"],m["sha256"],home/m["file"],size=m["size"],say=say,stop=stop or toolbox._never,part=home/f".get-{m['sha256'][:16]}")
@@ -56,11 +60,11 @@ def download(*,authorized,only=None,stop=None,out=None,index=0,of=None):
     return models()
 
 def models():
-    have=found();return {"folder":str(models_home()),"models":[{"id":s,"scale":m["scale"],"name":m["name"],"present":m["id"] in have,"size":m["size"],"sha256":m["sha256"],"url":m["url"],"license":"BSD-3-Clause"} for s,m in MODELS.items()]}
+    have=found();return {"folder":str(models_home()),"list":_LIST["version"],"models":[{"id":s,**{k:m[k] for k in ("does","for","scale","name","architecture","size","sha256","url","license","page","origin","made_for")},"present":s in have} for s,m in known().items()],"looked_at_and_left_out":_LIST["looked_at_and_left_out"]}
 
 def match(name,scale):
     """The own scale of a model, if it can produce this scale."""
-    if name not in MODELS or type(scale) is not int or scale not in (2,4) or MODELS[name]["scale"]<scale:raise ValueError("Use x4plus for scale 2 or 4, or x2plus for scale 2")
+    if name not in MODELS or type(scale) is not int or scale not in (2,4) or MODELS[name]["scale"]<scale:raise ValueError("Use x4plus for scale 2 or 4, or x2plus for scale 2. Others are in texture-models, each with its scale")
     return MODELS[name]["scale"]
 
 def _card(torch):
@@ -73,12 +77,14 @@ def _card(torch):
     except RuntimeError as e:return False,"PyTorch stopped on the GPU: "+str(e).splitlines()[0][:200]
 
 class Model:
-    """A pinned Real-ESRGAN model in PyTorch, as a backend for tiles.py.
+    """A pinned model of the list in PyTorch, as a backend for tiles.py. One that makes a map from a color texture has the scale 1.
 
     x4plus can also make a texture twice as large: its result is halved. That was closer to the original than x2plus in
     all checked materials, but takes about 3 to 4 times as long."""
     def __init__(self,name,scale,*,device="auto",precision="fp32"):
-        native=match(name,scale);path=weights(name)
+        m=known().get(name)
+        if m and m["does"]!="upscale" and scale!=1:raise ValueError("This model makes a map of the same size")
+        native=1 if m and m["does"]!="upscale" else match(name,scale);path=weights(name)
         try:
             import torch
             from spandrel import ImageModelDescriptor,ModelLoader
@@ -91,10 +97,16 @@ class Model:
         if precision=="fp16" and self.device=="cpu":raise ValueError("fp16 needs a GPU")
         self.type=torch.float16 if precision=="fp16" else torch.float32
         # weights_only: the file is data and cannot run code while it is read.
-        state=torch.load(path,map_location="cpu",weights_only=True);m=ModelLoader().load_from_state_dict(state["params_ema"] if "params_ema" in state else state["params"])
-        if not isinstance(m,ImageModelDescriptor) or m.scale!=native:raise ValueError("The file holds another kind of model")
-        self.net=m.model.to(self.device,self.type).eval()
-        self.about={"model":MODELS[name]["name"],"halved":native!=scale,"weights_sha256":MODELS[name]["sha256"],"torch":torch.__version__,"device":self.device,"precision":precision,"gpu":torch.cuda.get_device_name(0) if self.device=="cuda" else None}
+        import typing
+        with torch.serialization.safe_globals([typing.OrderedDict]):state=torch.load(path,map_location="cpu",weights_only=True)  # an older file names the ordered dictionary this way; it is nothing but a dictionary
+        for k in ("params_ema","params","state_dict"):
+            if isinstance(state,dict) and isinstance(state.get(k),dict):state=state[k];break
+        m=ModelLoader().load_from_state_dict(state)
+        if precision=="fp16" and name not in FIRST and not m.supports_half:raise ValueError("This model needs precision=fp32")
+        if not isinstance(m,ImageModelDescriptor) or m.scale!=native or (m.input_channels,m.output_channels)!=(3,3):raise ValueError("The file holds another kind of model")
+        m.to(self.device,self.type).eval();self.backend=backend_of(name);self.reads=tuple(known()[name]["for"])
+        self.net=m.model if name in FIRST else m  # the description of a model also fills up a piece that is smaller than it can read
+        self.about={"model":known()[name]["name"],"id":name,"license":known()[name]["license"],"halved":native!=scale,"weights_sha256":known()[name]["sha256"],"torch":torch.__version__,"device":self.device,"precision":precision,"gpu":torch.cuda.get_device_name(0) if self.device=="cuda" else None}
     def infer(self,patches):
         torch=self.torch;lost=False
         try:
@@ -212,16 +224,19 @@ def _vectors(a,xy):
     if xy:v[...,2]=np.sqrt(np.clip(1-v[...,0]**2-v[...,1]**2,0,1))
     n=np.sqrt((v**2).sum(-1,keepdims=True));none=n[...,0]<0.02;v=v/np.maximum(n,1e-6);v[none]=(0,0,1);return v,int(none.sum())
 
-def check(kind,scale,backend,edges,format="png",**dds):
+def check(kind,scale,backend,edges,format="png",model=None,**dds):
     if kind not in CLASSES:raise ValueError("Choose what the texture is: "+", ".join(CLASSES))
     if type(scale) is not int or scale not in (1,2,4):raise ValueError("Use scale 1, 2 or 4")
-    if scale==1 and (format=="png" or backend=="realesrgan"):raise ValueError("Scale 1 only converts to a DDS format, without the model")
+    if scale==1 and (format=="png" or backend in NETS):raise ValueError("Scale 1 only converts to a DDS format, without the model")
     if format!="png":
         from .dds import check as check_dds
         check_dds(kind,format,**dds)
     if edges not in ("mirror","wrap"):raise ValueError("Edges: mirror, or wrap for textures that repeat")
-    if backend not in ("lanczos","realesrgan"):raise ValueError("Backend: lanczos or realesrgan")
-    if backend=="realesrgan" and kind not in WITH_MODEL:raise ValueError("The model is only for color and cutout textures. It would invent wrong values in "+kind)
+    if backend not in ("lanczos",*NETS):raise ValueError("Backend: lanczos, realesrgan, or model for another one of the list")
+    if backend in NETS:
+        if model is None and backend=="model":raise ValueError("Say which model of the list (texture-models)")
+        if model is not None and (model not in MODELS or backend_of(model)!=backend):raise ValueError("This model is not in the list, or belongs to another backend: realesrgan for x4plus and x2plus, model for the others")
+        if kind not in (reads:=WITH_MODEL if model is None else MODELS[model]["for"]):raise ValueError("The model is only for "+" and ".join(reads)+" textures. It would invent wrong values in "+kind)
 
 def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=None,parts=None,tick=lambda done,total:None):
     """Enlarge a Pillow image in RGB or RGBA. Returns the image and measurements. parts is a folder that keeps finished strips. tones="model" leaves the colors as the model makes them."""
@@ -229,11 +244,14 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
     from PIL import Image
     k=scale
     if k==1:return image,{}
-    check(kind,k,"realesrgan" if model else "lanczos",edges)
+    check(kind,k,getattr(model,"backend","realesrgan") if model else "lanczos",edges,model=model.about.get("id") if model and hasattr(model,"backend") else None)
     if max(image.size)*k>MAX_OUT:raise ValueError(f"The result would be larger than {MAX_OUT} pixels")
     a=np.asarray(image);has=a.shape[2]==4;rgb,alpha=a[...,:3],a[...,3:].astype(np.float32);facts={}
     if kind in ("normal","normal-xy"):
-        xy=kind=="normal-xy";v,none=_vectors(a,xy);big,_=_vectors((_resize(v,k,edges,"BICUBIC")+1)*127.5,False);out=_bytes((big+1)*127.5)
+        xy=kind=="normal-xy";v,none=_vectors(a,xy)
+        if model:big,_=_vectors(_with_model(np.dstack([_bytes((v[...,:2]+1)*127.5),np.zeros(v.shape[:2],np.uint8)]),model,limit,edges,parts,tick),True)  # these models read and write X and Y, with an empty blue
+        else:big,_=_vectors((_resize(v,k,edges,"BICUBIC")+1)*127.5,False)
+        out=_bytes((big+1)*127.5)
         if xy:out[...,2:]=_bytes(_resize(a[...,2:3].astype(np.float32),k,edges,"BICUBIC"))
         s=_shrink(big,k);s/=np.maximum(np.sqrt((s**2).sum(-1,keepdims=True)),1e-6);angle=np.degrees(np.arccos(np.clip((s*v).sum(-1),-1,1)));facts={"angle_after_shrinking_degrees":{"mean":round(float(angle.mean()),3),"max":round(float(angle.max()),3)},"pixels_without_direction":none}
     else:
@@ -289,5 +307,5 @@ def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=
         out.save(folder/name,format="PNG")
         with Image.open(folder/name) as again:same= again.size==(image.width*scale,image.height*scale) and again.tobytes()==out.tobytes()
         if not same:raise ValueError("The written image differs from the result")
-    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":"realesrgan" if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
     (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r

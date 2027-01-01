@@ -1,0 +1,491 @@
+{
+ "schema_version": 1,
+ "version": "2027-01-01",
+ "about": "Models for textures that were looked at: where they come from, what they may be used for, and the bytes that were measured. The weights are not part of ReverseForge. origin: stated, unclear (the author does not say where the pictures come from), mixed (files of games were part of the training).",
+ "models": [
+  {
+   "id": "x4plus",
+   "name": "RealESRGAN_x4plus",
+   "author": "Xintao Wang",
+   "released": "2021-07-22",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "RealESRGAN_x4plus.pth",
+   "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+   "size": 67040989,
+   "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+   "license": "BSD-3-Clause",
+   "page": "https://github.com/xinntao/Real-ESRGAN",
+   "made_for": "photographs",
+   "trained_on": "DIV2K, Flickr2K and OutdoorSceneTraining",
+   "origin": "stated"
+  },
+  {
+   "id": "x2plus",
+   "name": "RealESRGAN_x2plus",
+   "author": "Xintao Wang",
+   "released": "2021-08-08",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 2,
+   "architecture": "ESRGAN",
+   "file": "RealESRGAN_x2plus.pth",
+   "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth",
+   "size": 67061725,
+   "sha256": "49fafd45f8fd7aa8d31ab2a22d14d91b536c34494a5cfe31eb5d89c2fa266abb",
+   "license": "BSD-3-Clause",
+   "page": "https://github.com/xinntao/Real-ESRGAN",
+   "made_for": "photographs",
+   "trained_on": "DIV2K, Flickr2K and OutdoorSceneTraining",
+   "origin": "stated"
+  },
+  {
+   "id": "pbrify-v4",
+   "name": "PBRify Upscaler V4",
+   "author": "Kim2091",
+   "released": "2025-05-19",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "DAT2",
+   "file": "4x-PBRify_UpscalerV4.pth",
+   "url": "https://github.com/Kim2091/Kim2091-Models/releases/download/4x-PBRify_UpscalerV4/4x-PBRify_UpscalerV4.pth",
+   "size": 140345646,
+   "sha256": "82db39e31e01da6816a9814c0553a8dcdb7bd2d655353e67075c9295068cb789",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/Kim2091-Models/releases/tag/4x-PBRify_UpscalerV4",
+   "made_for": "game textures of the 2000s, also stored as DXT1",
+   "trained_on": "Textures of ambientCG and Poly Haven, both CC0",
+   "origin": "stated"
+  },
+  {
+   "id": "pbrify-rplksrd-v3",
+   "name": "PBRify RPLKSRd V3",
+   "author": "Kim2091",
+   "released": "2024-09-23",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "RealPLKSR with DySample",
+   "file": "4x-PBRify_RPLKSRd_V3.pth",
+   "url": "https://github.com/Kim2091/Kim2091-Models/releases/download/4x-PBRify_RPLKSRd_V3/4x-PBRify_RPLKSRd_V3.pth",
+   "size": 29717038,
+   "sha256": "1325a08842ebfc18aea90e71594aa9b9e82b9c7e16321dccf5b757884a22daf1",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/Kim2091-Models/releases/tag/4x-PBRify_RPLKSRd_V3",
+   "made_for": "game textures, also stored as DXT1",
+   "trained_on": "Poly Haven, FreePBR, ambientCG and the set of UltraSharpV2",
+   "origin": "stated"
+  },
+  {
+   "id": "pbrify-span-v4",
+   "name": "PBRify SPAN V4",
+   "author": "Kim2091",
+   "released": "2024-04-11",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "SPAN",
+   "file": "4x-PBRify_UpscalerSPANV4.pth",
+   "url": "https://github.com/Kim2091/PBRify_Remix/raw/main/Extras/Old_Models/4x-PBRify_UpscalerSPANV4.pth",
+   "size": 9016813,
+   "sha256": "d1f1fa1af7a5ab23fcf143e75aac4951e6c52d56bf77d9ccd4d004a4831d0461",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/PBRify_Remix",
+   "made_for": "game textures, fast",
+   "trained_on": "Textures of ambientCG and Poly Haven, both CC0",
+   "origin": "stated"
+  },
+  {
+   "id": "pbrify-span-neutral",
+   "name": "PBRify SPAN Neutral",
+   "author": "Kim2091",
+   "released": "2024-04-11",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "SPAN",
+   "file": "4x-PBRify_UpscalerSPAN_Neutral.pth",
+   "url": "https://github.com/Kim2091/PBRify_Remix/raw/main/Extras/Alternate_Models/4x-PBRify_UpscalerSPAN_Neutral.pth",
+   "size": 9016813,
+   "sha256": "614aace45a13a6252db323b1c3556bf908e24d7f98be8956ba6643b7cadd77d4",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/PBRify_Remix",
+   "made_for": "game textures, fast and less sharp",
+   "trained_on": "Textures of ambientCG and Poly Haven, both CC0",
+   "origin": "stated"
+  },
+  {
+   "id": "hdcube",
+   "name": "HDcube",
+   "author": "Venomalia",
+   "released": "2022-05-10",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4x_HDCube_200k.pth",
+   "url": "https://github.com/Venomalia/HDcube/raw/main/v1/4x_HDCube_200k.pth",
+   "size": 67020101,
+   "sha256": "c696eddb2fe313613978c4fe5a10a17e8670d85487e35b304d87fc16df4a7694",
+   "license": "HDcube Model License (2026)",
+   "page": "https://github.com/Venomalia/HDcube",
+   "made_for": "GameCube and Wii textures: DXT1 and palettes",
+   "trained_on": "Textures and photos without artefacts, chosen by the author; where they come from is not said",
+   "origin": "unclear"
+  },
+  {
+   "id": "hdcube3",
+   "name": "HDcube 3",
+   "author": "Venomalia",
+   "released": "2022-12-13",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4xHDcube3_500k.pth",
+   "url": "https://github.com/Venomalia/HDcube/raw/main/v3/4xHDcube3_500k.pth",
+   "size": 67020101,
+   "sha256": "fdffd8999df0f99d581888f78acb29e1c32f72f791691a29fcaa421319acc131",
+   "license": "HDcube Model License (2026)",
+   "page": "https://github.com/Venomalia/HDcube",
+   "made_for": "GameCube and Wii textures: DXT1 and palettes",
+   "trained_on": "Textures and photos without artefacts, chosen by the author; where they come from is not said",
+   "origin": "unclear"
+  },
+  {
+   "id": "hdcube-compact",
+   "name": "HDcube Compact",
+   "author": "Venomalia",
+   "released": "2023-02-09",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 2,
+   "architecture": "Real-ESRGAN Compact",
+   "file": "2xHDCubeCompact_500k.pth",
+   "url": "https://github.com/Venomalia/HDcube/raw/main/Compact/2xHDCubeCompact%20500k.pth",
+   "size": 4837293,
+   "sha256": "67f296d868de757b4f3daca3e35f16b61ab1ae88703776727dab212004203e57",
+   "license": "HDcube Model License (2026)",
+   "page": "https://github.com/Venomalia/HDcube",
+   "made_for": "GameCube and Wii textures, fast",
+   "trained_on": "Textures and photos without artefacts, chosen by the author; where they come from is not said",
+   "origin": "unclear"
+  },
+  {
+   "id": "hdcube4-compact",
+   "name": "HDcube 4 Compact",
+   "author": "Venomalia",
+   "released": "2023-06-26",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "Real-ESRGAN Compact",
+   "file": "4xHDCube4Compact.pth",
+   "url": "https://github.com/Venomalia/HDcube/raw/main/v4Compact/4xHDCube4Compact.pth",
+   "size": 5003565,
+   "sha256": "f841188a346581b0e851f6306b69d50da0f5ac668498bb46a32c7c1c03589e58",
+   "license": "HDcube Model License (2026)",
+   "page": "https://github.com/Venomalia/HDcube",
+   "made_for": "GameCube and Wii textures, fast",
+   "trained_on": "Textures and photos without artefacts, chosen by the author; where they come from is not said",
+   "origin": "unclear"
+  },
+  {
+   "id": "realistic-rescaler",
+   "name": "RealisticRescaler",
+   "author": "Mutin Choler",
+   "released": "2023-01-01",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4x-RealisticRescaler.pth",
+   "url": "https://drive.usercontent.google.com/download?id=1RcqRuygqR5AwMLCT0olLIqLobs4mBkIi&export=download&confirm=t",
+   "size": 134051293,
+   "sha256": "7381a1229143c9301a94421b610d95eb312e2555743cc9e80099a0e15ac5bd3b",
+   "license": "WTFPL",
+   "page": "https://openmodeldb.info/models/4x-RealisticRescaler",
+   "made_for": "realistic textures stored as JPEG or DXT1",
+   "trained_on": "DIV2K, Flickr2K, ambientCG, Poly Haven and Nomos2K",
+   "origin": "stated"
+  },
+  {
+   "id": "lsdirplus-c",
+   "name": "LSDIRplusC",
+   "author": "Philip Hofmann",
+   "released": "2023-07-06",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4xLSDIRplusC.pth",
+   "url": "https://github.com/Phhofm/models/raw/main/4xLSDIRplus/4xLSDIRplusC.pth",
+   "size": 67020037,
+   "sha256": "a2a88864ee3561e3e48b563605e56d74e2da3fddf7dd140b301276f5c3392308",
+   "license": "CC-BY-4.0",
+   "page": "https://github.com/Phhofm/models",
+   "made_for": "photographs stored as JPEG",
+   "trained_on": "LSDIR, photographs, stored as JPEG",
+   "origin": "stated"
+  },
+  {
+   "id": "nomosuni-dat2",
+   "name": "NomosUniDAT2 box",
+   "author": "Philip Hofmann",
+   "released": "2023-09-10",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "DAT2",
+   "file": "4x-NomosUniDAT2-box.pth",
+   "url": "https://drive.usercontent.google.com/download?id=17fE9pw_xDtrb_EBxUsXN9aiJYeRbggmN&export=download&confirm=t",
+   "size": 140340951,
+   "sha256": "1b37cf49eb189dc4f2d847fe6e7f06229b13218e2a1138e88b47527692098fb5",
+   "license": "CC-BY-4.0",
+   "page": "https://openmodeldb.info/models/4x-NomosUniDAT2-box",
+   "made_for": "clean pictures",
+   "trained_on": "Nomos Uni, chosen photographs and drawings",
+   "origin": "stated"
+  },
+  {
+   "id": "nomosuni-dat2-jpg",
+   "name": "NomosUniDAT2 multijpg",
+   "author": "Philip Hofmann",
+   "released": "2024-01-28",
+   "does": "upscale",
+   "for": [
+    "color",
+    "cutout"
+   ],
+   "scale": 4,
+   "architecture": "DAT2",
+   "file": "4x-NomosUniDAT2-multijpg-ldl.pth",
+   "url": "https://drive.usercontent.google.com/download?id=1MUowsfsY_BgNcE0QP6W2TEnRlFFAoLjX&export=download&confirm=t",
+   "size": 140299118,
+   "sha256": "de95a716e1c7be38b13b0fe09e457ca59989d708098019a4037faa91844e0290",
+   "license": "CC-BY-4.0",
+   "page": "https://openmodeldb.info/models/4x-NomosUniDAT2-multijpg-ldl",
+   "made_for": "pictures stored as JPEG",
+   "trained_on": "Nomos Uni, chosen photographs and drawings, stored as JPEG",
+   "origin": "stated"
+  },
+  {
+   "id": "normal-rg0",
+   "name": "Normal RG0",
+   "author": "RunDevelopment",
+   "released": "2022-04-02",
+   "does": "upscale",
+   "for": [
+    "normal",
+    "normal-xy"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4x-Normal-RG0.pth",
+   "url": "https://github.com/RunDevelopment/rundev-models/raw/main/normals/4x-Normal-RG0.pth",
+   "size": 66961958,
+   "sha256": "a52f1ddf0be2d5199622e8a3b155655a6c5adf6043669214c72264bec32c0583",
+   "license": "CC0-1.0",
+   "page": "https://github.com/RunDevelopment/rundev-models/tree/main/normals",
+   "made_for": "normal maps as they are",
+   "trained_on": "Normal maps of Poly Haven, FreePBR, ambientCG and sourceengine_tga_archive (files of games)",
+   "origin": "mixed"
+  },
+  {
+   "id": "normal-rg0-bc1",
+   "name": "Normal RG0 BC1",
+   "author": "RunDevelopment",
+   "released": "2022-04-02",
+   "does": "upscale",
+   "for": [
+    "normal",
+    "normal-xy"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4x-Normal-RG0-BC1.pth",
+   "url": "https://github.com/RunDevelopment/rundev-models/raw/main/normals/4x-Normal-RG0-BC1.pth",
+   "size": 66961958,
+   "sha256": "769f5b9b51813b5c8f43ece9fb17da9e249e3d667a5be649ba9583cae5e8843f",
+   "license": "CC0-1.0",
+   "page": "https://github.com/RunDevelopment/rundev-models/tree/main/normals",
+   "made_for": "normal maps stored as BC1",
+   "trained_on": "Normal maps of Poly Haven, FreePBR, ambientCG and sourceengine_tga_archive (files of games)",
+   "origin": "mixed"
+  },
+  {
+   "id": "normal-rg0-bc7",
+   "name": "Normal RG0 BC7",
+   "author": "RunDevelopment",
+   "released": "2022-04-02",
+   "does": "upscale",
+   "for": [
+    "normal",
+    "normal-xy"
+   ],
+   "scale": 4,
+   "architecture": "ESRGAN",
+   "file": "4x-Normal-RG0-BC7.pth",
+   "url": "https://github.com/RunDevelopment/rundev-models/raw/main/normals/4x-Normal-RG0-BC7.pth",
+   "size": 66961958,
+   "sha256": "ce39c9e227b672eadd6e924a3b5ea19781207af2cf982b8c70257a64745263cd",
+   "license": "CC0-1.0",
+   "page": "https://github.com/RunDevelopment/rundev-models/tree/main/normals",
+   "made_for": "normal maps stored as BC7",
+   "trained_on": "Normal maps of Poly Haven, FreePBR, ambientCG and sourceengine_tga_archive (files of games)",
+   "origin": "mixed"
+  },
+  {
+   "id": "pbrify-normal-v3",
+   "name": "PBRify Normal V3",
+   "author": "Kim2091",
+   "released": "2024-04-21",
+   "does": "normal",
+   "for": [
+    "color"
+   ],
+   "scale": 1,
+   "architecture": "SPAN",
+   "file": "1x-PBRify_NormalV3.pth",
+   "url": "https://github.com/Kim2091/PBRify_Remix/raw/main/Models/1x-PBRify_NormalV3.pth",
+   "size": 8942931,
+   "sha256": "b0a18270da765f02eaae3c228203bee0677fc28b2854a562515e4aae9c61223b",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/PBRify_Remix",
+   "made_for": "a normal map from a color texture",
+   "trained_on": "Textures of ambientCG and Poly Haven, both CC0",
+   "origin": "stated"
+  },
+  {
+   "id": "pbrify-roughness-v2",
+   "name": "PBRify Roughness V2",
+   "author": "Kim2091",
+   "released": "2024-04-11",
+   "does": "roughness",
+   "for": [
+    "color"
+   ],
+   "scale": 1,
+   "architecture": "SPAN",
+   "file": "1x-PBRify_RoughnessV2.pth",
+   "url": "https://github.com/Kim2091/PBRify_Remix/raw/main/Models/1x-PBRify_RoughnessV2.pth",
+   "size": 8938652,
+   "sha256": "7003c39041af64cdb77d5120bd560a2878538fbb14a07657d8fd12aac5773679",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/PBRify_Remix",
+   "made_for": "a roughness map from a color texture",
+   "trained_on": "Textures of ambientCG and Poly Haven, both CC0",
+   "origin": "stated"
+  },
+  {
+   "id": "pbrify-height",
+   "name": "PBRify Height",
+   "author": "Kim2091",
+   "released": "2024-04-12",
+   "does": "height",
+   "for": [
+    "color"
+   ],
+   "scale": 1,
+   "architecture": "SPAN",
+   "file": "1x-PBRify_Height.pth",
+   "url": "https://github.com/Kim2091/PBRify_Remix/raw/main/Models/1x-PBRify_Height.pth",
+   "size": 8938652,
+   "sha256": "5b973ecb8bae9d96d14d77b8a8f1d88fb6a8580bcc1bb55d2872811acdc4277d",
+   "license": "CC0-1.0",
+   "page": "https://github.com/Kim2091/PBRify_Remix",
+   "made_for": "a height map from a color texture",
+   "trained_on": "Textures of ambientCG and Poly Haven, both CC0",
+   "origin": "stated"
+  }
+ ],
+ "looked_at_and_left_out": [
+  {
+   "name": "HDcube 2",
+   "page": "https://github.com/Venomalia/HDcube",
+   "why_not": "HDcube 3 replaces it, by the same author"
+  },
+  {
+   "name": "HDcube 4, 4 Plus and 4 Digital",
+   "page": "https://github.com/Venomalia/HDcube",
+   "why_not": "Their page points to a shop; nothing here is bought"
+  },
+  {
+   "name": "4xTextureDAT2_otf, 4xTextures_GTAV_rgt-s and its dither version",
+   "page": "https://github.com/Phhofm/models",
+   "why_not": "Trained only on textures taken out of a commercial game (GTAV_512)"
+  },
+  {
+   "name": "SwinIR-S and SwinIR-M",
+   "page": "https://github.com/JingyunLiang/SwinIR",
+   "why_not": "Measured: the gain is gone on textures stored as BC1 (docs/BENCHMARK.md, section 26)"
+  },
+  {
+   "name": "4x-UltraSharpV2",
+   "page": "https://github.com/Kim2091/Kim2091-Models/releases/",
+   "why_not": "CC-BY-NC-SA, and made for pictures in general. Kim2091 made the PBRify models for textures"
+  },
+  {
+   "name": "1x-BC1-smooth2, 1x-artifacts-bc1-free-alsa",
+   "page": "https://openmodeldb.info/models/",
+   "why_not": "Not for commercial use. The models for textures here already take away what DXT1 leaves"
+  },
+  {
+   "name": "1x-NormalMapGenerator-CX-Lite, 1x-normals-generator-general",
+   "page": "https://openmodeldb.info/models/",
+   "why_not": "Not for commercial use, and older than PBRify Normal V3"
+  },
+  {
+   "name": "2x-GameUpV2-TSCUNet",
+   "page": "https://github.com/Kim2091/Kim2091-Models/releases/",
+   "why_not": "For videos of games, several pictures at a time"
+  },
+  {
+   "name": "CHORD (Ubisoft La Forge)",
+   "page": "https://github.com/ubisoft/ubisoft-laforge-chord",
+   "why_not": "Color, normal, roughness and metal from one picture. Its license allows research only, and it needs Stable Diffusion 2.1"
+  }
+ ]
+}

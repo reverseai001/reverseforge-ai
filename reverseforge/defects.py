@@ -41,17 +41,18 @@ def _unit(a,kind):
     if kind=="normal-xy":v=np.dstack([v[...,:2],np.sqrt(np.clip(1-v[...,0]**2-v[...,1]**2,0,1))])
     return (v/np.maximum(np.sqrt(v[...,0]**2+v[...,1]**2+v[...,2]**2),1e-3)[...,None]+1)*127.5
 def _edge(s,b,k,kind):
-    """How much stronger the step over a border is than in a plain enlargement that knows that the texture repeats. None where the source does not repeat."""
+    """How much stronger the step over a border is than in a plain enlargement that knows that the texture repeats, beside how much stronger the steps next to it are: a method that
+    sharpens does so everywhere, and only a border that stands out is one. None where the source does not repeat."""
     import numpy as np
     from PIL import Image
     worst=None
     for axis in (0,1):
-        x,y=(np.moveaxis(a,axis,0) for a in (s,b));n=8;around=np.concatenate([x[-n:],x[:n]]);y=np.stack([y[-1],y[0]])
+        x,y=(np.moveaxis(a,axis,0) for a in (s,b));n=8;around=np.concatenate([x[-n:],x[:n]]);y=np.concatenate([y[-4*k:],y[:4*k]])
         if kind.startswith("normal"):around,y=_unit(around,kind),_unit(y,kind)
         step=lambda a,i:float(np.abs(a[i].astype(np.float32)-a[i-1].astype(np.float32)).mean())
         if step(around,n)>1.3*float(np.abs(np.diff(around.astype(np.float32),axis=0)).mean())+.5:continue
-        plain=np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(around[...,c]).astype(np.float32)).resize((x.shape[1]*k,2*n*k),Image.Resampling.BICUBIC)) for c in range(s.shape[2])]);v=step(y,1)
-        if v>2 and (v:=v/(step(plain,n*k)+.5))>(worst or 0):worst=v
+        plain=np.dstack([np.asarray(Image.fromarray(np.ascontiguousarray(around[...,c]).astype(np.float32)).resize((x.shape[1]*k,2*n*k),Image.Resampling.BICUBIC)) for c in range(s.shape[2])]);v=step(y,4*k);much=lambda a,c:float(np.median(np.abs(np.diff(a[c-4*k:c+4*k].astype(np.float32),axis=0)).reshape(8*k-1,-1).mean(1)))
+        if v>2 and (v:=v/(step(plain,n*k)+.5)/max(1.0,(much(y,4*k)+.5)/(much(plain,n*k)+.5)))>(worst or 0):worst=v
     return worst
 MOST=640
 def look(source,result,kind="color",*,packed=False):

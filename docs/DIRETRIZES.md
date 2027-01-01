@@ -283,3 +283,90 @@ Nossa prioridade é construir um motor de engenharia reversa e modernização gr
 > Não espere pelos testes no meu computador para avançar nas demais tarefas. Registre os testes locais pendentes, publique checkpoints e mantenha a documentação e a issue #78 atualizadas.
 >
 > Preserve todas as restrições anteriores: sem merge na main, releases, gastos adicionais ou publicação de arquivos proprietários.
+
+# Pedido do dono de 01/01/2027: texturas e materiais com IA, testes reais no FFXII e reconciliação
+
+> Continue autonomamente o desenvolvimento avançado do ReverseForge na branch claude/advanced-engine-a, preservando tudo o que já foi construído.
+> O ChatGPT auditou diretamente o GitHub, a issue #78, o roadmap e os resultados do CI. O checkpoint verificado está no commit 3d0a9e0, com 189 commits à frente da main e testes gerais Linux e Windows aprovados.
+>
+> 1. Auditoria e continuidade
+>
+> Antes de implementar, consulte AGENTS.md, issue #78, roadmap.json, ROADMAP.md, HANDOFF.md, STATUS.md, BENCHMARK.md, MEMORIA.md, DIRETRIZES.md, TESTES_REAIS.md e TEXTURE_UPSCALE.md.
+> Reconcilie os estados das tarefas e diferencie rigorosamente:
+>
+> - Somente pesquisado.
+> - Implementado.
+> - Testado com fixtures próprias.
+> - Testado com arquivos públicos autorizados.
+> - Validado por ferramenta independente.
+> - Validado em uma engine ou jogo real.
+> - Pendente ou bloqueado.
+>
+> Não refaça funcionalidades já existentes. Corrija divergências entre documentação, código e roadmap.
+>
+> 2. Novas evidências dos testes reais
+>
+> Já realizamos testes no meu computador com Final Fantasy XII TZA, na cópia de laboratório da branch:
+>
+> - Leitura de 89.415 entradas do VBF real, header_agrees=true e damaged=26. Investigue essas 26 ocorrências, sem presumir corrupção.
+> - Reconhecimento de 49 de 50 texturas na busca por crystal.
+> - Substituição externa de texturas PhyreEngine confirmada visualmente no Portão Sul de Rabanastre.
+> - Redimensionamento de uma textura BC3 de 1024 para 2048, com 12 mipmaps, confirmado dentro do jogo.
+> - GPU RTX 5070 com PyTorch CUDA e Spandrel funcional.
+> - Real-ESRGAN x2plus e x4plus executados sobre uma textura do FF12.
+> - Comparação: Lanczos 1,14 s; x2plus 7,22 s; x4plus 10,85 s.
+> - A avaliação demonstrou que a diferença após reduzir à resolução original é insuficiente para determinar a qualidade visual de um remaster.
+>
+> Registre esses resultados como validações parciais reais. Não declare que o VBF reconstruído, os modelos, esqueletos e animações do FF12 foram validados no jogo.
+> A RTX 5070 também já havia passado no teste de 28/12/2026. Atualize as pendências desatualizadas do roadmap.
+>
+> 3. Inteligência avançada de texturas e materiais
+>
+> Amplie as funcionalidades existentes de texture-purpose, texture-model-benchmark, upscale-choice, texture-adapters, texture-versions, texture-batch, memory-similar e graphics-flow.
+> Quero que o motor consiga descobrir, avaliar, comparar e recomendar a melhor IA para cada material, textura, compressão, engine, arquitetura, objetivo e hardware.
+> Não limite o motor a Real-ESRGAN ou Lanczos.
+> Priorize estudos e pilotos com:
+>
+> - PBRify Upscaler V4 (DAT2).
+> - PBRify NormalV3 (SPAN).
+> - PBRify RPLKSRd V3.
+> - PBRify SPAN.
+> - HDCube e HDCubeCompact.
+> - RealisticRescaler.
+> - LSDIRplusC.
+> - NomosUniDAT2.
+> - Outros modelos especializados e recentes, quando houver justificativa.
+>
+> Fontes principais: https://github.com/Kim2091/PBRify_Remix, https://github.com/Kim2091/Kim2091-Models/releases, https://openmodeldb.info/collections/c-pbrify
+> Utilize como referência de qualidade visual o mod PS2 HD Texture Pack For PC do Final Fantasy XII: https://www.nexusmods.com/finalfantasy12/mods/443
+> O objetivo é desenvolver um pipeline próprio de modernização, não copiar assets ou código de mods. Respeite licenças, procedência e permissões.
+> Diferencie upscale, restauração, geração de normais, specular, roughness, height, máscaras, alpha e materiais PBR. Preserve as convenções e os formatos de cada engine.
+> Implemente um catálogo versionado de modelos, com licença, proveniência, arquitetura, finalidade, compatibilidade, escala, hash dos pesos e resultados conhecidos.
+>
+> 4. Benchmark e seleção automática
+>
+> Melhore o benchmark para avaliar fidelidade e qualidade perceptual separadamente.
+> Inclua materiais variados, compressões reais de jogo, atlas, bordas UV, transparência, mapas de dados, normais, mipmaps, tempo, VRAM, halos, artefatos e consistência após conversão.
+> Compare todos os métodos de forma equivalente, incluindo Lanczos. Não determine o vencedor apenas pela diferença de pixels ou PSNR.
+> Aproveite o comparador existente no Studio e estude a integração de prévias 3D com iluminação controlada, zoom sincronizado e comparação entre vários métodos, evitando a necessidade de abrir o jogo para cada teste.
+> Guarde resultados e recomendações na memória permanente existente, distinguindo evidência de hipótese.
+>
+> 5. Continue também as demais pendências
+>
+> Não abandone o desenvolvimento das outras capacidades do motor. Priorize:
+>
+> - Formatos adicionais e limitações reais da PhyreEngine e Final Fantasy.
+> - Hierarquia de esqueletos da REDengine e animações SIMD, quando houver amostra legítima.
+> - Especialista guiado conduzindo casos completos de modelos e animações pelo MCP.
+> - Validações de runtime em projetos próprios ou autorizados.
+> - Memória cumulativa entre jogos baseada também em estruturas, materiais e técnicas.
+>
+> Enquanto faço os testes locais, prossiga com as tarefas independentes, preparando comandos únicos, relatórios sanitizados e critérios objetivos para os testes que dependam de mim.
+>
+> 6. Registro e entrega
+>
+> Atualize docs/roadmap.json como fonte de verdade, regenere ROADMAP.md e atualize STATUS, HANDOFF, BENCHMARK, MEMORIA, INTEGRACOES, ARQUITETURA e TESTES_REAIS conforme necessário.
+> Registre commits, testes executados, testes pulados, resultados negativos, limitações, pendências e próximos passos na issue #78.
+> Trabalhe em etapas funcionais com checkpoints. Não encerre o desenvolvimento apenas por uma validação depender do meu computador.
+> Continue sem merge na main, sem releases, sem gastos e sem publicar arquivos proprietários dos jogos.
+> Implemente, teste e avance. Não se limite a documentar novas ideias.

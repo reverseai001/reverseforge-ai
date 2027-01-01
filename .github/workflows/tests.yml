@@ -393,6 +393,40 @@ jobs:
           name: stored-${{ matrix.maker }}${{ matrix.how }}
           path: methods.json
 
+  # Every model of the list on public textures, beside the exact methods, two computers for each. Only when asked for.
+  texture-ai:
+    if: inputs.only == 'texture-ai'
+    strategy:
+      fail-fast: false
+      matrix:
+        net: [lanczos, bicubic, x4plus, x2plus, pbrify-v4, pbrify-rplksrd-v3, pbrify-span-v4, pbrify-span-neutral, hdcube, hdcube3, hdcube-compact, hdcube4-compact, realistic-rescaler, lsdirplus-c, nomosuni-dat2, nomosuni-dat2-jpg, normal-rg0, normal-rg0-bc1, normal-rg0-bc7, maps]
+        part: [0, 1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - env:
+          NET: ${{ matrix.net }}
+        run: |
+          python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
+          python -m pip install -q -e '.[textures,bc7]' spandrel==0.4.1 lpips==0.1.4 DISTS-pytorch==0.1
+          python scripts/textures.py get "$RUNNER_TEMP/tex"
+          case "$NET" in lanczos|bicubic) ;; maps) python -m reverseforge.cli texture-models --download --only pbrify-normal-v3 pbrify-roughness-v2 pbrify-height --authorized >/dev/null ;; *) python -m reverseforge.cli texture-models --download --only "$NET" --authorized >/dev/null ;; esac
+      - env:
+          NET: ${{ matrix.net }}
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$NET" = maps ]; then python scripts/bench-texture-ai.py maps "$RUNNER_TEMP/tex" --many 30 --part "$PART/2" --out "ai-$NET-$PART.json"
+          else python scripts/bench-texture-ai.py enlarge "$RUNNER_TEMP/tex" --net "$NET" --judges --part "$PART/2" --out "ai-$NET-$PART.json"; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-${{ matrix.net }}-${{ matrix.part }}
+          path: ai-*.json
+
   # Public bundles of Unity through UnityPy, which is not part of the engine. Only when asked for.
   unity:
     if: inputs.only == 'unity'
