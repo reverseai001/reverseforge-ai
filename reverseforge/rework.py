@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,hkx,inside,memory,nif,purpose,repack,studies,uemesh,uesmall,uetex,unity_mesh,unreal_models
+from . import assets,dds,hkx,inside,memory,nif,purpose,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -68,6 +68,7 @@ def _model(path,name,folder,beside,**unreal):
             try:return _png(b"".join(pack.pieces(rows[texture])),True)
             except ValueError:missing.append(texture);return None
         out,facts=unity_mesh.to_glb(pack,row,own);return row,out,{**facts,"textures_missing":missing}
+    if kind=="UNITYFS" and row["path"].startswith(unity_move.NAME):return row,*unity_move.to_glb(inside.PACKS[kind](Path(path)),row)
     if kind in ("UTOC","PAK") and row["path"].lower().endswith(".uasset"):
         shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
@@ -209,12 +210,12 @@ def _new(path,files,use,mips):
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=bool(row.get("flip")))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
-        elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=unity_mesh.from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
+        elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=(unity_move if row["path"].startswith(unity_move.NAME) else unity_mesh).from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
         else:b=source.read_bytes()
         now=assets.one(b,{}) or {}
         if was.get("what")!=now.get("what"):raise ValueError(f"{name} is {was.get('what','a file of an unknown kind')}, and the new file is {now.get('what','of an unknown kind')}. Nothing was written"[:300])
         said=[k for k in ("format","width","height","mips","cube","version","stream","model","stage") if was.get(k)!=now.get(k)];lost=sorted(set(now.get("names",()))-set(was.get("names",())))
-        rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {}),**shaped})
+        rows.append({"path":row["path"].replace("\\","/"),"what":was.get("what") or row.get("is",{}).get("what"),"before":{"size":len(old),"sha256":hashlib.sha256(old).hexdigest()},"after":{"size":len(b),"sha256":hashlib.sha256(b).hexdigest()},"differs_in":{k:[was.get(k),now.get(k)] for k in said},**({"names_new":lost} if lost else {}),**({"texture":facts} if facts else {}),**shaped})
         if row["path"] in new:raise ValueError("The same file of the package is named twice")
         new[row["path"]]=b
     return new,rows

@@ -144,8 +144,50 @@ def k_with(k,p,files):
     from reverseforge import unity
     with tempfile.TemporaryDirectory() as t:q=Path(t)/"x";unity.change(p,q,files);return q.read_bytes()
 def safely(s,p,tool,work,program,blender):
-    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender)}
+    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender),"movements":moves(s,p,Path(work),program,blender)}
     except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
+def moves(s,p,work,program,blender):
+    """Every movement to .glb and back: untouched; with every place 1 up, every turning 20 degrees on and every scale doubled; and through Blender. AssetStudio then opens the bundle with the changed clips."""
+    import subprocess
+    from reverseforge import gltf,nifmove,repack,unity,unity_move as u
+    k=unity.Pack(p);rows=[r for r in k.rows if r["path"].startswith(u.NAME)];out=[];new={};jobs=[];w=work/(s["git_blob"][:10]+"-a");w.mkdir();turn=nifmove._about(2,.3490658504);f=lambda q,v:(v[0],v[1]+1,v[2]) if q=="at" else nifmove._mul(v,turn) if q=="turn" else tuple(2*x for x in v)
+    def far(c,old,change):
+        """The farthest that the curves of c are from the old lines with a change: units (for each 1 of size), degrees, scale."""
+        worst={"at":0,"turn":0,"scale":0}
+        for m,(_,keys) in old.items():
+            line=c.line(m)
+            for t,v in keys:v=change(m[1],v);a=nifmove.value(line,t,m[1]=="turn");worst[m[1]]=max(worst[m[1]],nifmove._angle(a,v) if m[1]=="turn" else max(abs(x-y)/max(1,abs(x)) for x,y in zip(a,v)))
+        return {q:round(x,6) for q,x in worst.items()}
+    for i,r in enumerate(rows):
+        e={"name":r["path"],"size":r["size"]};out.append(e);t=time.monotonic()
+        try:g,d=u.to_glb(k,r)
+        except ValueError as x:e["refused"]=str(x);continue
+        o,c=u._of(k,r);e.update({q:d[q] for q in ("seconds","objects","curves","keys","also_changes","not_found_in_the_bundle") if q in d});b,said=u.from_glb(k,r,g);e["untouched_same_bytes"]=said["state"]=="the same" and b==bytes(o.get_raw_data());parts=u.below(u._world(k,o),c);names=u._names(c,parts);old={m:c.line(m) for m in c.moves}
+        G=gltf.Glb({});at={}
+        for m in c.moves:
+            if m[0] not in at:at[m[0]]=len(G.d["nodes"]);G.d["nodes"].append({"name":names[m[0]]})
+        G.motion("x",[(at[m[0]],u.WAY[m[1]],False,[q for q,_ in keys],[f(m[1],v) for _,v in keys]) for m,(_,keys) in old.items()]);new[r["path"]],said=u.from_glb(k,r,bytes(G));e["changed_lists"]=said["changed_lists"];e["lists"]=len(c.moves);e["seconds_here"]=round(time.monotonic()-t,1)
+        if blender and len(g)<1_500_000:
+            (w/f"{i}.glb").write_bytes(g)
+            for do in ("nothing","shift"):jobs.append((i,old,{"in":str(w/f"{i}.glb"),"out":str(w/f"{i}-{do}.glb"),"do":do,"rate":round(c.rate)}))
+    if new:
+        dest=w/"moved.bundle";repack.change(p,dest,new);q=unity.Pack(dest);seen={r["path"]:r for r in q.rows}
+        for e,r in zip(out,rows):
+            if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},f)
+        if program:
+            r=subprocess.run([program,str(dest),"-m","dump","-t","animationClip","-g","none","-f","assetName_pathID","-o",str(w/"seen"),"--log-level","warning"],capture_output=True,text=True,timeout=600);out.append({"assetstudio":"dump","files":sorted([x.name,x.stat().st_size] for x in (w/"seen").rglob("*") if x.is_file())[:20],"said":(r.stdout+r.stderr)[-600:]})
+            r=subprocess.run([program,str(dest),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600);out.append({"assetstudio":"animator","files":sorted([x.name,x.stat().st_size] for x in (w/"fbx").rglob("*") if x.is_file())[:20],"said":(r.stdout+r.stderr)[-1500:]})
+    if jobs:
+        (w/"job.json").write_text(json.dumps([j for *_,j in jobs]));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(w/"job.json")],capture_output=True,timeout=900);said=json.loads((w/"job.json.out.json").read_text())["rows"]
+        for (i,old,j),x in zip(jobs,said):
+            e=out[i].setdefault("blender",{}).setdefault(j["do"],{})
+            if x.get("error"):e["error"]=x["error"];continue
+            try:b,d=u.from_glb(k,rows[i],Path(j["out"]).read_bytes())
+            except ValueError as y:e["refused"]=str(y)[:300];continue
+            e["state"]=d["state"];e["changed"]=[z for z in d.get("changed",())][:6]
+            if j["do"]=="shift":
+                one_=w/f"{i}-{j['do']}.bundle";repack.change(p,one_,{rows[i]["path"]:b});q=unity.Pack(one_);c=u._of(q,next(z for z in q.rows if z["path"]==rows[i]["path"]))[1];e["far"]=far(c,old,lambda q,v:(v[0]+10,*v[1:]) if q=="at" else v);one_.unlink()
+    return out
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a.add_argument("--blender");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
     with ProcessPoolExecutor(os.cpu_count()) as pool:

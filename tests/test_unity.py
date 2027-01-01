@@ -171,4 +171,17 @@ class Models(Base):
         for n in (1,2):
             m,_=mesh("m",[FACES]);m["m_SubMeshes"][0].update({"indexCount":99} if n==1 else {"topology":3})
             with self.assertRaisesRegex(ValueError,"damaged" if n==1 else "triangles"):unity_mesh._open(unity.Pack.of(fs([("CAB-a",asset([(3,43,m)]))])),row)
+@unittest.skipUnless(unity.here(),"needs UnityPy")
+class Movements(Base):
+    def test_a_movement_goes_out_and_comes_back(self):
+        """One object of the clip goes 1 up in the .glb. In the new bundle only the clip differs, and every other curve has its bits."""
+        from reverseforge import nifmove,unity_move
+        from tests import test_unity_move as u
+        t=u.own()
+        for g in t["m_ClipBindingConstant"]["genericBindings"]:g.update(isIntCurve=0,isSerializeReferenceCurve=0)
+        number={"Transform":4,"GameObject":1,"Animator":95};p=self.put(fs([("CAB-a",asset([(9,74,t)]+[(i,number[k],f) for i,(k,f) in u.world().items()]))]),"own.bundle");name="AnimationClip/walk.object"
+        r=rework.picture(p,name,self.dir,"glb",authorized=True);self.assertEqual((r["objects"],r["curves"]),(4,16));g=Path(r["path"]);out=self.dir/"same.bundle";d=rework.edit(p,out,{name:g},authorized=True);self.assertEqual((d["changed"][0]["model"][0]["state"],d["changed"][0]["before"]),("the same",d["changed"][0]["after"]))
+        g.write_bytes(u.moved(g.read_bytes(),{("box","at"):lambda t,v:(v[0],v[1]+1,v[2])}));r=graphics.plan(p,"animações melhores",self.dir/"work",put={name:g},authorized=True);self.assertEqual((r["not_possible"],r["given"][0]["what"],r["feasible"]),([],"movement","done"));r=graphics.run(self.dir/"work",authorized=True)
+        k=unity.Pack(Path(r["result"]["package"]));row=next(x for x in k.rows if x["path"]==name);_,c=unity_move._of(k,row);old=unity_move.Clip(u.own());self.assertEqual([i for i in range(16) if c.curves[i]!=old.curves[i]],[1]);self.assertAlmostEqual(c.value(1,1.0),4,4)
+        with self.assertRaisesRegex(ValueError,"Only textures, meshes"):unity.change(p,self.dir/"no.bundle",{"GameObject/box.object":b"x"})
 if __name__=="__main__":unittest.main()

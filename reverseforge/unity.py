@@ -22,6 +22,7 @@ BLOCKS={10:(8,b"DXT1","bc1"),12:(16,b"DXT5","bc3"),25:(16,None,"bc7"),26:(8,b"BC
 PLAIN={1:(1,(None,None,None,0)),3:(3,(0,1,2,None)),4:(4,(0,1,2,3)),5:(4,(1,2,3,0)),8:(3,(2,1,0,None)),14:(4,(2,1,0,3)),63:(1,(0,0,0,None))}
 PLATFORMS={2,4,5,9,13,17,19,20,21,24,25,27}  # Windows, macOS, Linux, Android, iOS and the web. Consoles keep textures in an order of their own.
 NAMED={"Material","Mesh","Shader","AudioClip","TextAsset","Sprite","AnimationClip","AnimatorController","Font","GameObject","Cubemap","AssetBundle","RenderTexture","Texture2DArray"}
+WHAT={"Mesh":"model","AnimationClip":"movement"}
 SPRITES="pictures are cut out of it by pixels, so its size has to stay"
 
 def here():return importlib.util.find_spec("UnityPy") is not None
@@ -181,7 +182,7 @@ class Pack:
             if not name or many[kind,name.casefold()]>1:name=f"{name} ({o.path_id})".strip()
             seen[kind,name.casefold()]+=1
             if (k:=seen[kind,name.casefold()])>1:name+=f" {k}"
-            row={"path":f"{kind}/{name}"+(".dds" if kind=="Texture2D" else ".object"),"named":True,**({"is":{"what":"model","by":"its kind in the bundle"}} if kind=="Mesh" else {}),**row};self.rows.append(row);self.objects[row["path"]]=o
+            row={"path":f"{kind}/{name}"+(".dds" if kind=="Texture2D" else ".object"),"named":True,**({"is":{"what":WHAT[kind],"by":"its kind in the bundle"}} if kind in WHAT else {}),**row};self.rows.append(row);self.objects[row["path"]]=o
         self.by_id={(o.assets_file.name,o.path_id):p for p,o in self.objects.items()};self.about={"version":self.version,"objects":dict(kinds.most_common(20)),"reader":"UnityPy"}
     def pieces(self,row):
         o=self.objects[row["path"]]
@@ -224,10 +225,10 @@ def change(path,out,files):
     path,out=Path(path),Path(out);b=path.read_bytes();pack=Pack.of(b);left=0
     for name,new in files.items():
         o=pack.objects.get(name);row=next((r for r in pack.rows if r["path"]==name),None)
-        if o is not None and o.type.name=="Mesh":
-            # The whole object, as unity_mesh.from_glb made it. agree() sees whether it reads back as a mesh.
+        if o is not None and o.type.name in WHAT:
+            # The whole object, as unity_mesh or unity_move made it. agree() sees whether it reads back.
             o.set_raw_data(bytes(new));continue
-        if o is None or o.type.name!="Texture2D":raise ValueError("Only textures and meshes of a bundle of Unity are written here")
+        if o is None or o.type.name!="Texture2D":raise ValueError("Only textures, meshes and movements of a bundle of Unity are written here")
         if row["fixed"]:raise ValueError("This texture is not changed: "+row["fixed"])
         x=dds.parse(new);form=row["form"];want=BLOCKS[form][2] if form in BLOCKS else "rgba8";w,h=x["width"],x["height"];n=len(x["levels"])
         if x["format"]!=want:raise ValueError(f"The new texture has to be {want}, as the old one is")
@@ -261,6 +262,9 @@ def agree(before,after,files):
         if p in files and p.startswith("Mesh/"):
             from . import unity_mesh
             ok=b"".join(new.pieces(r))==files[p] and unity_mesh._open(new,r).count>0
+        elif p in files and p.startswith("AnimationClip/"):
+            from . import unity_move
+            ok=b"".join(new.pieces(r))==files[p] and len(unity_move._of(new,r)[1].curves)>0
         elif p in files:
             got=b"" if r["problem"] else b"".join(new.pieces(r));ok=_body(got)==_body(files[p])
         else:ok=a[0][i]==b[0][i]
