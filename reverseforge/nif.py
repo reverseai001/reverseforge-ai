@@ -259,7 +259,7 @@ def to_glb(b,picture=lambda name:None):
     top=[x for x in (put(r,frozenset()) for r in n.roots) if x is not None]
     for s in good:
         if s.i not in at and (k:=put(s.i,frozenset())) is not None:top.append(k)
-    d["nodes"][0]["children"]=top;_bound(d,good,at)
+    d["nodes"][0]["children"]=top;sizes=_bound(d,good,at,not nifmove.any_(n))
     for s in good:
         m=s.material();mat={"name":_key(s),"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.8},"extras":{"material":m}};t=m.get("textures",{})
         for use,where in (("color","baseColorTexture"),("normal","normalTexture")):
@@ -270,28 +270,38 @@ def to_glb(b,picture=lambda name:None):
         if a:=m.get("alpha"):mat.update({"alphaMode":"MASK","alphaCutoff":a["threshold"]/255} if a["test"] and not a["blend"] else {"alphaMode":"BLEND"} if a["blend"] else {})
         skin=bool(s.bones and s.weights) and all(b in at for b in s.skin["bones"]);k=g.mesh(_key(s),at=_clean(s.at),faces=s.faces,uv=_clean(s.uv),normals=s.normals,colors=s.colors,numbers=True,joints=s.joints if skin else (),weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in _clean(s.weights)] if skin else (),material=mat);node=d["nodes"][at[s.i]];node["mesh"]=k
         if skin:
-            d["skins"].append({"joints":[at[b] for b in s.skin["bones"]],"inverseBindMatrices":g.column([_rest(q) for q in s.bind["bones"]],"MAT4",5126,target=None)});node["skin"]=len(d["skins"])-1
+            d["skins"].append({"joints":[at[b] for b in s.skin["bones"]],"inverseBindMatrices":g.column([[v*(sizes.get(at[b],1) if k%4<3 else 1) for k,v in enumerate(_rest(q))] for b,q in zip(s.skin["bones"],s.bind["bones"])],"MAT4",5126,target=None)});node["skin"]=len(d["skins"])-1
     moves=nifmove.add(n,g,at)
     return bytes(g),{**moves,"shapes":[{"name":_key(s),"vertices":len(s.at),"faces":len(s.faces),"bones":len(s.bones),**s.material()} for s in good],"not_read":[{"part":i,"kind":k,"why":w} for i,k,w in no],"nodes":len(at),"pictures":sum(v is not None for v in shown.values())}
-def _bound(d,good,at):
+def _bound(d,good,at,plain):
     """Puts the bones where the skins were bound to them. The nodes of a part of a body often stand elsewhere, because the game brings its own skeleton, and an editor
-    can keep only one pose: the one that the skins agree on."""
-    nodes=d["nodes"];up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};fixed={}
+    can keep only one pose: the one that the skins agree on.
+
+    Blender has no size for a bone at rest: it drops it, and the whole mesh comes back larger. So (plain) a bone gets none, and its size goes into the matrix of the skin, which makes
+    the same product. Gives {node: this size}. A model with movements keeps the sizes, because its movements count on them."""
+    nodes=d["nodes"];up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};fixed={};sizes={}
     def world(i):
         if i in fixed:return fixed[i]
         m=gltf._own(nodes[i]);return gltf.times(world(up[i]),m) if i in up else m
     for s in good:
         if not s.bones or not s.weights or not all(b in at for b in s.skin["bones"]):continue
-        rest=[_rest(q) for q in s.bind["bones"]];bones=[at[b] for b in s.skin["bones"]];stand=next((gltf.times(fixed[b],m) for b,m in zip(bones,rest) if b in fixed),None) or world(at[s.i])
+        rest=[_rest(q) for q in s.bind["bones"]];bones=[at[b] for b in s.skin["bones"]];stand=next((gltf.times(fixed[b],[v*(sizes.get(b,1) if k%4<3 else 1) for k,v in enumerate(m)]) for b,m in zip(bones,rest) if b in fixed),None) or world(at[s.i])
         for b,m in zip(bones,rest):
-            if b not in fixed and (i:=gltf.back(m)):fixed[b]=gltf.times(stand,i)
+            if b not in fixed and (i:=gltf.back(m)):
+                w=fixed[b]=gltf.times(stand,i);z=abs(gltf.dot3(w))**(1/3)
+                if plain and z>1e-6 and abs(z-1)>1e-5:sizes[b]=z;fixed[b]=[v/z if k<12 else v for k,v in enumerate(w)]
     old={i:world(i) for i in fixed}
+    for i,x in enumerate(nodes):
+        if i not in fixed and up.get(i) in sizes:  # what hangs on such a bone keeps its size
+            z=sizes[up[i]];x["matrix"]=[v*z if k%4<3 else v for k,v in enumerate(gltf._own(x))]
+            for k in ("translation","rotation","scale"):x.pop(k,None)
     for i,m in old.items():
         over=gltf.back(world(up[i])) if i in up else gltf.SAME
         if over and max(abs(a-b) for a,b in zip(gltf.times(over,m),gltf._own(nodes[i])))>1e-5:
             for k in ("translation","rotation","scale"):nodes[i].pop(k,None)
             m=gltf.times(over,m);t=gltf.placed({"matrix":m})  # what an animation moves may not stand by a matrix
             nodes[i].update({"translation":t[0],"rotation":t[1],"scale":t[2]} if t and max(abs(a-b)/max(1,abs(b)) for a,b in zip(gltf._own({"translation":t[0],"rotation":t[1],"scale":t[2]}),m))<1e-5 else {"matrix":m})
+    return sizes
 def _rest(q):t,z=q["turn"],q["scale"];return [t[0]*z,t[3]*z,t[6]*z,0,t[1]*z,t[4]*z,t[7]*z,0,t[2]*z,t[5]*z,t[8]*z,0,*q["at"],1]
 def tangents(at,uv,normals,faces):
     """(tangents, bitangents) as these games keep them: along V, and along U, both square to the normal."""

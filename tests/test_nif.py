@@ -37,12 +37,12 @@ def skinned(moving=False,parts=None,body=None,listed=False):
     bind=IDLE+struct.pack("<4f",0,0,0,1)+struct.pack("<IB",2,listed)+b"".join(IDLE+struct.pack("<4f4fH",0,0,-z,1,0,0,0,1,len(w) if listed else 0)+(b"".join(struct.pack("<Hf",*x) for x in w) if listed else b"") for z,w in ((0.0,[(i,1 if i<4 else .5) for i in range(9)]),(2.0,[(i,.5) for i in range(4,9)])))
     tail=struct.pack("<I",0)+(struct.pack("<I",9*16)+b"".join(struct.pack("<4f",*a,7.0) for a in AT) if moving else b"")
     return model([("NiNode",node(0,(1,2,3))),("NiNode",node(1)),("NiNode",node(2,at=(0,0,2))),(kind,shape(3,b"",b"",skin=4,desc=d,tail=tail)),("BSDismemberSkinInstance" if body else "NiSkinInstance",struct.pack("<3iI2i",5,6,0,2,1,2)+(struct.pack("<I",len(body))+b"".join(struct.pack("<2H",*x) for x in body) if body else b"")),("NiSkinData",bind),("NiSkinPartition",part)],[b"Root",b"Hip",b"Head",b"Body"])
-def newer(segments=((0,2,()),(2,6,((2,4),(6,2))))):
+def newer(segments=((0,2,()),(2,6,((2,4),(6,2)))),size=1):
     """The same sheet on two bones, as Fallout 4 keeps it: the faces in segments, and one of them in smaller ones."""
     d=(10|4<<8|5<<16|6<<20|7<<24|8<<28)|(DESC>>44|64|1024)<<44;d=d&~15|11;rows=b"".join(row(a,u,(i,i,i,255),struct.pack("<4e4B",*((1,0,0,0) if i<4 else (.5,.5,0,0)),0,1,0,0)) for i,(a,u) in enumerate(zip(AT,UV)))
     tail=struct.pack("<3I",8,len(segments),len(segments)+sum(len(x) for _,_,x in segments))+b"".join(struct.pack("<4I",3*a,k,0xffffffff,len(x))+b"".join(struct.pack("<4I",3*f,q,i,77) for f,q in x) for i,(a,k,x) in enumerate(segments))+b"what is shared stays"
-    bind=struct.pack("<I",2)+b"".join(struct.pack("<4f",0,0,0,1)+IDLE+struct.pack("<4f",0,0,-z,1) for z in (0.0,2.0))
-    return model([("NiNode",node(0,(1,2,3),stream=130)),("NiNode",node(1,stream=130)),("NiNode",node(2,at=(0,0,2),stream=130)),("BSSubIndexTriShape",shape(3,rows,stream=130,skin=4,desc=d,tail=tail)),("BSSkin::Instance",struct.pack("<2iI2iI",0,5,2,1,2,0)),("BSSkin::BoneData",bind)],[b"Root",b"Hip",b"Head",b"Body"],stream=130)
+    bind=struct.pack("<I",2)+b"".join(struct.pack("<4f",0,0,0,1)+IDLE+struct.pack("<4f",0,0,-z,size) for z in (0.0,2.0))
+    return model([("NiNode",node(0,(1,2,3),stream=130)),("NiNode",node(1,(6,),stream=130)),("NiNode",node(2,at=(0,0,2),stream=130)),("BSSubIndexTriShape",shape(3,rows,stream=130,skin=4,desc=d,tail=tail)),("BSSkin::Instance",struct.pack("<2iI2iI",0,5,2,1,2,0)),("BSSkin::BoneData",bind),("NiNode",node(4,at=(3,0,0),stream=130))],[b"Root",b"Hip",b"Head",b"Body",b"Hand"],stream=130)
 def older(skin=False,colors=True,faces=FACES,groups=b"\0\0",stream=83,kind="NiTriShape"):
     """The same sheet as Skyrim of 2011 keeps it: a list for each kind of number, and the weights with the bones."""
     v=lambda rows:b"".join(struct.pack(f"<{len(x)}f",*x) for x in rows);data=struct.pack("<iHBBB",0,9,3,5,1)+v(AT)+struct.pack("<HIB",1|0x1000,77,1)+v([(0,0,1)]*9)+v([(0,1,0)]*9)+v([(1,0,0)]*9)+struct.pack("<4fB",1,1,0,2,colors)+(v([(i/255,)*3+(1,) for i in range(9)]) if colors else b"")+v(UV)+struct.pack("<HiHIB",0x4000,-1,len(faces),3*len(faces),1)+b"".join(struct.pack("<3H",*f) for f in faces)+groups
@@ -171,6 +171,15 @@ class Exchange(unittest.TestCase):
         self.assertEqual(sorted(s.faces[6:]),sorted([FACES[7],(4,5,9),(5,7,9),(7,4,9)]));self.assertEqual((s.weights[9],s.joints[9][:2]),((.75,.25,0,0),(1,0)));self.assertTrue(r.find(b"what is shared stays")>0);self.assertEqual([i for i,(x,y) in enumerate(zip(nif.Nif(b).blocks,n.blocks)) if x!=y],[3,5])
         odd=newer(((0,2,()),(3,5,())));self.assertEqual(nif.from_glb(odd,nif.to_glb(odd)[0])[0],odd)
         with self.assertRaisesRegex(ValueError,"more than its geometry"):nif.from_glb(odd,glb([("Body#3",{"at":at,"uv":UV+[(.75,.75)],"faces":faces,**self.HELD})],odd))
+    def test_a_bone_has_no_size_at_rest(self):
+        """Blender drops the size of a resting bone. So it goes into the matrix of the skin, and what hangs on the bone keeps its own."""
+        b=newer(size=2);g=nif.to_glb(b)[0];d=json.loads(g[20:20+struct.unpack_from("<I",g,12)[0]]);by={x["name"]:x for x in d["nodes"]};one=gltf.read(nif.to_glb(newer())[0])[0]["where"]
+        for k in ("Hip","Head"):
+            for v in by[k].get("scale",(1,1,1)):self.assertAlmostEqual(v,1,6)
+        m=gltf.read(g)[0]["where"]
+        for k in one:
+            for x,y in zip(m[k],one[k]):self.assertAlmostEqual(x,y,6)
+        self.assertAlmostEqual(by["Hand"]["matrix"][0],.5,6);self.assertAlmostEqual(by["Hand"]["matrix"][12],1.5,6);self.assertEqual(nif.from_glb(b,g)[0],b)
     def test_only_the_weights_were_painted(self):
         b=skinned();m={"at":AT,"faces":FACES,"joints":[(0,1,0,0)]*9,"weights":[(1,0,0,0)]*4+[(.5,.5,0,0)]*5};same=lambda **k:nif.from_glb(b,glb([("Body#3",{**m,**k})],b));self.assertEqual(same()[0],b);r,said=same(weights=[(1,0,0,0)]*4+[(.5,.5,0,0)]*4+[(0,1,0,0)]);self.assertEqual((said[0]["state"],said[0]["weights"]),("built anew",1));s=nif.shapes(nif.Nif(r))[0][0];self.assertEqual((s.at,s.faces,s.weights[8][:2],s.joints[8][0]),(AT,FACES,(1,0),1))
         face=skinned(True);r,said=nif.from_glb(face,glb([("Body#3",{**m,"weights":[(1,0,0,0)]*9})],face));self.assertEqual((r,said[0]["weights_left_out"]),(face,5));self.assertIn(".tri",said[0]["why"])
