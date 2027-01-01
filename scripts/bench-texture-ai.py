@@ -18,9 +18,13 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from reverseforge import dds,defects,looks,tiles,upscale
 AFTER="2025-05-19"  # the day of the newest model that was trained on these two sites
-def materials(folder,many,new,after=AFTER,need="color"):
+def groups(a,need="color"):
+    """(name, materials): new ones, and half as many that a model may have seen. With --families only new ones of these materials."""
+    return [("new",materials(a.folder,a.many,True,a.after,need,a.families))]+([] if a.families else [("old",materials(a.folder,a.many//2,False,a.after,need))])
+def materials(folder,many,new,after=AFTER,need="color",families=None):
     """Evenly from both makers by name, only published before or after that day."""
-    d=json.loads((ROOT/"benchmarks/textures.json").read_text(encoding="utf-8"))["makers"];rows=[folder/k/m["id"] for k,v in sorted(d.items()) for m in v["materials"] if (m["published"]>after)==new and need in m["sha256"]]
+    from reverseforge.texture_advice import family
+    d=json.loads((ROOT/"benchmarks/textures.json").read_text(encoding="utf-8"))["makers"];rows=[folder/k/m["id"] for k,v in sorted(d.items()) for m in v["materials"] if (m["published"]>after)==new and need in m["sha256"] and (not families or family(m["id"]) in families)]
     rows=[p for p in rows if (p/f"{need}.jpg").is_file()];many=min(many,len(rows));return [rows[i*len(rows)//many] for i in range(many)]
 def mine(rows,part):i,n=map(int,part.split("/"));return rows[i::n]
 def load(p,what,side):
@@ -67,7 +71,7 @@ def enlarge(a):
         spent[k]+=sec;made[k]+=r.shape[0]*r.shape[1];rows.append(row)
     for k in sorted({2,own} if a.net in upscale.MODELS else {2,4}):
         f=Method(a.net,k,a.device)
-        for group,some in (("new",mine(materials(a.folder,a.many,True,a.after),a.part)),("old",mine(materials(a.folder,a.many//2,False,a.after),a.part))):
+        for group,some in ((g,mine(v,a.part)) for g,v in groups(a)):
             for kind in kinds:
                 plan=(("raw","bc5","bc7","bc1") if k==4 else ("bc7",)) if kind=="normal" else ("raw","bc1","pal8") if k==4 and group=="new" else ("bc1",)
                 for p in some:
@@ -76,7 +80,7 @@ def enlarge(a):
                     for how in plan:
                         s=stored(small,how,kind);r,sec=f(s,kind,k);note(group,p.parent.name+"/"+p.name,kind,k,how,"source",o,s,r,sec)
                         if f.net and kind=="color" and how=="bc1" and group=="new" and k==own:r,sec=f(s,kind,k,"model");note(group,p.parent.name+"/"+p.name,kind,k,how,"model",o,s,r,sec)
-        if k==own and "color" in kinds:
+        if k==own and "color" in kinds and not a.families:
             some=materials(a.folder,8,True,a.after);n=a.side//4
             for i in (0,4)[int(a.part[0])::int(a.part[2])]:
                 small=[load(p,"color",a.side//k) for p in some[i:i+4]];s=stored(atlas(small,n//2),"bc1");o=atlas([load(p,"color",a.side) for p in some[i:i+4]],n//2*k);r,sec=f(s,"color",k,edges="mirror");d=np.abs(o.astype(float)-r).mean(2);c=d.shape[0]//2;near=np.zeros(d.shape,bool);near[c-2*k:c+2*k]=near[:,c-2*k:c+2*k]=True
@@ -89,7 +93,7 @@ def control(a):
     what it has too is no fault of a method."""
     rows=[]
     for kind in ("color","normal"):
-        for group,some in (("new",materials(a.folder,a.many,True,a.after,kind)),("old",materials(a.folder,a.many//2,False,a.after,kind))):
+        for group,some in groups(a,kind):
             for p in some:
                 for k in (2,4):
                     o=load(p,kind,a.side);s=load(p,kind,a.side//k)
@@ -142,7 +146,9 @@ CASE=("material","kind","scale","stored")
 def parts_of(a):
     """(the parts of the methods, {case: what the original itself shows}). Each row gets its faults: what the original does not show. Without a control they are not told."""
     all_=[json.loads(p.read_text(encoding="utf-8")) for p in a.files];real={tuple(r[c] for c in CASE):r["defects"] for p in all_ if p["kind"]=="texture-ai-control" for r in p["rows"]};parts=[p for p in all_ if p["kind"]=="texture-ai"]
+    done=set()
     for p in parts:
+        p["rows"]=[r for r in p["rows"] if (k:=(p["method"],r.get("tones"),*(r[c] for c in CASE))) not in done and not done.add(k)]  # two runs may share a material
         for r in p["rows"]:
             if (own:=real.get(tuple(r[c] for c in CASE))) is not None:r["faults"]=[d for d in r["defects"] if d not in own]
     return parts,real
@@ -184,7 +190,7 @@ def package(a):
     return {"schema_version":1,"kind":"texture-results","made":a.made,"side":parts[0]["side"],"published_after":parts[0]["after"],"materials":len({r["material"] for r in rows}),"methods":costs(parts),"maps":[{k:v for k,v in x.items() if k not in ("group","stored")} for x in of_maps([r for d in (json.loads(p.read_text(encoding="utf-8")) for p in a.files) if d["kind"].startswith("texture-maps") for r in d["rows"]]) if x["group"]=="new" and x["stored"]=="raw"],"rows":out}
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("do",choices=("enlarge","maps","green","control","table","package"));p.add_argument("files",type=Path,nargs="+");p.add_argument("--net",default="lanczos",choices=("lanczos","bicubic",*upscale.MODELS));p.add_argument("--out",type=Path,required=True);p.add_argument("--many",type=int,default=12);p.add_argument("--side",type=int,default=512)
-    p.add_argument("--part",default="0/1",help="Which share of the materials: 0/2 and 1/2 for two computers");p.add_argument("--after",default=AFTER);p.add_argument("--made",default="",help="package: the day of the run");p.add_argument("--judges",action="store_true");p.add_argument("--untimed",action="store_true",help="This computer is busy or another one than that of the other parts: its time does not count");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");a=p.parse_args();a.folder=a.files[0]
+    p.add_argument("--part",default="0/1",help="Which share of the materials: 0/2 and 1/2 for two computers");p.add_argument("--after",default=AFTER);p.add_argument("--families",nargs="+",help="Only new materials of these families: wood fabric ground masonry metal");p.add_argument("--made",default="",help="package: the day of the run");p.add_argument("--judges",action="store_true");p.add_argument("--untimed",action="store_true",help="This computer is busy or another one than that of the other parts: its time does not count");p.add_argument("--device",choices=("cpu","gpu"),default="cpu");a=p.parse_args();a.folder=a.files[0]
     r={"enlarge":enlarge,"maps":maps,"green":green,"control":control,"table":table,"package":package}[a.do](a);a.out.write_text((json.dumps(r,indent=1) if a.do!="package" else json.dumps({**r,"rows":0},indent=1).replace('"rows": 0','"rows": [\n  '+",\n  ".join(map(json.dumps,r["rows"]))+"\n ]"))+"\n",encoding="utf-8",newline="\n")
     for x in r.get("table",[])[:80]:print(json.dumps(x))
     print({k:v for k,v in r.items() if k not in ("rows","table","methods")});return 0
