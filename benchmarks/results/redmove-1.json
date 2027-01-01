@@ -1,0 +1,66 @@
+{
+ "schema_version": 1,
+ "kind": "redengine-movements",
+ "public": {
+  "files": 47,
+  "movements": 207,
+  "bones": 71208,
+  "keys of bones": 393983,
+  "keys of other numbers": 2961859,
+  "movements in the other form": 0,
+  "lists that give the same bytes": 207,
+  "files the same after a .glb": 47,
+  "movements changed": 207,
+  "other lines kept": 212581,
+  "farthest_from_the_asked": {
+   "turn": 0.005155267254747628,
+   "at": 5.948269388156291e-08,
+   "scale": 0.0
+  },
+  "seconds": 17.6
+ },
+ "wolvenkit": {
+  "files as it is": 24,
+  "movements as it is": 60,
+  "keys compared": 60806,
+  "keys as they were meant": 25557,
+  "files changed": 24,
+  "movements changed": 60,
+  "farthest": {
+   "place": 0.0,
+   "turning in degrees": 2.2382075960193464e-05,
+   "scale": 0.0,
+   "second": 4.4181744041082993e-07
+  },
+  "says": [],
+  "seconds": 85.2
+ },
+ "blender": {
+  "version": "4.0.2",
+  "files": 10,
+  "the same bytes": 7,
+  "lists that changed though nobody touched them": 58,
+  "touched place": 3,
+  "touched scale": 3,
+  "touched turning": 1,
+  "movements with bones moved": 19,
+  "places": 3829,
+  "moved_by": [
+   0.09937060425771621,
+   0.10533641554739434
+  ],
+  "farthest_when_untouched": {
+   "at": 0.0006253421306610107,
+   "turn": 0.007154244064517679,
+   "scale": 0.0008064508438110352
+  },
+  "examples": [],
+  "errors": [],
+  "why_not": {},
+  "seconds": 7.6
+ },
+ "ok": true,
+ "wrong": [],
+ "how_many_wrong": 0,
+ "seconds": 110.4
+}

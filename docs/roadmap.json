@@ -3327,7 +3327,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models; eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write, on Linux and Windows (BENCHMARK 33). Open: a public model with bones, and the game itself, which the owner does not have.",
+      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models, and redmove.py movements (.anims); eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write (BENCHMARK 33). Open: a public model with bones, and the game itself, which the owner does not have.",
       "proof": "partial"
     },
     {
@@ -3807,7 +3807,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "In .nif: 85 public models (BENCHMARK 31); .kf as PyFFI reads them. Skyrim .hkx: 139 (32). Unity: 76 public clips of seven authors, 8 of a human figure against its author's file; old ones (Legacy) only with own files (28). Unreal: native and ACL 2.0/2.1, as ACL and CUE4Parse read them (37). PhyreEngine: own files (34). Missing: more of Fallout 4, a public old clip that moves, a second human figure, and a game that shows a changed one.",
+      "note": "In .nif: 85 public models (BENCHMARK 31); .kf as PyFFI reads them. Skyrim .hkx: 139 (32). Unity: 76 public clips of seven authors, 8 of a human figure against its author's file; old ones (Legacy) only with own files (28). Unreal: native and ACL 2.0/2.1, as ACL and CUE4Parse read them (37). REDengine: 207 public ones, and WolvenKit (33). PhyreEngine: own files (34). Missing: more of Fallout 4, a public old clip that moves, a second human figure, a game that shows a changed one.",
       "accept": "One public animation goes to an editor and back, or the reason why not is written down.",
       "proof": "partial"
     },

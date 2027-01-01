@@ -539,6 +539,22 @@
   },
   {
    "level": "technology",
+   "topic": "movements of REDengine 4",
+   "text": "A .anims of REDengine 4 holds many movements for one .rig. Each has five lists of keys in this order: turnings packed in 48 bits, plain keys, values that stay, and two lists of numbers that move no bone. They go to an editor and back as .glb (pack-take --as glb). Movements kept as animAnimationBufferSimd are not read.",
+   "applies": {
+    "format": "RDAR",
+    "technology": "redengine"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 33, benchmarks/results/redmove-1.json",
+     "tool": "WolvenKit 9.1.1"
+    }
+   ]
+  },
+  {
+   "level": "technology",
    "topic": "models of REDengine 4",
    "text": "A .mesh of REDengine 4 tells the layout of its own vertices. Places are 16-bit numbers with a size and an offset in the blob beside them, and the axes go to glTF as (x, z, -y). Many .mesh files of mods hold no geometry: they only change materials of a mesh of the game.",
    "applies": {

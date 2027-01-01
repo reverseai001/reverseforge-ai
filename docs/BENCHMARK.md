@@ -1071,6 +1071,20 @@ Arquivos públicos com licença não há: de mais de 400 repositórios, só dois
 - **Uso das texturas:** os materiais dizem para que cada uma serve, e o fluxo por pedido (`graphics-plan`) usa isso. Imagens de menu ficam de fora, como nos outros jogos.
 - **Limites:** só um dos modelos públicos traz geometria, e sem ossos; modelo com ossos é lido nos testes próprios e não ganha vértices. BC6H não é gravado. Os pacotes do jogo não foram abertos. **O Cyberpunk 2077 não carregou nada disto.**
 
+**Movimentos (`.anims`)**, desde `ce7b1ed`. `scripts/pilot-redmove.py`, trabalho `redmove` do GitHub, no Linux (`benchmarks/results/redmove-1.json`, em `8d9c48d`). As amostras públicas são os 47 arquivos que o [cyberpunk-codes](https://github.com/andreaolivato/cyberpunk-codes) (MIT, `aabd58d1`) fez para a fala dos personagens dele. Os movimentos dele que derivam de uma animação do jogo ficaram de fora.
+
+| Medida | Resultado |
+| --- | --- |
+| Públicos: movimentos lidos e gravados nos mesmos bytes | 207 de 207, com 393.983 chaves de ossos e 2.961.859 de outros números |
+| Públicos: ida e volta pelo nosso GLB | 47 de 47 arquivos nos mesmos bytes |
+| Públicos: algumas linhas mudadas em cada movimento | 207 de 207; as outras 212.581 linhas não mudaram. Maior distância do pedido: 0,0052° e 0,00000006 no lugar |
+| Nossos: 24 arquivos como são e os mesmos 24 mudados, lidos pelo WolvenKit | 48 de 48, 120 movimentos, 60.806 chaves. Lugar e tamanho: diferença zero; giro: 0,00002° |
+| Nossos: abertos e gravados pelo Blender 4.0 sem mudar nada | 7 de 10 voltam aos mesmos bytes. Nos outros três ele arredonda o tempo: até 0,0006 no lugar, 0,0008 no tamanho e 0,007° |
+| Nossos: ossos movidos 0,1 no Blender | 19 movimentos, 3.829 chaves entre 0,0994 e 0,1053 |
+
+- **Defeito achado pelo WolvenKit e corrigido** (`1be9e99`): o motor lia as chaves simples antes dos giros compactados, e a ordem no arquivo é a inversa. O nosso arquivo de teste tinha o mesmo engano, e as 207 amostras públicas só têm giros compactados; por isso nada aparecia. Antes da correção, o WolvenKit abria 12 dos 48 arquivos.
+- **Limites:** nenhuma amostra pública mistura os dois tipos de chave, então essa parte só tem prova com arquivos nossos. A forma `animAnimationBufferSimd` é informada e não é lida. O caminho que o personagem percorre fica à parte (`motionExtraction`), é informado e não é mudado. Um movimento que se soma a outro sai como está no arquivo, sem a pose de base. **O Cyberpunk 2077 não carregou nada disto.**
+
 ## 34. PhyreEngine: texturas, modelos, esqueletos e movimentos
 `scripts/pilot-phyre.py`, trabalho `phyre` do GitHub, no Linux (`benchmarks/results/phyre-1.json`, em `678ca96`). Não há `.phyre` público com licença, então **todos os arquivos são nossos**: 20 pares de texturas e 72 modelos. O juiz é o [smbedit](https://github.com/AxBolduc/smbedit) (MIT, `4f201cf0`), escrito para outro jogo e compilado na máquina do teste. Ele mostra que dois programas sem parte em comum entendem o formato do mesmo jeito. Não mostra que um arquivo do Final Fantasy passa.
 
