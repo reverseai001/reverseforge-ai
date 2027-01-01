@@ -430,6 +430,33 @@ jobs:
             pilot-unity.json
             unity-clips.json
 
+  # Movements packed with ACL against ACL itself (MIT): the version of Unreal 5.0 to 5.2, and the one of 5.3 on. Only when asked for.
+  acl:
+    if: inputs.only == 'acl'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {version: v2.0.6, commit: e840c8bc3efb9595d6d0837da151036cfa2d272a, loops: 0}
+          - {version: v2.1.0, commit: 414689d5cff4286a7898487a46dc5e48005d38da, loops: 1}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # code of others runs here
+      - run: |
+          git clone -q --depth 1 --branch ${{ matrix.version }} https://github.com/nfrechette/acl.git "$RUNNER_TEMP/acl"
+          test "$(git -C "$RUNNER_TEMP/acl" rev-parse HEAD)" = ${{ matrix.commit }}
+          git -C "$RUNNER_TEMP/acl" submodule update -q --init --depth 1 external/rtm
+          g++ -O2 -std=c++17 -msse4.1 -DWITH_LOOPS=${{ matrix.loops }} -I "$RUNNER_TEMP/acl/includes" -I "$RUNNER_TEMP/acl/external/rtm/includes" -o "$RUNNER_TEMP/witness" scripts/acl-witness.cpp
+          python3 scripts/pilot-acl.py "$RUNNER_TEMP/witness" acl.json 150 ${{ matrix.version }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acl-${{ matrix.version }}
+          path: acl.json
+
   # Movements of Fallout 3 (.kf) against PyFFI (BSD), a reader and writer of others. Only when asked for.
   kf:
     if: inputs.only == 'kf'
