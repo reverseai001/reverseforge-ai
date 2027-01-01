@@ -32,6 +32,19 @@ class Models(Base):
     def test_a_model_comes_out(self):
         r=rework.picture(self.pak,NAME,self.out,"glb",authorized=True);a=self.asked();self.assertEqual((r["triangles"],r["engine"],r["levels"],r["materials"]),(2,"5.1",1,["Paint"]));self.assertEqual(Path(r["path"]).read_bytes(),glb())
         self.assertEqual((a[0],a[a.index("--game")+1],a[a.index("--exact")+1],a[a.index("--container")+1]),(str(self.paks),"GAME_UE5_1",NAME,str(self.pak)));self.assertIn("marauder",r["names_of_properties"])
+    def test_a_movement_comes_out_and_goes_back(self):
+        from reverseforge import ueanim
+        from tests import test_ueanim as T
+        b=T.own();name="Game/Content/Moves/A_Walk.uasset";box=self.paks/"moves.pak";repack.make(box,{name:b"front","Game/Content/Moves/A_Walk.uexp":b},"pak-11");r=ueanim.read(b);keys=[{"bone":t["bone"],**{k:[v for _,v in t[k] or [(0,(0,0,0,1) if k=="rotation" else (0,0,0))]] for k in ueanim.KINDS}} for t in r["tracks"]]
+        bones=[{"name":f"b{i}","parent":i-1} for i in range(5)];about={"frames":5,"seconds":2.0,"additive":"AAT_None","skeleton":"/Game/S","bones":bones,"rest":[{"translation":[0,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]}]*5,"keys":keys}
+        say=lambda a:(self.at/"say.json").write_text(json.dumps({"models":[{"path":name,"name":"A_Walk","kind":"AnimSequence","about":a,"files":[],"error":None}]}))
+        say(about);x=rework.picture(box,name,self.out,"glb",authorized=True);self.assertEqual((x["movement"],x["bones_moved"],x["goes_back"]),("A_Walk",2,True));g=Path(x["path"]);place=next(n for n in gltf.motions(g.read_bytes())["A_Walk"] if n=="b0#0")
+        from tests.test_ueanim import Movement
+        g.write_bytes(Movement.turned(None,g.read_bytes(),{(place,"translation"):lambda v:(.5,0,0)}));out=self.dir/"mine_P.pak";z=rework.patch(box,out,{name:g},authorized=True)
+        from reverseforge import inside
+        pack=inside.PACKS["PAK"](out);now=next(b"".join(pack.pieces(q)) for q in pack.rows if q["path"].endswith(".uexp"));self.assertEqual(ueanim.read(now)["tracks"][0]["translation"],[(0.0,(50.0,0.0,0.0))]);self.assertEqual(ueanim.read(now)["tracks"][1],r["tracks"][1])
+        keys[0]["translation"][0]=(5,0,0);say(about)
+        with self.assertRaisesRegex(ValueError,"differently"):rework.picture(box,name,self.dir,"glb",authorized=True)
     def test_the_place_that_the_paths_start_from_is_told(self):
         deep=self.paks/"deep.pak";repack.make(deep,{"Meshes/SM_Box.uasset":b"asset"},"pak-11",mount="../../../Game/Content/");rework.picture(deep,"Meshes/SM_Box.uasset",self.out,"glb",authorized=True);a=self.asked();self.assertEqual(a[a.index("--exact")+1],NAME)
     def test_the_names_are_read_once_for_a_version_of_the_game(self):

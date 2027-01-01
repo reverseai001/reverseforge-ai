@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,cr2w,dds,hkx,inside,memory,nif,phyre,phyre_mesh,purpose,redmesh,redtex,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,hkx,inside,memory,nif,phyre,phyre_mesh,purpose,redmesh,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -89,7 +89,7 @@ def _model(path,name,folder,beside,**unreal):
         out,facts=unity_mesh.to_glb(pack,row,own);return row,out,{**facts,"textures_missing":missing}
     if kind=="UNITYFS" and row["path"].startswith(unity_move.NAME):return row,*unity_move.to_glb(inside.PACKS[kind](Path(path)),row)
     if kind in ("UTOC","PAK") and row["path"].lower().endswith(".uasset"):
-        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,**unreal);return row,*_numbered(path,row["path"],out,facts)
+        shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,content=lambda:_pixels(_unreal(path,row["path"]))[1],**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
     if b[:8]==hkx.MARK:return row,*hkx.to_glb(b,_skeleton(path,row["path"],beside))
     red=b[:4]==cr2w.MAGIC;own=b[:4]==phyre.MAGIC
@@ -121,6 +121,10 @@ def _skeleton(path,name,beside):
 def _numbered(path,name,glb,facts):
     """The .glb of a model of Unreal with the numbers of its vertices, by which it finds its way back, or why it cannot go back."""
     try:
+        if "movement" in facts:
+            b=_pixels(_unreal(path,name))[1]
+            if ueanim.back(b,glb)[1]["state"]!="the same":raise ValueError("This movement does not come back as it was, so it is not changed")
+            return glb,{**facts,"goes_back":True}
         parts={k:b for k,(_,b) in _unreal(path,name).items()}
         if any(uemesh.nanite(b) for b in parts.values()):raise ValueError(uemesh.NANITE)
         b=uemesh.number(glb,parts)
@@ -262,6 +266,8 @@ def _new(path,files,use,mips):
     return new,rows
 def _asset(parts,source,name,use,mips):
     """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its format stays, and its size too unless the asset is in the form of Unreal 4. A model keeps its vertices."""
+    if source.suffix.lower()==".glb" and ueanim.find(_pixels(parts)[1]):
+        end,b,_=_pixels(parts);now,said=ueanim.back(b,source.read_bytes());return [(p,was,now if e==end else was,{"what":"model","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
     if source.suffix.lower()==".glb":
         now,said=uemesh.put({k:b for k,(_,b) in parts.items()},source.read_bytes());end=".uexp" if ".uexp" in parts else ".uasset";return [(p,was,now[e],{"what":"model","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
     end,b,bulk=_pixels(parts);old=uetex.dds(b,bulk);is_=assets.dds(old)

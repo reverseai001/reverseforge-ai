@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from . import gltf
+from . import gltf,ueanim
 from .largefiles import MIB,stream_hash
 
 MARAUDER="1.0.0";WAIT=900;MOST=1024*MIB;KEEP=24
@@ -103,8 +103,20 @@ def _agrees(b,about):
         o,e=([box[k][i]/100 for i in (0,2,1)] for k in ("origin","extent"));room=max(*e,1e-6)*.01
         if any(abs(min(p[i] for p in at)-o[i]+e[i])>room or abs(max(p[i] for p in at)-o[i]-e[i])>room for i in range(3)):bad.append("the size is not the one that Unreal says")
     return bad
-def to_glb(container,name,*,shared=None,engine=None,mappings=None,_source=None):
-    """(.glb, what is in it) of one .uasset with a model. engine: '5.1', when the program file of the game does not say it. mappings: a .usmap of the person."""
+def _movement(x,b,engine,source):
+    """(.glb, what is in it) of a movement. The keys are read here; the skeleton, the length and a second look at each key come from the other program."""
+    about=x["about"]
+    if not about or not about.get("bones"):raise ValueError("The skeleton of this movement could not be read: "+str(x["error"] or "it is not in this game"))
+    mine={t["bone"]:t for t in ueanim.read(b)["tracks"]}  # says why, when it is packed in another way
+    theirs={t["bone"]:t for t in about.get("keys") or []}
+    for bone,t in theirs.items():
+        for k in ueanim.KINDS:
+            a=mine.get(bone,{}).get(k);c=t[k]
+            if a is not None and (len(a)!=len(c) or any(abs(p-q)>1e-3*max(1,abs(p)) for (_,v),w in zip(a,c) for p,q in zip(v,w if k!="rotation" or sum(m*n for m,n in zip(v,w))>=0 else [-n for n in w]))):raise ValueError("The keys of this movement are read differently by the two readers, so it is not given out")
+    if set(theirs)!=set(mine):raise ValueError("The bones of this movement are read differently by the two readers, so it is not given out")
+    out,facts=ueanim.glb(b,x["name"],about);return out,{"movement":x["name"],**facts,"engine":engine,"skeleton":about.get("skeleton"),"names_of_properties":source,"read_by":"ReverseForge, and compared with CUE4Parse key by key"}
+def to_glb(container,name,*,shared=None,engine=None,mappings=None,content=None,_source=None):
+    """(.glb, what is in it) of one .uasset with a model, or with a movement when content gives the bytes of it. engine: '5.1', when the program file of the game does not say it. mappings: a .usmap of the person."""
     tool=here()
     if tool is None:raise ValueError(MISSING)
     from . import oodle
@@ -119,23 +131,24 @@ def to_glb(container,name,*,shared=None,engine=None,mappings=None,_source=None):
     if shared is None and str(container).lower().endswith(".utoc") and not (folder/"global.utoc").is_file():raise ValueError("A mod of Unreal 5 needs the file global.utoc of its game. Give it along")
     library=oodle.here()
     with tempfile.TemporaryDirectory() as t:
-        r=_run([*_command(tool),str(folder),"--game","GAME_UE"+engine.replace(".","_"),"--container",str(Path(container).absolute()),"--exact",name,"--first","--out",t,*(["--mappings",str(mappings)] if mappings else []),*(["--global",str(shared)] if shared else [])],**({"REVERSEFORGE_OODLE":str(library)} if library else {}))
+        r=_run([*_command(tool),str(folder),"--game","GAME_UE"+engine.replace(".","_"),"--container",str(Path(container).absolute()),"--exact",name,"--first","--keys","--out",t,*(["--mappings",str(mappings)] if mappings else []),*(["--global",str(shared)] if shared else [])],**({"REVERSEFORGE_OODLE":str(library)} if library else {}))
         try:d=json.loads((Path(t)/"models.json").read_text(encoding="utf-8"))
         except (OSError,ValueError) as e:raise ValueError("The program that reads models of Unreal failed: "+" ".join((r.stderr or r.stdout).split())[-300:]) from e
-        rows=[x for x in d["models"] if x["kind"] in ("StaticMesh","SkeletalMesh")]
+        rows=[x for x in d["models"] if x["kind"] in ("StaticMesh","SkeletalMesh") or x["kind"]=="AnimSequence" and content]
         if not rows:
             why=(d["not_read"] or [{}])[0].get("error","")
             if "unversioned" in why:
                 if mappings is None and (other:=_borrowed(engine)):
-                    (p:=Path(t)/"other.usmap").write_bytes(other[0]);return to_glb(container,name,shared=shared,engine=engine,mappings=p,_source=other[1])
+                    (p:=Path(t)/"other.usmap").write_bytes(other[0]);return to_glb(container,name,shared=shared,engine=engine,mappings=p,content=content,_source=other[1])
                 raise ValueError(NO_LIST)
             if "Oodle" in why:raise ValueError("This content is packed with Oodle, and ooz is not installed. docs/PACOTES.md says how")
             raise ValueError("This asset could not be read: "+why if why else "This asset holds no model")
-        x=rows[0];f=[Path(t)/n for n in x["files"] if n.endswith(".glb")]
+        x=rows[0];about=x["about"]
+        if x["kind"]=="AnimSequence":return _movement(x,content(),engine,source)
+        f=[Path(t)/n for n in x["files"] if n.endswith(".glb")]
         if x["error"] or not f:raise ValueError("This model could not be read: "+str(x["error"] or "no file came out"))
         if f[0].stat().st_size>MOST:raise ValueError("This model is too large")
         b=f[0].read_bytes()
-    about=x["about"]
     if bad:=_agrees(b,about):raise ValueError("What came out is not what Unreal wrote into this asset, so it is not given out: "+"; ".join(bad))
     first=about["levels"][0]
     return b,{"model":x["name"],"kind":x["kind"],"engine":engine,"triangles":first["triangles"],"vertices":first["vertices"],"levels":len(about["levels"]),"materials":about["materials"],**({"bones":len(about["bones"])} if about.get("bones") else {}),"names_of_properties":source,"read_by":"CUE4Parse",

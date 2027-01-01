@@ -1,5 +1,5 @@
 import math,struct,unittest
-from reverseforge import ueanim,uetex
+from reverseforge import gltf,ueanim,uetex
 from tests.test_uetex import early
 
 def text(s):return struct.pack("<i",len(s)+1)+s.encode()+b"\0"
@@ -57,4 +57,29 @@ class Movement(unittest.TestCase):
         bad=asset([0],*stream([(PLACE[:-4]+bytes([0,3,2,0]),None)]))
         with self.assertRaisesRegex(ValueError,"times"):ueanim.read(bad)
         with self.assertRaisesRegex(ValueError,"damaged"):ueanim.read(asset([0],[4000,-1],[],PLACE))
+    def about(self,n=5):return {"seconds":2.0,"bones":[{"name":f"b{i}","parent":i-1} for i in range(n)],"rest":[{"translation":[0,0,10],"rotation":[0,0,0,1],"scale":[1,1,1]}]*n,"additive":"AAT_None"}
+    def turned(self,g,change):
+        """The .glb with the values of its lines changed, as an editor writes it: {(node, path): function of the value}."""
+        d,_=gltf._open(g);n,=struct.unpack_from("<I",g,12);data=bytearray(g[28+n:])
+        for c in d["animations"][0]["channels"]:
+            f=change.get((d["nodes"][c["target"]["node"]]["name"],c["target"]["path"]))
+            if f:
+                a=d["accessors"][d["animations"][0]["samplers"][c["sampler"]]["output"]];v=d["bufferViews"][a["bufferView"]];w=4 if a["type"]=="VEC4" else 3
+                for i in range(a["count"]):at=v.get("byteOffset",0)+4*w*i;struct.pack_into(f"<{w}f",data,at,*f(struct.unpack_from(f"<{w}f",data,at)))
+        return g[:28+n]+bytes(data)
+    def test_to_an_editor_and_back(self):
+        b=boxed(own());g,facts=ueanim.glb(b,"Walk",self.about());self.assertEqual((facts["frames"],facts["bones"],facts["bones_moved"],facts["seconds"]),(5,5,2,2.0));self.assertNotIn("note",facts);m=gltf.motions(g)["Walk"];self.assertEqual(m["b4#4"]["parent"],"b3#3")
+        self.near(m["b0#0"]["lines"]["at"][1],[(0,(.01,0,0)),(.5,(.02,0,0)),(2,(.03,0,0))]);self.assertEqual(ueanim.back(b,g)[0],b);self.assertEqual(ueanim.back(b,g)[1]["state"],"the same")
+        now,said=ueanim.back(b,self.turned(g,{("b0#0","translation"):lambda v:(v[0],v[1]+1,v[2])}));self.assertEqual([(x["bone"],x["what"]) for x in said["changed"]],[(0,"place")]);a,c=ueanim.read(now)["tracks"];was=ueanim.read(b)["tracks"];self.assertEqual(a["rotation"],was[0]["rotation"]);self.assertEqual(c,was[1]);self.near(a["translation"],[(0,(1,0,100)),(1,(2,0,100)),(2,(2+1/3,0,100)),(3,(2+2/3,0,100)),(4,(3,0,100))],1e-4)
+        flat=self.turned(g,{("b4#4","rotation"):lambda v:(1,0,0,0)});now,_=ueanim.back(b,flat);self.near(ueanim.read(now)["tracks"][1]["rotation"],[(0,(-1,0,0,0))])
+    def test_what_does_not_come_back(self):
+        b=boxed(own());g,_=ueanim.glb(b,"Walk",self.about())
+        with self.assertRaisesRegex(ValueError,"fewer bones"):ueanim.glb(b,"Walk",self.about(3))
+        for x,y,why in ((b"Unreal 2s",b"Elsewhere",""),(b"#0",b"_0","") ,(b"#",b"_","No bone")):
+            z=g.replace(x,y)
+            if x==b"#0":self.assertEqual(ueanim.back(b,z)[1]["not_in_the_glb"],1);continue
+            with self.assertRaisesRegex(ValueError,why or "how long"):ueanim.back(b,z)
+        long=g.replace(b"Unreal 2s",b"Unreal 1s");
+        with self.assertRaisesRegex(ValueError,"longer"):ueanim.back(b,long)
+        self.assertIn("note",ueanim.glb(b,"Walk",{**self.about(),"additive":"AAT_LocalSpaceBase"})[1])
 if __name__=="__main__":unittest.main()

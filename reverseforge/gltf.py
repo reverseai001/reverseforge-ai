@@ -93,6 +93,10 @@ def motions(b):
     """{name of the animation: {name of the node: {parent: its name or None, lines: {at, turn, scale: (whether it jumps, [(time, value)])}}}} of a .glb."""
     try:return _motions(b)
     except (struct.error,KeyError,IndexError,TypeError,AttributeError,ZeroDivisionError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
+def nodes(b):
+    """The names of all objects of a .glb."""
+    try:return [str(x.get("name","")) for x in _open(b)[0].get("nodes",[])]
+    except (struct.error,KeyError,IndexError,TypeError,AttributeError,json.JSONDecodeError,UnicodeDecodeError) as e:raise ValueError("This .glb is damaged, or uses something that is not read here") from e
 def _motions(b):
     d,column=_open(b);nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};out={}
     for number,a in enumerate(d.get("animations",[])):

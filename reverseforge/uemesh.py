@@ -98,9 +98,31 @@ def levels(parts):
             out.append((end,x));at=x.map
     return out
 def _doc(glb):n,=struct.unpack_from("<I",glb,12);return json.loads(glb[20:20+n]),bytearray(glb[28+n:])
+def _unsized(d,data):
+    """Bones without a size of their own, each where it stood and turned as it was. Unreal often keeps a root that is a hundred times larger; Blender drops the size of a bone at rest, and the
+    whole model would shrink around it. What a skin does to a point stays the same."""
+    nodes=d.get("nodes",[]);up={c:i for i,x in enumerate(nodes) for c in x.get("children",())};joints={j for k in d.get("skins",[]) for j in k["joints"]}
+    if not any(abs(v-1)>1e-4 for j in joints for v in nodes[j].get("scale",(1,1,1))) and not any("matrix" in nodes[j] for j in joints):return
+    world=gltf._worlds(nodes,up);old=[world(i) for i in range(len(nodes))];now=list(old);new={}
+    for j in joints:
+        t=gltf.placed({"matrix":old[j]})
+        if t is None:return  # mirrored or bent: nothing that a turn and a place can say
+        now[j]=gltf._own({"translation":t[0],"rotation":t[1]})
+    for i in range(len(nodes)):
+        if i not in joints and up.get(i) not in joints:continue
+        t=gltf.placed({"matrix":gltf.times(gltf.back(now[up[i]]),now[i]) if i in up else now[i]})
+        if t is None or i in joints and any(abs(v-1)>1e-3 for v in t[2]):return
+        new[i]={"translation":list(t[0]),"rotation":list(t[1]),**({} if i in joints else {"scale":list(t[2])})}
+    for k in d["skins"]:
+        i=k.get("inverseBindMatrices");rest=[gltf.SAME]*len(k["joints"])
+        if i is not None:a=d["accessors"][i];v=d["bufferViews"][a["bufferView"]];off=v.get("byteOffset",0)+a.get("byteOffset",0);step=v.get("byteStride") or 64;rest=[struct.unpack_from("<16f",data,off+step*n) for n in range(a["count"])]
+        fresh=b"".join(struct.pack("<16f",*gltf.times(gltf.back(now[j]),gltf.times(old[j],m))) for j,m in zip(k["joints"],rest));data+=bytes(-len(data)%4);d["bufferViews"].append({"buffer":0,"byteOffset":len(data),"byteLength":len(fresh)});data+=fresh;d["accessors"].append({"bufferView":len(d["bufferViews"])-1,"componentType":5126,"count":len(k["joints"]),"type":"MAT4"});k["inverseBindMatrices"]=len(d["accessors"])-1
+    for i,x in new.items():
+        for key in ("matrix","translation","rotation","scale"):nodes[i].pop(key,None)
+        nodes[i].update(x)
 def number(glb,parts):
     """The same .glb, and beside each vertex its number in the asset. None when not every vertex is found in one level of it."""
-    d,data=_doc(glb);rows=[]
+    d,data=_doc(glb);rows=[];_unsized(d,data)
     for m in d.get("meshes",[]):rows+=[p["attributes"] for p in m["primitives"] if p["attributes"] not in rows]
     whose=[(p,rows.index(p["attributes"])) for m in d.get("meshes",[]) for p in m["primitives"]]
     def column(i,k):

@@ -87,7 +87,7 @@ object? About(UObject x) => x switch
         rest = Rest(m.ReferenceSkeleton.FinalRefBonePose)
     },
     USkeleton s => new { bones = s.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray(), rest = Rest(s.ReferenceSkeleton.FinalRefBonePose) },
-    UAnimSequence a => new { frames = a.NumFrames, seconds = a.SequenceLength, packed = a.BoneCodecDDCHandle, form = a.CompressedDataStructure?.ToString(), additive = a.AdditiveAnimType.ToString(), skeleton = a.Skeleton?.Load<USkeleton>()?.GetPathName(), keys = Keys(a) },
+    UAnimSequence a => new { frames = a.NumFrames, seconds = a.SequenceLength, packed = a.BoneCodecDDCHandle, form = a.CompressedDataStructure?.ToString(), additive = a.AdditiveAnimType.ToString(), skeleton = a.Skeleton?.Load<USkeleton>()?.GetPathName(), bones = keys ? a.Skeleton?.Load<USkeleton>()?.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray() : null, rest = keys && a.Skeleton?.Load<USkeleton>() is { } own ? Rest(own.ReferenceSkeleton.FinalRefBonePose) : null, keys = Keys(a) },
     UTexture2D t => new
     {
         format = t.PlatformData.PixelFormat,

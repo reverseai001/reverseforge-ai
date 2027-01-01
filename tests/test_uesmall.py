@@ -179,4 +179,18 @@ class Mesh(Base):
         self.assertFalse(uemesh.nanite(parts[".uasset"]+b"UNFINISHED"));self.assertIsNone(uemesh.number(editor(parts),{".uasset":asset(level([(x+3,y,z) for x,y,z in AT]))}))
     def test_an_object_moved_as_a_whole(self):
         parts={".uasset":asset(level())};now,r=uemesh.put(parts,editor(parts,translation=[0,1,0]));self.assertEqual({round(p[1],3) for p in uemesh.levels(now)[0][1].at},{1.0,1.5});self.assertEqual(r["moved"],4)
+    def test_a_bone_that_is_a_hundred_times_larger(self):
+        """As in a public game: the root has a size, and Blender drops the size of a bone at rest. Then nothing may shrink."""
+        parts={".uasset":asset(level())};_,x=uemesh.levels(parts)[0];used=sorted({i for f in x.faces for i in f});to={i:k for k,i in enumerate(used)};g=gltf.Glb({});n=g.d["nodes"];far=.5**.5
+        n+=[{"name":"all","children":[1]},{"name":"Root","translation":[1,0,0],"rotation":[0,0,0,-1],"scale":[100,100,100],"children":[2,4]},{"name":"Tip","translation":[0,.01,0],"rotation":[far,0,0,far],"scale":[1,1,1.0000001]},{"name":"body","skin":0},{"name":"hat","translation":[0,.02,0]}]
+        world=gltf._worlds(n,{1:0,2:1,4:1});g.d["skins"].append({"joints":[1,2],"inverseBindMatrices":g.column([gltf.back(world(j)) for j in (1,2)],"MAT4",5126,target=None)})
+        n[3]["mesh"]=g.mesh("body",at=[x.at[i] for i in used],uv=[x.uv[i] for i in used],normals=[x.normals[i] for i in used],faces=[tuple(to[i] for i in f) for f in x.faces],joints=[(0,1,0,0)]*len(used),weights=[(.5,.5,0,0)]*len(used))
+        def rests(b):
+            """Where the points stand for a program that knows no size of a bone at rest."""
+            d,column=gltf._open(b);bare=[{k:v for k,v in y.items() if k!="scale"} if i in (1,2) else y for i,y in enumerate(d["nodes"])];w=gltf._worlds(bare,{1:0,2:1,4:1});k=column(d["skins"][0]["inverseBindMatrices"])
+            return [tuple((a+c)/2 for a,c in zip(*(gltf.at(gltf.times(w(j),m),p) for j,m in zip((1,2),k)))) for p in gltf.read(b)[0]["at"]]
+        off=lambda b:max(abs(p-q) for v,w in zip(rests(b),gltf.read(b)[0]["at"]) for p,q in zip(v,w));b=bytes(g);self.assertGreater(off(b),.5);now=uemesh.number(b,parts);self.assertLess(off(now),1e-5)
+        d=gltf._open(now)[0];self.assertNotIn("scale",d["nodes"][1]);self.assertAlmostEqual(d["nodes"][2]["translation"][1],1,places=5);hat=gltf._worlds(d["nodes"],{1:0,2:1,4:1})(4);self.assertAlmostEqual(hat[13],2,places=5);self.assertAlmostEqual(hat[0],100,places=3)
+        for m in gltf.read(now)[0]["where"].values():self.assertLess(max(abs(p-q) for p,q in zip(m,gltf.SAME)),1e-5)
+        self.assertEqual(uemesh.put(parts,now)[1]["state"],"the same")
 if __name__=="__main__":unittest.main()

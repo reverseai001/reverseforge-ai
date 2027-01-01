@@ -1,9 +1,9 @@
 """Pilot: movements of Unreal read by the engine and changed by it. Does CUE4Parse (Apache-2.0) read the same keys, before and after?
 
-    python scripts/pilot-unreal-moves.py UNREAL_MODELS.dll GAME.utoc NAMES.usmap --game GAME_UE5_0 --work FOLDER [--only TEXT] [--oodle LIBRARY] [--out RESULT.json]     needs: numpy
+    python scripts/pilot-unreal-moves.py UNREAL_MODELS.dll GAME.utoc NAMES.usmap --game GAME_UE5_0 --work FOLDER [--only TEXT] [--oodle LIBRARY] [--blender blender] [--out RESULT.json]     needs: numpy
 
 Every movement is read twice, by the engine without any list of names and by CUE4Parse with one, and compared key by key. Then each bone that moves is turned further by a rule, every
-third movement gets a key for each frame, and one small container carries all of them. No Unreal Engine has shown one: that is no part of this."""
+third movement gets a key for each frame, and one small container carries all of them. With Blender each one also goes there as a .glb and back. No Unreal Engine has shown one: that is no part of this."""
 import argparse,json,math,os,sys,time
 from collections import Counter
 from pathlib import Path
@@ -59,9 +59,9 @@ def kept(new,r):
         most=max(most,float(np.abs(x-y).max()))
     return most
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("box",type=Path);a.add_argument("names",type=Path);a.add_argument("--game",required=True);a.add_argument("--work",type=Path,required=True);a.add_argument("--only",default="");a.add_argument("--oodle",type=Path);a.add_argument("--out",type=Path,default=Path("pilot-unreal-moves.json"));o=a.parse_args();t=time.monotonic()
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("box",type=Path);a.add_argument("names",type=Path);a.add_argument("--game",required=True);a.add_argument("--work",type=Path,required=True);a.add_argument("--only",default="");a.add_argument("--oodle",type=Path);a.add_argument("--blender");a.add_argument("--out",type=Path,default=Path("pilot-unreal-moves.json"));o=a.parse_args();t=time.monotonic()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
-    o.work.mkdir(parents=True,exist_ok=True);more=["--mappings",o.names,"--only",o.only];theirs,lost=read(o.tool,o.box.parent,o.work/"first",o.game,*more,oodle=o.oodle);pack=inside.PACKS["UTOC"](o.box);root=pack.about["mount"].removeprefix("../../../");rows={root+r["path"]:r for r in pack.rows};out={"animations_cue4parse_reads":len(theirs),"not_read":lost[:5],"each":[]};files={};want={}
+    o.work.mkdir(parents=True,exist_ok=True);more=["--mappings",o.names,"--only",o.only];theirs,lost=read(o.tool,o.box.parent,o.work/"first",o.game,*more,oodle=o.oodle);pack=inside.PACKS["UTOC"](o.box);root=pack.about["mount"].removeprefix("../../../");rows={root+r["path"]:r for r in pack.rows};out={"animations_cue4parse_reads":len(theirs),"not_read":lost[:5],"each":[]};files={};want={};glbs={}
     for i,(name,x) in enumerate(sorted(theirs.items())):
         e={"path":name,**({k:x["about"][k] for k in ("frames","seconds","packed","form","additive","skeleton")} if x["about"] else {}),"error":x["error"]};out["each"].append(e)
         if name not in rows or not x["about"]:e["ours"]="not in this container";continue
@@ -69,11 +69,24 @@ def main():
         try:r=ueanim.read(b)
         except ValueError as w:e["ours"]=str(w);continue
         e.update(bones=len(r["tracks"]),kept_as=r["form"],frames_here=r["frames"],compared=far(r,x,r["frames"]),moving={k:sum(t[k] is not None and len(t[k])>1 for t in r["tracks"]) for k in KINDS},same_bytes_when_nothing_changed=ueanim.put(b,{})==b)
+        try:g,facts=ueanim.glb(b,x["name"],x["about"]);e["glb"]={k:facts[k] for k in ("seconds","bones","bones_moved")};glbs[name]=(b,g,x["about"])
+        except (ValueError,KeyError,TypeError) as w:e["glb"]=str(w)
         new=changed(r,i%3==0)
         if not new:continue
         try:now=ueanim.put(b,new,grow=ueanim.longer)
         except ValueError as w:e["change"]=str(w);continue
         e["bytes_after"]=len(now);files[name.removeprefix(root)]=now;want[name]=ueanim.read(now);e["kept_to"]=kept(new,want[name])
+    if o.blender and glbs:
+        (o.work/"b").mkdir(exist_ok=True);jobs=[]
+        for i,(name,(b,g,about)) in enumerate(glbs.items()):
+            (o.work/f"b/{i}.glb").write_bytes(g)
+            for do in ("nothing","shift","slow"):jobs.append({"in":str(o.work/f"b/{i}.glb"),"out":str(o.work/f"b/{i}-{do}.glb"),"do":do,"rate":max(1,round((about["frames"]-1)/about["seconds"]))})
+        job=o.work/"job.json";job.write_text(json.dumps(jobs));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(job)],capture_output=True,timeout=900);said=json.loads(Path(str(job)+".out.json").read_text());out["blender"]={"version":said["blender"],"errors":[x.get("error") for x in said["rows"] if x.get("error")],"each":[]}
+        for i,(name,(b,_,about)) in enumerate(glbs.items()):
+            for do in ("nothing","shift","slow"):
+                e={"path":name,"do":do};out["blender"]["each"].append(e)
+                try:now,x=ueanim.back(b,(o.work/f"b/{i}-{do}.glb").read_bytes());e.update({k:v for k,v in x.items() if k!="changed"},what=dict(Counter(c["what"] for c in x.get("changed",[]))),first=x.get("changed",[])[:3],same_bytes=now==b)
+                except (ValueError,OSError) as w:e["refused"]=str(w)[:200]
     if files:
         box=o.box.parent/"own_moves_P.utoc"
         for p in uesmall.beside(box):p.unlink(missing_ok=True)
