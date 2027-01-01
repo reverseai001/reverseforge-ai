@@ -520,11 +520,12 @@ jobs:
           wait $pip && wait $ooz && wait $acl && wait $samples && cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/" && exit $built
       # The program of the excavator is only read, never started: marauder takes the names of the properties out of it.
       - run: |
-          curl -fsSL -o "$RUNNER_TEMP/game.exe" https://media.githubusercontent.com/media/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/Unreal/Build/Windows/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe
-          echo "b08a5292f49dcf35d2d1a1c4e42afa8201d0ee1d780d92b43fb030d03bef8acf  $RUNNER_TEMP/game.exe" | sha256sum -c
+          exe="$RUNNER_TEMP/game/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe"; mkdir -p "$(dirname "$exe")"  # marauder wants it where the game has it
+          curl -fsSL -o "$exe" https://media.githubusercontent.com/media/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/Unreal/Build/Windows/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe
+          echo "b08a5292f49dcf35d2d1a1c4e42afa8201d0ee1d780d92b43fb030d03bef8acf  $exe" | sha256sum -c
           siege="$(find "$RUNNER_TEMP/unreal" -name OrigamiSiege-Windows.utoc)"; dig="$(find "$RUNNER_TEMP/unreal" -name AutonomousExcavator-Windows.utoc)"; ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"
           REVERSEFORGE_OODLE="$ooz" python scripts/study-unreal-levels.py study-unreal-levels.json "$siege" "$dig" > levels.txt & levels=$!
-          marauder generate "$RUNNER_TEMP/game.exe" --paks "$(dirname "$dig")" -q -o "$RUNNER_TEMP/found.usmap" --report "$RUNNER_TEMP/found.json"
+          marauder generate "$exe" --paks "$(dirname "$dig")" -q -o "$RUNNER_TEMP/found.usmap" --report "$RUNNER_TEMP/found.json"
           python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/found.usmap" --game GAME_UE5_0 --only Models/Enemies --oodle "$ooz" --out study-unreal-names.json
           wait $levels; cat levels.txt
       - if: always()
