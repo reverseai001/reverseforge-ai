@@ -1,8 +1,8 @@
 // Models, skeletons and animations out of a cooked game of Unreal, by CUE4Parse (Apache-2.0). A program of its own: the engine of ReverseForge starts it and reads what it wrote.
 //
-//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--global FILE.utoc] [--container FILE] [--only TEXT] [--exact PATH] [--first] [--list] [--textures]
+//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--global FILE.utoc] [--container FILE] [--only TEXT] [--exact PATH] [--first] [--list] [--textures] [--keys]
 //
-// FOLDER/models.json says what every asset holds and which files were written: .glb for meshes, .usda for animations. With --textures it also tells every level of each flat texture: its size and the SHA-256 of its pixels as they are stored. It opens no encrypted container and fetches nothing.
+// FOLDER/models.json says what every asset holds and which files were written: .glb for meshes, .usda for animations. With --textures it also tells every level of each flat texture: its size and the SHA-256 of its pixels as they are stored. With --keys it tells how each skeleton rests and every key of an animation as it is stored. It opens no encrypted container and fetches nothing.
 using System.Text.Json;
 using CUE4Parse.FileProvider;
 using CUE4Parse.FileProvider.Objects;
@@ -15,6 +15,7 @@ using CUE4Parse.UE4.Assets.Exports.Texture;
 using CUE4Parse.UE4.Objects.Core.Math;
 using CUE4Parse.UE4.Versions;
 using CUE4Parse_Conversion;
+using CUE4Parse_Conversion.Animations;
 using CUE4Parse_Conversion.Options;
 using Serilog;
 using Serilog.Core;
@@ -30,6 +31,7 @@ if (args.Length < 1 || output is null || !Enum.TryParse<EGame>(Told("--game"), o
 var only = Told("--only") ?? "";
 var list = args.Contains("--list");
 var textures = args.Contains("--textures");
+var keys = args.Contains("--keys");
 var exact = Told("--exact");
 var container = Told("--container");
 var quality = args.Contains("--first") ? EMeshQuality.Highest : EMeshQuality.All;
@@ -48,6 +50,16 @@ bool Same(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFull
 string Plain(string path) => path.Replace('\\', '/').ToLowerInvariant();
 object? Box(FBoxSphereBounds? b) => b is null ? null : new { origin = Three(b.Origin), extent = Three(b.BoxExtent) };
 float[] Three(FVector v) => [v.X, v.Y, v.Z];
+float[] Four(FQuat q) => [q.X, q.Y, q.Z, q.W];
+object[]? Rest(FTransform[] pose) => keys ? pose.Select(t => (object)new { translation = Three(t.Translation), rotation = Four(t.Rotation), scale = Three(t.Scale3D) }).ToArray() : null;
+// The keys as CUE4Parse unpacks them. A time of its own only where the animation has one; otherwise the keys lie evenly.
+object? Keys(UAnimSequence a)
+{
+    if (!keys || a.Skeleton is null || !a.Skeleton.TryLoad<USkeleton>(out var skeleton)) return null;
+    var set = skeleton.ConvertAnims(a);
+    if (set.Sequences.Count == 0) return null;
+    return set.Sequences[0].Tracks.Select((t, bone) => new { bone, t }).Where(x => a.FindTrackForBoneIndex(x.bone) >= 0).Select(x => new { x.bone, translation = x.t.KeyPos.Select(Three).ToArray(), translation_times = x.t.KeyPosTime, rotation = x.t.KeyQuat.Select(Four).ToArray(), rotation_times = x.t.KeyQuatTime, scale = x.t.KeyScale.Select(Three).ToArray(), scale_times = x.t.KeyScaleTime }).ToArray();
+}
 string Short(Exception e)
 {
     while (e.InnerException is not null) e = e.InnerException;
@@ -71,10 +83,11 @@ object? About(UObject x) => x switch
         bounds = Box(m.ImportedBounds),
         materials = m.SkeletalMaterials.Select(s => s.MaterialSlotName?.Text).ToArray(),
         bones = m.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray(),
-        levels = m.LODModels?.Select(l => new { vertices = l.NumVertices, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray()
+        levels = m.LODModels?.Select(l => new { vertices = l.NumVertices, triangles = l.Sections.Sum(s => s.NumTriangles), sections = l.Sections.Length, kept = !l.SkipLod }).ToArray(),
+        rest = Rest(m.ReferenceSkeleton.FinalRefBonePose)
     },
-    USkeleton s => new { bones = s.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray() },
-    UAnimSequence a => new { frames = a.NumFrames, seconds = a.SequenceLength },
+    USkeleton s => new { bones = s.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray(), rest = Rest(s.ReferenceSkeleton.FinalRefBonePose) },
+    UAnimSequence a => new { frames = a.NumFrames, seconds = a.SequenceLength, packed = a.BoneCodecDDCHandle, form = a.CompressedDataStructure?.ToString(), additive = a.AdditiveAnimType.ToString(), skeleton = a.Skeleton?.Load<USkeleton>()?.GetPathName(), keys = Keys(a) },
     UTexture2D t => new
     {
         format = t.PlatformData.PixelFormat,

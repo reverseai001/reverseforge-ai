@@ -1,0 +1,170 @@
+"""Movements of Unreal (AnimSequence, 4.25 and later) as the game keeps them: one list of keys for each bone and for its place, its turn and its size. Read without the names of the
+properties, and written again with other keys. The compression is the one that comes with Unreal; movements packed with ACL are known by their name and left alone.
+
+The layout is a fact of the format, as the public readers of it show; the code is ours. It knows itself: behind the keys stand two names, and behind them how long each part of the keys
+is, and the sum has to be the length that was said in front."""
+import math
+import re
+import struct
+
+KINDS=("translation","rotation","scale");FORMS=("none","float96","fixed48","interval32","fixed32","float32","identity");PER_TRACK=2
+ACL="This movement is packed with ACL. Only the compression that comes with Unreal is read here"
+NONE="This asset holds no movement in a form that is known here"
+MOST=1<<20
+_NAME=re.compile(rb"(?=([\x02-\xff]\0\0\0)([A-Za-z][\w.\-/ ]*)\0)")
+def _u(b,at):return struct.unpack_from("<i",b,at)[0]
+def _text(b,at):
+    n=_u(b,at)
+    if not 0<=n<=1000 or at+4+n>len(b) or n and b[at+3+n]:raise ValueError(NONE)
+    return b[at+4:at+3+n].decode("latin-1") if n else "",at+4+n
+def find(b):
+    """Where the keys of a movement lie in the content of an asset, or None. {start, size, tail, frames, form, kinds, stream, tracks, sizes, strip, bones, codec}"""
+    for m in _NAME.finditer(b):
+        at=m.start()
+        try:
+            codec,p=_text(b,at)
+            if len(codec)!=len(m[2]):continue
+            curve,p=_text(b,p);n=_u(b,p);p+=4
+            if not 0<=n<=len(b)-p:continue
+            p+=n;frames=_u(b,p);key,*kinds=b[p+4:p+8];stream,tracks,sizes,strip=struct.unpack_from("<4i",b,p+8)
+        except (ValueError,struct.error):continue
+        if not 1<=frames<=MOST or key>PER_TRACK or max(kinds)>6 or min(stream,tracks,sizes)<0 or not 0<=strip<=4:continue
+        size=stream+4*(tracks+sizes);start=at-size;each=2 if key==PER_TRACK else 4
+        if start<16 or not tracks or tracks%each or struct.unpack_from("<2i",b,start-8)!=(size,0) or sizes not in (0,tracks//each*(1 if key==PER_TRACK else 2)):continue
+        bones=_bones(b,start-8,tracks//each)
+        if bones is None:continue
+        return {"start":start,"size":size,"tail":p,"frames":frames,"form":key,"kinds":tuple(kinds),"stream":stream,"tracks":tracks,"sizes":sizes,"strip":strip,"bones":bones,"codec":codec,"curves":curve}
+    return None
+def _bones(b,end,n):
+    """The bone of each track: its list lies in front of the names of the curves, whose number and width say where."""
+    found={}
+    for wide in (8,12,16,28):
+        for k in range(0,2000):
+            at=end-4-wide*k
+            if at-4*n-12<0:break
+            if _u(b,at)==k and _u(b,at-4*n-4)==n and _u(b,at-4*n-12)==1:  # before them: that the keys are there, and how long they were once
+                r=struct.unpack_from(f"<{n}i",b,at-4*n)
+                if all(0<=x<65536 for x in r) and len(set(r))==n:found[at]=list(r)
+    return found[min(found)] if found else None  # with one bone and one curve the name of the curve looks like such a list too, but nearer
+def packed(b):return b"ACL" in b and re.search(rb"[\x02-\xff]\0\0\0[\w.]*ACL[\w.]*\0",b) is not None
+def _w(x,y,z):return (x,y,z,math.sqrt(max(0.0,1-x*x-y*y-z*z)))
+def _small(v,low):
+    """One of the ten or eleven bit numbers with an exponent of three bits."""
+    part,some=(64,17) if low else (128,16);e=v//part&7;return struct.unpack("<f",struct.pack("<I",(e+123)<<23|(v&part-1)<<some|(v&part*8)<<(31-(9 if low else 10))))[0]
+def _values(s,at,form,mask,n,turn,per):
+    """(values, where they end) of n keys."""
+    full=mask&7 or 7;on=[bool((full if form in (0,1) and not turn else mask)>>i&1) for i in range(3)];out=[]
+    if form in (0,1):
+        if turn and form==0 and not per:
+            for i in range(n):out.append(struct.unpack_from("<4f",s,at+16*i))
+            return out,at+16*n
+        if turn:on=[True]*3
+        k=sum(on);rows=struct.unpack_from(f"<{k*n}f",s,at);at+=4*k*n
+        for i in range(n):
+            r=iter(rows[k*i:k*i+k]);v=[next(r) if o else 0.0 for o in on];out.append(_w(*v) if turn else tuple(v))
+    elif form==2:
+        if not per:on=[True]*3
+        k=sum(on);rows=struct.unpack_from(f"<{k*n}H",s,at);at+=2*k*n;size,mid=(32767.0,32767) if turn or not per else (1.0,255);more=128.0 if not turn and not per else 1.0
+        for i in range(n):
+            r=iter(rows[k*i:k*i+k]);v=[(next(r)-mid)/size*more if o else 0.0 for o in on];out.append(_w(*v) if turn else tuple(v))
+    elif form==3:
+        low=[0.0]*3;wide=[0.0]*3
+        if per:
+            for i in range(3):
+                if on[i]:low[i],wide[i]=struct.unpack_from("<2f",s,at);at+=8
+        else:low,wide=struct.unpack_from("<3f",s,at),struct.unpack_from("<3f",s,at+12);at+=24
+        for x in struct.unpack_from(f"<{n}I",s,at):
+            a,c,d=x>>21,x>>10&2047,x&1023;v=((a-1023)/1023,(c-1023)/1023,(d-511)/511) if turn else ((d-511)/511,(c-1023)/1023,(a-1023)/1023)
+            v=[u*w+l for u,w,l in zip(v,wide,low)];out.append(_w(*v) if turn else tuple(v))
+        at+=4*n
+    elif form in (4,5) and turn:
+        for x in struct.unpack_from(f"<{n}I",s,at):
+            a,c,d=x>>21,x>>10&2047,x&1023;out.append(_w((a-1023)/1023,(c-1023)/1023,(d-511)/511) if form==4 else _w(_small(a,False),_small(c,False),_small(d,True)))
+        at+=4*n
+    elif form==6:out=[(0.0,0.0,0.0,1.0) if turn else (0.0,0.0,0.0)]*n
+    else:raise ValueError("A key of this movement is kept in a form that is not known here")
+    return out,at
+def _times(s,at,n,frames,listed):
+    if not listed or n<2:return [0.0] if n==1 else [i*(frames-1)/(n-1) for i in range(n)],at
+    at+=-at%4;r=struct.unpack_from(f"<{n}{'B' if frames<256 else 'H'}",s,at);at+=n*(1 if frames<256 else 2)
+    if any(a>=c for a,c in zip(r,r[1:])) or r[-1]>=frames:raise ValueError("The times of this movement are damaged")
+    return [float(x) for x in r],at
+def read(b):
+    """{frames, codec, form, tracks: [{bone, translation, rotation, scale}]}; each line is [(frame, values)], or None where the movement says nothing."""
+    f=find(b)
+    if f is None:raise ValueError(ACL if packed(b) else NONE)
+    return {"frames":f["frames"],"codec":f["codec"],"form":("constant steps","own times","each track its own way")[f["form"]],"tracks":[{"bone":bone,**{k:x and x[0] for k,x in t.items()}} for bone,t in zip(f["bones"],_lines(b,f))]}
+def _lines(b,f):
+    """For each track {kind: (line, its bytes)}. The bytes only where each track is packed on its own."""
+    a=f["start"];places=struct.unpack_from(f"<{f['tracks']}i",b,a);sizes=struct.unpack_from(f"<{f['sizes']}i",b,a+4*f["tracks"]);s=b[a+4*(f["tracks"]+f["sizes"]):a+f["size"]];per=f["form"]==PER_TRACK;out=[]
+    def one(kind,at,n=None):
+        turn=kind=="rotation"
+        if at<0 or n==0:return None
+        if at%4 or at>=len(s):raise ValueError("The keys of this movement are damaged")
+        if per:h,=struct.unpack_from("<I",s,at);form,mask,n,p=h>>28,h>>24&7,h&0xFFFFFF,at+4;listed=bool(h>>27&1)
+        else:form,mask,p,listed=f["kinds"][KINDS.index(kind)],7,at,f["form"]==1;form=(1 if turn else 0) if n==1 else form
+        if not 0<n<=MOST or form>6:raise ValueError("The keys of this movement are damaged")
+        v,p=_values(s,p,form,mask,n,turn,per);t,p=_times(s,p,n,f["frames"],listed);p=min(len(s),p+-p%4)
+        if any(not math.isfinite(x) for r in v for x in r):raise ValueError("The keys of this movement are damaged")
+        return list(zip(t,v)),s[at:p] if per else None
+    try:
+        for i in range(len(f["bones"])):
+            if per:x=(places[2*i],),(places[2*i+1],),((sizes[i],) if sizes else (-1,))
+            else:x=places[4*i:4*i+2],places[4*i+2:4*i+4],(sizes[2*i:2*i+2] if sizes else (-1,))
+            out.append({k:one(k,*y) for k,y in zip(KINDS,x)})
+    except struct.error:raise ValueError("The keys of this movement are damaged") from None
+    return out
+def _pack(line,turn,frames,short):
+    """The keys of one line. Full numbers, or for turns 16 bits for each when the room is small."""
+    n=len(line);times=[t for t,_ in line];even=[0.0] if n==1 else [i*(frames-1)/(n-1) for i in range(n)];listed=n>1 and any(abs(a-c)>1e-4 for a,c in zip(times,even));form=2 if turn and short else 1
+    if listed and (any(abs(t-round(t))>1e-4 for t in times) or round(times[0]) or round(times[-1])!=frames-1):raise ValueError("A key of the movement lies between two frames")
+    rows=[]
+    for _,v in line:
+        if turn:
+            q=math.sqrt(sum(x*x for x in v))
+            if q<1e-6:raise ValueError("A turn of the movement is none")
+            v=[x/q*(-1 if v[3]<0 else 1) for x in v[:3]]  # the fourth number is worked out by the game, and never below zero
+        if any(not math.isfinite(x) or abs(x)>1e30 for x in v):raise ValueError("A number of the movement is none")
+        rows+=v
+    b=struct.pack("<I",form<<28|(8 if listed else 0)<<24|7<<24|n)+(struct.pack(f"<{3*n}H",*(round(x*32767)+32767 for x in rows)) if form==2 else struct.pack(f"<{3*n}f",*rows));b+=bytes(-len(b)%4)
+    if listed:b+=struct.pack(f"<{n}{'B' if frames<256 else 'H'}",*(round(t) for t in times));b+=bytes(-len(b)%4)
+    return b
+def put(b,new,*,grow=None):
+    """The asset with other keys. new: {(bone, kind): line}. What is not in it stays, byte for byte where each track is packed on its own. grow: what makes the asset longer or
+    shorter, (old, start, end, bytes) -> new; without it, or when it gives None, the new keys have to fit into the room of the old ones."""
+    f=find(b)
+    if f is None:raise ValueError(ACL if packed(b) else NONE)
+    lines=_lines(b,f);have={(bone,k) for bone in f["bones"] for k in KINDS};wrong=[x for x in new if x not in have]
+    if wrong:raise ValueError(f"The movement has no track for bone {wrong[0][0]}. Only bones that it moves already can be changed")
+    if not new:return b
+    sized=f["sizes"] or any(k=="scale" for _,k in new);last=None
+    for short in (False,True):
+        places=[];sizes=[];s=bytearray()
+        for bone,t in zip(f["bones"],lines):
+            for k in KINDS:
+                if k=="scale" and not sized:continue
+                line=new.get((bone,k));old=t[k];to=sizes if k=="scale" else places
+                if line is None and old is None:to.append(-1);continue
+                to.append(len(s));s+=_pack(line,k=="rotation",f["frames"],short) if line is not None else old[1] if old[1] is not None else _pack(old[0],k=="rotation",f["frames"],False)
+        front=struct.pack(f"<{len(places)+len(sizes)}i",*places,*sizes);tail=b[f["start"]+f["size"]:f["tail"]];size=len(front)+len(s)
+        def whole(stream):return struct.pack("<2i",len(front)+len(stream),0)+front+stream+tail+struct.pack("<i4B4i",f["frames"],PER_TRACK,6,6,6,len(stream),len(places),len(sizes),1 if sizes else f["strip"] or 1)
+        a,z=f["start"]-8,f["tail"]+24
+        if size<=f["size"]:out=b[:a]+whole(bytes(s)+bytes(f["size"]-size))+b[z:];break
+        out=grow(b,a,z,whole(bytes(s))) if grow else None
+        if out is not None:break
+        last=size
+    else:raise ValueError(f"The new movement needs {last-f['size']} bytes more than the old one, and this asset cannot grow here")
+    g=find(out)
+    if g is None or g["bones"]!=f["bones"] or g["frames"]!=f["frames"]:raise ValueError("The new movement does not read back as it was written")
+    return out
+def longer(b,start,end,new):
+    """The asset of a container of Unreal 5 with one part replaced by a longer or shorter one. Only when it holds one object that fills all behind its front, so that nothing else has a place to lose."""
+    from . import uetex
+    if (z:=uetex._early(b)):front=z["front"];at=z["object"];less=0
+    elif (z:=uetex._zen(b)):
+        front=z["front"];at=z["off"][2];less=4
+        if z["levels"] or z["off"][3]-at!=72 or struct.unpack_from("<qq",b,at)!=(0,len(b)-front-4):return None
+    else:return None
+    if not front<=start<=end<=len(b):return None
+    a=bytearray(b[:start]+new+b[end:]);struct.pack_into("<Q",a,at+8,len(a)-front-less);a=bytes(a)
+    return a if uetex.same_front(b,a) else None

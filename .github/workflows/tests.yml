@@ -528,6 +528,7 @@ jobs:
           REVERSEFORGE_OODLE="$ooz" python scripts/study-unreal-levels.py study-unreal-levels.json "$siege" "$dig" > levels.txt & levels=$!
           marauder generate "$exe" --paks "$(dirname "$dig")" -q -o "$RUNNER_TEMP/unreal/found.usmap" --report "$RUNNER_TEMP/found.json"
           python scripts/pilot-unreal-back.py "$RUNNER_TEMP/tool/unreal-models.dll" "$RUNNER_TEMP/unreal" --siege --oodle "$ooz" --blender "$(command -v blender)" --out study-unreal-siege.json
+          python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/unreal/fitted-5.0.usmap" --game GAME_UE5_0 --work "$RUNNER_TEMP/moves" --oodle "$ooz" --out study-unreal-moves.json
           python scripts/study-unreal-names.py "$RUNNER_TEMP/tool/unreal-models.dll" "$siege" "$RUNNER_TEMP/unreal/found.usmap" --game GAME_UE5_0 --only Models/Enemies --minutes 1.5 --oodle "$ooz" --out study-unreal-names.json
           wait $levels; cat levels.txt
           curl -fsSL -o "$RUNNER_TEMP/retoc.tar.xz" https://github.com/trumank/retoc/releases/download/v0.1.5/retoc_cli-x86_64-unknown-linux-gnu.tar.xz
