@@ -1088,3 +1088,29 @@ Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mat
 Depois dessa medição entraram quatro formatos sem blocos: `G8` (também como PNG e no pedido em palavras), `G16`, `R16F` e `FloatRGBA` (só como DDS). Nas amostras da 5.8 e da 6.0 e em dois jogos da Unreal 4, as 18 texturas desses formatos voltam com os mesmos bytes. O CUE4Parse ainda não conferiu esses quatro.
 
 A 5.2 usa a mesma forma, pelo que se sabe, mas nenhum jogo dela foi medido. Se os registros forem outros, a textura é recusada.
+
+## 36. Modelos da Unreal com ossos, e uma lista de propriedades emprestada de outro jogo
+`Chuchocoronel/Origami-Siege` (5.0, MIT) tem inimigos com ossos e movimentos, mas não publica o programa do jogo. Sem ele não há lista de propriedades, e os recursos não abrem. Estudo no GitHub, Linux, execução 53120150295 em `a3baab7` (`scripts/study-unreal-names.py`, `pilot-unreal-back.py --siege`, `unreal-bones-1.json`).
+
+**A lista da escavadeira (5.1) serve, se sair dela o que veio depois da 5.0:**
+
+| O que o CUE4Parse lê | Com a lista da 5.1 | Com a lista ajustada |
+| --- | --- | --- |
+| Modelos sem ossos, com os triângulos e o tamanho que a Unreal gravou | 79 de 79 | 79 de 79 |
+| Modelos com ossos, com os triângulos que a Unreal gravou | 0 de 4 | 4 de 4 (24, 44, 7 e 1 ossos) |
+| Movimentos | 0 de 6 | 6 de 6 (19 a 39 quadros, 0,75 a 1,58 s) |
+
+- **O que foi medido e o que foi suposto.** As posições provam que sobra uma propriedade em `SkeletalMesh` e uma em `AnimSequenceBase`. Não provam qual: tirar outra das vizinhas (20 na primeira, 3 na segunda) também lê tudo nestes arquivos. Escolhemos `MinQualityLevelLOD` e `bLoop`, que até onde sabemos só entraram na 5.1. Um jogo que preencha as vizinhas pode desmentir isso.
+- **No motor** (`uenames.py`, `unreal_models._borrowed`): um jogo sem programa usa a lista de outro jogo já visto neste computador, da mesma versão ou de uma versão cuja diferença foi medida. Hoje só há uma: da 5.1 para a 5.0. O recibo diz de onde veio a lista, e o modelo só sai se os triângulos forem os que a Unreal gravou.
+
+**Mudados e postos de volta em um contêiner pequeno:**
+
+| Pergunta | Com ossos | Sem ossos |
+| --- | --- | --- |
+| Modelos, e quantos são Nanite (recusados) | 4, 1 | 79, 2 |
+| Sem mudança, os mesmos bytes | 3 de 3 | 77 de 77 |
+| Todos os pontos mudados, e lidos como pedido pelo CUE4Parse | 3 de 3 | 77 de 77 |
+| O mesmo, com o jogo na frente | 3 de 3 | 77 de 77 |
+
+- O retoc conferiu o contêiner dos 77 em outra execução (53117346367); o dos três com ossos ainda não.
+- **Falta:** comparar os pesos com um segundo programa, gravar movimentos da Unreal, e um motor da Unreal abrir qualquer resultado.

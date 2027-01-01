@@ -1,0 +1,114 @@
+{
+ "models_of_the_game": 83,
+ "with_bones": {
+  "bones": [
+   24,
+   44,
+   7,
+   1
+  ],
+  "models": 4,
+  "numbered": 3,
+  "not_possible": {
+   "Nanite": 1
+  },
+  "odd": [],
+  "nanite_here": 1,
+  "nanite_as_cue4parse_says": 3,
+  "same_bytes_when_nothing_changed": 3,
+  "tangents": {
+   "vertices": 20232,
+   "within_10_degrees": 19292,
+   "same_side": 19657
+  },
+  "vertices_moved": 20224,
+  "size_not_found": 0,
+  "with_other_levels": 0,
+  "seconds_change": 2.8,
+  "written": {
+   "files": 3,
+   "changed": 3,
+   "size": 1306009,
+   "names_agree": true,
+   "numbers_agree": true
+  },
+  "seconds_write": 0.1,
+  "the_container_alone": {
+   "read": 3,
+   "as_asked": 3,
+   "inside_the_new_size": 3,
+   "with_a_second_size": 0,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 2.3522859229510125e-06,
+    "uv": 0.0,
+    "normals": 0.006231129169464111
+   }
+  },
+  "as_the_game_would_pick": {
+   "read": 83,
+   "as_asked": 3,
+   "inside_the_new_size": 3,
+   "with_a_second_size": 0,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 2.3522859229510125e-06,
+    "uv": 0.0,
+    "normals": 0.006231129169464111
+   }
+  }
+ },
+ "without_bones": {
+  "bones": null,
+  "models": 79,
+  "numbered": 77,
+  "not_possible": {
+   "Nanite": 2
+  },
+  "odd": [],
+  "nanite_here": 2,
+  "nanite_as_cue4parse_says": 77,
+  "same_bytes_when_nothing_changed": 77,
+  "tangents": {
+   "vertices": 52818,
+   "within_10_degrees": 51626,
+   "same_side": 52190
+  },
+  "vertices_moved": 51064,
+  "size_not_found": 0,
+  "with_other_levels": 18,
+  "seconds_change": 6.6,
+  "written": {
+   "files": 77,
+   "changed": 77,
+   "size": 7705477,
+   "names_agree": true,
+   "numbers_agree": true
+  },
+  "seconds_write": 1.1,
+  "the_container_alone": {
+   "read": 77,
+   "as_asked": 77,
+   "inside_the_new_size": 77,
+   "with_a_second_size": 77,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 2.7001253004405995e-06,
+    "uv": 0.0,
+    "normals": 0.006237328052520752
+   }
+  },
+  "as_the_game_would_pick": {
+   "read": 83,
+   "as_asked": 77,
+   "inside_the_new_size": 77,
+   "with_a_second_size": 77,
+   "not_as_asked": [],
+   "largest_difference": {
+    "places": 2.7001253004405995e-06,
+    "uv": 0.0,
+    "normals": 0.006237328052520752
+   }
+  }
+ }
+}

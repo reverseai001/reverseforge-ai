@@ -49,7 +49,7 @@ python -m reverseforge.cli pack-take JOGO.utoc CAMINHO.uasset PASTA --as glb --a
 ```
 
 - O `marauder` vai no mesmo Python do motor.
-- **A lista de nomes:** quase todo jogo da Unreal 5 guarda os recursos sem os nomes das propriedades. O `marauder` os tira do executável do jogo (`Binaries\Win64\*-Shipping.exe`), sem abrir o jogo nem injetar nada. Isso é feito uma vez por versão e fica só neste computador, em `ReverseForge/unreal-names`, sem o nome do jogo. Se você já tem um `.usmap`, use `--names`.
+- **A lista de nomes:** quase todo jogo da Unreal 5 guarda os recursos sem os nomes das propriedades. O `marauder` os tira do executável do jogo (`Binaries\Win64\*-Shipping.exe`), sem abrir o jogo nem injetar nada. Isso é feito uma vez por versão e fica só neste computador, em `ReverseForge/unreal-names`, sem o nome do jogo. Se você já tem um `.usmap`, use `--names`. Um jogo sem executável é tentado com a lista de outro jogo já lido neste computador, da mesma versão da Unreal (ou da 5.1, para um jogo da 5.0); nesse caso informe a versão com `--engine`.
 - **Mod sem o `global.utoc`:** dê o do jogo em `--textures`. Se a versão da Unreal não aparece no executável, diga-a em `--engine 5.1`.
 - **O que está em Oodle** precisa também do `ooz` (abaixo).
 - **Volta em um pacote pequeno à parte**, com os mesmos vértices: [MODIFICACAO.md](MODIFICACAO.md). Conteúdo cifrado e executável protegido continuam fechados.
