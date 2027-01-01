@@ -60,3 +60,26 @@ def mesh(parts,*,bones=False,parameters=False,own=()):
     for b in own:mats.append(m.obj({**({"offset":u32(len(rows))} if rows else {}),"size":u32(len(b))}));rows+=b
     root=m.obj({"boundingBox":c("Box",{"Min":four(1,-2,0,1),"Max":four(3,2,1,1)}),"materialEntries":many("CMeshMaterialEntry",[entry("skin",0,True),entry("far",0,False)]),"externalMaterials":many("raRef:IMaterial",[struct.pack("<H",1)]),"localMaterialBuffer":c("meshMeshMaterialBuffer",{"rawData":("DataBuffer",struct.pack("<I",1<<31|1)),"rawDataHeaders":many("meshLocalMaterialHeader",mats)}),"appearances":many("handle:meshMeshAppearance",[struct.pack("<i",2)]),"renderResourceBlob":("handle:IRenderResourceBlob",struct.pack("<i",3)),**({"parameters":many("handle:meshMeshParameter",[struct.pack("<i",2)])} if parameters else {})})
     return m.file([("CMesh",root),("meshMeshAppearance",look),("rendRenderMeshBlob",m.obj({"header":head,"renderBuffer":("DataBuffer",struct.pack("<I",1<<31|2))}))],[("base\\far.mi","IMaterial",4)],[rows,raw])
+def rig(bones):
+    """bones: [(name, number of the one above or -1, place, turning, scale)]."""
+    m=Made();root=m.obj({"cookingPlatform":("ECookingPlatform",m.n("PLATFORM_PC")),"boneNames":("array:CName",struct.pack("<I",len(bones))+b"".join(m.n(b[0]) for b in bones))})
+    return m.file([("animRig",root+struct.pack(f"<{len(bones)}h",*(b[1] for b in bones))+b"".join(struct.pack("<12f",*p,0,*q,*s,0) for _,_,p,q,s in bones))])
+def anims(clips,path,*,together=False,simd=0):
+    """clips: [{name, seconds, frames, bones, tracks, raw, keys, still, numbers, own, flags}]: raw [(moment, bone, kind, minus, x, y, z)], keys the same with numbers of 16 bits, still [(bone, kind, minus, moment, x, y, z)],
+    numbers [(moment, track, value)], own [(track, moment, value)]. together: all in one buffer, one behind the other. simd: so many more in the form that is not read."""
+    m=Made();name=lambda t,s:(t,m.n(s));objects=[];data=[];where=[];handle=lambda t,i:("handle:"+t,struct.pack("<i",i))
+    for c in clips:
+        b=b"".join(struct.pack("<2H3f",t,bone|kind<<13|w<<15,*v) for t,bone,kind,w,*v in c.get("raw",()))+b"".join(struct.pack("<5H",t,bone|kind<<13|w<<15,*v) for t,bone,kind,w,*v in c.get("keys",()))+b"".join(struct.pack("<2H3f",bone|kind<<13|w<<15,t,*v) for bone,kind,w,t,*v in c.get("still",()))+b"".join(struct.pack("<2Hf",*x) for x in c.get("numbers",()))+b"".join(struct.pack("<2Hf",*x) for x in c.get("own",()))
+        if together and data:where.append((0,len(data[0]),len(b)));data[0]+=b
+        else:where.append((len(data),0,len(b)));data.append(b)
+    n=len(clips)+simd
+    for i in range(n):
+        c=clips[i] if i<len(clips) else {"name":f"packed {i}","seconds":1,"frames":2,"bones":1};at=2+3*i;short=lambda v:("Uint16",struct.pack("<H",v));real=("Float",struct.pack("<f",c["seconds"]))
+        objects.append(("animAnimSetEntry",m.obj({"animation":handle("animAnimation",at+1),"events":handle("animEventsContainer",0)})))
+        objects.append(("animAnimation",m.obj({"name":name("CName",c["name"]),"duration":real,**({"animationType":name("animAnimationType",c["way"])} if "way" in c else {}),"animBuffer":handle("animIAnimationBuffer",at+2)})))
+        many={k:u32(len(c[w])) for k,w in (("numAnimKeysRaw","raw"),("numAnimKeys","keys"),("numConstAnimKeys","still"),("numTrackKeys","numbers"),("numConstTrackKeys","own")) if c.get(w)}
+        if i<len(clips):k,o,size=where[i];place={"dataAddress":("animAnimDataAddress",m.obj({"unkIndex":u32(k),**({"fsetInBytes":u32(o)} if o else {}),"zeInBytes":u32(size)}))}
+        else:place={}
+        objects.append(("animAnimationBufferCompressed" if i<len(clips) else "animAnimationBufferSimd",m.obj({"duration":real,"numFrames":u32(c["frames"]),"numJoints":short(c["bones"]),**({"numTracks":short(c["tracks"])} if c.get("tracks") else {}),**many,**{k:("Bool",b"\1") for k in c.get("flags",())},**place})))
+    root=m.obj({"cookingPlatform":name("ECookingPlatform","PLATFORM_PC"),"animations":("array:handle:animAnimSetEntry",struct.pack("<I",n)+b"".join(struct.pack("<i",2+3*i) for i in range(n))),"animationDataChunks":("array:animAnimDataChunk",struct.pack("<I",len(data))+b"".join(m.obj({"buffer":("serializationDeferredDataBuffer",struct.pack("<H",i+1))}) for i in range(len(data)))),"rig":("rRef:animRig",struct.pack("<H",1))})
+    return m.file([("animAnimSet",root),*objects],[(path,"animRig",0)],data)

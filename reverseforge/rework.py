@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,cr2w,dds,hkx,inside,kf,memory,nif,phyre,phyre_mesh,purpose,redmesh,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,hkx,inside,kf,memory,nif,phyre,phyre_mesh,purpose,redmesh,redmove,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -96,6 +96,11 @@ def _model(path,name,folder,beside,**unreal):
     red=b[:4]==cr2w.MAGIC;own=b[:4]==phyre.MAGIC
     if not red and not own and not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB},phyre.finder(r["path"] for r in pack.rows) if own else None))
+    if red and redmove.is_(b):
+        want=redmove.Set(b).rig;rig=None
+        for pack,rows,_ in packs if want else ():
+            if r:=rows.get(studies.plain(want)) or hasattr(pack,"alias") and rows.get(studies.plain(pack.alias(want))):rig=b"".join(pack.pieces(r));break
+        return row,*redmove.to_glb(b,rig)
     missing=[]
     def look(texture):
         want=studies.plain(texture)
@@ -259,7 +264,7 @@ def _new(path,files,use,mips):
             b,facts=texture(source,_dds(old),name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=_turned(row,old))
             b=_kept(old,b)
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=(kf if kf.is_(old) else nif).from_glb(old,source.read_bytes());shaped={"model":said}
-        elif source.suffix.lower()==".glb" and old[:4]==cr2w.MAGIC:b,said=redmesh.from_glb(old,source.read_bytes());shaped={"model":said}
+        elif source.suffix.lower()==".glb" and old[:4]==cr2w.MAGIC:b,said=(redmove if redmove.is_(old) else redmesh).from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:4]==phyre.MAGIC:b,said=phyre_mesh.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=(unity_move if row["path"].startswith(unity_move.NAME) else unity_mesh).from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}

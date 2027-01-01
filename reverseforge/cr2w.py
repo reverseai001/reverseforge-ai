@@ -26,6 +26,7 @@ def what(b):
         try:out["names"]=sorted({*out["names"],*(t for m in redmesh.materials(f.unpacked()).values() for t in m.values() if t)})
         except ValueError:pass
     elif kind in ("CMaterialInstance","CMaterialTemplate"):out["what"]="material"
+    elif kind=="animAnimSet":n=sum(o.type=="animAnimation" for o in f.objects);out.update(what="movement",movements=n)
     return out
 class Odd(ValueError):pass
 class Name(str):
