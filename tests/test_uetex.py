@@ -45,6 +45,10 @@ def whole(form="DXT5",w=64,h=32,levels=7,away=0,*,one=False,seed=1,pixels=None,n
     return {".uasset":top+b+tail+end} if one else {".uasset":top,".uexp":b+end,**({".ubulk":bulk} if away else {})}
 def grow(p,new):
     one=".uexp" not in p;a,b,c=uetex.resize(None if one else p[".uasset"],p[".uasset" if one else ".uexp"],p.get(".ubulk",b""),new);return {".uasset":b} if one else {".uasset":a,".uexp":b,**({".ubulk":c} if c else {})}
+def game(to):
+    """A small game of Unreal Engine 4 with own textures: two walls, one sea, one button, and one asset that holds more than its texture."""
+    soft=lambda n:(b"\x10\x84\x08\x42\0\0\0\0"*n)[:n];files={};put=lambda path,p:files.update({path+e:b for e,b in p.items()})
+    put("Own/Content/Wall/T_Wall",whole("DXT1",64,64,7,2,pixels=soft));put("Own/Content/UI/T_Wall_Button",whole("DXT1",64,64,7,pixels=soft));put("Own/Content/Wall/T_Two",whole("DXT1",64,64,7,pixels=soft,others=[("BodySetup","Body",1,0)]));put("Own/Content/Sea/T_Wave",whole("DXT1",64,64,7,pixels=soft));repack.make(to,files,"pak-8")
 class Larger(unittest.TestCase):
     def test_a_larger_texture_gives_the_asset_that_would_have_been_written_for_it(self):
         """The asset of the small one, grown, is byte for byte the one that is written for the large one, and the other way round."""
@@ -133,8 +137,7 @@ class Flow(unittest.TestCase):
             self.assertFalse(out.exists())
     def test_a_wish_for_larger_textures(self):
         """A small package beside the one of the game, with the larger textures. What is drawn for one size, and what is not in the old form, stays."""
-        g=self.dir/"old.pak";soft=lambda n:(b"\x10\x84\x08\x42\0\0\0\0"*n)[:n];files={};put=lambda path,p:files.update({path+e:b for e,b in p.items()})
-        put("Own/Content/Wall/T_Wall",whole("DXT1",64,64,7,2,pixels=soft));put("Own/Content/UI/T_Wall_Button",whole("DXT1",64,64,7,pixels=soft));put("Own/Content/Wall/T_Two",whole("DXT1",64,64,7,pixels=soft,others=[("BodySetup","Body",1,0)]));put("Own/Content/Sea/T_Wave",whole("DXT1",64,64,7,pixels=soft));repack.make(g,files,"pak-8")
+        g=self.dir/"old.pak";game(g)
         d=graphics.plan(g,"textures of the wall 2x",self.dir/"plan",authorized=True);self.assertEqual((d["textures"],sorted(x["why"][:30] for x in d["left_out"])),(1,["This asset holds more than its","part of the interface, which i"]));d=graphics.run(self.dir/"plan",authorized=True);out=Path(d["result"]["package"]);self.assertEqual((out.name,d["steps"][10]["state"]),("ReverseForge_P.pak","done"));self.assertIn("Copy ReverseForge_P.pak",d["result"]["install"][1])
         pack=inside.PACKS["PAK"](out);got={r["path"]:b"".join(pack.pieces(r)) for r in pack.rows};self.assertEqual(set(got),{"Own/Content/Wall/T_Wall"+e for e in (".uasset",".uexp",".ubulk")});t=uetex.find(got["Own/Content/Wall/T_Wall.uexp"],len(got["Own/Content/Wall/T_Wall.ubulk"]));self.assertEqual((t["width"],len(t["levels"]),sum(x[0]=="bulk" for x in t["levels"])),(128,8,3))
         # A thing that no file is named after is said, and not taken for all of them.

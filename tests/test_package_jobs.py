@@ -32,6 +32,10 @@ class Packages(unittest.TestCase):
         spec=jobs.describe(self.root,"package-graphics",[i],params={"wish":"2x"},mode="local");caps={"engine":spec["engine"],"packages":["pillow","numpy"],"tools":[],"gpus":[],"gpu_check":None,"ram_bytes":1<<40,"disk_free_bytes":1<<50};self.assertIn("unitypy"," ".join(jobs.why_not(spec,caps,"local")))
     def test_a_small_pak(self):
         pak,i=self.made("Game.pak","pak-11"),self.put("new.txt",b"second");row,out,_=self.run_("package-change",[pak,i],put={"scripts/one.txt":i},only_changed=True);self.assertEqual(row["state"],"done",row);self.assertEqual(seen(inside.look(out/"Game_mod_P.pak")),{"scripts/one.txt":hashlib.sha256(b"second").hexdigest()})
+    def test_larger_textures_of_unreal_4_in_a_small_pak(self):
+        from tests.test_uetex import game
+        game(self.root/"inputs/Game.pak");i=self.add("Game.pak");row,out,_=self.run_("package-graphics",[i],wish="textures of the wall 2x",change=True);self.assertEqual(row["state"],"done",row);self.assertEqual({p.name for p in out.iterdir()},{"graphics.json","ReverseForge_P.pak","ReverseForge_P.pak.receipt.json"})
+        self.assertEqual(set(seen(inside.look(out/"ReverseForge_P.pak"))),{"Own/Content/Wall/T_Wall"+e for e in (".uasset",".uexp",".ubulk")});d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["result"]["beside"],d["result"]["package"]),("Game.pak","ReverseForge_P.pak"))
     def test_a_refused_change_leaves_no_result(self):
         i=self.put("new.txt",b"no picture");row,out,_=self.run_("package-change",[self.pack,i],put={"textures/a.dds":i});self.assertEqual(row["state"],"failed");self.assertIn("Nothing was written",json.dumps(row));self.assertFalse(out.exists())
     def test_a_model_goes_to_the_editor_and_back(self):
