@@ -54,7 +54,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
-| Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 4.2x, 5.0, 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | Sim, em um pacote pequeno: lugares, UV e normais dos **mesmos vértices**. Nanite: não |
+| Modelo da Unreal 4 e 5, com o CUE4Parse instalado; testado na 4.2x, 5.0, 5.1, 5.8 e 6.0 | Sim | Pontos, normais, UV, partes, níveis e ossos | GLB, sem as texturas | Sim, em um pacote pequeno: lugares, UV, normais e pesos dos **mesmos vértices**. Nanite: não |
 | Material da Unreal 5 | Sim | Classe e dependências (5.3 ou mais nova) | **Não** | Não |
 | Recurso da REDengine 4 (CR2W: `.mi`, `.ent`, `.app`, `.inkwidget` e outros) | Sim | Todos os campos, com nome e tipo | JSON (`--as json`) | Sim: valores mudados, novos e retirados; o resto fica como estava |
 | Textura da REDengine 4 (`.xbm`), plana: BC1, BC3, BC4, BC5, BC7 e 8 bits | Sim | Formato, tamanho, níveis e uso nos materiais | PNG ou DDS | Sim, também maior |
@@ -143,10 +143,10 @@ pack-edit JOGO.utoc Meu_mod_P.utoc --put CAMINHO/SM_Balde.uasset PASTA/SM_Balde.
 ```
 Precisa do CUE4Parse, como na leitura ([PACOTES.md](PACOTES.md)). Saem três arquivos, que andam juntos: `.utoc`, `.ucas` e `.pak`. Para desfazer, tire os três da pasta.
 
-- **Muda:** o lugar, a UV e a normal dos vértices que já existem, e o tamanho gravado no recurso. No Blender, exporte com *Data, Mesh, Attributes* ligado.
+- **Muda:** o lugar, a UV e a normal dos vértices que já existem, e o tamanho gravado no recurso. Em um modelo com ossos, também os pesos, entre os ossos que aquela parte já usa. No Blender, exporte com *Data, Mesh, Attributes* ligado.
 - **Não muda:** a forma usada nas colisões, as sombras suaves de longe, as cores dos vértices e os outros níveis de detalhe. A resposta diz isso.
 - **Recusado, com o motivo:** Nanite, vértices ou faces novos, esqueleto em outra pose, contêiner cifrado.
-- **Medido** (BENCHMARK 30): 190 dos 192 modelos de um projeto público. **Nenhum motor da Unreal carregou um pacote destes ainda.**
+- **Medido** (BENCHMARK 30): 190 dos 192 modelos de um projeto público; os pesos, em três modelos (BENCHMARK 37). **Nenhum motor da Unreal carregou um pacote destes ainda.**
 
 ## Modelos: do pacote ao Blender e de volta
 ```

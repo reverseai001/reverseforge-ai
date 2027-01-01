@@ -1,0 +1,638 @@
+{
+ "run": 53127182772,
+ "commit": "c56c145",
+ "sample": "Chuchocoronel/Origami-Siege (Unreal 5.0, MIT)",
+ "script": "scripts/pilot-unreal-moves.py",
+ "moves": {
+  "animations_cue4parse_reads": 6,
+  "not_read": [],
+  "each": [
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Attack.uasset",
+    "frames": 25,
+    "seconds": 0.8,
+    "packed": "AnimCompress_PerTrackCompression_0",
+    "form": "[ACF_Identity, ACF_Identity, ACF_Identity]",
+    "additive": "AAT_None",
+    "skeleton": "/Game/Models/Enemies/Basic/Basic_Walk_Skeleton.Basic_Walk_Skeleton",
+    "error": null,
+    "bytes": 6509,
+    "bones": 24,
+    "kept_as": "each track its own way",
+    "frames_here": 25,
+    "compared": {
+     "keys": 717,
+     "largest_difference": {
+      "translation": 3.416748040052653e-07,
+      "rotation": 8.936734163800253e-08,
+      "scale": 1.17919921827081e-07
+     },
+     "no": {}
+    },
+    "moving": {
+     "translation": 4,
+     "rotation": 13,
+     "scale": 10
+    },
+    "same_bytes_when_nothing_changed": true,
+    "glb": {
+     "seconds": 0.8,
+     "bones": 24,
+     "bones_moved": 24
+    },
+    "bytes_after": 11797,
+    "kept_to": 1.1920928955078125e-07
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Walk_Anim.uasset",
+    "frames": 39,
+    "seconds": 1.2666667,
+    "packed": "AnimCompress_PerTrackCompression_0",
+    "form": "[ACF_Identity, ACF_Identity, ACF_Identity]",
+    "additive": "AAT_None",
+    "skeleton": "/Game/Models/Enemies/Basic/Basic_Walk_Skeleton.Basic_Walk_Skeleton",
+    "error": null,
+    "bytes": 10495,
+    "bones": 24,
+    "kept_as": "each track its own way",
+    "frames_here": 39,
+    "compared": {
+     "keys": 1285,
+     "largest_difference": {
+      "translation": 4.7119140589302333e-07,
+      "rotation": 9.766151187751149e-08,
+      "scale": 1.1312866199375549e-07
+     },
+     "no": {}
+    },
+    "moving": {
+     "translation": 3,
+     "rotation": 21,
+     "scale": 8
+    },
+    "same_bytes_when_nothing_changed": true,
+    "glb": {
+     "seconds": 1.2667,
+     "bones": 24,
+     "bones_moved": 24
+    },
+    "bytes_after": 16547,
+    "kept_to": 4.76837158203125e-07
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Attack_Anim.uasset",
+    "frames": 20,
+    "seconds": 0.7916667,
+    "packed": "AnimCompress_PerTrackCompression_0",
+    "form": "[ACF_Identity, ACF_Identity, ACF_Identity]",
+    "additive": "AAT_None",
+    "skeleton": "/Game/Models/Enemies/Candle/Candle_Attack_Skeleton.Candle_Attack_Skeleton",
+    "error": null,
+    "bytes": 5402,
+    "bones": 44,
+    "kept_as": "each track its own way",
+    "frames_here": 20,
+    "compared": {
+     "keys": 548,
+     "largest_difference": {
+      "translation": 4.705810550120759e-07,
+      "rotation": 9.81357334284283e-08,
+      "scale": 2.1186065679579258e-08
+     },
+     "no": {}
+    },
+    "moving": {
+     "translation": 3,
+     "rotation": 19,
+     "scale": 0
+    },
+    "same_bytes_when_nothing_changed": true,
+    "glb": {
+     "seconds": 0.7917,
+     "bones": 44,
+     "bones_moved": 44
+    },
+    "bytes_after": 8066,
+    "kept_to": 4.76837158203125e-07
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Walk_Anim.uasset",
+    "frames": 39,
+    "seconds": 1.5833334,
+    "packed": "AnimCompress_PerTrackCompression_0",
+    "form": "[ACF_Identity, ACF_Identity, ACF_Identity]",
+    "additive": "AAT_None",
+    "skeleton": "/Game/Models/Enemies/Candle/Candle_Attack_Skeleton.Candle_Attack_Skeleton",
+    "error": null,
+    "bytes": 6734,
+    "bones": 44,
+    "kept_as": "each track its own way",
+    "frames_here": 39,
+    "compared": {
+     "keys": 776,
+     "largest_difference": {
+      "translation": 4.364013665991706e-07,
+      "rotation": 1.0071801459510255e-07,
+      "scale": 3.841857920683367e-08
+     },
+     "no": {}
+    },
+    "moving": {
+     "translation": 3,
+     "rotation": 14,
+     "scale": 0
+    },
+    "same_bytes_when_nothing_changed": true,
+    "glb": {
+     "seconds": 1.5833,
+     "bones": 44,
+     "bones_moved": 44
+    },
+    "bytes_after": 24030,
+    "kept_to": 4.76837158203125e-07
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Throw/Throw_Attack_Anim.uasset",
+    "frames": 19,
+    "seconds": 0.75,
+    "packed": "AnimCompress_PerTrackCompression_0",
+    "form": "[ACF_Identity, ACF_Identity, ACF_Identity]",
+    "additive": "AAT_None",
+    "skeleton": "/Game/Models/Enemies/Throw/Throw_Attack_Skeleton.Throw_Attack_Skeleton",
+    "error": null,
+    "bytes": 1319,
+    "bones": 7,
+    "kept_as": "each track its own way",
+    "frames_here": 19,
+    "compared": {
+     "keys": 91,
+     "largest_difference": {
+      "translation": 2.3016357353355943e-07,
+      "rotation": 1.3110408547678531e-07,
+      "scale": 3.9535519302802413e-10
+     },
+     "no": {}
+    },
+    "moving": {
+     "translation": 0,
+     "rotation": 4,
+     "scale": 0
+    },
+    "same_bytes_when_nothing_changed": true,
+    "glb": {
+     "seconds": 0.75,
+     "bones": 7,
+     "bones_moved": 7
+    },
+    "bytes_after": 1859,
+    "kept_to": 1.652944909925902e-06
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Wheel/Wheel_Attack_Anim.uasset",
+    "frames": 21,
+    "seconds": 0.8333333,
+    "packed": "AnimCompress_PerTrackCompression_1",
+    "form": "[ACF_Identity, ACF_Identity, ACF_Identity]",
+    "additive": "AAT_None",
+    "skeleton": "/Game/Models/Enemies/Wheel/Wheel_Attack_Skeleton.Wheel_Attack_Skeleton",
+    "error": null,
+    "bytes": 727,
+    "bones": 1,
+    "kept_as": "each track its own way",
+    "frames_here": 21,
+    "compared": {
+     "keys": 14,
+     "largest_difference": {
+      "translation": 2.0507812450887286e-05,
+      "rotation": 1.8753676067628788e-07,
+      "scale": 0.0
+     },
+     "no": {}
+    },
+    "moving": {
+     "translation": 0,
+     "rotation": 1,
+     "scale": 0
+    },
+    "same_bytes_when_nothing_changed": true,
+    "glb": {
+     "seconds": 0.8333,
+     "bones": 1,
+     "bones_moved": 1
+    },
+    "bytes_after": 847,
+    "kept_to": 3.660350209797069e-05
+   }
+  ],
+  "blender": {
+   "version": "4.0.2",
+   "errors": [],
+   "each": [
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Attack.uasset",
+     "do": "nothing",
+     "state": "the same",
+     "bones": 24,
+     "what": {},
+     "first": [],
+     "same_bytes": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Attack.uasset",
+     "do": "bones",
+     "state": "changed",
+     "bones": 24,
+     "changed_lists": 23,
+     "what": {
+      "place": 23
+     },
+     "first": [
+      {
+       "bone": 1,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 2,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 3,
+       "what": "place",
+       "keys": 1
+      }
+     ],
+     "same_bytes": false,
+     "moved_by_centimetres": [
+      9.999670987017293,
+      10.000277439474479
+     ],
+     "turns_kept": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Attack.uasset",
+     "do": "slow",
+     "refused": "The new movement is longer. Only a change within the same time can go back"
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Walk_Anim.uasset",
+     "do": "nothing",
+     "state": "the same",
+     "bones": 24,
+     "what": {},
+     "first": [],
+     "same_bytes": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Walk_Anim.uasset",
+     "do": "bones",
+     "state": "changed",
+     "bones": 24,
+     "changed_lists": 23,
+     "what": {
+      "place": 23
+     },
+     "first": [
+      {
+       "bone": 1,
+       "what": "place",
+       "keys": 39
+      },
+      {
+       "bone": 2,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 3,
+       "what": "place",
+       "keys": 1
+      }
+     ],
+     "same_bytes": false,
+     "moved_by_centimetres": [
+      9.999709038190943,
+      10.000098464515018
+     ],
+     "turns_kept": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Walk_Anim.uasset",
+     "do": "slow",
+     "refused": "The new movement is longer. Only a change within the same time can go back"
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Attack_Anim.uasset",
+     "do": "nothing",
+     "state": "the same",
+     "bones": 44,
+     "what": {},
+     "first": [],
+     "same_bytes": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Attack_Anim.uasset",
+     "do": "bones",
+     "state": "changed",
+     "bones": 44,
+     "changed_lists": 43,
+     "what": {
+      "place": 43
+     },
+     "first": [
+      {
+       "bone": 1,
+       "what": "place",
+       "keys": 20
+      },
+      {
+       "bone": 2,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 3,
+       "what": "place",
+       "keys": 1
+      }
+     ],
+     "same_bytes": false,
+     "moved_by_centimetres": [
+      9.999753122135079,
+      10.000181198586045
+     ],
+     "turns_kept": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Attack_Anim.uasset",
+     "do": "slow",
+     "refused": "The new movement is longer. Only a change within the same time can go back"
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Walk_Anim.uasset",
+     "do": "nothing",
+     "state": "the same",
+     "bones": 44,
+     "what": {},
+     "first": [],
+     "same_bytes": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Walk_Anim.uasset",
+     "do": "bones",
+     "state": "changed",
+     "bones": 44,
+     "changed_lists": 43,
+     "what": {
+      "place": 43
+     },
+     "first": [
+      {
+       "bone": 1,
+       "what": "place",
+       "keys": 39
+      },
+      {
+       "bone": 2,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 3,
+       "what": "place",
+       "keys": 1
+      }
+     ],
+     "same_bytes": false,
+     "moved_by_centimetres": [
+      9.999789108559384,
+      10.0002259838912
+     ],
+     "turns_kept": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Walk_Anim.uasset",
+     "do": "slow",
+     "refused": "The new movement is longer. Only a change within the same time can go back"
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Throw/Throw_Attack_Anim.uasset",
+     "do": "nothing",
+     "state": "the same",
+     "bones": 7,
+     "what": {},
+     "first": [],
+     "same_bytes": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Throw/Throw_Attack_Anim.uasset",
+     "do": "bones",
+     "state": "changed",
+     "bones": 7,
+     "changed_lists": 6,
+     "what": {
+      "place": 6
+     },
+     "first": [
+      {
+       "bone": 1,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 2,
+       "what": "place",
+       "keys": 1
+      },
+      {
+       "bone": 3,
+       "what": "place",
+       "keys": 1
+      }
+     ],
+     "same_bytes": false,
+     "moved_by_centimetres": [
+      9.999776438760533,
+      10.000184533036878
+     ],
+     "turns_kept": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Throw/Throw_Attack_Anim.uasset",
+     "do": "slow",
+     "refused": "The new movement is longer. Only a change within the same time can go back"
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Wheel/Wheel_Attack_Anim.uasset",
+     "do": "nothing",
+     "state": "the same",
+     "bones": 1,
+     "what": {},
+     "first": [],
+     "same_bytes": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Wheel/Wheel_Attack_Anim.uasset",
+     "do": "bones",
+     "state": "changed",
+     "bones": 1,
+     "changed_lists": 1,
+     "what": {
+      "place": 1
+     },
+     "first": [
+      {
+       "bone": 0,
+       "what": "place",
+       "keys": 1
+      }
+     ],
+     "same_bytes": false,
+     "moved_by_centimetres": [
+      10.000000000000005,
+      10.000000000000005
+     ],
+     "turns_kept": true
+    },
+    {
+     "path": "OrigamiSiege/Content/Models/Enemies/Wheel/Wheel_Attack_Anim.uasset",
+     "do": "slow",
+     "refused": "The new movement is longer. Only a change within the same time can go back"
+    }
+   ]
+  },
+  "written": {
+   "files": 6,
+   "changed": 6,
+   "size": 64992,
+   "names_agree": true,
+   "numbers_agree": true
+  },
+  "the_container_alone": [
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Attack.uasset",
+    "keys": 933,
+    "largest_difference": {
+     "translation": 3.416748040052653e-07,
+     "rotation": 7.400413204461387e-08,
+     "scale": 1.17919921827081e-07
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Walk_Anim.uasset",
+    "keys": 1285,
+    "largest_difference": {
+     "translation": 4.7155761784267725e-07,
+     "rotation": 8.106491178327957e-08,
+     "scale": 1.1312866199375549e-07
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Attack_Anim.uasset",
+    "keys": 548,
+    "largest_difference": {
+     "translation": 4.3591308518386995e-07,
+     "rotation": 7.977529481451029e-08,
+     "scale": 2.1186065679579258e-08
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Walk_Anim.uasset",
+    "keys": 1878,
+    "largest_difference": {
+     "translation": 4.658203121010729e-07,
+     "rotation": 1.0671072914192337e-07,
+     "scale": 3.841857920683367e-08
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Throw/Throw_Attack_Anim.uasset",
+    "keys": 91,
+    "largest_difference": {
+     "translation": 2.3016357353355943e-07,
+     "rotation": 4.928318160773298e-07,
+     "scale": 3.9535519302802413e-10
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Wheel/Wheel_Attack_Anim.uasset",
+    "keys": 14,
+    "largest_difference": {
+     "translation": 2.0507812450887286e-05,
+     "rotation": 6.06291217231103e-08,
+     "scale": 0.0
+    },
+    "no": {}
+   }
+  ],
+  "as_the_game_would_pick": [
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Attack.uasset",
+    "keys": 933,
+    "largest_difference": {
+     "translation": 3.416748040052653e-07,
+     "rotation": 7.400413204461387e-08,
+     "scale": 1.17919921827081e-07
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Basic/Basic_Walk_Anim.uasset",
+    "keys": 1285,
+    "largest_difference": {
+     "translation": 4.7155761784267725e-07,
+     "rotation": 8.106491178327957e-08,
+     "scale": 1.1312866199375549e-07
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Attack_Anim.uasset",
+    "keys": 548,
+    "largest_difference": {
+     "translation": 4.3591308518386995e-07,
+     "rotation": 7.977529481451029e-08,
+     "scale": 2.1186065679579258e-08
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Candle/Candle_Walk_Anim.uasset",
+    "keys": 1878,
+    "largest_difference": {
+     "translation": 4.658203121010729e-07,
+     "rotation": 1.0671072914192337e-07,
+     "scale": 3.841857920683367e-08
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Throw/Throw_Attack_Anim.uasset",
+    "keys": 91,
+    "largest_difference": {
+     "translation": 2.3016357353355943e-07,
+     "rotation": 4.928318160773298e-07,
+     "scale": 3.9535519302802413e-10
+    },
+    "no": {}
+   },
+   {
+    "path": "OrigamiSiege/Content/Models/Enemies/Wheel/Wheel_Attack_Anim.uasset",
+    "keys": 14,
+    "largest_difference": {
+     "translation": 2.0507812450887286e-05,
+     "rotation": 6.06291217231103e-08,
+     "scale": 0.0
+    },
+    "no": {}
+   }
+  ],
+  "seconds": 3.9
+ }
+}

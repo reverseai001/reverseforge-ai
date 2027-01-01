@@ -1114,4 +1114,30 @@ A 5.2 usa a mesma forma, pelo que se sabe, mas nenhum jogo dela foi medido. Se o
 
 - O retoc conferiu o contêiner dos 77 em outra execução (53117346367); o dos três com ossos ainda não.
 - **Erro achado e corrigido: o Blender encolhia os modelos com ossos.** Só de passar pelo Blender, sem mudança nenhuma, os pontos voltavam até 62%, 80% e 51% do tamanho do modelo fora do lugar (execução 53122116770), e o motor aceitava isso como uma mudança da pessoa. A causa: o osso raiz desses modelos tem tamanho 100, e o Blender ignora o tamanho de um osso em repouso. Agora o `.glb` sai com os ossos sem tamanho próprio, no mesmo lugar e giro (`uemesh._unsized`). Medido de novo (53124349813): 3 de 3 com ossos e 40 de 40 sem ossos voltam iguais.
-- **Falta:** comparar os pesos com um segundo programa, e um motor da Unreal abrir qualquer resultado.
+- **Falta:** um motor da Unreal abrir qualquer resultado. Os pesos foram comparados depois: seção 37.
+
+## 37. Movimentos e pesos dos ossos da Unreal
+O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), no GitHub, Linux, execução 53127182772 em `c56c145` (`scripts/pilot-unreal-moves.py`, `pilot-unreal-back.py --siege`; `unreal-moves-1.json`, `unreal-bones-2.json`). As chaves e os pesos são lidos no próprio recurso por código nosso, e o CUE4Parse é a segunda testemunha.
+
+**Movimentos** (seis, de 1 a 44 ossos e de 19 a 39 quadros):
+
+| Pergunta | Resultado |
+| --- | --- |
+| Chaves de lugar, giro e tamanho iguais às do CUE4Parse | 3.431 de 3.431; maior diferença 0,00002 cm |
+| Sem mudança, os mesmos bytes | 6 de 6, também depois de passar pelo Blender 4.0.2 |
+| Mudados e lidos como pedido pelo CUE4Parse, sozinhos e com o jogo na frente | 6 de 6 |
+| No Blender, cada osso movido 10 cm | 6 de 6: 10 cm com erro de até 0,0004 cm, e giros mantidos |
+| Movimento mais longo | Recusado, com o motivo, 6 de 6 |
+
+**Pesos** (três modelos; o quarto é Nanite):
+
+| Pergunta | Resultado |
+| --- | --- |
+| Vértices com os pesos que o CUE4Parse lê | 21.318 de 21.318 |
+| Pesos pintados, e lidos de volta | 1.786 vértices; maior diferença 0,5%, o arredondamento em 8 bits |
+| Ida e volta pelo Blender sem mudança | 3 de 3 iguais |
+
+- **Erro achado e corrigido:** na primeira medida (53125618643), 113 vértices diferiam e voltavam do Blender "mudados" sem ninguém tocar neles. Eles têm mais de quatro ossos, e o `.glb` só leva os quatro mais fortes. Agora isso não conta como mudança, e o recurso guarda todos. Se a pessoa muda um desses vértices, ele fica com os quatro do `.glb`, no máximo.
+- **O modelo e o movimento saem com o mesmo esqueleto**, com os mesmos nomes de osso, para juntar os dois no Blender.
+- **Limites:** só os ossos que o movimento já move, no mesmo tempo; a compactação ACL, comum em jogos mais novos, é recusada. Um vértice só vai para ossos que a parte dele já usa; tecido é recusado; os outros níveis de detalhe ficam com os pesos antigos. Na 5.8 e na 6.0 só houve leitura e regravação de arquivos de teste do CUE4Parse, e ele próprio não abre aqueles movimentos.
+- **Falta:** um motor da Unreal mostrar qualquer resultado.
