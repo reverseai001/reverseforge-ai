@@ -2,7 +2,7 @@
 
 The resource says for each part which numbers a vertex has, in which form and in which stream, so nothing is guessed from a version. Places are kept as 16 bits between two
 corners that all parts share. The engine has z up, turns its faces the other way and starts v at the bottom; the .glb has all three as glTF wants them. What is written is only
-the numbers that changed. A model names its own bones and says where each one stood when it was bound; which one hangs on which only its .rig knows, so here they stand side by side.
+the numbers that changed. A model names its own bones and says where each one stood when it was bound; which one hangs on which only its .rig knows: with it (hangs) the .glb has the tree, without it they stand side by side.
 Axes, faces and numbers were held against the .glb that WolvenKit makes of the same model (scripts/pilot-red.py)."""
 import struct
 from . import cr2w,gltf,nif,nifskin
