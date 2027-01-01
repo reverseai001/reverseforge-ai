@@ -879,6 +879,24 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 - **Só com os vértices que já existem:** malhas com ossos, formas de rosto, mais de um material ou canais a mais. Nenhuma das 164 tem ossos, então **isso não foi provado em um pacote público**.
 - O esqueleto não vai no GLB. Os pesos ficam no pacote, intactos.
 
+### Animações
+Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/unity_move.py`: `benchmarks/results/unity-3.json`. Saem em GLB, passam pelo Blender 4.0.2 e voltam. São 10 clipes de dois autores (Unity 2019.2 e 2019.4), de 2 a 310 segundos.
+
+| Medida | Resultado |
+| --- | --- |
+| Clipes que movem objetos | 7. Os outros 3 só ligam, desligam ou chamam scripts, e são recusados com o motivo |
+| Sem mudança, voltam aos mesmos bytes | 7 de 7 |
+| Todas as 178 curvas de lugar, giro e tamanho mudadas de propósito, lidas de novo no pacote gravado | 7 de 7 clipes como pedido: lugar a até 0,12% do tamanho, giro a até 0,003°, tamanho a até 0,05%. Fora disso, só os giros que o motor mantém (abaixo) |
+| Pelo Blender sem mudança: “nada mudou” | 6 de 6. O sétimo ficou de fora por ser grande demais para o teste |
+| Lugar movido no Blender | 6 de 6, com erro menor que 0,00002 |
+| O AssetStudio lê os clipes originais como o motor, nos momentos das chaves | 87 de 88 linhas. A outra é um tamanho espelhado: os mesmos números, com dois sinais trocados |
+| O mesmo, para giros guardados em graus | 5 de 20. O AssetStudio aplica os três eixos em outra ordem |
+
+- **A ordem dos graus** foi decidida pelos arquivos da própria Unity: em projetos MIT públicos ela grava o mesmo giro das duas formas. A ordem do motor (z, x, y) acerta 40 de 44 pares; nenhuma outra passa de 30. Os 4 que faltam são um só objeto repetido.
+- **O que o motor mantém:** o giro de um objeto enquanto ele, ou o objeto acima dele, tem tamanho zero. O Blender perde esse giro, e ninguém o vê.
+- **Não comparadas com o AssetStudio:** 58 linhas que o FBX dele não trouxe com um nome único e 12 sem nenhuma chave. Ele leu só os originais, não os clipes mudados.
+- **Limites:** só lugar, giro e tamanho. Cores, materiais, interruptores e scripts ficam como estão. Animação de personagem humano (*Humanoid*) e clipes antigos (*Legacy*) não foram provados. Curvas densas e constantes só nos testes próprios. **Nem a Unity nem um jogo abriu o resultado.**
+
 ## 29. Modelos da Unreal, sem abrir o jogo
 `scripts/pilot-unreal-models.py`, `benchmarks/results/unreal-models-1.json`, no Linux e no Windows do GitHub (`-f only=unreal`). O [CUE4Parse](https://github.com/FabianFG/CUE4Parse) 1.2.2.202612 (Apache-2.0) lê; o [marauder](https://github.com/anantoni/marauder) 1.0.0 (MIT) tira do executável, **parado**, os nomes das propriedades. Dois projetos públicos: o de teste do CUE4Parse (Unreal 5.8 e 6.0) e um simulador de escavadeira da MathWorks (Unreal 5.1, em Oodle).
 

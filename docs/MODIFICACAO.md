@@ -34,7 +34,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | PAK de outras versões | Sim | Sim; Oodle só com o `ooz` | PAK 12 a 15: o pacote pequeno sai na versão 11. PAK 1, 2, 6, 9 e 10: **Não** | Não | O repak lista e extrai o pacote pequeno | Não | Não |
 | UTOC (Unreal 4.25 a 6.0) | Sim | Sim; Oodle só com o `ooz` | **Só um pacote pequeno à parte** (`.utoc`, `.ucas` e `.pak`), sem compressão; cada arquivo com o tamanho que tinha | Não | O retoc confere o da 5.1 e o da 5.8; o CUE4Parse lê os três. Ainda sem o pacote de um motor para comparar na Unreal 4 | Não | Não |
 | ARCHIVE (REDengine 4) | Sim | Sim; Oodle só com o `ooz` | **Não** (o WolvenKit faz) | Não | — | Não | Não |
-| UnityFS (Unity), com o UnityPy instalado | Sim | Texturas em DDS ou PNG, malhas em GLB; o resto como está guardado | Texturas e malhas | Não | O AssetStudio vê as 13 texturas e as 16 malhas trocadas como o motor | Não | Não |
+| UnityFS (Unity), com o UnityPy instalado | Sim | Texturas em DDS ou PNG, malhas e animações em GLB; o resto como está guardado | Texturas, malhas e animações | Não | O AssetStudio vê as 13 texturas e as 16 malhas trocadas como o motor | Não | Não |
 
 | Recurso | Reconhece | Interpreta | Converte para editar | Volta ao formato |
 | --- | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Textura da Unity, plana: BC1, BC3, BC4, BC5, BC7 e 8 bits por canal | Sim | Formato, tamanho, níveis, uso nos materiais, normal com o x no alfa | PNG ou DDS | Sim, também maior, se nenhum sprite a recorta |
 | Outras texturas da Unity (Crunch, ETC, ASTC, BC6H) | Sim | Igual | PNG ou DDS | Não |
 | Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes e materiais | GLB, com texturas | Sim. Vértices novos só sem ossos, formas ou canais a mais |
+| Animação da Unity (`AnimationClip`; testada em 2019) | Sim | Lugar, giro e tamanho de cada objeto; o resto só contado | GLB, sem a malha | Sim, as curvas que já existem e com a mesma duração |
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
 | Outras texturas da Unreal: virtual, cubo, volume, ASTC, ETC2, cinza, ponto flutuante | Sim | Formato e tamanho | **Não** | Não |
@@ -58,7 +59,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Movimentos dentro de um NIF (portas, engrenagens, efeitos; Skyrim e Fallout 4) | Sim | Giro, lugar e tamanho de cada nó; sequências e avisos (*events*) | GLB, junto com o modelo | Sim. Só a lista que mudou é gravada |
 | Animação de personagem do Skyrim, de 2011 e do SE (`.hkx`) | Sim | Todos os quadros, simples ou em *splines*, com os nomes dos ossos e os avisos | GLB, com o esqueleto se ele estiver no pacote | Sim, em quadros simples: o arquivo mudado fica maior |
 | Animação de personagem do Fallout 4 (`.hkx`) | Sim | Todos os quadros, só em *splines* | GLB, com o esqueleto se ele estiver no pacote | Sim, em *splines*; o osso que ninguém mudou fica com os mesmos bytes |
-| Comportamento (`.hkx`), `.kf` e animações da Unreal e da Unity | Só o tipo | **Não** | Não | Não |
+| Comportamento (`.hkx`), `.kf` e animações da Unreal | Só o tipo | **Não** | Não | Não |
 
 “Suporte completo” só vale para uma linha com todas as colunas. **Hoje nenhuma tem a última coluna: nenhum jogo comercial foi testado.**
 
@@ -160,7 +161,8 @@ Os mesmos dois comandos servem. Um `.nif` com movimentos já sai com eles no `.g
 - **Não vira mudança:** a pose que o Blender mostrava ao exportar, e o giro de uma peça que encolheu até sumir.
 - **Não entra, e a resposta diz:** movimento em uma peça que não tinha lista para ele, uma animação nova e tamanhos diferentes por eixo.
 - **Mais longo:** o tempo novo é gravado. No Skyrim, a duração de alguns movimentos de personagem também fica em listas à parte, que não mudam aqui.
-- **Medido** (BENCHMARK 31 e 32): 85 modelos e 139 animações públicas. **Nenhum jogo mostrou um movimento mudado.**
+- **Unity:** uma animação (`AnimationClip/…`) sai com os objetos que ela move, sem as malhas. Lugar, giro e tamanho voltam; cores, interruptores e scripts ficam como estão.
+- **Medido** (BENCHMARK 28, 31 e 32): 85 modelos, 139 animações públicas e 7 clipes da Unity. **Nenhum jogo mostrou um movimento mudado.**
 
 ## Para que serve cada textura
 `texture-purpose` diz se uma imagem é cor, normal, rugosidade, canais juntos e outras, e o tratamento que pede. O material que a usa é a resposta; formato, pixels e nomes são só indícios, com peso. `texture-learn` aprende os hábitos de nomes de um projeto cujos materiais dão a resposta, e outro projeto aproveita sem ter nenhum arquivo igual. Vale também para um `.bsa` ou `.ba2` com modelos, e o `graphics-plan` aprende sozinho com os pacotes que lê. `texture-forget` desfaz. Medidas: BENCHMARK 22.

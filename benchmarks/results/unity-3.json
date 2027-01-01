@@ -1,0 +1,1766 @@
+{
+ "schema_version": 1,
+ "kind": "unity-engine",
+ "tool": "UnityPy 1.25.0",
+ "rows": [
+  {
+   "repo": "Alec1017/Alecs-Cool-Mod",
+   "file": "assetbundle",
+   "license": "CC0-1.0",
+   "size": 28661,
+   "unity": "2022.3.16f1",
+   "objects": 12,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.09,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "movements": []
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "file": "bundle_windows2019_853015874",
+   "license": "MIT",
+   "size": 15702625,
+   "unity": "2019.4.28f1",
+   "objects": 2106,
+   "textures": 50,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 1,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 4
+   },
+   "purposes": {
+    "color": 27,
+    "None": 18,
+    "normal": 4,
+    "None+color": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 48,
+   "textures_compared": 48,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 2106,
+     "mean_difference": 0.06,
+     "assetstudio": {
+      "pictures": 48,
+      "of": 48,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 4
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 2106,
+     "mean_difference": 1.33,
+     "assetstudio": {
+      "pictures": 48,
+      "of": 48,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 4
+     }
+    }
+   ],
+   "seconds": 66.66,
+   "models": {
+    "meshes": 144,
+    "read": 142,
+    "untouched_same_bytes": 142,
+    "as_unitypy": 105,
+    "vertices": 94233,
+    "streamed": 37,
+    "skins": 0,
+    "several_parts": 2,
+    "further_channels": 1,
+    "tangents_as_kept": 0.9534,
+    "faces_that_look_where_their_normals_look": 0.996,
+    "tangents_looked_at": 4832,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 2
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 8332,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 8332,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 5043,
+      "normals": 5,
+      "farthest_from_the_right_place": 1.1175870923141318e-09,
+      "size": 0.08207627385854721
+     },
+     {
+      "vertices": 8332,
+      "do": "more",
+      "refused": "Other vertices or faces are only written for a mesh without bones, shape keys and further channels. Move, or paint, the vertices that are there"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 68,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 0.8256944417953491
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 46,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 94,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 128,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 128,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 60,
+      "farthest_from_the_right_place": 5.960464483090178e-09,
+      "size": 0.8376736044883728
+     },
+     {
+      "vertices": 128,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 76,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 76,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 30,
+      "farthest_from_the_right_place": 2.384185793236071e-08,
+      "size": 1.3075522184371948
+     },
+     {
+      "vertices": 76,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 4.455713284888289e-07
+   },
+   "movements": [
+    {
+     "name": "AnimationClip/Menu_Intro.object",
+     "size": 6409684,
+     "seconds": 310.3667,
+     "objects": 101,
+     "curves": 1181,
+     "keys": 125269,
+     "also_changes": {
+      "materials": 774,
+      "switches": 33,
+      "other values": 2
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 124,
+     "lists": 124,
+     "seconds_here": 30.8,
+     "far_from_what_was_asked": {
+      "at": 0.001149,
+      "turn": 20.0002,
+      "scale": 0.000492
+     }
+    },
+    {
+     "name": "AnimationClip/Menu_Basic.object",
+     "size": 1239952,
+     "seconds": 184.8167,
+     "objects": 8,
+     "curves": 176,
+     "keys": 57258,
+     "also_changes": {
+      "materials": 132,
+      "other values": 3,
+      "switches": 2
+     },
+     "not_found_in_the_bundle": 1,
+     "untouched_same_bytes": true,
+     "changed_lists": 13,
+     "lists": 13,
+     "seconds_here": 9.0,
+     "far_from_what_was_asked": {
+      "at": 0.000556,
+      "turn": 0.002207,
+      "scale": 5.9e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "EXSII_Logo#43e96989",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "SwifterFog#abf69707",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "RightNearBuilding_0#8b340cd6",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "LeftNearBuilding_0#862b9f42",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "Volume Light Left",
+         "what": "place",
+         "keys": 11090
+        },
+        {
+         "object": "Volume Light Right",
+         "what": "place",
+         "keys": 11090
+        }
+       ],
+       "far": {
+        "at": 1e-05,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/Menu_Outro.object",
+     "size": 1033908,
+     "seconds": 147.9833,
+     "objects": 12,
+     "curves": 74,
+     "keys": 25366,
+     "also_changes": {
+      "switches": 8,
+      "materials": 24
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 14,
+     "lists": 14,
+     "seconds_here": 5.7,
+     "far_from_what_was_asked": {
+      "at": 1e-05,
+      "turn": 20.000248,
+      "scale": 2.9e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Credits",
+         "what": "place",
+         "keys": 8880
+        },
+        {
+         "object": "Scout",
+         "what": "place",
+         "keys": 8880
+        },
+        {
+         "object": "42 flux Metalheart",
+         "what": "place",
+         "keys": 8880
+        }
+       ],
+       "far": {
+        "at": 2e-06,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "EXSII Menu.fbx",
+     "error": null,
+     "lines": 69,
+     "the_same": 68,
+     "never_keyed": 12,
+     "degrees": 12,
+     "degrees_the_same": 3,
+     "not_in_the_fbx": 58,
+     "apart": [
+      [
+       "Menu_Intro",
+       "Demonstration Note",
+       "turn",
+       2.0798,
+       102.36666870117188,
+       [
+        0.06962765862179122,
+        -0.7754462653578601,
+        0.12125054395372223,
+        0.6157380809145404
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        98.18333435058594,
+        102.36666870117188
+       ]
+      ],
+      [
+       "Menu_Intro",
+       "Generated Geometry",
+       "turn",
+       0.8006,
+       127.18333435058594,
+       [
+        -0.15177732946558992,
+        0.3064091268118559,
+        0.0148724774668407,
+        -0.9396041180628617
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        121.30000305175781,
+        127.18333435058594
+       ]
+      ],
+      [
+       "Menu_Intro",
+       "ShaderDemo",
+       "turn",
+       1.1317,
+       144.10000610351562,
+       [
+        -0.20550840594579092,
+        0.6713237612133495,
+        -0.2854004278895132,
+        0.6524088430397497
+       ],
+       [
+        0.282438,
+        0.642758,
+        -0.285401,
+        0.652409
+       ],
+       [
+        144.10000610351562,
+        160.0
+       ]
+      ],
+      [
+       "Menu_Intro",
+       "Highway Construction",
+       "scale",
+       2.0,
+       53.04999923706055,
+       [
+        1.0,
+        1.0,
+        -0.007232666015625
+       ],
+       [
+        -1.0,
+        -1.0,
+        -0.007233
+       ],
+       [
+        53.04999923706055,
+        59.849998474121094,
+        68.91666412353516
+       ]
+      ],
+      [
+       "Menu_Basic",
+       "Volume Light Left",
+       "turn",
+       3.0193,
+       34.5,
+       [
+        0.516738982923245,
+        -0.6964212294234562,
+        -0.4811041623879817,
+        0.12851879111138012
+       ],
+       [
+        -0.694555,
+        -0.519245,
+        -0.481104,
+        0.128519
+       ],
+       [
+        0.0,
+        34.5,
+        42.400001525878906,
+        50.28333282470703,
+        154.0,
+        161.88333129882812,
+        169.78334045410156,
+        177.6666717529297
+       ]
+      ],
+      [
+       "Menu_Basic",
+       "Volume Light Right",
+       "turn",
+       3.0193,
+       34.5,
+       [
+        -0.6945546393023618,
+        0.5192452246382826,
+        -0.12678424414396852,
+        0.48156412361257583
+       ],
+       [
+        0.516739,
+        0.696421,
+        -0.126784,
+        0.481564
+       ],
+       [
+        0.0,
+        34.5,
+        42.400001525878906,
+        50.28333282470703,
+        154.0,
+        161.88333129882812,
+        169.78334045410156,
+        177.6666717529297
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "Scout",
+       "turn",
+       0.8404,
+       42.33333206176758,
+       [
+        0.3024596901052343,
+        -0.046595275111045276,
+        0.5340299087738543,
+        0.7881364556558468
+       ],
+       [
+        0.132345,
+        0.275931,
+        0.53403,
+        0.788137
+       ],
+       [
+        24.33333396911621,
+        42.33333206176758
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "Rpivot",
+       "turn",
+       0.6112,
+       39.61666488647461,
+       [
+        -0.22892354251467553,
+        0.12699908009639616,
+        0.03013835612861143,
+        0.9646537849545119
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        39.61666488647461,
+        47.400001525878906,
+        55.266666412353516,
+        63.04999923706055,
+        74.03333282470703,
+        81.81666564941406,
+        89.6500015258789,
+        97.43333435058594
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "Lpivot",
+       "turn",
+       0.6586,
+       39.63333511352539,
+       [
+        0.2515870069989458,
+        -0.12625377673734314,
+        0.03312205783194885,
+        0.9589926438997572
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        39.63333511352539,
+        47.56666564941406,
+        55.38333511352539,
+        63.04999923706055,
+        74.03333282470703,
+        81.8499984741211,
+        89.91666412353516,
+        97.73332977294922
+       ]
+      ],
+      [
+       "Menu_Outro",
+       "CARpivot",
+       "turn",
+       1.815,
+       42.11666488647461,
+       [
+        0.012850970360954308,
+        -0.7115857084752554,
+        0.0052674952984495755,
+        0.7024620171566799
+       ],
+       [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        42.11666488647461,
+        49.66666793823242,
+        57.516666412353516,
+        65.06666564941406,
+        75.88333129882812,
+        82.86666870117188,
+        91.86666870117188,
+        98.8499984741211
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "Aeroluna/Synapse",
+   "file": "takeover_windows2021_2910218729",
+   "license": "MIT",
+   "size": 5224636,
+   "unity": "2019.4.28f1",
+   "objects": 334,
+   "textures": 27,
+   "not_read": {
+    "empty": 1
+   },
+   "only_read": 0,
+   "used_by_sprites": 1,
+   "normal_maps": {
+    "green and alpha": 2
+   },
+   "purposes": {
+    "color": 19,
+    "None": 4,
+    "None+color": 1,
+    "normal": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 26,
+   "textures_compared": 26,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 334,
+     "mean_difference": 0.06,
+     "assetstudio": {
+      "pictures": 26,
+      "of": 26,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 334,
+     "mean_difference": 1.33,
+     "assetstudio": {
+      "pictures": 26,
+      "of": 26,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     }
+    }
+   ],
+   "seconds": 32.71,
+   "models": {
+    "meshes": 20,
+    "read": 18,
+    "untouched_same_bytes": 18,
+    "as_unitypy": 0,
+    "vertices": 60902,
+    "streamed": 18,
+    "skins": 0,
+    "several_parts": 1,
+    "further_channels": 0,
+    "tangents_as_kept": 0.9551,
+    "faces_that_look_where_their_normals_look": 0.985,
+    "tangents_looked_at": 4679,
+    "not_read": {
+     "This mesh is kept in the packed form of Unity, which is not read here": 2
+    },
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 5348,
+      "do": "nothing",
+      "state": "changed in place",
+      "normals": 1
+     },
+     {
+      "vertices": 5348,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 3608,
+      "normals": 779,
+      "farthest_from_the_right_place": 2.0861625649182258e-08,
+      "size": 0.940062016248703
+     },
+     {
+      "vertices": 5348,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 1016,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1016,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 432,
+      "farthest_from_the_right_place": 9.313225746154785e-10,
+      "size": 0.07569958455860615
+     },
+     {
+      "vertices": 1016,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 769,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 769,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 422,
+      "farthest_from_the_right_place": 1.9073486328125e-06,
+      "size": 123.7501335144043
+     },
+     {
+      "vertices": 769,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 24,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 24,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 12,
+      "farthest_from_the_right_place": 4.768371586472142e-08,
+      "size": 2.0
+     },
+     {
+      "vertices": 24,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 6,
+    "assetstudio_saw": 6,
+    "assetstudio_farthest": 3.76097048669245e-06
+   },
+   "movements": [
+    {
+     "name": "AnimationClip/MenuTakeover_BackroomsOpen.object",
+     "size": 42016,
+     "seconds": 11.25,
+     "objects": 2,
+     "curves": 11,
+     "keys": 1910,
+     "also_changes": {
+      "other values": 1,
+      "switches": 1
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 3,
+     "lists": 3,
+     "seconds_here": 0.2,
+     "far_from_what_was_asked": {
+      "at": 8e-06,
+      "turn": 0.000562,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "br",
+         "what": "place",
+         "keys": 676
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuTakeover_Glitch.object",
+     "size": 4664,
+     "seconds": 1.8833,
+     "objects": 1,
+     "curves": 7,
+     "keys": 42,
+     "also_changes": {
+      "materials": 1,
+      "switches": 3
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 1,
+     "lists": 1,
+     "seconds_here": 0.0,
+     "far_from_what_was_asked": {
+      "at": 6.9e-05,
+      "turn": 0,
+      "scale": 0
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "aiai",
+         "what": "place",
+         "keys": 114
+        }
+       ],
+       "far": {
+        "at": 1.9e-05,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuTakeover_ScoutFly.object",
+     "size": 27472,
+     "seconds": 5.05,
+     "objects": 3,
+     "curves": 16,
+     "keys": 511,
+     "also_changes": {
+      "switches": 4
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 4,
+     "lists": 4,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 0,
+      "scale": 7e-06
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Scout",
+         "what": "place",
+         "keys": 304
+        }
+       ],
+       "far": {
+        "at": 2e-06,
+        "turn": 0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "name": "AnimationClip/MenuTakeover_Virus.object",
+     "size": 64672,
+     "seconds": 5.1,
+     "objects": 8,
+     "curves": 66,
+     "keys": 1003,
+     "also_changes": {
+      "switches": 9
+     },
+     "untouched_same_bytes": true,
+     "changed_lists": 19,
+     "lists": 19,
+     "seconds_here": 0.1,
+     "far_from_what_was_asked": {
+      "at": 0.0,
+      "turn": 20.0,
+      "scale": 1.5e-05
+     },
+     "blender": {
+      "nothing": {
+       "state": "the same",
+       "changed": []
+      },
+      "shift": {
+       "state": "changed",
+       "changed": [
+        {
+         "object": "Error5",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error4",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error3",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error2",
+         "what": "place",
+         "keys": 307
+        },
+        {
+         "object": "Error1",
+         "what": "place",
+         "keys": 307
+        }
+       ],
+       "far": {
+        "at": 0.0,
+        "turn": 0.0,
+        "scale": 0
+       }
+      }
+     }
+    },
+    {
+     "fbx": "MenuTakeover.fbx",
+     "error": null,
+     "lines": 19,
+     "the_same": 19,
+     "never_keyed": 0,
+     "degrees": 8,
+     "degrees_the_same": 2,
+     "not_in_the_fbx": 0,
+     "apart": [
+      [
+       "MenuTakeover_BackroomsOpen",
+       "br",
+       "turn",
+       0.8762,
+       4.900000095367432,
+       [
+        -0.18799722069410119,
+        -0.6877077010945549,
+        0.18889511989556523,
+        0.6753027443644634
+       ],
+       [
+        0.191984,
+        -0.686605,
+        0.188895,
+        0.675303
+       ],
+       [
+        0.0,
+        4.550000190734863,
+        4.900000095367432,
+        7.050000190734863,
+        8.033333778381348,
+        8.733333587646484,
+        10.716666221618652,
+        11.183333396911621
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error5",
+       "turn",
+       0.0036,
+       3.4833333492279053,
+       [
+        -0.05377893599525766,
+        -0.005279474524821048,
+        0.014328199568642069,
+        0.9984361050608502
+       ],
+       [
+        -0.053601,
+        -0.006856,
+        0.014328,
+        0.998436
+       ],
+       [
+        3.316666603088379,
+        3.3499999046325684,
+        3.366666555404663,
+        3.4000000953674316,
+        3.433333396911621,
+        3.4666666984558105,
+        3.4833333492279053,
+        3.5166666507720947
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error4",
+       "turn",
+       0.0036,
+       3.549999952316284,
+       [
+        -0.05378652896394775,
+        -0.0052801054609466005,
+        0.014330168438786125,
+        0.9984356644575793
+       ],
+       [
+        -0.053608,
+        -0.006857,
+        0.01433,
+        0.998436
+       ],
+       [
+        3.316666603088379,
+        3.3499999046325684,
+        3.4000000953674316,
+        3.433333396911621,
+        3.4666666984558105,
+        3.5,
+        3.549999952316284,
+        3.5833332538604736
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error3",
+       "turn",
+       0.0069,
+       3.700000047683716,
+       [
+        0.00051752012624268,
+        0.12577962726328468,
+        -0.012181212589925145,
+        0.9919832839308671
+       ],
+       [
+        0.003541,
+        0.125731,
+        -0.012181,
+        0.991983
+       ],
+       [
+        3.4000000953674316,
+        3.4666666984558105,
+        3.5166666507720947,
+        3.5833332538604736,
+        3.633333444595337,
+        3.700000047683716,
+        3.75,
+        3.816666603088379
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error2",
+       "turn",
+       0.0033,
+       3.6500000953674316,
+       [
+        0.043202893163296896,
+        -0.12189492837517191,
+        0.010936550482709754,
+        0.9915419952388661
+       ],
+       [
+        0.044565,
+        -0.121403,
+        0.010937,
+        0.991542
+       ],
+       [
+        3.5,
+        3.5166666507720947,
+        3.549999952316284,
+        3.566666603088379,
+        3.5999999046325684,
+        3.616666555404663,
+        3.6500000953674316,
+        3.6666667461395264
+       ]
+      ],
+      [
+       "MenuTakeover_Virus",
+       "Error1",
+       "turn",
+       0.0029,
+       3.5,
+       [
+        -0.001063034811664814,
+        -0.01925245752406014,
+        -0.033232694532732254,
+        0.999261627828452
+       ],
+       [
+        -0.002339,
+        -0.019139,
+        -0.033233,
+        0.999262
+       ],
+       [
+        3.316666603088379,
+        3.3499999046325684,
+        3.383333444595337,
+        3.4166667461395264,
+        3.433333396911621,
+        3.4666666984558105,
+        3.5,
+        3.5333333015441895
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "repo": "MLIMG/valheim_diving_mod_src_code",
+   "file": "vhdv.assets",
+   "license": "Apache-2.0",
+   "size": 455684,
+   "unity": "2019.3.5f1",
+   "objects": 4,
+   "textures": 1,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 1,
+   "textures_compared": 1,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 11,
+     "checked_by_the_engine": 4,
+     "mean_difference": 0.37,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 11,
+     "checked_by_the_engine": 4,
+     "mean_difference": 1.4,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     }
+    }
+   ],
+   "seconds": 12.24,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "movements": []
+  },
+  {
+   "repo": "Taffeeko/Nya",
+   "file": "nya.bundle",
+   "license": "MIT",
+   "size": 54311,
+   "unity": "2019.4.28f1",
+   "objects": 4,
+   "textures": 0,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": null,
+   "textures_equal": 0,
+   "textures_compared": 0,
+   "changes": [],
+   "seconds": 0.01,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "movements": []
+  },
+  {
+   "repo": "Zaggy1024/LC_OpenBodyCams",
+   "file": "openbodycams",
+   "license": "MIT",
+   "size": 650958,
+   "unity": "2022.3.9f1",
+   "objects": 71,
+   "textures": 6,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {
+    "green and alpha": 2
+   },
+   "purposes": {
+    "color": 3,
+    "packed": 2,
+    "normal": 2
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 6,
+   "textures_compared": 6,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 10,
+     "levels_before": 10,
+     "checked_by_the_engine": 71,
+     "mean_difference": 0.53,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      1024,
+      1024
+     ],
+     "levels": 11,
+     "levels_before": 10,
+     "checked_by_the_engine": 71,
+     "mean_difference": 1.54,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 2
+     }
+    }
+   ],
+   "seconds": 8.0,
+   "models": {
+    "meshes": 2,
+    "read": 2,
+    "untouched_same_bytes": 2,
+    "as_unitypy": 0,
+    "vertices": 1788,
+    "streamed": 2,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "tangents_as_kept": 1.0,
+    "faces_that_look_where_their_normals_look": 1.0,
+    "tangents_looked_at": 256,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 1256,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 1256,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 430,
+      "normals": 74,
+      "farthest_from_the_right_place": 0.0,
+      "size": 1.3991641998291016
+     },
+     {
+      "vertices": 1256,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 532,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 532,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 151,
+      "normals": 44,
+      "farthest_from_the_right_place": 2.2351741790771484e-08,
+      "size": 1.400177702307701
+     },
+     {
+      "vertices": 532,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 2,
+    "assetstudio_saw": 2,
+    "assetstudio_farthest": 5.820932775689768e-08
+   },
+   "movements": []
+  },
+  {
+   "repo": "brett-taylor/SubnauticaResourceMonitorMod",
+   "file": "resources",
+   "license": "MIT",
+   "size": 128622,
+   "unity": "2019.2.17f1",
+   "objects": 177,
+   "textures": 1,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 1,
+   "normal_maps": {},
+   "purposes": {},
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 1,
+   "textures_compared": 1,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "4",
+     "size": [
+      32,
+      32
+     ],
+     "levels": 6,
+     "levels_before": 6,
+     "checked_by_the_engine": 177,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 1,
+      "of": 1,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 1.4,
+   "models": {
+    "meshes": 2,
+    "read": 2,
+    "untouched_same_bytes": 2,
+    "as_unitypy": 1,
+    "vertices": 4888,
+    "streamed": 1,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "tangents_as_kept": 0.7386,
+    "faces_that_look_where_their_normals_look": 0.9949,
+    "tangents_looked_at": 700,
+    "not_read": {},
+    "blender": "4.0.2",
+    "through_blender": [
+     {
+      "vertices": 2444,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2444,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 1795,
+      "normals": 170,
+      "farthest_from_the_right_place": 4.656612877414201e-11,
+      "size": 0.001124582369811833
+     },
+     {
+      "vertices": 2444,
+      "do": "more",
+      "state": "built anew"
+     },
+     {
+      "vertices": 2444,
+      "do": "nothing",
+      "state": "the same"
+     },
+     {
+      "vertices": 2444,
+      "do": "move",
+      "state": "changed in place",
+      "moved": 1795,
+      "normals": 170,
+      "farthest_from_the_right_place": 3.166496759243742e-09,
+      "size": 0.11245823837816715
+     },
+     {
+      "vertices": 2444,
+      "do": "more",
+      "state": "built anew"
+     }
+    ],
+    "put_in": 2,
+    "assetstudio_saw": 2,
+    "assetstudio_farthest": 3.499440514487286e-08
+   },
+   "movements": [
+    {
+     "name": "AnimationClip/Welcome.object",
+     "size": 3856,
+     "refused": "This movement moves no object: it changes only switches, scripts, other values. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/Reset.object",
+     "size": 3140,
+     "refused": "This movement moves no object: it changes only switches, scripts. That is not shown in an editor"
+    },
+    {
+     "name": "AnimationClip/ShowMainScreen.object",
+     "size": 2628,
+     "refused": "This movement moves no object: it changes only scripts, switches. That is not shown in an editor"
+    }
+   ]
+  },
+  {
+   "repo": "skarab42/ValheimTwitch",
+   "file": "valheimtwitchgui",
+   "license": "MIT",
+   "size": 379295,
+   "unity": "2019.4.20f1",
+   "objects": 1167,
+   "textures": 18,
+   "not_read": {
+    "empty": 8
+   },
+   "only_read": 0,
+   "used_by_sprites": 10,
+   "normal_maps": {},
+   "purposes": {
+    "color": 8
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 10,
+   "textures_compared": 10,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      512,
+      512
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 1167,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 10,
+      "of": 10,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 2.35,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "movements": []
+  },
+  {
+   "repo": "tinyhoot/Deathrun-Remade",
+   "file": "highscoreswindow",
+   "license": "MIT",
+   "size": 375327,
+   "unity": "2019.4.36f1",
+   "objects": 278,
+   "textures": 8,
+   "not_read": {
+    "empty": 2
+   },
+   "only_read": 0,
+   "used_by_sprites": 5,
+   "normal_maps": {},
+   "purposes": {
+    "color": 3
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 6,
+   "textures_compared": 6,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "12",
+     "size": [
+      128,
+      128
+     ],
+     "levels": 1,
+     "levels_before": 1,
+     "checked_by_the_engine": 278,
+     "mean_difference": 0.0,
+     "assetstudio": {
+      "pictures": 6,
+      "of": 6,
+      "farthest": 0,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 0
+     },
+     "mark_on_top": true
+    }
+   ],
+   "seconds": 2.51,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "movements": []
+  },
+  {
+   "repo": "zorgesho/SubnauticaMods",
+   "file": "habitatplatform.assets",
+   "license": "MIT",
+   "size": 774158,
+   "unity": "2019.2.8f1",
+   "objects": 11,
+   "textures": 3,
+   "not_read": {},
+   "only_read": 0,
+   "used_by_sprites": 0,
+   "normal_maps": {
+    "green and alpha": 1
+   },
+   "purposes": {
+    "normal": 1,
+    "color": 1
+   },
+   "farthest_from_the_picture_of_unitypy": 0,
+   "textures_equal": 3,
+   "textures_compared": 3,
+   "changes": [
+    {
+     "what": "marked",
+     "format": "10",
+     "size": [
+      2048,
+      2048
+     ],
+     "levels": 12,
+     "levels_before": 12,
+     "checked_by_the_engine": 11,
+     "mean_difference": 0.99,
+     "assetstudio": {
+      "pictures": 3,
+      "of": 3,
+      "farthest": 3,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     },
+     "mark_on_top": true
+    },
+    {
+     "what": "larger",
+     "format": "12",
+     "size": [
+      256,
+      256
+     ],
+     "levels": 9,
+     "levels_before": 8,
+     "checked_by_the_engine": 11,
+     "mean_difference": 1.75,
+     "assetstudio": {
+      "pictures": 3,
+      "of": 3,
+      "farthest": 3,
+      "the_changed_one": 0,
+      "normal_maps_with_x_in_alpha": 1
+     }
+    }
+   ],
+   "seconds": 7.86,
+   "models": {
+    "meshes": 0,
+    "read": 0,
+    "untouched_same_bytes": 0,
+    "as_unitypy": 0,
+    "vertices": 0,
+    "streamed": 0,
+    "skins": 0,
+    "several_parts": 0,
+    "further_channels": 0,
+    "not_read": {}
+   },
+   "movements": []
+  }
+ ]
+}
