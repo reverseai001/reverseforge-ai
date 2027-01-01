@@ -79,13 +79,14 @@ int main(int n, char** a)
 			acl::track_desc_transformf d;
 			d.output_index = i; d.parent_index = i == 0 || pick(8) == 0 ? acl::k_invalid_track_index : uint32_t(pick(int(i))); d.precision = 0.01F; d.shell_distance = 3.0F;
 			acl::track_qvvf t = acl::track_qvvf::make_reserve(d, room, pictures, rate);
-			int how[3] = { pick(5), pick(5), sizes ? pick(5) : 0 };	// at rest, still, smooth, smooth and then still, wild
+			const int ways = c % 9 == 4 ? 3 : 5;	// those of c % 9 == 4 end where they began
+			int how[3] = { pick(ways), pick(ways), sizes ? pick(ways) : 0 };	// at rest, still, smooth, smooth and then still, wild
 			float p[3][4][3];
 			for (auto& x : p) for (auto& y : x) { y[0] = u(-1, 1); y[1] = u(0.02F, 0.25F); y[2] = u(0, 6); }
 			for (uint32_t s = 0; s < pictures; ++s)
 			{
 				auto at = [&](int k, int j) {
-					const float w = how[k] == 1 ? 0.0F : float(how[k] == 3 ? std::min(s, pictures / 3) : c % 9 == 4 && s + 1 == pictures ? 0 : s);	// some end where they began
+					const float w = how[k] == 1 ? 0.0F : float(how[k] == 3 ? std::min(s, pictures / 3) : c % 9 == 4 && s + 1 == pictures ? 0 : s);
 					return how[k] == 4 ? u(-1, 1) : p[k][j][0] * std::sin(p[k][j][1] * w + p[k][j][2]);
 				};
 				rtm::quatf q = how[0] == 0 ? rtm::quatf(rtm::quat_identity()) : rtm::quat_normalize(rtm::quat_set(at(0, 0), at(0, 1), at(0, 2), at(0, 3) + 0.3F));
