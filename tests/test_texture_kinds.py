@@ -34,8 +34,20 @@ class Patterns(unittest.TestCase):
         r=kinds.tell(ART+"chr/chara/m10/m1007/body_n.dds",game="ffxii");self.assertEqual(("creatures","sure","Malboro","monster","normal"),(r["object"]["value"],r["object"]["trust"],r["what"],r["group"],r["map"]["value"]))
         r=kinds.tell(ART+"map/sav01/sav0101/tex/a01_spec.dds",game="ffxii");self.assertEqual((None,"unknown","specular"),(r["object"]["value"],r["object"]["trust"],r["map"]["value"]),"the place of a map does not say what the picture shows")
         r=kinds.tell("textures/landscape/trees/bark_n.dds",game="skyrim");self.assertEqual(("vegetation","normal"),(r["object"]["value"],r["map"]["value"]))
+        r=kinds.tell("base/x/wall_n01.png",game="redengine");self.assertEqual("normal",r["map"]["value"]);self.assertEqual("color",kinds.tell("a/em01_ALBM.png",game="reengine")["map"]["value"])
         r=kinds.tell("stuff/door_water.png");self.assertIsNone(r["object"]["value"],"two words that disagree leave it open")
         r=kinds.tell("env/wood_floor.png");self.assertEqual(("ground","wood","likely"),(r["object"]["value"],r["stuff"]["value"],r["stuff"]["trust"]))
+
+class Eye(unittest.TestCase):
+    """The model itself is measured by scripts/bench-material-eyes.py. Here: when it may speak."""
+    def test_it_is_silent_when_it_is_not_sure(self):
+        from reverseforge import texture_eye as e
+        self.assertEqual("wood",e.nearest([.1,.2,.3],["stone","stone","wood"])[0]);self.assertAlmostEqual(.1,e.nearest([.1,.2,.3],["stone","stone","wood"])[1])
+        self.assertEqual(("wood",None,None,None),(e.answer("wood",.03),e.answer("wood",.01),e.answer("metal",.2),e.answer(None,.2)))
+        with tempfile.TemporaryDirectory() as t,patch.dict(os.environ,{"REVERSEFORGE_MODELS":t}):
+            self.assertFalse(e.here())
+            with self.assertRaisesRegex(ValueError,"authorization"):e.download(authorized=False)
+            with self.assertRaisesRegex(ValueError,"not on this computer"):e.Eye()
 
 class Decisions(unittest.TestCase):
     def test_who_is_heard(self):
@@ -69,11 +81,16 @@ class Folder(unittest.TestCase):
         kinds.correct(self.root,self.ident,{"object":"sky"},paths=["z.png"],learn=False);self.ident=self.take("quatro",self.copy(f));kinds.sort(self.root,self.ident);self.assertIsNone(self.rows()["z.png"]["object"]["value"])
         for bad in (dict(answers={"object":"castle"},paths=["z.png"]),dict(answers={},paths=["z.png"]),dict(answers={"object":"sky"}),dict(answers={"object":"sky"},paths=["no.png"]),dict(answers={"object":"sky"},choice={"colour":"x"})):
             with self.assertRaises(ValueError):kinds.correct(self.root,self.ident,**bad)
+    def test_an_agent_sees_counts_and_no_path(self):
+        from reverseforge import projectview
+        kinds.sort(self.root,self.ident,game="ffxii");r=projectview.state(self.root,"ampliar as texturas")["texture_folders"];self.assertEqual([({"characters":2,"creatures":1},5)],[(x["objects"],x["object_open"]) for x in r]);self.assertNotIn("artdata",json.dumps(r));self.assertLess(len(json.dumps(r)),400);self.assertNotIn("texture_folders",projectview.state(self.root,"decompile a program"))
     def copy(self,f):import shutil;to=self.base/"cinco"/f.name;shutil.copytree(f,to);return to
     def test_rules_for_some_textures(self):
         kinds.sort(self.root,self.ident,game="ffxii");sets.settle(self.root,self.ident,scale=2,model="auto",goal="remaster",rules=[{"where":{"object":"characters"},"scale":4,"model":"pbrify-v4"},{"where":{"group":"map"},"keep":True},{"where":{"path":"**/a02.png"},"keep":False,"model":"none"}])
         with patch("reverseforge.upscale.found",lambda:["pbrify-v4","pbrify-span-v4"]):p=sets.plan(self.root,self.ident,ai=True)
         got={(g["class"],g["scale"],g["model"]):(g["files"],g.get("native_scale")) for g in p["groups"]};self.assertEqual({("color",4,"pbrify-v4"):(1,4),("normal",4,None):(1,None),("color",2,"pbrify-v4"):(1,4),("color",2,None):(1,None)},got);self.assertEqual(4,next(x["files"] for x in p["left_out"] if x["why"]=="kept_original"))
+        from reverseforge import texture_runs
+        with patch("reverseforge.upscale.found",lambda:[]),self.assertRaisesRegex(ValueError,"no remaster"):texture_runs.begin(self.root,self.ident,authorized=True,device="cpu",ai=True)
         for bad in ([{"scale":4}],[{"where":{"object":"castle"},"scale":4}],[{"where":{"object":"sky"},"scale":3}],[{"where":{"object":"sky"},"model":"x"}],[{"where":{"object":"sky"}}],[{"where":{},"keep":True}],{"a":1}):
             with self.assertRaises(ValueError,msg=str(bad)):sets.settle(self.root,self.ident,rules=bad)
 

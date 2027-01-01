@@ -523,7 +523,7 @@ $py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
 & $py -m reverseforge.cli specialist-go C:\caso-ff12 --authorized
 ```
    O plano lê o começo de cada textura do pacote. Quanto isso demora em um VBF desse tamanho não foi medido; se parar, o mesmo comando continua.
-2. Siga o que `next.say` disser. Os arquivos ficam em `C:\caso-ff12\work\result\open`; copie-os, com as pastas, para onde o seu carregador lê. A página do Nexus recusa leitura automática, então **o motor não confirmou essa pasta**: use a mesma em que a sua troca já funcionou.
+2. Siga o que `next.say` disser. Os arquivos ficam em `C:\caso-ff12\work\result\open`; copie-os, com as pastas, para `mods\deploy\ff12data` na pasta do jogo. Três fontes dizem essa mesma pasta ([PESQUISA_TEXTURAS.md](PESQUISA_TEXTURAS.md)); se a sua troca funcionou em outra, use a sua e me diga.
 3. Repita o `specialist-go`: ele acha os arquivos pelo conteúdo. Abra o jogo, olhe, e diga `specialist-tell C:\caso-ff12 yes` (ou `no`).
 
 **Passa se** a textura maior aparecer no jogo e sumir depois de apagar os arquivos copiados.
@@ -531,6 +531,28 @@ $py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
 **Para desfazer:** apague só os arquivos que você copiou.
 
 O mesmo serve para um modelo ou movimento (`"mudar o modelo 3D"`). Isso ainda **não foi visto no jogo** com nenhum arquivo.
+
+## 6r. Mods de texturas por categoria no FFXII (branch `claude/advanced-engine-a`, sem instalador ainda)
+Um personagem só, para ser rápido. Detalhes em [TEXTURE_PACKS.md](TEXTURE_PACKS.md). **Antes:** o External File Loader instalado e a 6p feita (modelos no computador).
+1. No PowerShell, na pasta do ReverseForge, trocando o caminho do jogo:
+```powershell
+$py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"; $p = "C:\ff12-projeto"
+& $py -m reverseforge.cli project-init $p --slug ff12 --title FF12 --authorized
+& $py -m reverseforge.cli texture-models --download --only ultrasharp-v2 pbrify-v4 --authorized
+& $py -m reverseforge.cli texture-packs take "D:\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf" --out C:\ff12-tex --find "**/c1004/**" --authorized
+$t = (& $py -m reverseforge.cli texture-set add $p C:\ff12-tex --authorized | ConvertFrom-Json).id
+& $py -m reverseforge.cli texture-set scan $p $t --authorized
+& $py -m reverseforge.cli texture-kinds sort $p $t --game ffxii
+& $py -m reverseforge.cli texture-set settle $p $t --scale 2 --model auto --goal remaster
+& $py -m reverseforge.cli texture-set run $p $t --device gpu --authorized
+& $py -m reverseforge.cli work-here $p --probe-gpu --authorized
+& $py -m reverseforge.cli texture-packs build $p $t --out C:\ff12-mods --title "Teste Vaan" --authorized
+```
+2. Copie a pasta `mods` do ZIP para a pasta do jogo, abra o jogo e olhe o Vaan.
+3. Apague os arquivos da lista `arquivos.sha256` e abra de novo.
+
+**Passa se** o `sort` chamar as texturas de `characters`, o Vaan aparecer com a textura nova e voltar ao normal depois de apagar.
+**Não passa se** `take` não achar texturas, `build` disser que um arquivo não serve, ou o jogo travar ou mostrar a textura preta ou embaralhada. Mande a saída do comando que parou.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.

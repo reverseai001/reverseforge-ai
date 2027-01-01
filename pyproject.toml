@@ -19,6 +19,7 @@ map = ["capstone==5.0.9"]
 unity = ["UnityPy==1.25.0"]
 unreal = ["marauder==1.0.0"]
 upscale = ["torch==2.8.0", "torchvision==0.23.0", "spandrel==0.4.1"]
+eyes = ["torch==2.8.0", "transformers==4.57.1"]
 
 [project.scripts]
 reverseforge = "reverseforge.cli:main"

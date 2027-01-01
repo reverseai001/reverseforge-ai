@@ -2,7 +2,7 @@
 
 Gerada de `docs/integrations.json` com `reverseforge integrations --markdown`. Edite o JSON, não esta página.
 
-Versões, licenças e datas foram lidas nas páginas oficiais em 2026-12-31; onde algo não foi conferido, a linha diz. São 101 ferramentas: 8 em uso, 28 opcional, externa, 20 candidata a piloto, 29 guiar o uso manual, 13 só referência, 3 não usar. Por estado: 57 só pesquisada, 36 instalada em piloto, 1 integrada, 6 testada, 1 validada em uso real.
+Versões, licenças e datas foram lidas nas páginas oficiais em 2026-12-31; onde algo não foi conferido, a linha diz. São 106 ferramentas: 8 em uso, 30 opcional, externa, 20 candidata a piloto, 30 guiar o uso manual, 15 só referência, 3 não usar. Por estado: 60 só pesquisada, 38 instalada em piloto, 1 integrada, 6 testada, 1 validada em uso real.
 
 **Pesquisada não é integrada.** Só tem estado acima de “só pesquisada” o que tem prova escrita na linha. “Validada em uso real” fica para um teste no computador do dono. O estado de cada ferramenta neste computador vem do registro do motor (`registry.py`), não daqui.
 
@@ -144,6 +144,11 @@ Versões, licenças e datas foram lidas nas páginas oficiais em 2026-12-31; ond
 | [Blender](https://www.blender.org/about/license/) 4.0.2 | Converte e confere modelos, materiais e UV sem abrir a janela. Formatos: lê GLTF, FBX, OBJ; grava GLTF, FBX, OBJ | Programa de linha de comando. **Candidata a piloto** | Instalada em piloto. benchmarks/results/models-1.json: 48 modelos e 122 idas e voltas em GLB | GPL-2.0-or-later; os arquivos feitos nele são de quem os fez | Cerca de 1 GB instalado | Um glTF próprio vai e volta com os mesmos vértices, UV e materiais | E |
 | [Assimp](https://github.com/assimp/assimp) v6.0.6 | Lê muitos formatos de modelos 3D | Biblioteca ou API. **Opcional, externa** | Só pesquisada | BSD-3-Clause | Arquivos malformados já causaram falhas; só em processo separado | Um formato que o Blender não lê | E |
 | [chaiNNer](https://github.com/chaiNNer-org/chaiNNer) v0.26.1 | Fluxos visuais de imagem com IA | Usada pela pessoa. **Guiar o uso manual** | Só pesquisada | GPL-3.0 | O motor já amplia sem ele | Um modelo que só roda nele | - |
+| [UltraSharpV2 e V2 Lite](https://huggingface.co/Kim2091/UltraSharpV2) | Ampliam texturas com IA; o dono prefere o V2 no FFXII | Biblioteca ou API. **Opcional, externa** | Instalada em piloto. Do VBF ao mod, com arquivos nossos, no processador; docs/TEXTURE_PACKS.md | CC-BY-NC-SA-4.0 | Só uso não comercial, com crédito e a mesma licença; treino com imagens privadas do autor | Comparação da seção 38 do BENCHMARK e os olhos do dono | D |
+| [SigLIP 2 base](https://huggingface.co/google/siglip2-base-patch16-224) | Olha a textura e diz se é pedra ou madeira, ou nada | Biblioteca ou API. **Opcional, externa** | Instalada em piloto. benchmarks/results/material-eyes-1.json; docs/BENCHMARK.md, seção 40 | Apache-2.0 | 1,5 GB; erra metal e chão | Acertar texturas de um jogo real do dono | D |
+| [ffxii-tza-tools](https://github.com/StyuDEV/ffxii-tza-tools) | Nomes de 476 modelos e sentido das pastas do FFXII | Só referência. **Só referência** | Só pesquisada. reverseforge/texture_packs/ffxii.json e LICENSES.txt; tests/test_texture_kinds.py | MIT | Nomes feitos pela comunidade | As pastas do VBF do dono batem com o pacote de conhecimento | D |
+| [imgmgr](https://github.com/Leohh123/imgmgr) | Ordena imagens por uma árvore de regras | Só referência. **Só referência** | Só pesquisada | MIT | Precisa de Qt e não conhece jogos | Nenhum: a ideia dos conflitos à vista já está no motor | D |
+| [Smithbox](https://github.com/vawser/Smithbox) | Editor e catálogo de arquivos de Dark Souls e Elden Ring | Usada pela pessoa. **Guiar o uso manual** | Só pesquisada | GPL-3.0 | Não copiar apelidos nem código | Um jogo da FromSoftware do dono | D |
 
 ## Gráficos, shaders e desempenho
 

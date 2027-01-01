@@ -753,6 +753,36 @@
      "tool": "scripts/bench-texture-ai.py"
     }
    ]
+  },
+  {
+   "level": "engine",
+   "topic": "FINAL FANTASY XII: open files",
+   "text": "The External File Loader of FINAL FANTASY XII THE ZODIAC AGE reads mods/deploy/ff12data in the folder of the game, with the folders that the files have in the .vbf, before the package itself. Three public sources name this place. The engine itself did not see the game open a file there.",
+   "applies": {
+    "engine": "PhyreEngine"
+   },
+   "evidence": [
+    {
+     "kind": "source",
+     "ref": "https://github.com/StyuDEV/ffxii-tza-tools",
+     "tool": "README"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "what a texture is made of, by a model that looks",
+   "text": "SigLIP 2 base named the material of 164 public textures right in 80 percent, and in 69 when they were small and stored as BC1; always saying the commonest gives 59. Only stone and wood were reliable, and only for the surest third. Metal and ground were often wrong. Names and folders of the game come first.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 40",
+     "tool": "scripts/bench-material-eyes.py"
+    }
+   ]
   }
  ]
 }

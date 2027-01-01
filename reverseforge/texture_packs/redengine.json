@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "kind": "texture-pack",
+ "id": "redengine",
+ "name": "REDengine 4 (Cyberpunk 2077)",
+ "engine": "REDengine",
+ "about": "Endings only, also with a number behind them (_d01). The folder of a mod is not known here: textures go back with pack-edit.",
+ "sources": [
+  {
+   "what": "Cyberpunk 2077 modding wiki, Textures",
+   "url": "https://wiki.redmodding.org/cyberpunk-2077-modding/for-mod-creators-theory/materials/textures",
+   "license": "facts only, nothing copied",
+   "use": "meaning of the endings"
+  }
+ ],
+ "marks": [],
+ "rules": [],
+ "endings": {
+  "_d": "color",
+  "_n": "normal",
+  "_r": "roughness",
+  "_m": "metallic",
+  "_rm": "packed"
+ }
+}

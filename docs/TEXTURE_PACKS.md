@@ -1,0 +1,80 @@
+# Texturas: separar, ampliar por categoria e fazer mods
+
+Do pacote do jogo até ZIPs que se instalam um a um. Tudo por comando, e o motor funciona sem o Studio. O pacote do jogo só é lido.
+
+**Estado:** testado do começo ao fim com um VBF e uma pasta do tipo Skyrim feitos por nós, com instalação e volta reais em um jogo de teste. **Nenhum jogo comercial abriu um destes pacotes ainda** ([TESTES_REAIS.md](TESTES_REAIS.md), 6r).
+
+## O caminho, no FINAL FANTASY XII
+```powershell
+$rf texture-packs take "D:\...\FFXII_TZA.vbf" --out C:\ff12\tex --find "**/c1004/**" --authorized   # só o Vaan, em .dds
+$rf texture-set add C:\projeto C:\ff12\tex --authorized                                          # dá um ID, T-...
+$rf texture-set scan C:\projeto T-... --authorized
+$rf texture-kinds sort C:\projeto T-... --game ffxii                                             # o que cada uma é
+$rf texture-set settle C:\projeto T-... --scale 2 --model auto --goal remaster --rules regras.json
+$rf texture-set run C:\projeto T-... --device gpu --authorized
+$rf work-here C:\projeto --probe-gpu --authorized
+$rf texture-packs plan C:\projeto T-...                                                          # nada é gravado
+$rf texture-packs build C:\projeto T-... --out C:\ff12\mods --title "Meu FF12 HD" --authorized
+$rf texture-packs check C:\ff12\mods\*.zip                                                       # no PowerShell, um por vez ou com --more
+```
+
+## O que cada textura é
+Três respostas por textura, cada uma com valor, confiança (`sure`, `likely`, `unknown`), quem disse e por quê:
+- **object:** ground, sky, architecture, vegetation, water, characters, skin, clothes, weapons, creatures, objects, interface, effects, other.
+- **map:** color, normal, roughness, metallic, ao, height, specular, emissive, opacity, subsurface, packed, mask, other.
+- **stuff:** stone, wood, fabric, metal, skin, hair, leather, glass, sand, earth, water, plant, other.
+
+Quem fala, do mais forte ao mais fraco: você; os mesmos bytes, já respondidos; o pacote de conhecimento do jogo; materiais do projeto e pastas iguais do mesmo jogo; palavras do caminho e pixels; outras texturas do mesmo material; o modelo que olha a imagem. Duas fontes da mesma força que discordam deixam a resposta **em aberto**, com as duas à vista.
+
+```powershell
+$rf texture-kinds list C:\projeto T-... --where object=unknown
+$rf texture-kinds correct C:\projeto T-... --where "path=**/sav0101/*" --to object=ground stuff=stone
+$rf texture-kinds correct C:\projeto T-... --paths caminho\a.dds --to object=auto        # voltar atrás
+```
+Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Para pastas parecidas do **mesmo jogo** vira só uma dica, depois de três texturas e sem nenhuma contrária. Nunca vira regra para outros jogos. `--only-here` não ensina nada.
+
+**Olhar a imagem** é opcional: `texture-kinds eye --authorized` baixa o SigLIP 2 (1,5 GB, Apache-2.0), e `sort --look --authorized` o usa. Precisa de `pip install -e ".[eyes]"`. Só responde pedra ou madeira, e só com folga medida.
+
+## Pacotes de conhecimento
+`texture-kinds packs` mostra os que há: `ffxii`, `skyrim`, `redengine`, `reengine`. Um pacote é um JSON com fontes e licenças, padrões de pasta, finais de nome, nomes de coisas e o lugar de um mod. Não tem código: nos padrões, `*` vale dentro de um nome, `**` vale qualquer pasta e `#` um algarismo. O seu entra com `texture-kinds packs --file meu.json --authorized`. O modelo a seguir é `reverseforge/texture_packs/skyrim.json`.
+
+## Regras por categoria
+`regras.json`, a última que serve decide:
+```json
+[{"where": {"object": "characters"}, "scale": 4, "model": "ultrasharp-v2"},
+ {"where": {"stuff": ["stone", "wood"]}, "model": "pbrify-v4"},
+ {"where": {"object": "interface"}, "keep": true},
+ {"where": {"path": "**/c1004_01.dds"}, "scale": 2, "model": "none"}]
+```
+`where` aceita object, map, stuff, group e path. `keep` deixa a original. `model` é um ID, `auto` (o conselho, textura por textura) ou `none`. O plano mostra a escala do modelo (`native_scale`) e a do resultado (`scale`): um modelo de 4x pode entregar 2x.
+
+| `--goal` | O que `auto` procura |
+| --- | --- |
+| `remaster` | UltraSharpV2, PBRify V4, PBRify SPAN V4, nesta ordem: a preferência do dono, a olho. Não é uma medida |
+| `faithful` | O modelo que menos muda os valores |
+| `detailed` | O mais parecido com uma superfície real |
+| `fast` | O mais barato que ainda ganha com folga |
+| `creative` | O que mais cria detalhe, também o que não existia |
+
+O Lanczos é só o controle das medidas e o método para dados, interface e mapas normais. Para cores só sobra quando não há modelo no computador.
+
+## Os mods
+| Opção | Resultado |
+| --- | --- |
+| `--by object`, `map`, `stuff`, `group` | Um ZIP por categoria |
+| `--by all` ou `scale` | Um ZIP completo |
+| `--scales 2 4` | 2x e 4x como alternativas, que dizem isso uma da outra |
+| `--custom lista.json` | Pacotes seus: `[{"title": "Mundo", "parts": [{"where": {"object": ["ground", "sky"]}, "scale": 2}]}]` |
+| `--fomod` | Mais um ZIP que pergunta o que instalar (Mod Organizer 2, Vortex) |
+
+Cada ZIP tem os arquivos nas pastas do jogo e, em `reverseforge/<pacote>/`, o manifesto, as somas SHA-256 e um LEIA-ME com instalação, volta, modelos, licenças e o texto sobre IA que o Nexus pede.
+- Falta alguma textura: nada é feito. Com `--partial` o nome ganha `INCOMPLETO`.
+- Separar por `map` ou `stuff` divide cor e relevo do mesmo objeto em dois mods. Por `object` eles ficam juntos.
+- No FFXII cada arquivo é o **original do seu pacote com pixels novos**. Por isso o VBF precisa estar lá; `--package` diz onde, se mudou.
+- `check` confere cada ZIP, aponta arquivos em comum e, com `--game-folder`, o que já está no jogo.
+- Instalar e desfazer com cópia: a tela de mods do Studio, ou o seu gerenciador. À mão, só o LEIA-ME ajuda a voltar.
+
+## Limites
+- Os mapas do FFXII ficam sem categoria de objeto: a pasta diz o lugar, não o que a textura mostra. Use `group=map`, palavras, correções, ou o modelo que olha.
+- Um ZIP tem até 1,5 GB ou 9.000 arquivos; acima disso sai em partes.
+- Nada é publicado, e o pacote não dá direito de publicar as imagens do jogo.

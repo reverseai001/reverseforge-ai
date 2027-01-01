@@ -137,6 +137,10 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
     now=_states(root)
     if any(now.get(j,{}).get("state") in ("queued","running","cancelling") for j in _jobs(d)):raise ValueError("This folder already has work in the queue")
     if d["plan"]["method"]=="best" and not ai and any(s and s["backend"]!="lanczos" and s["class"] in ("color","cutout") for _,s,_ in _all(root,d)):raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
+    if not compare and d["plan"]["method"]=="best" and "auto" in (d["plan"].get("model"),*(r.get("model") for r in d["plan"].get("rules") or [])):
+        from .upscale import MODELS,found as here_
+        top=max((s["scale"] for _,s,_ in _all(root,d,ai) if s and s["class"] in ("color","cutout")),default=1)
+        if top>1 and not (ai and any("color" in MODELS[m]["for"] and MODELS[m]["scale"]>=top for m in here_() if m in MODELS)):raise ValueError("No model for colors is ready on this computer, and an exact method is no remaster. Get one with texture-models --download --authorized --only pbrify-v4, or choose the classic method")
     if compare:rows=_recipes(root,d,ai)
     else:
         have=made(root,d);rows=[r for k,r in _wanted(root,d,ai).items() if k not in have]

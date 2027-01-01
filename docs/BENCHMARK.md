@@ -1365,3 +1365,18 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 - A rugosidade saiu até invertida em 15 dos 30. Conferi se o modelo grava brilho no lugar de rugosidade: virar o resultado também não ajuda (melhora 4 de 12).
 - **Decisão:** `texture-map` continua como comando e avisa que é um palpite. Nenhum plano, tarefa ou pacote põe um mapa desses em um jogo sozinho. Um mapa liso ou o mapa original ampliado é a escolha segura.
 - **Limite:** erro em graus castiga um relevo plausível no lugar errado. Ele não diz que a superfície fica feia, só que não é a verdadeira.
+
+## 40. Reconhecer o material de uma textura só de olhar
+`scripts/bench-material-eyes.py`; `benchmarks/results/material-eyes-1.json`. 164 texturas CC0 do ambientCG e do Poly Haven, cada uma com o material que o autor deu: 96 de alvenaria, 25 de madeira, 23 de chão, 11 de tecido e 9 de metal. Responder sempre “alvenaria” já acerta 59%. No processador da VM.
+
+| Modelo | Como decide | Acerto, como publicada | Acerto, a 128 em BC1 | Segundos por imagem |
+| --- | --- | --- | --- | --- |
+| SigLIP 2 base (Apache-2.0) | Palavras | 80% | 69% | 0,37 |
+| SigLIP 2 base | Vizinhas parecidas | 71% | 61% | 0,37 |
+| CLIP ViT-B/32 da LAION | Palavras | 73% | 63% | 0,08 |
+| CLIP ViT-B/32 da LAION | Vizinhas parecidas | 66% | 65% | 0,08 |
+| DINOv2 small | Vizinhas parecidas | 68% | 63% | 0,11 |
+
+- Por material, o SigLIP 2 acerta 92% da madeira e só 56% do metal, como publicadas. Nas pequenas em BC1, a diferença para responder sempre “alvenaria” é de dez pontos. Sozinho, isso não serve para separar um jogo.
+- **Decisão:** ele só fala quando a resposta vence a segunda com folga (0,025) e só diz pedra ou madeira. Com essa regra, no aspecto de jogo antigo, acertou 92% das 26 respostas no ambientCG e 96% das 24 no Poly Haven. O resto fica sem resposta, e ele é a voz mais fraca: nome, pasta e pacote de conhecimento vêm antes.
+- **Limites:** o corte foi escolhido olhando estas mesmas texturas, então os 92% e 96% são otimistas; falta conferir em outras. São 50 respostas ao todo. Nenhuma textura é de um jogo. Personagens, folhagem e água não foram medidos.

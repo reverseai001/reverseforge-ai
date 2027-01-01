@@ -1,6 +1,6 @@
 # Enlarging textures 2 or 4 times
 
-Works on own or authorized textures, on Windows and Linux. Colors can use one of 14 AI models and normal maps one of three, on an NVIDIA card or on the CPU; everything else uses exact resampling.
+Works on own or authorized textures, on Windows and Linux. Colors can use one of 16 AI models and normal maps one of three, on an NVIDIA card or on the CPU; everything else uses exact resampling.
 
 **State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the owner's RTX 5070 the whole check passed on 2026-12-28 (`UPSCALE_OK (gpu)`): both models, `fp16`, recovery from a lack of memory and a job; times and memory are in [STATUS.md](STATUS.md). On 2027-01-01 the owner enlarged a real texture of FINAL FANTASY XII there too: Lanczos 1.14 s, `x2plus` 7.22 s, `x4plus` 10.85 s. **Still open:** the other models on that card, and which result people prefer.
 
@@ -50,9 +50,11 @@ $rf texture-advice wall.dds --goal detailed --authorized           # the method 
 $rf texture-trial wall.png NEW-FOLDER --scale 2 --format bc3 --authorized   # all methods that are here, as the game stores them, on one lit surface
 $rf normal-convention GAME/normals --authorized                    # does the green point up (OpenGL) or down (DirectX)?
 ```
-- **Three goals:** `faithful` keeps the same values (signs, writing, data), `detailed` looks like a real surface of that size, `fast` is the cheapest that is clearly better than an exact method.
+- **Goals:** `remaster` takes the owner's order, chosen by eye: UltraSharpV2, PBRify V4, PBRify SPAN V4. `faithful` is the model that changes the values least, `detailed` looks like a real surface of that size, `fast` is the cheapest that is clearly better than an exact method, `creative` adds the most detail, also detail that was not there.
+- **Exact methods (Lanczos) are no remaster.** They are the control of the measurements, and the method for data, interface and normal maps. For colors they are left only when no model is here.
+- **UltraSharpV2 and V2 Lite** are CC-BY-NC-SA-4.0: not for commercial use, with credit, and the result keeps those terms in the texts of a mod.
 - **How sure:** `confirmed` was measured on this computer, `inferred` on public textures of the same kind, `hypothesis` in the nearest case that was measured. After four comparisons of a kind here, your own numbers are taken. The public textures are stone, brick, concrete and ground; for wood, metal or fabric the advice is a `hypothesis`.
-- **In short, from public textures:** `faithful` is always an exact method. `detailed` is HDcube 3 at 2x and Nomos Uni DAT2 at 4x; PBRify V4 is close behind and CC0. `fast` is HDcube Compact at 2x and PBRify SPAN V4 at 4x. Normal maps: an exact method for true directions, Normal RG0 for fine bumps.
+- **In short, from public textures:** `detailed` is HDcube 3 at 2x and Nomos Uni DAT2 at 4x; PBRify V4 is close behind and CC0. `fast` is HDcube Compact at 2x and PBRify SPAN V4 at 4x. Normal maps: an exact method for true directions, Normal RG0 for fine bumps.
 - **You decide the looks.** `preview.html` of `texture-trial` shows every result with the same light and zoom, and can hide the names. Numbers: [BENCHMARK.md](BENCHMARK.md), 38 and 39.
 
 ## A whole folder

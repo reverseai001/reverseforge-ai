@@ -698,8 +698,12 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plan M4. The common and Nexus ZIP stays the default.",
-      "proof": "pending"
+      "note": "Plan M4. The common and Nexus ZIP stays the default. FOMOD is written for texture mods (texture-packs --fomod); no mod manager opened one yet. Thunderstore is open.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
     },
     {
       "id": "engine-data",
@@ -4036,6 +4040,93 @@
         "implemented",
         "own_files"
       ]
+    },
+    {
+      "id": "texture-kinds",
+      "title": "What each texture shows, its map and its material, with trust, source and reason; corrections that help later",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-purpose"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_kinds.py and texture_packs/. Knowledge packs for FFXII (names of ffxii-tza-tools, MIT) and Skyrim, endings of REDengine and RE Engine. The same bytes keep an answer across projects, a folder of the same game gives a hint. Open: the real folders of the owner's two games, and packs for more games.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "texture-eye",
+      "title": "A local model that looks at textures, as the weakest word and silent when not sure",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "texture-kinds"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "SigLIP 2 base, optional. Measured on 164 public textures (BENCHMARK 40); answers only stone and wood. Open: textures of games, and what else than a surface a picture shows.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "public_files"
+      ]
+    },
+    {
+      "id": "texture-rules",
+      "title": "Scale, model and originals kept by category, material, map or single texture",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-kinds",
+        "upscale-choice"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Rules in the plan of a texture folder; model auto with five goals. UltraSharpV2 and its Lite are in the list (not for commercial use). Open: the eyes of the owner, and a screen in the Studio.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "texture-packs",
+      "title": "Mods of textures by category: out of the package, back into the files of the game, ZIPs with manifest, sums, licenses, alternatives and FOMOD",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-rules"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "modpacks.py. A VBF and a Skyrim-like folder of our own from the package to a game for tests and back, also with the real UltraSharpV2. Open: a commercial game that shows one (TESTES_REAIS 6r).",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "texture-kind-of-model",
+      "title": "The category of a texture from the model that uses it",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-kinds"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "The maps of FFXII name the place and not the thing. GTA does it by its .ide files. Models of PhyreEngine, NIF and REDengine are read already and name their textures.",
+      "proof": "pending"
     }
   ]
 }

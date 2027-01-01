@@ -93,7 +93,7 @@ def by_pack(d,path,*,sure=True):
             group=group or r.get("group")
             for ask in ASKS:
                 if ask in r and ask not in out:out[ask]=_say(r[ask],r.get("trust","likely") if sure else "likely","pack:"+d["id"],f"{r['path']} ({src[r.get('source',0)]['what']})")
-    end=max((e for e in d.get("endings",{}) if stem.endswith(e) and len(stem)>len(e)),key=len,default=None)
+    bare=re.sub(r"(?<=[a-z])\d{1,2}$","",stem);end=max((e for e in d.get("endings",{}) for n in (stem,bare) if n.endswith(e) and len(n)>len(e)),key=len,default=None)
     if "map" not in out:
         if end:out["map"]=_say(d["endings"][end],"sure" if sure and d.get("endings_sure") else "likely","pack:"+d["id"],"the ending "+end)
         elif d.get("plain"):out["map"]=_say(d["plain"],"likely","pack:"+d["id"],"no ending, which means this here")
@@ -178,7 +178,7 @@ def sort(root,ident,*,game=None,eye=None,say=lambda **k:None):
                 elif r["own"] in ("color","cutout"):said["map"].append(_say("color","sure","person","you said it"))
                 elif r["own"]=="ui":said["object"].append(_say("interface","sure","person","you said it"))
             elif r["kind"]=="ui":said["object"].append(_say("interface","likely","name","a word for an interface"))
-            for ask,(v,share) in ((eye or {}).get(p) or {}).items():said[ask].append(_say(v,"likely","eye",f"a model that looks at pictures ({round(share*100)}% sure of itself)"))
+            for ask,(v,share) in ((eye or {}).get(p) or {}).items():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
             told[p]={"said":said,"group":group,"what":what,"material":r["material"]}
         # The maps of one material show one thing: what is known of one holds for the others as a hint.
         kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
@@ -279,6 +279,9 @@ def main(args):
     if a=="packs":
         if args.file:return bring(args.file,authorized=args.authorized)
         return {"packs":[{k:d.get(k) for k in ("id","name","from","sources","about")}|{"rules":len(d.get("rules",[])),"names":len(d.get("names",{})),"install":d.get("install")} for d in packs().values()]}
+    if a=="eye":
+        from . import texture_eye
+        return texture_eye.download(authorized=args.authorized)
     if a=="tell":return {"files":[tell(p,game=args.game) for p in args.paths or ()]}
     if not args.root or not args.set:raise ValueError("Name the folder of the project and the ID of the texture folder")
     if a=="sort":

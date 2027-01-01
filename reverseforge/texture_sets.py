@@ -425,10 +425,10 @@ class Sets:
 def main(args):
     """texture-set of the command line."""
     a=args.action
-    if a in ("run","status","files","methods"):
+    if a in ("plan","run","status","files","methods"):
         from . import capabilities,texture_runs
         from .upscale import ready
-        ai=ready(capabilities.discover(args.root)["packages"]);return texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
+        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:
@@ -437,4 +437,4 @@ def main(args):
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
     if a=="settle":return settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None)
     if a=="add":return add(args.root,args.what,authorized=args.authorized)
-    return listing(args.root) if a=="list" else show(args.root,args.what) if a=="show" else plan(args.root,args.what)
+    return listing(args.root) if a=="list" else show(args.root,args.what)

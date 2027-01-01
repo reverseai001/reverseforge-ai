@@ -55,6 +55,17 @@ def _state(r):
     if r["state"]!="running":return r["state"]
     return "cancelling" if r["cancel"] else "worker stopped answering" if r["expires"] is not None and r["expires"]<time.time() else "running"
 
+def _folders(root,goal):
+    """For a wish about textures: what the folders of this project hold, by kind of object, and what is open. Counts only, and no path."""
+    import re
+    if not re.search(r"(?i)textur|upscal|ampli|remaster|material",goal):return []
+    from . import texture_kinds,texture_sets
+    out=[]
+    for d in texture_sets.listing(root)["sets"][:3]:
+        try:x=texture_kinds.overview(root,d["id"]);k=x["kinds"]["object"];p=texture_sets.load(root,d["id"])["plan"]
+        except (ValueError,OSError):continue
+        out.append({"id":d["id"],"textures":x["files"],"objects":{n:v["files"] for n,v in list(k.items())[:6] if n!="unknown"},"object_open":k.get("unknown",{}).get("files",0),"scale":p["scale"],"model":p.get("model"),"rules":len(p.get("rules") or []),"partial":d["partial"]})
+    return out
 def state(root,goal=None):
     """The project in one short answer. goal: also which tools fit this wish."""
     if goal is not None:
@@ -63,7 +74,7 @@ def state(root,goal=None):
         try:known=memory.look(" ".join((goal,*(x["engine"] for x in r["engines"]))),limit=3,topics=True)["facts"]
         except ValueError:known=[]
         way=_way(root,goal)
-        return {**choice.brief(r),**({"engine_memory":[{k:f[k] for k in ("id","state","text")} for f in known]} if known else {}),**({"in_the_game":way} if way else {})}
+        return {**choice.brief(r),**({"engine_memory":[{k:f[k] for k in ("id","state","text")} for f in known]} if known else {}),**({"in_the_game":way} if way else {}),**({"texture_folders":v} if (v:=_folders(root,goal)) else {})}
     p=projects.status(root);s=flow.settings(root);items=_load(root)["items"];rows,_=_queue(root);n={};k={}
     for r in rows:n[_state(r)]=n.get(_state(r),0)+1
     mine=[x for x in items if x["kind"]!="derived"]

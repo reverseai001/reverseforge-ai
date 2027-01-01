@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "kind": "texture-pack",
+ "id": "reengine",
+ "name": "RE Engine (Resident Evil and others of Capcom)",
+ "engine": "RE Engine",
+ "about": "Endings only. Two channels or more share most files, so they are packed. What the channels of ATOS hold is told in two ways by the community.",
+ "sources": [
+  {
+   "what": "REEngine-Modding-Documentation, Textures",
+   "url": "https://github.com/Havens-Night/REEngine-Modding-Documentation/wiki/Textures",
+   "license": "facts only, nothing copied",
+   "use": "meaning of the endings"
+  }
+ ],
+ "marks": [],
+ "rules": [],
+ "endings": {
+  "_albm": "color",
+  "_alb": "color",
+  "_nrmr": "normal",
+  "_nrm": "normal",
+  "_atos": "packed",
+  "_atoc": "packed"
+ }
+}

@@ -42,3 +42,5 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | 31/12/2026 | Pacote de evidências (`knowledge-pack`) pelo MCP | Não traz mais evidência pelos mesmos bytes | Não oferecido (seção 14) |
 | 01/01/2027 | Mapas normais, de rugosidade e de altura feitos só da cor (PBRify) | Mais longe do mapa verdadeiro que um mapa liso ou um valor médio, em 27 e 25 de 30 materiais | Só como comando, com aviso; nenhum plano os usa (seção 39) |
 | 01/01/2027 | Contar todo defeito apontado contra o método | O próprio original recebe os mesmos avisos em boa parte das texturas | Só conta o que o original não mostra (seção 38) |
+| 01/01/2027 | Separar texturas por material só olhando a imagem (SigLIP 2, CLIP, DINOv2) | No aspecto de jogo antigo, 69% no melhor caso, contra 59% de responder sempre o mais comum. Metal e chão erram muito | Só como última voz, opcional, e só para pedra ou madeira com folga (seção 40) |
+| 01/01/2027 | `auto` sem nenhum modelo de cor no computador | Caía no Lanczos sem avisar | Agora é recusado, com o motivo. Um método exato não é um remaster |
