@@ -11,7 +11,9 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from reverseforge import gltf,kf,nifmove
 from tests.test_kf import smooth
 def pyffi(b=None):
-    import logging;logging.disable(logging.WARNING)
+    # It is from 2018, and asks for names that Python has dropped since.
+    import collections,collections.abc,logging,time;logging.disable(logging.WARNING);time.clock=time.perf_counter
+    for k in ("Mapping","MutableMapping","Sequence","MutableSequence","Iterable","Callable","Hashable"):setattr(collections,k,getattr(collections.abc,k))
     from pyffi.formats.nif import NifFormat as N
     if b is None:return N
     d=N.Data();d.read(io.BytesIO(b));return d
