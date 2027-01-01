@@ -13,10 +13,10 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-def get(folder,part="0/1"):
+def get(folder,part="0/1",of="unity"):
     """part: 1/3 is every third bundle from the second on, by size, so that several machines share the work."""
     out=[];i,n=map(int,part.split("/"))
-    for s in sorted(json.loads((ROOT/"benchmarks/unity.json").read_text(encoding="utf-8"))["samples"],key=lambda s:-s["size"])[i::n]:
+    for s in sorted(json.loads((ROOT/f"benchmarks/{of}.json").read_text(encoding="utf-8"))["samples"],key=lambda s:-s["size"])[i::n]:
         p=folder/s["git_blob"]
         if not p.is_file():
             q=urllib.request.Request(f"https://api.github.com/repos/{s['repo']}/git/blobs/{s['git_blob']}",headers={"Accept":"application/vnd.github.raw+json",**({"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})

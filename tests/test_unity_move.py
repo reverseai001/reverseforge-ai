@@ -71,7 +71,7 @@ class Move(unittest.TestCase):
                 for t in (0.0,.2,.49,.5,.77,1.0):self.assertAlmostEqual(z.value(j,t),old.value(j,t)+(j==i),4,msg=f"{name} {j} {t}")
     def test_what_is_refused(self):
         c,p,g,_=made()
-        for change,why in (({**own(),"m_Legacy":True},"legacy"),(clip([],[],[1.0],[("a",1,4,0)]),"more, or fewer"),(clip([[(FIRST,(0,0,0,math.nan))]],[],[],[("a",5,1,0)]),"damaged"),({},"damaged")):
+        for change,why in ((clip([],[],[1.0],[("a",1,4,0)]),"more, or fewer"),(clip([[(FIRST,(0,0,0,math.nan))]],[],[],[("a",5,1,0)]),"damaged"),({},"damaged")):
             with self.assertRaisesRegex(ValueError,why):unity_move.Clip(change)
         t=own();t["m_MuscleClip"]["m_Clip"]["data"]["m_StreamedClip"]["data"].pop()
         with self.assertRaisesRegex(ValueError,"damaged"):unity_move.Clip(t)

@@ -28,7 +28,6 @@ class Clip:
         try:self._read(tree)
         except (struct.error,KeyError,IndexError,TypeError,AttributeError,OverflowError) as e:raise ValueError("This movement is damaged, or of a version that is not read here") from e
     def _read(self,t):
-        if t.get("m_Legacy"):raise ValueError("This movement is kept in the old form of Unity (legacy), which is not read here")
         self.tree=t;self.muscle=m=t["m_MuscleClip"];c=m["m_Clip"];self.clip=c=c.get("data",c);s=c["m_StreamedClip"];self.dense=d=c["m_DenseClip"];self.still=c["m_ConstantClip"]["data"];self.streamed=s["curveCount"];self.start=m["m_StartTime"];self.stop=m["m_StopTime"];self.rate=t["m_SampleRate"]
         n=self.streamed;wide=d["m_CurveCount"]
         if not (math.isfinite(self.start) and math.isfinite(self.stop) and 0<=self.stop-self.start<36000 and 0<self.rate<=1000 and n>=0 and wide>=0 and d["m_FrameCount"]*wide==len(d["m_SampleArray"])):raise ValueError("This movement is damaged")
@@ -48,6 +47,8 @@ class Clip:
             else:self.others[{4:"turnings in another order",1:"switches",23:"materials",199:"materials",114:"scripts"}.get(kind,"other values")]+=1
             at+=k
         if at!=len(self.curves):raise ValueError("This movement holds more, or fewer, curves than it names")
+    names={}  # {number of a path: name}, for the form that tells paths as text
+    def intact(self):return self.words()==self.clip["m_StreamedClip"]["data"]
     def value(self,i,t,before=False):
         """The value of a curve at a moment; before: as it comes to that moment, where it jumps."""
         c=self.curves[i]
@@ -118,6 +119,11 @@ class Clip:
             for t,p in c:rows.setdefault(t,[]).append(struct.pack("<I4f",i,*p))
         b=b"".join(struct.pack("<fI",t,len(rows[t]))+b"".join(rows[t]) for t in sorted(rows))+struct.pack("<fI",math.inf,0);return list(struct.unpack(f"<{len(b)//4}I",b))
 
+def read(tree):
+    """The clip of either form."""
+    from . import unity_legacy
+    return (unity_legacy.Clip if isinstance(tree,dict) and tree.get("m_Legacy") else Clip)(tree)
+
 # ---- what it moves
 
 def below(objects,clip=None):
@@ -137,13 +143,13 @@ def below(objects,clip=None):
     return best[0] if best[1]>0 else {}
 def _names(clip,parts):
     """{number of a path: a name that comes once}. An editor cuts long names and numbers the ones that come twice."""
-    all_=[*parts,*(m for m in dict.fromkeys(x[0] for x in clip.moves) if m not in parts)];plain={m:parts[m][0] if m in parts else "object" for m in all_};many=Counter(v.casefold() for v in plain.values())
+    all_=[*parts,*(m for m in dict.fromkeys(x[0] for x in clip.moves) if m not in parts)];plain={m:parts[m][0] if m in parts else clip.names.get(m) or "object" for m in all_};many=Counter(v.casefold() for v in plain.values())
     return {m:v if v and many[v.casefold()]==1 and len(v.encode())<50 and "#" not in v and gltf.plain(v)==v else f"{v[:30]}#{m:08x}" for m,v in plain.items()}
 def _of(pack,row):
     from . import unity
     o=pack.objects[row["path"]]
     if o.type.name!="AnimationClip":raise ValueError("This object is no movement")
-    return o,Clip(unity._safe(o.read_typetree))
+    return o,read(unity._safe(o.read_typetree))
 def _world(pack,o):
     out={}
     for x in pack.objects.values():
@@ -151,7 +157,7 @@ def _world(pack,o):
             try:out[x.path_id]=(x.type.name,x.read_typetree())
             except Exception:continue
     return out
-def facts(c):return {"kind":"movement of Unity","seconds":round(c.stop-c.start,4),"frames_each_second":c.rate,"objects":len({m[0] for m in c.moves}),"curves":len(c.curves),**({"also_changes":dict(c.others)} if c.others else {})}
+def facts(c):return {"kind":"movement of Unity",**({"form":"old (legacy)"} if c.tree.get("m_Legacy") else {}),"seconds":round(c.stop-c.start,4),"frames_each_second":c.rate,"objects":len({m[0] for m in c.moves}),"curves":len(c.curves),**({"also_changes":dict(c.others)} if c.others else {})}
 def glb(c,name,parts):
     """(.glb, what is in it) of a clip and the objects that it moves."""
     if not c.moves:raise ValueError("This movement moves no object: it changes only "+(", ".join(c.others) or "nothing")+". That is not shown in an editor")
@@ -224,7 +230,7 @@ def from_glb(pack,row,new):
     o,c=_of(pack,row);raw=bytes(o.get_raw_data());kept=o.data
     try:
         unity._safe(lambda:o.save_typetree(c.tree))
-        if bytes(o.data)!=raw or c.words()!=c.clip["m_StreamedClip"]["data"]:raise ValueError("This movement does not come back as it was, so it is not changed")
+        if bytes(o.data)!=raw or not c.intact():raise ValueError("This movement does not come back as it was, so it is not changed")
         changed,said=back(c,below(_world(pack,o),c),new)
         if not changed:return raw,said
         unity._safe(lambda:o.save_typetree(c.tree));return bytes(o.data),said

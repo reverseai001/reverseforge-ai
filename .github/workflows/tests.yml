@@ -430,6 +430,26 @@ jobs:
             pilot-unity.json
             unity-clips.json
 
+  # Which public bundles of Unity hold movements of the old form or of human figures. Only when asked for.
+  unity-hunt:
+    if: inputs.only == 'unity-hunt'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q --only-binary=':all:' UnityPy==1.25.0
+      - env:
+          GITHUB_TOKEN: ${{ github.token }} # only to read public files without the limit for strangers
+        run: python scripts/find-unity-clips.py "$RUNNER_TEMP/unity" unity-hunt.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-hunt
+          path: unity-hunt.json
+
   # Textures of PhyreEngine (Final Fantasy X/X-2 HD and XII) against smbedit-core (MIT), a reader of others. Only files of the tests. Only when asked for.
   phyre:
     if: inputs.only == 'phyre'

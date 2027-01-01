@@ -1,0 +1,287 @@
+{
+ "schema_version": 1,
+ "kind": "unity-candidates",
+ "about": "Bundles of Unity in repositories with an open licence that were looked through for movements of the old form and of human figures (scripts/find-unity-clips.py). Named by the hash that Git gives their bytes, and never kept here.",
+ "samples": [
+  {
+   "repo": "stasis78/7dtd-mods",
+   "license": "mit",
+   "path": "KillerRabbits/Resources/killerabbits.unity3d",
+   "size": 15528,
+   "git_blob": "af0fdcb52af5a7c437e6b8e77ed35a7b54177320"
+  },
+  {
+   "repo": "KSPModStewards/RocketSoundEnhancement",
+   "license": "gpl-3.0",
+   "path": "Source/Unity/RSE_Assets/AssetBundles/rse_bundle",
+   "size": 174432,
+   "git_blob": "dd0d5759a02a8c5a2ff0111469eb9139b4756587"
+  },
+  {
+   "repo": "keenan-smith/LethalCompanyCrewmatePlayerModel",
+   "license": "mit",
+   "path": "UnityAssets/AssetBundles/amogus",
+   "size": 1774442,
+   "git_blob": "481d0957a1dee5195e95ff9a6fe7da0beffd9848"
+  },
+  {
+   "repo": "brandonmousseau/vhvr-mod",
+   "license": "gpl-3.0",
+   "path": "Unity/ValheimVR/Assets/AssetBundles/steamvr_player_prefabs",
+   "size": 4405396,
+   "git_blob": "9a667b19b29e30b6a64738e773b7178e82939dfc"
+  },
+  {
+   "repo": "brandonmousseau/vhvr-mod",
+   "license": "gpl-3.0",
+   "path": "Unity/ValheimVR/Assets/AssetBundles/vhvr_custom",
+   "size": 236966,
+   "git_blob": "142b98294d061e206819c8b6525d7b302b2fe568"
+  },
+  {
+   "repo": "BeatLeader/beatleader-mod",
+   "license": "mit",
+   "path": "Source/9_Resources/AssetBundles/asset_bundle",
+   "size": 11553993,
+   "git_blob": "a9c530d89b7c86b098d251af65312e1974b0c41a"
+  },
+  {
+   "repo": "Kevga/BeatSaberCinema",
+   "license": "gpl-3.0",
+   "path": "BeatSaberCinema/Resources/bscinema.bundle",
+   "size": 8273,
+   "git_blob": "edecf257e8e943d1d6c941bd00ffc345a140a5b6"
+  },
+  {
+   "repo": "Reezonate/EasyOffset",
+   "license": "mit",
+   "path": "Source/9_Resources/AssetBundles/asset_bundle",
+   "size": 4368340,
+   "git_blob": "0939a5462df3edd811a39d1e4fd3ec99a7d20ccc"
+  },
+  {
+   "repo": "IDizor/7D2D-VoidGags",
+   "license": "gpl-3.0",
+   "path": "Releases/VoidGags/Features/ZombieArmorThreshold/Resources/weakhit.unity3d",
+   "size": 17267,
+   "git_blob": "47f6dbe3a2f26650df4d5541e0c34891c572cbce"
+  },
+  {
+   "repo": "saturnqx/TheGaussarEvent",
+   "license": "mit",
+   "path": "TheGaussarEvent/ScaledDecorator/GaussarJets.unity3d",
+   "size": 29839,
+   "git_blob": "e76ecbe23ef933f98bbc9c106e1a3fcadfb2be0e"
+  },
+  {
+   "repo": "Hamunii/LC-ExampleEnemy",
+   "license": "mit",
+   "path": "UnityProject/AssetBundles/StandaloneWindows/modassets",
+   "size": 3726576,
+   "git_blob": "8d44e9498af44e4972487bdd8f51521d00783abc"
+  },
+  {
+   "repo": "Mikusch/LethalSkullEnemy",
+   "license": "gpl-3.0",
+   "path": "UnityProject/AssetBundles/StandaloneWindows/modassets",
+   "size": 23897,
+   "git_blob": "5f24758b71718e2420156ebdf23a8b880135db65"
+  },
+  {
+   "repo": "Mikusch/LethalSkullEnemy",
+   "license": "gpl-3.0",
+   "path": "UnityProject/AssetBundles/StandaloneWindows/skullassets",
+   "size": 1319636,
+   "git_blob": "2939e6a10a8b1433affbdd7e7cef672ce123164b"
+  },
+  {
+   "repo": "oostins/WendigoEnemyLC",
+   "license": "mit",
+   "path": "UnityProject/AssetBundles/StandaloneWindows/wendigoenemyassets",
+   "size": 11528417,
+   "git_blob": "f18c67b5f72da715f50ee4e16c83a8b0dbe164cc"
+  },
+  {
+   "repo": "DropDaDeuce/LethalGargoyles",
+   "license": "gpl-3.0",
+   "path": "UnityProject/AssetBundles/StandaloneWindows/gargoyleassets",
+   "size": 1786299,
+   "git_blob": "399a3d26d592e21f65994b0ad334b75a78f1d4f9"
+  },
+  {
+   "repo": "Rune580/LethalCompanyInputUtils",
+   "license": "lgpl-3.0",
+   "path": "LethalCompanyInputUtils/AssetBundles/ui-assets",
+   "size": 106590,
+   "git_blob": "36a06c53fddead07341cadd45eea9e50c349b78b"
+  },
+  {
+   "repo": "ceko/valheim-armorstand",
+   "license": "gpl-3.0",
+   "path": "Unity/Assets/AssetBundles/valheim-stands",
+   "size": 191628,
+   "git_blob": "34fae4dfef71ec0adc22644dc85448396b4ad4cd"
+  },
+  {
+   "repo": "SubnauticaNitrox/Nitrox",
+   "license": "gpl-3.0",
+   "path": "Nitrox.Assets.Subnautica/AssetBundles/chatkeyhint",
+   "size": 56075,
+   "git_blob": "6394eecdb4de16aefac8d11fc01edce938e388fc"
+  },
+  {
+   "repo": "SubnauticaNitrox/Nitrox",
+   "license": "gpl-3.0",
+   "path": "Nitrox.Assets.Subnautica/AssetBundles/chatlog",
+   "size": 23238,
+   "git_blob": "e24c769963aedef73ecb5d0c296f3e1598d6f7f8"
+  },
+  {
+   "repo": "SubnauticaNitrox/Nitrox",
+   "license": "gpl-3.0",
+   "path": "Nitrox.Assets.Subnautica/AssetBundles/playerlisttab",
+   "size": 24413,
+   "git_blob": "1e92cef0ccaa586ec866a64ee27bf8982a815d9c"
+  },
+  {
+   "repo": "SubnauticaNitrox/Nitrox",
+   "license": "gpl-3.0",
+   "path": "Nitrox.Assets.Subnautica/AssetBundles/sharedassets",
+   "size": 157863,
+   "git_blob": "10266ace173f95b0309814928fcd3501a7f75282"
+  },
+  {
+   "repo": "Vlad-00003/SubnauticaMods",
+   "license": "gpl-3.0",
+   "path": "QuantumStorage/testing.assets",
+   "size": 34174,
+   "git_blob": "0d17505ec7cab4b1bd44b221267c2fdded3fd0e5"
+  },
+  {
+   "repo": "kai-bat/SubnauticaMods",
+   "license": "apache-2.0",
+   "path": "AlienRifleOLD/Resources/RifleAssets.unity3d",
+   "size": 93358,
+   "git_blob": "76eb74ee92bfb23404cd49af0fc1098baf4f429e"
+  },
+  {
+   "repo": "kai-bat/SubnauticaMods",
+   "license": "apache-2.0",
+   "path": "SubnauticaModsUNITY/Assets/AssetBundles/alienrifle",
+   "size": 72283,
+   "git_blob": "7a2841b09ba2dfc755b0d85168b06dba120ffcc9"
+  },
+  {
+   "repo": "kai-bat/SubnauticaMods",
+   "license": "apache-2.0",
+   "path": "SubnauticaModsUNITY/Assets/AssetBundles/fabricatorassets",
+   "size": 2150062,
+   "git_blob": "149737fab0e07f11d689feaecc01b84a4944122e"
+  },
+  {
+   "repo": "yowchap/BoneLib",
+   "license": "gpl-3.0",
+   "path": "BoneLib/BoneLib/Resources/notifications.android.bundle",
+   "size": 12922,
+   "git_blob": "31d4fd13c3dea44103fa5fd13744a2aa046d2153"
+  },
+  {
+   "repo": "yowchap/BoneLib",
+   "license": "gpl-3.0",
+   "path": "BoneLib/BoneLib/Resources/notifications.bundle",
+   "size": 13896,
+   "git_blob": "bd1894d07fa9ed5819fe30e2f0b8b23573cc2047"
+  },
+  {
+   "repo": "notnotnotswipez/Timeline",
+   "license": "mit",
+   "path": "Timeline/Resources/timeline.assets",
+   "size": 1263937,
+   "git_blob": "5aabdc0f6876adc8020f52355022ff62e38922c5"
+  },
+  {
+   "repo": "notnotnotswipez/Timeline",
+   "license": "mit",
+   "path": "Timeline/Resources/timeline.quest.assets",
+   "size": 1273164,
+   "git_blob": "b78245e8c880f6c525d29fe7bd64c78c2815f0a4"
+  },
+  {
+   "repo": "HL2H0/WideEye",
+   "license": "mit",
+   "path": "WideEye/Resources/md_resources.bundle",
+   "size": 271260,
+   "git_blob": "adcb14b119941990f411c9ed5e75c0bdce178080"
+  },
+  {
+   "repo": "Rune580/RiskOfOptions",
+   "license": "lgpl-3.0",
+   "path": "RiskOfOptions/Resources/AssetBundles/riskofoptions",
+   "size": 12315,
+   "git_blob": "238de4e7662a31a60dca389d03081c8d24187648"
+  },
+  {
+   "repo": "Rune580/RiskOfOptions",
+   "license": "lgpl-3.0",
+   "path": "RiskOfOptions/Resources/AssetBundles/uielements",
+   "size": 7388363,
+   "git_blob": "a4335918e03eaca9729789cfeaad67520082d814"
+  },
+  {
+   "repo": "harbingerofme/R2Mods",
+   "license": "gpl-3.0",
+   "path": "HarbCrate/harbcrate.assetbundle",
+   "size": 8740823,
+   "git_blob": "067a5911c46db842051fe991c078d9614e4b816f"
+  },
+  {
+   "repo": "Dnarok/RiskOfTheAncients2",
+   "license": "gpl-3.0",
+   "path": "Unity/RiskOfTheAncients2/AssetBundles/StandaloneWindows/models",
+   "size": 657251,
+   "git_blob": "eeabb3300c64be5b268a6d11b5046989b9605e9d"
+  },
+  {
+   "repo": "Dnarok/RiskOfTheAncients2",
+   "license": "gpl-3.0",
+   "path": "Unity/RiskOfTheAncients2/AssetBundles/StandaloneWindows/particles",
+   "size": 34583,
+   "git_blob": "2e2075fc2de4552d66fb37133ef3adb4256d88af"
+  },
+  {
+   "repo": "Aestras/Outward-Mods",
+   "license": "mit",
+   "path": "CombatHUD/Release/SideLoader/AssetBundles/combathud",
+   "size": 311568,
+   "git_blob": "a65594600fbd7880d16345a07f584331c391f6fd"
+  },
+  {
+   "repo": "Aestras/Outward-Mods",
+   "license": "mit",
+   "path": "__LEGACY/__SMALL MODS/TsarRevolver/Release/Mods/SideLoader/TsarRevolver/AssetBundles/tsarrevolver_bundle",
+   "size": 4090616,
+   "git_blob": "817bdde4b3423ed346f7d83abaacee64ebce63a3"
+  },
+  {
+   "repo": "StainlssHalo0/Zandatsu-Blade-and-Sorcery",
+   "license": "mit",
+   "path": "lab/map/PC/zandatsulabgrid_scenes_all.bundle",
+   "size": 21614,
+   "git_blob": "e177bf0148a82aa1553c5876ec41ada347c661cf"
+  },
+  {
+   "repo": "lyneca/DaggerSpell",
+   "license": "mit",
+   "path": "DaggerSpell/Bundles/blackhole.assets",
+   "size": 251470,
+   "git_blob": "85f8998da3ffd65e673e98c1a0c6f0d095e0ff16"
+  },
+  {
+   "repo": "MrHanKing/UnityHotfixDemoAddressableAndILRuntime",
+   "license": "mit",
+   "path": "HotFixData/StandaloneOSX/contentupdate_assets_all_5e7442577d79163ca8dc25c25a84216a.bundle",
+   "size": 54721,
+   "git_blob": "43223f5e39a749dbd9ce97832e5309e5e8bbac21"
+  }
+ ]
+}
