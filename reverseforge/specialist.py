@@ -23,7 +23,7 @@ TITLE={"look":"Conhecer o jogo","know":"Consultar o que já se sabe","find":"Ach
 TECHNOLOGY={"creation":"creation","unity":"unity","unreal":"unreal","redengine":"redengine","phyreengine":"jrpg","godot":"godot","rage":"rage"};OF={"BSA":"creation","BA2":"creation","UNITYFS":"unity","UTOC":"unreal","PAK":"unreal","RDAR":"redengine","VBF":"phyreengine"}
 _NO={n:re.compile(p) for n,p,_,_ in graphics.UNABLE};_MODEL=re.compile(_NO["models"].pattern+r"|\bmodelos?\b|\bmodels?\b|\bmesh\b|\bmalhas?\b");_MOVE=re.compile(_NO["animations"].pattern+r"|\bmoviment\w*|\bmovements?\b");_PICTURE=re.compile(r"textur\w*|imag\w+|\bícones?\b|\bicones?\b|pictures?|\bicons?\b");_PAINT=re.compile(r"\b(?:troc\w+|edit\w*|pint\w+|substitu\w+|redesenh\w+|replace\w*|paint\w*|redraw\w*|swap\w*)\b")
 # How a file of each kind is called in the lists of the packages. What it really is, is seen when it is opened.
-ENDS={"model":(".nif",".mesh",".uasset"),"movement":(".hkx",".nif",".uasset"),"texture":(".dds",".dds.phyre",".xbm",".uasset")};CLASS={"texture":("Texture2D",),"model":("StaticMesh","SkeletalMesh"),"movement":("AnimSequence",)}
+ENDS={"model":(".nif",".mesh",".uasset"),"movement":(".hkx",".kf",".nif",".uasset"),"texture":(".dds",".dds.phyre",".xbm",".uasset")};CLASS={"texture":("Texture2D",),"model":("StaticMesh","SkeletalMesh"),"movement":("AnimSequence",)}
 OODLE={"why":"These files are packed with Oodle, a compression. Its reader is not on this computer","instead":["Install ooz, which is free: docs/PACOTES.md says how. Then ask for the next step again"]};STARTS={"model":("mesh/",),"movement":("animationclip/",),"texture":("texture2d/",)}
 
 def _save(folder,d):

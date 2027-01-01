@@ -25,7 +25,8 @@ class R:
         if n>50_000_000 or self.at+n*struct.calcsize("<"+f)>len(self.b):raise ValueError("The model ends early")
         return list(self(f"{n}{f}"))
 class Nif:
-    """kinds[i], blocks[i] (bytes), strings, roots. bytes(self) is the file again."""
+    """kinds[i], blocks[i] (bytes), strings, roots. bytes(self) is the file again. A kind may become another one, and new parts may come behind the last one."""
+    streams=STREAMS
     def __init__(self,b):
         try:self._read(b)
         except (struct.error,IndexError,UnicodeDecodeError) as e:raise ValueError("This model is damaged, or newer than this reader") from e
@@ -34,14 +35,19 @@ class Nif:
         if not b.startswith(b"Gamebryo File Format, Version 20.2.0.7") or end<0:raise ValueError("Only models of the version 20.2.0.7 are taken apart here")
         r=R(b,end+1);version,little,self.user,n,self.stream=r("IBIII")
         if version!=0x14020007 or little!=1 or n>200_000:raise ValueError("Only models of the version 20.2.0.7 are taken apart here")
-        if self.stream not in STREAMS:raise ValueError(f"Models of the stream {self.stream} are not taken apart here")
+        if self.stream not in self.streams:raise ValueError(f"Models of the stream {self.stream} are not taken apart here")
+        self._count=end+1+9
         for i in range(4 if self.stream==130 else 3):
             r.raw(r.one("B"))
             if not i and self.stream>130:r.one("I")
-        types=[r.raw(r.one("I")).decode("latin-1") for _ in range(r.one("H"))];self.kinds=[types[x&0x7fff] for x in r.many("H",n)];self._sizes=r.at;sizes=r.many("I",n);after=r.at
+        self._at=r.at;types=[r.raw(r.one("I")).decode("latin-1") for _ in range(r.one("H"))];self._types=types;self._which=r.many("H",n);self.kinds=[types[x&0x7fff] for x in self._which];self._known=list(self.kinds);self._sizes=r.at;sizes=r.many("I",n);after=r.at
         count,_=r("II");self.strings=[r.raw(r.one("I")).decode("latin-1") for _ in range(count)];r.raw(4*r.one("I"));self._front=b[:self._sizes];self._middle=b[after:r.at];self.blocks=[r.raw(x) for x in sizes];self._end=b[r.at:];self.roots=r.many("i",r.one("I"))
         if r.at!=len(b):raise ValueError("Something lies behind the end of this model")
-    def __bytes__(self):return b"".join([self._front,struct.pack(f"<{len(self.blocks)}I",*map(len,self.blocks)),self._middle,*self.blocks,self._end])
+    def _head(self):
+        if self.kinds==self._known:return self._front
+        types=list(dict.fromkeys([*self._types,*self.kinds]));which=[w if old==k else types.index(k) for w,old,k in zip(self._which,self._known,self.kinds)]+[types.index(k) for k in self.kinds[len(self._known):]];c=self._count;row=[x.encode("latin-1") for x in types]
+        return b"".join([self._front[:c],struct.pack("<I",len(self.blocks)),self._front[c+4:self._at],struct.pack("<H",len(types)),*(struct.pack("<I",len(x))+x for x in row),struct.pack(f"<{len(which)}H",*which)])
+    def __bytes__(self):return b"".join([self._head(),struct.pack(f"<{len(self.blocks)}I",*map(len,self.blocks)),self._middle,*self.blocks,self._end])
     def name(self,i):return self.strings[i] if 0<=i<len(self.strings) else ""
     # ---- parts. Each reader has to end exactly at the end of its part, or the part counts as unknown.
     def part(self,i):
@@ -56,7 +62,7 @@ class Nif:
     def _object(self,r):
         name=r.one("i");extra=r.many("i",r.one("I"));return {"name":self.name(name),"extra":extra,"controller":r.one("i")}
     def _placed(self,r):
-        d=self._object(r);d["flags"]=r.one("I");d["at"]=r("3f");d["turn"]=r("9f");d["scale"]=r.one("f");d["collision"]=r.one("i");return d
+        d=self._object(r);d["flags"]=r.one("I");d["at"]=r("3f");d["turn"]=r("9f");d["scale"]=r.one("f");d["properties"]=r.many("i",r.one("I")) if self.stream<=34 else [];d["collision"]=r.one("i");return d
 def _node(n,r,k):
     d=n._placed(r);d["children"]=r.many("i",r.one("I"))
     if n.stream<130:d["effects"]=r.many("i",r.one("I"))

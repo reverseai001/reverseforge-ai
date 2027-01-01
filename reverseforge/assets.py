@@ -45,7 +45,7 @@ def nif(b):
         if len(b)<at+2*n or any(not re.fullmatch(r"\w[\w:]*",x) for x in names):raise ValueError
         parts=Counter(names[x&0x7fff] for x in struct.unpack_from(f"<{n}H",b,at))
     except (struct.error,IndexError,ValueError):return out|{"names":_named(b),"note":"its table of parts cannot be read"}
-    return out|{"stream":stream,"game":NIF_GAMES.get(stream),"parts":dict(parts.most_common(12)),"names":_named(b)}
+    return out|{"stream":stream,"game":NIF_GAMES.get(stream),**({"holds":"movement"} if n and names[struct.unpack_from("<H",b,at)[0]&0x7fff]=="NiControllerSequence" else {}),"parts":dict(parts.most_common(12)),"names":_named(b)}
 def _named(b):
     """Paths of textures and materials that lie in the bytes with their length in front. What follows a name says nothing: it can be the length of the next one, and that can look like a letter."""
     out=set()

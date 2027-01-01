@@ -94,7 +94,9 @@ class Moves(unittest.TestCase):
     def test_what_cannot_go_back_says_why(self):
         b=door();g=nif.to_glb(b)[0]
         n,=struct.unpack_from("<I",g,12);moving=gltf.Glb({});moving.d["nodes"]=json.loads(g[20:20+n])["nodes"];[x.pop("mesh",None) for x in moving.d["nodes"]];moving.motion("Open",[(next(i for i,x in enumerate(moving.d["nodes"]) if x["name"]=="Sheet#2"),"translation",False,[0,1],[(1,2,3),(9,2,3)])])
-        self.assertIn("no list of keys",nifmove.back(nif.Nif(b),list(nif.Nif(b).blocks),bytes(moving))[0]["not_possible"][0]["why"])
+        # What stood still gets a list of keys of its own, in a part behind all others.
+        x=nif.Nif(b);blocks=list(x.blocks);said=nifmove.back(x,blocks,bytes(moving));x.blocks=blocks;r=bytes(x);now=nif.Nif(r);self.assertEqual((said[0]["changed"][0]["node"],now.kinds[11],now.kinds[13:],now.blocks[:11],now.blocks[12]),("Sheet#2","NiTransformInterpolator",["NiTransformData"],nif.Nif(b).blocks[:11],nif.Nif(b).blocks[12]))
+        self.assertEqual([round(nifmove.value(gltf.motions(nif.to_glb(r)[0])["Open"]["Sheet#2"]["lines"]["at"],t,False)[0],3) for t in (0,.5,1)],[1,5,9])
         still=lambda name,who,path,t,v:(v[0],v[1],v[2]*2) if path=="scale" else v;x=next(x for x in nif.from_glb(b,editor(g,still))[1] if x.get("movement")=="Close");self.assertIn("one number",x["not_possible"][0]["why"])
         shared=model([("NiNode",self._own(0,(1,2),3)),("NiNode",self._own(1,(),4)),("BSTriShape",shape(2)),("NiTransformController",controller(0,5)),("NiTransformController",controller(1,5)),("NiTransformInterpolator",interpolator(6)),("NiTransformData",data(at=[(0,(0,0,0)),(1,(0,0,1))]))],[b"Frame",b"Door",b"Sheet"])
         g,d=nif.to_glb(shared);self.assertEqual((d["movements"][0]["name"],d["movements"][0]["nodes"]),(nifmove.ITSELF,2))

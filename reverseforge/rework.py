@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,cr2w,dds,hkx,inside,memory,nif,phyre,phyre_mesh,purpose,redmesh,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,hkx,inside,kf,memory,nif,phyre,phyre_mesh,purpose,redmesh,redtex,repack,studies,ueanim,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -92,6 +92,7 @@ def _model(path,name,folder,beside,**unreal):
         shared=next((Path(p) for p in beside if Path(p).name.casefold()=="global.utoc"),None);root=inside.PACKS[kind](Path(path)).about["mount"].removeprefix("../../../");out,facts=unreal_models.to_glb(path,root+row["path"],shared=shared,content=lambda:_pixels(_unreal(path,row["path"]))[1],**unreal);return row,*_numbered(path,row["path"],out,facts)
     if any(unreal.values()):raise ValueError("The version of the engine and the names of properties are only for models of Unreal")
     if b[:8]==hkx.MARK:return row,*hkx.to_glb(b,_skeleton(path,row["path"],beside))
+    if row["path"].lower().endswith(".kf") and kf.is_(b):return row,*kf.to_glb(b,_bones(path,row["path"],beside))
     red=b[:4]==cr2w.MAGIC;own=b[:4]==phyre.MAGIC
     if not red and not own and not b.startswith(b"Gamebryo File Format"):raise ValueError("This file is no model that is read here")
     for p in (path,*beside):pack=inside.PACKS[inside.pack_kind(p)](Path(p));packs.append((pack,{studies.plain(r["path"]):r for r in pack.rows if not r["problem"] and r["size"]<=64*MIB},phyre.finder(r["path"] for r in pack.rows) if own else None))
@@ -118,6 +119,15 @@ def _skeleton(path,name,beside):
                 if hkx.skeletons(b):return b
             except ValueError as e:last=e
     return None
+def _bones(path,name,beside):
+    """The skeleton.nif nearest above the folder of a .kf, out of this package or one beside it, or None."""
+    plain=lambda p:p.replace("\\","/").lower();here=plain(name).rpartition("/")[0]+"/";best=None
+    for p in (path,*beside):
+        pack=inside.PACKS[inside.pack_kind(p)](Path(p))
+        for r in pack.rows:
+            home,_,leaf=plain(r["path"]).rpartition("/")
+            if leaf=="skeleton.nif" and not r["problem"] and r["size"]<=64*MIB and here.startswith(home+"/") and (best is None or len(home)>best[0]):best=(len(home),pack,r)
+    return b"".join(best[1].pieces(best[2])) if best else None
 def _numbered(path,name,glb,facts):
     """The .glb of a model of Unreal with the numbers of its vertices, by which it finds its way back, or why it cannot go back."""
     try:
@@ -248,7 +258,7 @@ def _new(path,files,use,mips):
         if source.suffix.lower() in PICTURES and was.get("what")=="texture":
             b,facts=texture(source,_dds(old),name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=_turned(row,old))
             b=_kept(old,b)
-        elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
+        elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=(kf if kf.is_(old) else nif).from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:4]==cr2w.MAGIC:b,said=redmesh.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:4]==phyre.MAGIC:b,said=phyre_mesh.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}

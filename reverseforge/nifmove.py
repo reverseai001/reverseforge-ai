@@ -98,6 +98,30 @@ def _data(b):
     if r.at!=len(b):raise ValueError("unknown keys")
     return out,(0,a,b1,len(b))
 def _about(axis,angle):q=[0.0,0.0,0.0,math.cos(angle/2)];q[axis]=math.sin(angle/2);return tuple(q)
+SPLINES={"NiBSplineTransformInterpolator":60,"NiBSplineCompTransformInterpolator":84}
+def _spline(n,i):
+    """{what: (step, keys)} of an interpolator that keeps smooth curves: points that pull at a cubic one (B-spline), whose ends lie on the first and the last point."""
+    b=n.blocks[i];start,stop,data,basis=struct.unpack_from("<2f2i",b);put=struct.unpack_from("<3I",b,48);packed=len(b)==84;many=struct.unpack_from("<6f",b,60) if packed else ()
+    if not (0<=data<len(n.blocks) and 0<=basis<len(n.blocks) and n.kinds[data]=="NiBSplineData" and n.kinds[basis]=="NiBSplineBasisData" and math.isfinite(start) and math.isfinite(stop) and 0<=stop-start<36000):raise ValueError("unknown spline")
+    r=nif.R(n.blocks[data]);floats=r.many("f",r.one("I"));shorts=r.many("h",r.one("I"));count,=struct.unpack_from("<I",n.blocks[basis]);out={}
+    if not 4<=count<=MOST:raise ValueError("unknown spline")
+    spans=count-3;each=max(1,min(8,math.ceil((stop-start)/spans/GRID)));knots=[0.0]*3+[float(x) for x in range(spans+1)]+[float(spans)]*3
+    for j,(k,wide) in enumerate((("at",3),("turn",4),("scale",1))):
+        if put[j]==0xffff or put[j]==0xffffffff:continue
+        row=(shorts if packed else floats)[put[j]:put[j]+wide*count]
+        if len(row)!=wide*count:raise ValueError("unknown spline")
+        if packed:row=[many[2*j]+x/32767*many[2*j+1] for x in row]
+        points=[row[x:x+wide] for x in range(0,len(row),wide)];keys=[]
+        for s in range(spans):
+            for e in range(each+(s==spans-1)):
+                u=s+e/each;d=[points[s+x] for x in range(4)]
+                for a in range(1,4):
+                    for x in range(3,a-1,-1):lo,hi=knots[s+x],knots[s+x+4-a];w=(u-lo)/(hi-lo);d[x]=[(1-w)*p+w*q for p,q in zip(d[x-1],d[x])]
+                v=d[3]
+                if not all(map(math.isfinite,v)):raise ValueError("unknown spline")
+                keys.append((start+(stop-start)*u/spans,_one((*v[1:],v[0])) if k=="turn" else tuple(v)))
+        out[k]=(False,keys[:1] if stop==start else keys)
+    return out
 class _File:
     """What moves in a model."""
     def __init__(self,n):
@@ -122,8 +146,12 @@ class _File:
     def _track(self,tracks,node,i):
         n=self.n
         if not 0<=i<len(n.blocks):return
-        if n.kinds[i]!="NiTransformInterpolator" or len(n.blocks[i])!=36:self.other[n.kinds[i]]+=1;return
-        v=struct.unpack("<8fi",n.blocks[i]);lines={};at,q,z,data=v[:3],v[3:7],v[7],v[8];spans=None
+        smooth=SPLINES.get(n.kinds[i])==len(n.blocks[i])
+        if not smooth and (n.kinds[i]!="NiTransformInterpolator" or len(n.blocks[i])!=36):self.other[n.kinds[i]]+=1;return
+        v=struct.unpack_from("<8fi",n.blocks[i],16 if smooth else 0);lines={};at,q,z,data=v[:3],v[3:7],v[7],-1 if smooth else v[8];spans=None
+        if smooth:
+            try:lines=_spline(n,i)
+            except (ValueError,struct.error,OverflowError):self.other[n.kinds[i]+" (not read)"]+=1;return
         if 0<=data<len(n.blocks):
             try:
                 if n.kinds[data] not in ("NiTransformData","NiKeyframeData"):raise ValueError("unknown keys")
@@ -134,7 +162,7 @@ class _File:
         if "turn" not in lines and all(math.isfinite(x) and x>NONE for x in q) and any(q):pose["turn"]=(False,[(0.0,_one((*q[1:],q[0])))])
         if "scale" not in lines and math.isfinite(z) and z>NONE:pose["scale"]=(False,[(0.0,(z,))])
         if node in tracks:self.other["a second movement of one node"]+=1;return
-        if lines or pose:tracks[node]={"lines":{**pose,**lines},"pose":set(pose),"part":i,"data":data if spans else -1,"spans":spans}
+        if lines or pose:tracks[node]={"lines":{**pose,**lines},"pose":set(pose),"part":i,"data":data if spans else -1,"spans":spans,"smooth":smooth}
     def _manager(self,b,names):
         r=nif.R(b,26);r.one("B");rows=r.many("i",r.one("I"))
         for i in rows:
@@ -176,7 +204,7 @@ def _kept(line,rate,turn):
 def any_(n):return any(t["lines"] for m in _File(n).moves for t in m["tracks"].values())
 def add(n,g,at):
     """Puts what moves into the .glb, where at says which node each part became, and says what there is."""
-    f=_File(n);out=[];d=g.d;taken=Counter()
+    f=getattr(n,"mover",_File)(n);out=[];d=g.d;taken=Counter()
     for m in f.moves:
         taken[m["name"]]+=1
         if taken[m["name"]]>1:m["name"]+=f" {taken[m['name']]}"
@@ -218,13 +246,22 @@ def _seen(x,old=None):
     step,keys=x["turn"];size=x.get("scale")
     if size is None:return x["turn"]
     out=[(t,v) if min(map(abs,value(size,t,False)))>1e-4 else (t,value(old,t,True)) if old else None for t,v in keys];out=[k for k in out if k];return (step,out) if out else None
+def _list(k,line):step,keys=line;return struct.pack("<II",len(keys),5 if step else 1)+b"".join(struct.pack("<5f",a,v[3],*v[:3]) if k=="turn" else struct.pack(f"<{1+len(v)}f",a,*v) for a,v in keys)
+def _plain(n,blocks,i,x):
+    """The interpolator i, of smooth curves or of a pose, becomes one with lists of keys in a part of their own, behind all others. What did not change keeps its way."""
+    t=next(iter(x.values()))[0];s=t["spans"];out=[];pose=list(struct.unpack_from("<8f",blocks[i],16 if t["smooth"] else 0))
+    for j,k in enumerate(("turn","at","scale")):
+        line=x[k][1] if k in x else t["lines"].get(k);still=k in t["pose"] and (k not in x or len(line[1])==1)
+        if k in x and still:at,n_={"at":(0,3),"turn":(3,4),"scale":(7,1)}[k];v=line[1][0][1];pose[at:at+n_]=(v[3],*v[:3]) if k=="turn" else v
+        out.append(struct.pack("<I",0) if line is None or still else blocks[t["data"]][s[j]:s[j+1]] if s and k not in x else _list(k,line if k in x else (line[0],_thin(line[1],k=="turn"))))
+    n.kinds[i]="NiTransformInterpolator";blocks[i]=struct.pack("<8fi",*pose,len(blocks));n.kinds.append("NiTransformData");blocks.append(b"".join(out))
 def back(n,blocks,new):
     """[what changed] of the movements of a .glb; blocks gets the new parts. A movement that the .glb does not have stays as it was."""
-    f=_File(n)
+    f=getattr(n,"mover",_File)(n)
     if not f.moves:return []
     come=gltf.motions(new);said=[];todo={};stops={}
     if not come:return [{"movement":m["name"],"state":"not in the .glb, kept as it was"} for m in f.moves]
-    add_names=Counter();parts={i:n.part(i) for m in f.moves for i in m["tracks"]};up=_up(n);names=nif.called(n);called=lambda i:names.get(i) or n.kinds[i]
+    add_names=Counter();parts={i:n.part(i) for m in f.moves for i in m["tracks"]};up=_up(n);names=getattr(n,"who",None) or nif.called(n);called=lambda i:names.get(i) or n.kinds[i]
     plain=gltf.plain;met=set()
     for m in f.moves:
         add_names[m["name"]]+=1
@@ -252,8 +289,7 @@ def back(n,blocks,new):
                 if _same(line,_seen(x["raw"],line) if turn else now,turn):continue
                 if parent is not None and x["parent"] is not None and plain(x["parent"])!=parent and x["parent"]!=parent:no.append({"node":name,"why":"It hangs on another node than before"});continue
                 keys=now[1] if now[0] else _thin(now[1],turn)
-                if k in t["pose"] and len(keys)>1:no.append({"node":name,"why":"It stood still in this movement and has no list of keys. It can get another pose, but not move"});continue
-                part=("pose",t["part"]) if k in t["pose"] else ("data",t["data"]);had=todo.setdefault(part,{}).get(k)
+                part=("new",t["part"]) if t["smooth"] or k in t["pose"] and len(keys)>1 else ("pose",t["part"]) if k in t["pose"] else ("data",t["data"]);had=todo.setdefault(part,{}).get(k)
                 if had and had[1]!=(now[0],keys):raise ValueError(f"The movement of {name} is shared with another node or sequence, and now they differ")
                 todo[part][k]=(t,(now[0],keys));stop=max(stop,keys[-1][0]);changed.append({"node":name,"what":{"at":"place","turn":"turning","scale":"scale"}[k],"keys":len(keys),"before":len(line[1])})
         r={"movement":m["name"],"state":"changed" if changed else "the same" if not no else "not possible"}
@@ -264,13 +300,20 @@ def back(n,blocks,new):
                 for i in m["tracks"]:
                     c=parts[i]["controller"];last=max(l[-1][0] for x in [m["tracks"][i]] for k,(_,l) in x["lines"].items())
                     if called(i) in {x["node"] for x in changed} and 0<=c<len(blocks) and n.kinds[c]=="NiTransformController":
-                        end=max(v[1][-1][0] for v in (y[1] for part in (("data",m["tracks"][i]["data"]),("pose",m["tracks"][i]["part"])) for y in todo.get(part,{}).values()))
+                        end=max(v[1][-1][0] for v in (y[1] for part in (("data",m["tracks"][i]["data"]),("pose",m["tracks"][i]["part"]),("new",m["tracks"][i]["part"])) for y in todo.get(part,{}).values()))
                         if end>struct.unpack_from("<f",blocks[c],18)[0]+1e-3:blocks[c]=blocks[c][:18]+struct.pack("<f",end)+blocks[c][22:];r["stop"]=[round(last,4),round(end,4)]
         if no:r["not_possible"]=no
         said.append(r)
     said+=[{"movement":k,"state":"new, left out: only the movements that the model has are written"} for k in come if k not in met]
+    # A part that becomes another one takes along what else changed in it.
+    for what,i in [p for p in todo if p[0]=="new"]:
+        for part in (("pose",i),("data",next(iter(todo["new",i].values()))[0]["data"])):
+            mine={k:v for k,v in todo.get(part,{}).items() if v[0]["part"]==i}
+            if mine:todo["new",i].update(mine);todo[part]={k:v for k,v in todo[part].items() if k not in mine}
     for (what,i),x in todo.items():
         b=blocks[i]
+        if not x:continue
+        if what=="new":_plain(n,blocks,i,x);continue
         if what=="pose":
             b=bytearray(b)
             for k,(_,(_s,keys)) in x.items():
@@ -279,10 +322,6 @@ def back(n,blocks,new):
                 elif k=="turn":struct.pack_into("<4f",b,12,v[3],*v[:3])
                 else:struct.pack_into("<f",b,28,v[0])
             blocks[i]=bytes(b);continue
-        t=next(iter(x.values()))[0];s=t["spans"];out=[]
-        for j,k in enumerate(("turn","at","scale")):
-            if k not in x:out.append(b[s[j]:s[j+1]]);continue
-            step,keys=x[k][1];out.append(struct.pack("<II",len(keys),5 if step else 1)+b"".join(struct.pack("<5f",a,v[3],*v[:3]) if k=="turn" else struct.pack(f"<{1+len(v)}f",a,*v) for a,v in keys))
-        blocks[i]=b"".join(out)
+        t=next(iter(x.values()))[0];s=t["spans"];blocks[i]=b"".join(_list(k,x[k][1]) if k in x else b[s[j]:s[j+1]] for j,k in enumerate(("turn","at","scale")))
     for i,(at,stop) in stops.items():blocks[i]=blocks[i][:at]+struct.pack("<f",stop)+blocks[i][at+4:]
     return said

@@ -450,6 +450,13 @@
    "path": "TestData/iPhone/Client/Payload/ProductName.app/Data/sharedassets0.assets",
    "size": 19773,
    "git_blob": "d71b503c08a5293ed4dd59f91ce24cf4317b37a8"
+  },
+  {
+   "repo": "piotrulos/MSCModLoader",
+   "license": "GPL-3.0",
+   "path": "MSCLoader/MSCLoader/CoreAssets/core_msc.unity3d",
+   "size": 125942,
+   "git_blob": "630da7280ba9b59be94597b51a606fba61cb471e"
   }
  ]
 }

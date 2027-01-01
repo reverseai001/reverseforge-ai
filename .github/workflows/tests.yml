@@ -430,6 +430,31 @@ jobs:
             pilot-unity.json
             unity-clips.json
 
+  # Movements of Fallout 3 (.kf) against PyFFI (BSD), a reader and writer of others. Only when asked for.
+  kf:
+    if: inputs.only == 'kf'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # code of others runs here
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          echo "PyFFI==2.2.3 --hash=sha256:6adaa791b2e79b48e5cbdde1a51705ef896e7c613bbd0b2abb07f5408e6e99b5" > "$RUNNER_TEMP/need.txt"
+          python -m pip install -q --only-binary=':all:' --no-deps --require-hashes -r "$RUNNER_TEMP/need.txt"
+          # Two small files that the authors of PyFFI made for their own tests (BSD).
+          for f in test_controllersequence test_controllersequence_fo3; do curl -sSfL -o "$RUNNER_TEMP/$f.kf" "https://raw.githubusercontent.com/niftools/pyffi/7f4404dbb8cf832dadd4b3150819340b8764f9b0/tests/spells/kf/$f.kf"; done
+          test "$(git hash-object "$RUNNER_TEMP/test_controllersequence_fo3.kf")" = 2e2b778fbdc17a1deebb955ba309a83b07dbdc20
+          python scripts/pilot-kf.py kf.json "$RUNNER_TEMP"/*.kf
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kf
+          path: kf.json
+
   # Which public bundles of Unity hold movements of the old form or of human figures. Only when asked for.
   unity-hunt:
     if: inputs.only == 'unity-hunt'
